@@ -46,13 +46,42 @@ if make --no-print-directory final-gate ARDENS= >"$gate_dir/error.log" 2>&1; the
     exit 1
 fi
 : >"$GATE_CALL_LOG"
+sha_of() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | awk '{print $1}'
+    else
+        shasum -a 256 "$1" | awk '{print $1}'
+    fi
+}
+gate_fxdata="$gate_dir/fxdata.bin"
+printf 'stale-pre-check-image\n' >"$gate_fxdata"
+stale_sha=$(sha_of "$gate_fxdata")
 gate=$(make --no-print-directory -j4 final-gate MAKE="$fixture_make" \
     ARDENS=fixture-ardens FINAL_GATE_LOG_DIR="$gate_dir/logs" \
+    FXDATA_BIN="$gate_fxdata" \
     FXTEST_INOS=tst/fxdatatest/test_dialog.ino)
-test "$(awk '{print $3}' "$GATE_CALL_LOG")" = "$(printf 'check\nram')"
+test "$(awk '{print $3}' "$GATE_CALL_LOG")" = "$(printf 'check\nram-report')"
+if grep -Eq '(^| )ram( |$)' "$GATE_CALL_LOG"; then
+    echo 'final gate invoked the building ram target a second time' >&2
+    exit 1
+fi
 for suite in tst/fxdatatest/*.ino; do
     head -n 1 "$GATE_CALL_LOG" | grep -Fq "$suite"
 done
+success_run=$(ls -dt "$gate_dir"/logs/*/ | head -n 1)
+test -f "$success_run/run.env"
+run_id=$(sed -n 's/^RUN_ID=//p' "$success_run/run.env" | head -n 1)
+test -n "$run_id"
+test "$(sed -n 's/^SUITE_COUNT=//p' "$success_run/run.env" | head -n 1)" -eq "$(ls tst/fxdatatest/*.ino | wc -l | tr -d ' ')"
+test "$(wc -l <"$success_run/suites.txt" | tr -d ' ')" -eq "$(ls tst/fxdatatest/*.ino | wc -l | tr -d ' ')"
+test "$(sed -n 's/^RUN_ID=//p' "$success_run/check.log.status" | head -n 1)" = "$run_id"
+test "$(sed -n 's/^STATUS=//p' "$success_run/check.log.status" | head -n 1)" = PASS
+test "$(sed -n 's/^RUN_ID=//p' "$success_run/ram.log.status" | head -n 1)" = "$run_id"
+test "$(sed -n 's/^STATUS=//p' "$success_run/ram.log.status" | head -n 1)" = PASS
+grep -Fq "RUN_ID=$run_id" "$success_run/run.env"
+test "$(sha_of "$gate_fxdata")" = "$(sed -n 's/^FXDATA_SHA256=//p' "$success_run/run.env" | tail -n 1)"
+test "$(sed -n 's/^FXDATA_SHA256=//p' "$success_run/run.env" | tail -n 1)" != "$stale_sha"
+grep -Fq 'FXDATA_SHA256_INPUT=' "$success_run/run.env"
 printf '%s\n' "$gate" | grep -Fq 'Total Passed: 123'
 printf '%s\n' "$gate" | grep -Fq 'RAM_FREE_BYTES=2360'
 if printf '%s\n' "$gate" | grep -Fq 'fixture full diagnostics'; then
@@ -60,10 +89,11 @@ if printf '%s\n' "$gate" | grep -Fq 'fixture full diagnostics'; then
     exit 1
 fi
 grep -Fq 'fixture full diagnostics' "$gate_dir/logs/check.log"
-for stage in check ram; do
+for stage in check ram-report; do
     : >"$GATE_CALL_LOG"
     if GATE_FAIL_STAGE="$stage" make --no-print-directory final-gate MAKE="$fixture_make" \
-        ARDENS=fixture-ardens FINAL_GATE_LOG_DIR="$gate_dir/logs" >"$gate_dir/error.log" 2>&1; then
+        ARDENS=fixture-ardens FINAL_GATE_LOG_DIR="$gate_dir/logs" \
+        FXDATA_BIN="$gate_fxdata" >"$gate_dir/error.log" 2>&1; then
         echo 'final gate swallowed failure' >&2
         exit 1
     fi
@@ -71,6 +101,8 @@ for stage in check ram; do
     grep -Fq 'FAIL (exit 7)' "$gate_dir/error.log"
     if [ "$stage" = check ]; then
         test "$(wc -l <"$GATE_CALL_LOG" | tr -d ' ')" -eq 1
+    else
+        test "$(wc -l <"$GATE_CALL_LOG" | tr -d ' ')" -eq 2
     fi
 done
 
@@ -114,15 +146,15 @@ test "$(wc -l <"$GATE_CALL_LOG" | tr -d ' ')" -eq 2
 grep -Fq 'fixture failure detail' "$gate_dir/error.log"
 
 arena_dry=$(make --no-print-directory -n arena-demo BUILD_DIR=build/ignored \
-    ARENA_DEMO_BUILD_DIR=build/arena-contract ARDENS="$true_bin")
+    ARENA_DEMO_BUILD_DIR=build/arena-contract ARDENS="$true_bin" MAKE="$fixture_make")
 printf '%s\n' "$arena_dry" | grep -Fq -- '-j1 gen-if-needed'
 printf '%s\n' "$arena_dry" | grep -Fq 'ram BUILD_DIR="build/arena-contract"'
 printf '%s\n' "$arena_dry" | grep -Fq 'AVR_FLASH_BUDGET="29184"'
-printf '%s\n' "$arena_dry" | grep -Fq 'file="build/arena-contract/CreatureGathererFX.ino.hex"'
+printf '%s\n' "$arena_dry" | grep -Fq 'file="build/arena-contract/CreatureGathererFX.ino.elf"'
 printf '%s\n' "$arena_dry" | grep -Fq 'save="build/arena-contract/isolated/fxdata-save.bin"'
 
 lure_dry=$(make --no-print-directory -n lure-demo BUILD_DIR=build/ignored \
-    LURE_DEMO_BUILD_DIR=build/lure-contract ARDENS="$true_bin")
+    LURE_DEMO_BUILD_DIR=build/lure-contract ARDENS="$true_bin" MAKE="$fixture_make")
 printf '%s\n' "$lure_dry" | grep -Fq -- '-j1 gen-if-needed'
 
 build=$(make --no-print-directory -n build \
@@ -131,14 +163,14 @@ printf '%s\n' "$build" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 printf '%s\n' "$build" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$build" | grep -Fq -- '--build-path "build/contract/arduino-build/fx"'
 printf '%s\n' "$build" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_COMPACT_WARP_VM -DCGFX_DUEL_BATTLE'
 for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
-    printf '%s\n' "$build" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X\""
+    printf '%s\n' "$build" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
 done
 printf '%s\n' "$build" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" FX'
 grep -Fq 'if (initVariant != nullptr)' CreatureGathererFX.ino
 grep -Fq 'Arduboy2Core::exitToBootloader()' CreatureGathererFX.ino
-if rg -n 'CGFX_SHIPPING_NO_USB|ARDUBOY_NO_USB|int main\(' tst/fxdatatest -g '*.ino'; then
+if grep -REn 'CGFX_SHIPPING_NO_USB|ARDUBOY_NO_USB|int main\(' tst/fxdatatest --include='*.ino'; then
     printf 'shipping USB-free entry point leaked into FX serial suites\n' >&2
     exit 1
 fi
@@ -150,15 +182,15 @@ mini=$(make --no-print-directory -n mini \
 printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_COMPACT_WARP_VM -DCGFX_DUEL_BATTLE'
 for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
-    printf '%s\n' "$mini" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X\""
+    printf '%s\n' "$mini" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
 done
 facts_device=$(make --no-print-directory -n fxtest-build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_battle_facts.ino)
 printf '%s\n' "$facts_device" | grep -Fq -- '-DFX_READ_COUNTER'
-printf '%s\n' "$facts_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS"'
+printf '%s\n' "$facts_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS'
 facts_override=$(make --no-print-directory -n fxtest-build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_battle_facts.ino \
@@ -168,7 +200,7 @@ compact_device=$(make --no-print-directory -n fxtest-build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_battle_compact.ino)
 printf '%s\n' "$compact_device" | grep -Fq -- '-DFX_READ_COUNTER'
-printf '%s\n' "$compact_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"'
+printf '%s\n' "$compact_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT'
 compact_override=$(make --no-print-directory -n fxtest-build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_battle_compact.ino \
@@ -222,13 +254,13 @@ printf '%s\n' "$fxtest" | grep -Fq 'stage="build/contract/fxtest/'
 printf '%s\n' "$fxtest" | grep -Fq -- '--fqbn "fixture:fx"'
 printf '%s\n' "$fxtest" | grep -Fq -- '--build-path "$stage/build"'
 printf '%s\n' "$fxtest" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
-printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$stage/build/$ino.ino.elf"'
-printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$stage/build/$ino.ino.elf"'
+printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$outdir/$ino.ino.elf"'
+printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$outdir/$ino.ino.elf"'
 for property in compiler.cpp.extra_flags compiler.c.extra_flags compiler.c.elf.extra_flags; do
     if [ "$property" = compiler.cpp.extra_flags ]; then
         printf '%s\n' "$fxtest" | grep -Fq -- '-DFX_READ_COUNTER'
     else
-        printf '%s\n' "$fxtest" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X\""
+        printf '%s\n' "$fxtest" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
     fi
 done
 
@@ -240,7 +272,7 @@ dev=$(make --no-print-directory -n dev \
     ARDENS=fixture-ardens ARDUINO_CLI=fixture-arduino BUILD_DIR=build/contract)
 printf '%s\n' "$dev" | grep -Fq 'cgfx-tools --project cgfx-project.json'
 printf '%s\n' "$dev" | grep -Fq 'fixture-arduino compile'
-printf '%s\n' "$dev" | grep -Fq 'file="build/contract/CreatureGathererFX.ino.hex"'
+printf '%s\n' "$dev" | grep -Fq 'file="build/contract/CreatureGathererFX.ino.elf"'
 printf '%s\n' "$dev" | grep -Fq 'save="dist/fxdata-save.bin"'
 grep -Fxq 'FXTEST_INOS ?= $(wildcard tst/fxdatatest/*.ino)' Makefile
 grep -Fxq 'fxtest-headless:' Makefile
@@ -249,7 +281,7 @@ grep -Fq 'strings "$(ARDENS)" | grep -Fxq captureserial' Makefile
 headless_run=$(make --no-print-directory -n fxtest-run \
     ARDENS=fixture-ardens FXDATA_BIN=dist/fixture-fxdata.bin \
     BUILD_DIR=build/contract)
-printf '%s\n' "$headless_run" | grep -Fq 'fixture-ardens captureserial=12000 fxport=d1 display=ssd1306'
+printf '%s\n' "$headless_run" | grep -Fq 'fixture-ardens captureserial=$ms fxport=d1 display=ssd1306'
 printf '%s\n' "$headless_run" | grep -Fq 'cp -f "dist/fixture-fxdata.bin" "$stage/fxdata.bin"'
 printf '%s\n' "$headless_run" | grep -Fq 'file=$stage/fxdata.bin'
 printf '%s\n' "$headless_run" | grep -Fq "grep -qx 'F'"

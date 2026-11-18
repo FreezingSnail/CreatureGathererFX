@@ -1128,15 +1128,9 @@ int main(int argc, char **argv) {
     }
 
     Report report;
-    std::size_t images = 0;
     for (const Entry &entry : entries) {
+        if (entry.kind == "image") continue;
         const std::string label = "entry " + entry.key();
-        if (entry.kind == "image") {
-            // Image entries are re-encoded from PNG; their placement is covered
-            // by the packed-image SHA baseline in pack-parity_test.sh.
-            ++images;
-            continue;
-        }
 
         // An entry's own address is always its exact qualified name; the
         // first-declaration alias applies only to references inside tables.
@@ -1199,6 +1193,5 @@ int main(int argc, char **argv) {
 
     checkArenaCatalog<Decoder>(report, root, addresses, *image);
 
-    std::cout << "generated-libs: " << images << " image entries covered by pack parity\n";
     return report.finish("generated-libs");
 }

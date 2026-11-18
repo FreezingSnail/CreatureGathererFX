@@ -16,8 +16,10 @@ agent. `AGENTS.md` carries the short list.
   `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino`; this runs the selected suite
   with `test_stack`. Set `ARDENS=/path/to/Ardens`; the target errors instead of silently skipping.
 - Full device gate: `make fxtest-headless` compiles every `tst/fxdatatest/*.ino` suite and
-  requires each to print an exact `P` or `F` marker. Unset `ARDENS` reports a skip; an Ardens
-  without `captureserial` is BLOCKED, never a pass.
+  requires each to print an exact `P` or `F` marker. Direct device targets are required: unset or
+  unusable `ARDENS`, an empty selection, or a nonexistent suite fails. Only `make check` takes the
+  optional device skip (`FXTEST_OPTIONAL=1`); an Ardens without `captureserial` is BLOCKED, never a
+  pass.
 - Device compilation (`fxtest-build`) uses one persistent stage per flag profile
   (`build/fxtest/profiles/<profile>/suite`) with a stable `suite.ino` whose content is swapped per
   suite. Only the sketch TU recompiles and relinks per later suite (~1.4-2.3 s); the first suite
@@ -25,13 +27,17 @@ agent. `AGENTS.md` carries the short list.
   an unchanged `src/` is not recompiled. Run `make fxtest-build FXTEST_CLEAN=1` for a from-scratch
   audit build that wipes the profile stages. Per-suite hex/ELF still land in
   `build/fxtest/<name>/output/`, unchanged.
-- Final pre-commit gate: `make final-gate ARDENS=/path/to/Ardens` runs `make check` and then the
-  shipping RAM report, sequentially. Confirm generation left no unexpected tracked changes; also
-  run `make test-pack-parity` when packed bytes can change.
-- `final-gate` prints result counts and resource figures while saving complete output in
-  `build/final-gate/check.log` and `ram.log` (under `BUILD_DIR`, overridable with
-  `FINAL_GATE_LOG_DIR`). Failures print the last 80 log lines and stop the gate. The device stage
-  always selects every suite, even when a focused `FXTEST_INOS` override was supplied.
+- Batch/release final gate: `make final-gate ARDENS=/path/to/Ardens` runs `make check` and then
+  `ram-report`, which reports the shipping ELF that check already built (no second shipping
+  build). Per-bead work uses focused host/VM and touched device checks; the full gate runs once at
+  the batch/release boundary after edits settle. Confirm generation left no unexpected tracked
+  changes.
+- `final-gate` prints result counts and resource figures while saving each run under
+  `build/final-gate/<run-id>/` (under `BUILD_DIR`, overridable with `FINAL_GATE_LOG_DIR`):
+  `run.env` (run id, profile/flags, packed-image hash, elapsed, status), `suites.txt`, paired
+  `check.log`/`ram.log`, and `.status` files. Failures print the last 80 log lines and stop the
+  gate. The device stage always selects every suite (36 including `fxdatatest.ino`), even when a
+  focused `FXTEST_INOS` override was supplied.
 - `make check` bundles gen + host + VM + manifest + generated-libs + verify-generated + fxtest
   (device stage skipped without `ARDENS`). It does not include pack-parity or doctor tests.
 
@@ -39,16 +45,18 @@ agent. `AGENTS.md` carries the short list.
 
 - Keep release engineering separate from a playable-slice bead and timebox it. `make release-check`
   is the pin checkpoint: doctor, clean generation, verify-generated, manifest, generated-libs,
-  packed parity, spec sync. It is not an inner-loop target. If the release is blocked by a runner,
+  packing layout equivalence, and spec sync. If the release is blocked by a runner,
   provenance or clean-generation mismatch, finish the slice on its local gate and keep a separate
   release bead; do not let release work consume the slice budget. See `docs/release-checklist.md`.
 - After editing a shared `tst/fxdatatest/*.hpp` header or a packed fixture, run
   `make fxtest-compile-all` before closing. It compiles every `test_*.ino` suite without Ardens.
   Focused spikes do not prove the other suites still compile; a shared-header trim once broke
   `test_duel_resources` and `test_win_exp` outside the touched suite.
-- Use `make suite-report` (or pass a gate `check.log`) for the authoritative suite count and the
-  latest flash/static/stack margins. Do not carry worker summary counts into reports without
-  checking the gate log.
+- Use `make suite-report` (or pass a gate run directory/`check.log`) for the authoritative suite
+  count, per-suite accounting, named save/menu/mode stack figures, and flash/static margins. It
+  counts all 36 sketches including `fxdatatest.ino`, marks missing/interrupted/mismatched runs
+  INCOMPLETE, and withholds RAM that is not paired to the same run. Do not carry worker summary
+  counts into reports without checking the gate log.
 
 ## AUDIO builds
 

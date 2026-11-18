@@ -4,7 +4,7 @@ set -eu
 printf '%s\n' "$*" >>"$GATE_CALL_LOG"
 for argument do
     case "$argument" in
-        check|gen|gen-if-needed|ram|fxtest-headless) stage=$argument ;;
+        check|gen|gen-if-needed|ram|ram-report|fxtest-headless) stage=$argument ;;
     esac
 done
 if [ "$stage" = gen-if-needed ]; then
@@ -16,8 +16,22 @@ if [ "${GATE_FAIL_STAGE:-}" = "$stage" ]; then
     exit 7
 fi
 case "$stage" in
-    check) printf 'Total Passed: 123\nTotal Failed: 0\nfixture: PASS\n' ;;
-    ram) printf 'RAM_FLASH_BYTES=100\nRAM_STATIC_BYTES=200\nRAM_FREE_BYTES=2360\n' ;;
+    check)
+        printf 'Total Passed: 123\nTotal Failed: 0\nfixture: PASS\n'
+        # Simulate `check` regenerating the cart so final-gate must hash the
+        # post-check bytes, not the pre-run image.
+        fxdata_path=${FXDATA_BIN:-}
+        for argument do
+            case "$argument" in
+                FXDATA_BIN=*) fxdata_path=${argument#*=} ;;
+            esac
+        done
+        if [ -n "${fxdata_path:-}" ]; then
+            mkdir -p "$(dirname "$fxdata_path")"
+            printf 'fixture-post-check-image\n' >"$fxdata_path"
+        fi
+        ;;
+    ram|ram-report) printf 'RAM_FLASH_BYTES=100\nRAM_STATIC_BYTES=200\nRAM_FREE_BYTES=2360\n' ;;
 esac
 if [ "$stage" = gen ]; then
     for argument do
@@ -35,5 +49,9 @@ if [ "$stage" = ram ]; then
             BUILD_DIR=*) build_dir=${argument#*=} ;;
         esac
     done
-    [ -z "${build_dir:-}" ] || { mkdir -p "$build_dir"; : >"$build_dir/CreatureGathererFX.ino.hex"; }
+    [ -z "${build_dir:-}" ] || {
+        mkdir -p "$build_dir"
+        : >"$build_dir/CreatureGathererFX.ino.hex"
+        : >"$build_dir/CreatureGathererFX.ino.elf"
+    }
 fi

@@ -17,3 +17,12 @@ jobs:
 
     - name: ScriptVM suites
       run: make testvm
+
+    # Fast native contracts: no AVR compile and no Ardens launch. These cover
+    # strict device-target failures, serial outcome handling, prerequisite
+    # ordering, and the public Make command API.
+    - name: Runner and Make contracts
+      run: make test-contracts
+
+    - name: Duel kernel parity
+      run: make sim-test

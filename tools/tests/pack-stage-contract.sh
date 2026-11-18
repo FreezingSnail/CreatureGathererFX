@@ -14,6 +14,12 @@ mkdir -p "$fixture"/tools "$fixture"/bin "$fixture"/src "$fixture"/.git "$fixtur
 printf '%s\n' authored >"$fixture/authored.txt"
 printf '%s\n' required >"$fixture/fxlayout.toml"
 printf '%s\n' required >"$fixture/cgfx-project.json"
+# The pack target validates the authored encounter profile before staging.
+# Provide a host stub so this staging contract does not need packed game data.
+printf '%s\n' 'int main() { return 0; }' >"$fixture/tools/check-encounter-profile.cpp"
+mkdir -p "$fixture/src/engine/world"
+: >"$fixture/src/engine/world/Encounter.hpp"
+: >"$fixture/src/engine/world/Chunk.hpp"
 for path in .git/.private .beads/.private .codex/.private \
     .battle-carve-spike/.private build/cache/.private dist/.private \
     .cache/.private harness/workspaces/.private; do
@@ -54,16 +60,20 @@ done
 cd "$fixture"
 PACK_FIXTURE_STAGE_LOG="$tmp/stage-success" PATH="$fixture/bin:$PATH" \
     make --no-print-directory -f "$ROOT/Makefile" pack \
-        BUILD_DIR=build DIST_DIR=dist FX_LAYOUT=fxlayout.toml FXDATA_MANIFEST=manifest.json
+        BUILD_DIR=build DIST_DIR=dist FX_LAYOUT=fxlayout.toml FXDATA_MANIFEST=manifest.json \
+        ENCOUNTER_PROFILE_INPUT=/dev/null
 stage=$(cat "$tmp/stage-success")
 [ ! -e "$stage" ]
 [ -f src/fxdata.h ] && [ -f dist/fxdata.bin ]
 
 rm -rf build dist src
-mkdir -p build dist
+mkdir -p build dist src/engine/world
+: >src/engine/world/Encounter.hpp
+: >src/engine/world/Chunk.hpp
 if PACK_FIXTURE_FAIL=1 PACK_FIXTURE_STAGE_LOG="$tmp/stage-failure" PATH="$fixture/bin:$PATH" \
     make --no-print-directory -f "$ROOT/Makefile" pack \
-        BUILD_DIR=build DIST_DIR=dist FX_LAYOUT=fxlayout.toml FXDATA_MANIFEST=manifest.json; then
+        BUILD_DIR=build DIST_DIR=dist FX_LAYOUT=fxlayout.toml FXDATA_MANIFEST=manifest.json \
+        ENCOUNTER_PROFILE_INPUT=/dev/null; then
     echo 'pack failure fixture unexpectedly succeeded' >&2
     exit 1
 fi

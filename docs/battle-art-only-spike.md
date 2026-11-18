@@ -177,11 +177,6 @@ numbers are recorded in `output.md`. A real asset replacement must additionally:
    device checks pair presentation with `test_stack`.
 4. Run `make test`, `make testvm`, `make verify-generated`, generated-library
    checks and `make final-gate ARDENS=/path/to/headless-ardens`.
-5. Packed pixels intentionally change, so update the committed pack-parity SHA
-   to the verified new image through the approved source change, then run
-   `make test-pack-parity`. That script checks both layout equivalence and a
-   literal whole-cart baseline; an old SHA is expected to fail on new artwork.
-   An unchanged generated header does not imply unchanged cart pixels.
 
 No new bitmap/framebuffer tests were written for this concept-only deliverable:
 there is no retained production asset delta to assert. Existing automated

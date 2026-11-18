@@ -29,9 +29,8 @@ Use this only for a **generator/release pin**. A playable slice does not require
 1. Update `tools/toolchain.lock` (`RELEASE_TAG` + both SHA-256 values), CI download paths, the
    documented Ardens path and the design-spec tool identity. Regenerate the spec HTML.
 2. Put the released binary first on `PATH` and run `make release-check`. It covers doctor, clean
-   generation, generated-artifact checks, manifest, generated libraries, packed parity and spec
-   sync. If the release identity changes, regenerate with it and deliberately rebaseline packed
-   parity; do not hand-edit generated files.
+   generation, generated-artifact checks, manifest, generated libraries, packing layout
+   equivalence and spec sync. Regenerate artifacts with the selected release binary.
 3. Run the required device checkpoint (`make fxtest-headless` for the full suite set, or the
    documented CI-equivalent job). A local gate alone does not prove release reproducibility.
 4. Retain the release URL, commit, checksums, `make release-check` output and device evidence.

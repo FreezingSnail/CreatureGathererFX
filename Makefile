@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram run dev arena-demo arena-test arena-package lure-demo check final-gate release-check verify-generated test-manifest test-music test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate release-check verify-generated test-manifest test-music test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -136,6 +136,7 @@ help:
 		'  test-world-script-profile validate the compact world VM script profile' \
 		'  build    compile Arduboy FX sketch; prerequisite: $(ARDUINO_CLI); output: $(BUILD_DIR)' \
 		'  ram      build and report FX flash/RAM plus largest static symbols; prerequisite: $(ARDUINO_CLI), avr-size, avr-nm' \
+		'  ram-report report FX flash/RAM from the existing ELF without compiling' \
 		'  AUDIO=1  include the compact ATMlib2FX music runtime (build/ram; Mini rejects it)' \
 		'  arena-demo generate FX data, build the opt-in arena+duel firmware, then launch Ardens' \
 		'  arena-test alias for arena-demo' \
@@ -151,15 +152,16 @@ help:
 		'  test-manifest run permanent generated-artifact tests' \
 		'  test-music verify the packaged FX theme streams and their catalog' \
 		'  test-generated-libs check generated libs against the packed image; prerequisite: $(CXX)' \
-		'  test-pack-parity verify native packed-image SHA-256 baseline' \
+		'  test-pack-parity verify equivalent packing layouts with current generated inputs' \
 		'  spec     regenerate docs/game-design-spec.html from docs/game-design-spec/*.md' \
 		'  test-spec verify the committed design-spec HTML matches its markdown sources' \
 		'  test-doctor run permanent setup-diagnostic tests' \
 		'  clean-build-artifacts preview generated Arduino cache cleanup; add CLEAN_APPLY=1 to delete' \
 		'  test-clean-build-artifacts exercise cleanup safety in isolated build fixtures' \
 		'  test-fxtest-ram exercise the fail-closed device ELF static-RAM guard' \
-		'  fxtest   alias for fxtest-headless; skips only when ARDENS is unset' \
-		'  fxtest-headless  run every FX device sketch through Ardens serial capture; blocks unsupported Ardens' \
+		'  test-contracts run the fast Make/runner contract tests used by push CI' \
+		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
+		'  fxtest-headless  run FX device sketches through Ardens serial capture; fails without ARDENS' \
 		'  fxtest-spike  run one selected FX suite plus test_stack; set FXTEST_SPIKE_INO and ARDENS' \
 		'  fxtest-build  compile device suites through one persistent stage per flag profile' \
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
@@ -272,24 +274,36 @@ build: world-script-profile-check encounter-packed-profile-check
 	fi; \
 	./tools/check-avr-build-budget.sh "$$log" "$(AVR_FLASH_BUDGET)" "$(AVR_STATIC_RAM_BUDGET)" FX
 
+# One RAM report body shared by `ram` (builds first) and `ram-report` (reports
+# the already-built shipping ELF). final-gate uses ram-report after check so the
+# gate does not compile shipping a second time.
+define REPORT_RAM
+@set -eu; \
+elf="$(RAM_ELF)"; \
+test -f "$$elf" || { echo "ram: ELF not found at $$elf" >&2; exit 1; }; \
+command -v "$(AVR_SIZE)" >/dev/null 2>&1 || { echo "ram: avr-size not found; install Arduino AVR-GCC or set AVR_SIZE=/path/to/avr-size" >&2; exit 1; }; \
+command -v "$(AVR_NM)" >/dev/null 2>&1 || { echo "ram: avr-nm not found; install Arduino AVR-GCC or set AVR_NM=/path/to/avr-nm" >&2; exit 1; }; \
+size_output=$$("$(AVR_SIZE)" --format=avr --mcu=atmega32u4 "$$elf"); \
+printf '%s\n' "$$size_output"; \
+flash_bytes=$$(printf '%s\n' "$$size_output" | awk '$$1 == "Program:" {print $$2; exit}'); \
+static_bytes=$$(printf '%s\n' "$$size_output" | awk '$$1 == "Data:" {print $$2; exit}'); \
+test -n "$$flash_bytes" && test -n "$$static_bytes" || { echo "ram: unable to parse avr-size output" >&2; exit 1; }; \
+flash_limit=29696; static_limit=2560; free_bytes=$$((static_limit - static_bytes)); \
+printf 'RAM_ELF=%s\nRAM_FLASH_BYTES=%s\nRAM_FLASH_LIMIT=%s\nRAM_STATIC_BYTES=%s\nRAM_STATIC_LIMIT=%s\nRAM_FREE_BYTES=%s\n' \
+    "$$elf" "$$flash_bytes" "$$flash_limit" "$$static_bytes" "$$static_limit" "$$free_bytes"; \
+echo 'RAM_TOP_SYMBOLS_BEGIN'; \
+echo 'address size type name'; \
+"$(AVR_NM)" --print-size --size-sort --radix=d "$$elf" | awk '$$3 ~ /^[bBdD]$$/' | tail -15; \
+echo 'RAM_TOP_SYMBOLS_END'
+endef
+
 ram: build
-	@set -eu; \
-	elf="$(RAM_ELF)"; \
-	test -f "$$elf" || { echo "ram: ELF not found at $$elf" >&2; exit 1; }; \
-	command -v "$(AVR_SIZE)" >/dev/null 2>&1 || { echo "ram: avr-size not found; install Arduino AVR-GCC or set AVR_SIZE=/path/to/avr-size" >&2; exit 1; }; \
-	command -v "$(AVR_NM)" >/dev/null 2>&1 || { echo "ram: avr-nm not found; install Arduino AVR-GCC or set AVR_NM=/path/to/avr-nm" >&2; exit 1; }; \
-	size_output=$$("$(AVR_SIZE)" --format=avr --mcu=atmega32u4 "$$elf"); \
-	printf '%s\n' "$$size_output"; \
-	flash_bytes=$$(printf '%s\n' "$$size_output" | awk '$$1 == "Program:" {print $$2; exit}'); \
-	static_bytes=$$(printf '%s\n' "$$size_output" | awk '$$1 == "Data:" {print $$2; exit}'); \
-	test -n "$$flash_bytes" && test -n "$$static_bytes" || { echo "ram: unable to parse avr-size output" >&2; exit 1; }; \
-	flash_limit=29696; static_limit=2560; free_bytes=$$((static_limit - static_bytes)); \
-	printf 'RAM_ELF=%s\nRAM_FLASH_BYTES=%s\nRAM_FLASH_LIMIT=%s\nRAM_STATIC_BYTES=%s\nRAM_STATIC_LIMIT=%s\nRAM_FREE_BYTES=%s\n' \
-	    "$$elf" "$$flash_bytes" "$$flash_limit" "$$static_bytes" "$$static_limit" "$$free_bytes"; \
-	echo 'RAM_TOP_SYMBOLS_BEGIN'; \
-	echo 'address size type name'; \
-	"$(AVR_NM)" --print-size --size-sort --radix=d "$$elf" | awk '$$3 ~ /^[bBdD]$$/' | tail -15; \
-	echo 'RAM_TOP_SYMBOLS_END'
+	$(REPORT_RAM)
+
+# Report flash/static RAM from the ELF already produced by `build` (normally
+# the check stage of final-gate). No compile and no build prerequisite.
+ram-report:
+	$(REPORT_RAM)
 
 mini: world-script-profile-check encounter-packed-profile-check
 	@if [ "$(AUDIO)" = "1" ]; then \
@@ -494,7 +508,8 @@ pack: encounter-profile-check
 	./tools/assert-fxdata-manifest.sh "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)"; \
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
-check: gen test testvm test-beta-area test-world-script-profile test-encounter-profile test-manifest test-music test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build fxtest
+check: gen test testvm test-beta-area test-world-script-profile test-encounter-profile test-manifest test-music test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
+	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
 
 # Authored first-beta contract (CreatureGathererFX-o845). The node suites pin the
 # authored start/rest/landmarks, the generated collision and the shipping
@@ -507,12 +522,68 @@ check: gen test testvm test-beta-area test-world-script-profile test-encounter-p
 test-beta-area: gen
 	node --test tools/tests/beta-area_test.mjs tools/tests/starter-area_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs
 
-# Final pre-commit gate. Keep the integrated check and shipping RAM build
-# sequential even when the caller invokes make with -j.
+# Final pre-commit gate. Keep the integrated check and shipping RAM report
+# sequential even when the caller invokes make with -j. The check stage runs the
+# sole shipping build; ram-report reuses that ELF instead of invoking `ram`
+# (which would build a second time). Every invocation gets its own run
+# directory with a run id, the exact suite selection, profile/flags, packed
+# image hash, paired check/RAM logs, and completion status.
 final-gate:
 	@test -n "$(ARDENS)" || { echo "final-gate: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
-	@./tools/run-logged-command.sh "$(FINAL_GATE_LOG_DIR)/check.log" $(MAKE) --no-print-directory -j1 check FXTEST_INOS="$(wildcard tst/fxdatatest/*.ino)"
-	@./tools/run-logged-command.sh "$(FINAL_GATE_LOG_DIR)/ram.log" $(MAKE) --no-print-directory -j1 ram
+	+@set -eu; \
+	run_id="$$(date -u +%Y%m%dT%H%M%SZ)-$$$$"; \
+	run="$(FINAL_GATE_LOG_DIR)/$$run_id"; \
+	mkdir -p "$$run"; \
+	suites="$(wildcard tst/fxdatatest/*.ino)"; \
+	printf '%s\n' $$suites >"$$run/suites.txt"; \
+	suite_count=$$(printf '%s\n' $$suites | grep -c . || true); \
+	if [ -f "$(FXDATA_BIN)" ]; then \
+		if command -v sha256sum >/dev/null 2>&1; then sha=$$(sha256sum "$(FXDATA_BIN)" | awk '{print $$1}'); \
+		else sha=$$(shasum -a 256 "$(FXDATA_BIN)" | awk '{print $$1}'); fi; \
+	else sha=missing; fi; \
+	{ \
+		echo "RUN_ID=$$run_id"; \
+		echo "STARTED_UTC=$$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+		echo "ARDENS=$(ARDENS)"; \
+		echo "FQBN=$(FQBN)"; \
+		echo "AUDIO=$(AUDIO)"; \
+		echo "BUILD_DIR=$(BUILD_DIR)"; \
+		echo "AVR_SHIPPING_CPP_FLAGS=$(AVR_SHIPPING_CPP_FLAGS)"; \
+		echo "AVR_FXTEST_CPP_FLAGS=$(AVR_FXTEST_CPP_FLAGS)"; \
+		echo "FXDATA_BIN=$(FXDATA_BIN)"; \
+		echo "FXDATA_SHA256_INPUT=$$sha"; \
+		echo "SUITE_COUNT=$$suite_count"; \
+	} >"$$run/run.env"; \
+	{ \
+		echo "check: $(MAKE) --no-print-directory -j1 check FXTEST_INOS=$$(printf '%s ' $$suites)"; \
+		echo "ram: $(MAKE) --no-print-directory -j1 ram-report RAM_ELF=$(RAM_ELF)"; \
+	} >"$$run/commands.txt"; \
+	ln -sfn "$$run_id" "$(FINAL_GATE_LOG_DIR)/latest"; \
+	echo "final-gate: run $$run_id; selected $$suite_count device suites; evidence $$run"; \
+	start=$$(date +%s); \
+	check_ok=0; \
+	if RUN_ID="$$run_id" ./tools/run-logged-command.sh "$$run/check.log" $(MAKE) --no-print-directory -j1 check FXTEST_INOS="$$(printf '%s ' $$suites)"; then check_ok=1; fi; \
+	check_seconds=$$(( $$(date +%s) - start )); \
+	if [ -f "$(FXDATA_BIN)" ]; then \
+		if command -v sha256sum >/dev/null 2>&1; then post_sha=$$(sha256sum "$(FXDATA_BIN)" | awk '{print $$1}'); \
+		else post_sha=$$(shasum -a 256 "$(FXDATA_BIN)" | awk '{print $$1}'); fi; \
+	else post_sha=missing; fi; \
+	echo "FXDATA_SHA256=$$post_sha" >>"$$run/run.env"; \
+	ram_ok=0; ram_seconds=0; \
+	if [ "$$check_ok" = 1 ]; then \
+		start=$$(date +%s); \
+		if RUN_ID="$$run_id" ./tools/run-logged-command.sh "$$run/ram.log" $(MAKE) --no-print-directory -j1 ram-report; then ram_ok=1; fi; \
+		ram_seconds=$$(( $$(date +%s) - start )); \
+	fi; \
+	if [ "$$check_ok" = 1 ] && [ "$$ram_ok" = 1 ]; then final_status=PASS; else final_status=FAIL; fi; \
+	{ \
+		echo "CHECK_SECONDS=$$check_seconds"; \
+		echo "RAM_SECONDS=$$ram_seconds"; \
+		echo "FINISHED_UTC=$$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+		echo "STATUS=$$final_status"; \
+	} >>"$$run/run.env"; \
+	echo "final-gate: $$final_status; run $$run_id (check $${check_seconds}s, ram $${ram_seconds}s)"; \
+	test "$$check_ok" = 1 && test "$$ram_ok" = 1
 
 # Release-pin checkpoint. Use a clean, selected cgfx-tools on PATH (the lock
 # release), not a stale local build. This regenerates artifacts, so run it only
@@ -623,6 +694,14 @@ test-fxtest-ram:
 test-avr-build-budget:
 	./tools/tests/avr-build-budget_test.sh
 
+# Fast, native fake-runner coverage used by push CI. No AVR compile and no
+# Ardens launch: the fixtures exercise command selection, strict device
+# failures, serial outcomes, and prerequisite ordering.
+test-contracts:
+	sh tools/tests/make-contract-test.sh
+	sh tools/tests/fxtest-runner_test.sh
+	sh tools/tests/suite-report_test.sh
+
 # The legacy ordered-turn batch simulator (tools/battle-sim/) was retired after
 # the 5-type duel migration; its source and provenance live under
 # archive/battle-legacy/. sim-test now always routes to the seeded C++/JS parity
@@ -631,6 +710,7 @@ test-avr-build-budget:
 sim-test:
 	node --test tools/tests/duel-kernel-parity_test.mjs
 
+.PHONY: test-pack-parity
 test-pack-parity:
 	./tools/tests/pack-parity_test.sh
 
@@ -662,8 +742,25 @@ FXTEST_INOS ?= $(wildcard tst/fxdatatest/*.ino)
 FXTEST_NAMES = $(basename $(notdir $(FXTEST_INOS)))
 FXTEST_SPIKE_INO ?=
 FXTEST_SPIKE_INOS = $(sort $(FXTEST_SPIKE_INO) tst/fxdatatest/test_stack.ino)
+# `make check` is the optional path: it may skip device suites when ARDENS is
+# unset. Every direct device target is required and rejects a missing runner,
+# empty selection, or a nonexistent suite instead of reporting a green run with
+# nothing exercised.
+FXTEST_OPTIONAL ?= 0
 
 fxtest: fxtest-headless
+
+# Validate the suite selection before any compile or runner launch.
+fxtest-selection:
+	@test -n "$(strip $(FXTEST_NAMES))" || { echo "fxtest: FXTEST_INOS is empty; select at least one tst/fxdatatest/*.ino suite" >&2; exit 1; }
+	@for ino in $(FXTEST_INOS); do \
+		test -f "$$ino" || { echo "fxtest: suite not found: $$ino" >&2; exit 1; }; \
+		case "$$ino" in *.ino) \
+			if [ "$$ino" -ef "tst/fxdatatest/$${ino##*/}" ]; then continue; fi ;; \
+		esac; \
+		echo "fxtest: suite is outside tst/fxdatatest/*.ino: $$ino" >&2; \
+		exit 1; \
+	done
 
 # Early device spike: pair the selected feature suite with the painted stack
 # budget suite so increased call depth is caught before the full gate.
@@ -674,16 +771,19 @@ fxtest-spike:
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
 
 fxtest-headless:
-	@if [ -z "$(ARDENS)" ]; then \
-		echo "fxtest-headless: SKIPPED (Ardens unavailable; set ARDENS=/path/to/Ardens to run serial device tests)"; \
+	@if [ -z "$(ARDENS)" ] && [ "$(FXTEST_OPTIONAL)" = "1" ]; then \
+		echo "fxtest-headless: SKIPPED (optional check path; set ARDENS=/path/to/Ardens to run serial device tests)"; \
 	else \
-		$(MAKE) --no-print-directory fxtest-headless-preflight fxtest-build fxtest-run; \
+		$(MAKE) --no-print-directory -j1 fxtest-headless-preflight && \
+		$(MAKE) --no-print-directory -j1 fxtest-build && \
+		$(MAKE) --no-print-directory -j1 fxtest-run; \
 	fi
 
 # Retained as an alias for callers that used the previous preflight target.
 fxtest-preflight: fxtest-headless-preflight
 
 fxtest-headless-preflight:
+	@test -n "$(ARDENS)" || { echo "fxtest-headless: ARDENS is unset; set ARDENS=/path/to/Ardens to run required serial device tests" >&2; exit 1; }
 	@test -x "$(ARDENS)" || { echo "fxtest-headless: Ardens executable not found at $(ARDENS); build headless Ardens or set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@test -f "$(FXDATA_BIN)" || { echo "fxtest-headless: FX data image missing at $(FXDATA_BIN); run make gen or set FXDATA_BIN=/path/to/fxdata.bin" >&2; exit 1; }
 	@strings "$(ARDENS)" | grep -Fxq captureserial || { echo "fxtest-headless: BLOCKED (Ardens at $(ARDENS) lacks captureserial; install or build a headless-capable Ardens; the installed 0.24.4 bundle is incompatible)" >&2; exit 2; }
@@ -697,7 +797,7 @@ fxtest-headless-preflight:
 # (staleness is content-based, so unchanged inputs keep their objects). Keeping
 # the stage's build/ directory is what makes repeat runs incremental; set
 # FXTEST_CLEAN=1 to wipe the profile stages for a from-scratch audit build.
-fxtest-build:
+fxtest-build: fxtest-selection
 	@set -e; \
 	if [ "$(FXTEST_CLEAN)" = "1" ]; then rm -rf "$(FXTEST_BUILD_DIR)/profiles"; fi; \
 	refreshed=" "; \
@@ -753,12 +853,18 @@ fxtest-build:
 		./tools/check-fxtest-ram.sh "$$outdir/$$ino.ino.elf" "$(AVR_SIZE)" "$(FXTEST_RAM_BUDGET)" "$$ino"; \
 	done
 
-fxtest-run:
+fxtest-run: fxtest-selection
+	@test -n "$(ARDENS)" || { echo "fxtest-run: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
+	@test -x "$(ARDENS)" || { echo "fxtest-run: Ardens executable not found at $(ARDENS)" >&2; exit 1; }
 	@failed=0; \
 	for name in $(FXTEST_NAMES); do \
 		stage="$(FXTEST_BUILD_DIR)/$$name"; \
 		echo "=== $$name ==="; \
-		cp -f "$(FXDATA_BIN)" "$$stage/fxdata.bin"; \
+		if ! cp -f "$(FXDATA_BIN)" "$$stage/fxdata.bin"; then \
+			echo "$$name: FAIL (cannot stage FX data image)"; \
+			failed=1; \
+			continue; \
+		fi; \
 		ms="$(FXTEST_MS)"; \
 		if [ "$$name" = "test_duel_resources" ]; then ms="$(FXTEST_MS_RESOURCES)"; fi; \
 		if [ "$$name" = "test_save" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \

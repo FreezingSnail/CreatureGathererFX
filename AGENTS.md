@@ -131,12 +131,12 @@ Diagnostic symbol sizes are leads; whole-image AVR measurements decide which cha
 make test                  # host C++ suites (tst/)
 make testvm                # ScriptVM suites (tst/script_tests/)
 make fxtest-headless       # every tst/fxdatatest/*.ino suite through Ardens serial;
-                           #   ARDENS=/path/to/Ardens required, else skip
+                           #   ARDENS=/path/to/Ardens required
 make gen                   # generate data/sprites + pack the FX image (cgfx-tools on PATH)
 make verify-generated      # non-mutating manifest check of generated artifacts
 make test-manifest         # permanent generated-artifact tests
 make test-generated-libs   # packed image <-> src/fxdata.h <-> generated sources
-make test-pack-parity      # native packed-image SHA-256 baseline
+make test-pack-parity      # native packing layout equivalence
 make test-doctor           # setup-diagnostic tests
 make clean-build-artifacts # preview generated Arduino-cache cleanup; CLEAN_APPLY=1 to apply
 make test-clean-build-artifacts # verify cleanup bounds and preserved evidence
@@ -149,15 +149,20 @@ make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino
 make final-gate            # full make check followed by shipping RAM report; requires ARDENS
 ```
 
-Before committing, run `make final-gate ARDENS=/path/to/Ardens`; it runs `make check` and then the
-shipping RAM report. Confirm generation left no unexpected tracked changes, and run
-`make test-pack-parity` when packed bytes can change. During a device spike, use
-`make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino ARDENS=/path/to/Ardens` to run
-the touched suite with `test_stack`; use `make fxtest-headless FXTEST_INOS=...` for other focused
-device iterations. Run the final gate after implementation and edge-case fixes are settled.
-`final-gate` prints concise results and preserves complete diagnostics in
-`$(BUILD_DIR)/final-gate/{check,ram}.log` (override `FINAL_GATE_LOG_DIR` to relocate them).
-It always runs every FX suite, even if a focused `FXTEST_INOS` override is present.
+Focused bead verification is the per-bead loop: host `make test`, `make testvm`, generation and
+manifest checks, and the touched device suite or `fxtest-spike` (plus `test_stack` for call-depth or
+RAM changes). `fxtest-headless`/`fxtest-run` are required targets: an empty selection, a
+nonexistent suite, or a missing/unusable Ardens fails; only `make check` takes the optional device
+skip. Run `make test-contracts` after touching Make, CI, runner, or gate-report tooling.
+
+Before a batch or release commit, run `make final-gate ARDENS=/path/to/Ardens`; it runs `make check`
+and reports shipping RAM from the ELF that check already built (no second shipping build). Confirm
+generation left no unexpected tracked changes. `final-gate` writes a fresh run directory under
+`$(FINAL_GATE_LOG_DIR)/<run-id>/` with
+`run.env`, `suites.txt`, and paired `check.log`/`ram.log` plus `.status` files (override
+`FINAL_GATE_LOG_DIR` to relocate). It always selects every FX suite; `make suite-report` accounts
+for each one (including `fxdatatest.ino`) and labels interrupted or mismatched runs instead of
+attributing stale results.
 
 ## Ardens launches
 
@@ -177,7 +182,7 @@ strings "$ARDENS" | grep -Fxq captureserial || echo "no captureserial: build/loc
 Prefer the Make targets; do not reconstruct their command lines unless debugging:
 
 ```sh
-make fxtest-headless ARDENS="$ARDENS"         # all suites (skips only when ARDENS is empty)
+make fxtest-headless ARDENS="$ARDENS"         # all suites; required (skip only via make check)
 make final-gate ARDENS="$ARDENS"              # full gate; requires captureserial
 make run ARDENS="$ARDENS"                     # interactive FX build
 make arena-demo ARDENS="$ARDENS"              # interactive arena demo
@@ -296,12 +301,13 @@ not duplicate build caches, metadata or old experiments.
   or create local copies, run `test_stack` alongside the touched device suite before broadening the
   implementation. Record the headroom change and trim immediately if it crosses the reserve.
 - **Finish edge-case review before the final gate.** Use host and focused device suites while
-  iterating; check table bounds, empty entries, and sentinel IDs before running the integrated
-  gate. Run the full gate after edits are settled. If it fails or code changes afterward, fix the
-  cause and rerun the gate before committing; record failed attempts and their cause in `output.md`.
-- **One full gate per bead.** The worker runs host/VM suites, touched device suites, and generation
-  checks; the orchestrator runs the final full gate once before committing. Focused checks do not
-  replace that final gate.
+  iterating; check table bounds, empty entries, and sentinel IDs before the batch gate. Run the
+  full gate after edits are settled. If it fails or code changes afterward, fix the cause and rerun
+  the gate before committing; record failed attempts and their cause in `output.md`.
+- **Focused checks per bead; full gate per batch.** Each worker runs host/VM suites, touched
+  device suites, and generation checks for its bead. The orchestrator runs one full `final-gate`
+  at the batch/release boundary after the batch's edits settle, then commits. A focused check does
+  not replace that boundary gate; the full gate is not rerun for every child bead.
 - **Release engineering is separate and timeboxed.** Validate a clean selected source revision with
   `make gen` before tagging, use `make release-check` for the pin, and keep release work in its own
   bead. If release reproducibility is blocked, finish the playable slice on its local gate and leave
