@@ -68,6 +68,6 @@ On a reading turn: pick a countering attack if the active kit has one; otherwise
 ## Rewards on the terminal edge
 
 - **Ordinary wild win:** every living occupied party member gains `8 × foe level` exp; the foe species' authored material drops once (saturating bag).
-- **Gatherable win (captured):** the foe instance is written to the 64-slot collection with species, current exp, attack mask and HP-encoded state; no exp and no material.
+- **Gatherable win (captured):** the foe instance is written to the 128-slot collection with species, current exp, attack mask and HP-encoded state; no exp and no material.
 - **Trainer/boss win (planned for beta):** authored victory flag gates the ending; no repeated reward.
 - Gathered/Fled/Escaped/Lose/Draw award nothing.

@@ -2,7 +2,7 @@
 
 ## First beta — one complete saved area (`jp8.11`)
 
-Shipped: authored beta start + preset, exact wild-win exp and bounded levels, material/heal reward mappings, evolution on the authored beta edges, lure tier rates through the real encounter path, gather commit to the collection, first-beta contract tests. Every first-beta journey leaf is closed: renewable planting/harvest (`.5`), four-row collection view (`.8`), party-slot replacement without healing (`.9`), fixed boss + persistent ending (`.13`), real-control loop proof (`.15`), explicit SAVE/recoverable failure (`.23`), authored map — encounters, deposits, warps, gating (`.25`), pacing and lure-economy numbers (`.26`), first-session onboarding (`.27`), trainer personas (`.28`), plot growth/ripeness (`.30`), the shipping GATHER action (`.31`), gather-progress HUD (`.32`) and pocket prop frames (`.33`).
+Shipped: authored beta start + preset, exact wild-win exp and bounded levels, material/heal reward mappings, evolution on the authored beta edges, lure tier rates through the real encounter path, gather commit to the collection, first-beta contract tests. Every first-beta journey leaf is closed: renewable planting/harvest (`.5`), four-row collection view (`.8`), party-slot replacement without healing (`.9`), fixed boss + persistent ending (`.13`), real-control loop proof (`.15`), explicit SAVE from the collection root menu (`.23`; its failure/retry UI was later retired by the 2026-11-17 save trim), authored map — encounters, deposits, warps, gating (`.25`), pacing and lure-economy numbers (`.26`), first-session onboarding (`.27`), trainer personas (`.28`), plot growth/ripeness (`.30`), the shipping GATHER action (`.31`), gather-progress HUD (`.32`) and pocket prop frames (`.33`).
 
 Remaining open: the one-area beta release gate (`.16`) and the generator/CI alignment (`.29`, the pinned `v0.3.0` release).
 
@@ -19,7 +19,7 @@ Remaining open: the one-area beta release gate (`.16`) and the generator/CI alig
 
 ## Long-term M0–M6 arc (historical contract)
 
-M0 overworld spine → M0.5 lure prototype → M1a flash store + SaveFile v2 → M1b items → M2 gathering sources → M3 lure zones → M4 ownership/growth (32-box collection) → M5 fishing → M6 eight areas, boss gates, shops, arena. The first-beta epic is the current slice of that arc.
+M0 overworld spine → M0.5 lure prototype → M1a flash store + SaveFile v2 → M1b items → M2 gathering sources → M3 lure zones → M4 ownership/growth (128-box collection) → M5 fishing → M6 eight areas, boss gates, shops, arena. The first-beta epic is the current slice of that arc.
 
 ## Parallel workstreams
 

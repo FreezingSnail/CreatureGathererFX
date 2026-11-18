@@ -228,22 +228,18 @@ bool collectionMenuWorldApplyChoice(Player &player) {
             return true;
         }
     }
-    // Legacy zero encodes full HP. The assignment must publish before the live
-    // party changes; the earlier outgoing-HP mirror remains a valid mutation.
+    // Read the incoming record before updating the live party.
     if (!storeRead(slot, record) ||
         record.id == STORE_RECORD_TOMBSTONE_ID) {
         worldMenu.feedback = kFeedbackSaveNeeded;
         return true;
     }
     const uint8_t hp = storeInstanceHP(record);
-    if (!storeAssign(index, slot, hp)) {
-        worldMenu.feedback = kFeedbackSaveNeeded;
-        return true;
-    }
+    storeAssign(index, slot, hp);
     // Reconstruct only the selected member, installing its exact current HP.
-    // The journaled write/assign validations and this reconstruction are the
-    // swap's species lookups; the encoded HP decides whether a max-HP read is
-    // also needed, so declare the whole boundary instead of a fixed count.
+    // The outgoing record write and this reconstruction are the swap's species
+    // lookups; the encoded HP decides whether a max-HP read is also needed, so
+    // declare the whole boundary instead of a fixed count.
     player.party[index].load(record);
     FxReadCounter::transitionCurrent();
     player.creatureHPs[index] = hp;
@@ -280,9 +276,8 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                 collectionMenuOpen(worldMenu);
                 worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
             } else {
-                // Explicit checkpoint: close the menu, then snapshot live RAM.
-                // SAVING owns the frame until it finishes or the failure
-                // screen's fresh A/B resolves it, so this run cannot repeat.
+                // Close the menu before starting the checkpoint. SAVING owns
+                // the frame until publication completes.
                 worldMenu.page = static_cast<uint8_t>(CollectionPage::Closed);
                 SaveController::begin(GameState_t::WORLD);
             }

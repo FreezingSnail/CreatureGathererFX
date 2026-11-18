@@ -295,9 +295,10 @@ the old draw-mutating Animator is safe for presenter draw.
 Preserve closed jp8.7 decision A: Player::creatureHPs is persistent owner; copy in
 at begin, copy all original slots out at every terminal exit; save during BATTLE
 syncs HP first and resumes the still-live state. No entry refill. jp8.1.10 adds
-partyHP and version1->2; jp8.2.6 store-index migration keeps partyHP and version2->3;
-previous-schema saves are intentionally invalidated. .11 owns transfers; .16 owns
-their terminal lifecycle wiring; .1.10 owns schema/startup restore.
+partyHP and version1->2; jp8.2.6 store-index migration keeps partyHP and version2->3.
+The M1-era design intentionally invalidated previous-schema saves; current shipping
+ignores the version byte and has no migration branch (`docs/save-system.md`). .11 owns
+transfers; .16 owns their terminal lifecycle wiring; .1.10 owns schema/startup restore.
 
 Measured parent baseline: shipping18492 flash/1871 static/689 free; stack suite229
 painted,160 effective after69 ISR, transition370 (device test globals2050). The
@@ -320,6 +321,6 @@ make build; make ram; make fxtest-spike
 FXTEST_SPIKE_INO=tst/fxdatatest/test_battlepresentation.ino
 ARDENS=/absolute/path/to/headless/Ardens (session uses test_battlesession.ino).
 First device spike always includes test_stack. After edge review, orchestrator
-runs make final-gate ARDENS=/absolute/path/to/headless/Ardens once per bead;
-make test-pack-parity if packed bytes change. Record exact commands, counts,
+runs make final-gate ARDENS=/absolute/path/to/headless/Ardens at the batch boundary.
+Record exact commands, counts,
 flash/static/painted+effective stack, failed attempts and wall times in output.md.

@@ -1,8 +1,16 @@
-# Candidate: 64 external records with explicit-save checkpoints
+# Candidate: 64 external records with explicit-save checkpoints (historical)
 
-Feasibility experiment for the owner-authorized flash redesign. This does not
-supersede docs/m1-storage.md until the measured candidate fits and its recovery
-and stack checks pass. Capacity remains 64 instances including the party.
+> **Historical / not adopted.** This is the owner-authorized feasibility
+> experiment, retained as evidence. It was never adopted. Current behavior is
+> documented in `docs/save-system.md`; the current shipping image measures
+> 25,940 B program flash / 1,863 B static SRAM. The numbers and design
+> statements below are the experiment's original snapshot, not current
+> behavior.
+
+Feasibility experiment for the owner-authorized flash redesign. This did not
+supersede `docs/m1-storage.md`; both designs are historical after the 2026-11-17
+bare-bones trim. Capacity was 64 instances including the party at the time;
+the current collection is 128 slots (aw77, 2026-11-17).
 
 The semantic change is explicit-save rollback: after reboot, ALL collection,
 party, XP and other state comes from the last completed save. Unsaved changes
@@ -11,7 +19,7 @@ are lost together. Individual collection edits do not create durable saves.
 Use unchanged checkpoint sectors store_a/store_b at 0x2000/0x3000. Use the
 existing reserved_0/reserved_1 offsets 0x4000/0x5000 as disposable working tables.
 No FX declaration reordering, no additional image bytes and no 512B RAM table.
-The 8B StoreRecord, stable IDs0..63, canonical empty representation, exact XP,
+The 8B StoreRecord, stable IDs0..63 at the time, canonical empty representation, exact XP,
 96B snapshot and 16B header are unchanged except header byte9 becomes canonical
 zero (journal cleanup state is retired). Keep checksum, body validation,
 generation selection, commit-last publication and legacy-reset/corruption policy.
@@ -54,7 +62,7 @@ build/m1-explicit-save/CreatureGathererFX. Control must match the current post-
 Animator image30958flash/1842static under standard shipping flags. Build the thin
 candidate, then STOP and report before expanding tests or production integration.
 If it fits, adoption still requires permanent host/device coverage for duplicate
-add-save-reboot, slot63/full refusal, unchanged-write elision, working-copy cuts,
+add-save-reboot, slot 63 (then last)/full refusal, unchanged-write elision, working-copy cuts,
 checkpoint body/header/commit cuts, repeated-save source rebinding, invalid party
 IDs/HP, corrupted candidates, and measured stack headroom. An unsaved working edit
 must disappear on reboot, while a completed checkpoint must survive subsequent

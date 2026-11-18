@@ -8,17 +8,17 @@
 
 ## Collection and instance records
 
-The collection is **64 eight-byte stable records** (`StoreRecord`): species id, cumulative exp (u16), folded attack mask, 3 reserved bytes (zero), and an HP byte. HP encoding: 0 means full/derived max, otherwise `HP − 1` — this keeps the legacy "full" case free and encodes damaged instances exactly. Instances are the growth authority: level, max HP, evolution and (planned) kit all derive from the record.
+The collection is **128 eight-byte stable records** (`StoreRecord`): species id, cumulative exp (u16), folded attack mask, 3 reserved bytes (zero), and an HP byte. Zero means full HP. A nonzero byte stores current HP plus one, so 1 represents a knocked-out instance. Instances are the growth authority: level, max HP, evolution and the folded attack kit all derive from the record.
 
 ## Persistence architecture
 
 | Layer | Design |
 |---|---|
-| Snapshot | `SaveFile` v3, 96 bytes: location, 8 flag bytes, party slots + HP, plant stages/pairs/ticker, 24 lure counts, 8 consumable counts, 4 key-item bytes |
-| Journal | 16-byte append records (StoreAdd / StoreRemove / PartyAssign); 256 records per sector; torn-tail detection via a final marker byte written last, so an interrupted append is un-overwritable and treated as end-of-log |
-| Compaction | Alternating A/B checkpoints with header magic, generation counter, dual checksums and commit bytes; validate, erase the journal, verify blank |
-| Sectors | 8 sectors × 4,096 B: main snapshot 0, journal 4096, store A 8192, store B 12288, four reserved sectors |
-| Cadence | Explicit checkpoints (no autosave yet). Collection writes journal immediately; an explicit SAVE from the world menu is planned (`jp8.11.23`) |
-| Failure handling | A refused write leaves accepted state untouched (lossless refusals); unrecoverable boot conditions halt loudly on the device rather than running with an inconsistent store |
+| Snapshot | `SaveFile` v3, 96 bytes: location, 8 flag bytes, party slots + HP, plant stages/pairs/ticker, 24 lure counts, 8 consumable counts, 4 key-item bytes, 33 future bytes |
+| Journal | 16-byte append records (StoreAdd / StoreRemove); 256 records per 4 KB sector; 16-entry RAM pending index (16 distinct slots maximum). Appends are write-through with no read-back. The final pad byte (`0xA5`) is the only gate in the full-record decoder; the pending-slot read path reads the record directly and decodes its payload. |
+| Compaction | Alternating A/B checkpoint sectors. A page is accepted on header magic (`0x43 0x47`) and commit bytes (`0xA5 0x5A`) alone; the version byte and body are ignored. Boot chooses the newer generation with a signed 16-bit wrap-safe comparison. No checksums, blank verification, record scan or body validation. |
+| Sectors | 8 sectors × 4,096 B: `save_main` 0 (reserved layout name; no firmware reader/writer), journal 4096, store A 8192, store B 12288, four reserved sectors |
+| Cadence | Explicit saves come from the SAVE action in the collection root menu. Collection record changes append to the journal immediately. Party slots, party HP, and other snapshot state stay live in RAM until the save. |
+| Failure handling | The save sequence has no status screen and no failure/retry/cancel path. Power loss before the commit marker leaves the previous checkpoint active (or starts fresh on a first save); boot then erases the journal. A page with valid magic and commit bytes is trusted without verification. |
 
-> **Loss window policy.** Until `jp8.11.23` lands, nothing in ordinary play calls a checkpoint: a power loss keeps journaled collection writes but loses snapshot-only state (location, flags, party HP, plants, bag) since the last checkpoint. The beta release gate must pin this policy explicitly.
+> **Loss window policy.** The manual save is the only durability boundary. Power-off before a save discards pending collection records and RAM-only snapshot changes (location, flags, party slots and HP, plants, bag). Boot erases the journal and restores the last committed checkpoint.

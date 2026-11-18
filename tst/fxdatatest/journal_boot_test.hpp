@@ -28,7 +28,6 @@ inline bool saveTo(SaveFile &state, bool stopBeforeJournalCleanup = false)
     for (uint16_t i = 0; i < 256; ++i) {
         result = saveStepAdvance(state);
         FX::waitWhileBusy();
-        if (result == SaveStep::Failed) return false;
         if (stopBeforeJournalCleanup && result == SaveStep::EraseJournal)
             return true;
         if (result == SaveStep::Done) return !stopBeforeJournalCleanup;
@@ -36,6 +35,9 @@ inline bool saveTo(SaveFile &state, bool stopBeforeJournalCleanup = false)
     return false;
 }
 
+// The checkpoint is the sole authority: boot erases the journal, so nothing
+// unsaved survives a power cycle and no pre-save mutation can mix into the
+// committed state.
 inline void run(FxTest &test)
 {
     uint8_t bytes[JOURNAL_RECORD_BYTES];
@@ -55,7 +57,9 @@ inline void run(FxTest &test)
     test.expectEq(decoded.slot, authored.slot, F("decoded slot matches"));
     test.expectEq(decoded.payload[0], authored.payload[0], F("decoded payload matches"));
     committed[14] ^= 1;
-    test.expectEq(journalDecode(committed, decoded), false, F("bad checksum is rejected"));
+    test.expectEq(journalDecode(committed, decoded), true, F("check byte is ignored by the bare decoder"));
+    committed[15] ^= 1;
+    test.expectEq(journalDecode(committed, decoded), false, F("pad byte gates decode"));
 
     JournalRecord unbooted = {};
     unbooted.op = 99;
@@ -70,32 +74,33 @@ inline void run(FxTest &test)
     test.expectEq(journalLength(), 0, F("fresh erase initializes tail"));
 
     test.expectEq(saveTo(state), true, F("initial checkpoint commits"));
-    test.expectEq(storeBoot(state), true, F("checkpoint boot replays journal"));
-    test.expectEq(journalLength(), 0, F("checkpoint replay initializes tail"));
+    test.expectEq(storeBoot(state), true, F("checkpoint boots"));
+    test.expectEq(journalLength(), 0, F("boot cleared the journal"));
 
     const StoreRecord record = {0, 27, 2, {0, 0, 0}, 0};
     test.expectEq(storeWrite(0, record), true, F("append after boot"));
-    test.expectEq(storeBoot(state), true, F("boot restores first journal entry"));
+    test.expectEq(journalLength(), 1, F("append advances the tail"));
+    test.expectEq(storeBoot(state), true, F("reboot clears the journal"));
     StoreRecord restored = {};
-    test.expectEq(storeRead(0, restored), true, F("replayed slot is readable"));
-    test.expectEq(restored.exp, 27, F("replayed record payload matches"));
-    test.expectEq(journalLength(), 1, F("valid prefix tail is one"));
+    test.expectEq(storeRead(0, restored), true, F("slot is readable"));
+    test.expectEq(restored.id, 255, F("unsaved record is lost on reboot"));
 
-    test.expectEq(storeWrite(1, record), true, F("append uses replayed tail"));
-    test.expectEq(journalLength(), 2, F("append advances replayed tail"));
+    test.expectEq(storeWrite(1, record), true, F("append uses a fresh tail"));
+    test.expectEq(journalLength(), 1, F("append advances the cleared tail"));
 
+    // A torn tail does not block the next append: boot always clears the
+    // journal, so a torn record can never strand later records across boots.
     uint8_t torn[15];
     memset(torn, 0x5a, sizeof(torn));
-    flash.writeBytes(save_log + 2 * JOURNAL_RECORD_BYTES, torn, sizeof(torn));
-    test.expectEq(storeBoot(state), true, F("boot accepts prefix before torn tail"));
-    test.expectEq(journalLength(), 2, F("replay stops at torn tail"));
-    test.expectEq(storeWrite(2, record), false, F("torn nonblank tail is not overwritten"));
+    flash.writeBytes(save_log + 1 * JOURNAL_RECORD_BYTES, torn, sizeof(torn));
+    FX::waitWhileBusy();
+    test.expectEq(storeWrite(2, record), true, F("torn tail does not refuse an append"));
 
-    test.expectEq(saveTo(state, true), true, F("checkpoint reaches pending cleanup"));
-    test.expectEq(storeBoot(state), true, F("boot retries pending journal cleanup"));
-    test.expectEq(journalLength(), 0, F("cleanup replay starts at empty tail"));
-    test.expectEq(storeRead(0, restored), true, F("cleanup checkpoint retains prefix record"));
-    test.expectEq(storeRead(1, restored), true, F("cleanup checkpoint retains second record"));
+    test.expectEq(saveTo(state, true), true, F("checkpoint reaches journal erase"));
+    test.expectEq(storeBoot(state), true, F("boot after pending cleanup"));
+    test.expectEq(journalLength(), 0, F("boot journal is empty"));
+    test.expectEq(storeRead(1, restored), true, F("checkpoint retains a folded record"));
+    test.expectEq(restored.exp, 27, F("folded record survives the checkpoint"));
 
     JournalRecord unknown = {};
     unknown.op = 99;
@@ -103,11 +108,9 @@ inline void run(FxTest &test)
         test.expectEq(journalAppend(unknown), true, F("journal represents each capacity slot"));
     test.expectEq(journalLength(), 256, F("uint16 tail represents full capacity"));
     test.expectEq(journalAppend(unknown), false, F("full journal refuses append"));
-    test.expectEq(storeBoot(state), true, F("full valid journal replays"));
-    test.expectEq(journalLength(), 256, F("full replay preserves tail 256"));
-    test.expectEq(journalFull(), true, F("full tail reports full"));
-    test.expectEq(journalAppend(unknown), false, F("full replay still refuses append"));
+    test.expectEq(storeBoot(state), true, F("full journal boot clears everything"));
+    test.expectEq(journalLength(), 0, F("boot erases the full journal"));
+    test.expectEq(journalAppend(unknown), true, F("cleared journal accepts appends again"));
 }
 
 } // namespace journal_boot_test
-

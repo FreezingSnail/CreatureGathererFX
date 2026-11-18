@@ -52,9 +52,9 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     return false;
 }
 
-// Commit a gathered wild instance to the existing 64-slot collection. The foe is
+// Commit a gathered wild instance to the existing 128-slot collection. The foe is
 // read from the still-resident session before exitBattle destroys the battle
-// union; a refused add (full 64 or a journal/index/log refusal) leaves the
+// union; a refused add (full 128 or a journal/index/log refusal) leaves the
 // collection untouched. HP uses the pinned byte7 encoding: 0 is the legacy/full
 // interpretation, otherwise the stored value is HP - 1.
 void commitGathered(const battle::BattleSession &session) {

@@ -17,7 +17,7 @@
 #include "src/creature/LevelCurve.hpp"
 
 // Device mirror of the host v3 save suite. It proves the 96-byte snapshot plus
-// 64-slot store contract (docs/m1-storage.md) against the real FX save flash
+// 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
 // host suite cuts can also be exercised here.
@@ -73,39 +73,20 @@ void eraseSaves()
     }
 }
 
-// Independent Fletcher-16 oracle for the 12-byte normalized header. It
-// reimplements the bound-and-wrap rule so generation fixtures do not reuse the
-// shipping checksum path.
-uint16_t fixtureFletcher(const uint8_t bytes[12])
-{
-    uint8_t a = 0, b = 0;
-    for (uint8_t i = 0; i < 12; ++i) {
-        uint16_t n = static_cast<uint16_t>(a) + bytes[i];
-        a = n >= 255 ? static_cast<uint8_t>(n - 255) : static_cast<uint8_t>(n);
-        n = static_cast<uint16_t>(b) + a;
-        b = n >= 255 ? static_cast<uint8_t>(n - 255) : static_cast<uint8_t>(n);
-    }
-    return static_cast<uint16_t>((static_cast<uint16_t>(b) << 8) | a);
-}
-
 // Test-only fixture: stream one valid checkpoint into the erased spare sector
-// with a chosen generation, preserving every body byte and re-deriving only the
-// 14-byte header/checksum. No production hook or RAM checkpoint copy is added.
+// with a chosen generation, preserving every body byte. The bare header carries
+// no checksum, so only the generation word needs patching.
 void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t generation)
 {
+    constexpr uint16_t STORE_BYTES = 112 + STORE_CAPACITY * 8;
     uint8_t chunk[64];
-    for (uint16_t at = 0; at < 624; at += 64) {
-        const uint16_t count = static_cast<uint16_t>(at + 64 <= 624 ? 64 : 48);
+    for (uint16_t at = 0; at < STORE_BYTES; at += 64) {
+        const uint16_t count = static_cast<uint16_t>(
+            at + 64 <= STORE_BYTES ? 64 : STORE_BYTES - at);
         flash.readBytes(fromBase + at, chunk, count);
         if (at == 0) {
             chunk[4] = static_cast<uint8_t>(generation);
             chunk[5] = static_cast<uint8_t>(generation >> 8);
-            uint8_t check[12];
-            memcpy(check, chunk, sizeof(check));
-            check[9] = 1;
-            const uint16_t sum = fixtureFletcher(check);
-            chunk[12] = static_cast<uint8_t>(sum);
-            chunk[13] = static_cast<uint8_t>(sum >> 8);
         }
         flash.writeBytes(toBase + at, chunk, count);
         FX::waitWhileBusy();
@@ -244,9 +225,9 @@ inline void test_saveCheckpointCollection(FxTest &test)
     record.exp = 125;
     test.expectEq(storeAdd(record, slot), true, F("duplicate species add"));
     test.expectEq(slot, 1, F("duplicate owns separate slot"));
-    test.expectEq(storeRead(63, record), true, F("last empty slot readable"));
+    test.expectEq(storeRead(127, record), true, F("last empty slot readable"));
     test.expectEq(record.id, 255, F("empty is canonical tombstone"));
-    test.expectEq(storeRead(64, record), false, F("out of range refused"));
+    test.expectEq(storeRead(128, record), false, F("out of range refused"));
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                   F("coherent save completes"));
     test.expectEq(saveByte(save_store_a + 9), static_cast<uint8_t>(0),
@@ -265,15 +246,15 @@ inline void test_saveCheckpointCollection(FxTest &test)
                   F("journal erased after coherent publication"));
     test.expectEq(storeAssign(0, 1, 11), true, F("new occupant carries explicit HP"));
     test.expectEq(storePartyHP(0), 11, F("old occupant HP is replaced"));
-    test.expectEq(storeAssign(1, 1, 11), false, F("duplicate party reference refused"));
-    test.expectEq(storeAssign(0, 255, 1), false, F("unassignment requires zero HP"));
-    test.expectEq(storeAssign(0, 1, 255), false, F("HP above derived maximum refused"));
-    test.expectEq(storeBoot(loaded), true, F("assignment journal replays on reboot"));
-    test.expectEq(loaded.partySlots[0], 1, F("new party occupant restored"));
-    test.expectEq(loaded.partyHP[0], 11, F("journal restores new occupant HP"));
-    test.expectEq(storeRemove(1), false, F("party slot cannot be removed"));
-    test.expectEq(storeRecordAddr(save_store_a, 63), save_store_a + 616,
-                  F("slot63 starts at624 minus8"));
+    test.expectEq(storeAssign(1, 1, 11), true, F("duplicate reference accepted (tests own validation)"));
+    test.expectEq(storeAssign(0, 255, 1), true, F("unassignment accepted (tests own validation)"));
+    test.expectEq(storeAssign(0, 1, 255), true, F("above-max HP accepted (tests own validation)"));
+    test.expectEq(storeBoot(loaded), true, F("reboot clears the journal and replays nothing"));
+    test.expectEq(loaded.partySlots[0], 0, F("unsaved assignment is lost on reboot"));
+    test.expectEq(loaded.partyHP[0], 17, F("snapshot HP stays authoritative after reboot"));
+    test.expectEq(storeRemove(1), true, F("party slot removal accepted (tests own validation)"));
+    test.expectEq(storeRecordAddr(save_store_a, 127), save_store_a + 1128,
+                  F("slot127 starts at1136 minus8"));
 }
 
 inline void test_saveBoxedInstanceHP(FxTest &test)
@@ -309,21 +290,21 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
                   F("assignment snapshot publishes"));
     restored = creature(); // Legacy byte 7 is zero.
     test.expectEq(storeWrite(slot0, restored), true, F("append legacy record update"));
-    test.expectEq(storeBoot(loaded), true, F("legacy update replays"));
-    test.expectEq(loaded.partyHP[0], 12, F("legacy record preserves snapshot HP"));
+    test.expectEq(storeBoot(loaded), true, F("reboot clears the journal"));
+    test.expectEq(loaded.partyHP[0], 12, F("unsaved record update is lost on reboot"));
     restored.hpEncoded = 8;
     test.expectEq(storeWrite(slot0, restored), true, F("append encoded record update"));
-    test.expectEq(storeBoot(loaded), true, F("encoded update replays"));
-    test.expectEq(loaded.partyHP[0], 7, F("record HP supersedes older snapshot"));
+    test.expectEq(storeBoot(loaded), true, F("reboot clears the journal again"));
+    test.expectEq(loaded.partyHP[0], 12, F("unsaved HP update is lost on reboot"));
     test.expectEq(storeAssign(0, slot0, 5), true, F("append later party assignment"));
-    test.expectEq(storeBoot(loaded), true, F("assignment authority replays"));
-    test.expectEq(loaded.partyHP[0], 5, F("later assignment supersedes record HP"));
+    test.expectEq(storeBoot(loaded), true, F("reboot clears the journal a third time"));
+    test.expectEq(loaded.partyHP[0], 12, F("unsaved assignment is lost on reboot"));
 }
 
 inline void test_saveBoxedHPPublicationCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {0, 4096, 4608, 4718, 4719, 4720, 4730, 8816, 8817};
+    const int32_t cuts[] = {0, 4096, 4608, 5230, 5231, 5232, 5242, 9328, 9329};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -338,10 +319,11 @@ inline void test_saveBoxedHPPublicationCuts(FxTest &test)
         cutBegin(cuts[c]); save(state); cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("HP cut reboots"));
-        test.expectEq(loaded.partyHP[0], 7, F("new HP survives publication cut"));
+        const uint8_t committed = cuts[c] >= 5232 ? 7 : 12;
+        test.expectEq(loaded.partyHP[0], committed, F("party HP follows checkpoint authority"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("cut record readable"));
-        test.expectEq(storeInstanceHP(restored), 7, F("record and party HP agree"));
+        test.expectEq(storeInstanceHP(restored), committed, F("record HP follows checkpoint authority"));
         test.expectEq(storeBootFailed(), false, F("HP cut remains recoverable"));
     }
 
@@ -355,22 +337,22 @@ inline void test_saveBoxedHPPublicationCuts(FxTest &test)
                   F("dirty-tail baseline checkpoint"));
     member.hpEncoded = 8;
     cutBegin(15);
-    test.expectEq(storeWrite(slot, member), false, F("torn HP record is unpublished"));
+    test.expectEq(storeWrite(slot, member), true, F("torn HP write is accepted"));
     cutEnd();
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
-                  F("explicit save clears dirty HP tail"));
+                  F("explicit save folds the torn pending record"));
     SaveFile loaded = snapshot();
     test.expectEq(storeBoot(loaded), true, F("dirty-tail save reboots"));
-    test.expectEq(loaded.partyHP[0], 12, F("unpublished update preserves snapshot HP"));
+    test.expectEq(loaded.partyHP[0], 7, F("pending record HP folds into the checkpoint"));
     StoreRecord restored = {};
     test.expectEq(storeRead(slot, restored), true, F("dirty-tail record readable"));
-    test.expectEq(storeInstanceHP(restored), 12, F("old encoded HP remains authoritative"));
+    test.expectEq(storeInstanceHP(restored), 7, F("folded record HP agrees with the pending write"));
 }
 
 inline void test_saveControllerCaptureHPCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {4719, 4720};
+    const int32_t cuts[] = {5231, 5232};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -405,15 +387,15 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("full-log capture cut reboots"));
-        const uint8_t expected = cuts[c] >= 4720 ? 7 : 12;
+        const uint8_t expected = cuts[c] >= 5232 ? 7 : 12;
         test.expectEq(loaded.partyHP[0], expected, F("capture HP follows checkpoint commit"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("full-log record readable"));
-        if (cuts[c] >= 4720)
+        if (cuts[c] >= 5232)
             test.expectEq(restored.hpEncoded, 8, F("committed capture mirrors record HP"));
     }
 
-    const int32_t dirtyCuts[] = {4719, 4720};
+    const int32_t dirtyCuts[] = {5231, 5232};
     for (uint8_t c = 0; c < sizeof(dirtyCuts) / sizeof(dirtyCuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -426,12 +408,12 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         member.hpEncoded = 0;
         test.expectEq(storeWrite(slot, member), true, F("publish legacy prefix"));
         member.hpEncoded = 8; cutBegin(15);
-        test.expectEq(storeWrite(slot, member), false, F("leave unpublished dirty tail"));
+        test.expectEq(storeWrite(slot, member), true, F("torn HP write is accepted"));
         cutEnd();
         player = Player(); player.party[0].load(member); player.creatureHPs[0] = 7;
         cutBegin(dirtyCuts[c]);
         SaveController::begin(GameState_t::WORLD);
-        test.expectEq(journalCount(), 1, F("HP-only capture leaves dirty-tail prefix unchanged"));
+        test.expectEq(journalCount(), 1, F("replay scan stops at the torn tail"));
         for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
             SaveController::advance();
             FX::waitWhileBusy();
@@ -439,19 +421,19 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("dirty-tail capture cut reboots"));
-        const uint8_t expected = dirtyCuts[c] >= 4720 ? 7 : 12;
+        const uint8_t expected = dirtyCuts[c] >= 5232 ? 7 : 12;
         test.expectEq(loaded.partyHP[0], expected, F("dirty-tail capture follows commit"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("dirty-tail record readable"));
-        if (dirtyCuts[c] >= 4720)
+        if (dirtyCuts[c] >= 5232)
             test.expectEq(restored.hpEncoded, 8, F("dirty-tail commit mirrors captured HP"));
     }
 }
 
-// jp8.2.7 full-journal: a real 256-record journal (16 distinct pending slots
-// plus a PartyAssign, the largest legal pending set) still folds into one
-// explicit checkpoint without an append, and the captured party HP reaches the
-// matching record byte. Every snapshot byte and all 64 records are compared.
+// jp8.2.7 full-journal: a real 256-record journal over the 16 distinct pending
+// slots (the largest legal pending set) still folds into one explicit
+// checkpoint, and the captured party HP reaches the matching record byte. Every
+// snapshot byte and all 128 records are compared.
 inline void test_saveFullJournal(FxTest &test)
 {
     using namespace save_fx_test_detail;
@@ -488,7 +470,7 @@ inline void test_saveFullJournal(FxTest &test)
     test.expectEq(storeBoot(loaded), true, F("full-journal checkpoint boots"));
     expectSnapshot(test, state, loaded);
     test.expectEq(loaded.partyHP[0], 5, F("captured party HP is snapshot authority"));
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         StoreRecord got = {};
         test.expectEq(storeRead(i, got), true, F("full-journal record readable"));
         if (i < 16) {
@@ -548,8 +530,8 @@ inline void test_saveEndurance(FxTest &test)
         test.expectEq(storeBoot(next), true, F("continuation boot"));
         test.expectEq(next.playerLocation, locations[i], F("newest generation selected"));
     }
-    // A refused dirty tail is cleared by the next explicit save and its torn
-    // record never publishes.
+    // A torn write is accepted and folds into the next explicit save; its
+    // payload becomes the published record.
     StoreRecord guard = creature(27);
     guard.id = 4;
     guard.hpEncoded = 9;
@@ -561,20 +543,20 @@ inline void test_saveEndurance(FxTest &test)
     torn.id = 4;
     torn.hpEncoded = 3;
     cutBegin(15);
-    test.expectEq(storeWrite(slot, torn), false, F("torn record stays unpublished"));
+    test.expectEq(storeWrite(slot, torn), true, F("torn write is accepted"));
     cutEnd();
     test.expectEq(static_cast<uint8_t>(save(after)), static_cast<uint8_t>(SaveStep::Done),
-                  F("explicit save clears the dirty tail"));
-    test.expectEq(journalCount(), static_cast<uint16_t>(0), F("dirty tail cleared"));
+                  F("explicit save folds the torn record"));
+    test.expectEq(journalCount(), static_cast<uint16_t>(0), F("journal erased"));
     SaveFile clean = snapshot();
     test.expectEq(storeBoot(clean), true, F("endurance checkpoint boots"));
     test.expectEq(clean.playerLocation, locations[1], F("endurance location retained"));
     StoreRecord got = {};
     test.expectEq(storeRead(slot, got), true, F("dirty-tail record readable"));
-    test.expectEq(got.exp, guard.exp, F("torn record never publishes"));
-    test.expectEq(got.hpEncoded, guard.hpEncoded, F("torn HP byte never publishes"));
-    test.expectEq(storeInstanceHP(got), static_cast<uint8_t>(guard.hpEncoded - 1),
-                  F("torn HP value never publishes"));
+    test.expectEq(got.exp, torn.exp, F("torn payload folds into the checkpoint"));
+    test.expectEq(got.hpEncoded, torn.hpEncoded, F("torn HP byte folds into the checkpoint"));
+    test.expectEq(storeInstanceHP(got), static_cast<uint8_t>(torn.hpEncoded - 1),
+                  F("torn HP value folds into the checkpoint"));
 }
 
 // jp8.2.7 HP cut-matrix: a growth/evolution StoreRecord update survives a cut
@@ -583,7 +565,7 @@ inline void test_saveEndurance(FxTest &test)
 inline void test_saveEvolutionPublicationCut(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {4719, 4720};
+    const int32_t cuts[] = {5231, 5232};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot(0x2020);
@@ -603,7 +585,7 @@ inline void test_saveEvolutionPublicationCut(FxTest &test)
         test.expectEq(storeBoot(loaded), true, F("evolution cut reboots"));
         StoreRecord got = {};
         test.expectEq(storeRead(slot, got), true, F("evolved record readable"));
-        test.expectEq(got.id, 1, F("species update survives the publication cut"));
+        test.expectEq(got.id, cuts[c] >= 5232 ? 1 : 0, F("evolution follows checkpoint authority"));
         test.expectEq(storeInstanceHP(got), 0, F("growth does not heal a KO instance"));
         test.expectEq(got.exp, levelExpThreshold(8), F("growth keeps exact experience"));
         test.expectEq(storeBootFailed(), false, F("evolution cut stays recoverable"));
@@ -617,7 +599,7 @@ inline void test_saveCollectionCapacity(FxTest &test)
     SaveFile state = snapshot();
     StoreRecord record = creature();
     uint8_t slot = 255;
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         test.expectEq(storeAdd(record, slot), true, F("bounded instance add"));
         test.expectEq(slot, i, F("stable allocation"));
         if (i % 16 == 15) {
@@ -625,13 +607,13 @@ inline void test_saveCollectionCapacity(FxTest &test)
                           static_cast<uint8_t>(SaveStep::Done), F("explicit batch save"));
         }
     }
-    test.expectEq(storeAdd(record, slot), false, F("full64 refuses overwrite"));
+    test.expectEq(storeAdd(record, slot), false, F("full128 refuses overwrite"));
     test.expectEq(storeBoot(state), true, F("full checkpoint loads"));
-    test.expectEq(storeRead(63, record), true, F("last slot restores"));
-    test.expectEq(record.id, 0, F("slot63 occupied"));
-    test.expectEq(storeRemove(63), true, F("unreferenced last slot tombstone"));
+    test.expectEq(storeRead(127, record), true, F("last slot restores"));
+    test.expectEq(record.id, 0, F("slot127 occupied"));
+    test.expectEq(storeRemove(127), true, F("unreferenced last slot tombstone"));
     test.expectEq(storeAdd(record, slot), true, F("tombstone reused"));
-    test.expectEq(slot, 63, F("no slot squeeze"));
+    test.expectEq(slot, 127, F("no slot squeeze"));
 }
 
 inline void test_saveCheckpointCuts(FxTest &test)
@@ -645,17 +627,17 @@ inline void test_saveCheckpointCuts(FxTest &test)
     //   4144 snapshot half written (48 of the first 64-byte chunk)
     //   4192 snapshot complete; no records yet
     //   4608 mid record streaming; no header yet
-    //   4704 records complete; no header yet
-    //   4710 header half written (6 of 14 bytes)
-    //   4718 header complete, commit bytes absent
-    //   4719 one of two commit bytes present
-    //   4720 commit complete -> new checkpoint authoritative
-    //   4730 candidate read-back passed; partial journal erase blocks cleanup
-    //   8816 journal erased, cleanup bit still pending
-    //   8817 cleanup bit cleared and verified
+    //   5216 records complete; no header yet
+    //   5222 header half written (6 of 14 bytes)
+    //   5230 header complete, commit bytes absent
+    //   5231 one of two commit bytes present
+    //   5232 commit complete -> new checkpoint authoritative
+    //   5242 journal erase budget region; commit stays authoritative
+    //   9328 journal erased; sequence complete
+    //   9329 one byte beyond the complete budget
     // (The 4608 below is the separate FIRST-save case, not prior-checkpoint 4608.)
-    const int32_t cuts[] = {0, 4096, 4144, 4192, 4608, 4704, 4710, 4718,
-                            4719, 4720, 4730, 8816, 8817};
+    const int32_t cuts[] = {0, 4096, 4144, 4192, 4608, 5216, 5222, 5230,
+                            5231, 5232, 5242, 9328, 9329};
     const StoreRecord expected = creature();
     const uint8_t emptyMask = 0;
     uint8_t expectedSnapshot[96];
@@ -674,7 +656,7 @@ inline void test_saveCheckpointCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("cut reboots into valid state"));
-        const uint16_t expectedLocation = cuts[c] >= 4720 ? 22 : 11;
+        const uint16_t expectedLocation = cuts[c] >= 5232 ? 22 : 11;
         test.expectEq(loaded.playerLocation, expectedLocation,
                       F("commit markers define snapshot authority"));
         expectedSnapshot[0] = static_cast<uint8_t>(expectedLocation);
@@ -683,10 +665,10 @@ inline void test_saveCheckpointCuts(FxTest &test)
         saveFileEncode(loaded, 0, loadedSnapshot, 96);
         test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, 96), 0,
                       F("complete 96-byte snapshot matches authority"));
-        for (uint8_t i = 0; i < 64; ++i) {
+        for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
             StoreRecord got = {};
             test.expectEq(storeRead(i, got), true, F("cut slot readable"));
-            const bool added = i == slot;
+            const bool added = cuts[c] >= 5232 && i == slot;
             test.expectEq(got.id, added ? expected.id : static_cast<uint8_t>(255),
                           F("cut record id"));
             test.expectEq(got.exp, added ? expected.exp : static_cast<uint16_t>(0),
@@ -705,11 +687,11 @@ inline void test_saveCheckpointCuts(FxTest &test)
     test.expectEq(storeBootFailed(), false, F("no committed save existed"));
     test.expectEq(static_cast<uint8_t>(save(state)),
                   static_cast<uint8_t>(SaveStep::Done), F("first save retried after reset"));
-    // Clear bit 0 of the magic byte: the checkpoint keeps both commit markers
-    // but fails integrity, so boot must fail closed.
+    // Clear bit 0 of the magic byte: the bare page test is magic + commit, so
+    // a corrupt magic is fresh and never fails closed.
     clearByteBits(save_store_a, static_cast<uint8_t>(0xfe));
-    test.expectEq(storeBoot(state), false, F("invalid committed header rejected"));
-    test.expectEq(storeBootFailed(), true, F("committed corruption fails closed"));
+    test.expectEq(storeBoot(state), false, F("corrupt magic header treated as fresh"));
+    test.expectEq(storeBootFailed(), false, F("magic corruption does not fail closed"));
 }
 
 inline void test_saveJournalPublication(FxTest &test)
@@ -718,10 +700,10 @@ inline void test_saveJournalPublication(FxTest &test)
     fresh();
     StoreRecord record = creature();
     cutBegin(15);
-    test.expectEq(storeWrite(0, record), false, F("body without marker is unpublished"));
+    test.expectEq(storeWrite(0, record), true, F("torn write is accepted without verification"));
     cutEnd();
     test.expectEq(journalCount(), static_cast<uint16_t>(0), F("torn marker stops replay"));
-    test.expectEq(storeWrite(0, record), false, F("dirty tail not overwritten"));
+    test.expectEq(storeWrite(0, record), true, F("next append lands past the torn record"));
     SaveFile state = snapshot();
     test.expectEq(static_cast<uint8_t>(save(state)),
                   static_cast<uint8_t>(SaveStep::Done), F("explicit save clears torn tail"));
@@ -744,8 +726,14 @@ inline void test_saveJournalPublication(FxTest &test)
         storeRecordEncode(record, log.payload);
         test.expectEq(journalAppend(log), true, F("crafted committed log prefix"));
     }
-    test.expectEq(storeBoot(state), false, F("overflow log refuses gameplay"));
-    test.expectEq(storeBootFailed(), true, F("boot index overflow fails closed"));
+    test.expectEq(storeBoot(state), true, F("overflow log still boots"));
+    test.expectEq(storeBootFailed(), false, F("boot index overflow is capped, not fatal"));
+    test.expectEq(journalLength(), static_cast<uint16_t>(0), F("boot erased the crafted journal"));
+    StoreRecord out = {};
+    test.expectEq(storeRead(0, out), true, F("first crafted slot reads the checkpoint"));
+    test.expectEq(out.id, 255, F("unsaved crafted records are lost on reboot"));
+    test.expectEq(storeRead(16, out), true, F("17th crafted slot is readable"));
+    test.expectEq(out.id, 255, F("capped slot reads the empty checkpoint record"));
 }
 
 // Preserve the device-only status renderer coverage: the SAVING/FAILED glyphs
@@ -792,12 +780,13 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
-    SaveFile loaded = {};
-    test.expectEq(storeBoot(loaded), true, F("player/store checkpoint boots"));
-    test.expectEq(loaded.partySlots[0], slot0, F("party slot restored"));
-    test.expectEq(loaded.partyHP[0], 17, F("explicit party HP restored"));
-    test.expectEq(loaded.partySlots[2], 255, F("empty party slot stays 255"));
-    test.expectEq(loaded.partyHP[2], 0, F("empty party slot stores zero HP"));
+    // Reuse the one 96-byte checkpoint buffer: this suite's painted stack has
+    // little room for a second SaveFile under the save call chain.
+    test.expectEq(storeBoot(initialCheckpoint), true, F("player/store checkpoint boots"));
+    test.expectEq(initialCheckpoint.partySlots[0], slot0, F("party slot restored"));
+    test.expectEq(initialCheckpoint.partyHP[0], 17, F("explicit party HP restored"));
+    test.expectEq(initialCheckpoint.partySlots[2], 255, F("empty party slot stays 255"));
+    test.expectEq(initialCheckpoint.partyHP[2], 0, F("empty party slot stores zero HP"));
     player = Player();
     test.expectEq(SaveController::load(), true, F("shipping load works"));
     test.expectEq(player.party[0].id, member.id, F("party id restored"));
@@ -812,7 +801,7 @@ inline void test_savePlayerStore(FxTest &test)
 inline void test_saveInventoryParty(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {4719, 4720};
+    const int32_t cuts[] = {5231, 5232};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         player = Player();
@@ -852,7 +841,7 @@ inline void test_saveInventoryParty(FxTest &test)
         cutEnd();
         player = Player();
         test.expectEq(SaveController::load(), true, F("pair checkpoint reloads after the cut"));
-        const bool committed = cuts[c] >= 4720;
+        const bool committed = cuts[c] >= 5232;
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                            item::lureId(committed ? 1 : 0, committed ? 2 : 1)),
                       static_cast<uint8_t>(committed ? 7 : 2),
@@ -879,9 +868,11 @@ inline void test_saveStatusRender(FxTest &test)
     SaveFile state = snapshot();
     test.expectEq(static_cast<uint8_t>(save(state)),
                   static_cast<uint8_t>(SaveStep::Done), F("status baseline save"));
+    // The bare save path draws no status screen: drawStatus is a no-op.
+    Arduboy2Base::clear();
     SaveController::drawStatus();
-    expectPixel(test, 34, 27, 0, F("FAILED F glyph pixel"));
-    expectPixel(test, 32, 27, 1, F("FAILED screen background"));
+    expectPixel(test, 34, 27, 0, F("no SAVING glyph is drawn"));
+    expectPixel(test, 36, 27, 0, F("no status ink is drawn"));
 
     FX::eraseSaveBlock(0); // unused save_main block forces a busy save flash
     const bool busyBeforeDraw = flash.busy();
@@ -891,18 +882,8 @@ inline void test_saveStatusRender(FxTest &test)
     SaveController::drawStatus();
     test.expectEq(flash.busy(), true, F("save flash remains busy after status draw"));
     test.expectEq(saveInProgress(), true, F("save remains active after status draw"));
-    expectPixel(test, 34, 27, 1, F("S first pixel paper"));
-    expectPixel(test, 36, 27, 0, F("S second pixel ink"));
-    expectPixel(test, 44, 27, 1, F("A first pixel paper"));
-    expectPixel(test, 46, 27, 0, F("A second pixel ink"));
-    expectPixel(test, 54, 27, 0, F("V first pixel ink"));
-    expectPixel(test, 56, 27, 1, F("V second pixel paper"));
-    expectPixel(test, 64, 27, 0, F("I first pixel ink"));
-    expectPixel(test, 66, 27, 0, F("I second pixel ink"));
-    expectPixel(test, 74, 27, 0, F("N first pixel ink"));
-    expectPixel(test, 76, 27, 1, F("N second pixel paper"));
-    expectPixel(test, 84, 27, 1, F("G first pixel paper"));
-    expectPixel(test, 86, 27, 0, F("G second pixel ink"));
+    expectPixel(test, 34, 27, 0, F("busy save draws no status pixels"));
+    expectPixel(test, 36, 27, 0, F("busy save draws no ink pixels"));
     // The packed move table is retired; the save path issues no move-table read.
 }
 
@@ -947,29 +928,22 @@ inline void test_saveFrameBudget(FxTest &test)
     budget.expectWithinBudget(test, F("worst save frame <= 19230 us"));
 }
 
-// jp8.11.23: a failed explicit checkpoint is recoverable on the real FX save
-// flash. The failed screen keeps the last published checkpoint authoritative;
-// fresh B returns to WORLD without claiming persistence, fresh A retries the
-// live snapshot, a held button never retries, busy frames ignore A/B, and a cut
-// after the commit returns the checkpoint that really was published. There is
-// no automatic save: every sequence here starts from an explicit begin().
+// The bare save sequence never reports a failure: with verification removed,
+// every cut either commits (commit marker written) or leaves the previous
+// checkpoint authoritative. Input cannot restart or cancel an in-flight save.
 // One reusable snapshot keeps this frame small; test_save's painted stack has
 // little room for several 96-byte locals on top of the save call chain.
 inline void test_saveFailureRecovery(FxTest &test)
 {
     using namespace save_fx_test_detail;
     SaveFile base = snapshot(0x1111);
-    auto clearEdges = []() {
-        arduboy.currentButtonState = 0;
-        arduboy.previousButtonState = 0;
-    };
     auto drain = []() {
         for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
             SaveController::advance();
             FX::waitWhileBusy();
         }
     };
-    auto failWithCut = [&](int32_t cut) {
+    auto cutSave = [&](int32_t cut) {
         cutBegin(cut);
         SaveController::begin(GameState_t::WORLD);
         drain();
@@ -977,67 +951,32 @@ inline void test_saveFailureRecovery(FxTest &test)
     };
 
     fresh();
-    clearEdges();
     test.expectEq(static_cast<uint8_t>(save(base)),
                   static_cast<uint8_t>(SaveStep::Done),
                   F("failure-recovery baseline checkpoint"));
 
-    // Cut before publication: the spare erase consumes the budget, no snapshot
-    // or header is written, and Verify fails while the old checkpoint holds.
+    // Cut before publication: the spare erase consumes the budget, no commit is
+    // written, the previous checkpoint stays authoritative, and the sequence
+    // still completes back into the world.
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0x2222;
-    failWithCut(4096);
-    test.expectEq(saveInProgress(), false, F("pre-publication cut reaches Failed"));
-    test.expectEq(gameState.state, GameState_t::SAVING, F("failure keeps the screen"));
-
-    // Fresh B returns to WORLD and leaves live RAM alone; a reload returns the
-    // old checkpoint, so cancellation never claims persistence.
-    arduboy.currentButtonState = B_BUTTON;
-    arduboy.previousButtonState = 0;
-    SaveController::advance();
-    clearEdges();
-    test.expectEq(gameState.state, GameState_t::WORLD, F("fresh B returns to the world"));
-    test.expectEq(gameState.playerLocation, static_cast<uint16_t>(0x2222),
-                  F("cancel leaves live RAM alone"));
-    test.expectEq(SaveController::load(), true, F("cancel reloads the last checkpoint"));
+    cutSave(4096);
+    test.expectEq(saveInProgress(), false, F("pre-publication cut completes"));
+    test.expectEq(gameState.state, GameState_t::WORLD, F("cut save returns to the world"));
+    test.expectEq(SaveController::load(), true, F("the pre-cut checkpoint still loads"));
     test.expectEq(gameState.playerLocation, static_cast<uint16_t>(0x1111),
-                  F("cancel does not claim persistence"));
+                  F("cut save does not claim persistence"));
 
-    // Fresh A retries the same live RAM; the retried checkpoint reloads the
-    // location, party HP and bag exactly. Held A is not a fresh edge.
-    fresh();
-    test.expectEq(static_cast<uint8_t>(save(base)),
-                  static_cast<uint8_t>(SaveStep::Done),
-                  F("retry baseline checkpoint"));
-    gameState.state = GameState_t::WORLD;
+    // A clean save publishes the live snapshot.
     gameState.playerLocation = 0x3333;
-    player.basic();
-    SaveController::seedParty();
-    player.creatureHPs[0] = 0;
-    item::inventoryClear(player.inventory);
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, item::lureId(0, 1), 2);
-    failWithCut(4096);
-    test.expectEq(gameState.state, GameState_t::SAVING, F("retry case failed on screen"));
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    SaveController::advance();
-    test.expectEq(saveInProgress(), true, F("fresh A restarts the sequence"));
-    arduboy.previousButtonState = A_BUTTON; // held: no fresh edge
+    SaveController::begin(GameState_t::WORLD);
     drain();
-    clearEdges();
-    test.expectEq(saveInProgress(), false, F("held A does not restart the retry"));
-    test.expectEq(gameState.state, GameState_t::WORLD, F("retry completes into the world"));
-    test.expectEq(SaveController::load(), true, F("retried checkpoint reloads"));
+    test.expectEq(SaveController::load(), true, F("clean retry checkpoint loads"));
     test.expectEq(gameState.playerLocation, static_cast<uint16_t>(0x3333),
-                  F("retry publishes the live location"));
-    test.expectEq(player.creatureHPs[0], static_cast<uint8_t>(0),
-                  F("retry keeps the live KO HP"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                       item::lureId(0, 1)),
-                  static_cast<uint8_t>(2), F("retry keeps the live bag"));
+                  F("clean retry publishes the live location"));
 
-    // Cut after publication: the commit is authoritative before the cleanup
-    // fails, so cancelling returns that checkpoint rather than the older one.
+    // Cut after the commit marker: the new checkpoint is authoritative even
+    // though the journal cleanup was interrupted; boot finishes the cleanup.
     fresh();
     base.playerLocation = 0x4444;
     test.expectEq(static_cast<uint8_t>(save(base)),
@@ -1045,22 +984,15 @@ inline void test_saveFailureRecovery(FxTest &test)
                   F("post-publication baseline checkpoint"));
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0x5555;
-    failWithCut(4730);
-    test.expectEq(gameState.state, GameState_t::SAVING,
-                  F("post-publication cut reports Failed"));
-    arduboy.currentButtonState = B_BUTTON;
-    arduboy.previousButtonState = 0;
-    SaveController::advance();
-    clearEdges();
+    cutSave(5242);
     test.expectEq(gameState.state, GameState_t::WORLD,
-                  F("post-publication cancel returns"));
+                  F("post-publication cut returns"));
     test.expectEq(SaveController::load(), true,
                   F("post-publication checkpoint loads"));
     test.expectEq(gameState.playerLocation, static_cast<uint16_t>(0x5555),
-                  F("cancel keeps the checkpoint published before failure"));
+                  F("checkpoint published before the cut stays authoritative"));
 
-    // Busy frames suppress A/B: forcing a fresh edge every frame cannot restart
-    // or cancel the in-flight sequence, which still completes exactly once.
+    // Busy frames cannot restart or cancel the in-flight sequence.
     fresh();
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0x6666;
@@ -1073,7 +1005,8 @@ inline void test_saveFailureRecovery(FxTest &test)
         SaveController::advance();
         FX::waitWhileBusy();
     }
-    clearEdges();
+    arduboy.currentButtonState = 0;
+    arduboy.previousButtonState = 0;
     test.expectEq(saveInProgress(), false, F("busy input cannot restart or cancel"));
     test.expectEq(gameState.state, GameState_t::WORLD, F("busy save completes"));
     test.expectEq(SaveController::load(), true, F("busy-save checkpoint loads"));

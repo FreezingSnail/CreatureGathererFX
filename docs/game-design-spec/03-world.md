@@ -12,7 +12,7 @@
       ├─ WIN (ordinary wild) ─► exp to living party,  material drop
       ├─ WIN (gatherable) ────► GATHER progress banks toward capture
       │                          │
-      │                          └─ progress reaches need ─► GATHERED: instance written to collection (64 slots)
+      │                          └─ progress reaches need ─► GATHERED: instance written to collection (128 slots)
       ├─ ESCAPE (wild only) ──► return to world on the same tile
       ├─ LOSE / DRAW ─────────► defeat recovery: party healed, returned to start
       └─ FLED (gather clock ran out) ─► battle ends, no capture

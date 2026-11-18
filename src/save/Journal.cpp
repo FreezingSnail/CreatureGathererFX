@@ -19,33 +19,6 @@ constexpr uint8_t JOURNAL_RECORDS_PER_WINDOW =
 constexpr uint16_t JOURNAL_SECTOR_PAGE = 16;
 constexpr uint16_t JOURNAL_UNINITIALIZED = 0xffff;
 uint16_t journalTail = JOURNAL_UNINITIALIZED;
-
-uint8_t journalCheck(const uint8_t bytes[JOURNAL_RECORD_BYTES])
-{
-    // The check byte is at 14: choosing ~xor(0..13) makes xor(0..14)
-    // equal 0xff. Byte 15 is padding and is outside the checksum.
-    uint8_t check = 0;
-    for (uint8_t i = 0; i < offsetof(JournalRecord, check); ++i) {
-        check ^= bytes[i];
-    }
-    return static_cast<uint8_t>(~check);
-}
-
-bool journalBlank(const uint8_t bytes[JOURNAL_RECORD_BYTES])
-{
-    for (uint8_t i = 0; i < JOURNAL_RECORD_BYTES; ++i) {
-        if (bytes[i] != 0xff) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool journalKnownOp(uint8_t op)
-{
-    return op >= static_cast<uint8_t>(LogOp::StoreAdd) &&
-           op <= static_cast<uint8_t>(LogOp::PartyAssign);
-}
 } // namespace
 
 bool journalEncode(const JournalRecord &in, uint8_t out[JOURNAL_RECORD_BYTES])
@@ -55,14 +28,14 @@ bool journalEncode(const JournalRecord &in, uint8_t out[JOURNAL_RECORD_BYTES])
     out[2] = static_cast<uint8_t>(in.slot);
     out[3] = static_cast<uint8_t>(in.slot >> 8);
     memcpy(out + 4, in.payload, sizeof(in.payload));
-    out[14] = journalCheck(out);
+    out[14] = 0;
     out[15] = 0xa5;
     return true;
 }
 
 bool journalDecode(const uint8_t in[JOURNAL_RECORD_BYTES], JournalRecord &out)
 {
-    if (in[15] != 0xa5 || in[14] != journalCheck(in)) {
+    if (in[15] != 0xa5) {
         return false;
     }
 
@@ -115,18 +88,8 @@ bool journalAppend(const JournalRecord &in)
 
     uint8_t bytes[JOURNAL_RECORD_BYTES];
     const uint32_t address = JOURNAL_SAVE_LOG + (static_cast<uint32_t>(journalTail) << 4);
-    flash.readBytes(address, bytes, sizeof(bytes));
-    if (!journalBlank(bytes)) {
-        return false; // A torn tail cannot be overwritten by NOR flash.
-    }
     journalEncode(in, bytes);
-    flash.writeBytes(address, bytes, 15);
-    uint8_t verified[15];
-    flash.readBytes(address, verified, 15);
-    if (memcmp(bytes, verified, 15) != 0) return false;
-    flash.writeBytes(address + 15, bytes + 15, 1);
-    flash.readBytes(address + 15, verified, 1);
-    if (verified[0] != 0xa5) return false;
+    flash.writeBytes(address, bytes, sizeof(bytes));
     while (flash.busy()) {
     }
     ++journalTail;

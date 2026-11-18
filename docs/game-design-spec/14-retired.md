@@ -20,6 +20,8 @@
 | 2026-10-16 | Legacy ordered-turn engine and its batch simulator retired; duel parity kernel + mock become the balance toolchain; fxtest device gate rebuilt (persistent per-profile stages, full wildcard ~75 s). |
 | 2026-10-17 | Post-duel growth rearch: stats retire to HP; the mask is the progression axis; evolution adopts the target kit and extends to full starter chains; legacy contract run archived; per-level learnset and an attack seed parked (`docs/duel-growth-rearch-brief.md`, epic `rhs7`). |
 | 2026-10-17 | Spec review vs open beads: four planning holes filed (`jp8.11.25`–`.28`); release/full-64 policy noted on `jp8.11.8`; this document split into editable markdown sources. |
+| 2026-11-17 | Bare-bones save trim: runtime checksums/validation, journal replay, cleanup flag, blank verification, status screen and retry/cancel states retired. Manual save from the collection root menu is the durability boundary; boot erases the journal. Shipping measures 25,942 B flash / 1,863 B static (`docs/save-system.md`). |
+| 2026-11-17 | Collection expanded from 64 to 128 stable slots (aw77). The checkpoint page still fits one 4 KB store sector: 112 + 128×8 = 1136 B. Shipping measures 25,940 B flash / 1,863 B static. |
 
 ## Open questions
 

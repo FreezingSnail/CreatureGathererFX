@@ -838,7 +838,7 @@ void duelTradeScalesOutgoing(Test &test) {
                 "trade caption");
 }
 
-// --- jp8.11.7: gathered instance commit to the 64-slot collection ------------
+// --- jp8.11.7: gathered instance commit to the 128-slot collection -----------
 
 // Empty store with a cold journal, then a real gatherable wild session ready for
 // a one-round acquisition (need 1, tierRate 1).
@@ -868,7 +868,7 @@ void gatherToTerminal(uint16_t &frames) {
 
 uint8_t occupiedSlots() {
     uint8_t count = 0;
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         StoreRecord record;
         storeRead(i, record);
         if (record.id != 255) ++count;
@@ -972,7 +972,7 @@ void duelGatherCommitPersistence(Test &test) {
     test.assert(storeInstanceHP(restored), static_cast<uint8_t>(42), "HP survives reboot");
 }
 
-// A full 64-slot store refuses the gather commit cleanly: the collection is
+// A full 128-slot store refuses the gather commit cleanly: the collection is
 // untouched and no aliasing or wrapping slot appears.
 void duelGatherCommitFullStore(Test &test) {
     beginCommitSession();
@@ -982,9 +982,9 @@ void duelGatherCommitFullStore(Test &test) {
     filler.id = 0;
     filler.exp = levelExpThreshold(3);
     filler.attackMask = 2;
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         uint8_t slot = 255;
-        test.assert(storeAdd(filler, slot), true, "fill the 64-slot collection");
+        test.assert(storeAdd(filler, slot), true, "fill the 128-slot collection");
         if (i % 16 == 15) {
             saveBegin();
             SaveStep step = SaveStep::Idle;
@@ -993,7 +993,8 @@ void duelGatherCommitFullStore(Test &test) {
             test.assert(step, SaveStep::Done, "the full collection checkpoint completes");
         }
     }
-    test.assert(occupiedSlots(), static_cast<uint8_t>(64), "the collection is full");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                "the collection is full");
 
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
@@ -1002,12 +1003,12 @@ void duelGatherCommitFullStore(Test &test) {
 
     test.assert(gameState.state, GameState_t::WORLD,
                 "a full-store gather still ends cleanly");
-    test.assert(occupiedSlots(), static_cast<uint8_t>(64),
+    test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                 "a full store refuses without adding a slot");
     StoreRecord first = {};
     StoreRecord last = {};
     test.assert(storeRead(0, first), true, "the first record is readable");
-    test.assert(storeRead(63, last), true, "the last record is readable");
+    test.assert(storeRead(STORE_CAPACITY - 1, last), true, "the last record is readable");
     test.assert(first.id, static_cast<uint8_t>(0), "the first record is untouched");
     test.assert(last.id, static_cast<uint8_t>(0), "the last record is untouched");
 }

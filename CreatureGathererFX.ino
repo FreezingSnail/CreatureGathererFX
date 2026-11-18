@@ -162,7 +162,6 @@ void setup() {
 #else
     const bool restored = SaveController::load();
 #endif
-    if (SaveController::bootRecoveryFailed()) { for (;;) {} }
     if (!restored) {
         // First-beta authored start (data/beta-area.toml start_x/start_y). A
         // restored save keeps its own playerLocation; only a fresh ordinary

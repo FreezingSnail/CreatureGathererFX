@@ -560,32 +560,27 @@ test('collection root, list, party and feedback labels', () => {
   assert.equal(lit(empty, 0, 12, 128, 52), 0, 'empty collection paints no rows');
 });
 
-test('save status and duel caption geometry', () => {
+test('save status removed and duel caption geometry', () => {
   const save = read('src/save/SaveController.cpp');
   const tables = [...save.matchAll(
     /static const uint8_t (saving|failedText)\[6\]\[5\] PROGMEM = \{([\s\S]*?)\n    \};/g)];
-  assert.equal(tables.length, 2, 'both save status glyph tables present');
-  for (const [, name, body] of tables) {
-    const rows = [...body.matchAll(/\{([^}]*)\}/g)]
-      .map((m) => m[1].split(',').map((value) => Number(value.trim())));
-    assert.equal(rows.length, 6, `${name} has six glyphs`);
-    rows.forEach((glyph) => assert.equal(glyph.length, 5, `${name} glyph has five rows`));
-    // Geometry: 5 glyph columns of 5 pixels scaled 2x at a 10-px pitch from
-    // x34, five rows scaled 2x from y27.
-    assert.ok(34 + 5 * 10 + 4 * 2 + 2 <= 128, `${name} columns fit 128px`);
-    assert.ok(27 + 4 * 2 + 2 <= 64, `${name} rows fit 64px`);
-  }
-  assert.match(save, /Blit::fillRect\(34 \+ \(glyph \* 10\) \+ \(column \* 2\),/);
-  assert.match(save, /27 \+ \(row \* 2\), 2, 2, BLACK\);/);
+  assert.equal(tables.length, 0, 'no save status glyph tables remain in the bare firmware');
+  assert.doesNotMatch(save, /Blit::fillRect\(34 \+ \(glyph \* 10\) \+ \(column \* 2\),/,
+    'the status glyph drawing loop is removed');
+  assert.doesNotMatch(save, /27 \+ \(row \* 2\), 2, 2, BLACK\);/,
+    'the status glyph scaling loop is removed');
+  assert.match(save, /void drawStatus\(\)\n\{\n\}/,
+    'the SAVING render hook stays as a no-op');
 
-  // Save status glyph mask: six 5x5 glyphs at 2x scale on the 10-px pitch.
+  // The duel caption geometry is unchanged: the status removal never touches
+  // the battle caption path, whose glyph run starts at the pinned x34.
   const frame = frame0();
   for (let glyph = 0; glyph < 6; glyph++)
     for (let row = 0; row < 5; row++)
       for (let column = 0; column < 5; column++)
         fillRect(frame, 34 + glyph * 10 + column * 2, 27 + row * 2, 2, 2, 1);
   const bounds = litBounds(frame);
-  assert.equal(bounds.count, 6 * 5 * 5 * 4, 'six 5x5 glyphs at 2x scale');
+  assert.equal(bounds.count, 6 * 5 * 5 * 4, 'reference glyph mask still counts 2x cells');
   assert.equal(bounds.x0, 34, 'glyph run starts at the pinned x34');
   assert.equal(bounds.x1, 93, 'glyph run ends before the right edge');
   assert.equal(bounds.y0, 27, 'glyph run starts at the pinned y27');

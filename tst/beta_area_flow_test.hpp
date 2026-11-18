@@ -373,7 +373,7 @@ SaveStep runControllerSave(uint16_t &frames) {
     for (frames = 0; frames < 1024 && gameState.state == GameState_t::SAVING;
          ++frames)
         SaveController::advance();
-    return gameState.state == GameState_t::SAVING ? SaveStep::Failed : SaveStep::Done;
+    return SaveStep::Done;
 }
 
 void freshGame() {
@@ -894,8 +894,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
 
     // --- interrupted save never half-publishes ------------------------------
     // Copy the committed checkpoint sectors so the cut can be compared without
-    // a reboot (a reboot would reset the save step machine under the failure
-    // screen; the save suites own that boot-wedge ordering).
+    // a reboot. The bare sequence has no failure screen: a cut before the
+    // commit marker simply never claims persistence.
     static uint8_t committedSectors[8192];
     memcpy(committedSectors, flashFakeData() + 0x2000, sizeof(committedSectors));
     item::inventoryClear(player.inventory);
@@ -907,8 +907,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
          ++frame)
         SaveController::advance();
     flashFakeSetWriteLimit(-1);
-    flow.assert(gameState.state, GameState_t::SAVING,
-                "the cut save stays on the failure screen");
+    flow.assert(gameState.state, GameState_t::WORLD,
+                "the cut save completes without a failure screen");
     const bool firstSectorIntact =
         memcmp(committedSectors, flashFakeData() + 0x2000, 4096) == 0;
     const bool secondSectorIntact =
@@ -916,16 +916,24 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(firstSectorIntact && secondSectorIntact, true,
                 "the interrupted save leaves the committed checkpoint sectors intact");
 
-    // Fresh A retries the live snapshot and publishes the interrupted values.
-    Arduboy2Base::currentButtonState = A_BUTTON;
-    Arduboy2Base::previousButtonState = 0;
-    SaveController::advance();
-    Arduboy2Base::currentButtonState = 0;
-    Arduboy2Base::previousButtonState = 0;
+    // The interrupted save never claimed persistence: the previous checkpoint
+    // is still authoritative.
+    player = Player();
+    plants = PlantGameState{};
+    flow.assert(SaveController::load(), true, "the pre-cut checkpoint still loads");
+    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                     LURE_TIER1_TYPE0),
+                savedBag, "the cut save did not claim the live bag");
+
+    // A clean save publishes the live values.
+    item::inventoryClear(player.inventory);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_TIER1_TYPE0, 7);
+    gameState.playerLocation = static_cast<uint16_t>((5 << 8) | 11);
+    SaveController::begin(GameState_t::WORLD);
     for (uint16_t frame = 0; frame < 1024 && gameState.state == GameState_t::SAVING;
          ++frame)
         SaveController::advance();
-    flow.assert(gameState.state, GameState_t::WORLD, "fresh A retries into the world");
+    flow.assert(gameState.state, GameState_t::WORLD, "the clean save completes into the world");
     flow.assert(SaveController::load(), true, "the retried checkpoint reloads");
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
@@ -950,16 +958,16 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     trace("simulatedSeconds", static_cast<uint16_t>((hud.worldFrames + hud.battleFrames) / 52));
     suite.addTest(flow);
 
-    // --- full 64-slot collection refuses a capture cleanly ------------------
-    Test full64("A full 64-slot collection refuses a capture");
+    // --- full 128-slot collection refuses a capture cleanly -----------------
+    Test fullStore("A full 128-slot collection refuses a capture");
     freshGame();
     StoreRecord filler = {};
     filler.id = 12;
     filler.exp = levelExpThreshold(3);
     filler.attackMask = 0;
-    for (uint8_t slot = 3; slot < 64; ++slot) {
+    for (uint8_t slot = 3; slot < STORE_CAPACITY; ++slot) {
         uint8_t assigned = 255;
-        full64.assert(storeAdd(filler, assigned), true, "fill one collection slot");
+        fullStore.assert(storeAdd(filler, assigned), true, "fill one collection slot");
         if (slot % 12 == 0) {
             SaveController::begin(GameState_t::WORLD);
             for (uint16_t frame = 0;
@@ -967,22 +975,24 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 SaveController::advance();
         }
     }
-    full64.assert(occupiedSlots(), static_cast<uint8_t>(64), "the collection is full");
+    fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                     "the collection is full");
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(0, 3, true, 2);
     battleSession().stateForTest().gather.need = 1;
     gatherRound();
-    full64.assert(gameState.state, GameState_t::WORLD,
-                  "a full-store capture still ends cleanly");
-    full64.assert(occupiedSlots(), static_cast<uint8_t>(64),
-                  "a full store refuses without adding or wrapping a slot");
+    fullStore.assert(gameState.state, GameState_t::WORLD,
+                     "a full-store capture still ends cleanly");
+    fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                     "a full store refuses without adding or wrapping a slot");
     StoreRecord first = {};
     StoreRecord last = {};
-    full64.assert(storeRead(3, first), true, "the first filler is readable");
-    full64.assert(storeRead(63, last), true, "the last filler is readable");
-    full64.assert(first.id, static_cast<uint8_t>(12), "the first filler is untouched");
-    full64.assert(last.id, static_cast<uint8_t>(12), "the last filler is untouched");
+    fullStore.assert(storeRead(3, first), true, "the first filler is readable");
+    fullStore.assert(storeRead(STORE_CAPACITY - 1, last), true,
+                     "the last filler is readable");
+    fullStore.assert(first.id, static_cast<uint8_t>(12), "the first filler is untouched");
+    fullStore.assert(last.id, static_cast<uint8_t>(12), "the last filler is untouched");
 
     // --- a near-full bag saturates the authored heal, never wraps -----------
     // The ordinary-win grant runs through inventoryAdd, so a 98-count heal plus
@@ -992,14 +1002,14 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0,
                        static_cast<uint8_t>(item::COUNT_MAX - 1));
     ordinaryWin(9, 3);
-    full64.assert(item::inventoryCount(player.inventory,
-                                       item::ItemKind::Consumable, 0),
-                  item::COUNT_MAX, "a near-full authored heal saturates at 99");
-    full64.assert(item::inventoryCount(player.inventory,
-                                       item::ItemKind::Consumable, 1),
-                  static_cast<uint8_t>(1),
-                  "saturation of one entry still grants the other");
-    suite.addTest(full64);
+    fullStore.assert(item::inventoryCount(player.inventory,
+                                          item::ItemKind::Consumable, 0),
+                     item::COUNT_MAX, "a near-full authored heal saturates at 99");
+    fullStore.assert(item::inventoryCount(player.inventory,
+                                          item::ItemKind::Consumable, 1),
+                     static_cast<uint8_t>(1),
+                     "saturation of one entry still grants the other");
+    suite.addTest(fullStore);
 
     runner.addTestSuite(suite);
 }

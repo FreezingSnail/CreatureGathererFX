@@ -6,7 +6,8 @@ The game uses native `Arduboy2Base` 1bpp rendering at 52 fps. Each loop updates 
 then presents the frame with `FX::display(CLEAR_BUFFER)`.
 
 Workflow conventions distilled from past waves live in `docs/dev-flow.md`; agent instructions live
-in `AGENTS.md`.
+in `AGENTS.md`. The save/journal design is explained in `docs/save-system.md`; the persistent
+collection holds 128 creature instances in external FX save flash.
 
 The first-beta first-session script and its affordance set are pinned in
 `docs/first-beta-onboarding-brief.md`; the current guide NPC adds one compact `Msg` dialog.
@@ -22,8 +23,8 @@ tooling, and generated-header mirrors still match; explicit `make gen` remains f
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: every concrete
 `tst/fxdatatest/*.ino` suite (including future save suites) must emit an exact `P` or `F` serial
-marker. Set `ARDENS=/path/to/Ardens` to enable this device-test stage; without it, it reports a
-skip. An Ardens binary without `captureserial` is blocked rather than treated as a pass (the
+marker. Set `ARDENS=/path/to/Ardens` to run the device stage. `make check` can skip that stage
+when Ardens is unavailable. An Ardens binary without `captureserial` is blocked (the
 installed 0.24.4 bundle is incompatible). CI builds the pinned headless Ardens source with
 `captureserial`; use that runner for device-suite execution rather than a graphical/manual Ardens
 path. When `ARDENS` is not passed, the Makefile default resolves
@@ -382,24 +383,25 @@ The packer emits:
 - `fxdata/generated/manifest.json`: deterministic provenance record for the layout target,
   `cgfx-tools` version, discovered input/output paths, and SHA-256 checksums.
 
-For this project, `[save]` reserves eight sectors (`32768` bytes). `save_main` starts at offset `0`,
-`save_log` at `4096`, and the two store sectors at `8192` and `12288`. Four named reserved sectors
-occupy offsets `16384` through `28672`. The combined device image carries this region after the
-data image. Keep save offsets stable: changing them changes the generated header and the on-device
+For this project, `[save]` reserves eight sectors (`32768` bytes). Sector 0 is reserved (the
+layout names it `save_main`; no firmware code reads or writes it), `save_log` at `4096`, and
+the two store sectors at `8192` and `12288`. Four named reserved sectors occupy offsets
+`16384` through `28672`. The combined device image carries this region after the data image.
+Keep save offsets stable: changing them changes the generated header and the on-device
 format.
 
 `make pack` regenerates the packed artifacts. `make verify-generated` is non-mutating: it checks the
 manifest against current inputs and generated outputs (and checks the image when present), rejecting
 changed, missing, unexpected, or unrecorded artifacts with a `make gen` remedy. `make test-manifest`
-runs permanent provenance fixtures. `make test-pack-parity` repacks with native `cgfx-tools` and
-compares `dist/fxdata.bin` with the committed SHA-256 baseline.
+runs permanent provenance fixtures. After `make gen`, `make test-pack-parity` compares the expanded
+and hand-expanded layout fixtures using the current inputs.
 
 ### Generated-library tests
 
 `make test-generated-libs` asserts that the generated libraries, the published header, and the
 packed image agree. Two parts:
 
-- `tst/generated/generated_libs_test.cpp` walks every `fxlayout.toml` entry and checks that its
+- `tst/generated/generated_libs_test.cpp` walks the non-image `fxlayout.toml` entries and checks that each
   source bytes sit in `dist/fxdata-data.bin` at exactly the address `src/fxdata.h` publishes:
   `carray` initializers literally, typed `symbol` tables big-endian (the order
   `FX::readIndexedUInt24` reassembles), `raw` entries byte-for-byte. It decodes the sources with its
@@ -407,8 +409,7 @@ packed image agree. Two parts:
   as a mismatch instead of two implementations agreeing on the same mistake. It also mirrors the
   packer's legacy rule that an unqualified reference resolves to the **first** declaration of that
   name even when that declaration is namespaced — which is why the `MenuStrings` table's
-  `attackText` means `MenuFXData::attackText`. Image entries are covered by the pack-parity SHA
-  baseline instead.
+  `attackText` means `MenuFXData::attackText`.
 - `tools/tests/generated-libs_test.sh` gates generated headers against their committed `src/`
   copies and checks the script text block's little-endian count/offset/length framing inside the
   packed image.
@@ -432,7 +433,7 @@ make gen-sprites         # native sprite/font C sources only
 make verify-generated    # verify generated artifacts and provenance; no regeneration
 make test-manifest       # manifest/provenance contract fixtures
 make test-generated-libs # generated libs vs published header vs packed image
-make test-pack-parity   # native pack byte-parity against the committed baseline
+make test-pack-parity   # native packing layout equivalence
 make test                # host C++ tests
 make testvm              # ScriptVM host tests
 make check               # gen, host tests, VM tests, manifest, generated libs, optional fxtest
@@ -447,10 +448,8 @@ PATH=/absolute/path/to/bin:$PATH make gen
 
 ### Strict headless FX tests
 
-`make fxtest` is an alias for `make fxtest-headless`; it never launches graphical Ardens. With
-`ARDENS` unset, the target reports a skip. With `ARDENS` set, preflight requires an executable, a
-generated FX image, and the `captureserial` capability. A binary that lacks `captureserial` is
-**blocked**, not passed; the installed 0.24.4 bundle is therefore incompatible.
+`make fxtest` is an alias for `make fxtest-headless`. It requires an Ardens executable with
+`captureserial` and a generated FX image. The installed 0.24.4 bundle lacks this capability.
 
 The harness compiles every `tst/fxdatatest/*.ino` suite, runs each through
 `ARDENS captureserial=... fxport=d1 display=ssd1306`, and accepts only an exact normalized serial

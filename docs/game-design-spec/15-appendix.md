@@ -50,8 +50,8 @@ Exp = L³. Max HP at a level = `2×L + hpSeed×(L/3) + 30`; starter seeds (hp 3�
 | Level cap / exp cap | 31 / 29,791 |
 | Lure charge / rate by tier | 16/32/64 steps; 1/2/4 per gather round |
 | Item saturation | 99 per stack |
-| Collection capacity | 64 instances × 8 B records |
-| Save sectors | 8 × 4,096 B (main, journal, store A/B, 4 reserved) |
+| Collection capacity | 128 instances × 8 B records |
+| Save sectors | 8 × 4,096 B (reserved `save_main`, journal, store A/B, 4 reserved) |
 | Map / chunk / tile | 256×256 tiles; 8×4 chunks; 16 px |
 | Movement step | 1 tile per 16 frames |
 | Script slot | 128 B per chunk, If/TpIf/End |

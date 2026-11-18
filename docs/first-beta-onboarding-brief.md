@@ -120,7 +120,7 @@ Random encounter tiles can interrupt, but the intended teaching order is:
 7. **Capture.** Choose gather each round. Tier-1 rate is 2/round against need 9-10
    (`data/beta-area.toml` `[renewable]`), so 5 gather rounds complete inside the
    6-round window; leaf C shows progress. The fifth round resolves with the
-   `gathered` caption and the creature is committed to the 64-slot collection
+   `gathered` caption and the creature is committed to the 128-slot collection
    (`BattleFlow.cpp:50-66,148`).
 8. **After (not part of this acceptance).** `(10,4)` rest restores HP; the fixed
    boss `(21,9)` and ending are `CreatureGathererFX-jp8.11.13`.

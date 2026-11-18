@@ -1,5 +1,11 @@
 # Fine-grained battle firmware flash audit
 
+> **Historical.** This audit predates the duel rework and the current shipping
+> image. For current program-flash attribution use
+> `docs/progmem-audit-2026-11-16.md`. Current save/storage behavior is
+> documented in `docs/save-system.md` (the 2026-11-17 trim is summarized in
+> `docs/save-barebones-2026-11-17.md`).
+
 Measured 2026-10-10 against the current dirty shipping tree, including the
 owner's applied compiler/type trims and uncommitted M1 work. No production
 source was edited by this audit. All feature removals below are diagnostic
@@ -24,8 +30,8 @@ All builds used C/C++/link relax and shared prologues, strict-X and
 flash limit remained 29,696 B and static RAM limit 2,160 B.
 
 ```sh
-PATH=/Users/<user>/Applications/CreatureGathererTools/bin:$PATH make gen
-PATH=/Users/<user>/Applications/CreatureGathererTools/bin:$PATH make build \
+PATH=$HOME/Applications/CreatureGathererTools/bin:$PATH make gen
+PATH=$HOME/Applications/CreatureGathererTools/bin:$PATH make build \
   BUILD_DIR=build/battle-fine-audit/build-<case> \
   AVR_SHIPPING_CPP_FLAGS='-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions'
 ```

@@ -14,6 +14,7 @@
 #include "../src/lib/FxReadCounter.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/save/FlashBackend.hpp"
+#include "../src/save/Journal.hpp"
 #include "../src/save/SaveController.hpp"
 
 namespace collection_menu_test_detail {
@@ -72,7 +73,7 @@ SaveStep save(SaveFile &state) {
 } // namespace collection_menu_test_detail
 
 // jp8.11.8: four-row stable-slot collection view plus the world BAG/COLLECTION
-// root menu. The suite proves occupancy/tombstone/duplicate/slot63/full64
+// root menu. The suite proves occupancy/tombstone/duplicate/slot127/full128
 // ordering, transition-only name reads and the root/page/cancel state machine.
 void CollectionMenuTest(TestSuite &suite) {
     using namespace collection_menu_test_detail;
@@ -174,22 +175,22 @@ void CollectionMenuTest(TestSuite &suite) {
     collectionMenuMove(menu, -1);
     test.assert(menu.view.cursor, static_cast<uint8_t>(0), "up at the start does not wrap");
 
-    // Last stable slot 63 is reachable and keeps its identity.
+    // Last stable slot 127 is reachable and keeps its identity.
     flashFakeReset();
-    test.assert(storeWrite(63, creature(9, 1)), true, "slot 63 accepts an instance");
+    test.assert(storeWrite(127, creature(9, 1)), true, "slot 127 accepts an instance");
     FxReadCounter::resetFrame();
     collectionMenuOpen(menu);
-    test.assert(menu.view.itemCount, static_cast<uint8_t>(1), "slot 63 is listed");
-    test.assert(menu.rowSlot[0], static_cast<uint8_t>(63), "slot 63 keeps its stable identity");
-    test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(63),
-                "slot 63 selection stays 63");
+    test.assert(menu.view.itemCount, static_cast<uint8_t>(1), "slot 127 is listed");
+    test.assert(menu.rowSlot[0], static_cast<uint8_t>(127), "slot 127 keeps its stable identity");
+    test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(127),
+                "slot 127 selection stays 127");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(1), "one visible name resolved");
 
-    // Full 64-slot collection: ascending stable order, slot 63 selectable.
+    // Full 128-slot collection: ascending stable order, slot 127 selectable.
     flashFakeReset();
     SaveFile state = snapshot();
     uint8_t lastSlot = 255;
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         StoreRecord row = creature(static_cast<uint8_t>(i % 32),
                                    levelExpThreshold(1) + i);
         uint8_t slot = 255;
@@ -199,21 +200,21 @@ void CollectionMenuTest(TestSuite &suite) {
         if ((i & 15) == 15)
             test.assert(save(state), SaveStep::Done, "explicit batch checkpoint");
     }
-    test.assert(storeAdd(creature(0, 1), lastSlot), false, "full64 refuses an add");
+    test.assert(storeAdd(creature(0, 1), lastSlot), false, "full128 refuses an add");
     FxReadCounter::resetFrame();
     collectionMenuOpen(menu);
-    test.assert(menu.view.itemCount, static_cast<uint8_t>(64), "full collection lists 64 rows");
+    test.assert(menu.view.itemCount, static_cast<uint8_t>(128), "full collection lists 128 rows");
     test.assert(menu.rowSlot[0], static_cast<uint8_t>(0), "full window starts at slot 0");
     test.assert(menu.rowSlot[3], static_cast<uint8_t>(3), "full window holds slots 0..3");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(4),
                 "full open resolves only four names");
-    collectionMenuMove(menu, 100);
-    test.assert(menu.view.cursor, static_cast<uint8_t>(63), "full collection reaches the last row");
-    test.assert(menu.view.windowStart, static_cast<uint8_t>(60), "last window starts at row 60");
-    test.assert(menu.rowSlot[0], static_cast<uint8_t>(60), "window starts at slot 60");
-    test.assert(menu.rowSlot[3], static_cast<uint8_t>(63), "window ends at slot 63");
-    test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(63),
-                "last selection is the real slot 63");
+    collectionMenuMove(menu, 127);
+    test.assert(menu.view.cursor, static_cast<uint8_t>(127), "full collection reaches the last row");
+    test.assert(menu.view.windowStart, static_cast<uint8_t>(124), "last window starts at row 124");
+    test.assert(menu.rowSlot[0], static_cast<uint8_t>(124), "window starts at slot 124");
+    test.assert(menu.rowSlot[3], static_cast<uint8_t>(127), "window ends at slot 127");
+    test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(127),
+                "last selection is the real slot 127");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
                 "full scroll refreshes one window");
     drawCollectionMenu(menu);
@@ -360,8 +361,8 @@ void CollectionMenuTest(TestSuite &suite) {
 // jp8.11.9: consuming the confirmed box-to-party choice replaces exactly one
 // party slot. The outgoing member's current HP is mirrored to its own record
 // first, the selected instance is assigned with its encoded HP, and only then
-// is the one live party member rebuilt. Refusals are lossless and interrupted
-// publications recover to the last journal-valid state.
+// is the one live party member rebuilt. A reboot restores the last committed
+// checkpoint.
 void BoxToPartyReplacementTest(TestSuite &suite) {
     using namespace collection_menu_test_detail;
     Test test(__func__);
@@ -399,8 +400,8 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                 static_cast<uint8_t>(CollectionFeedback::None),
                 "successful swap is silent");
-    test.assert(journalCount(), static_cast<uint16_t>(journalBefore + 2),
-                "outgoing mirror then PartyAssign published");
+    test.assert(journalCount(), static_cast<uint16_t>(journalBefore + 1),
+                "only the outgoing HP mirror is journaled");
     test.assert(storePartySlot(0), sIn, "selected duplicate is assigned");
     test.assert(storePartyHP(0), static_cast<uint8_t>(3), "incoming assignment HP");
     test.assert(party.party[0].id, static_cast<uint8_t>(3), "incoming species rebuilt");
@@ -436,8 +437,8 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
                 "save-needed feedback draws from the row cache only");
     closeWorldMenu();
 
-    // Empty target slot: no outgoing pub, legacy zero HP derives full, and only
-    // the PartyAssign journal record is published.
+    // Empty target slot: no outgoing pub, legacy zero HP derives full, and the
+    // RAM-only assignment publishes no journal record.
     fresh();
     StoreRecord legacy = creature(6, 27, 0);
     uint8_t sLegacy = 255;
@@ -449,8 +450,8 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     chooseSlot(sLegacy, 2);
     test.assert(collectionMenuWorldApplyChoice(party), true, "empty-slot swap consumed");
     const uint8_t legacyFull = fullHP(legacy);
-    test.assert(journalCount(), static_cast<uint16_t>(emptyBefore + 1),
-                "empty target publishes only PartyAssign");
+    test.assert(journalCount(), static_cast<uint16_t>(emptyBefore),
+                "empty target publishes no journal record");
     test.assert(storePartySlot(2), sLegacy, "legacy instance assigned");
     test.assert(storePartyHP(2), legacyFull, "legacy zero derives full assignment HP");
     test.assert(party.party[2].id, static_cast<uint8_t>(6), "legacy member rebuilt");
@@ -504,8 +505,8 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     test.assert(party.party[1].id, static_cast<uint8_t>(4), "live existing member unchanged");
     test.assert(party.creatureHPs[1], static_cast<uint8_t>(9), "live existing HP unchanged");
 
-    // Dirty tail: the outgoing mirror cannot publish, so the party is untouched
-    // and explicit save-needed feedback is reported.
+    // The write-through journal accepts the torn write. The swap still
+    // completes in RAM, while the diagnostic count stops at the torn record.
     fresh();
     StoreRecord dirtyOut = creature(3, 126, 1 + 7);
     StoreRecord dirtyIn = creature(3, 200, 1 + 3);
@@ -517,22 +518,22 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     party.party[0].load(dirtyOut);
     party.creatureHPs[0] = 2;
     flashFakeSetWriteLimit(15);
-    test.assert(storeWrite(63, creature(9, 1)), false, "torn record leaves a dirty tail");
+    test.assert(storeWrite(63, creature(9, 1)), true, "torn journal write is accepted");
     flashFakeSetWriteLimit(-1);
     const uint16_t dirtyJournal = journalCount();
     chooseSlot(sDirtyIn, 0);
     test.assert(collectionMenuWorldApplyChoice(party), true, "dirty-tail swap consumed");
     test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
-                static_cast<uint8_t>(CollectionFeedback::SaveNeeded),
-                "dirty tail reports save needed");
-    test.assert(journalCount(), dirtyJournal, "dirty tail publishes no mirror");
-    test.assert(storePartySlot(0), sDirtyOut, "dirty tail keeps the outgoing member");
-    test.assert(storePartyHP(0), static_cast<uint8_t>(7), "dirty tail keeps assignment HP");
-    test.assert(party.party[0].id, static_cast<uint8_t>(3), "dirty tail keeps live species");
-    test.assert(party.creatureHPs[0], static_cast<uint8_t>(2), "dirty tail keeps live HP");
+                static_cast<uint8_t>(CollectionFeedback::None),
+                "dirty tail no longer blocks the swap");
+    test.assert(journalCount(), dirtyJournal, "journal count stops at the torn record");
+    test.assert(storePartySlot(0), sDirtyIn, "swap installs the incoming member");
+    test.assert(storePartyHP(0), static_cast<uint8_t>(3), "swap installs incoming HP");
+    test.assert(party.party[0].id, static_cast<uint8_t>(3), "live species becomes incoming");
+    test.assert(party.creatureHPs[0], static_cast<uint8_t>(3), "live HP becomes incoming");
     test.assert(storeRead(sDirtyOut, read), true, "dirty outgoing record readable");
-    test.assert(storeInstanceHP(read), static_cast<uint8_t>(7),
-                "unpublished mirror leaves the old record HP");
+    test.assert(storeInstanceHP(read), static_cast<uint8_t>(2),
+                "outgoing mirror carries the live HP");
 
     // Full pending index: a non-pending outgoing slot refuses before any write.
     fresh();
@@ -564,75 +565,84 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     test.assert(storeInstanceHP(read), static_cast<uint8_t>(7),
                 "full index leaves the old record HP");
 
-    // An active save refuses the assignment even with an empty target slot.
+    // An active save refuses the outgoing HP mirror, so neither the box record
+    // nor the live party arrays change.
     fresh();
-    StoreRecord busy = creature(6, 27, 0);
-    uint8_t sBusy = 255;
-    test.assert(storeAdd(busy, sBusy), true, "busy-save instance added");
+    StoreRecord busyOut = creature(6, 27, 0);
+    StoreRecord busyIn = creature(6, 150, 1 + 4);
+    uint8_t sBusyOut = 255, sBusyIn = 255;
+    test.assert(storeAdd(busyOut, sBusyOut), true, "busy-save outgoing added");
+    test.assert(storeAdd(busyIn, sBusyIn), true, "busy-save incoming added");
+    test.assert(storeAssign(0, sBusyOut, 7), true, "busy-save outgoing assigned");
     party = Player();
-    party.party[0].id = 255;
-    party.creatureHPs[0] = 0;
+    party.party[0].load(busyOut);
+    party.creatureHPs[0] = 2;
     const uint16_t busyJournal = journalCount();
     saveBegin();
-    chooseSlot(sBusy, 0);
+    chooseSlot(sBusyIn, 0);
     test.assert(collectionMenuWorldApplyChoice(party), true, "busy-save swap consumed");
     test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                 static_cast<uint8_t>(CollectionFeedback::SaveNeeded),
                 "active save reports save needed");
     test.assert(journalCount(), busyJournal, "active save publishes nothing");
-    test.assert(storePartySlot(0), static_cast<uint8_t>(255), "active save keeps target empty");
-    test.assert(party.party[0].id, static_cast<uint8_t>(255), "active save keeps live empty");
-    test.assert(party.creatureHPs[0], static_cast<uint8_t>(0), "active save keeps live HP zero");
+    test.assert(storePartySlot(0), sBusyOut, "active save keeps the outgoing member");
+    test.assert(storePartyHP(0), static_cast<uint8_t>(7), "active save keeps assignment HP");
+    test.assert(party.party[0].id, static_cast<uint8_t>(6), "active save keeps live species");
+    test.assert(party.creatureHPs[0], static_cast<uint8_t>(2), "active save keeps live HP");
     storeFresh();
 
-    // A cut between the outgoing mirror and PartyAssign recovers to the last
-    // published valid state and can retry after an explicit save.
+    // The last journal slot can hold the outgoing HP mirror. The assignment
+    // completes in RAM, and another occupied swap must wait for a save.
     fresh();
-    StoreRecord cutOut = creature(3, 126, 1 + 7);
-    StoreRecord cutIn = creature(3, 200, 1 + 3);
-    uint8_t sCutOut = 255, sCutIn = 255;
-    test.assert(storeAdd(cutOut, sCutOut), true, "cut outgoing added");
-    test.assert(storeAdd(cutIn, sCutIn), true, "cut incoming added");
-    test.assert(storeAssign(0, sCutOut, 7), true, "cut outgoing assigned");
-    test.assert(save(state), SaveStep::Done, "cut baseline commits");
+    uint8_t lastOut = 255, lastIn = 255;
+    test.assert(storeAdd(outgoing, lastOut), true, "last-slot outgoing added");
+    test.assert(storeAdd(incoming, lastIn), true, "last-slot incoming added");
+    test.assert(storeAssign(0, lastOut, 7), true, "last-slot outgoing assigned");
+    test.assert(save(state), SaveStep::Done, "last-slot baseline commits");
+    while (journalLength() < JOURNAL_CAPACITY - 1 && storeWrite(lastIn, incoming)) {
+    }
+    test.assert(journalCount(), JOURNAL_CAPACITY - 1, "one journal record remains");
     party = Player();
-    party.party[0].load(cutOut);
+    party.party[0].load(outgoing);
     party.creatureHPs[0] = 2;
-    chooseSlot(sCutIn, 0);
-    flashFakeSetWriteLimit(20);
-    test.assert(collectionMenuWorldApplyChoice(party), true, "cut swap consumed");
-    flashFakeSetWriteLimit(-1);
+    chooseSlot(lastIn, 0);
+    test.assert(collectionMenuWorldApplyChoice(party), true, "last-slot swap consumed");
+    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
+                static_cast<uint8_t>(CollectionFeedback::None),
+                "the last-slot swap completes in RAM");
+    test.assert(journalCount(), JOURNAL_CAPACITY, "the outgoing mirror fills the journal");
+    test.assert(storePartySlot(0), lastIn, "last-slot swap installs the incoming member");
+    test.assert(party.creatureHPs[0], static_cast<uint8_t>(3), "last-slot swap installs incoming HP");
+    test.assert(storeRead(lastOut, read), true, "last-slot outgoing record readable");
+    test.assert(storeInstanceHP(read), static_cast<uint8_t>(2),
+                "last-slot swap publishes the outgoing mirror");
+    chooseSlot(lastOut, 0);
+    test.assert(collectionMenuWorldApplyChoice(party), true, "full-journal choice consumed");
     test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                 static_cast<uint8_t>(CollectionFeedback::SaveNeeded),
-                "cut reports save needed");
-    test.assert(journalCount(), static_cast<uint16_t>(1),
-                "only the outgoing mirror committed before the cut");
-    test.assert(storePartySlot(0), sCutOut, "cut keeps the outgoing member");
-    test.assert(party.party[0].id, static_cast<uint8_t>(3), "cut keeps live species");
-    test.assert(party.creatureHPs[0], static_cast<uint8_t>(2), "cut keeps live HP");
-    test.assert(storeRead(sCutOut, read), true, "cut outgoing record readable");
-    test.assert(storeInstanceHP(read), static_cast<uint8_t>(2),
-                "cut publishes the outgoing mirror");
+                "full journal refuses another outgoing mirror");
+    test.assert(storePartySlot(0), lastIn, "full journal keeps the current member");
+    test.assert(party.creatureHPs[0], static_cast<uint8_t>(3), "full journal keeps live HP");
+
     SaveFile loaded = snapshot();
-    test.assert(storeBoot(loaded), true, "cut reboots");
-    test.assert(storeBootFailed(), false, "cut does not fail closed");
-    test.assert(loaded.partySlots[0], sCutOut, "cut recovery keeps the outgoing slot");
-    test.assert(loaded.partyHP[0], static_cast<uint8_t>(2),
-                "cut recovery matches the mirrored HP");
-    test.assert(storeRead(sCutOut, read), true, "cut recovered outgoing readable");
-    test.assert(storeInstanceHP(read), static_cast<uint8_t>(2), "cut recovered outgoing HP");
-    test.assert(storeRead(sCutIn, read), true, "cut recovered incoming readable");
-    test.assert(storeInstanceHP(read), static_cast<uint8_t>(3),
-                "cut leaves the incoming record untouched");
-    test.assert(save(state), SaveStep::Done, "cut dirty tail drains");
-    chooseSlot(sCutIn, 0);
-    test.assert(collectionMenuWorldApplyChoice(party), true, "cut retry consumed");
-    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
-                static_cast<uint8_t>(CollectionFeedback::None), "cut retry succeeds");
-    test.assert(storePartySlot(0), sCutIn, "cut retry assigns the incoming member");
-    test.assert(storePartyHP(0), static_cast<uint8_t>(3), "cut retry installs incoming HP");
-    test.assert(party.party[0].id, static_cast<uint8_t>(3), "cut retry rebuilds species");
-    test.assert(party.creatureHPs[0], static_cast<uint8_t>(3), "cut retry installs exact HP");
+    test.assert(storeBoot(loaded), true, "unsaved swap reboots");
+    test.assert(loaded.partySlots[0], lastOut, "reboot keeps the saved party slot");
+    test.assert(loaded.partyHP[0], static_cast<uint8_t>(7),
+                "boot clears the journal; snapshot HP is the authority");
+    test.assert(storeRead(lastOut, read), true, "recovered outgoing record readable");
+    test.assert(storeInstanceHP(read), static_cast<uint8_t>(7),
+                "checkpoint record keeps its saved HP");
+
+    party.party[0].load(outgoing);
+    party.creatureHPs[0] = 2;
+    chooseSlot(lastIn, 0);
+    test.assert(collectionMenuWorldApplyChoice(party), true, "retried swap consumed");
+    test.assert(save(state), SaveStep::Done, "manual save commits the retried swap");
+    test.assert(storeBoot(loaded), true, "saved swap reboots");
+    test.assert(loaded.partySlots[0], lastIn, "reboot restores the saved incoming member");
+    test.assert(loaded.partyHP[0], static_cast<uint8_t>(3), "reboot restores the saved incoming HP");
+    test.assert(storeRead(lastOut, read), true, "saved outgoing record readable");
+    test.assert(storeInstanceHP(read), static_cast<uint8_t>(2), "saved swap preserves the outgoing HP");
     closeWorldMenu();
 
     suite.addTest(test);

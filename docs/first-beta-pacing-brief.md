@@ -100,7 +100,7 @@ Targets are split into those the contract already implies and those it does not.
 | Lure income vs spend per session | — | **OWNER-PENDING** — see lever table |
 | Capture attempts per deposited lure | ~3 (32-step tier-1 charge × 10%/step) | Derived control; **target OWNER-PENDING** |
 | KO / loss cost | — | **OWNER-PENDING** — rest is free; no authored loss penalty yet |
-| Accepted power-loss window | explicit save only | **OWNER-PENDING confirmation** (save model is explicit-only; see `docs/m1-storage.md:112`) |
+| Accepted power-loss window | explicit save only | **OWNER-PENDING confirmation** (save model is explicit-only; see `docs/save-system.md`) |
 
 No target above except the four "Implied" rows is accepted; the OWNER-PENDING
 rows are proposals for the owner to accept or revise before contract numbers move.
@@ -125,7 +125,7 @@ the single file that would change. Nothing here is applied in this bead.
 | Encounter roll `10%` | encounter frequency per step | runtime | `src/engine/world/StepEvent.cpp:29` |
 | Encounter tile placement | encounter frequency (currently none) | map content | `maps/world_map.json` + map authoring |
 | Rest tile heal / KO cost | loss cost | runtime+map | `src/engine/world/World.cpp:478`, rest tile in `maps/world_map.json` |
-| Save cadence (no autosave) | power-loss window | storage | `docs/m1-storage.md`, save controller |
+| Save cadence (no autosave) | power-loss window | storage | `docs/save-system.md`, save controller |
 
 ## Verification
 

@@ -8,7 +8,7 @@
 
 class Player;
 
-// A four-row collection page over the stable 64-slot store: the ListView
+// A four-row collection page over the stable 128-slot store: the ListView
 // window plus the cached facts for exactly those rows. Occupied slots are
 // discovered by one bounded store scan on open/scroll; draw and steady update
 // read only this cache. The world menu instance lives in file statics.

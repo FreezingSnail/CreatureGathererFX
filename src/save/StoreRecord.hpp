@@ -3,7 +3,7 @@
 #include "../lib/uint24.h"
 constexpr uint8_t STORE_RECORD_TOMBSTONE_ID = 0xff;
 constexpr uint8_t STORE_RECORD_BYTES = 8;
-constexpr uint8_t STORE_CAPACITY = 64;
+constexpr uint8_t STORE_CAPACITY = 128;
 constexpr uint16_t STORE_RECORDS_PER_SECTOR = STORE_CAPACITY;
 struct __attribute__((packed)) StoreRecord {
     uint8_t id;

@@ -2,6 +2,12 @@
 
 Epic: `CreatureGathererFX-62u`. Review date: 2026-10-10.
 
+> **Historical save proposals.** The save-specific candidates below (journal
+> init/replay scans, checkpoint validation/checksum streaming, dirty/torn-tail
+> handling and save serialization) describe the pre-2026-11-17 design. The
+> bare-bones trim removed or obsoleted them; current behavior is in
+> `docs/save-system.md`. Non-save candidates retain their 2026-10-10 context.
+
 The owner ranks correct requested outcomes first and firmware size second.
 `AGENTS.md` now states that reusability, abstractions, general code-quality and
 generic safety conventions have no independent priority. Trust proven internal

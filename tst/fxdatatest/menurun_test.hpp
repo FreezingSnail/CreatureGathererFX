@@ -427,8 +427,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("box-to-party swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(3),
-                  F("swap resolves its journal and member reads"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("swap resolves its member read"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(6),
@@ -444,7 +444,7 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("full-HP swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
                   F("full-HP swap resolves one extra max-HP read"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("full-HP swap transition is declared"));

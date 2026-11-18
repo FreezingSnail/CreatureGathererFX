@@ -1,5 +1,11 @@
 # 62u.4: save, rendering, and shared FX code-size audit
 
+> **Historical save review.** The save-specific findings and proposals below
+> predate the 2026-11-17 bare-bones trim. Current save behavior is in
+> `docs/save-system.md`; the trim is summarized in
+> `docs/save-barebones-2026-11-17.md`. The review ran with 64 collection slots;
+> the current collection is 128 slots (aw77, 2026-11-17).
+
 Read-only review on 2026-10-10. The priority is unchanged gameplay, save recovery,
 and hardware behavior followed by **measured whole-image AVR flash size**. None of
 the changes below has been built or assigned a byte saving. The 06g choice
@@ -64,7 +70,7 @@ bead for the orchestrator, with priority above all flash experiments.
 2. **Validate the checkpoint body in one bounded stream.** In
    `src/save/Compaction.cpp::validate`, the checksum pass reads bytes 16..623
    in ten chunks (64 B first, 32 B last). It then rereads the 96 B snapshot in
-   two calls and each of the 64 eight-byte store records separately for semantic
+   two calls and each of the 64 eight-byte store records (then capacity) separately for semantic
    checks: 76 FX reads total per candidate checkpoint. Read the first 64 B of
    snapshot, the last 32 B, then eight 64 B record blocks. For each block,
    update the existing two checksum accumulators **and** run the current

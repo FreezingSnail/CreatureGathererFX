@@ -1,5 +1,13 @@
 # Feature and flash inventory
 
+> **Historical.** This audit predates the first-beta slice and the current
+> shipping image. For current program-flash attribution use
+> `docs/progmem-audit-2026-11-16.md`. Current save/storage behavior is
+> documented in `docs/save-system.md` (the 2026-11-17 trim is summarized in
+> `docs/save-barebones-2026-11-17.md`). The collection was later expanded
+> from 64 to 128 slots (aw77, 2026-11-17); the 64-slot figures below are the
+> historical audit values.
+
 Measured 2026-10-08 for `CreatureGathererFX-ax8`. Committed reference: `5835223`; the recovered baseline retains independent working-tree changes.
 The current working tree also contains the uncommitted M1 checkpoint draft,
 inventory screen, and owner edits. This is an inventory, not a proposal to remove gameplay.
@@ -32,7 +40,7 @@ adopted: batched updates, recovery and painted-stack acceptance remain pending.
 | Image | Firmware flash | Static SRAM | Flash headroom against 29,696 B |
 |---|---:|---:|---:|
 | Recovered baseline | 27,678 B | 1,787 B | 2,018 B |
-| Current 64-slot checkpoint draft, after trim1 | 31,110 B | 1,870 B | **−1,414 B** |
+| 64-slot checkpoint draft at the time, after trim1 | 31,110 B | 1,870 B | **−1,414 B** |
 | Net draft increase | **+3,432 B** | +83 B | |
 
 Firmware flash is `.text + .data`; SRAM is `.data + .bss`.
@@ -117,7 +125,7 @@ measurements establish a net cost. Wiring these APIs into gameplay can add code.
 | Lures | Type/tier/charge/rate helpers exist | Live prototype was removed with **0 B flash change**; activation, decay and influence absent |
 | Save loading | Boot restores snapshot/party state | Save family 5,718 B including draft |
 | Explicit saving | SAVING update/render branches wired; multi-frame save code reachable from them | Save shared; **no gameplay save action calls begin** |
-| M1 collection | Draft 64 stable 8 B records, duplicate species, journal/index/replay, coherent checkpoints and boot recovery | **+3,432 B net over baseline**; uncommitted and over budget |
+| M1 collection | Draft 64 stable 8 B records (then capacity), duplicate species, journal/index/replay, coherent checkpoints and boot recovery | **+3,432 B net over baseline**; uncommitted and over budget |
 | Collection gameplay | Collection UI, acquired-creature insertion, XP award, evolution and move learning | Not integrated; no current feature cost measurement |
 | Arena | Three player teams, five opponents, previews, selection, random match and return | Opt-in only; historical net **+1,004 B** on its contemporaneous baseline |
 | Expanded species roster | Extra authored species/sprites available to expansion demo | External data; historical demo bootstrap **+188 B** firmware |
@@ -159,8 +167,9 @@ storage, not firmware code automatically. Do not reorder the FX ABI.
 The reserved save region is eight 4 KiB sectors. The M1 draft uses store_a and
 store_b for checkpoints, save_log for journal updates, leaving save_main and
 four reserved sectors unused by v3. Each checkpoint occupies 624 B inside its
-sector: 16 B header + 96 B snapshot + 64×8 B records. Increasing 32 to 64 slots
-adds 256 B **external records per checkpoint**, not 256 B firmware.
+sector: 16 B header + 96 B snapshot + 64 × 8 B records at the time. Increasing 32 to 64
+slots then added 256 B **external records per checkpoint**, not 256 B firmware. The
+current 128-slot layout is 1136 B per checkpoint (`docs/save-system.md`).
 
 ## Linked-symbol accounting and its limits
 

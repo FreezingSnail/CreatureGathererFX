@@ -169,20 +169,20 @@ void test_collection(FxTest &test) {
     test.expectEq(menu.view.cursor, 0, F("up clamps at the first row"));
     test.expectEq(collectionMenuSelect(menu), 0, F("first selection is slot 0"));
 
-    // Last stable slot 63 keeps its identity.
+    // Last stable slot 127 keeps its identity.
     fresh();
-    test.expectEq(storeWrite(63, creature(9, 1)), true, F("slot 63 accepts an instance"));
+    test.expectEq(storeWrite(127, creature(9, 1)), true, F("slot 127 accepts an instance"));
     collectionMenuOpen(menu);
-    test.expectEq(menu.view.itemCount, 1, F("slot 63 is listed"));
-    test.expectEq(menu.rowSlot[0], 63, F("slot 63 keeps its identity"));
-    test.expectEq(collectionMenuSelect(menu), 63, F("slot 63 selection stays 63"));
+    test.expectEq(menu.view.itemCount, 1, F("slot 127 is listed"));
+    test.expectEq(menu.rowSlot[0], 127, F("slot 127 keeps its identity"));
+    test.expectEq(collectionMenuSelect(menu), 127, F("slot 127 selection stays 127"));
 
-    // Full 64-slot collection survives explicit checkpoints and still reaches
-    // slot 63 through four rows.
+    // Full 128-slot collection survives explicit checkpoints and still reaches
+    // slot 127 through four rows.
     fresh();
     SaveFile state = snapshot();
     uint8_t lastSlot = 255;
-    for (uint8_t i = 0; i < 64; ++i) {
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         StoreRecord row = creature(static_cast<uint8_t>(i % 32),
                                    levelExpThreshold(1) + i);
         uint8_t slot = 255;
@@ -195,17 +195,17 @@ void test_collection(FxTest &test) {
                           F("batch checkpoint completes"));
     }
     test.expectEq(storeAdd(creature(0, 1), lastSlot), false,
-                  F("full64 refuses an add"));
+                  F("full128 refuses an add"));
     FxReadCounter::resetFrame();
     collectionMenuOpen(menu);
-    test.expectEq(menu.view.itemCount, 64, F("full collection lists 64 rows"));
+    test.expectEq(menu.view.itemCount, 128, F("full collection lists 128 rows"));
     test.expectEq(menu.rowSlot[3], 3, F("full first window holds slots 0..3"));
     test.expectEq(FxReadCounter::count(), 4, F("full open resolves four names"));
-    collectionMenuMove(menu, 100);
-    test.expectEq(menu.view.cursor, 63, F("full collection reaches the last row"));
-    test.expectEq(menu.view.windowStart, 60, F("last window starts at row 60"));
-    test.expectEq(menu.rowSlot[3], 63, F("last window reaches slot 63"));
-    test.expectEq(collectionMenuSelect(menu), 63, F("last selection is slot 63"));
+    collectionMenuMove(menu, 127);
+    test.expectEq(menu.view.cursor, 127, F("full collection reaches the last row"));
+    test.expectEq(menu.view.windowStart, 124, F("last window starts at row 124"));
+    test.expectEq(menu.rowSlot[3], 127, F("last window reaches slot 127"));
+    test.expectEq(collectionMenuSelect(menu), 127, F("last selection is slot 127"));
     test.expectEq(FxReadCounter::count(), 8, F("full scroll resolves one window"));
     drawCollectionMenu(menu);
     test.expectEq(FxReadCounter::count(), 8, F("full draw reads cached names"));
@@ -378,7 +378,7 @@ void test_collection(FxTest &test) {
     test.expectEq(player.creatureHPs[1], 9, F("already assigned live HP unchanged"));
 
     // Empty target and legacy zero HP: the encoded record derives full HP and
-    // only the PartyAssign record is published.
+    // the RAM-only assignment publishes no journal record.
     fresh();
     player = Player();
     StoreRecord legacy = creature(6, 27, 0);
@@ -390,7 +390,7 @@ void test_collection(FxTest &test) {
     chooseSlot(legacySlot, 2);
     test.expectEq(collectionMenuWorldApplyChoice(player), true, F("legacy swap consumed"));
     const uint8_t legacyFull = fullHP(legacy);
-    test.expectEq(journalCount(), legacyJournal + 1, F("legacy swap publishes only assign"));
+    test.expectEq(journalCount(), legacyJournal, F("legacy swap publishes no journal record"));
     test.expectEq(storePartySlot(2), legacySlot, F("legacy instance assigned"));
     test.expectEq(storePartyHP(2), legacyFull, F("legacy zero derives full party HP"));
     test.expectEq(player.party[2].id, 6, F("legacy member rebuilt"));

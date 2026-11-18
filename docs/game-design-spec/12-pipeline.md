@@ -17,7 +17,7 @@ images/*.png, text ───────┘        │
 
 - `fxlayout.toml` is an ordered flash layout (30 packed entries + 8 save sectors); declaration order is permanent ABI. Save offsets are sector-aligned and stable.
 - Sprites/fonts regenerate natively from `fxsprites.toml`; the string table renders into a packed glyph sheet.
-- `make verify-generated` checks the manifest (inputs, outputs, hashes) without mutating; `test-pack-parity` pins the packed image SHA-256; `test-manifest` / `test-generated-libs` prove the packed bytes match the published header.
+- `make verify-generated` checks the manifest (inputs, outputs, hashes) without mutating. `make test-pack-parity` checks layout equivalence with current generated inputs. `make test-generated-libs` checks that generated data and published addresses agree.
 - Generated files are never hand-edited; change the JSON/CSV/TOML/PNG source and regenerate, staging the generated set as one commit.
 - The generator itself is pinned: `tools/toolchain.lock` names the `cgfx-tools` release tag plus the macOS-arm64 and Linux-x64 SHA-256 values; CI downloads that exact binary, verifies the checksum, then generates. The accepted beta artifacts were produced by `cgfx-tools 0.3.0+gfe328be2`.
 
@@ -26,7 +26,7 @@ images/*.png, text ───────┘        │
 | Workflow | Trigger | Coverage |
 |---|---|---|
 | `build.yml` | every push | Installs the pinned `cgfx-tools` release from `tools/toolchain.lock` (SHA-256 verified), runs `make gen` from authored inputs, then `verify-generated`, `test-manifest`, `test-generated-libs`, `test-pack-parity` and `make ram` for the whole-image flash/static-RAM report |
-| `uint_tests.yml` | every push | Host C++ suites (`make test`) and ScriptVM suites (`make testvm`) |
+| `uint_tests.yml` | every push | Host C++ suites (`make test`), ScriptVM suites (`make testvm`), runner contracts (`make test-contracts`), and duel parity (`make sim-test`) |
 | `fxtest.yml` | manual dispatch | Builds headless Ardens from the pinned source revision, then runs every device suite through `make fxtest-headless` |
 
 The device job is an explicit **required checkpoint** for the one-area beta release gate (`jp8.11.16`), not automatic per-push coverage: building Ardens from source is too expensive for every push. No CI job may report a device pass when Ardens is absent, and CI does not replace the local `make final-gate ARDENS=…` integration gate.
@@ -36,9 +36,9 @@ The device job is an explicit **required checkpoint** for the one-area beta rele
 | Target | Purpose |
 |---|---|
 | `make gen` | Full generation + pack (data, sprites/fonts, fixtures, image) |
-| `make test` / `testvm` | Host C++ suites (~240.5k assertions) and ScriptVM suites (286) |
+| `make test` / `testvm` | Host C++ and ScriptVM suites |
 | `make test-beta-area` | Authored first-area contract vs generated data (node) |
-| `make fxtest-headless ARDENS=…` | All 34 device suites through headless Ardens serial, exact `P`/`F` markers |
+| `make fxtest-headless ARDENS=…` | All device suites through headless Ardens serial, exact `P`/`F` markers |
 | `make fxtest-spike FXTEST_SPIKE_INO=…` | Touched device suite + `test_stack` headroom check |
 | `make ram` / `build` / `mini` | Whole-image flash/RAM report (budget enforced) / shipping build / Mini build |
 | `make final-gate ARDENS=…` | Full check + RAM report, logged under `build/final-gate/` |
@@ -52,7 +52,7 @@ Lane and storage rules: one AVR/generation lane at a time; one shared `BUILD_DIR
 
 | Variant | Flag(s) | What it does |
 |---|---|---|
-| Shipping FX | default | Ordinary game: authored beta start, save load/write through the test harness |
+| Shipping FX | default | Ordinary game: authored beta start, save load/write through the shipping save path |
 | Trainer demo | `CGFX_TRAINER_DEMO` (+ `_SWITCH_DRILL`, `_UTILITY`) | Boots straight into a 3v3 trainer duel from a named preset; no save load/write; A/B navigation; trainer rules refuse GATHER/ESCAPE |
 | Wild demo | `CGFX_WILD_DEMO` | Overworld entry + one forced ordinary wild encounter; exercises the real step → encounter → session path |
 | Arena demo | `CGFX_ARENA_DEMO` | Boots a random 3v3 duel (3 player teams × 5 opponent teams) and continuously re-rolls; menus are the pre-compact arena screens; distributable via `arena-package` |
@@ -61,8 +61,8 @@ Lane and storage rules: one AVR/generation lane at a time; one shared `BUILD_DIR
 
 ## Testing and evidence rules
 
-- **Host:** C++ suites exercise kernel rules, session/flow wiring, save/journal/compaction, world stepping, encounters, menu navigation, arena lifecycle. Latest counts: ~240.5k passed / 0 failed, world suite 258 / 0, VM 286 / 0.
-- **Device:** 34 headless Ardens suites run the real firmware paths through serial, accepting only an exact `P`/`F` marker. Highlights: duel kernel relations and damage, real-session timing (29/68 frames), UI geometry/captions, painted stack headroom, save cuts/journal/flag extents, table read paths, script VM, FX read counter.
+- **Host:** C++ suites exercise kernel rules, session/flow wiring, save/journal/compaction, world stepping, encounters, menu navigation, and arena lifecycle.
+- **Device:** Headless Ardens suites run firmware paths and report through serial. They cover duel timing and damage, UI geometry, painted stack headroom, interrupted saves, FX table reads, ScriptVM, and the FX read counter.
 - **FX read rule:** program-data reads occur on transitions only. The counter resets per frame; steady-state update must add zero reads, render is checked exactly, and transition owners declare their exact reads.
 - **Determinism:** RNG is seeded from hardware entropy on boot and injectable in tests; the duel kernel has a C++/JS parity check (`make sim-test`) against the canonical mock.
 - **Evidence:** every resource-changing item keeps a same-source control A/B, the touched device suites, and a compact report (commands, numbers, wall time, storage).

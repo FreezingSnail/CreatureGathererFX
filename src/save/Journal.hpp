@@ -6,10 +6,11 @@
 constexpr uint16_t JOURNAL_RECORD_BYTES = 16;
 constexpr uint16_t JOURNAL_CAPACITY = 4096 / JOURNAL_RECORD_BYTES;
 
-// The journal is for state too large to keep in RAM (store records and party
-// assignments). Inventory, flags, plants, lure charges, and party HP remain
-// in the SaveFile snapshot rather than consuming a log record per change.
-enum class LogOp : uint8_t { StoreAdd = 2, StoreRemove = 3, PartyAssign = 4 };
+// The journal is for state too large to keep in RAM (store records). The party
+// slot/HP arrays are small enough to stay live in RAM and are copied into the
+// SaveFile snapshot at save. Inventory, flags, plants and lure charges also
+// remain in the SaveFile snapshot rather than consuming a log record per change.
+enum class LogOp : uint8_t { StoreAdd = 2, StoreRemove = 3 };
 
 struct JournalRecord {
     uint8_t seq;

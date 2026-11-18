@@ -82,3 +82,116 @@ original white box and overwrite rendering. `test_dialog` 9/0 (the reference com
 updated to the same modes), final gate PASS in `build/reports/rhs7/final-gate-ykrp/`, 35/35 device
 suites, shipping 28,566 B flash / 1,867 B static / 693 B static free. `test_beta_area` remains at
 29,410/29,696 (286 B free).
+
+## 2026-11-16 program-flash audit
+
+Added `docs/progmem-audit-2026-11-16.md`, a 1to1-LTO attribution build (+2 B vs shipping) and
+`avr-objdump -d -l` source attribution. Feature split: battle/duel 8,932 B (31.3%), save/journal
+5,612 B (19.6%), world 5,140 B (18.0%), menus+UI 3,572 B (12.5%), core 1,442 B, platform 1,360 B,
+creatures/items/plants 1,580 B, PROGMEM tables+init 454 B, FX I/O 282 B. Shipping remains
+28,566/1,867/356-stack. Historical `flash-inventory.md` and `battle-flash-audit.md` now point to
+the new audit.
+
+## 2026-11-17 bare-bones save trim
+
+Save subsystem stripped to the two-page + journal + v3-format core with no runtime
+validation, no checksums, no status screen and no failure state; snapshot validators moved
+into host tests under `#ifdef TEST`. The journal is the collection's external storage
+(then 64 slots; later expanded to 128 by aw77; too large for RAM) and is
+**erased at every boot** — the checkpoint is the sole authority,
+so unsaved captures/evolutions/party changes are lost on power-off by design. Shipping flash
+28,566 → **25,942 B (−2,624 B)**, static 1,867 → 1,863 B, `test_stack` headroom 356 → 374 B.
+`make test` 227,465/0; `testvm` 286/0; final gate PASS 35/35 device suites (`test_save` 346/0,
+`test_save_cuts` 4786/0, `test_save_flags` 27/0, `test_journal_boot` 288/0,
+`test_world_bag` 113/0; stack 7/0). Kept: dual store pages/generation/commit marker,
+journal (write-through, pad-gated decode, boot-erase), `maxHP` (v3 HP semantics), v3 wire
+format. Torn journal writes fold into the next checkpoint; save can no longer fail; version
+byte ignored. Details in `docs/save-barebones-2026-11-17.md`; the two 11-16 audits are marked
+historical. Locally generated `version_data.hpp` stamp reverted to the pinned
+`0.3.0+gfe328be2`.
+
+## 2026-11-17 save-system tech writeup
+
+Added `docs/save-system.md`, an end-to-end explanation of the current save stack:
+external flash layout, 96-byte snapshot, 8-byte store records, 16-byte journal,
+pending directory, boot page selection + journal erase, the six-step save
+sequence, torn-write behavior, the trust model, costs, and the trim lessons.
+Linked from `README.md`, `docs/save-barebones-2026-11-17.md` and the historical
+`docs/save-flash-audit-2026-11-16.md`.
+
+## 2026-11-16 save/journal deep audit
+
+Added `docs/save-flash-audit-2026-11-16.md`. Save-specific total **5,536 B** (5,476 B code +
+60 B status tables); the main audit's 5,612 B bucket includes 136 B of generic
+`push`/`getFlag`/`setFlag` helpers. Largest parts: `Compaction.cpp` 2,434 B (44.0%;
+`storeBoot` 604, `validate` 516, `replay` 298), `.ino` commit state machine 1,308 B
+(`saveStepAdvance` 820), `SaveController.cpp` 838 B (`captureLiveSaveState` 284, `load` 176,
+status screen 128+60), `Journal.cpp` 488 B (`journalAppend` 204), flash backend 170 B,
+record/snapshot helpers 238 B. Cheapest safe trims identified: status screen ~188 B and
+new-game seeding ~76 B; >1 KB savings requires changing the journal/dual-sector/validation
+contract. No source changes; docs only.
+
+## 2026-11-17 aw77 — expand collection to 128 slots
+
+Owner request: the box must hold 128 creature instances. `STORE_CAPACITY` is now
+128; the checkpoint copy loop streams 16 chunks of 8 records and the header
+publishes capacity 128. The v3 record/snapshot wire format is unchanged, and a
+page occupies 1136 B of its 4 KB sector. Remaining `64` capacity literals were
+replaced with the constant in `Compaction.cpp`, `SaveFile.cpp`, the collection
+menu/battle comments, and the host/device boundary, capacity, full-store, and
+cut-matrix tests. Cut-matrix thresholds moved from the old 4720 commit boundary
+to 5232 (+512 for the extra 512 record bytes); docs now state 128 slots.
+
+Verification (wall time ~35 min):
+
+- `make test`: 231,837 passed / 0 failed.
+- `make testvm`: 286 passed / 0 failed.
+- Focused device suites with `ARDENS=$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens`:
+  `test_save` 486/0, `test_save_cuts` 8434/0, `test_save_flags` 27/0,
+  `test_journal_boot` 288/0, `test_collection` 430/0, `test_beta_area` 70/0,
+  `test_duel_session` 15/0.
+- `make fxtest-compile-all`: 36 suites compiled, no errors.
+- `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino`: `test_save`
+  and `test_stack` pass; stack headroom 374 B.
+- `make final-gate ARDENS=...`: PASS; `build/final-gate/check.log` and
+  `build/final-gate/ram.log`; shipping 25,940 B flash / 1,863 B static, 697 B
+  static free.
+
+Deviation: the final gate's generation step rewrote the locally generated
+`tst/fxdatatest/generated/version_data.hpp` tool stamp to `g55501d10`. It was
+reverted to the pinned `gfe328be2` per the existing session policy; as a result
+`make verify-generated` reports only that stamp's expected/observed hash
+mismatch against the local tool. No packed image or other generated source
+changed.
+
+Storage: 71 GiB free; `build/` 242 MiB; final-gate logs 48 KiB. The working tree
+already contained the uncommitted bare-bones save wave before this bead, so no
+commit was made; the capacity change is layered on that tested tree.
+
+Docs sweep: updated the generated design spec sources and HTML, README, save
+docs, M1 notes, review/inventory/audit annotations, archived-report banners and
+the session report for 128 slots; `make spec` and `make test-spec` pass.
+
+## q29g — box HP journaled, party assignment in RAM (review approved)
+
+`storeAssign` now sets the live 3-entry party arrays directly (no journal record);
+`LogOp::PartyAssign`, its replay branch, the `append` payload args and the
+post-mirror refusal branch are gone. The outgoing HP `storeWrite` mirror and its
+`SaveNeeded` refusal remain; seedParty seeds fresh RAM; v3 layout, 128 slots,
+16-entry pending index, manual save and A/B publication untouched. Incremental diff
+(owner WIP preserved): `build/q29g/incremental.diff`; report `build/q29g/report.md`.
+
+Shipping 25,940 → **25,818 B** flash (−122 B), static 1,863 unchanged, 697 free.
+`make test` 231,841+258/0; `testvm` 286/0; device `test_collection` 430, `test_world_bag`
+113, `test_journal_boot` 288, `test_save` 486, `test_save_cuts` 8435, `test_stack` 7
+(headroom 374 B, swap chain 301 B), `test_win_exp` 49, `test_duel_session` 15 — all 0
+failed; compile-all 36/36. `test_savePlayerStore` reuses its 96-byte checkpoint buffer
+(the suite's frame was within 96 B of stack exhaustion after the image shrink).
+
+Acceptance review approved. The host collection test now fills 255 journal records, swaps
+with the last record, checks refusal at 256, and checks both unsaved and manually saved
+reboots. `make final-gate` with the pinned generator passed 36/36 Ardens suites and
+231,842 host / 258 world / 286 VM assertions, all with zero failures. Shipping flash
+25,818 B, static 1,863 B, menu/swap painted headroom 301 B. Combined gate took 122 s for
+check; paired evidence is in `build/reports/1e47/integration-gate/20261118T005541Z-27429/`.
+No commit from this session.

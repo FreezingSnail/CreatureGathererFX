@@ -11,7 +11,7 @@
 
 - The bag is one Player-owned inventory (24 lure counts + 8 consumable counts, saturating at 99) and is the same instance used by world deposits and battle.
 - First-beta heal rewards: item 0/1, count 1 each, awarded on ordinary wild wins in the area.
-- The bag UI contract is a non-wrapping 4-row list; the world menu (BAG / COLLECTION / SAVE) is <span class="tag plan">PLANNED</span> via `jp8.11.23` (menu/SAVE) and `jp8.11.8` (collection view); the battle item page is `jp8.5.19`.
+- The bag UI contract is a non-wrapping 4-row list; the world root menu exposes BAG / COLLECTION / SAVE, with SAVE publishing an explicit checkpoint (`docs/save-system.md`); the battle item page remains planned under `jp8.5.19`.
 
 ## Plants
 

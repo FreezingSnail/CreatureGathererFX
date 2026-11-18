@@ -1,5 +1,10 @@
 # Remaining firmware simplification spikes: final research checkpoint
 
+> **Historical research checkpoint.** The figures and save-related spikes below
+> predate the 2026-11-17 bare-bones trim. Current save behavior is in
+> `docs/save-system.md`; current shipping measures 25,940 B flash / 1,863 B
+> static.
+
 All 17 `CreatureGathererFX-1as.*` child beads and P0 `CreatureGathererFX-8fu` are closed with per-item reports and isolated patches under `/private/tmp/cgfx-1as-spike/artifacts`. This closes the research epic; it does not adopt the candidate or claim a passing full gate.
 
 The fresh frozen shipping control measured **23,488 B flash / 1,747 B static SRAM**. P0 `.8fu` corrects the SaveController flag-array extent and contributes −14 B flash / 0 static. The accepted 1as chain adds −1,474 B / 0 static. Final retained candidate: **22,000 B flash / 1,662 B static**, **−1,488 B flash / −85 B static** against the frozen control; flash free is **7,696 B** of 29,696, static free is 898 B of 2,560 (498 B under the project's 2,160 B static build ceiling).

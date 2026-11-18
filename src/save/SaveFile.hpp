@@ -22,7 +22,11 @@ struct SaveFile {
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
 void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count);
 void saveFileDecode(const uint8_t *in, SaveFile &out);
+bool saveFileLoad(SaveFile &out);
+#ifdef TEST
+// Test-only snapshot validators: the shipping image performs no runtime
+// validation of snapshot bytes; the host suite owns these checks.
 bool saveFileValid(const SaveFile &in);
 bool saveSnapshotByteValid(uint8_t offset, uint8_t byte);
 bool savePartySlotsValid(const uint8_t slots[3]);
-bool saveFileLoad(SaveFile &out);
+#endif

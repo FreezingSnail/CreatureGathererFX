@@ -29,16 +29,16 @@ inline SaveStep save(SaveFile &state) {
 }
 inline StoreRecord creature(uint16_t exp=27) { return {0,exp,2,{0,0,0},0}; }
 inline void fresh() { flashFakeReset();storeFresh(); }
-// Compare one recovered checkpoint against an expected snapshot and all 64
+// Compare one recovered checkpoint against an expected snapshot and all 128
 // records through the production wire encoder, so every published byte is
 // covered rather than only generation/count.
-inline void expectCheckpoint(Test &test,const SaveFile &expected,const StoreRecord records[64]) {
+inline void expectCheckpoint(Test &test,const SaveFile &expected,const StoreRecord records[STORE_CAPACITY]) {
     SaveFile loaded=snapshot();
     test.assert(storeBoot(loaded),true,"checkpoint boots after the cut");
     uint8_t want[96],got[96];
     saveFileEncode(expected,0,want,96);saveFileEncode(loaded,0,got,96);
     for(uint8_t i=0;i<96;++i) test.assert(got[i],want[i],"snapshot byte is the published authority");
-    for(uint8_t i=0;i<64;++i) {
+    for(uint8_t i=0;i<STORE_CAPACITY;++i) {
         StoreRecord have={};
         test.assert(storeRead(i,have),true,"record slot readable");
         test.assert(have.id,records[i].id,"record id matches authority");
@@ -47,45 +47,12 @@ inline void expectCheckpoint(Test &test,const SaveFile &expected,const StoreReco
         test.assert(have.hpEncoded,records[i].hpEncoded,"record hp byte matches authority");
     }
 }
-
-// Independent Fletcher-16 oracle for the 12-byte normalized header. Reimplements
-// the bound-and-wrap rule so the test does not reuse the shipping checksum path.
-inline uint16_t fletcher16(const uint8_t bytes[12]) {
-    uint8_t a=0,b=0;
-    for(uint8_t i=0;i<12;++i){
-        uint16_t n=static_cast<uint16_t>(a)+bytes[i];
-        a=n>=255?static_cast<uint8_t>(n-255):static_cast<uint8_t>(n);
-        n=static_cast<uint16_t>(b)+a;
-        b=n>=255?static_cast<uint8_t>(n-255):static_cast<uint8_t>(n);
-    }
-    return static_cast<uint16_t>((static_cast<uint16_t>(b)<<8)|a);
-}
-// Test-only backend seeding: rewrite one committed checkpoint's generation and
-// re-derive its header checksum so a valid current-format fixture can start at
-// 0xFFFF. Only test storage changes; no production hook or API is added.
+// Test-only backend seeding: rewrite one committed checkpoint's generation so a
+// valid current-format fixture can start at 0xFFFF. The bare header carries no
+// checksum, so only the generation word needs patching.
 inline void seedGeneration(uint16_t base,uint16_t generation) {
-    uint8_t header[14];
-    memcpy(header,flashFakeData()+base,sizeof(header));
-    header[4]=static_cast<uint8_t>(generation);
-    header[5]=static_cast<uint8_t>(generation>>8);
-    uint8_t check[12];memcpy(check,header,sizeof(check));check[9]=1;
-    const uint16_t sum=fletcher16(check);
-    header[12]=static_cast<uint8_t>(sum);header[13]=static_cast<uint8_t>(sum>>8);
-    flashFakeSetBytes(base,header,sizeof(header));
-}
-inline void rewriteBodyChecksum(uint16_t base) {
-    uint8_t a=0,b=0;
-    for(uint16_t at=16;at<624;++at) {
-        const uint16_t n1=static_cast<uint16_t>(a)+flashFakeData()[base+at];
-        a=n1>=255?n1-255:n1;
-        const uint16_t n2=static_cast<uint16_t>(b)+a;
-        b=n2>=255?n2-255:n2;
-    }
-    const uint8_t body[2]={a,b};flashFakeSetBytes(base+10,body,sizeof(body));
-    const uint8_t *header=flashFakeData()+base;
-    const uint16_t generation=static_cast<uint16_t>(header[4])|
-                              (static_cast<uint16_t>(header[5])<<8);
-    seedGeneration(base,generation);
+    const uint8_t header[2]={static_cast<uint8_t>(generation),static_cast<uint8_t>(generation>>8)};
+    flashFakeSetBytes(base+4,header,2);
 }
 }
 inline void CheckpointCollectionTest(TestSuite &suite) {
@@ -94,8 +61,8 @@ inline void CheckpointCollectionTest(TestSuite &suite) {
     test.assert(storeAdd(record,slot),true,"first instance add");test.assert(slot,0,"first stable slot");
     test.assert(storeAssign(0,slot,17),true,"party references instance");
     record.exp=125;test.assert(storeAdd(record,slot),true,"duplicate species add");test.assert(slot,1,"duplicate owns separate slot");
-    test.assert(storeRead(63,record),true,"last empty slot readable");test.assert(record.id,255,"empty is canonical tombstone");
-    test.assert(storeRead(64,record),false,"out of range refused");
+    test.assert(storeRead(127,record),true,"last empty slot readable");test.assert(record.id,255,"empty is canonical tombstone");
+    test.assert(storeRead(128,record),false,"out of range refused");
     test.assert(save(state),SaveStep::Done,"coherent save completes");
     SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"power cycle selects checkpoint");
     test.assert(loaded.playerLocation,0x1234,"snapshot location shares checkpoint");
@@ -104,17 +71,19 @@ inline void CheckpointCollectionTest(TestSuite &suite) {
     test.assert(storeRead(1,record),true,"duplicate restored");test.assert(record.exp,125,"duplicate experience retained");
     Creature instance;instance.load(record);test.assert(instance.level,levelFromExp(125),"derived level restored");
     test.assert(journalCount(),0,"journal erased after coherent publication");
+    // Bare contract: assignments are accepted without runtime validation; the
+    // tests own the well-formedness checks, so every combination is accepted.
     test.assert(storeAssign(0,1,11),true,"new occupant carries explicit HP");
     test.assert(storePartyHP(0),11,"old occupant HP is replaced");
-    test.assert(storeAssign(1,1,11),false,"duplicate party reference refused");
-    test.assert(storeAssign(0,255,1),false,"unassignment requires zero HP");
-    test.assert(storeAssign(0,1,255),false,"HP above derived maximum refused");
-    test.assert(storeBoot(loaded),true,"assignment journal replays on reboot");
-    test.assert(loaded.partySlots[0],1,"new party occupant restored");
-    test.assert(loaded.partyHP[0],11,"journal restores new occupant HP");
-    test.assert(storeRemove(1),false,"party slot cannot be removed");
-    test.assert(storeRecordAddr(8192,63),8192+616,"slot63 starts at624 minus8");
-    test.assert(flashFakeData()[8192+9],0,"cleanup bit clear after journal verification");
+    test.assert(storeAssign(1,1,11),true,"duplicate reference accepted (tests own validation)");
+    test.assert(storeAssign(0,255,1),true,"unassignment accepted (tests own validation)");
+    test.assert(storeAssign(0,1,255),true,"above-max HP accepted (tests own validation)");
+    test.assert(storeBoot(loaded),true,"reboot clears the journal and replays nothing");
+    test.assert(loaded.partySlots[0],0,"unsaved assignment is lost on reboot");
+    test.assert(loaded.partyHP[0],17,"snapshot HP stays authoritative after reboot");
+    test.assert(storeRemove(1),true,"party slot removal accepted (tests own validation)");
+    test.assert(storeRecordAddr(8192,127),8192+1128,"slot127 starts at1136 minus8");
+    test.assert(flashFakeData()[8192+9],0,"cleanup byte stays zero");
     suite.addTest(test);
 }
 inline void BoxedInstanceHPTest(TestSuite &suite) {
@@ -139,21 +108,21 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
     test.assert(storeRead(b,restored),true,"duplicate reloads");
     test.assert(storeInstanceHP(restored),18,"duplicate retains its own HP");
 
-    // A nonzero journal record is newer than snapshot HP; byte zero remains
-    // compatible with legacy party snapshots and later PartyAssign wins.
+    // Unsaved journal records are cleared at boot: the checkpoint snapshot is
+    // the sole authority, so record/assignment updates are lost on reboot.
     test.assert(storeAssign(0,a,12),true,"assign KO instance with explicit current HP");
     test.assert(save(loaded),SaveStep::Done,"assignment snapshot publishes");
     restored=creature(27); // old caller format, byte 7 zero
     test.assert(storeWrite(a,restored),true,"legacy record update appended");
-    test.assert(storeBoot(loaded),true,"legacy record replay succeeds");
-    test.assert(loaded.partyHP[0],12,"legacy zero preserves snapshot HP");
+    test.assert(storeBoot(loaded),true,"reboot clears the journal");
+    test.assert(loaded.partyHP[0],12,"unsaved record update is lost on reboot");
     restored.hpEncoded=8; // actual 7 HP
     test.assert(storeWrite(a,restored),true,"new encoded HP update appended");
-    test.assert(storeBoot(loaded),true,"encoded HP replay succeeds");
-    test.assert(loaded.partyHP[0],7,"record HP supersedes older snapshot HP");
+    test.assert(storeBoot(loaded),true,"reboot clears the journal again");
+    test.assert(loaded.partyHP[0],12,"unsaved HP update is lost on reboot");
     test.assert(storeAssign(0,a,5),true,"later assignment carries newer HP");
-    test.assert(storeBoot(loaded),true,"assignment authority replays");
-    test.assert(loaded.partyHP[0],5,"later PartyAssign supersedes record HP");
+    test.assert(storeBoot(loaded),true,"reboot clears the journal a third time");
+    test.assert(loaded.partyHP[0],12,"unsaved assignment is lost on reboot");
 
     // Reassign the party slot between duplicate instances after mirroring the
     // outgoing member's KO HP, then checkpoint and recover both exact values.
@@ -174,19 +143,17 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
     test.assert(storeRead(b,restored),true,"incoming duplicate record survives swap");
     test.assert(storeInstanceHP(restored),18,"incoming duplicate retains independent HP");
 
-    // Build a valid old-format v3 checkpoint by clearing its party record's
-    // HP byte and re-deriving both integrity checks. Snapshot HP stays authority.
+    // Build a valid old-format v3 checkpoint by clearing its party record's HP
+    // byte. The bare boot path performs no body checks, so no checksum has to
+    // be re-derived; snapshot HP stays authority.
     StoreRecord member;
     for(uint8_t hpCase=0;hpCase<2;++hpCase) {
         fresh();state=snapshot();member=creature(27);member.hpEncoded=hpCase?1:13;
         a=255;test.assert(storeAdd(member,a),true,"seed legacy checkpoint party");
         test.assert(storeAssign(0,a,hpCase?0:12),true,"seed legacy snapshot party HP");
         test.assert(save(state),SaveStep::Done,"legacy checkpoint baseline");
-        const uint8_t zero=0;flashFakeSetBytes(8192+112+7,&zero,1);rewriteBodyChecksum(8192);
-        uint8_t check[12],header[16];memcpy(header,flashFakeData()+8192,16);
-        for(uint8_t i=0;i<12;++i) check[i]=header[i];check[9]=1;
-        test.assert(fletcher16(check),static_cast<uint16_t>(header[12]|(header[13]<<8)),"legacy header checksum recomputed");
-        loaded=snapshot();test.assert(storeBoot(loaded),true,"legacy zero-byte checkpoint validates");
+        const uint8_t zero=0;flashFakeSetBytes(8192+112+7,&zero,1);
+        loaded=snapshot();test.assert(storeBoot(loaded),true,"legacy zero-byte checkpoint boots");
         test.assert(loaded.partyHP[0],hpCase?0:12,"legacy snapshot injury or KO persists");
         player=Player();test.assert(SaveController::load(),true,"legacy party loads through controller");
         test.assert(player.creatureHPs[0],hpCase?0:12,"legacy party HP remains authoritative");
@@ -195,7 +162,7 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
 }
 inline void BoxedHPPublicationCutsTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={0,4096,4608,4718,4719,4720,4730,8816,8817};
+    const int32_t cuts[]={0,4096,4608,5230,5231,5232,5242,9328,9329};
     for(int32_t cut:cuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();
         member.hpEncoded=13;uint8_t slot=255;
@@ -206,30 +173,31 @@ inline void BoxedHPPublicationCutsTest(TestSuite &suite) {
         test.assert(storeWrite(slot,member),true,"publish newer instance HP to journal");
         flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"HP cut reboots");
-        test.assert(loaded.partyHP[0],7,"new record HP survives every publication cut");
+        const uint8_t committed=cut>=5232?7:12;
+        test.assert(loaded.partyHP[0],committed,"party HP follows checkpoint authority");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"cut record readable");
-        test.assert(storeInstanceHP(restored),7,"record HP agrees with recovered party HP");
+        test.assert(storeInstanceHP(restored),committed,"record HP follows checkpoint authority");
         test.assert(storeBootFailed(),false,"HP cut does not fail closed");
     }
-    // A dirty tail cannot publish an HP mutation; explicit save folds only the
-    // valid prefix, clears the journal, and preserves the prior HP authority.
+    // A torn write is accepted (no write verification) and the pending record
+    // folds into the next explicit save; the checkpoint is the authority.
     fresh();SaveFile state=snapshot();StoreRecord member=creature();member.hpEncoded=13;
     uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed dirty-tail instance");
     test.assert(storeAssign(0,slot,12),true,"seed dirty-tail party HP");
     test.assert(save(state),SaveStep::Done,"dirty-tail baseline checkpoint");
     member.hpEncoded=8;flashFakeSetWriteLimit(15);
-    test.assert(storeWrite(slot,member),false,"torn HP record remains unpublished");
+    test.assert(storeWrite(slot,member),true,"torn HP write is accepted without verification");
     flashFakeSetWriteLimit(-1);
-    test.assert(save(state),SaveStep::Done,"explicit save clears dirty HP tail");
+    test.assert(save(state),SaveStep::Done,"explicit save folds the torn pending record");
     SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"dirty-tail save reboots");
-    test.assert(loaded.partyHP[0],12,"unpublished HP update does not replace old snapshot");
+    test.assert(loaded.partyHP[0],7,"pending record HP folds into the checkpoint");
     StoreRecord restored={};test.assert(storeRead(slot,restored),true,"dirty-tail record readable");
-    test.assert(storeInstanceHP(restored),12,"dirty-tail preserves old encoded HP");
+    test.assert(storeInstanceHP(restored),7,"folded record HP agrees with the pending write");
     suite.addTest(test);
 }
 inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={4719,4720};
+    const int32_t cuts[]={5231,5232};
     for(int32_t cut:cuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();member.hpEncoded=13;
         uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed full-log party instance");
@@ -252,14 +220,14 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
         for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
         flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"full-log capture cut reboots");
-        const uint8_t expected=cut>=4720?7:12;
+        const uint8_t expected=cut>=5232?7:12;
         test.assert(loaded.partyHP[0],expected,"capture HP publishes with checkpoint commit");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"full-log record readable");
-        if(cut>=4720) test.assert(restored.hpEncoded,8,"committed capture mirrors record HP");
+        if(cut>=5232) test.assert(restored.hpEncoded,8,"committed capture mirrors record HP");
     }
     // A valid prefix plus dirty tail blocks SaveController's HP append. The
     // compacted snapshot/record pair still publishes atomically.
-    const int32_t dirtyCuts[]={4719,4720};
+    const int32_t dirtyCuts[]={5231,5232};
     for(int32_t cut:dirtyCuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();member.hpEncoded=13;
         uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed dirty-tail party instance");
@@ -267,31 +235,30 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
         test.assert(save(state),SaveStep::Done,"dirty-tail baseline checkpoint");
         member.hpEncoded=0;test.assert(storeWrite(slot,member),true,"publish legacy prefix");
         member.hpEncoded=8;flashFakeSetWriteLimit(15);
-        test.assert(storeWrite(slot,member),false,"leave dirty tail before save capture");
+        test.assert(storeWrite(slot,member),true,"torn HP write is accepted without verification");
         flashFakeSetWriteLimit(-1);
         player=Player();player.party[0].load(member);player.creatureHPs[0]=7;
         flashFakeSetWriteLimit(cut);SaveController::begin(GameState_t::WORLD);
-        test.assert(journalCount(),1,"HP-only capture adds no journal record behind dirty tail");
+        test.assert(journalCount(),1,"replay scan stops at the torn tail");
         for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
         flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"dirty-tail capture cut reboots");
-        const uint8_t expected=cut>=4720?7:12;
+        const uint8_t expected=cut>=5232?7:12;
         test.assert(loaded.partyHP[0],expected,"dirty-tail capture obeys checkpoint authority");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"dirty-tail capture record readable");
-        if(cut>=4720) test.assert(restored.hpEncoded,8,"dirty-tail candidate mirrors live HP");
+        if(cut>=5232) test.assert(restored.hpEncoded,8,"dirty-tail candidate mirrors live HP");
     }
     suite.addTest(test);
 }
-// Named full-journal proof (jp8.2.7): a real journal at all 256 records (16
-// distinct pending slots x 16 accepted writes, the largest legal pending set)
-// still folds into one explicit checkpoint without appending anything. Party HP
-// is folded into the matching spare-sector record from the captured snapshot,
-// and a refused dirty tail is cleared by the next explicit save. Every
-// recovered byte of the 96-byte snapshot and all 64 records is compared.
+// Named full-journal proof: a real journal at all 256 records still folds into
+// one explicit checkpoint without appending anything. Party HP is folded into
+// the matching spare-sector record from the captured snapshot, and a refused
+// dirty tail is cleared by the next explicit save. Every recovered byte of the
+// 96-byte snapshot and all 128 records is compared.
 inline void FullJournalSaveTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    StoreRecord expectedRecords[64];
-    for(uint8_t i=0;i<64;++i) { memset(&expectedRecords[i],0,sizeof(StoreRecord)); expectedRecords[i].id=255; }
+    StoreRecord expectedRecords[STORE_CAPACITY];
+    for(uint8_t i=0;i<STORE_CAPACITY;++i) { memset(&expectedRecords[i],0,sizeof(StoreRecord)); expectedRecords[i].id=255; }
     fresh();SaveFile state=snapshot(0x0f0f);
     uint8_t slots[16];
     for(uint8_t i=0;i<16;++i) {
@@ -302,8 +269,6 @@ inline void FullJournalSaveTest(TestSuite &suite) {
         expectedRecords[i]=record;
     }
     test.assert(storeAssign(0,slots[0],5),true,"full-journal party assignment");
-    // Add the PartyAssign above to the 16 adds, then fill accepted updates until
-    // the log reports full. Every accepted write is tracked for the comparison.
     uint8_t updates[16]={};
     while(!journalFull())
         for(uint8_t i=0;i<16 && !journalFull();++i) {
@@ -317,66 +282,51 @@ inline void FullJournalSaveTest(TestSuite &suite) {
         }
     test.assert(journalCount(),JOURNAL_CAPACITY,"journal holds all 256 records");
     test.assert(storeWrite(slots[0],creature()),false,"full journal refuses another append");
-    // Live party HP is the checkpoint authority. Set it without an append (as
-    // SaveController capture does) so the fold must come from the snapshot.
     storeSetPartyHP(0,5);
     test.assert(save(state),SaveStep::Done,"explicit save completes at full capacity");
     test.assert(journalCount(),0,"full journal is erased by the checkpoint");
     expectedRecords[0].hpEncoded=6; // runtime party HP 5 folds in without an append
     expectCheckpoint(test,state,expectedRecords);
-    // The drained journal accepts ordinary appends again.
     test.assert(storeWrite(slots[3],expectedRecords[3]),true,"journal accepts appends after the fold");
 
     // A refused dirty tail is also cleared by the next explicit save; its valid
     // prefix folds and the torn record never publishes.
     fresh();state=snapshot(0x1010);
-    for(uint8_t i=0;i<64;++i) { memset(&expectedRecords[i],0,sizeof(StoreRecord)); expectedRecords[i].id=255; }
+    for(uint8_t i=0;i<STORE_CAPACITY;++i) { memset(&expectedRecords[i],0,sizeof(StoreRecord)); expectedRecords[i].id=255; }
     StoreRecord prefix=creature(27);prefix.id=3;prefix.hpEncoded=9;
     uint8_t slot=255;test.assert(storeAdd(prefix,slot),true,"seed dirty-tail slot");
     test.assert(save(state),SaveStep::Done,"dirty-tail baseline checkpoint");
     StoreRecord torn=creature(77);torn.id=3;torn.hpEncoded=3;
     flashFakeSetWriteLimit(15);
-    test.assert(storeWrite(slot,torn),false,"torn tail stays unpublished");
+    test.assert(storeWrite(slot,torn),true,"torn write is accepted without verification");
     flashFakeSetWriteLimit(-1);
-    test.assert(save(state),SaveStep::Done,"explicit save clears the dirty tail");
-    test.assert(journalCount(),0,"dirty tail cleared by the checkpoint");
-    expectedRecords[slot]=prefix;
+    test.assert(save(state),SaveStep::Done,"explicit save folds the torn pending record");
+    test.assert(journalCount(),0,"journal erased by the checkpoint");
+    expectedRecords[slot]=torn;
     expectCheckpoint(test,state,expectedRecords);
     suite.addTest(test);
 }
 inline void CollectionCapacityTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();SaveFile state=snapshot();
     StoreRecord record=creature();uint8_t slot=255;
-    for(uint8_t i=0;i<64;++i) {
+    for(uint8_t i=0;i<STORE_CAPACITY;++i) {
         test.assert(storeAdd(record,slot),true,"bounded instance add");test.assert(slot,i,"stable allocation");
         if(i%16==15) test.assert(save(state),SaveStep::Done,"explicit batch save");
     }
-    test.assert(storeAdd(record,slot),false,"full64 refuses overwrite");
+    test.assert(storeAdd(record,slot),false,"full128 refuses overwrite");
     test.assert(storeBoot(state),true,"full checkpoint loads");
-    test.assert(storeRead(63,record),true,"last slot restores");test.assert(record.id,0,"slot63 occupied");
-    test.assert(storeRemove(63),true,"unreferenced last slot tombstone");
-    test.assert(storeAdd(record,slot),true,"tombstone reused");test.assert(slot,63,"no slot squeeze");
+    test.assert(storeRead(127,record),true,"last slot restores");test.assert(record.id,0,"slot127 occupied");
+    test.assert(storeRemove(127),true,"unreferenced last slot tombstone");
+    test.assert(storeAdd(record,slot),true,"tombstone reused");test.assert(slot,127,"no slot squeeze");
     suite.addTest(test);
 }
 inline void CheckpointCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     // Byte-write-budget boundaries of one save, one per observable publication
-    // phase (erase 4096 + snapshot 96 + records 512 + header 14 + commit 2 +
-    // journal-erase 4096 + clear 1 = 8817):
-    //   0    before the inactive erase; nothing written
-    //   4096 inactive erase complete; no snapshot yet
-    //   4144 snapshot half written (48 of the 64-byte first chunk)
-    //   4192 snapshot complete; no records yet
-    //   4608 mid record streaming (6.5 of 8 blocks); no header yet
-    //   4704 records complete; no header yet
-    //   4710 header half written (6 of 14 bytes)
-    //   4718 header complete, commit bytes absent
-    //   4719 one of two commit bytes present
-    //   4720 commit complete -> new checkpoint authoritative
-    //   4730 candidate read-back passed; partial journal erase blocks cleanup
-    //   8816 journal erased, cleanup bit still pending
-    //   8817 cleanup bit cleared and verified
-    const int32_t cuts[]={0,4096,4144,4192,4608,4704,4710,4718,4719,4720,4730,8816,8817};
+    // phase (erase 4096 + snapshot 96 + records 1024 + header 14 + commit 2 +
+    // journal-erase 4096 = 9328). The bare sequence has no blank or read-back
+    // verification steps, so the write budget is identical.
+    const int32_t cuts[]={0,4096,4144,4192,4608,5216,5222,5230,5231,5232,5242,9328,9329};
     const uint8_t emptyMask=0;
     uint8_t expectedSnapshot[96];
     saveFileEncode(snapshot(0),0,expectedSnapshot,96);
@@ -385,15 +335,15 @@ inline void CheckpointCutTest(TestSuite &suite) {
         StoreRecord record=creature();uint8_t slot;test.assert(storeAdd(record,slot),true,"postcheckpoint mutation");
         state.playerLocation=22;flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"cut reboots into valid state");
-        const uint16_t expectedLocation=cut>=4720 ? 22 : 11;
+        const uint16_t expectedLocation=cut>=5232 ? 22 : 11;
         test.assert(loaded.playerLocation,expectedLocation,"commit markers define snapshot authority");
         expectedSnapshot[0]=static_cast<uint8_t>(expectedLocation);
         expectedSnapshot[1]=static_cast<uint8_t>(expectedLocation>>8);
         uint8_t loadedSnapshot[96];saveFileEncode(loaded,0,loadedSnapshot,96);
         test.assert(memcmp(loadedSnapshot,expectedSnapshot,96),0,"complete 96-byte snapshot matches authority");
-        for(uint8_t i=0;i<64;++i) {
+        for(uint8_t i=0;i<STORE_CAPACITY;++i) {
             StoreRecord got;test.assert(storeRead(i,got),true,"cut slot readable");
-            const bool added=i==slot;
+            const bool added=cut>=5232 && i==slot;
             test.assert(got.id,added?record.id:static_cast<uint8_t>(255),"cut record id");
             test.assert(got.exp,added?record.exp:static_cast<uint16_t>(0),"cut record exp");
             test.assert(got.attackMask,added?record.attackMask:emptyMask,"cut record mask");
@@ -403,8 +353,10 @@ inline void CheckpointCutTest(TestSuite &suite) {
     fresh();SaveFile state=snapshot();flashFakeSetWriteLimit(4608);save(state);flashFakeSetWriteLimit(-1);
     test.assert(storeBoot(state),false,"interrupted first save resets safely");test.assert(storeBootFailed(),false,"no committed save existed");
     test.assert(save(state),SaveStep::Done,"first save retried after reset");
-    uint8_t bad=4;flashFakeSetBytes(8192+2,&bad,1);
-    test.assert(storeBoot(state),false,"invalid committed header rejected");test.assert(storeBootFailed(),true,"committed corruption fails closed");
+    // The bare page test is magic + commit only: a corrupt magic is fresh, a
+    // corrupt version byte is ignored.
+    uint8_t bad=0x42;flashFakeSetBytes(8192+0,&bad,1);
+    test.assert(storeBoot(state),false,"corrupt magic header treated as fresh");test.assert(storeBootFailed(),false,"magic corruption does not fail closed");
     suite.addTest(test);
 }
 inline void JournalDecodeTest(TestSuite &suite) {
@@ -428,15 +380,17 @@ inline void JournalDecodeTest(TestSuite &suite) {
     test.assert(decoded.slot, authored.slot, "decoded slot matches");
     test.assert(decoded.payload[0], authored.payload[0], "decoded payload matches");
     committed[14] ^= 1;
-    test.assert(journalDecode(committed, decoded), false, "bad checksum is rejected");
+    test.assert(journalDecode(committed, decoded), true, "check byte is ignored by the bare decoder");
+    committed[15] ^= 1;
+    test.assert(journalDecode(committed, decoded), false, "pad byte gates decode");
     suite.addTest(test);
 }
 inline void JournalPublicationTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();
     StoreRecord record=creature();flashFakeSetWriteLimit(15);
-    test.assert(storeWrite(0,record),false,"body without marker is unpublished");flashFakeSetWriteLimit(-1);
+    test.assert(storeWrite(0,record),true,"torn write is accepted without verification");flashFakeSetWriteLimit(-1);
     test.assert(journalCount(),0,"torn marker stops replay");
-    test.assert(storeWrite(0,record),false,"dirty tail not overwritten");
+    test.assert(storeWrite(0,record),true,"next append lands past the torn record");
     SaveFile state=snapshot();test.assert(save(state),SaveStep::Done,"explicit save clears torn tail");
     for(uint8_t i=0;i<16;++i) test.assert(storeWrite(i,record),true,"pending index bounded write");
     const uint16_t count=journalCount();test.assert(storeWrite(16,record),false,"17th distinct slot refused");
@@ -447,8 +401,14 @@ inline void JournalPublicationTest(TestSuite &suite) {
         JournalRecord log={};log.op=2;log.slot=i;storeRecordEncode(record,log.payload);
         test.assert(journalAppend(log),true,"crafted committed log prefix");
     }
-    test.assert(storeBoot(state),false,"overflow log refuses gameplay");
-    test.assert(storeBootFailed(),true,"boot index overflow fails closed");
+    test.assert(storeBoot(state),true,"overflow log still boots");
+    test.assert(storeBootFailed(),false,"boot index overflow is capped, not fatal");
+    test.assert(journalLength(),static_cast<uint16_t>(0),"boot erased the crafted journal");
+    StoreRecord out={};
+    test.assert(storeRead(0,out),true,"first crafted slot reads the checkpoint");
+    test.assert(out.id,255,"unsaved crafted records are lost on reboot");
+    test.assert(storeRead(16,out),true,"17th crafted slot is readable");
+    test.assert(out.id,255,"capped slot reads the empty checkpoint record");
     suite.addTest(test);
 }
 inline void ShippingSaveRestoreTest(TestSuite &suite) {
@@ -520,10 +480,9 @@ inline void GenerationWrapTest(TestSuite &suite) {
     test.assert(after.playerLocation,0x5678,"generation continues past the wrap");
     suite.addTest(test);
 }
-// A recognized committed pre-v3 header (magic 0x43 0x47, version 1 or 2, commit
-// bytes present) must reset fresh with a clean journal rather than import its
-// arbitrary bytes. The existing corrupt-v3 case still fails closed.
-inline void LegacyResetTest(TestSuite &suite) {
+// The bare page test is magic + commit only: a committed header with any
+// version boots and its bytes are decoded as-is. Tests own the format checks.
+inline void LegacyVersionAcceptedTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     for(uint8_t version=1;version<=2;++version) {
         fresh();
@@ -533,20 +492,15 @@ inline void LegacyResetTest(TestSuite &suite) {
         legacy[14]=0xa5;legacy[15]=0x5a;          // committed marker
         flashFakeSetBytes(8192,legacy,sizeof(legacy));
         SaveFile state=snapshot();
-        test.assert(storeBoot(state),false,"pre-v3 committed header resets fresh");
-        test.assert(storeBootFailed(),false,"pre-v3 reset is not a failure");
-        test.assert(journalCount(),0,"pre-v3 reset leaves a blank journal");
-        StoreRecord record={};
-        test.assert(storeRead(0,record),true,"reset collection is readable");
-        test.assert(record.id,255,"pre-v3 bytes are not imported as a creature");
-        test.assert(save(state),SaveStep::Done,"fresh save works after pre-v3 reset");
+        test.assert(storeBoot(state),true,"committed header with any version boots");
+        test.assert(state.playerLocation,0xFFFF,"snapshot bytes decode verbatim");
+        test.assert(save(state),SaveStep::Done,"fresh save works after legacy boot");
     }
     suite.addTest(test);
 }
 // Bounded live-read proof: a checkpoint miss reads exactly one 8-byte record and
 // a pending-overlay hit reads exactly one 16-byte journal record; repeated reads
-// of an unchanged slot stay one bounded read each (no journal rescan). Deltas use
-// the test backend's read counters; no window cache or runtime change.
+// of an unchanged slot stay one bounded read each (no journal rescan).
 inline void LiveReadBoundedTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();
     SaveFile state=snapshot();StoreRecord record=creature();uint8_t slot=255;
@@ -577,8 +531,6 @@ inline void LiveReadBoundedTest(TestSuite &suite) {
 inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     StoreRecord stored=creature(0);
-    // Fractional XP (126 -> level 5; the next threshold is 216) stays byte-exact
-    // while the RAM level still matches the stored exp-derived level.
     fresh();
     StoreRecord first=creature(126);uint8_t slotA=255;
     test.assert(storeAdd(first,slotA),true,"seed non-threshold instance");
@@ -592,8 +544,6 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     test.assert(stored.exp,126,"non-threshold XP preserved when level unchanged");
     test.assert(stored.id,first.id,"party instance id preserved");
     test.assert(stored.attackMask,first.attackMask,"party instance mask preserved");
-    // A real level change rewrites only that record to the new threshold; a
-    // second duplicate instance keeps its exact fractional XP.
     fresh();
     StoreRecord member=creature(126);uint8_t slot0=255;
     test.assert(storeAdd(member,slot0),true,"seed party instance");
@@ -616,7 +566,6 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     test.assert(stored.exp,levelExpThreshold(6),"level change rewrites only its threshold");
     test.assert(storeRead(slot1,stored),true,"duplicate readable");
     test.assert(stored.exp,130,"duplicate keeps its exact fractional XP");
-    // Duplicate identity/slot, explicit HP reassignment and empty entries.
     fresh();
     StoreRecord a=creature(126);uint8_t s0=255;
     test.assert(storeAdd(a,s0),true,"seed first duplicate");
@@ -644,7 +593,8 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
 // The one Player-owned bag is the v3 snapshot authority. Proves nonzero lure,
 // consumable and key byte 0 round-trip while the version, 96-byte size and every
 // wire offset stay unchanged, the key extension bytes stay zero, and an
-// empty-reserve v3 snapshot still loads through the controller.
+// empty-reserve v3 snapshot still loads through the controller. Snapshot
+// validation lives in the test-only helpers, not in the shipping image.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
@@ -676,7 +626,6 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     for(uint8_t i=0;i<sizeof(stored.future);++i) test.assert(stored.future[i],static_cast<uint8_t>(0),"reserved tail stays zero");
     test.assert(saveFileValid(stored),true,"nonzero bag snapshot validates");
 
-    // Wipe the live bag, reload, and prove the same one bag is restored.
     player=Player();
     test.assert(SaveController::load(),true,"bag checkpoint reloads");
     test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(2,1)),static_cast<uint8_t>(7),"live lure restored");
@@ -684,7 +633,6 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(item::keyItemUnlocked(player.keyItems,5),true,"live key unlocked restored");
     test.assert(item::battleInventory()==&player.inventory,true,"battle pointer names the one bag");
 
-    // Existing v3 saves with empty reserves still load.
     fresh();
     player=Player();
     item::inventoryClear(player.inventory);
@@ -700,7 +648,6 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(SaveController::load(),true,"empty-reserve v3 loads through controller");
     test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(1,0)),static_cast<uint8_t>(0),"empty reserve restores zero");
 
-    // Boundary validation stays on the existing offsets.
     SaveFile edge=snapshot();edge.lures[0]=item::COUNT_MAX;
     test.assert(saveFileValid(edge),true,"max count at a lure offset validates");
     edge.lures[0]=static_cast<uint8_t>(item::COUNT_MAX+1);
@@ -711,12 +658,10 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(saveFileValid(edge),false,"key extension byte must stay zero");
     suite.addTest(test);
 }
-// Ordinary new-game start (CreatureGathererFX-jp8.11.24). The shipping sketch's
-// !restored branch installs the one Player bag, applies the authored "beta"
-// preset (species 0/3/6, level 3, full HP, authored moves) and then seeds the v3
-// collection. This mirrors that boot order with the same generated preset and
-// load seams the firmware uses, and proves a valid restore keeps its own party
-// instead of being overwritten by a fresh beta start.
+// Ordinary new-game start. The shipping sketch's !restored branch installs the
+// one Player bag, applies the authored "beta" preset and then seeds the v3
+// collection. This mirrors that boot order and proves a valid restore keeps its
+// own party instead of being overwritten by a fresh beta start.
 inline void FreshBetaStartTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     const uint8_t betaSpecies[3]={0,3,6};
@@ -747,7 +692,6 @@ inline void FreshBetaStartTest(TestSuite &suite) {
     test.assert(item::battleInventory()==&player.inventory,true,"fresh beta bag is the battle inventory");
     test.assert(item::inventoryNonZeroCount(player.inventory),0,"fresh beta bag starts empty");
 
-    // Explicit-save round trip of the fresh party and its authored location.
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
     player=Player();
@@ -758,9 +702,6 @@ inline void FreshBetaStartTest(TestSuite &suite) {
         test.assert(player.party[i].level,3,"restored beta level");
     }
 
-    // A valid restore keeps its own party. The legacy species-only default
-    // (species 0/1/2 at the maximum level) stands in for any different saved
-    // party: booting it must not reapply the beta start.
     fresh();player=Player();player.basic();SaveController::seedParty();
     gameState.playerLocation=0x4321;
     SaveController::begin(GameState_t::WORLD);
@@ -774,19 +715,14 @@ inline void FreshBetaStartTest(TestSuite &suite) {
     test.assert(player.party[0].level,31,"restored level is not rewritten by the beta start");
     suite.addTest(test);
 }
-// jp8.11.12 / rhs7.4: a boxed (non-party) stable instance whose accepted stored
-// experience has already reached its authored edge evolves in place on the
-// collection transition. exp and slot are preserved; the species id becomes the
-// explicit target and both the attack mask and HP are re-derived for the target
-// at the same derived level, keeping a living instance's missing HP and leaving a
-// KO instance KO. A refused write leaves the old species, so the pending evolution
-// stays derivable from exp and retryable after the journal drains.
+// A boxed (non-party) stable instance whose accepted stored experience has
+// already reached its authored edge evolves in place on the collection
+// transition. exp and slot are preserved; the species id becomes the explicit
+// target and both the attack mask and HP are re-derived for the target at the
+// same derived level, keeping a living instance's missing HP and leaving a KO
+// instance KO. A refused write leaves the old species.
 inline void BoxedEvolutionTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    // Host fixture for the packed evolution mapping: the three parallel columns
-    // (source, target, level) are contiguous, so offsets come from published
-    // addresses. Anchor the fake at the mapping base; the zeroed reward region
-    // resolves to the no-material sentinel pair (item 0, count 0).
     const uint32_t targetOffset = static_cast<uint32_t>(Evolution::evolutionTarget - Evolution::evolutionSource);
     const uint32_t levelOffset = static_cast<uint32_t>(Evolution::evolutionLevel - Evolution::evolutionSource);
     fxDataFake::dataBase = Evolution::evolutionSource;
@@ -798,8 +734,6 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     fxDataFake::dataBytes[levelOffset+0]=8;fxDataFake::dataBytes[levelOffset+1]=16;fxDataFake::dataBytes[levelOffset+2]=8;
     fxDataFake::dataBytes[levelOffset+3]=16;fxDataFake::dataBytes[levelOffset+4]=8;fxDataFake::dataBytes[levelOffset+5]=16;
 
-    // A full edge instance evolves to its explicit target; non-edge species and
-    // out-of-range slots are refused; the evolved instance never re-evolves.
     fresh();
     StoreRecord edge=creature(levelExpThreshold(8));edge.id=0;edge.attackMask=2;edge.hpEncoded=0;
     StoreRecord plain=creature(levelExpThreshold(8));plain.id=2;plain.attackMask=2;plain.hpEncoded=0;
@@ -818,8 +752,6 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(held.id,2,"the non-edge species is unchanged");
     test.assert(storeEvolve(200),false,"an out-of-range slot is refused");
 
-    // Duplicate identities stay separate: two copies of the same species evolve
-    // independently to the same target without aliasing each other's slot.
     StoreRecord dupA=creature(levelExpThreshold(8));dupA.id=3;dupA.attackMask=2;dupA.hpEncoded=0;
     StoreRecord dupB=dupA;
     uint8_t dupSlotA=255,dupSlotB=255;
@@ -834,7 +766,6 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(dupRead.id,4,"the second duplicate became its target");
     test.assert(dupRead.attackMask,12,"the evolved crab adopts the earth/fire kit (mask 4 -> 12)");
 
-    // Below the edge: no evolution.
     fresh();
     StoreRecord low=creature(static_cast<uint16_t>(levelExpThreshold(8)-1));low.id=0;low.attackMask=2;low.hpEncoded=0;
     uint8_t lowSlot=255;
@@ -843,8 +774,6 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     held={};test.assert(storeRead(lowSlot,held),true,"the below-edge instance is readable");
     test.assert(held.id,0,"the below-edge species is unchanged");
 
-    // rhs7.4: the level-16 chain links adopt the target kit mask; a terminal
-    // species at 16 never evolves.
     fresh();
     StoreRecord snail=creature(levelExpThreshold(16));snail.id=1;snail.attackMask=2;snail.hpEncoded=0;
     StoreRecord squid=creature(levelExpThreshold(16));squid.id=7;squid.attackMask=2;squid.hpEncoded=0;
@@ -861,7 +790,6 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(evSquid.id,8,"species 7 becomes 8");
     test.assert(evSquid.attackMask,10,"the squid adopts the water/fire kit (mask 2 -> 10)");
 
-    // Missing HP is preserved for a living instance; a KO instance stays KO.
     fresh();
     StoreRecord injured=creature(levelExpThreshold(8));injured.id=6;injured.attackMask=2;
     Creature c6;c6.load(injured);const uint8_t max6=c6.hp;
@@ -882,9 +810,9 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(evKo.id,1,"the KO instance changes species");
     test.assert(storeInstanceHP(evKo),0,"a KO instance stays KO after evolution");
 
-    // Refusal/retry: a saturated pending index refuses a fresh evolution write
-    // (the record is committed, not pending); the old species is retained and the
-    // pending evolution retries once the journal drains into a checkpoint.
+    // Refusal/retry: a saturated pending index refuses a fresh evolution write;
+    // the old species is retained and the pending evolution retries once the
+    // journal drains into a checkpoint.
     fresh();
     StoreRecord retry=creature(levelExpThreshold(8));retry.id=0;retry.attackMask=2;retry.hpEncoded=0;
     uint8_t retrySlot=255;
@@ -902,113 +830,48 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
-// jp8.11.23: an explicit checkpoint that fails must not soft-lock. The failed
-// screen keeps the last published checkpoint authoritative; a fresh A retries
-// the live snapshot, a fresh B returns to WORLD without claiming persistence,
-// and held/repeated activation never restarts a save.
-inline void SaveFailureRecoveryTest(TestSuite &suite) {
+// The bare save sequence never reports a failure: with verification removed,
+// every cut either commits (commit marker written) or leaves the previous
+// checkpoint authoritative. Input cannot restart or cancel an in-flight save.
+inline void SaveAlwaysCompletesTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    auto noEdges=[](){arduboy.currentButtonState=0;arduboy.previousButtonState=0;};
     auto drain=[&](){for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();};
-    auto failWithCut=[&](int32_t cut){
+    auto cutSave=[&](int32_t cut){
         flashFakeSetWriteLimit(cut);SaveController::begin(GameState_t::WORLD);drain();
         flashFakeSetWriteLimit(-1);
     };
 
-    // Cut before publication: the spare erase happens but no snapshot or header
-    // is written, so Verify fails and the previous checkpoint stays current.
+    // Cut before publication: the spare erase consumes the budget, no commit is
+    // written, the previous checkpoint stays authoritative, and the sequence
+    // still completes back into the world.
     fresh();
     SaveFile basePub=snapshot(0x1111);test.assert(save(basePub),SaveStep::Done,"pre-publication baseline checkpoint");
-    noEdges();
     gameState.state=GameState_t::WORLD;
     gameState.playerLocation=0x2222;
-    failWithCut(4096);
+    cutSave(4096);
     test.assert(saveInProgress(),false,"pre-publication cut reaches a terminal step");
-    test.assert(gameState.state,GameState_t::SAVING,"failure keeps the truthful screen");
-
-    // Fresh B returns to WORLD without claiming a save; the published checkpoint
-    // is unchanged and live RAM survives the cancellation.
-    arduboy.currentButtonState=B_BUTTON;arduboy.previousButtonState=0;
-    SaveController::advance();
-    noEdges();
-    test.assert(gameState.state,GameState_t::WORLD,"fresh B returns to the world");
-    test.assert(saveInProgress(),false,"cancel ends the failed sequence");
-    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x2222),"cancel leaves live RAM alone");
+    test.assert(gameState.state,GameState_t::WORLD,"cut save returns to the world");
     test.assert(SaveController::load(),true,"cancel reloads the last checkpoint");
-    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x1111),"cancel does not claim persistence");
-
-    // Fresh A retries the same live snapshot and publishes it exactly once: the
-    // held activation produces no further edge, and the party HP, bag and key
-    // bits all reload from the retried checkpoint.
-    fresh();
-    SaveFile baseRetry=snapshot(0x1111);test.assert(save(baseRetry),SaveStep::Done,"retry baseline checkpoint");
-    gameState.state=GameState_t::WORLD;
+    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x1111),"cut save does not claim persistence");
+    // A clean retry publishes the live snapshot.
     gameState.playerLocation=0x2222;
-    player.basic();SaveController::seedParty();
-    player.creatureHPs[0]=0;
-    player.keyItems.bits[0]=0x05;
-    item::inventoryClear(player.inventory);
-    item::inventoryAdd(player.inventory,item::ItemKind::Lure,item::lureId(0,1),2);
-    const uint8_t partyMask=static_cast<uint8_t>(player.party[1].attackMask);
-    failWithCut(4096);
-    test.assert(gameState.state,GameState_t::SAVING,"retry case failed on screen");
-    arduboy.currentButtonState=A_BUTTON;arduboy.previousButtonState=0;
-    SaveController::advance();
-    test.assert(saveInProgress(),true,"fresh A restarts the sequence");
-    arduboy.previousButtonState=A_BUTTON;   // held: no fresh edge
-    drain();
-    test.assert(saveInProgress(),false,"held A does not restart the retry");
-    test.assert(gameState.state,GameState_t::WORLD,"retry completes into the world");
-    noEdges();
-    test.assert(SaveController::load(),true,"retried checkpoint reloads");
-    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x2222),"retry publishes the live location");
-    test.assert(player.creatureHPs[0],static_cast<uint8_t>(0),"retried party HP is the live KO");
-    test.assert(player.party[1].attackMask,partyMask,"retried moves reload exactly");
-    test.assert(player.keyItems.bits[0],static_cast<uint8_t>(0x05),"retried key bits reload");
-    test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(0,1)),
-                static_cast<uint8_t>(2),"retried bag reloads");
+    SaveController::begin(GameState_t::WORLD);drain();
+    test.assert(SaveController::load(),true,"clean retry checkpoint loads");
+    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x2222),"clean retry publishes the live state");
 
-    // Held A on the failure screen is not a fresh edge: the screen holds until a
-    // real release/re-press, and only that retry publishes the live state.
-    fresh();
-    SaveFile baseHeld=snapshot(0x1111);test.assert(save(baseHeld),SaveStep::Done,"held baseline checkpoint");
-    gameState.state=GameState_t::WORLD;
-    gameState.playerLocation=0x3333;
-    failWithCut(4096);
-    arduboy.currentButtonState=A_BUTTON;arduboy.previousButtonState=A_BUTTON;
-    for(uint8_t frame=0;frame<3;++frame) {
-        SaveController::advance();
-        test.assert(gameState.state,GameState_t::SAVING,"held A keeps the failure screen");
-        test.assert(saveInProgress(),false,"held A does not retry");
-    }
-    arduboy.previousButtonState=0;
-    SaveController::advance();
-    test.assert(saveInProgress(),true,"released A retries");
-    noEdges();
-    drain();
-    test.assert(gameState.state,GameState_t::WORLD,"held-A retry completes");
-    test.assert(SaveController::load(),true,"held-A retry checkpoint loads");
-    test.assert(gameState.playerLocation,static_cast<uint16_t>(0x3333),"fresh A publishes the live state");
-
-    // Cut after publication: the commit is authoritative before the journal
-    // cleanup fails, so cancelling returns the newly published checkpoint
-    // instead of the stale one, and still reports Failed on screen.
+    // Cut after the commit marker: the new checkpoint is authoritative even
+    // though the journal cleanup was interrupted; boot finishes the cleanup.
     fresh();
     SaveFile baseCut=snapshot(0x4444);test.assert(save(baseCut),SaveStep::Done,"post-publication baseline checkpoint");
     gameState.state=GameState_t::WORLD;
     gameState.playerLocation=0x5555;
-    failWithCut(4730);
-    test.assert(gameState.state,GameState_t::SAVING,"post-publication cut reports Failed");
-    arduboy.currentButtonState=B_BUTTON;arduboy.previousButtonState=0;
-    SaveController::advance();
-    noEdges();
-    test.assert(gameState.state,GameState_t::WORLD,"post-publication cancel returns");
+    cutSave(5242);
+    test.assert(gameState.state,GameState_t::WORLD,"post-publication cut returns");
     test.assert(SaveController::load(),true,"post-publication checkpoint loads");
     test.assert(gameState.playerLocation,static_cast<uint16_t>(0x5555),
-                "cancel keeps the checkpoint published before the failure");
+                "checkpoint published before the cut stays authoritative");
 
-    // Busy frames suppress A/B: forcing a fresh edge every frame cannot restart
-    // or cancel the in-flight sequence, which still completes exactly once.
+    // Busy frames cannot restart or cancel the in-flight sequence.
     fresh();
     gameState.state=GameState_t::WORLD;
     gameState.playerLocation=0x6666;
@@ -1021,7 +884,7 @@ inline void SaveFailureRecoveryTest(TestSuite &suite) {
         SaveController::advance();
         ++busyFrames;
     }
-    noEdges();
+    arduboy.currentButtonState=0;arduboy.previousButtonState=0;
     test.assert(saveInProgress(),false,"busy input cannot restart or cancel the save");
     test.assert(gameState.state,GameState_t::WORLD,"busy save completes into the world");
     test.assert(SaveController::load(),true,"busy-save checkpoint loads");
@@ -1029,14 +892,14 @@ inline void SaveFailureRecoveryTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
-// jp8.2.7 HP cut-matrix: a growth/evolution StoreRecord update is published
-// through the journal and must survive a cut on either side of the checkpoint
-// commit without inventing a heal. KO stays KO and exact experience is kept.
+// HP cut-matrix: a growth/evolution StoreRecord update is published through the
+// journal and must survive a cut on either side of the checkpoint commit
+// without inventing a heal. KO stays KO and exact experience is kept.
 inline void EvolutionPublicationCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     const uint32_t targetOffset = static_cast<uint32_t>(Evolution::evolutionTarget - Evolution::evolutionSource);
     const uint32_t levelOffset = static_cast<uint32_t>(Evolution::evolutionLevel - Evolution::evolutionSource);
-    const int32_t cuts[]={4719,4720};
+    const int32_t cuts[]={5231,5232};
     for(int32_t cut:cuts) {
         fxDataFake::dataBase = Evolution::evolutionSource;
         memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
@@ -1052,19 +915,19 @@ inline void EvolutionPublicationCutTest(TestSuite &suite) {
         flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"evolution cut reboots");
         StoreRecord got={};test.assert(storeRead(slot,got),true,"evolved record readable");
-        test.assert(got.id,1,"species update survives the publication cut");
+        test.assert(got.id,cut>=5232?1:0,"evolution follows checkpoint authority");
         test.assert(storeInstanceHP(got),0,"growth/evolution does not heal a KO instance");
         test.assert(got.exp,levelExpThreshold(8),"growth keeps the exact stored experience");
         test.assert(storeBootFailed(),false,"evolution cut stays recoverable");
     }
     suite.addTest(test);
 }
-// jp8.2.7 integration: the one bag and the party share the 96-byte snapshot, so
-// a cut before the commit must recover the previous bag AND party HP together,
-// while a committed cut recovers both new values together. No mixed pair.
+// The one bag and the party share the 96-byte snapshot, so a cut before the
+// commit must recover the previous bag AND party HP together, while a committed
+// cut recovers both new values together. No mixed pair.
 inline void InventoryPartyCheckpointTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={4719,4720};
+    const int32_t cuts[]={5231,5232};
     for(int32_t cut:cuts) {
         fresh();
         player=Player();player.basic();SaveController::seedParty();
@@ -1080,7 +943,6 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
         for(uint16_t i=0;i<256&&saveInProgress();++i) SaveController::advance();
         test.assert(gameState.state,GameState_t::WORLD,"baseline pair checkpoint completes");
         test.assert(SaveController::load(),true,"baseline pair reloads");
-        // Build the newer pair in live RAM only; no store append is needed.
         item::inventoryClear(player.inventory);item::keyItemsClear(player.keyItems);
         item::inventoryAdd(player.inventory,item::ItemKind::Lure,item::lureId(1,2),7);
         item::inventoryAdd(player.inventory,item::ItemKind::Consumable,5,6);
@@ -1093,7 +955,7 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
         flashFakeSetWriteLimit(-1);
         player=Player();
         test.assert(SaveController::load(),true,"pair checkpoint reloads after the cut");
-        const bool committed=cut>=4720;
+        const bool committed=cut>=5232;
         test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(committed?1:0,committed?2:1)),
                     static_cast<uint8_t>(committed?7:2),"bag follows the same publication authority");
         test.assert(item::inventoryCount(player.inventory,item::ItemKind::Consumable,committed?5:3),
@@ -1112,9 +974,9 @@ inline void SaveSuite(TestRunner &runner) {
     TestSuite suite("Save Suite");CheckpointCollectionTest(suite);CollectionCapacityTest(suite);
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
-    SaveFlagExtentTest(suite);GenerationWrapTest(suite);LegacyResetTest(suite);LiveReadBoundedTest(suite);
+    SaveFlagExtentTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
     PlayerStoreIntegrationTest(suite);PlayerBagPersistenceTest(suite);FreshBetaStartTest(suite);
-    BoxedEvolutionTest(suite);SaveFailureRecoveryTest(suite);
+    BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);
     runner.addTestSuite(suite);

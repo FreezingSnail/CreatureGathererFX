@@ -24,7 +24,7 @@ Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tabl
 - Gatherable battles expose a **GATHER** action (wild only; trainer/boss battles refuse it).
 - Each gather round adds the tier rate (1/2/4) to progress; the need is `clamp(8 + wildLevel / 2, 8, 24)` → levels 2–5 give 9–10.
 - Fleeing is automatic at 6 gather rounds; a KO on either active pauses the countdown (progress is retained).
-- Reaching the need captures the foe at its current HP into the collection; a full 64-slot store refuses losslessly.
+- Reaching the need captures the foe at its current HP into the collection; a full 128-slot store refuses losslessly.
 - The renewable math (authoring contract): tier-1 = 2 progress × 6 rounds = 12 ≥ need 10, so a fresh player can capture without KO risk or first-battle luck.
 
 > **Renewable loop status.** Plant-claim tiles currently grant a lure directly; the staged planting/harvest model is planned (`jp8.11.5`) and the authored plant source is generated but not yet read by firmware. See the Plants section.
