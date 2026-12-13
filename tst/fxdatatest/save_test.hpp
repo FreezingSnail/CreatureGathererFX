@@ -929,6 +929,37 @@ inline void test_saveFrameBudget(FxTest &test)
     budget.expectWithinBudget(test, F("worst save frame <= 19230 us"));
 }
 
+// Manual SAVE from the root menu hands the world back on the frame after the
+// commit. The closing journal-sector erase is asynchronous, so Done must not
+// be reported until the chip is idle again: the first resumed world frame
+// issues map/sprite/text reads, and a command sent into a busy chip is
+// refused (Ardens AB_FX_BUSY; P15 GUI manual-save crash). This drives the
+// production one-advance-per-frame loop with no harness-side wait between
+// steps, unlike save()/saveFlagsRunSave().
+inline void test_saveResumesOnIdleFlash(FxTest &test)
+{
+    using namespace save_fx_test_detail;
+    fresh();
+    gameState.playerLocation = 0x1234;
+    SaveController::begin(GameState_t::WORLD);
+    // One advance per frame, as the sketch's SAVING state runs it; the only
+    // pacing is real frame time, never a harness-side wait for the chip.
+    for (uint8_t frame = 0;
+         frame < 64 && gameState.state == GameState_t::SAVING; ++frame) {
+        SaveController::advance();
+        delay(17);
+    }
+    test.expectEq(static_cast<uint8_t>(gameState.state),
+                  static_cast<uint8_t>(GameState_t::WORLD),
+                  F("manual save returns to the world"));
+    test.expectEq(flash.busy(), false, F("save completes only on an idle flash"));
+    uint8_t header[2] = {0, 0};
+    flash.readBytes(save_store_a, header, sizeof(header));
+    test.expectEq(header[0], 0x43, F("first resumed FX read is not refused"));
+    test.expectEq(header[1], 0x47, F("resumed FX read carries real data"));
+    while (flash.busy()) {}
+}
+
 // The bare save sequence never reports a failure: with verification removed,
 // every cut either commits (commit marker written) or leaves the previous
 // checkpoint authoritative. Input cannot restart or cancel an in-flight save.
@@ -1294,6 +1325,7 @@ inline void test_save(FxTest &test)
     test_saveStatusRender(test);
     test_saveInventoryParty(test);
     test_saveFrameBudget(test);
+    test_saveResumesOnIdleFlash(test);
     test_saveFailureRecovery(test);
 }
 

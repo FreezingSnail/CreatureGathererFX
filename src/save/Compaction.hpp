@@ -3,7 +3,7 @@
 #include "StoreRecord.hpp"
 enum class SaveStep : uint8_t {
     Idle, PrepareSpare, CopySnapshot, CopyStore, StoreHeader,
-    Commit, EraseJournal, Done
+    Commit, EraseJournal, EraseJournalWait, Done
 };
 bool storeBoot(SaveFile &state);
 bool storeBootFailed();

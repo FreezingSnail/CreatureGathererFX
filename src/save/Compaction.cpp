@@ -204,7 +204,14 @@ SaveStep saveStepAdvance(SaveFile &state) {
         active=destination;generation+=1;pendingCount=0;
         step=SaveStep::EraseJournal;break;
     case SaveStep::EraseJournal:
-        journalErase();step=SaveStep::Done;break;
+        // A sector erase keeps the chip busy for ~100 ms. Report Done only
+        // once it has cleared: the resumed world issues FX reads on its very
+        // next frame, and a command into a busy chip is refused (Ardens
+        // AB_FX_BUSY). The busy guard at the top of this function holds SAVING
+        // through EraseJournalWait without blocking a frame.
+        journalErase();step=SaveStep::EraseJournalWait;break;
+    case SaveStep::EraseJournalWait:
+        step=SaveStep::Done;break;
     default:break;
     }
     return step;
