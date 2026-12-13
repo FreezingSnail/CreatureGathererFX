@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <avr/pgmspace.h>
 
-// Model fixture for the packed Rewards mapping (jp8.11.3).
+// Model fixture for the packed Rewards mapping (jp8.11.3; draw/offer piaw.4).
 namespace RewardFixture {
 const uint8_t materialItem[] PROGMEM = { 8, 255, 255, 11, 255, 255, 5, 255, 255, 2, 2, 255, 8, 8, 11, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255 };
 const uint8_t materialCount[] PROGMEM = { 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -11,6 +11,11 @@ const uint8_t plantItem[] PROGMEM = { 1 };
 const uint8_t plantCount[] PROGMEM = { 1 };
 const uint8_t healItem[] PROGMEM = { 0, 1 };
 const uint8_t healCount[] PROGMEM = { 1, 1 };
+const uint8_t drawPair[] PROGMEM = { 8, 75, 255, 0, 255, 0, 11, 75, 255, 0, 255, 0, 5, 75, 255, 0, 255, 0, 2, 75, 2, 50, 255, 0, 8, 50, 8, 50, 11, 50, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0 };
+const uint8_t offerSpecies[] PROGMEM = { 0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9 };
+const uint8_t offerLevel[] PROGMEM = { 3 };
 constexpr uint8_t speciesCount = 64;
 constexpr uint8_t healRewardCount = 2;
+constexpr uint8_t drawPairCount = 128;
+constexpr uint8_t offerSpeciesCount = 15;
 } // namespace RewardFixture

@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xf3fe;
-constexpr uint24_t FX_DATA_BYTES = 753993;
+constexpr uint24_t FX_DATA_BYTES = 754137;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -583,25 +583,28 @@ namespace Rewards
   constexpr uint24_t plantCount = 0x0ADA04;
   constexpr uint24_t healItem = 0x0ADA05;
   constexpr uint24_t healCount = 0x0ADA07;
+  constexpr uint24_t drawPair = 0x0ADA09;
+  constexpr uint24_t offerSpecies = 0x0ADA89;
+  constexpr uint24_t offerLevel = 0x0ADA98;
 }
 
-constexpr uint24_t music_overworld = 0x0ADA09;
-constexpr uint24_t music_combat = 0x0AF2C1;
-constexpr uint24_t music_victory = 0x0B094D;
-constexpr uint24_t music_defeat = 0x0B0E87;
-constexpr uint24_t music_opening = 0x0B1129;
-constexpr uint24_t music_village = 0x0B2D51;
-constexpr uint24_t music_forest = 0x0B33CD;
-constexpr uint24_t music_coast = 0x0B4C09;
-constexpr uint24_t music_marsh = 0x0B579D;
-constexpr uint24_t music_ruins = 0x0B5D49;
-constexpr uint24_t music_exploration = 0x0B78D9;
-constexpr uint24_t pocketProps = 0x0B8061;
+constexpr uint24_t music_overworld = 0x0ADA99;
+constexpr uint24_t music_combat = 0x0AF351;
+constexpr uint24_t music_victory = 0x0B09DD;
+constexpr uint24_t music_defeat = 0x0B0F17;
+constexpr uint24_t music_opening = 0x0B11B9;
+constexpr uint24_t music_village = 0x0B2DE1;
+constexpr uint24_t music_forest = 0x0B345D;
+constexpr uint24_t music_coast = 0x0B4C99;
+constexpr uint24_t music_marsh = 0x0B582D;
+constexpr uint24_t music_ruins = 0x0B5DD9;
+constexpr uint24_t music_exploration = 0x0B7969;
+constexpr uint24_t pocketProps = 0x0B80F1;
 constexpr uint16_t pocketPropsWidth  = 16;
 constexpr uint16_t pocketPropsHeight = 16;
 constexpr uint8_t  pocketPropsFrames = 5;
 
-constexpr uint24_t npcSprites = 0x0B8105;
+constexpr uint24_t npcSprites = 0x0B8195;
 constexpr uint16_t npcSpritesWidth  = 16;
 constexpr uint16_t npcSpritesHeight = 16;
 constexpr uint8_t  npcSpritesFrames = 1;

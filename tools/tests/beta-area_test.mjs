@@ -110,7 +110,7 @@ function parseToml(text) {
 const contract = parseToml(readText('data/beta-area.toml'));
 const area = contract.area;
 const encounters = contract.encounters;
-const parties = contract.party.member;
+const starter = contract.starter;
 const boss = contract.boss;
 const labels = contract.labels.creature;
 const edges = contract.evolution.edge;
@@ -210,12 +210,18 @@ test('contract pins every beta area/roster/table/reward/evolution/label field', 
   assert.deepEqual([area.rest_x, area.rest_y], [10, 4]);
   assert.deepEqual([area.boss_x, area.boss_y], [21, 9]);
   assert.equal(boss.victory_flag, 'flag_beta_complete');
-  assert.equal(parties.length, 3, 'exactly three starter party members');
+  // P03 empty boot: no starting party members; the starter triple is an
+  // offer only, at the shared offer level.
+  assert.equal(contract.party.member, undefined, 'empty boot authors no party members');
   assert.equal(contract.party.bag_empty, true, 'initial bag must be empty');
+  assert.equal(contract.party.empty_boot, true, 'new games boot with no party records');
+  assert.deepEqual(starter.species, [0, 3, 6], 'starter offer species');
+  assert.equal(starter.level, 3, 'shared offer level is 3');
+  assert.equal(starter.full_hp, true, 'offers are stored at full HP');
   assert.ok(Number.isInteger(contract.plant_source.item_id));
-  for (const key of ['lure_type', 'lure_tier', 'rate', 'need_min', 'need_max', 'turns']) {
-    assert.ok(Number.isInteger(contract.renewable[key]), `renewable.${key} must be pinned`);
-  }
+  assert.equal(contract.renewable, undefined, 'renewable capture math is replaced by draw chances');
+  assert.equal(contract.draw.chance.length, encounters.allowed_species.length,
+    'one draw chance row per allowed species');
   assert.equal(encounters.table_count, 5);
   assert.equal(encounters.slots_per_table, 10);
   assert.equal(contract.encounters.table.length, 5, 'exactly five encounter tables');
@@ -229,21 +235,20 @@ test('contract pins every beta area/roster/table/reward/evolution/label field', 
 // ---------------------------------------------------------------------------
 test('contract ids, levels and slots stay within canonical limits', () => {
   const allowedSpecies = new Set(encounters.allowed_species);
-  for (const member of parties) {
-    assert.ok(creaturesById.has(member.species), `party species ${member.species} exists`);
-    assert.equal(member.level, 3, 'starter party is level 3');
-    assert.equal(member.full_hp, true, 'starter party starts at full HP');
-    assert.ok(member.moves.length >= 1 && member.moves.length <= 5,
-      'each starter knows 1..5 distinct attack types');
-    assert.equal(new Set(member.moves).size, member.moves.length,
-      'starter attack types are distinct');
-    for (const type of member.moves) {
-      assert.ok(DUEL_TYPES.has(type), `party type ${type} is a duel type`);
+  assert.equal(new Set(starter.species).size, 3, 'starter offer species are distinct');
+  for (const species of starter.species) {
+    assert.ok(creaturesById.has(species), `starter species ${species} exists`);
+    assert.ok(allowedSpecies.has(species), `starter species ${species} is in-area`);
+    const moves = creaturesById.get(species).moves;
+    assert.ok(moves.length >= 1 && moves.length <= 5,
+      'each starter species knows 1..5 distinct attack types');
+    assert.equal(new Set(moves).size, moves.length, 'starter attack types are distinct');
+    for (const type of moves) {
+      assert.ok(DUEL_TYPES.has(type), `starter type ${type} is a duel type`);
     }
-    assert.deepEqual(member.moves, creaturesById.get(member.species).moves,
-      `party member ${member.species} types match the species authored moves`);
   }
-  assert.deepEqual(parties.map((m) => m.species), [0, 3, 6]);
+  assert.deepEqual(starter.species, [0, 3, 6]);
+  assert.equal(starter.level, 3, 'shared offer level is 3');
 
   const plant = contract.plant_source;
   assert.equal(plant.item_id, plant.lure_type * 3 + plant.lure_tier, 'plant item id is type*3+tier');
@@ -445,20 +450,22 @@ test('shipping fresh-game boot applies the authored beta preset only when fresh'
 });
 
 // ---------------------------------------------------------------------------
-// Renewable acquisition math.
+// Opponent draw chances (P03; renewable capture math removed).
 // ---------------------------------------------------------------------------
-test('tier1 lure rate meets the encounter need within six turns', () => {
-  const r = contract.renewable;
-  assert.equal(r.rate, 1 << r.lure_tier, 'rate is 1<<tier');
-  assert.equal(r.lure_type, contract.plant_source.lure_type, 'renewable lure matches plant yield type');
-  assert.equal(r.lure_tier, contract.plant_source.lure_tier, 'renewable lure matches plant yield tier');
-  const needFor = (level) => Math.max(8, Math.min(24, 8 + Math.floor(level / 2)));
-  const needs = [];
-  for (let level = encounters.level_min; level <= encounters.level_max; level += 1) needs.push(needFor(level));
-  assert.equal(Math.min(...needs), r.need_min, 'need_min matches authored encounter levels');
-  assert.equal(Math.max(...needs), r.need_max, 'need_max matches authored encounter levels');
-  assert.ok(r.rate * r.turns >= r.need_max,
-    `rate ${r.rate} x ${r.turns} turns must meet need ${r.need_max} without luck`);
+test('draw chances pin one valid percent per allowed species and no renewable math', () => {
+  assert.equal(contract.renewable, undefined, 'no renewable capture math remains in the contract');
+  const rows = contract.draw.chance;
+  assert.deepEqual(rows.map((r) => r.species), encounters.allowed_species,
+    'draw rows cover exactly the allowed species in authored order');
+  assert.equal(new Set(rows.map((r) => r.species)).size, rows.length, 'no duplicate draw rows');
+  for (const row of rows) {
+    assert.ok(Number.isInteger(row.percent) && row.percent >= 1 && row.percent <= 100,
+      `species ${row.species} draw percent ${row.percent} is within 1..100`);
+  }
+  assert.deepEqual(rows.filter((r) => r.percent === 75).map((r) => r.species), [0, 3, 6, 9],
+    'frozen 75% rows (P00)');
+  assert.deepEqual(rows.filter((r) => r.percent === 50).map((r) => r.species), [10, 12, 13, 14],
+    'frozen 50% rows (P00)');
 });
 
 // ---------------------------------------------------------------------------
@@ -484,8 +491,8 @@ test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge'
   // First-stage evolution is the level-8 edge in the contract.
   const firstStageLevel = Math.min(...edges.map((e) => e.level));
   assert.equal(firstStageLevel, 8, 'the first evolution edge is level 8');
-  const startLevel = parties[0].level;
-  assert.equal(startLevel, 3, 'party start level is 3 (contract)');
+  const startLevel = starter.level;
+  assert.equal(startLevel, 3, 'shared offer level is 3 (contract)');
   const expToEdge = LEVEL_EXP[firstStageLevel] - LEVEL_EXP[startLevel];
   assert.equal(expToEdge, 485, 'exp from level 3 to the level-8 edge is 512-27');
 
@@ -581,6 +588,34 @@ test('generated reward mapping agrees with the authored contract and header', ()
     }
   }
 
+  // P03 golden draw pairs (P00 frozen rows 0..14): interleaved
+  // (item, percent), absent 255/0. Species 10 folds fire 4&3=0 -> item 2;
+  // species 12 folds plant 6&3=2 -> item 8.
+  const drawPair = array('drawPair');
+  assert.equal(drawPair.length, creatures.length * 2, 'drawPair is two bytes per species');
+  const chanceBySpecies = new Map(contract.draw.chance.map((r) => [r.species, r.percent]));
+  const goldenRows = [
+    [8, 75], [255, 0], [255, 0], [11, 75], [255, 0], [255, 0], [5, 75], [255, 0],
+    [255, 0], [2, 75], [2, 50], [255, 0], [8, 50], [8, 50], [11, 50],
+  ];
+  for (let species = 0; species < creatures.length; species += 1) {
+    const pair = drawPair.slice(species * 2, species * 2 + 2);
+    if (species < goldenRows.length) {
+      assert.deepEqual(pair, goldenRows[species], `species ${species} golden draw pair (P00)`);
+    } else {
+      assert.deepEqual(pair, [255, 0], `species ${species} absent draw pair`);
+    }
+    if (chanceBySpecies.has(species)) {
+      assert.equal(pair[1], chanceBySpecies.get(species), `species ${species} percent matches contract`);
+      assert.equal(pair[0], materialItem[species], `species ${species} draw item is its material item`);
+    }
+  }
+  // Golden offer triples (P00): starter, then lure groups 0..3 = first three
+  // distinct species per authored table, at the shared starter level.
+  assert.deepEqual(array('offerSpecies'),
+    [0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9], 'golden offer triples (P00)');
+  assert.deepEqual(array('offerLevel'), [starter.level], 'one shared offer level');
+
   const plant = contract.plant_source;
   assert.deepEqual(array('plantItem'), [plant.item_id], 'plant item matches plant_source');
   assert.deepEqual(array('plantCount'), [plant.count], 'plant count matches plant_source');
@@ -603,7 +638,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
     assert.ok(heal.count >= 1 && heal.count <= 99, 'heal count within the item cap');
   }
 
-  for (const symbol of ['materialItem', 'materialCount', 'plantItem', 'plantCount', 'healItem', 'healCount']) {
+  for (const symbol of ['materialItem', 'materialCount', 'plantItem', 'plantCount', 'healItem', 'healCount', 'drawPair', 'offerSpecies', 'offerLevel']) {
     assert.ok(header.includes(`namespace Rewards`), 'header publishes the Rewards namespace');
     assert.ok(new RegExp(`constexpr uint24_t ${symbol} = `).test(header),
       `header publishes Rewards::${symbol}`);
@@ -657,28 +692,27 @@ test('encounter tables use only first-area species across all four type groups',
 // ---------------------------------------------------------------------------
 // Cross-file agreement.
 // ---------------------------------------------------------------------------
-test('battle-presets beta roster agrees with the contract party', () => {
+test('battle-presets beta roster agrees with the contract starter offer', () => {
   const beta = battlePresets().find((p) => p.name === 'beta');
   assert.ok(beta, 'data/battle-presets.toml pins a "beta" preset');
   assert.equal(beta.player.length, 3);
   for (let i = 0; i < 3; i += 1) {
     const preset = beta.player[i];
-    const member = parties[i];
-    assert.equal(preset.level, member.level, `beta preset member ${i} level`);
-    assert.equal(creaturesById.get(member.species).name, preset.species,
+    const species = starter.species[i];
+    assert.equal(preset.level, starter.level, `beta preset member ${i} level`);
+    assert.equal(creaturesById.get(species).name, preset.species,
       `beta preset member ${i} species name`);
-    assert.deepEqual(preset.moves, member.moves,
-      `beta preset member ${i} attack types match the contract`);
+    assert.deepEqual(preset.moves, creaturesById.get(species).moves,
+      `beta preset member ${i} attack types match the species authored moves`);
   }
 });
 
 test('starter attack types are the species authored type list', () => {
-  for (const member of parties) {
-    const authored = creaturesById.get(member.species).moves;
-    assert.ok(member.moves.length >= 1, `species ${member.species} knows at least one type`);
-    for (const type of member.moves) {
-      assert.ok(authored.includes(type),
-        `species ${member.species} authored moves include ${type}`);
+  for (const species of starter.species) {
+    const authored = creaturesById.get(species).moves;
+    assert.ok(authored.length >= 1, `species ${species} knows at least one type`);
+    for (const type of authored) {
+      assert.ok(DUEL_TYPES.has(type), `species ${species} authored type ${type} is a duel type`);
     }
   }
 });
@@ -810,7 +844,7 @@ test('authored zone defs cover every route chunk and map each lure type to its t
 
   const groupByLureType = new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
     encounters.table.find((t) => t.lure_type === lureType)]));
-  const startAverage = Math.floor(parties.reduce((sum, m) => sum + m.level, 0) / parties.length);
+  const startAverage = starter.level;
   for (const zone of activeZones) {
     assert.equal(zone.tableBase, 0, `zone ${zone.chunk} base is the first packed table`);
     assert.equal(zone.tableCount, ENCOUNTER_TABLE_COUNT,

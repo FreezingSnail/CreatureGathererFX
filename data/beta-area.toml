@@ -1,10 +1,11 @@
-# First-beta content contract (jp8.11.2).
+# First-beta content contract (jp8.11.2; revised loop piaw.4/P03).
 #
 # Single machine-readable source for the bounded first area: coordinates,
-# starter party, plant/renewable lure model, the five ten-slot encounter
-# tables, the fixed boss, evolution edges and battle label widths. Dependent
-# beads (jp8.11.3/6/11/13/14/24) generate runtime data from this file; they do
-# not reinterpret these values.
+# empty boot with starter offer, opponent draw chances, plant lure model, the
+# five ten-slot encounter tables, the fixed boss, evolution edges and battle
+# label widths. Dependent beads generate runtime data from this file; they do
+# not reinterpret these values. There is no renewable capture math and no
+# starting party: the box offer is the only creature source at boot.
 #
 # Authored subset only (tables, bare keys, strings, ints, bools, int arrays,
 # string arrays) so the native authoring test's small reader and cgfx-tools'
@@ -35,47 +36,64 @@ plant_y = 2
 boss_x = 21
 boss_y = 9
 
-# Ordinary new games start here with an empty bag (no debug grants).
+# Ordinary new games boot empty: no party records, no debug grants. The
+# guide gifts one lure and the box starter offer below is chosen into slot 1.
 [party]
 bag_empty = true
+empty_boot = true
 
-[[party.member]]
-species = 0
+# Starter (and shared box-offer) level. The three starter species are an
+# offer only, never a starting party; authored moves are the canonical
+# creatures.json moves for each species.
+[starter]
+species = [0, 3, 6]
 level = 3
 full_hp = true
-moves = ["water"]
-
-[[party.member]]
-species = 3
-level = 3
-full_hp = true
-moves = ["earth"]
-
-[[party.member]]
-species = 6
-level = 3
-full_hp = true
-moves = ["water"]
 
 # The pocket plant yields one type-0 / tier-1 lure (canonical item id
-# type*3+tier = 1) so a fresh player can gather before any encounter.
+# type*3+tier = 1) as the optional post-starter renewable source.
 [plant_source]
 lure_type = 0
 lure_tier = 1
 item_id = 1
 count = 1
 
-# Renewable acquisition math: a tier-1 lure gathers at rate 1<<tier = 2/turn.
-# The encounter need is clamp(8 + level/2, 8, 24); levels 2..5 give 9..10, so
-# 2 x 6 = 12 >= 10 within the six-turn flee window, without KO or first-battle
-# luck.
-[renewable]
-lure_type = 0
-lure_tier = 1
-rate = 2
-need_min = 9
-need_max = 10
-turns = 6
+# Opponent draw chances (P03, frozen P00 fixtures): one row per allowed
+# species. The awarded item is derived, never authored here: the species'
+# primary type folded into the four lure groups (type & 3), tier 2
+# (item = group * 3 + 2). A committed GATHER rolls once against percent.
+# Species with no row are outside the area; every allowed species needs one.
+[[draw.chance]]
+species = 0
+percent = 75
+
+[[draw.chance]]
+species = 3
+percent = 75
+
+[[draw.chance]]
+species = 6
+percent = 75
+
+[[draw.chance]]
+species = 9
+percent = 75
+
+[[draw.chance]]
+species = 10
+percent = 50
+
+[[draw.chance]]
+species = 12
+percent = 50
+
+[[draw.chance]]
+species = 13
+percent = 50
+
+[[draw.chance]]
+species = 14
+percent = 50
 
 # Exactly five ten-slot tables: the base mixed roster plus the four supported
 # lure type groups (LureZone type ids 0..3). Only the first-area species are
@@ -187,10 +205,12 @@ species = 31
 text = "ardu"
 width = 20
 
-# Selected first-beta heal drops (jp8.11.3). The ordinary-wild materials are
-# derived from `encounters.allowed_species` and the pocket plant from
-# `plant_source`; these entries are the authored consumable rewards. Validated
-# host-side against data/consumables.csv (Heal kind only) before packing.
+# Selected first-beta heal drops (jp8.11.3). The opponent draw items are
+# derived from `encounters.allowed_species` plus `[[draw.chance]]` percents,
+# box offers are generated from the encounter tables below, and the pocket
+# plant from `plant_source`; these entries are the authored consumable
+# rewards. Validated host-side against data/consumables.csv (Heal kind only)
+# before packing.
 [[reward.heal]]
 item_id = 0
 count = 1
