@@ -63,11 +63,11 @@ On a reading turn: pick a countering attack if the active kit has one; otherwise
 - Conceal phase: **29 frames** (~558 ms at 52 fps) between commitment and reveal.
 - Reveal + resolution: one atomic round; result dwell runs **68 frames** (~1308 ms); A accelerates feedback.
 - HP ownership: the session writes damage back to `player.creatureHPs` by original party slot at the terminal edge; the world battle syncs HP both ways.
-- Terminals: WIN / LOSE / DRAW / GATHERED / ESCAPED / FLED. LOSE and DRAW run defeat recovery (party healed, player returned to the authored start). ESCAPE is immediate on selection for wild battles.
+- Terminals: WIN / LOSE / DRAW / ESCAPED. A GATHER attempt resolves as hit/miss/full inside the round; it is not a battle outcome. LOSE and DRAW run defeat recovery (party healed, player returned to the authored start). ESCAPE is immediate on selection for wild battles.
 
 ## Rewards on the terminal edge
 
-- **Ordinary wild win:** every living occupied party member gains `8 × foe level` exp; the foe species' authored material drops once (saturating bag).
-- **Gatherable win (captured):** the foe instance is written to the 128-slot collection with species, current exp, attack mask and HP-encoded state; no exp and no material.
-- **Trainer/boss win (planned for beta):** authored victory flag gates the ending; no repeated reward.
-- Gathered/Fled/Escaped/Lose/Draw award nothing.
+- **Ordinary wild win:** every living occupied party member gains `8 × foe level` exp; authored heals apply on the terminal edge (saturating counts).
+- **GATHER hit:** one lure item (named in feedback, count shown) is granted at acceptance, even if the enemy reply KOs; the foe creature is never stored from battle — spend the lure at the box to choose a creature.
+- **Trainer/boss win:** the authored victory flag gates the ending once; re-visits only repeat a reminder, with no repeated reward.
+- Misses, escapes, losses and draws award no lure; heals/XP apply only via the authored wild-win script.

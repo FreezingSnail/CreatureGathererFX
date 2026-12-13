@@ -1,30 +1,19 @@
-# 4. Lures, zones and gathering
+# 4. Lures, drawing and the box
 
 ## Lure items
 
-Lures are the primary resource. Item id = `type × 3 + tier` (8 authored types × 3 tiers = 24 ids). Tier sets the zone charge and the gather rate:
+Lures are the primary resource. A successful GATHER draw grants one lure whose item id is derived from the foe species' authored draw pair (`(type & 3) × 3 + 2`). Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tables distinguish only the four low groups (spirit / water / wind / earth); higher types are future area content.
 
-| Tier | Name | Charge (steps) | Gather rate |
-|---|---|---|---|
-| 0 | crude | 16 | 1 / round |
-| 1 | fine | 32 | 2 / round |
-| 2 | pure | 64 | 4 / round |
+## Drawing lures in battle
 
-Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tables distinguish only the four low groups (spirit / water / wind / earth); higher types are future area content.
+- Ordinary wild battles expose a **GATHER** action (wild only; trainer/boss battles refuse it).
+- One accepted attempt rolls once against the foe species' draw chance (75% for low-group species, 50% for the folded higher types in the current tables); a hit grants exactly one lure at acceptance, even if the enemy reply KOs. A miss grants nothing and the attempt may be retried next turn.
+- Winning alone grants no lure and no creature. There is no capture in battle and no store write from a duel.
 
-## Depositing and zone life
+## Choosing at the box
 
-- Face a deposit tile (`PROP_SPARE`), press A, pick a lure from the 5-row picker. One lure is consumed.
-- A zone belongs to the chunk where it was deposited, carries the lure's type and tier, and burns 1 charge per committed world step.
-- Leaving to a chunk without an authored zone clears the lure; expiry clears it and shows the "Lure Gone" feedback.
-- While active, wild encounters on that chunk are **gatherable** and use the lure-type table.
+- Face the lure box, press A, and preview the offers for the selected lure (starter offers the first time; repeat offers by lure group). Preview spends nothing; B cancels at any point.
+- Confirming spends exactly one lure and stores the chosen creature as a new instance in a stable slot. Refusals (full storage, journal pressure, stale preview) spend nothing and preserve the prior state.
+- The first choice installs the starter in the party; later recruits stay boxed until swapped in through COLLECTION.
 
-## Gathering in battle
-
-- Gatherable battles expose a **GATHER** action (wild only; trainer/boss battles refuse it).
-- Each gather round adds the tier rate (1/2/4) to progress; the need is `clamp(8 + wildLevel / 2, 8, 24)` → levels 2–5 give 9–10.
-- Fleeing is automatic at 6 gather rounds; a KO on either active pauses the countdown (progress is retained).
-- Reaching the need captures the foe at its current HP into the collection; a full 128-slot store refuses losslessly.
-- The renewable math (authoring contract): tier-1 = 2 progress × 6 rounds = 12 ≥ need 10, so a fresh player can capture without KO risk or first-battle luck.
-
-> **Renewable loop status.** Plant-claim tiles currently grant a lure directly; the staged planting/harvest model is planned (`jp8.11.5`) and the authored plant source is generated but not yet read by firmware. See the Plants section.
+> **Planting status.** A mature plot harvest grants a lure directly (one per harvest).
