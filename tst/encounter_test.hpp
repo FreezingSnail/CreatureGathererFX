@@ -154,8 +154,8 @@ void EncounterDecisionTest(TestSuite &suite) {
     }
     party[0].level = 9;
     party[1].level = 6;
-    test.assert(Encounter::partyAverageLevel(party), static_cast<uint8_t>(5),
-                "empty slot keeps the three-slot divisor");
+    test.assert(Encounter::partyAverageLevel(party), static_cast<uint8_t>(7),
+                "average counts occupied slots only");
 
     uint8_t cache[Encounter::CACHE_BYTES];
     seedCache(cache, 0, 2, 8);
@@ -167,7 +167,7 @@ void EncounterDecisionTest(TestSuite &suite) {
                     "injected roll selects a valid table slot");
         test.assert(decision.slot, slot, "injected roll reaches its table slot");
         test.assert(decision.creatureId, slot, "selected slot supplies creature ID");
-        test.assert(decision.level, static_cast<uint8_t>(5), "ordinary level");
+        test.assert(decision.level, static_cast<uint8_t>(7), "ordinary level");
     }
     test.assert(rngCalls, static_cast<uint8_t>(Encounter::SLOT_COUNT),
                 "one injected RNG call per table slot");
@@ -205,6 +205,31 @@ void EncounterDecisionTest(TestSuite &suite) {
                 "empty party has no encounter");
     test.assert(rngCalls, static_cast<uint8_t>(0), "empty party has no roll");
 
+    // Lone valid species 0 at level 3 averages 3 (species 0 is a real
+    // member, never a vacancy) and encounters at that average.
+    party[0].id = 0;
+    party[0].level = 3;
+    party[1].clearVacancy();
+    party[2].clearVacancy();
+    test.assert(Encounter::partyAverageLevel(party), static_cast<uint8_t>(3),
+                "lone species 0 level 3 averages 3");
+    seedCache(cache, 0, 1, 31);
+    forcedRoll = 0;
+    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), true,
+                "lone species 0 can encounter");
+    test.assert(decision.level, static_cast<uint8_t>(3),
+                "lone species 0 encounters at level 3");
+
+    // Middle vacancy: occupied levels 4 and 2 average 3, the vacant slot
+    // contributes nothing (no phantom member, no species-255 lookup).
+    party[0].id = 3;
+    party[0].level = 4;
+    party[1].clearVacancy();
+    party[2].id = 6;
+    party[2].level = 2;
+    test.assert(Encounter::partyAverageLevel(party), static_cast<uint8_t>(3),
+                "gap party averages occupied levels only");
+
     suite.addTest(test);
 }
 
@@ -231,7 +256,8 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
     test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Opponent)].id,
                 static_cast<uint8_t>(9), "battle receives slot-nine creature");
     test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Opponent)].level,
-                static_cast<uint8_t>(5), "battle receives averaged level");
+                static_cast<uint8_t>(5),
+                "battle receives occupied average clamped to the table ceil");
     test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Player)].id,
                 player.party[0].id, "battle entry binds persistent player party");
     test.assert(battleSession().state().gatherable, false,
@@ -270,6 +296,43 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
     test.assert(battleSession().state().gather.tierRate, item::lureRateOf(1),
                 "tier-one lure enters at the distinct authored rate");
     exitBattle();
+
+    // Empty party: the step guard refuses before any encounter roll.
+    prepareWorld(tile, true);
+    clearParty();
+    forcedRoll = 0;
+    onStep(tile);
+    test.assert(gameState.state, GameState_t::WORLD,
+                "empty party cannot enter a random encounter");
+    test.assert(rngCalls, static_cast<uint8_t>(0),
+                "empty party consumes no encounter roll");
+
+    // All-fainted party: occupied but nobody can fight, still no roll.
+    prepareWorld(tile, true);
+    for (uint8_t i = 0; i < PARTY_SIZE; ++i) player.creatureHPs[i] = 0;
+    forcedRoll = 0;
+    onStep(tile);
+    test.assert(gameState.state, GameState_t::WORLD,
+                "all-fainted party cannot enter a random encounter");
+    test.assert(rngCalls, static_cast<uint8_t>(0),
+                "all-fainted party consumes no encounter roll");
+
+    // Lone species 0 at level 3 enters at average level 3.
+    prepareWorld(tile, true);
+    clearParty();
+    player.loadCreature(0, 0);
+    player.party[0].level = 3;
+    player.creatureHPs[0] = player.party[0].hp;
+    forcedRoll = 0;
+    onStep(tile);
+    test.assert(gameState.state, GameState_t::BATTLE,
+                "lone species 0 enters battle");
+    test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Player)].id,
+                static_cast<uint8_t>(0), "lone species 0 leads the battle");
+    test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Opponent)].level,
+                static_cast<uint8_t>(3), "lone species 0 meets a level-3 foe");
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
 
     suite.addTest(test);
 }

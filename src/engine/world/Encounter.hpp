@@ -52,7 +52,8 @@ void invalidate(uint8_t *cache);
 // base table. Authored/packed validation bounds every table span, species ID,
 // level bound and lure nibble for shipping content, so selection re-checks only
 // the cache-valid state, the drawn slot and a nonempty party.
-// Empty party slots contribute level zero while the divisor remains PARTY_SIZE.
+// The level average counts occupied slots only (species 0 is valid); an
+// empty party refuses selection before any roll or lure-table fetch.
 bool select(const uint8_t *cache, const Creature party[PARTY_SIZE], Rng rng,
             uint8_t lureTableOffset, Decision &out);
 uint8_t partyAverageLevel(const Creature party[PARTY_SIZE]);

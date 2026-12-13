@@ -43,7 +43,8 @@ inline void test_encounter(FxTest &test) {
     FX::readDataBytes(EncounterFXData::tables +
         static_cast<uint24_t>(zone[2]) * Encounter::TABLE_BYTES,
         expected, sizeof(expected));
-    int16_t expectedLevel = party[0].level / PARTY_SIZE +
+    // Lone occupied member: the occupied-only average is its own level.
+    int16_t expectedLevel = party[0].level +
         static_cast<int8_t>(zone[9]);
     if (expectedLevel < expected[Encounter::SLOT_COUNT])
         expectedLevel = expected[Encounter::SLOT_COUNT];
@@ -72,7 +73,7 @@ inline void test_encounter(FxTest &test) {
     test.expectEq(decision.creatureId, static_cast<uint8_t>(0),
                   F("species zero remains selectable"));
     test.expectEq(decision.level, static_cast<uint8_t>(expectedLevel),
-                  F("party average uses the three-slot divisor"));
+                  F("party average uses occupied slots only"));
     test.expectEq(rngCalls, static_cast<uint8_t>(1), F("selection rolls once"));
     test.expectEq(rngLower, static_cast<uint8_t>(0), F("slot roll lower bound"));
     test.expectEq(rngUpper, static_cast<uint8_t>(Encounter::SLOT_COUNT - 1),

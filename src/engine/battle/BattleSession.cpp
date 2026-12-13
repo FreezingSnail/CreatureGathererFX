@@ -887,14 +887,21 @@ void BattleSession::syncPlayerHp()
     const uint8_t count = state_.partyCount[side] > PARTY_SIZE
         ? PARTY_SIZE : state_.partyCount[side];
     const uint8_t activeSlot = state_.activeSlot[side];
+    // Battle indices are dense over occupied members (see BattleSetup);
+    // walk the real roster with the same occupancy scan so HP lands on the
+    // real slots and vacancies keep their zero HP untouched.
     uint8_t bench = 0;
-    for (uint8_t original = 0; original < count; ++original) {
-        if (original == activeSlot) {
-            player.creatureHPs[original] = state_.active[side].hp;
+    uint8_t compact = 0;
+    for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
+        if (!player.party[slot].occupied()) continue;
+        if (compact >= count) break;
+        if (compact == activeSlot) {
+            player.creatureHPs[slot] = state_.active[side].hp;
         } else {
-            player.creatureHPs[original] = state_.bench[side][bench].hp;
+            player.creatureHPs[slot] = state_.bench[side][bench].hp;
             ++bench;
         }
+        ++compact;
     }
 }
 

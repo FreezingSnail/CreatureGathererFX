@@ -438,6 +438,29 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(player.creatureHPs[2], static_cast<uint8_t>(0),
                 "second unoccupied slot is not touched");
 
+    // Gapped party: rest heals the occupied slots on both sides of the
+    // vacancy and leaves the empty middle slot at zero HP (P01).
+    worldInteractionFake::reset();
+    presetRestHeal();
+    player = Player();
+    player.loadCreature(0, 0);
+    player.loadCreature(2, 6);
+    player.party[1].clearVacancy();
+    player.creatureHPs[0] = 0;
+    player.creatureHPs[1] = 0;
+    player.creatureHPs[2] = 1;
+    faceRest();
+    worldInteractionFake::pressedA = true;
+    WorldEngine::interact();
+    test.assert(player.creatureHPs[0], player.party[0].hp,
+                "gap rest heals the member before the vacancy");
+    test.assert(player.creatureHPs[1], static_cast<uint8_t>(0),
+                "gap rest leaves the vacancy at zero HP");
+    test.assert(player.party[1].id, static_cast<uint8_t>(255),
+                "gap rest keeps the vacancy identity");
+    test.assert(player.creatureHPs[2], player.party[2].hp,
+                "gap rest heals the member after the vacancy");
+
     // Three occupied, partial KO: all heal and transient status clears.
     worldInteractionFake::reset();
     presetRestHeal();

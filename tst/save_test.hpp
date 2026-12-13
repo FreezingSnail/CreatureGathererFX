@@ -590,6 +590,79 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     test.assert(player.creatureHPs[2],0,"empty entry restores HP zero");
     suite.addTest(test);
 }
+// Empty-party initializer and restore (P01): seedEmptyParty publishes three
+// canonical vacancies (id 255, level/moves/HP zero) that survive a checkpoint
+// and reload as vacancies — no phantom member resurrects a stale identity.
+inline void EmptyPartyPersistenceTest(TestSuite &suite) {
+    using namespace save_test_detail;Test test(__func__);
+    fresh();player=Player();player.basic();SaveController::seedParty();
+    player.creatureHPs[0]=7;
+    SaveController::seedEmptyParty();
+    for(uint8_t i=0;i<3;++i){
+        test.assert(player.party[i].id,255,"empty initializer clears live id");
+        test.assert(player.party[i].level,0,"empty initializer clears live level");
+        test.assert(player.party[i].attackMask,0,"empty initializer clears live moves");
+        test.assert(player.party[i].hp,0,"empty initializer clears live max HP");
+        test.assert(player.creatureHPs[i],0,"empty initializer clears live HP");
+        test.assert(storePartySlot(i),255,"empty initializer clears store slot");
+        test.assert(storePartyHP(i),0,"empty initializer clears stored HP");
+    }
+    test.assert(player.canFight(),false,"empty party cannot fight");
+    gameState.state=GameState_t::WORLD;
+    SaveController::begin(GameState_t::WORLD);
+    for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
+    SaveFile loaded={};test.assert(storeBoot(loaded),true,"empty checkpoint boots");
+    for(uint8_t i=0;i<3;++i){
+        test.assert(loaded.partySlots[i],255,"empty checkpoint slot stays 255");
+        test.assert(loaded.partyHP[i],0,"empty checkpoint HP stays zero");
+    }
+    // Stale live occupant identity must not survive reloading a vacancy.
+    player=Player();player.basic();player.party[1].level=31;player.creatureHPs[1]=44;
+    test.assert(SaveController::load(),true,"empty checkpoint reloads");
+    for(uint8_t i=0;i<3;++i){
+        test.assert(player.party[i].id,255,"reloaded vacancy id 255");
+        test.assert(player.party[i].level,0,"reloaded vacancy level zero");
+        test.assert(player.party[i].attackMask,0,"reloaded vacancy moves zero");
+        test.assert(player.creatureHPs[i],0,"reloaded vacancy HP zero");
+    }
+    suite.addTest(test);
+}
+// Repair regression (reviewer finding): a live vacancy with a stale store
+// mapping must publish slot 255 into the compaction party arrays, so the
+// checkpoint cannot resurrect the stale record as a phantom member at HP 0
+// (and CopyStore must not zero the boxed record's HP through the stale slot).
+inline void VacancyCapturePublishTest(TestSuite &suite) {
+    using namespace save_test_detail;Test test(__func__);
+    fresh();player=Player();player.basic();SaveController::seedParty();
+    // Distinctive boxed HP on the record that is about to go stale.
+    StoreRecord boxed={};test.assert(storeRead(1,boxed),true,"stale record readable");
+    test.assert(boxed.id,player.party[1].id,"stale record is the live member species");
+    boxed.hpEncoded=7;test.assert(storeWrite(1,boxed),true,"boxed HP pinned");
+    test.assert(storeAssign(1,1,6),true,"stale mapping kept");
+    const uint8_t leadId=player.party[0].id;
+    player.clearSlot(1); // live vacancy; storePartySlot(1) still stale 1
+    test.assert(storePartySlot(1),1,"mapping stale before capture");
+    gameState.state=GameState_t::WORLD;
+    SaveController::begin(GameState_t::WORLD);
+    for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
+    test.assert(storePartySlot(1),255,"capture publishes vacancy into compaction arrays");
+    SaveFile loaded={};test.assert(storeBoot(loaded),true,"vacancy checkpoint boots");
+    test.assert(loaded.partySlots[1],255,"checkpoint party slot stays 255");
+    test.assert(loaded.partyHP[1],0,"checkpoint party HP stays zero");
+    test.assert(loaded.partySlots[0],0,"occupied slot 0 mapping kept");
+    test.assert(loaded.partySlots[2],2,"occupied slot 2 mapping kept");
+    StoreRecord after={};test.assert(storeRead(1,after),true,"stale record still readable");
+    test.assert(after.id,boxed.id,"boxed record identity preserved");
+    test.assert(after.hpEncoded,static_cast<uint8_t>(7),"boxed record HP not zeroed by CopyStore");
+    player=Player();player.basic();
+    test.assert(SaveController::load(),true,"vacancy checkpoint reloads");
+    test.assert(player.party[1].id,255,"reloaded slot is a vacancy, no phantom");
+    test.assert(player.party[1].level,0,"reloaded vacancy level zero");
+    test.assert(player.creatureHPs[1],0,"reloaded vacancy HP zero");
+    test.assert(player.party[0].id,leadId,"neighbour slot identity untouched");
+    test.assert(player.party[0].occupied(),true,"neighbour slot still occupied");
+    suite.addTest(test);
+}
 // The one Player-owned bag is the v3 snapshot authority. Proves nonzero lure,
 // consumable and key byte 0 round-trip while the version, 96-byte size and every
 // wire offset stay unchanged, the key extension bytes stay zero, and an
@@ -975,7 +1048,7 @@ inline void SaveSuite(TestRunner &runner) {
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
     SaveFlagExtentTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
-    PlayerStoreIntegrationTest(suite);PlayerBagPersistenceTest(suite);FreshBetaStartTest(suite);
+    PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);FreshBetaStartTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);

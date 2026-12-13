@@ -26,6 +26,7 @@
 #include "../src/engine/battle/BattleSession.hpp"
 #include "../src/engine/battle/BattleFlow.hpp"
 #include "../src/engine/battle/BattlePresets.hpp"
+#include "../src/engine/battle/BattleSetup.hpp"
 #include "../src/engine/ModeState.hpp"
 #include "../src/engine/world/World.hpp"
 #include "../src/engine/game/Gamestate.hpp"
@@ -776,6 +777,69 @@ void duelExhaustedEntryIsLose(Test &test) {
     test.assert(trainerKo.exitReady(), true, "all-KO trainer entry is terminal");
     test.assert(trainerKo.result().outcome, battle::Outcome::Lose,
                 "all-KO trainer entry resolves as a loss");
+}
+
+// Gapped party (P01): vacancies at any position never enter the battle
+// party; dense battle indices map back to the real party slots at switch
+// and HP-sync boundaries, and a vacant lead promotes the first real member.
+void duelGappedPartyEntryAndSync(Test &test) {
+    preparePlayer();
+    const uint8_t leadSpecies = player.party[0].id;
+    const uint8_t tailSpecies = player.party[2].id;
+    const uint8_t leadHp = player.creatureHPs[0];
+    player.party[1].clearVacancy();
+    player.creatureHPs[1] = 0;
+    battle::BattleSession session;
+    session.setRng({scriptedRng});
+    session.beginWild(4, 1, false, 0);
+    battle::BattleState &state = session.stateForTest();
+    test.assert(state.partyCount[static_cast<uint8_t>(battle::Side::Player)],
+                static_cast<uint8_t>(2), "gap party counts occupied only");
+    test.assert(state.active[static_cast<uint8_t>(battle::Side::Player)].id,
+                leadSpecies, "gap party lead is real slot 0");
+    test.assert(state.bench[static_cast<uint8_t>(battle::Side::Player)][0].id,
+                tailSpecies, "gap party bench is real slot 2");
+    battle::ActionResult result;
+    test.assert(battle::applySwitch(state, battle::Side::Player, 1, false, result),
+                true, "gap bench switch applies");
+    test.assert(state.active[static_cast<uint8_t>(battle::Side::Player)].id,
+                tailSpecies, "switched-in member is real slot 2");
+    state.active[static_cast<uint8_t>(battle::Side::Player)].hp = 3;
+    session.syncPlayerHp();
+    test.assert(player.creatureHPs[2], static_cast<uint8_t>(3),
+                "HP sync writes the real tail slot");
+    test.assert(player.creatureHPs[1], static_cast<uint8_t>(0),
+                "HP sync leaves the vacancy at zero");
+    test.assert(player.creatureHPs[0], leadHp,
+                "HP sync writes the benched lead slot");
+
+    // Vacant lead: real slot 1 leads the battle.
+    preparePlayer();
+    const uint8_t midSpecies = player.party[1].id;
+    player.party[0].clearVacancy();
+    player.creatureHPs[0] = 0;
+    battle::BattleSession vacantLead;
+    vacantLead.setRng({scriptedRng});
+    vacantLead.beginWild(4, 1, false, 0);
+    test.assert(vacantLead.stateForTest().active[static_cast<uint8_t>(battle::Side::Player)].id,
+                midSpecies, "vacant lead promotes real slot 1");
+    test.assert(vacantLead.stateForTest().partyCount[static_cast<uint8_t>(battle::Side::Player)],
+                static_cast<uint8_t>(2), "vacant lead counts occupied only");
+
+    // Lone species 0 battles as a real one-member party.
+    player = Player();
+    player.loadCreature(0, 0);
+    player.party[0].level = 3;
+    player.creatureHPs[0] = 10;
+    player.party[1].clearVacancy();
+    player.party[2].clearVacancy();
+    battle::BattleSession lone;
+    lone.setRng({scriptedRng});
+    lone.beginWild(4, 1, false, 0);
+    test.assert(lone.stateForTest().active[static_cast<uint8_t>(battle::Side::Player)].id,
+                static_cast<uint8_t>(0), "lone species 0 leads");
+    test.assert(lone.stateForTest().partyCount[static_cast<uint8_t>(battle::Side::Player)],
+                static_cast<uint8_t>(1), "lone species 0 counts one");
 }
 
 // The bench attack-type mask is the member's authored field verbatim; an empty
@@ -1560,6 +1624,31 @@ void duelWildWinLevelCapAt31(Test &test) {
                 "an already-capped member stays at level 31");
     test.assert(storedExp(2), static_cast<uint16_t>(levelExpThreshold(3) + 248),
                 "an uncapped member still grows by the exact amount");
+}
+
+// XP and promotion with a middle vacancy (P01): only the real members at
+// slots 0 and 2 grow; the vacant slot gains no exp, no level and no species.
+void duelWildWinXpWithGap(Test &test) {
+    const uint16_t exps[PARTY_SIZE] = {31, levelExpThreshold(3), 32};
+    seedPartyInstances(exps, kFull);
+    player.party[1].clearVacancy();
+    player.creatureHPs[1] = 0;
+    storeAssign(1, 255, 0);
+    BattleFlow::awardWildXp(4); // gain = 32
+    test.assert(storedExp(0), static_cast<uint16_t>(63),
+                "gap XP: slot 0 grows by the exact amount");
+    test.assert(player.party[0].level, static_cast<uint8_t>(3),
+                "gap XP: slot 0 below threshold keeps level");
+    test.assert(storedExp(2), static_cast<uint16_t>(64),
+                "gap XP: slot 2 grows by the exact amount");
+    test.assert(player.party[2].level, static_cast<uint8_t>(4),
+                "gap promotion: slot 2 levels across the vacancy");
+    test.assert(storedExp(1), exps[1],
+                "gap XP: vacant slot record is untouched");
+    test.assert(player.party[1].occupied(), false,
+                "gap XP: vacant slot stays vacant");
+    test.assert(player.creatureHPs[1], static_cast<uint8_t>(0),
+                "gap XP: vacant slot HP stays zero");
 }
 
 // The award is a single terminal edge: later world frames never grow exp again.
@@ -2535,6 +2624,10 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     duelBenchMaskSkipsEmptySlots(benchMask);
     suite.addTest(benchMask);
 
+    Test gapped(__func__);
+    duelGappedPartyEntryAndSync(gapped);
+    suite.addTest(gapped);
+
     Test trade(__func__);
     duelTradeScalesOutgoing(trade);
     suite.addTest(trade);
@@ -2600,6 +2693,9 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
 
     Test xpExact(__func__);
     duelWildWinAwardsExactExp(xpExact);
+    Test xpGap(__func__);
+    duelWildWinXpWithGap(xpGap);
+    suite.addTest(xpGap);
     suite.addTest(xpExact);
 
     Test xpBoundary(__func__);

@@ -1014,6 +1014,51 @@ inline void test_saveFailureRecovery(FxTest &test)
                   F("busy save published the live state"));
 }
 
+// P01 device proof: an empty party publishes and reloads as three canonical
+// vacancies (id 255, level/moves/HP zero); a stale live identity never
+// survives reloading an empty checkpoint.
+inline void test_saveEmptyParty(FxTest &test)
+{
+    using namespace save_fx_test_detail;
+    fresh();
+    player = Player();
+    player.basic();
+    SaveController::seedParty();
+    player.creatureHPs[0] = 7;
+    SaveController::seedEmptyParty();
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.expectEq(player.party[i].id, static_cast<uint8_t>(255), F("empty seed id 255"));
+        test.expectEq(player.party[i].level, static_cast<uint8_t>(0), F("empty seed level 0"));
+        test.expectEq(player.party[i].attackMask, static_cast<uint8_t>(0), F("empty seed moves 0"));
+        test.expectEq(player.creatureHPs[i], static_cast<uint8_t>(0), F("empty seed HP 0"));
+        test.expectEq(storePartySlot(i), static_cast<uint8_t>(255), F("empty seed slot 255"));
+    }
+    test.expectEq(player.canFight(), false, F("empty party cannot fight"));
+    gameState.state = GameState_t::WORLD;
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
+        SaveController::advance();
+        FX::waitWhileBusy();
+    }
+    SaveFile checkpoint = {};
+    test.expectEq(storeBoot(checkpoint), true, F("empty checkpoint boots"));
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.expectEq(checkpoint.partySlots[i], static_cast<uint8_t>(255), F("empty checkpoint slot 255"));
+        test.expectEq(checkpoint.partyHP[i], static_cast<uint8_t>(0), F("empty checkpoint HP 0"));
+    }
+    player = Player();
+    player.basic();
+    player.party[1].level = 31;
+    player.creatureHPs[1] = 44;
+    test.expectEq(SaveController::load(), true, F("empty checkpoint reloads"));
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.expectEq(player.party[i].id, static_cast<uint8_t>(255), F("reloaded vacancy id 255"));
+        test.expectEq(player.party[i].level, static_cast<uint8_t>(0), F("reloaded vacancy level 0"));
+        test.expectEq(player.party[i].attackMask, static_cast<uint8_t>(0), F("reloaded vacancy moves 0"));
+        test.expectEq(player.creatureHPs[i], static_cast<uint8_t>(0), F("reloaded vacancy HP 0"));
+    }
+}
+
 inline void test_save(FxTest &test)
 {
     test_saveJournalLayout(test);
@@ -1022,6 +1067,7 @@ inline void test_save(FxTest &test)
     test_saveCollectionCapacity(test);
     test_saveJournalPublication(test);
     test_savePlayerStore(test);
+    test_saveEmptyParty(test);
     test_saveStatusRender(test);
     test_saveInventoryParty(test);
     test_saveFrameBudget(test);

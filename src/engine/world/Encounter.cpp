@@ -117,17 +117,24 @@ bool load(uint8_t *cache, uint16_t chunkId) {
 
 uint8_t partyAverageLevel(const Creature party[PARTY_SIZE]) {
     uint16_t total = 0;
+    uint8_t count = 0;
     for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
-        // A zero level is the explicit uninitialized-slot sentinel. Species 0
-        // remains a valid party member, so ID cannot be used as the sentinel.
+        // Occupied slots only: a lone level-3 member (species 0 included)
+        // averages 3, and vacancies never dilute the divisor. An empty
+        // party averages 0, which select() refuses.
+        if (!party[slot].occupied()) continue;
         total = static_cast<uint16_t>(total + party[slot].level);
+        ++count;
     }
-    return static_cast<uint8_t>(total / PARTY_SIZE);
+    return count == 0 ? 0 : static_cast<uint8_t>(total / count);
 }
 
 bool select(const uint8_t *cache, const Creature party[PARTY_SIZE], Rng rng,
             uint8_t lureTableOffset, Decision &out) {
     if (cache[CACHE_VALID_OFFSET] != 1) return false;
+    // No occupied member (empty party) cannot enter combat: refuse before
+    // any lure-table fetch or slot roll.
+    if (partyAverageLevel(party) == 0) return false;
 
     const uint8_t tableBase = cache[CACHE_TABLE_BASE_OFFSET];
     uint8_t tableIndex = tableBase;
@@ -149,15 +156,6 @@ bool select(const uint8_t *cache, const Creature party[PARTY_SIZE], Rng rng,
         FxRead::bytes(address, lureTable, TABLE_BYTES);
         table = lureTable;
     }
-
-    bool hasParty = false;
-    for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
-        if (party[slot].level != 0) {
-            hasParty = true;
-            break;
-        }
-    }
-    if (!hasParty) return false;
 
     const uint8_t slot = rollSlot(selectedRng(rng));
     if (slot >= SLOT_COUNT || table[slot] >= SPECIES_COUNT) return false;

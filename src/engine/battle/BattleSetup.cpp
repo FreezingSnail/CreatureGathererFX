@@ -121,48 +121,53 @@ uint8_t wildNeed(uint8_t level)
     return static_cast<uint8_t>(raw);
 }
 
+// Battle indices are dense over the occupied members in party order
+// (0..count-1); vacancies (empty slots, at any position) never enter the
+// battle party, so no phantom member or species-255 lookup can occur. The
+// real party slot for a battle index is recovered by the same occupancy
+// scan at the two boundaries that touch the persistent roster
+// (loadIncoming here, syncPlayerHp in BattleSession).
+uint8_t playerSlotForBattleIndex(uint8_t battleIndex)
+{
+    uint8_t compact = 0;
+    for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
+        if (!player.party[slot].occupied()) continue;
+        if (compact == battleIndex) return slot;
+        ++compact;
+    }
+    return 255;
+}
+
 bool initializePlayer(BattleState &state)
 {
+    const uint8_t playerSide = static_cast<uint8_t>(Side::Player);
     uint8_t count = 0;
-    while (count < PARTY_SIZE && player.party[count].level != 0) {
+    uint8_t benchSlot = 0;
+    uint8_t activeBattleIndex = 0;
+    bool haveActive = false;
+    for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
+        if (!player.party[slot].occupied()) continue;
+        if (!haveActive && player.creatureHPs[slot] != 0) {
+            // First living occupied member leads, wherever its real slot
+            // sits; every other occupied member benches in party order.
+            haveActive = true;
+            activeBattleIndex = count;
+            copyCreature(state.active[playerSide], player.party[slot],
+                         player.creatureHPs[slot]);
+        } else {
+            state.bench[playerSide][benchSlot].id = player.party[slot].id;
+            state.bench[playerSide][benchSlot].level = player.party[slot].level;
+            state.bench[playerSide][benchSlot].hp = player.creatureHPs[slot];
+            // Bench attack-type mask, indexed by battle slot.
+            state.moveUsesSpent[playerSide][count] =
+                duelAttackMask(player.party[slot]);
+            ++benchSlot;
+        }
         ++count;
     }
-    state.partyCount[static_cast<uint8_t>(Side::Player)] = count;
-    if (count == 0) {
-        return false;
-    }
-
-    uint8_t activeSlot = count;
-    for (uint8_t slot = 0; slot < count; ++slot) {
-        if (player.creatureHPs[slot] != 0) {
-            activeSlot = slot;
-            break;
-        }
-    }
-    if (activeSlot == count) {
-        return false;
-    }
-
-    state.activeSlot[static_cast<uint8_t>(Side::Player)] = activeSlot;
-    copyCreature(state.active[static_cast<uint8_t>(Side::Player)],
-                 player.party[activeSlot], player.creatureHPs[activeSlot]);
-
-    uint8_t benchSlot = 0;
-    for (uint8_t slot = 0; slot < count; ++slot) {
-        if (slot == activeSlot) continue;
-        state.bench[static_cast<uint8_t>(Side::Player)][benchSlot].id =
-            player.party[slot].id;
-        state.bench[static_cast<uint8_t>(Side::Player)][benchSlot].level =
-            player.party[slot].level;
-        state.bench[static_cast<uint8_t>(Side::Player)][benchSlot].hp =
-            player.creatureHPs[slot];
-        const Creature &creature = player.party[slot];
-        // Bench attack-type mask, indexed by original slot.
-        state.moveUsesSpent[static_cast<uint8_t>(Side::Player)][slot] =
-            duelAttackMask(creature);
-        ++benchSlot;
-    }
-    return true;
+    state.partyCount[playerSide] = count;
+    state.activeSlot[playerSide] = activeBattleIndex;
+    return haveActive;
 }
 
 bool validCreatureSeed(const CreatureSeed &seed)
@@ -252,21 +257,25 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
         return false;
     }
 
+    // Player battle indices are dense over occupied members; map back to
+    // the real party slot (gaps included) before touching the roster.
+    const uint8_t playerSlot =
+        side == Side::Player ? playerSlotForBattleIndex(originalSlot) : 255;
 #ifdef __AVR__
     // The shipping caller is the paused menu's original-slot snapshot. The
     // persistent player roster cannot change before this replacement boundary.
-    if (side == Side::Player) {
-        copyCreature(incoming, player.party[originalSlot], slot.hp);
+    if (side == Side::Player && playerSlot != 255) {
+        copyCreature(incoming, player.party[playerSlot], slot.hp);
         return true;
     }
 #else
     // Player records already carry their authored move IDs; reuse that cache
     // when it still names the same original slot. Synthetic/native fixtures
     // fall through to the canonical FX species record.
-    if (side == Side::Player && originalSlot < PARTY_SIZE &&
-        player.party[originalSlot].id == slot.id &&
-        player.party[originalSlot].level == slot.level) {
-        copyCreature(incoming, player.party[originalSlot], slot.hp);
+    if (side == Side::Player && playerSlot != 255 &&
+        player.party[playerSlot].id == slot.id &&
+        player.party[playerSlot].level == slot.level) {
+        copyCreature(incoming, player.party[playerSlot], slot.hp);
         return true;
     }
 #endif

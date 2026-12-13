@@ -150,11 +150,12 @@ void awardWildXp(uint8_t foeLevel) {
     const uint16_t gain = static_cast<uint16_t>(foeLevel) * 8u;
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
-        if (player.creatureHPs[i] == 0) continue; // empty slot or KO: no reward
+        if (player.creatureHPs[i] == 0 || !player.party[i].occupied())
+            continue; // vacancy or KO: no reward, no species-255 lookup
         const uint8_t slot = storePartySlot(i);
         StoreRecord record;
         // A 255/absent stable slot refuses here: storeRead's bound check.
-        if (!storeRead(slot, record)) continue;
+        if (!storeRead(slot, record) || record.id == 255) continue;
         const uint8_t oldMax = player.party[i].hp;
         uint8_t newMax = oldMax;
         uint8_t newHP = player.creatureHPs[i];

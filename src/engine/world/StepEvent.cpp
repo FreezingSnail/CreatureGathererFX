@@ -54,6 +54,9 @@ void rollEncounterOnStep(uint16_t tile) {
     return;
 #else
     if (gameState.state != GameState_t::WORLD) return;
+    // Empty or all-fainted party cannot enter combat: refuse the encounter
+    // before any step roll, table selection or battle entry.
+    if (!player.canFight()) return;
 
     WorldTransient &world = worldState();
 #ifdef CGFX_WILD_DEMO

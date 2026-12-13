@@ -46,8 +46,9 @@ void Player::setCreature(uint8_t index, CreatureData_t seed) {
 bool Player::healParty() {
     bool changed = false;
     for (uint8_t index = 0; index < 3; ++index) {
-        // 255 is the empty/tombstone slot id; every authored species is 0..63.
-        if (this->party[index].id == 255) continue;
+        // Vacancy invariant: id 255 and/or level 0 means the slot is empty
+        // (species 0 at a real level is occupied and heals normally).
+        if (!this->party[index].occupied()) continue;
         const uint8_t maxHP = this->party[index].hp;
         if (this->creatureHPs[index] != maxHP) changed = true;
         this->creatureHPs[index] = maxHP;
@@ -56,9 +57,26 @@ bool Player::healParty() {
     return changed;
 }
 
+void Player::clearSlot(uint8_t index) {
+    this->party[index].clearVacancy();
+    this->creatureHPs[index] = 0;
+}
+
+bool Player::canFight() const {
+    for (uint8_t index = 0; index < 3; ++index) {
+        if (this->party[index].occupied() && this->creatureHPs[index] != 0)
+            return true;
+    }
+    return false;
+}
+
 void Player::restore(const Creature *savedParty, const uint8_t *savedHP) {
     for (uint8_t index = 0; index < 3; ++index) {
         this->party[index] = savedParty[index];
+        if (!this->party[index].occupied()) {
+            this->clearSlot(index);
+            continue;
+        }
         const uint8_t maxHP = this->party[index].hp;
         this->creatureHPs[index] = savedHP[index] > maxHP ? maxHP : savedHP[index];
     }

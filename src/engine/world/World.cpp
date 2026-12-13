@@ -487,6 +487,9 @@ void WorldEngine::runMap(WorldTransient &world) {
             gatherCue && LureZone::active()
                 ? item::lureRateOf(LureZone::lureTier(LureZone::id()))
                 : 0;
+        // Scripted battle entry guard: an empty or all-fainted party never
+        // starts the lesson battle (the request is already consumed).
+        if (!player.canFight()) return;
         enterBattle();
         battleSession().beginWild(wild.a, wild.b, gatherCue, tierRate,
                                   gatherCue);
@@ -741,9 +744,13 @@ void WorldEngine::interact() {
         }
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Train)) {
 #ifndef WORLD_TEST
-        enterBattle();
-        battleSession().beginTrainer(request.a);
-        gameState.state = GameState_t::BATTLE;
+        // Scripted battle entry guard: a trainer/boss fight never starts
+        // with no member able to fight (rest/heal above still applies).
+        if (player.canFight()) {
+            enterBattle();
+            battleSession().beginTrainer(request.a);
+            gameState.state = GameState_t::BATTLE;
+        }
 #endif
     }
     // None (End/Stop/no exact match), Wild (no local consumer yet: the

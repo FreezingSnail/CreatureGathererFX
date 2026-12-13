@@ -11,6 +11,11 @@ namespace SaveController {
 // false when the save sector is blank or incompatible, leaving live state unchanged.
 bool load();
 void seedParty();
+// Empty-party initializer: every live slot becomes a canonical vacancy and
+// the store resets to three 255 party slots with zero HP, so a following
+// checkpoint publishes an empty party. Ordinary boot does not call this yet
+// (deferred to the P11 boot switch); the bag is left untouched.
+void seedEmptyParty();
 
 // Snapshots live RAM and enters the multi-frame save sequence. returnState is
 // the state to restore once the sequence finishes.

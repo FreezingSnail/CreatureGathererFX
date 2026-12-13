@@ -42,12 +42,21 @@ void captureLiveSaveState()
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     for (uint8_t i = 0; i < 3; ++i) {
-        const uint8_t slot = storePartySlot(i);
+        // A live vacancy publishes as an empty slot even if a stale store
+        // mapping survived; never rewrite a record under species 255.
+        const uint8_t slot = player.party[i].occupied() ? storePartySlot(i) : 255;
         const uint8_t hp = slot == 255 ? 0 : player.creatureHPs[i];
         saveState.partySlots[i] = slot;
         saveState.partyHP[i] = hp;
         storeSetPartyHP(i, hp);
-        if (slot == 255) continue;
+        if (slot == 255) {
+            // Publish the vacancy into the compaction party arrays too:
+            // PrepareSpare overwrites saveState.partySlots from them, so a
+            // stale mapping here would resurrect the record at HP 0 on the
+            // next reload and zero its boxed HP in CopyStore.
+            storeAssign(i, 255, 0);
+            continue;
+        }
         StoreRecord record;
         if (!storeRead(slot, record)) continue;
         bool changed = record.id != player.party[i].id;
@@ -112,9 +121,22 @@ void drawStatus()
 {
 }
 
+void seedEmptyParty()
+{
+    storeFresh();
+    for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
+}
+
 void seedParty()
 {
     for (uint8_t i = 0; i < 3; ++i) {
+        if (!player.party[i].occupied()) {
+            // Vacant live slot: publish an empty party slot, never a
+            // species-255 record under a stale stable slot.
+            player.clearSlot(i);
+            storeAssign(i, 255, 0);
+            continue;
+        }
         StoreRecord record = {};
         record.id = player.party[i].id;
         record.exp = levelExpThreshold(player.party[i].level);
@@ -133,11 +155,17 @@ bool load()
         StoreRecord record;
         const uint8_t slot = saveState.partySlots[i];
         if (slot == 255 || !storeRead(slot, record)) {
-            player.party[i].id = 255;
-            player.creatureHPs[i] = 0;
+            // Full vacancy invariant: a stale level/moves/HP from the
+            // previous live occupant must not survive into the empty slot.
+            player.clearSlot(i);
             continue;
         }
         player.party[i].load(record);
+        if (!player.party[i].occupied()) {
+            // Tombstone record at a live slot: restore as a vacancy.
+            player.clearSlot(i);
+            continue;
+        }
         const uint8_t maxHP = player.party[i].hp;
         player.creatureHPs[i] = saveState.partyHP[i] > maxHP ? maxHP : saveState.partyHP[i];
     }

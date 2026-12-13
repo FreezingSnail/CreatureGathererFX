@@ -14,6 +14,16 @@ Creature::Creature() {
     this->attackMask = 0;
 }
 
+void Creature::clearVacancy() {
+    // The vacancy invariant: identity, level, moves and HP zeroed (id 255).
+    // Types/status are never read for a vacant slot (occupancy gates every
+    // consumer), so they are not part of the invariant.
+    this->id = 255;
+    this->level = 0;
+    this->hp = 0;
+    this->attackMask = 0;
+}
+
 void Creature::load(CreatureData_t seed) {
     id = static_cast<uint8_t>((seed.id));
     // Legacy species-only callers have no experience. Keep their current
@@ -26,6 +36,12 @@ void Creature::load(CreatureData_t seed) {
 }
 
 void Creature::load(const StoreRecord &record) {
+    // A tombstone record (id 255) is a vacancy, never a species: do not
+    // resolve it through the creature store.
+    if (record.id == 255) {
+        clearVacancy();
+        return;
+    }
     id = record.id;
     level = levelFromExp(record.exp);
     CreatureData_t seed = getCreatureFromStore(id);

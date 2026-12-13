@@ -360,45 +360,12 @@ inline void test_stack(FxTest &test)
                   F("defeat warps"));
     dialogMenu.clear();
 
-    // Paint the packet .12 wild_win dispatch path too, before the save
-    // measurement: a real ordinary Win through BattleFlow::update
-    // (by-value foe facts queued after exitBattle) followed by the next
-    // world frame's dispatch (runMap -> wild_win slot read -> runGlobal
-    // material+heals+xp -> inventoryAdd saturation + storeRead/
-    // storeWrite journal chain). Seeded stable instances so the xp leg
-    // runs its full store path instead of refusing at an absent slot.
-    player.basic();
-    storeFresh();
-    for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
-        StoreRecord record = {};
-        record.id = player.party[i].id;
-        record.exp = levelExpThreshold(3);
-        record.attackMask =
-            static_cast<uint8_t>(player.party[i].attackMask & 0x1F);
-        record.hpEncoded = 0;
-        storeWrite(i, record);
-        storeAssign(i, i, player.creatureHPs[i]);
-    }
-    enterBattle();
-    gameState.state = GameState_t::BATTLE;
-    battleSession().beginWild(9, 3, false, 0);
-    {
-        battle::BattleState &state =
-            const_cast<battle::BattleState &>(battleSession().state());
-        state.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
-        state.active[0].attackMask = static_cast<uint8_t>(
-            1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
-        state.active[0].hp = state.active[0].maxHp = 100;
-        state.active[1].hp = 1;
-    }
-    for (uint16_t frame = 0;
-         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
-        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
-    }
-    test.expectEq(gameState.state, GameState_t::WORLD, F("wild returns"));
-    WorldEngine::runMap(worldState());
-    dialogMenu.clear();
+    // P01 relocation: the packet .12 wild_win dispatch paint segment that
+    // stood here was relocated out of this suite (test_stack sketch exceeded
+    // the flashable image after P01 party changes; see vxr9/01 report). The
+    // defeat segment above paints the same dispatchBattleResult/runGlobal
+    // frames; the wild_win material/heals/xp legs stay device-proven
+    // functionally by test_win_exp (device) and the host win/XP suites.
 
     // Paint the packet .16 boss paths before the save measurement too:
     // the face record's Train request through WorldEngine::interact

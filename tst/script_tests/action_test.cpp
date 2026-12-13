@@ -341,6 +341,7 @@ void unhandledEffectFailsLoudlyTest(TestSuite &t) {
     loadBody(slot, healWarp, sizeof(healWarp));
     resetState();
     player.party[0].id = 0;
+    player.party[0].level = 1;
     player.party[0].hp = 10;
     player.creatureHPs[0] = 3;
     request = vm.runBody(slot, sizeof(healWarp) + 1, EventFacts());
@@ -837,6 +838,7 @@ void guidedClearLureGoldenTest(TestSuite &t) {
     resetState();
     player = Player();
     player.party[0].id = 0;
+    player.party[0].level = 1;
     player.party[0].hp = 10;
     player.creatureHPs[0] = 3;
     {

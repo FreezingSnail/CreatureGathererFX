@@ -30,6 +30,12 @@ class Player {
     // transient status. Empty slots stay empty and boxed instances are never
     // touched. Returns whether any live HP changed.
     bool healParty();
+    // Make one party slot a canonical vacancy (see Creature::clearVacancy)
+    // and zero its live HP.
+    void clearSlot(uint8_t index);
+    // Any occupied member with live HP can enter a battle. Empty and
+    // all-fainted parties cannot fight.
+    bool canFight() const;
     void restore(const Creature *savedParty, const uint8_t *savedHP);
     void storeCreature(uint8_t slot, uint8_t id, uint8_t level);
 };
