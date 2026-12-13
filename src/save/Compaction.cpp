@@ -128,15 +128,24 @@ bool storeEvolve(uint8_t slot) {
     record.hpEncoded=newHP>=newMax ? 0 : static_cast<uint8_t>(newHP+1);
     return storeWrite(slot,record);
 }
-bool storeAdd(const StoreRecord &in,uint8_t &slot) {
-    if(in.id==255) return false;
+StoreAddResult storeAddDetailed(const StoreRecord &in,uint8_t &slot) {
+    slot=255;
+    if(in.id==255) return StoreAddResult::InvalidRecord;
     StoreRecord current;
     for(uint8_t i=0;i<STORE_CAPACITY;++i) {
         storeRead(i,current);
-        if(current.id==255 && storeWrite(i,in)) {slot=i;return true;}
-        if(current.id==255) return false;
+        if(current.id!=255) continue;
+        // First empty slot: storeWrite can only refuse here on journal
+        // pressure (pending index full, save in flight, or journal full);
+        // the slot and record bounds were just checked. No slot is written
+        // on that refusal, so the store stays byte-exact.
+        if(!storeWrite(i,in)) return StoreAddResult::JournalBlocked;
+        slot=i;return StoreAddResult::Stored;
     }
-    return false;
+    return StoreAddResult::CollectionFull;
+}
+bool storeAdd(const StoreRecord &in,uint8_t &slot) {
+    return storeAddDetailed(in,slot)==StoreAddResult::Stored;
 }
 bool storeRemove(uint8_t slot) {
     uint8_t entry;

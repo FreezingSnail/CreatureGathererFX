@@ -15,6 +15,7 @@
 #include "src/save/StoreRecord.hpp"
 #include "src/creature/Creature.hpp"
 #include "src/creature/LevelCurve.hpp"
+#include "src/engine/world/LureZone.hpp"
 
 // Device mirror of the host v3 save suite. It proves the 96-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
@@ -1056,6 +1057,228 @@ inline void test_saveEmptyParty(FxTest &test)
         test.expectEq(player.party[i].level, static_cast<uint8_t>(0), F("reloaded vacancy level 0"));
         test.expectEq(player.party[i].attackMask, static_cast<uint8_t>(0), F("reloaded vacancy moves 0"));
         test.expectEq(player.creatureHPs[i], static_cast<uint8_t>(0), F("reloaded vacancy HP 0"));
+    }
+}
+
+// P09 device proof of the box exchange transaction on the real FX save
+// flash: each starter, duplicates, every refusal preserving state, torn and
+// cut SAVE publication. The cart serves the P03 offer triples/masks.
+inline void test_saveBoxCommit(FxTest &test)
+{
+    using namespace save_fx_test_detail;
+    auto asU8 = [](LureZone::BoxResult r) { return static_cast<uint32_t>(static_cast<uint8_t>(r)); };
+    auto freshPlayer = []() {
+        fresh();
+        player = Player();
+        for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
+        item::inventoryClear(player.inventory);
+        LureZone::boxReset();
+        LureZone::closePicker();
+    };
+    auto controllerSave = []() {
+        gameState.state = GameState_t::WORLD;
+        SaveController::begin(GameState_t::WORLD);
+        for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
+            SaveController::advance();
+            FX::waitWhileBusy();
+        }
+    };
+    auto lureCount = [](uint8_t id) {
+        return item::inventoryCount(player.inventory, item::ItemKind::Lure, id);
+    };
+    const uint8_t giftLure = item::lureId(0, 1);
+    const uint8_t waterLure = item::lureId(1, 0);
+    const uint8_t starters[3] = {0, 3, 6};
+    uint8_t slot = 77;
+
+    for (uint8_t choice = 0; choice < 3; ++choice) {
+        freshPlayer();
+        item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
+        const LureZone::BoxOffer offer{giftLure, 0, choice, starters[choice]};
+        test.expectEq(asU8(LureZone::boxCommit(offer, slot)),
+                      asU8(LureZone::BoxResult::Stored), F("starter commit stores"));
+        test.expectEq(slot, 0, F("starter slot 0"));
+        test.expectEq(lureCount(giftLure), 0, F("starter spends one lure"));
+        const uint8_t fullHP = player.party[0].hp;
+        StoreRecord rec = {};
+        test.expectEq(storeRead(0, rec), true, F("starter record readable"));
+        test.expectEq(rec.id, starters[choice], F("starter record id"));
+        test.expectEq(rec.exp, levelExpThreshold(3), F("starter exp level 3"));
+        test.expectEq(rec.attackMask, readCreatureMask(starters[choice]),
+                      F("starter mask authored"));
+        test.expectEq(rec.attackMask != 0, true, F("starter mask nonzero"));
+        test.expectEq(storeInstanceHP(rec), fullHP, F("starter HP full"));
+        test.expectEq(player.party[0].id, starters[choice], F("live starter id"));
+        test.expectEq(player.party[0].level, 3, F("live starter level"));
+        test.expectEq(player.creatureHPs[0], fullHP, F("live starter HP"));
+        test.expectEq(storePartySlot(0), 0, F("party slot names record"));
+        test.expectEq(storePartyHP(0), fullHP, F("party HP full"));
+        StoreRecord other = {};
+        test.expectEq(storeRead(1, other) && other.id == 255, true,
+                      F("second starter absent"));
+        controllerSave();
+        player = Player();
+        test.expectEq(SaveController::load(), true, F("starter reloads"));
+        test.expectEq(lureCount(giftLure), 0, F("reloaded bag spent"));
+        test.expectEq(player.party[0].id, starters[choice], F("reloaded starter id"));
+        test.expectEq(player.party[0].level, 3, F("reloaded starter level"));
+        test.expectEq(player.creatureHPs[0], fullHP, F("reloaded starter HP"));
+        test.expectEq(storeRead(0, rec), true, F("reloaded record readable"));
+        test.expectEq(rec.id, starters[choice], F("reloaded record id"));
+        test.expectEq(rec.exp, levelExpThreshold(3), F("reloaded record exp"));
+        test.expectEq(rec.attackMask, readCreatureMask(starters[choice]),
+                      F("reloaded record mask"));
+        test.expectEq(storePartySlot(0), 0, F("reloaded party slot"));
+    }
+
+    // Later duplicate of owned species 6 stores at a distinct slot, boxed.
+    freshPlayer();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
+    test.expectEq(asU8(LureZone::boxCommit({giftLure, 0, 2, 6}, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("seed owned species 6"));
+    SaveFile state = snapshot();
+    test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
+                  F("duplicate baseline checkpoint"));
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
+    LureZone::boxReset();
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("duplicate stores"));
+    test.expectEq(slot, 1, F("duplicate distinct slot"));
+    test.expectEq(lureCount(waterLure), 0, F("duplicate spends one"));
+    test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
+                  F("duplicate checkpoint"));
+    SaveFile loaded = snapshot();
+    test.expectEq(storeBoot(loaded), true, F("duplicate boots"));
+    StoreRecord rec = {};
+    test.expectEq(storeRead(1, rec) && rec.id == 6, true, F("duplicate reloads"));
+    test.expectEq(loaded.partySlots[1], 255, F("duplicate stayed boxed"));
+
+    // Missing unit, stale preview, invalid indices: nothing changes.
+    freshPlayer();
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::NoLure), F("missing lure refuses"));
+    test.expectEq(slot, 255, F("missing lure no slot"));
+    test.expectEq(journalCount(), 0, F("missing lure writes nothing"));
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 9}, slot)),
+                  asU8(LureZone::BoxResult::StaleOffer), F("stale species refuses"));
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 5, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::InvalidOffer), F("bad group refuses"));
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 3, 6}, slot)),
+                  asU8(LureZone::BoxResult::InvalidOffer), F("bad choice refuses"));
+    test.expectEq(lureCount(waterLure), 1, F("refusals spend nothing"));
+    test.expectEq(journalCount(), 0, F("refusals write nothing"));
+    test.expectEq(storeRead(0, rec) && rec.id == 255, true, F("refusals store nothing"));
+
+    // Double confirmation: second identical commit refuses until a new
+    // preview session (boxReset) commits the second unit distinctly.
+    freshPlayer();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 2);
+    const LureZone::BoxOffer dup{waterLure, 2, 0, 6};
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("first confirm stores"));
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
+                  asU8(LureZone::BoxResult::AlreadyStored), F("second confirm refuses"));
+    test.expectEq(lureCount(waterLure), 1, F("second confirm unspent"));
+    test.expectEq(storeRead(1, rec) && rec.id == 255, true, F("stored exactly once"));
+    LureZone::boxReset();
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("new session stores"));
+    test.expectEq(slot, 1, F("new session distinct slot"));
+
+    // 16 pending distinct entries block with the lure restored; SAVE clears
+    // the pressure and the same offer then retries without a reset.
+    freshPlayer();
+    for (uint8_t i = 0; i < 16; ++i)
+        test.expectEq(storeWrite(i, creature()), true, F("pending filler"));
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
+    const uint16_t pendingBefore = journalCount();
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::JournalBlocked), F("16 pending blocks"));
+    test.expectEq(lureCount(waterLure), 1, F("blocked lure restored"));
+    test.expectEq(journalCount(), pendingBefore, F("blocked journal unchanged"));
+    test.expectEq(storeRead(16, rec) && rec.id == 255, true, F("blocked stores nothing"));
+    test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
+                  F("SAVE clears pending pressure"));
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("retry after SAVE stores"));
+    test.expectEq(slot, 16, F("retry stable slot"));
+
+    // Full storage and invalid slots refuse byte-exact.
+    freshPlayer();
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
+        test.expectEq(storeAdd(creature(), slot), true, F("fill slot"));
+        if (i % 16 == 15)
+            test.expectEq(static_cast<uint8_t>(save(state)),
+                          static_cast<uint8_t>(SaveStep::Done), F("fill batch save"));
+    }
+    test.expectEq(storeRead(127, rec), true, F("last slot readable"));
+    const uint16_t exp127 = rec.exp;
+    const uint8_t hp127 = rec.hpEncoded;
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+                  asU8(LureZone::BoxResult::CollectionFull), F("full storage refuses"));
+    test.expectEq(lureCount(waterLure), 1, F("full lure restored"));
+    test.expectEq(storeRead(127, rec) && rec.exp == exp127 && rec.hpEncoded == hp127,
+                  true, F("full refusal preserves record"));
+    test.expectEq(journalCount(), 0, F("full refusal writes nothing"));
+    test.expectEq(storeRead(128, rec), false, F("slot 128 read refused"));
+    test.expectEq(storeWrite(128, creature()), false, F("slot 128 write refused"));
+    test.expectEq(storeRemove(128), false, F("slot 128 remove refused"));
+    StoreRecord tombstone = {};
+    tombstone.id = 255;
+    test.expectEq(static_cast<uint32_t>(static_cast<uint8_t>(storeAddDetailed(tombstone, slot))),
+                  static_cast<uint32_t>(static_cast<uint8_t>(StoreAddResult::InvalidRecord)),
+                  F("tombstone record invalid"));
+    test.expectEq(slot, 255, F("invalid record no slot"));
+
+    // Torn commit: the journal append is cut at 15 bytes, so boot finds the
+    // previous checkpoint whole (lure unspent, no record, no party member).
+    freshPlayer();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
+    controllerSave();
+    cutBegin(15);
+    test.expectEq(asU8(LureZone::boxCommit({giftLure, 0, 0, 0}, slot)),
+                  asU8(LureZone::BoxResult::Stored), F("torn commit returns in RAM"));
+    cutEnd();
+    SaveFile bootState = snapshot();
+    test.expectEq(storeBoot(bootState), true, F("torn commit checkpoint boots"));
+    test.expectEq(bootState.partySlots[0], 255, F("torn commit publishes no member"));
+    test.expectEq(storeRead(0, rec) && rec.id == 255, true, F("torn commit stores nothing"));
+    player = Player();
+    test.expectEq(SaveController::load(), true, F("torn checkpoint reloads"));
+    test.expectEq(lureCount(giftLure), 1, F("torn exchange wholly unspent"));
+    test.expectEq(player.party[0].occupied(), false, F("torn exchange no phantom"));
+
+    // SAVE cut after a committed exchange: pre-commit recovers the old
+    // whole checkpoint, post-commit recovers the new whole checkpoint.
+    const int32_t cuts[] = {5231, 5232};
+    for (uint8_t c = 0; c < 2; ++c) {
+        freshPlayer();
+        item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
+        controllerSave();
+        test.expectEq(asU8(LureZone::boxCommit({giftLure, 0, 1, 3}, slot)),
+                      asU8(LureZone::BoxResult::Stored), F("cut commit stores"));
+        const uint8_t committedHP = player.party[0].hp;
+        cutBegin(cuts[c]);
+        controllerSave();
+        cutEnd();
+        player = Player();
+        test.expectEq(SaveController::load(), true, F("cut checkpoint reloads"));
+        const bool committed = cuts[c] >= 5232;
+        test.expectEq(lureCount(giftLure), committed ? 0 : 1,
+                      F("bag follows checkpoint commit"));
+        test.expectEq(player.party[0].occupied(), committed, F("party follows commit"));
+        if (committed) {
+            test.expectEq(player.party[0].id, 3, F("committed starter species"));
+            test.expectEq(player.creatureHPs[0], committedHP, F("committed starter HP"));
+            test.expectEq(storeRead(0, rec) && rec.id == 3, true,
+                          F("committed record present"));
+        } else {
+            test.expectEq(storeRead(0, rec) && rec.id == 255, true,
+                          F("pre-commit record absent"));
+        }
+        test.expectEq(storeBootFailed(), false, F("cut stays recoverable"));
     }
 }
 

@@ -83,6 +83,58 @@ uint8_t pickerWindow();
 bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
                uint24_t &name1);
 
+// --- Box exchange transaction (P09, input-independent) --------------------
+// One confirmed box choice exchanges exactly one lure unit for one stored
+// creature. The caller (P10 preview UI / P11 script wiring) supplies the
+// confirmed offer identity; this interface owns no input device. Preview,
+// scrolling and cancellation never call boxCommit and spend nothing.
+//
+// Groups index the generated Rewards::offerSpecies triples: 0 is the starter
+// triple, 1..4 are lure types 0..3. Choice indexes the triple (0..2).
+// `species` is the previewed species snapshot; BOX_NO_SPECIES means no
+// snapshot, so the species is derived from (group, choice) at commit.
+constexpr uint8_t BOX_GROUP_STARTER = 0;
+constexpr uint8_t BOX_OFFER_GROUPS = 5;
+constexpr uint8_t BOX_OFFER_CHOICES = 3;
+constexpr uint8_t BOX_NO_SPECIES = 0xFF;
+
+// Stored/CollectionFull/JournalBlocked intentionally mirror
+// StoreAddResult values 0/2/3 so the refusal mapping is a single cast.
+enum class BoxResult : uint8_t {
+    Stored = 0,       // lure spent once, creature stored at slotOut
+    InvalidOffer,     // lure/group/choice outside the generated offer space
+    CollectionFull,   // 128 slots occupied; SAVE cannot free space
+    JournalBlocked,   // journal pressure; SAVE and retry the same offer
+    AlreadyStored,    // a commit already succeeded this preview session
+    NoLure,           // the named lure is absent at commit
+    StaleOffer,       // preview identity no longer matches the actual offer
+    NoPartyVacancy,   // starter commit while party slot 1 is occupied
+};
+
+struct BoxOffer {
+    uint8_t lureItemId; // item::lureId(type, tier) spent on success
+    uint8_t group;      // BOX_GROUP_STARTER or lureType + 1
+    uint8_t choice;     // 0..2 within the group triple
+    uint8_t species;    // previewed species, or BOX_NO_SPECIES
+};
+
+// Clear the exactly-once guard so a new preview session may commit again.
+// openPicker() calls this; a refused commit never sets the guard, so the
+// same offer can be retried after SAVE without a reset.
+void boxReset();
+
+// Atomically spend one unit of offer.lureItemId for the offered species:
+// revalidates indices, the previewed species snapshot,
+// starter vacancy and bag quantity, reads the actual species/level/mask,
+// then takes one unit and calls storeAddDetailed exactly once. Any refusal
+// restores the exact unit and leaves bag, records, slots, HP and flags
+// unchanged; slotOut is 255 on refusal (the stored species is the record
+// at slotOut). On success a starter (group 0) is also installed into party
+// slot 1 from the returned slot; later recruits stay in the collection.
+// No save, callback or success event happens inside the transaction (P11
+// owns the chosen dispatch).
+BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut);
+
 // --- Short world message --------------------------------------------------
 // Non-blocking confirmation text drawn from the world render path.
 void showMessage(uint24_t text, uint8_t width, uint8_t steps);

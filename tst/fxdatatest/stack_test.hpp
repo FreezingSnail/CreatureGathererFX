@@ -183,6 +183,19 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
     // List -> root -> closed so a battle entry never runs behind the overlay.
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
+
+    // P09: the box exchange commit paints its own depth below the swap
+    // chain (offer reads -> take -> storeAddDetailed -> journal append).
+    // A regular water offer for species 6 stores at the next stable slot.
+    item::inventoryAdd(bag, item::ItemKind::Lure, item::lureId(1, 0), 1);
+    LureZone::boxReset();
+    uint8_t boxSlot = 255;
+    test.expectEq(static_cast<uint8_t>(LureZone::boxCommit(
+                      LureZone::BoxOffer{item::lureId(1, 0), 2, 0, 6},
+                      boxSlot)),
+                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                  F("box commit stores in menu chain"));
+    test.expectEq(boxSlot, 2, F("box commit stable slot"));
 }
 
 // rhs7: the duel B action page and its cached Heal picker run through

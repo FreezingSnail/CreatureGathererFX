@@ -20,6 +20,18 @@ bool storeWrite(uint8_t slot, const StoreRecord &in);
 // write was accepted; a refusal leaves the record untouched, so the pending
 // evolution stays derivable from exp and retryable.
 bool storeEvolve(uint8_t slot);
+// Refusal reporting for one storeAdd: JournalBlocked means the 16-entry
+// pending index, an in-flight save, or the 256-record journal refused the
+// append (a completed SAVE clears all three, so the same add may retry);
+// CollectionFull means no empty slot exists and SAVE cannot help. On any
+// refusal the store is untouched and slotOut is 255.
+enum class StoreAddResult : uint8_t {
+    Stored = 0,
+    InvalidRecord,
+    CollectionFull,
+    JournalBlocked,
+};
+StoreAddResult storeAddDetailed(const StoreRecord &in, uint8_t &slotOut);
 bool storeAdd(const StoreRecord &in, uint8_t &slot);
 bool storeRemove(uint8_t slot);
 // Sets the live three-entry party arrays. Party state is copied into the
