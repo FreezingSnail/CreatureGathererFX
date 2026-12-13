@@ -107,6 +107,7 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::Picker: return "picker";
     case EventOpcode::PickerStarter: return "picker starter";
     case EventOpcode::PickerRegular: return "picker regular";
+    case EventOpcode::Move: return "move";
     case EventOpcode::GiveLure: return "give_lure";
     case EventOpcode::Train: return "train";
     case EventOpcode::ClearLure: return "clear_lure";
@@ -168,6 +169,9 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::Warp:
         width = 2;
         return true;
+    case EventOpcode::Move:
+        width = 2; // dir, steps (P13)
+        return true;
     case EventOpcode::IfStage:
         width = 3;
         return true;
@@ -203,7 +207,7 @@ bool isTerminal(EventOpcode opcode) {
            opcode == EventOpcode::Picker ||
            opcode == EventOpcode::PickerStarter ||
            opcode == EventOpcode::PickerRegular ||
-           opcode == EventOpcode::Train;
+           opcode == EventOpcode::Train || opcode == EventOpcode::Move;
 }
 
 struct GuardInfo {
@@ -263,7 +267,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
         boundary[pos] = true;
         const std::size_t commandOffset = pos;
         const uint8_t raw = image[base + pos++];
-        if (raw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::Move)) {
             return failAt(error, slot, commandOffset,
                           "unsupported opcode " + std::to_string(raw));
         }
@@ -321,7 +325,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             if (nextRaw == static_cast<uint8_t>(EventOpcode::End)) {
                 return failAt(error, slot, commandOffset, "guard before End");
             }
-            if (nextRaw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
+            if (nextRaw > static_cast<uint8_t>(EventOpcode::Move)) {
                 return failAt(error, slot, nextPos,
                               "unsupported opcode " +
                                   std::to_string(nextRaw) + " behind guard");
@@ -392,6 +396,24 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             case EventOpcode::Warp:
                 op.a = image[base + pos];
                 op.b = image[base + pos + 1];
+                break;
+            case EventOpcode::Move:
+                // P13: one cardinal direction (n,e,s,w -> 0..3) and 1..8
+                // steps. The compiler rejects out-of-range authored values;
+                // the packed stream is re-checked here so a bad cart cannot
+                // start a partial walk.
+                op.a = image[base + pos];
+                op.b = image[base + pos + 1];
+                if (op.a > 3) {
+                    return failAt(error, slot, commandOffset,
+                                  "move direction " + std::to_string(op.a) +
+                                      " is outside 0..3 (n,e,s,w)");
+                }
+                if (op.b < 1 || op.b > 8) {
+                    return failAt(error, slot, commandOffset,
+                                  "move steps " + std::to_string(op.b) +
+                                      " is outside 1..8");
+                }
                 break;
             case EventOpcode::Train:
             case EventOpcode::Plant:
@@ -763,6 +785,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     break;
                 case EventOpcode::Stop:
                 case EventOpcode::Warp:
+                case EventOpcode::Move:
                     terminal = true;
                     break;
                 default:

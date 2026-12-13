@@ -68,7 +68,7 @@ Bytes sayBody(uint16_t index) {
 }
 
 void rejectsAt(const Bytes& image, const Bytes& text, std::size_t slot,
-               std::size_t offset, const char* needle) {
+               std::size_t offset, const std::string& needle) {
     std::string diagnostic;
     require(!accepts(image, text, &diagnostic),
             "invalid event image accepted");
@@ -146,9 +146,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 2, 23, 0, oc(EventOpcode::Heal),
+                {oc(EventOpcode::IfFlag), 0, 2, 24, 0, oc(EventOpcode::Heal),
                  oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 3, "unsupported opcode 23");
+        rejectsAt(image, {0, 0}, 2048, 3, "unsupported opcode 24");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -219,8 +219,10 @@ int main() {
         rejectsAt(image, oneText, 2048, 0, "Say text index 256");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::SetFlag), 4, oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 0, "declared flag count 4");
+                {oc(EventOpcode::SetFlag), static_cast<uint8_t>(kFlagCount),
+                 oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0,
+                  "declared flag count " + std::to_string(kFlagCount));
         image = templateImage();
         putBody(image, 2048,
                 {oc(EventOpcode::IfFlag), 99, 1, oc(EventOpcode::Stop),
@@ -478,6 +480,47 @@ int main() {
                     "text framing diagnostic omits text.bin");
             std::cout << "  rejects: " << diagnostic << '\n';
         }
+    }
+
+    // P13 scripted movement: the 3-byte Move is a world-only terminal in every
+    // non-battle hook, may follow queued text, must carry dir 0..3 and steps
+    // 1..8, and is rejected in battle text.
+    {
+        Bytes image = templateImage();
+        putBody(image, 2058,
+                {oc(EventOpcode::Move), 1, 8, oc(EventOpcode::End)});
+        require(accepts(image), "move in on moved rejected");
+        image = templateImage();
+        putBody(image, 2058,
+                {oc(EventOpcode::Say), 1, 0, 0, oc(EventOpcode::Move), 3, 1,
+                 oc(EventOpcode::End)});
+        require(accepts(image, oneText), "move after text rejected");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::IfFlag), 0, 3, oc(EventOpcode::Move), 0, 2,
+                 oc(EventOpcode::End)});
+        require(accepts(image), "guarded move rejected");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Move), 0, 1, oc(EventOpcode::Heal),
+                 oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 3, "follows an unconditional move");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Move), 4, 1, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "move direction 4");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Move), 0, 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "move steps 0");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Move), 0, 9, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "move steps 9");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Move), 1, 1, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle text");
     }
 
     std::cout << "world-script-profile-test: event records, guards, contexts, "

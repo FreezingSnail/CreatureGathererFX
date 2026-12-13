@@ -56,6 +56,8 @@ bool flagIsSet(uint8_t index) {
 // this table and consumes (but does not need) skip bytes. Say is the one
 // variable-width ordinary instruction (packet P07): payload byte 0 is the
 // page count and the width is 1 + 2*pages, derived at its decode site.
+// Move (P13) is answered before the switch on purpose: adding it to the
+// switch range made the compiler place a 22-byte lookup table in RAM.
 uint8_t payloadWidth(EventOpcode opcode) {
     switch (opcode) {
     case EventOpcode::End:
@@ -71,6 +73,8 @@ uint8_t payloadWidth(EventOpcode opcode) {
         return 0;
     case EventOpcode::Warp:
         return 2;
+    case EventOpcode::Move:
+        return 2; // dir, steps (P13)
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
     case EventOpcode::GiveLure:
@@ -156,7 +160,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             hasGuard = true;
             continue;
         }
-        if (raw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::Move)) {
             return makeRequest(EventRequestKind::UnhandledEffect, raw);
         }
         const EventOpcode opcode = static_cast<EventOpcode>(raw);
@@ -195,7 +199,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
              opcode == EventOpcode::PickerStarter ||
              opcode == EventOpcode::PickerRegular ||
-             opcode == EventOpcode::Train)) {
+             opcode == EventOpcode::Train || opcode == EventOpcode::Move)) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
             // silently would corrupt the authored outcome. Stop loudly
@@ -285,6 +289,17 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             facts.ok = added != 0 ? 1 : 0;
             break;
         }
+        case EventOpcode::Move:
+            // P13: one cardinal direction and 1..8 steps copied out by value
+            // into the single returned request (dir 0..3 = n,e,s,w). The
+            // walk itself belongs to World; no slot pointer survives the
+            // dispatch. The compiler bounds both operands, so an out-of-range
+            // byte is unreachable in a shipped cart and is refused here with
+            // no partial walk instead of guessing.
+            if (a > 3 || static_cast<uint8_t>(b - 1) > 7)
+                return makeRequest(EventRequestKind::None);
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Move, a, b);
         case EventOpcode::Train:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Train, a);

@@ -42,6 +42,9 @@ constexpr uint8_t GLOBAL_CHOSEN = 4;
 constexpr uint8_t GLOBAL_REFUSED = 5;
 constexpr uint8_t GLOBAL_DEFEAT = 2;
 constexpr uint8_t GLOBAL_TRAINER_WIN = 3;
+// P13 scripted-walk results, dispatched once by WorldEngine::stepScriptMove.
+constexpr uint8_t GLOBAL_MOVED = 10;
+constexpr uint8_t GLOBAL_BLOCKED = 11;
 
 struct EventRequest;
 
@@ -62,6 +65,21 @@ class WorldEngine {
     static void inputFromButtons(WorldTransient &world, uint8_t buttons);
     static void runMap(WorldTransient &world);
     static void moveChar(WorldTransient &world);
+    // P13 authored walk: queue one cardinal direction and 1..8 tiles from the
+    // VM's copied `move` request, then advance it from runMap. The queued walk
+    // waits for queued text to be dismissed, reuses the ordinary step path
+    // (collision, facing, animation, chunk seams) without encounter rolls or
+    // interaction, stops on the last legal tile and dispatches exactly one
+    // result (moved on full completion, blocked otherwise) before control
+    // returns.
+    static void queueScriptMove(WorldTransient &world, Direction direction,
+                                uint8_t steps);
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    // Host/device proof of the global request consumer (P13): apply one
+    // by-value request exactly as a global body's result would, so the
+    // global-hook walk path is exercised without a scripted shipping cart.
+    static void applyGlobalRequestForTest(const EventRequest &request);
+#endif
     static uint8_t getTile();
     static void encounter();
     static bool moveable(const WorldTransient &world);
@@ -73,10 +91,14 @@ class WorldEngine {
     // globals wired live (refused, defeat in packet .11; wild_win in
     // packet .12); callback-owned battles never queue.
     static void queueBattleResult(const BattleResultFacts &facts);
-#ifdef TEST
-    // Host proof of the by-value capture: the pending facts, or nullptr once
-    // dispatched/consumed.
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    // Host/device proof of the by-value capture: the pending facts, or
+    // nullptr once dispatched/consumed.
     static const BattleResultFacts *pendingBattleResultForTest();
+    // P13: tiles still queued for the authored walk (0 = idle). The result
+    // dispatch reads this while the handler runs to prove the walk state is
+    // cleared before exactly one completion/obstruction dispatch.
+    static uint8_t scriptMoveStepsForTest();
 #endif
     // Fire the authored `on start` global exactly once for an ordinary
     // fresh campaign (design §4.2): the shipping setup calls this only

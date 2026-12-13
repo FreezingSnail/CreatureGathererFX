@@ -26,4 +26,5 @@ enum class EventOpcode : uint8_t {
     GiveLure = 20,
     PickerStarter = 21,
     PickerRegular = 22,
+    Move = 23,
 };

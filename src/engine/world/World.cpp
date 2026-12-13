@@ -60,6 +60,17 @@ constexpr uint8_t WALK_SHIFT = 3;
 BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 #endif
 
+// P13 authored-walk state: tiles still to walk, 0 = no scripted walk. The
+// pending direction lives in motion.directionAndFlags -- input and
+// interaction are locked out while a walk is queued or running, so nothing
+// can overwrite it and no copy is needed. Cleared by WorldEngine::init() so
+// a fresh world never inherits a stale walk.
+uint8_t scriptSteps = 0;
+
+// Default dispatch facts (no guard operand set): one shared object so the
+// opening and scripted-move result dispatches need no per-call construction.
+const EventFacts kNoFacts;
+
 enum WalkMaskIndex : uint8_t {
     WALK_NONE = 0,
     WALK_LEFT = 1,
@@ -198,6 +209,40 @@ uint24_t interactionScriptsBase() {
 #endif
 }
 
+// One returned request -> world effect, shared by the local (interaction) and
+// global dispatch paths so Heal/Warp/Move exist once. Text and flag effects
+// already ran during dispatch; Warp repositions and the caller that can see a
+// defeat warp rebuilds the motion/property window at the new location; Move
+// queues the bounded authored walk (P13).
+void applyWorldRequest(WorldTransient &world, const EventRequest &request) {
+    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
+        player.healParty();
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
+        gameState.playerLocation = To1D(request.a, request.b);
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Move)) {
+        WorldEngine::queueScriptMove(world, static_cast<Direction>(request.a),
+                                     request.b);
+    }
+}
+
+EventRequest runGlobalSlot(WorldTransient &world, uint8_t globalSlot,
+                           const EventFacts &facts) {
+    // One world-owned global body: read its slot, run it, restore motion and
+    // apply the single returned request through the shared consumer. The
+    // 128-byte slot overlays WorldMotion; text and flag effects already ran
+    // during dispatch. Used by the battle-result, box, opening and
+    // scripted-move result paths. The request is returned so the defeat path
+    // can rebuild the window after its warp.
+    const WorldMotion savedMotion = world.motion;
+    readInteractionScript(
+        Chunk::globalScriptSlotAddr(interactionScriptsBase(), globalSlot),
+        world.script, Chunk::SCRIPT_SLOT_BYTES);
+    const EventRequest request = runInteractionGlobal(world.script, facts);
+    world.motion = savedMotion;
+    applyWorldRequest(world, request);
+    return request;
+}
+
 #ifndef WORLD_TEST
 // Packet .11 battle-result dispatch (design §§4.2, 4.4): the pending facts
 // were copied by value before exitBattle and queued after the world was
@@ -218,10 +263,6 @@ uint24_t interactionScriptsBase() {
 void dispatchBattleResult(WorldTransient &world) {
     const BattleResultFacts facts = pendingBattleResult;
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
-    const WorldMotion savedMotion = world.motion;
-    readInteractionScript(
-        Chunk::globalScriptSlotAddr(interactionScriptsBase(), facts.globalSlot),
-        world.script, Chunk::SCRIPT_SLOT_BYTES);
     EventFacts eventFacts;
     if (facts.globalSlot == GLOBAL_TRAINER_WIN) eventFacts.trainer = facts.identity;
     // Packet .12: defeated-foe facts for the wild_win xp op.
@@ -229,17 +270,11 @@ void dispatchBattleResult(WorldTransient &world) {
     // wild_win body may legally contain those operations.
     eventFacts.foeSpecies = facts.identity;
     eventFacts.foeLevel = facts.level;
-    const EventRequest request = runInteractionGlobal(world.script, eventFacts);
-    world.motion = savedMotion;
-    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
-        player.healParty();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
-        // Defeat body: the VM already applied the preceding heal
-        // in-dispatch (packet .9 pattern); the compiler resolved
-        // `warp start` to the authored start operands. Reposition once
-        // and rebuild motion/property state at the new location before
-        // the caller returns, so no stale window survives the warp.
-        gameState.playerLocation = To1D(request.a, request.b);
+    const EventRequest request =
+        runGlobalSlot(world, facts.globalSlot, eventFacts);
+    if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
+        // Defeat body: rebuild motion/property state at the authored start
+        // before the caller returns, so no stale window survives the warp.
         WorldEngine::syncFromLocation(world);
     }
     // Say effects already queued during dispatch, and the wild_win
@@ -254,28 +289,41 @@ void dispatchBattleResult(WorldTransient &world) {
 // generic). Held A through the transition is consumed by the picker edge, so
 // it cannot also dismiss or advance the queued page.
 void dispatchBoxEvent(WorldTransient &world, uint8_t result) {
-    const WorldMotion savedMotion = world.motion;
     const uint8_t globalSlot =
         result == static_cast<uint8_t>(LureZone::BoxResult::Stored)
             ? GLOBAL_CHOSEN
             : GLOBAL_REFUSED;
-    readInteractionScript(
-        Chunk::globalScriptSlotAddr(interactionScriptsBase(), globalSlot),
-        world.script, Chunk::SCRIPT_SLOT_BYTES);
     EventFacts facts;
     facts.boxResult = result;
-    const EventRequest request = runInteractionGlobal(world.script, facts);
-    world.motion = savedMotion;
-    // chosen/refused bodies are text+flag only; keep the same consumers as
-    // the battle-result dispatch for a future authored terminal.
-    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
-        player.healParty();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
-        gameState.playerLocation = To1D(request.a, request.b);
-        WorldEngine::syncFromLocation(world);
-    }
+    runGlobalSlot(world, globalSlot, facts);
 }
 #endif
+
+// P13 authored-walk advance. Called once per world frame while scriptSteps is
+// non-zero and no queued page is up. Arming the next tile reuses the ordinary
+// movement cursor and walk mask, so facing, animation and collision are the
+// normal ones; the step path itself suppresses encounter rolls (moveChar).
+// The result body is dispatched through the shared global consumer after the
+// walk state and motion are already cleared, so exactly one result runs and a
+// handler that authors another terminal cannot re-enter this walk.
+void stepScriptMove(WorldTransient &world) {
+    WorldMotion &motion = world.motion;
+    uint8_t result = 0;
+    if (!moving(motion)) {
+        if (!WorldEngine::moveable(world)) {
+            scriptSteps = 0;
+            result = GLOBAL_BLOCKED;
+        } else {
+            setMoving(motion, true);
+            setWalkMask(motion, walkMaskFor(direction(motion)));
+        }
+    }
+    if (result == 0) {
+        WorldEngine::moveChar(world);
+        if (!moving(motion) && --scriptSteps == 0) result = GLOBAL_MOVED;
+    }
+    if (result != 0) runGlobalSlot(world, result, kNoFacts);
+}
 
 bool facedTile(uint16_t playerLocation, Direction facing, uint16_t &target) {
     int16_t x = static_cast<uint8_t>(playerLocation & 0xFF);
@@ -329,6 +377,7 @@ void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 #endif
+    scriptSteps = 0;
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
     Encounter::invalidate(world.zoneTableCache);
@@ -438,6 +487,12 @@ void WorldEngine::runMap(WorldTransient &world) {
     }
 #endif
     syncFromLocation(world);
+    // P13: an authored walk owns the world until it finishes. Queued text is
+    // dismissed by the ordinary dialog branch below; once it is gone the walk
+    // drives one tile per frame through the ordinary movement path. Menus,
+    // interaction, encounter rolls and nested scripts are locked out for the
+    // whole walk (see the menu allowance and the movement chain), so a held
+    // button can neither steer it nor leak a queued step.
     // (The boot intro card retired at P10; no world-freeze branch remains.)
     // The modal box flow (P10) freezes world movement while it is open.
     // pickerInput owns every edge: preview spends nothing, a fresh confirm
@@ -463,7 +518,8 @@ void WorldEngine::runMap(WorldTransient &world) {
     // held direction cannot pop the menu open mid-step; the world-test subset
     // binary has no menu renderer.
     if (collectionMenuWorldInput(pickerButtons(),
-                                 !moving(world.motion) && !interactionDialogActive(),
+                                 scriptSteps == 0 && !moving(world.motion) &&
+                                     !interactionDialogActive(),
                                  LureZone::inventory())) {
         // Consume a confirmed box-to-party choice here in WORLD, after the menu
         // has handled its own edges and before any world step can run.
@@ -472,7 +528,11 @@ void WorldEngine::runMap(WorldTransient &world) {
     }
 #endif
     if (interactionDialogActive()) {
+        // P13: a walk queued behind text starts only after the last page is
+        // dismissed; the dismissing A also never feeds a step or a menu.
         if (interactionJustPressedA()) popInteractionDialog();
+    } else if (scriptSteps != 0) {
+        stepScriptMove(world);
     } else if (moving(world.motion) && moveable(world)) {
         moveChar(world);
     } else {
@@ -490,6 +550,12 @@ void WorldEngine::runMap(WorldTransient &world) {
             moveChar(world);
         }
     }
+}
+
+void WorldEngine::queueScriptMove(WorldTransient &world, Direction direction,
+                                  uint8_t steps) {
+    scriptSteps = steps;
+    setDirection(world.motion, direction);
 }
 
 void WorldEngine::moveChar(WorldTransient &world) {
@@ -519,7 +585,9 @@ void WorldEngine::moveChar(WorldTransient &world) {
 
     // The destination property window remains readable during dispatch. It is
     // invalidated only after the hook because encounter gating is RAM-only.
-    onStep(newLocation);
+    // P13: scripted walking reuses this step path but never rolls an
+    // encounter or fires a step effect; manual steps keep the ordinary path.
+    if (scriptSteps == 0) onStep(newLocation);
     if (gameState.state == GameState_t::WORLD) {
         TilePropertyWindow::invalidate(world.propertyWindow);
     }
@@ -564,26 +632,20 @@ const BattleResultFacts *WorldEngine::pendingBattleResultForTest() {
 #endif
 #endif
 
+#if defined(TEST) || defined(FX_READ_COUNTER)
+uint8_t WorldEngine::scriptMoveStepsForTest() { return scriptSteps; }
+void WorldEngine::applyGlobalRequestForTest(const EventRequest &request) {
+    applyWorldRequest(worldState(), request);
+}
+#endif
+
 void WorldEngine::fireStart() {
     // Design §5.1: global slot 0 (index 0 after the 2048 local chunks) is
     // the start event. Called once from ordinary fresh seeding only;
     // load, defeat recovery and battle return never reach here, so the
-    // opening cue cannot replay. The script slot overlays WorldMotion,
-    // so motion is preserved across dispatch exactly as in interact().
-    WorldTransient &world = worldState();
-    const WorldMotion savedMotion = world.motion;
-    readInteractionScript(
-        Chunk::globalScriptSlotAddr(interactionScriptsBase(), 0), world.script,
-        Chunk::SCRIPT_SLOT_BYTES);
-    const EventRequest request = runInteractionGlobal(world.script, EventFacts());
-    world.motion = savedMotion;
-    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
-        player.healParty();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
-        gameState.playerLocation = To1D(request.a, request.b);
-    }
-    // Picker/Train/Wild are not produced by the shipped start body (a
-    // say cue); None and UnhandledEffect are explicit no-ops here.
+    // opening cue cannot replay. The shared consumer preserves motion
+    // across the slot read exactly as in interact().
+    runGlobalSlot(worldState(), 0, kNoFacts);
 }
 
 bool WorldEngine::moveable(const WorldTransient &world) {
@@ -651,26 +713,17 @@ void WorldEngine::interact() {
     // Restore motion before any reposition, picker or mode change. Say and
     // flag effects were already applied by the VM during dispatch.
     world.motion = savedMotion;
-    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
-        // Packet .9 rest consumer: the face script at (10,4) executed
-        // `heal; say {Party rested}`; the say already queued during
-        // dispatch, this applies the occupied-party heal. Boxed
-        // instances keep their own HP (healParty touches party slots
-        // only); persistence waits for the next explicit checkpoint.
-        player.healParty();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
-        gameState.playerLocation = To1D(request.a, request.b);
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Picker)) {
+    if (request.kind == static_cast<uint8_t>(EventRequestKind::Picker) ||
+               request.kind ==
+                   static_cast<uint8_t>(EventRequestKind::PickerRegular)) {
+        // Open the box on the selected lure's authored offer group; the P11
+        // starter mode below picks the starter triple instead.
         LureZone::openPicker();
     } else if (request.kind ==
                static_cast<uint8_t>(EventRequestKind::PickerStarter)) {
         // P11: the box face record selects the starter triple when the
         // campaign has no starter yet; confirm still spends one lure.
         LureZone::openPickerStarter();
-    } else if (request.kind ==
-               static_cast<uint8_t>(EventRequestKind::PickerRegular)) {
-        // Later box visits use the selected lure's authored offer group.
-        LureZone::openPicker();
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Plant)) {
         // Packet .10 plot consumer: the VM gated plant on the empty
         // stage; apply it to the live plot exactly once.
@@ -701,6 +754,10 @@ void WorldEngine::interact() {
             gameState.state = GameState_t::BATTLE;
         }
 #endif
+    } else {
+        // Heal, Warp and the P13 Move request are the world-wide effects the
+        // global consumers also use; one shared consumer keeps them single.
+        applyWorldRequest(world, request);
     }
     // None (End/Stop/no exact match), Wild (no local consumer yet: the
     // guard restricts wild to the deposit global, whose guided battle

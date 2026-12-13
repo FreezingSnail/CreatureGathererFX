@@ -71,6 +71,7 @@ enum class EventRequestKind : uint8_t {
     Harvest = 8,
     PickerStarter = 9, // stored offer group 0 (starter triple)
     PickerRegular = 10, // lure-derived group (type + 1)
+    Move = 11, // P13: a = dir 0..3 (n,e,s,w), b = steps 1..8
 };
 
 struct EventRequest {
@@ -102,7 +103,7 @@ struct EventFacts {
     uint8_t boxResult;
     uint8_t foeSpecies;
     uint8_t foeLevel;
-    EventFacts()
+    __attribute__((always_inline)) EventFacts()
         : trainer(0), stagePlot(0xFF), stage(0), ok(0), boxResult(0xFF),
           foeSpecies(0), foeLevel(0) {}
 };

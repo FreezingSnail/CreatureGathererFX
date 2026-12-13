@@ -1,6 +1,7 @@
 #include "harness/fx_globals.hpp"
 #include "src/engine/draw.h"
 #include "src/engine/world/LureZone.hpp"
+#include "src/engine/world/StepEvent.hpp"
 #include "src/engine/world/TileProps.hpp"
 #include "src/engine/world/TilePropertyWindow.hpp"
 #include "src/lib/FxReadCounter.hpp"
@@ -54,6 +55,17 @@ static bool npcSpritePixelsMatch() {
         }
     return true;
 }
+
+// P13 device walk counters: the encounter RNG seam counts rolls so the
+// scripted walk can prove it never consults the roller while a manual step
+// still does.
+namespace walk_device_detail {
+uint8_t rngCalls = 0;
+uint8_t countRng(uint8_t, uint8_t) {
+    ++rngCalls;
+    return 0;
+}
+} // namespace walk_device_detail
 
 void setup() {
     fxTestSetup();
@@ -350,6 +362,212 @@ void setup() {
                       F("P10 dismissal returns to world"));
         LureZone::closePicker();
         item::inventoryClear(LureZone::inventory());
+    }
+
+    // P13 scripted walking on the real frame loop: one and eight authored
+    // tiles, blocked first tile, mid-walk obstruction, chunk seam, A/held
+    // input locked out, no encounter roll on a scripted step while the
+    // manual control step still rolls, and painted stack headroom across
+    // the whole walk path.
+    {
+        // VM decode on device: all four directions at the 8-step bound
+        // round-trip into one by-value request; out-of-range operands are
+        // refused with no request (the compiler also rejects them).
+        for (uint8_t dir = 0; dir < 4; ++dir) {
+            const uint8_t body[4] = {
+                static_cast<uint8_t>(EventOpcode::Move), dir, 8,
+                static_cast<uint8_t>(EventOpcode::End)};
+            const EventRequest request =
+                vm.runBody(body, sizeof(body), EventFacts());
+            test.expectEq(request.kind,
+                          static_cast<uint8_t>(EventRequestKind::Move),
+                          F("move kind"));
+            test.expectEq(request.a, dir, F("move dir"));
+            test.expectEq(request.b, static_cast<uint8_t>(8),
+                          F("move steps"));
+        }
+        const uint8_t badMove[4] = {static_cast<uint8_t>(EventOpcode::Move),
+                                    4, 0,
+                                    static_cast<uint8_t>(EventOpcode::End)};
+        test.expectEq(vm.runBody(badMove, sizeof(badMove), EventFacts()).kind,
+                      static_cast<uint8_t>(EventRequestKind::None),
+                      F("move reject"));
+        auto beginWalk = [](uint8_t x, uint8_t y, uint8_t direction,
+                            uint8_t steps) {
+            gameState.state = GameState_t::WORLD;
+            gameState.playerLocation = To1D(x, y);
+            WorldEngine::init(worldState());
+            WorldEngine::queueScriptMove(worldState(),
+                                         static_cast<Direction>(direction),
+                                         steps);
+            dialogMenu.clear();
+            arduboy.currentButtonState = arduboy.previousButtonState = 0;
+        };
+        auto walkFrames = [](uint8_t encounterX, uint8_t wallX,
+                             uint8_t count) {
+            for (uint8_t i = 0; i < count; ++i) {
+                TilePropertyWindow window(worldState().propertyWindow);
+                window.begin(0, 0);
+                for (uint8_t row = 0; row < TilePropertyWindow::WINDOW_HEIGHT;
+                     ++row) {
+                    uint16_t cells[TilePropertyWindow::WINDOW_WIDTH] = {};
+                    for (uint8_t col = 0;
+                         col < TilePropertyWindow::WINDOW_WIDTH; ++col) {
+                        uint8_t props = TileProps::PROP_WALKABLE;
+                        if (col == encounterX)
+                            props |= TileProps::PROP_ENCOUNTER;
+                        if (col == wallX) props = 0;
+                        cells[col] = TileProps::packTile(1, props);
+                    }
+                    window.writeRow(row, cells);
+                }
+                WorldEngine::runMap(worldState());
+            }
+        };
+
+        walk_device_detail::rngCalls = 0;
+        StepEventTest::setEncounterRng(walk_device_detail::countRng);
+
+        beginWalk(2, 2, static_cast<uint8_t>(Direction::RIGHT), 1);
+        walkFrames(3, 0xFF, 16);
+        test.expectEq(WorldEngine::location(), To1D(3, 2),
+                      F("walk1 land"));
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(0),
+                      F("walk1 clear"));
+        test.expectEq(walk_device_detail::rngCalls, static_cast<uint8_t>(0),
+                      F("walk no roll"));
+        test.expectEq(gameState.state, GameState_t::WORLD,
+                      F("walk no battle"));
+
+        beginWalk(0, 2, static_cast<uint8_t>(Direction::RIGHT), 8);
+        walkFrames(0xFF, 0xFF, 8 * 16);
+        test.expectEq(WorldEngine::location(), To1D(8, 2),
+                      F("walk8 land"));
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(0),
+                      F("walk8 clear"));
+
+        beginWalk(7, 2, static_cast<uint8_t>(Direction::RIGHT), 1);
+        walkFrames(0xFF, 6, 16);
+        test.expectEq(WorldEngine::location(), To1D(8, 2),
+                      F("seam land"));
+        test.expectEq(Chunk::chunkOfLocation(WorldEngine::location()),
+                      static_cast<uint16_t>(1),
+                      F("seam chunk"));
+
+        beginWalk(2, 2, static_cast<uint8_t>(Direction::RIGHT), 2);
+        walkFrames(0xFF, 3, 1);
+        test.expectEq(WorldEngine::location(), To1D(2, 2),
+                      F("block no move"));
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(0),
+                      F("block clear"));
+
+        beginWalk(2, 2, static_cast<uint8_t>(Direction::RIGHT), 3);
+        walkFrames(0xFF, 4, 16 + 16);
+        test.expectEq(WorldEngine::location(), To1D(3, 2),
+                      F("mid land"));
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(0),
+                      F("mid clear"));
+
+        // A fresh A during the walk opens no nested record and does not
+        // steer; the authored walk still completes.
+        beginWalk(2, 2, static_cast<uint8_t>(Direction::RIGHT), 2);
+        arduboy.currentButtonState = A_BUTTON | DOWN_BUTTON;
+        arduboy.previousButtonState = 0;
+        walkFrames(0xFF, 0xFF, 1);
+        test.expectEq(dialogMenu.peek(), false,
+                      F("walk no dialog"));
+        arduboy.currentButtonState = arduboy.previousButtonState = 0;
+        walkFrames(0xFF, 0xFF, 31);
+        test.expectEq(WorldEngine::location(), To1D(4, 2),
+                      F("walk held"));
+
+        // Manual control: the ordinary step path still rolls an encounter,
+        // proving the scripted suppression above is meaningful.
+        walk_device_detail::rngCalls = 0;
+        gameState.state = GameState_t::WORLD;
+        player.basic();
+        player.creatureHPs[0] = player.party[0].hp;
+        gameState.playerLocation = To1D(2, 2);
+        WorldEngine::init(worldState());
+        worldState().motion.directionAndFlags =
+            static_cast<uint8_t>(Direction::RIGHT) | 0x04;
+        for (uint8_t i = 0; i < 16; ++i) {
+            if (i == 15) {
+                TilePropertyWindow window(worldState().propertyWindow);
+                window.begin(0, 0);
+                for (uint8_t row = 0; row < TilePropertyWindow::WINDOW_HEIGHT;
+                     ++row) {
+                    uint16_t cells[TilePropertyWindow::WINDOW_WIDTH] = {};
+                    for (uint8_t col = 0;
+                         col < TilePropertyWindow::WINDOW_WIDTH; ++col) {
+                        const uint8_t props =
+                            col == 3 ? (TileProps::PROP_WALKABLE |
+                                        TileProps::PROP_ENCOUNTER)
+                                     : TileProps::PROP_WALKABLE;
+                        cells[col] = TileProps::packTile(1, props);
+                    }
+                    window.writeRow(row, cells);
+                }
+            }
+            WorldEngine::moveChar(worldState());
+        }
+        test.expectEq(walk_device_detail::rngCalls, static_cast<uint8_t>(1),
+                      F("manual roll"));
+        StepEventTest::setEncounterRng(nullptr);
+
+        // P13 global-hook walk: the shared consumer queues a walk returned by
+        // a global body (applied by value; the VM half is proven above and in
+        // test_scripts), waits for a queued page, walks two tiles and
+        // dispatches exactly one `moved` read. This segment carries the
+        // painted stack headroom for the whole walk path.
+        gameState.state = GameState_t::WORLD;
+        gameState.playerLocation = To1D(2, 2);
+        WorldEngine::init(worldState());
+        dialogMenu.clear();
+        arduboy.currentButtonState = arduboy.previousButtonState = 0;
+        EventRequest globalMove = {};
+        globalMove.kind = static_cast<uint8_t>(EventRequestKind::Move);
+        globalMove.a = static_cast<uint8_t>(Direction::RIGHT);
+        globalMove.b = 2;
+        const uint16_t base =
+            reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
+        const uint16_t top = stack_fx_test_detail::paintStack();
+        WorldEngine::applyGlobalRequestForTest(globalMove);
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(2),
+                      F("gmove queue"));
+        dialogMenu.pushScriptPage(0, false);
+        walkFrames(0xFF, 0xFF, 5);
+        test.expectEq(WorldEngine::location(), To1D(2, 2),
+                      F("gmove wait"));
+        arduboy.currentButtonState = A_BUTTON;
+        arduboy.previousButtonState = 0;
+        walkFrames(0xFF, 0xFF, 1);
+        arduboy.currentButtonState = arduboy.previousButtonState = 0;
+        test.expectEq(dialogMenu.peek(), false, F("gmove dismiss"));
+        walkFrames(0xFF, 0xFF, 31);
+        FxReadCounter::resetFrame();
+        walkFrames(0xFF, 0xFF, 1);
+        test.expectEq(WorldEngine::location(), To1D(4, 2),
+                      F("gmove land"));
+        test.expectEq(WorldEngine::scriptMoveStepsForTest(),
+                      static_cast<uint8_t>(0),
+                      F("gmove clear"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                      F("gmove read"));
+        const uint16_t headroom =
+            stack_fx_test_detail::lowWater(base, top) - base;
+        test.expectEq(headroom >= stack_fx_test_detail::MIN_HEADROOM, true,
+                      F("gmove stack"));
+        Serial.print(F("gwalk headroom=")); Serial.println(headroom);
+        dialogMenu.clear();
+        gameState.state = GameState_t::WORLD;
+        gameState.playerLocation = To1D(12, 4);
+        WorldEngine::init(worldState());
     }
 
     test.report(F("test_world_player"));

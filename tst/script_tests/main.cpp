@@ -3,6 +3,7 @@
 #include "../../src/globals.hpp"
 
 #include "action_test.hpp"
+#include "movement_test.hpp"
 #include "warp_test.hpp"
 
 GameState gameState;
@@ -17,6 +18,7 @@ int main() {
 
     // Run test suites
     ScriptVmTest(tests);
+    ScriptMoveTest(tests);
     EventFixtureTest(tests);
     std::cout << "Event VM suites finished" << std::endl;
 
