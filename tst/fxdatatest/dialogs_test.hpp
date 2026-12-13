@@ -42,7 +42,10 @@ inline void expectScriptTextMatches(FxTest &test, const uint8_t *text,
 
     arduboy.clear();
     Blit::draw(0, 40, 128, 24, battleMenu, FRAME(0), Blit::NEGATIVE);
-    drawRawReference(text, length, Blit::NEGATIVE);
+    // fontTrimmed packed bits are white ink (1) on a black cell, so the
+    // intended white-on-black dialog glyphs are drawn OVERWRITE, not
+    // NEGATIVE (which inverted ink/background and made glyphs unreadable).
+    drawRawReference(text, length, Blit::OVERWRITE);
     test.expectEq(actual, textSignature(), label);
 }
 } // namespace dialogs_test_detail
@@ -65,7 +68,35 @@ inline void test_dialogs(FxTest &test) {
         F("script glyph endpoints and unsupported bytes match raw font over two rows"));
     dialogs_test_detail::expectScriptTextMatches(
         test, twoRowText, 0, F("empty script text draws no glyphs"));
-    dialogMenu.clear();
+
+    // Exact framebuffer columns for asymmetric glyphs, pinned as literals:
+    // each byte is the source glyph's column (LSB = top row) shifted by the
+    // y=42 page offset (<<2) inside page 5, plus bit0 from the popup's top
+    // border row (y=40) already in the buffer. A mirrored column order or
+    // an inverted (NEGATIVE) glyph changes these bytes, so this cannot
+    // pass by comparing the renderer against itself.
+    {
+        static const uint8_t glyphText[] = "RPL2";
+        static const uint8_t expectedColumns[] = {
+            0xFD, 0x25, 0x25, 0xD9, 0x01, 0x01, // R + spacing column
+            0xFD, 0x25, 0x25, 0x19, 0x01, 0x01, // P + spacing column
+            0xFD, 0x81, 0x81, 0x81, 0x01, 0x01, // L + spacing column
+            0xC9, 0xA5, 0xA5, 0x99, 0x01,       // 2
+        };
+        dialogMenu.clear();
+        const PopUpDialog glyphDialog{0, 40, 128, 24, 0, SCRIPT_TEXT};
+        dialogMenu.pushMenu(glyphDialog);
+        memcpy(dialogMenu.scriptText, glyphText, sizeof(glyphText) - 1);
+        dialogMenu.head().width = sizeof(glyphText) - 1;
+        arduboy.clear();
+        dialogMenu.drawPopMenu();
+        for (uint8_t i = 0; i < sizeof(expectedColumns); ++i) {
+            test.expectEqIdx(arduboy.getBuffer()[5 * 128 + 8 + i],
+                             expectedColumns[i],
+                             F("script glyph column page5"), i);
+        }
+        dialogMenu.clear();
+    }
 
     const PopUpDialog invalidScriptText{0, 43, 128, 24, 0xFFFF, SCRIPT_TEXT};
     test.expectEq(dialogMenu.push(invalidScriptText), true,

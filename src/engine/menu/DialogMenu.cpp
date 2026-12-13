@@ -83,10 +83,12 @@ void DialogMenu::drawPopMenu() {
         break;
     }
     case SCRIPT_TEXT: {
-        // The authored outline font becomes white strokes on the inverted
-        // black popup; the source's white cell background lands on black.
+        // fontTrimmed packed bits are white ink on a black cell, so draw
+        // them OVERWRITE on the black popup: white strokes on black.
+        // NEGATIVE inverted ink/background, rendering glyphs as unreadable
+        // inverted blobs (the mirrored-text playtest defect).
         drawScriptText(scriptText, curMenu.width, curMenu.x + 8,
-                       curMenu.y + 2, Blit::NEGATIVE);
+                       curMenu.y + 2, Blit::OVERWRITE);
         break;
     }
     default:
