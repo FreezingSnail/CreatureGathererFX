@@ -66146,43 +66146,67 @@
       "id": 21,
       "x": 0,
       "y": 1,
-      "script": "on deposit; if flag_caught stop; say {B opens actions|A picks GATHER}; say {Repeat to fill|the gauge}; wild 9 3 gather;"
+      "script": "on battle_open; if flag_caught stop; say {B opens actions|A picks GATHER}; say {Repeat to fill|the gauge};"
     },
     {
       "id": 22,
       "x": 0,
       "y": 2,
-      "script": "on wild_win; material; heals; xp; if flag_told stop; if flag_caught stop; if !ok say {Check your bag}; if !ok stop; say {Lure won|Use A at the box}; set flag_told;"
+      "script": "on wild_win; heals; xp; if flag_told stop; if flag_caught stop; say {Lure won|Use A at the box}; set flag_told;"
     },
     {
       "id": 23,
       "x": 0,
       "y": 3,
-      "script": "on stored; if flag_caught stop; set flag_caught; say {Caught  Press B|Open COLLECTION}; say {Swap in your catch|and try a duel};"
+      "script": "on chosen; if flag_caught stop; set flag_caught; say {Caught  Press B|Open COLLECTION}; say {Swap in your catch|and try a duel};"
     },
     {
       "id": 24,
       "x": 0,
       "y": 4,
-      "script": "on refused; if guided clear_lure; say {Catch not stored|Check space  SAVE};"
+      "script": "on refused; say {Catch not stored|Check space  SAVE};"
     },
     {
       "id": 25,
       "x": 0,
       "y": 5,
-      "script": "on missed; if guided clear_lure; if guided say {Rest  Win a lure|Try the box again};"
+      "script": "on draw_miss; say {Rest  Win a lure|Try the box again};"
     },
     {
       "id": 26,
       "x": 0,
       "y": 6,
-      "script": "on defeat; if guided clear_lure; heal; say {Party recovered|Try again}; warp start;"
+      "script": "on defeat; heal; say {Party recovered|Try again}; warp start;"
     },
     {
       "id": 27,
       "x": 0,
       "y": 7,
       "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};"
+    },
+    {
+      "id": 28,
+      "x": 0,
+      "y": 8,
+      "script": "on draw_hit; stop;"
+    },
+    {
+      "id": 29,
+      "x": 0,
+      "y": 9,
+      "script": "on draw_full; stop;"
+    },
+    {
+      "id": 30,
+      "x": 0,
+      "y": 10,
+      "script": "on moved; stop;"
+    },
+    {
+      "id": 31,
+      "x": 0,
+      "y": 11,
+      "script": "on blocked; stop;"
     }
   ],
   "collision": [
