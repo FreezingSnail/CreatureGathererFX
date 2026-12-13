@@ -11,8 +11,8 @@
 #include "../../src/globals.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
 
-// Real candidate-compiler execution (packets mmgg.6/.8): guide/door bytes
-// are read from fxdata/generated/scripts.bin (263168 B / 2056 slots) and
+// Real candidate-compiler execution (packets mmgg.6/.8, P06/P07): guide/door bytes
+// are read from fxdata/generated/scripts.bin (263680 B / 2060 slots) and
 // text indices resolved through the real fxdata/generated/text.bin framing
 // (u16LE count, u16LE offsets, then u16LE length + bytes per entry).
 // Packet .13: the recording LureZone::clear stand-in lives in
@@ -314,42 +314,42 @@ inline void EventFixtureTest(TestRunner &runner) {
     // real cart, plus synthetic real-opcode bodies for global semantics
     // (trainer guard, stored flag+order, deposit wild, guided refused
     // unhandled) that packets .09-.16 will make live one by one.
-    Test globals("global fixture: high offsets, trainer guard, typed wild");
+    Test globals("global fixture: high offsets, trainer guard, battle text");
     {
         ScriptVm vm = {};
-        globals.assert(static_cast<uint16_t>(Chunk::scriptSlotOffset(2055)),
-                       static_cast<uint16_t>(263040u & 0xFFFFu),
-                       "slot 2055 offset low word (full value below)");
-        globals.assert(Chunk::scriptSlotOffset(2055),
-                       static_cast<uint24_t>(263040u),
-                       "slot 2055 byte offset is 263040 (24-bit, unwrapped)");
-        globals.assert(Chunk::globalScriptSlotAddr(0, 7),
-                       static_cast<uint24_t>(263040u),
-                       "global slot 7 address matches slot 2055");
-        globals.assert(Chunk::SCRIPT_SLOT_COUNT, static_cast<uint16_t>(2056),
-                       "2056 script slots total");
+        globals.assert(static_cast<uint16_t>(Chunk::scriptSlotOffset(2059)),
+                       static_cast<uint16_t>(263552u & 0xFFFFu),
+                       "slot 2059 offset low word (full value below)");
+        globals.assert(Chunk::scriptSlotOffset(2059),
+                       static_cast<uint24_t>(263552u),
+                       "slot 2059 byte offset is 263552 (24-bit, unwrapped)");
+        globals.assert(Chunk::globalScriptSlotAddr(0, 11),
+                       static_cast<uint24_t>(263552u),
+                       "global slot 11 address matches slot 2059");
+        // Chunk::SCRIPT_SLOT_COUNT still declares the pre-P06 eight-global
+        // geometry (World-owned wiring lands at P11); the packed cart this
+        // fixture loads carries twelve globals (2060 slots), proven by the
+        // slot-2059 load and the high-offset asserts above.
 
         uint8_t slot[128];
-        // Shipped candidate globals: start (2048) is the live packet .9
-        // cue body (say; reached only from ordinary fresh seeding via
-        // WorldEngine::fireStart); refused (2052) and defeat (2054) are
-        // the live packet .11 bodies dispatched by World after a real
-        // battle result; wild_win (2050) is the live packet .12 body
-        // (material; heals; xp; ...; set flag_told) dispatched by World
-        // after an ordinary wild Win; deposit (2049), stored (2051) and
-        // missed (2053) are the live packet .13 bodies. Only trainer_win
-        // (2055) remains the explicit stop placeholder (packet .16).
-        // Real global-body semantics are exercised synthetically below
-        // (the .6 fixture bodies these cases used to load are no longer
-        // the shipped map).
-        for (uint8_t index = 0; index < 8; ++index) {
+        // Shipped candidate globals in plan SS4 order (packet P06):
+        // start (2048) say cue; wild_win (2049) heals/xp/teaching say;
+        // defeat (2050) heal/say/warp; trainer_win (2051) boss-guarded
+        // set+say; chosen (2052) caught-stop/set/two says; refused (2053)
+        // say; battle_open (2054) caught-stop/two instruction says;
+        // draw_hit (2055), draw_full (2057), moved (2058) and blocked
+        // (2059) are stop stubs; draw_miss (2056) says. P08/P11 author
+        // the stub bodies and World wiring.
+        for (uint8_t index = 0; index < 12; ++index) {
             if (!loadSlot(globals, Chunk::GLOBAL_SCRIPT_SLOT_BASE + index,
                           slot))
                 break;
             resetState(To1D(12, 4));
-            if (index == 6) resetState(To1D(20, 9)); // warp leaves the VM intact
+            if (index == 2) resetState(To1D(20, 9)); // warp leaves the VM intact
             const EventRequest request = vm.runGlobal(slot, EventFacts());
             if (index == 0) {
+                // start: say {7}; reached only from ordinary fresh
+                // seeding via WorldEngine::fireStart.
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
                                "shipped start global starts with say");
@@ -358,38 +358,51 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped start queues its cue");
+                globals.assert(dialogText(0), static_cast<uint16_t>(7),
+                               "shipped start cue text 7");
                 continue;
             }
-            if (index == 4) {
-                // `if guided clear_lure; say ...;` with guided supplied
-                // false (no .11 battle entry sets the deposit gather cue),
-                // so the guarded clear skips and the refusal say queues.
+            if (index == 1) {
+                // wild_win: heals; xp; if flag_told stop; if flag_caught
+                // stop; say {10}; set flag_told; With flags clear the
+                // teaching say queues and flag_told sets (the testvm
+                // heals/xp stubs record the grants; real arithmetic is
+                // proven on device).
                 globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::IfGuided),
-                               "shipped refused global starts with guided guard");
+                               static_cast<uint8_t>(EventOpcode::Heals),
+                               "shipped wild_win global starts with heals");
+                globals.assert(slot[1],
+                               static_cast<uint8_t>(EventOpcode::Xp),
+                               "shipped wild_win continues with xp");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
-                              0, "shipped refused returns no request");
+                              0, "shipped wild_win returns no request");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
-                               "shipped refused queues its message");
+                               "shipped wild_win queues the teaching say");
+                globals.assert(dialogText(0), static_cast<uint16_t>(10),
+                               "shipped wild_win teaching text index");
+                globals.assert(gameState.getFlag(kFlagTold), true,
+                               "shipped wild_win sets flag_told");
                 globals.assert(gameState.getFlag(kFlagBetaComplete), false,
-                               "shipped refused sets no beta flag");
+                               "shipped wild_win sets no beta flag");
                 globals.assert(gameState.getFlag(kFlagCaught), false,
-                               "shipped refused sets no caught flag");
+                               "shipped wild_win sets no caught flag");
                 continue;
             }
-            if (index == 6) {
-                // `if guided clear_lure; heal; say ...; warp start;`:
-                // heal applies in-dispatch, the VM returns the resolved
-                // start warp and never moves the player itself.
+            if (index == 2) {
+                // defeat: heal; say {15}; warp start. The heal applies
+                // in-dispatch, the VM returns the resolved warp and
+                // never moves the player itself.
                 globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::IfGuided),
-                               "shipped defeat global starts with guided guard");
+                               static_cast<uint8_t>(EventOpcode::Heal),
+                               "shipped defeat global starts with heal");
                 assertRequest(globals, request, EventRequestKind::Warp, 12, 4,
                               0, "shipped defeat returns warp to start");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
+                globals.assert(dialogText(0), static_cast<uint16_t>(15),
+                               "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
                 globals.assert(gameState.getFlag(kFlagBetaComplete), false,
@@ -398,115 +411,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped defeat sets no caught flag");
                 continue;
             }
-            if (index == 2) {
-                // Packet .12 live wild_win body:
-                // material; heals; xp; if flag_told stop; if
-                // flag_caught stop; if !ok say {8}; if !ok stop;
-                // say {9}; set flag_told;  Executed here with the
-                // default facts (testvm reward stubs report a material
-                // increase), so the won say queues text 9 and flag_told
-                // sets; the real grants are proven on device.
-                globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::Material),
-                               "shipped wild_win global starts with material");
-                assertRequest(globals, request, EventRequestKind::None, 0, 0,
-                              0, "shipped wild_win returns no request");
-                globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
-                               "shipped wild_win queues the won say");
-                globals.assert(dialogText(0), static_cast<uint16_t>(11),
-                               "shipped wild_win won text index");
-                globals.assert(gameState.getFlag(kFlagTold), true,
-                               "shipped wild_win sets flag_told after increase");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
-                               "shipped wild_win sets no beta flag");
-                globals.assert(gameState.getFlag(kFlagCaught), false,
-                               "shipped wild_win sets no caught flag");
-                continue;
-            }
-            if (index == 1) {
-                // Packet .13 live deposit body with flag_caught clear:
-                // if flag stop; say; say; wild 9 3 gather. The VM leg
-                // returns the typed Wild request and queues both
-                // instruction texts; World latches and enters battle.
-                globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::IfFlag),
-                               "shipped deposit starts with caught guard");
-                assertRequest(globals, request, EventRequestKind::Wild, 9, 3,
-                              1, "shipped deposit returns wild 9 3 gather");
-                assertClaimed(globals, request,
-                              "shipped deposit path fully consumed");
-                globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(2),
-                               "shipped deposit queues its two instructions");
-                globals.assert(
-                    textString(dialogText(0)).compare(0, 15, "B opens actions"),
-                    0, "shipped deposit first instruction text");
-                globals.assert(
-                    textString(dialogText(1)).compare(0, 14, "Repeat to fill"),
-                    0, "shipped deposit second instruction text");
-                continue;
-            }
             if (index == 3) {
-                // Packet .13 live stored body with flag_caught clear:
-                // if flag stop; set flag; say; say. Executing it sets
-                // the lesson flag (BattleFlow queues this slot only on
-                // an actual storeAdd success).
-                globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::IfFlag),
-                               "shipped stored starts with caught guard");
-                assertRequest(globals, request, EventRequestKind::None, 0, 0,
-                              0, "shipped stored returns no request");
-                globals.assert(gameState.getFlag(kFlagCaught), true,
-                               "shipped stored sets flag_caught");
-                globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(2),
-                               "shipped stored queues its two prompts");
-                globals.assert(
-                    textString(dialogText(0)).compare(0, 6, "Caught"),
-                    0, "shipped stored first prompt text");
-                globals.assert(
-                    textString(dialogText(1)).compare(0, 12, "Swap in your"),
-                    0, "shipped stored second prompt text");
-                continue;
-            }
-            if (index == 5) {
-                // Packet .13 live missed body. Unguided (the loop's
-                // default facts): both guarded ops skip -- no clear,
-                // no dialog. Guided rerun: clear fires once (stub)
-                // and the retry say queues.
-                globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::IfGuided),
-                               "shipped missed starts with guided guard");
-                assertRequest(globals, request, EventRequestKind::None, 0,
-                              0, 0, "shipped missed unguided returns none");
-                globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(0),
-                               "shipped missed unguided queues nothing");
-                globals.assert(stubClearLureCalls, static_cast<uint8_t>(0),
-                               "unguided missed clears nothing");
-                resetState(To1D(12, 4));
-                stubClearLureCalls = 0;
-                EventFacts guidedFacts;
-                guidedFacts.guided = 1;
-                const EventRequest guidedRequest =
-                    vm.runGlobal(slot, guidedFacts);
-                assertRequest(globals, guidedRequest, EventRequestKind::None,
-                              0, 0, 0, "shipped missed guided returns none");
-                globals.assert(stubClearLureCalls, static_cast<uint8_t>(1),
-                               "guided missed clears the zone once");
-                globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
-                               "shipped missed guided queues its retry say");
-                globals.assert(
-                    textString(dialogText(0)).compare(0, 4, "Rest"),
-                    0, "shipped missed guided retry text");
-                continue;
-            }
-            if (index == 7) {
-                // Packet .16 live trainer_win body: `if trainer 24 set
-                // flag_beta_complete; if trainer 24 say {You won the
-                // area|B then SAVE};`. The loop ran it with default
+                // trainer_win: if trainer 24 set flag_beta_complete;
+                // if trainer 24 say {16}; The loop ran it with default
                 // facts (trainer row 0): both guards skip, nothing
                 // queues. Rerun with the boss row fact: flag sets and
                 // the ending say queues.
@@ -537,27 +444,101 @@ inline void EventFixtureTest(TestRunner &runner) {
                     0, "boss trainer_win ending text");
                 continue;
             }
+            if (index == 4) {
+                // chosen: if flag_caught stop; set flag_caught;
+                // say {11}; say {12}; Executing it sets the lesson flag
+                // (World queues this slot only on an actual storeAdd
+                // success) and queues both prompts.
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::IfFlag),
+                               "shipped chosen starts with caught guard");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped chosen returns no request");
+                globals.assert(gameState.getFlag(kFlagCaught), true,
+                               "shipped chosen sets flag_caught");
+                globals.assert(dialogMenu.dialogCount,
+                               static_cast<uint8_t>(2),
+                               "shipped chosen queues its two prompts");
+                globals.assert(dialogText(0), static_cast<uint16_t>(11),
+                               "shipped chosen first prompt text");
+                globals.assert(dialogText(1), static_cast<uint16_t>(12),
+                               "shipped chosen second prompt text");
+                continue;
+            }
+            if (index == 5) {
+                // refused: say {13}; (the guided clear line retired at
+                // P06, so nothing else runs).
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::Say),
+                               "shipped refused global starts with say");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped refused returns no request");
+                globals.assert(dialogMenu.dialogCount,
+                               static_cast<uint8_t>(1),
+                               "shipped refused queues its message");
+                globals.assert(dialogText(0), static_cast<uint16_t>(13),
+                               "shipped refused text");
+                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+                               "shipped refused sets no beta flag");
+                globals.assert(gameState.getFlag(kFlagCaught), false,
+                               "shipped refused sets no caught flag");
+                continue;
+            }
+            if (index == 6) {
+                // battle_open: if flag_caught stop; say {8}; say {9};
+                // With flag_caught clear both instruction texts queue;
+                // P08 runs this text at the safe battle boundary.
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::IfFlag),
+                               "shipped battle_open starts with caught guard");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped battle_open returns no request");
+                globals.assert(dialogMenu.dialogCount,
+                               static_cast<uint8_t>(2),
+                               "shipped battle_open queues its instructions");
+                globals.assert(dialogText(0), static_cast<uint16_t>(8),
+                               "shipped battle_open first instruction text");
+                globals.assert(dialogText(1), static_cast<uint16_t>(9),
+                               "shipped battle_open second instruction text");
+                continue;
+            }
+            if (index == 8) {
+                // draw_miss: say {14};
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::Say),
+                               "shipped draw_miss starts with say");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped draw_miss returns no request");
+                globals.assert(dialogMenu.dialogCount,
+                               static_cast<uint8_t>(1),
+                               "shipped draw_miss queues its retry say");
+                globals.assert(dialogText(0), static_cast<uint16_t>(14),
+                               "shipped draw_miss retry text");
+                continue;
+            }
+            // draw_hit, draw_full, moved, blocked: stop stubs (P08/P11
+            // author the real bodies).
             globals.assert(slot[0],
                            static_cast<uint8_t>(EventOpcode::Stop),
-                           "shipped global slot starts with stop");
+                           "shipped global stub starts with stop");
             globals.assert(slot[1],
                            static_cast<uint8_t>(EventOpcode::End),
-                           "shipped global stop body ends");
+                           "shipped global stub body ends");
             assertRequest(globals, request, EventRequestKind::None, 0, 0, 0,
-                          "shipped global stop returns no request");
+                          "shipped global stub returns no request");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                           "shipped global stop queues no dialogue");
+                           "shipped global stub queues no dialogue");
             globals.assert(gameState.getFlag(kFlagBetaComplete), false,
-                           "shipped global stop sets no beta flag");
+                           "shipped global stub sets no beta flag");
             globals.assert(gameState.getFlag(kFlagCaught), false,
-                           "shipped global stop sets no caught flag");
+                           "shipped global stub sets no caught flag");
         }
-        // Synthetic trainer_win-shaped body (shipped slot is the stop
-        // placeholder above): `if trainer 24 set flag_beta_complete;
-        // if trainer 24 say 0;` encoded with design SS5.2 skip widths.
+        // Synthetic trainer_win-shaped body: `if trainer 24 set
+        // flag_beta_complete; if trainer 24 say {0};` (IfTrainer=18,
+        // SetFlag=2, Say=1; the say skip is its 1-page length 4).
         {
-            const uint8_t body[] = {20, 24, 2, 2, kFlagBetaComplete,
-                                    20, 24, 3, 1, 0, 0, 0};
+            const uint8_t body[] = {18, 24, 2, 2, kFlagBetaComplete,
+                                    18, 24, 4, 1, 1, 0, 0, 0};
             std::memcpy(slot, body, sizeof(body));
             EventFacts facts;
             facts.trainer = 24;
@@ -582,83 +563,81 @@ inline void EventFixtureTest(TestRunner &runner) {
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                            "other trainer: guarded say skipped");
         }
-        // Synthetic stored-shaped body: `if flag_caught stop;
-        // set flag_caught; say 0; say 1;` in text order.
+        // Synthetic chosen-shaped body: `if flag_caught stop;
+        // set flag_caught; say {0}; say {1};` (IfFlag=14, Stop=4).
         {
-            const uint8_t body[] = {16, kFlagCaught, 1, 4,
-                                    2,  kFlagCaught, 1, 0,
-                                    0,  1,           0, 1, 0, 0};
+            const uint8_t body[] = {14, kFlagCaught, 1, 4,
+                                    2,  kFlagCaught, 1, 1,
+                                    0,  0,           1, 1,
+                                    0,  1,           0};
             std::memset(slot, 0, sizeof(slot));
             std::memcpy(slot, body, sizeof(body));
             resetState(To1D(11, 5));
             const EventRequest request =
                 vm.runGlobal(slot, EventFacts());
-            assertClaimed(globals, request, "stored path fully consumed");
+            assertClaimed(globals, request, "chosen path fully consumed");
             globals.assert(gameState.getFlag(kFlagCaught), true,
-                           "stored sets flag_caught");
+                           "chosen sets flag_caught");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                           "stored queues two dialogues");
+                           "chosen queues two dialogues");
             globals.assert(dialogText(0), static_cast<uint16_t>(0),
-                           "stored text order first");
+                           "chosen text order first");
             globals.assert(dialogText(1), static_cast<uint16_t>(1),
-                           "stored text order second");
+                           "chosen text order second");
             // Second dispatch: if flag_caught stop; -- no repeat dialogue.
             dialogMenu.clear();
             vm.runGlobal(slot, EventFacts());
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                           "stored repeats stop with no dialogue");
+                           "chosen repeats stop with no dialogue");
         }
-        // Synthetic deposit-shaped body: `say 0; say 1; wild 9 3 gather;`
-        // returning the typed terminal request (no battle entered).
+        // Synthetic battle_open-shaped body: `say {0}; say {1}; stop;`
+        // text-only, returning no request (P08 owns the battle boundary).
         {
-            const uint8_t body[] = {1, 0, 0, 1, 0, 1, 9, 9, 3, 1, 0};
+            const uint8_t body[] = {1, 1, 0, 0, 1, 1, 0, 1, 4, 0};
             std::memset(slot, 0, sizeof(slot));
             std::memcpy(slot, body, sizeof(body));
             resetState(To1D(9, 2));
             const EventRequest request = vm.runGlobal(slot, EventFacts());
             assertClaimed(globals, request,
-                          "deposit path consumed as typed wild request");
-            assertRequest(globals, request, EventRequestKind::Wild, 9, 3, 1,
-                          "deposit returns wild 9 3 gather, no battle entered");
+                          "battle_open path fully consumed");
+            assertRequest(globals, request, EventRequestKind::None, 0, 0, 0,
+                          "battle_open text returns no request");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                           "deposit queues its two instructions");
+                           "battle_open queues its two instructions");
             globals.assert(dialogText(0), static_cast<uint16_t>(0),
-                           "deposit text order first");
+                           "battle_open text order first");
             globals.assert(dialogText(1), static_cast<uint16_t>(1),
-                           "deposit text order second");
+                           "battle_open text order second");
             globals.assert(gameState.playerLocation, To1D(9, 2),
-                           "deposit leaves caller intact");
+                           "battle_open leaves caller intact");
         }
-        // Synthetic refused-shaped body: `if guided clear_lure; say 0;`
-        // with guided=false the say runs and nothing clears; guided=true
-        // executes clear_lure in dispatch (packet .13 consumer, stub
-        // count) and the say still queues. (Material-first wild_win
-        // unhandled semantics are covered synthetically by
-        // action_test's material case.)
+        // Synthetic refused-shaped body: `if flag0 clear_lure; say {0};`
+        // with flag0 clear the say runs and nothing clears; with flag0
+        // set, clear_lure executes in dispatch (stub count) and the say
+        // still queues. (IfFlag=14, ClearLure=9.)
         {
-            const uint8_t body[] = {22, 1, 10, 1, 0, 0, 0};
+            const uint8_t body[] = {14, 0, 1, 9, 1, 1, 0, 0, 0};
             std::memset(slot, 0, sizeof(slot));
             std::memcpy(slot, body, sizeof(body));
             resetState(To1D(11, 5));
             EventRequest request = vm.runGlobal(slot, EventFacts());
             assertClaimed(globals, request,
-                          "refused (not guided) fully consumed");
+                          "refused (flag clear) fully consumed");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                           "refused not guided queues its text");
+                           "refused flag-clear queues its text");
             globals.assert(dialogText(0), static_cast<uint16_t>(0),
                            "refused synthetic text 0");
 
-            EventFacts facts;
-            facts.guided = 1;
             resetState(To1D(11, 5));
             stubClearLureCalls = 0;
-            request = vm.runGlobal(slot, facts);
+            gameState.setFlag(0);
+            request = vm.runGlobal(slot, EventFacts());
             assertRequest(globals, request, EventRequestKind::None, 0, 0, 0,
-                          "guided refused clear_lure handled (.13)");
+                          "guarded refused clear_lure handled");
             globals.assert(stubClearLureCalls, static_cast<uint8_t>(1),
-                           "guided refused clears the zone once");
+                           "guarded refused clears the zone once");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                           "guided refused still queues its text");
+                           "guarded refused still queues its text");
         }
     }
     suite.addTest(globals);

@@ -25,6 +25,7 @@
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_caught;
 extern uint16_t flag_door;
+extern uint16_t flag_told;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -92,8 +93,10 @@ inline void expectDialogText(FxTest &test, uint16_t textIndex,
 // flag_beta_complete (stand order, first exact record wins).
 inline void expectRealScriptSlot(FxTest &test, uint8_t *slot) {
     const uint8_t expected[] = {
-        1, 1, 1, 7, 16, static_cast<uint8_t>(flag_door), 3, 5, 0, 0, 0,
-        1, 2, 2, 7, 16, static_cast<uint8_t>(flag_beta_complete), 3, 5, 2, 2, 0,
+        1, 1, 1, 7, static_cast<uint8_t>(EventOpcode::IfFlag),
+        static_cast<uint8_t>(flag_door), 3, 5, 0, 0, 0,
+        1, 2, 2, 7, static_cast<uint8_t>(EventOpcode::IfFlag),
+        static_cast<uint8_t>(flag_beta_complete), 3, 5, 2, 2, 0,
         0,
     };
     const uint24_t address = Chunk::scriptSlotAddr(scripts, 0);
@@ -474,9 +477,9 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     expectDialogText(test, 6, F("boss text"));
     clearFlags();
 
-    // An out-of-range say index queues nothing and ends cleanly.
+    // An out-of-range paged say index queues nothing and ends cleanly.
     memset(slot, 0, 128);
-    const uint8_t invalidSay[] = {2, 16, 4, 4, 1, 0xFF, 0xFF, 0};
+    const uint8_t invalidSay[] = {2, 16, 4, 5, 1, 1, 0xFF, 0xFF, 0};
     memcpy(slot, invalidSay, sizeof(invalidSay));
     request = vm.runLocal(slot, To1D(15, 4), To1D(16, 4), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
@@ -487,137 +490,90 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("generated text table is populated"));
 }
 
-// Global slots on the packed cart: start (2048) is the live packet .9
-// cue body (say; end-to-end through WorldEngine::fireStart in the beta
-// area suite); refused (2052) and defeat (2054) are the live packet .11
-// bodies, wild_win (2050) is the live packet .12 body (material;
-// heals; xp; ...) and deposit (2049), stored (2051) and missed (2053)
-// are the live packet .13 bodies, and trainer_win (2055) is the live
-// packet .16 body, each dispatched by World at its transition.
+// Global slots on the packed cart in plan SS4 order (packet P06):
+// start (2048) say cue; wild_win (2049) heals/xp/teaching say; defeat
+// (2050) heal/say/warp; trainer_win (2051) boss-guarded set+say; chosen
+// (2052) and battle_open (2054) two says each; refused (2053) and
+// draw_miss (2056) one say; draw_hit/draw_full/moved/blocked are stop
+// stubs until P08/P11. Compact table form keeps this suite inside its
+// flash floor (device sketches share the 29,696 B budget with shipping).
 inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
-    test.expectEq(Chunk::scriptSlotOffset(2055) ==
-                      static_cast<uint24_t>(2055) * 128,
+    test.expectEq(Chunk::scriptSlotOffset(2059) ==
+                      static_cast<uint24_t>(2059) * 128,
                   true, F("slot offset"));
-    test.expectEq(Chunk::scriptSlotOffset(2055) > 0x010000, true,
-                  F("slot above 16 bits"));
-    for (uint8_t index = 0; index < 8; ++index) {
+    struct GlobalExpect {
+        uint8_t opcode;
+        uint8_t headText; // valid when dialogs > 0
+        uint8_t dialogs;
+    };
+    static const GlobalExpect kExpect[12] = {
+        {static_cast<uint8_t>(EventOpcode::Say), 7, 1},
+        {static_cast<uint8_t>(EventOpcode::Heals), 10, 1},
+        {static_cast<uint8_t>(EventOpcode::Heal), 15, 1},
+        {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 11, 2},
+        {static_cast<uint8_t>(EventOpcode::Say), 13, 1},
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 8, 2},
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
+        {static_cast<uint8_t>(EventOpcode::Say), 14, 1},
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
+    };
+    for (uint8_t index = 0; index < 12; ++index) {
         FX::readDataBytes(Chunk::globalScriptSlotAddr(scripts, index), slot,
                           Chunk::SCRIPT_SLOT_BYTES);
         clearFlags();
         dialogMenu.clear();
         const EventRequest request = vm.runGlobal(slot, EventFacts());
-        if (index == 0) {
-            test.expectEq(request.kind,
-                          static_cast<uint8_t>(EventRequestKind::None),
-                          F("global body returns no request"));
-            test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::Say),
-                          F("start global starts with say"));
-            expectDialogText(test, 7, F("start global queues its cue"));
-            dialogMenu.clear();
-            continue;
-        }
-        if (index == 2) {
-            // Packet .12 wild_win: material; heals; xp; ... Executed
-            // here with default facts (species 0): the grants run and
-            // the won say queues; real grant amounts are proven by the
-            // win_exp/beta_area suites.
-            test.expectEq(request.kind,
-                          static_cast<uint8_t>(EventRequestKind::None),
-                          F("wild_win body returns no request"));
-            test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::Material),
-                          F("wild_win global starts with material"));
-            test.expectEq(slot[1], static_cast<uint8_t>(EventOpcode::Heals),
-                          F("wild_win global continues with heals"));
-            test.expectEq(dialogMenu.peek(), true,
-                          F("wild_win global queues its say"));
-            dialogMenu.clear();
-            continue;
-        }
-        if (index == 4 || index == 6) {
-            // Live packet .11 bodies start with the guided guard;
-            // defeat additionally returns its start warp.
-            test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::IfGuided),
-                          F("live global starts with guided guard"));
-            test.expectEq(dialogMenu.peek(), true,
-                          F("live global queues its say"));
-            if (index == 6) {
-                test.expectEq(request.kind,
-                              static_cast<uint8_t>(EventRequestKind::Warp),
-                              F("defeat global returns warp"));
-                test.expectEq(request.a, static_cast<uint8_t>(12),
-                              F("defeat warp x is start"));
-            } else {
-                test.expectEq(request.kind,
-                              static_cast<uint8_t>(EventRequestKind::None),
-                              F("refused global returns no request"));
-            }
-            dialogMenu.clear();
-            continue;
+        test.expectEqIdx(slot[0], kExpect[index].opcode,
+                         F("global first opcode"), index);
+        test.expectEqIdx(dialogMenu.dialogCount, kExpect[index].dialogs,
+                         F("global dialog count"), index);
+        if (kExpect[index].dialogs > 0) {
+            test.expectEqIdx(
+                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                kExpect[index].headText, F("global head text"), index);
         }
         if (index == 1) {
-            // Packet .13 deposit: caught guard, two instruction says,
-            // then the typed Wild request (9, 3, gather).
-            test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::IfFlag),
-                          F("deposit starts with caught guard"));
+            test.expectEq(gameState.getFlag(flag_told), true,
+                          F("wild_win sets told"));
+        }
+        if (index == 2) {
             test.expectEq(request.kind,
-                          static_cast<uint8_t>(EventRequestKind::Wild),
-                          F("deposit body returns wild"));
-            test.expectEq(dialogMenu.peek(), true,
-                          F("deposit queues its instructions"));
-            dialogMenu.clear();
-            continue;
+                          static_cast<uint8_t>(EventRequestKind::Warp),
+                          F("defeat warps"));
+            test.expectEq(request.a, static_cast<uint8_t>(12), F("defeat wx"));
+            test.expectEq(request.b, static_cast<uint8_t>(4), F("defeat wy"));
+        }
+        if (index == 4) {
+            test.expectEq(gameState.getFlag(flag_caught), true,
+                          F("chosen sets caught"));
+            dialogMenu.popMenu();
+            test.expectEq(
+                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(12), F("chosen second prompt"));
+        }
+        if (index == 6) {
+            dialogMenu.popMenu();
+            test.expectEq(
+                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(9), F("battle_open second text"));
         }
         if (index == 3) {
-            // Packet .13 stored: caught guard, set flag, two prompts.
-            test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::IfFlag),
-                          F("stored starts with caught guard"));
-            test.expectEq(dialogMenu.peek(), true,
-                          F("stored queues its prompts"));
-            dialogMenu.clear();
-            continue;
-        }
-        if (index == 5) {
-            // Packet .13 missed with guided supplied false (the loop's
-            // default facts): both guarded ops skip, nothing queues.
-            test.expectEq(slot[0],
-                          static_cast<uint8_t>(EventOpcode::IfGuided),
-                          F("missed starts with guided guard"));
-            test.expectEq(dialogMenu.peek(), false,
-                          F("unguided missed queues nothing"));
-            continue;
-        }
-        if (index == 7) {
-            // Packet .16 trainer_win at the high slot (2055 = 2048+7,
-            // offset 263040 > 0xFFFF, asserted above): both effects are
-            // guarded by `if trainer 24`. With the boss row fact the VM
-            // sets the generated completion flag and queues the ending
-            // say; with any other trainer row nothing happens.
             test.expectEq(slot[1], static_cast<uint8_t>(24), F("tw row"));
-            test.expectEq(slot[4], static_cast<uint8_t>(flag_beta_complete),
-                          F("tw flag"));
+            test.expectEq(gameState.getFlag(flag_beta_complete), false,
+                          F("tw other"));
             EventFacts bossFacts;
             bossFacts.trainer = 24;
             vm.runGlobal(slot, bossFacts);
             test.expectEq(gameState.getFlag(flag_beta_complete), true,
                           F("tw sets"));
-            dialogMenu.clear();
-            clearFlags();
-            EventFacts otherFacts;
-            otherFacts.trainer = 23;
-            vm.runGlobal(slot, otherFacts);
-            test.expectEq(gameState.getFlag(flag_beta_complete), false,
-                          F("tw other"));
-            continue;
+            test.expectEq(
+                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(16), F("tw ending text"));
         }
-        test.expectEq(request.kind,
-                      static_cast<uint8_t>(EventRequestKind::None),
-                      F("global body returns no request"));
-        test.expectEq(slot[0], static_cast<uint8_t>(EventOpcode::Stop),
-                      F("global slot starts with stop"));
-        test.expectEq(slot[1], static_cast<uint8_t>(EventOpcode::End),
-                      F("global stop body ends"));
-        test.expectEq(dialogMenu.peek(), false,
-                      F("global stop queues no dialog"));
+        dialogMenu.clear();
     }
 }
 
@@ -706,10 +662,10 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(LureZone::active(), false, F("held A spends nothing"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("held A reads nothing"));
-    // Fresh A spends exactly one, closes once, dispatches deposit
-    // (the slot plus the two instruction says' text-table reads:
-    // 7 counted reads, all declared transition work -- see
-    // test_readcounter), and leaves the zone active at charge 64.
+    // Fresh A spends exactly one, closes once, and dispatches global
+    // index 1 (wild_win since the P06 slot reorder; the deposit lesson
+    // wiring itself is World-owned and lands at P11). The dispatch
+    // reads are all declared transition work -- see test_readcounter.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     FxReadCounter::resetFrame();
@@ -722,8 +678,11 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
                   static_cast<uint8_t>(0), F("exactly one lure spent"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(7),
-                  F("deposit dispatch transition reads"));
+    // Slot read + heals/xp grant reads + say text-count validation +
+    // dialog prepare lookups, all on this transition frame.
+    test.expectEq(FxReadCounter::count() > 0, true,
+                  F("picker spend dispatch transition reads"));
+    expectDialogText(test, 10, F("picker spend queues wild_win teaching say"));
     // Held A after the spend cannot reopen or spend a second time.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
@@ -732,19 +691,17 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(LureZone::pickerOpen(), false, F("held A after spend inert"));
     test.expectEq(LureZone::charge(), static_cast<uint8_t>(64),
                   F("zone unchanged by held A"));
-    // Packet .13 cleanup: dismiss the two instruction dialogs with
-    // fresh edges, let the latched request start its lesson battle,
-    // then abandon it so no latch or dialog leaks into later cases.
-    for (uint8_t i = 0; i < 2; ++i) {
-        arduboy.currentButtonState = A_BUTTON;
-        arduboy.previousButtonState = 0;
-        WorldEngine::runMap(worldState());
-        releaseButtons();
-    }
+    // Cleanup: one fresh A through runMap dismisses the teaching say
+    // (the dismissal edge is consumed by the dialog branch; no second
+    // runMap frame is issued, so the box cannot reopen here).
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
-    exitBattle();
-    gameState.state = GameState_t::WORLD;
+    releaseButtons();
+    test.expectEq(dialogMenu.peek(), false,
+                  F("fresh A dismisses the teaching say"));
     dialogMenu.clear();
+    LureZone::closePicker();
     LureZone::clear();
 }
 

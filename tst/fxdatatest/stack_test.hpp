@@ -297,6 +297,7 @@ inline void test_stack(FxTest &test)
     arduboy.currentButtonState = arduboy.previousButtonState = 0;
     dialogMenu.clear();
 
+    for (uint8_t f = 0; f < 4; ++f) gameState.clearFlag(f);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(0, 1), 1);
     LureZone::openPicker();
@@ -304,29 +305,23 @@ inline void test_stack(FxTest &test)
     arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
     arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    // Paint the packet .13 lesson-start path too, before the save
-    // measurement: the spend dispatched deposit (runGlobal says + wild
-    // latched outside the slot); a held A keeps the latch, two fresh
-    // dismissals pop the instruction dialogs, and the next runMap
-    // clears the request and enters the guided battle (beginWild).
+    // Paint the picker-spend dispatch path too, before the save
+    // measurement: the spend dispatched the global at index 1
+    // (runGlobal heals/xp + teaching say; the retired deposit lesson
+    // latch/battle is gone at P06). A held A keeps the dialog, one
+    // fresh A dismisses it, and no battle starts.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
     WorldEngine::runMap(worldState());
     arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    for (uint8_t i = 0; i < 2; ++i) {
-        arduboy.currentButtonState = A_BUTTON;
-        arduboy.previousButtonState = 0;
-        WorldEngine::runMap(worldState());
-        arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    }
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
-    test.expectEq(gameState.state, GameState_t::BATTLE,
-                  F("stack lesson starts"));
-    test.expectEq(battleSession().state().guided, true,
-                  F("stack lesson guided"));
-    exitBattle();
-    gameState.state = GameState_t::WORLD;
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    test.expectEq(gameState.state, GameState_t::WORLD, F("stack spend"));
+    test.expectEq(dialogMenu.peek(), false, F("stack spend dlg"));
     dialogMenu.clear();
+    LureZone::clear();
 
     // Paint the packet .11 return path before the save measurement too: a
     // real Lose through BattleFlow::update (by-value fact capture, queued

@@ -22,22 +22,20 @@
 // fxdata/generated/flags.hpp; the generated headers themselves stay
 // read-only inputs and are not included here (script_data.hpp needs
 // <avr/pgmspace.h>).  Rechecked against the regenerated headers at the
-// packet .8 cutover: EventFixture scriptSlotCount=2056,
-// scriptSlotBytes=128, globalSlotBase=2048, globalSlotCount=8, and the
-// three flags in lexical order flag_beta_complete=0, flag_caught=1,
-// flag_door=2. Packet .12 adds flag_told=3 (the wild_win teaching guard),
-// so the declared count is now 4.
+// packet P06 cutover: EventFixture scriptSlotCount=2060,
+// scriptSlotBytes=128, globalSlotBase=2048, globalSlotCount=12, and the
+// four flags in lexical order flag_beta_complete=0, flag_caught=1,
+// flag_door=2, flag_told=3 (the wild_win teaching guard).
 
 namespace {
 constexpr std::size_t kLocalSlotCount = 2048;
 constexpr std::size_t kGlobalSlotBase = 2048;
-constexpr std::size_t kGlobalSlotCount = 8;
-constexpr std::size_t kSlotCount = 2056; // EventFixture::scriptSlotCount
+constexpr std::size_t kGlobalSlotCount = 12;
+constexpr std::size_t kSlotCount = 2060; // EventFixture::scriptSlotCount
 constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
 constexpr std::size_t kFlagCount = 4;    // beta_complete, caught, door, told; see above
 constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
-constexpr uint8_t kMaxWildLevel = 31;         // design SS4.3/SS5.2 wild level
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
 
@@ -51,13 +49,17 @@ enum class Trigger : uint8_t {
     Stand,
     Face,
     Start,
-    Deposit,
     WildWin,
-    Stored,
-    Refused,
-    Missed,
     Defeat,
     TrainerWin,
+    Chosen,
+    Refused,
+    BattleOpen,
+    DrawHit,
+    DrawMiss,
+    DrawFull,
+    Moved,
+    Blocked,
 };
 
 const char* triggerName(Trigger trigger) {
@@ -65,22 +67,28 @@ const char* triggerName(Trigger trigger) {
     case Trigger::Stand: return "stand";
     case Trigger::Face: return "face";
     case Trigger::Start: return "start";
-    case Trigger::Deposit: return "deposit";
     case Trigger::WildWin: return "wild_win";
-    case Trigger::Stored: return "stored";
-    case Trigger::Refused: return "refused";
-    case Trigger::Missed: return "missed";
     case Trigger::Defeat: return "defeat";
     case Trigger::TrainerWin: return "trainer_win";
+    case Trigger::Chosen: return "chosen";
+    case Trigger::Refused: return "refused";
+    case Trigger::BattleOpen: return "battle_open";
+    case Trigger::DrawHit: return "draw_hit";
+    case Trigger::DrawMiss: return "draw_miss";
+    case Trigger::DrawFull: return "draw_full";
+    case Trigger::Moved: return "moved";
+    case Trigger::Blocked: return "blocked";
     }
     return "?";
 }
 
 Trigger globalTrigger(std::size_t index) {
+    // Plan SS4 global order (packet P06): slot 2048 + index.
     static constexpr Trigger kOrder[kGlobalSlotCount] = {
-        Trigger::Start, Trigger::Deposit, Trigger::WildWin, Trigger::Stored,
-        Trigger::Refused, Trigger::Missed, Trigger::Defeat,
-        Trigger::TrainerWin};
+        Trigger::Start, Trigger::WildWin, Trigger::Defeat,
+        Trigger::TrainerWin, Trigger::Chosen, Trigger::Refused,
+        Trigger::BattleOpen, Trigger::DrawHit, Trigger::DrawMiss,
+        Trigger::DrawFull, Trigger::Moved, Trigger::Blocked};
     return kOrder[index];
 }
 
@@ -95,11 +103,9 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::Heal: return "heal";
     case EventOpcode::Picker: return "picker";
     case EventOpcode::Train: return "train";
-    case EventOpcode::Wild: return "wild";
     case EventOpcode::ClearLure: return "clear_lure";
     case EventOpcode::Plant: return "plant";
     case EventOpcode::Harvest: return "harvest";
-    case EventOpcode::Material: return "material";
     case EventOpcode::Heals: return "heals";
     case EventOpcode::Xp: return "xp";
     case EventOpcode::IfFlag: return "if flag";
@@ -108,7 +114,6 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::IfNotOk: return "if !ok";
     case EventOpcode::IfTrainer: return "if trainer";
     case EventOpcode::IfStage: return "if stage";
-    case EventOpcode::IfGuided: return "if guided";
     }
     return "unknown";
 }
@@ -132,12 +137,11 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::Heal:
     case EventOpcode::Picker:
     case EventOpcode::ClearLure:
-    case EventOpcode::Material:
     case EventOpcode::Heals:
     case EventOpcode::Xp:
-        width = 0;
-        return true;
     case EventOpcode::Say:
+        width = 0; // variable: see payloadAt
+        return true;
     case EventOpcode::IfFlag:
     case EventOpcode::IfNotFlag:
     case EventOpcode::IfTrainer:
@@ -150,13 +154,11 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::Harvest:
     case EventOpcode::IfOk:
     case EventOpcode::IfNotOk:
-    case EventOpcode::IfGuided:
         width = 1;
         return true;
     case EventOpcode::Warp:
         width = 2;
         return true;
-    case EventOpcode::Wild:
     case EventOpcode::IfStage:
         width = 3;
         return true;
@@ -164,16 +166,32 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     return false;
 }
 
+// Payload width for the instruction whose operands start at pos. Say is
+// variable-width (packet P07): byte 0 of its payload is the page count, so
+// the width is 1 + 2*pages; false means even that count byte is absent.
+bool payloadAt(const std::vector<uint8_t>& image, std::size_t base,
+               std::size_t pos, std::size_t limit, EventOpcode opcode,
+               std::size_t& width) {
+    if (opcode == EventOpcode::Say) {
+        if (pos >= limit) {
+            width = 0;
+            return false;
+        }
+        width = 1 + 2 * static_cast<std::size_t>(image[base + pos]);
+        return true;
+    }
+    return payloadWidth(opcode, width);
+}
+
 bool isGuard(EventOpcode opcode) {
     const unsigned code = static_cast<unsigned>(opcode);
     return code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
-           code <= static_cast<unsigned>(EventOpcode::IfGuided);
+           code <= static_cast<unsigned>(EventOpcode::IfStage);
 }
 
 bool isTerminal(EventOpcode opcode) {
     return opcode == EventOpcode::Stop || opcode == EventOpcode::Warp ||
-           opcode == EventOpcode::Picker || opcode == EventOpcode::Train ||
-           opcode == EventOpcode::Wild;
+           opcode == EventOpcode::Picker || opcode == EventOpcode::Train;
 }
 
 struct GuardInfo {
@@ -189,6 +207,7 @@ struct OpInfo {
     uint8_t a = 0;
     uint8_t b = 0;
     uint8_t c = 0;
+    uint8_t pages = 0; // paged Say only (packet P07)
     std::size_t offset = 0;
 };
 
@@ -232,7 +251,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
         boundary[pos] = true;
         const std::size_t commandOffset = pos;
         const uint8_t raw = image[base + pos++];
-        if (raw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::IfStage)) {
             return failAt(error, slot, commandOffset,
                           "unsupported opcode " + std::to_string(raw));
         }
@@ -246,8 +265,8 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             break;
         }
         std::size_t payload = 0;
-        payloadWidth(opcode, payload);
-        if (payload > bodyLimit - pos) {
+        if (!payloadAt(image, base, pos, bodyLimit, opcode, payload) ||
+            payload > bodyLimit - pos) {
             return failAt(error, slot, commandOffset,
                           std::string("truncated operands for ") +
                               opcodeName(opcode));
@@ -290,7 +309,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             if (nextRaw == static_cast<uint8_t>(EventOpcode::End)) {
                 return failAt(error, slot, commandOffset, "guard before End");
             }
-            if (nextRaw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+            if (nextRaw > static_cast<uint8_t>(EventOpcode::IfStage)) {
                 return failAt(error, slot, nextPos,
                               "unsupported opcode " +
                                   std::to_string(nextRaw) + " behind guard");
@@ -301,7 +320,12 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                               "guard before another guard");
             }
             std::size_t nextPayload = 0;
-            payloadWidth(nextOpcode, nextPayload);
+            if (!payloadAt(image, base, nextPos + 1, bodyLimit, nextOpcode,
+                           nextPayload)) {
+                return failAt(error, slot, nextPos,
+                              std::string("truncated operands for ") +
+                                  opcodeName(nextOpcode));
+            }
             const std::size_t nextLength = 1 + nextPayload;
             if (guard.skip != nextLength) {
                 return failAt(error, slot, commandOffset,
@@ -318,16 +342,30 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             op.offset = commandOffset;
             switch (opcode) {
             case EventOpcode::Say: {
-                op.a = image[base + pos];
-                op.b = image[base + pos + 1];
-                const std::size_t textIndex =
-                    (static_cast<std::size_t>(op.a) << 8) | op.b;
-                if (textIndex >= textCount) {
+                // Paged span (packet P07): page_count then that many
+                // big-endian u16 text indices. The whole span is
+                // validated here -- count in 1..6 and every index in
+                // range -- before the statement is recorded, so an
+                // invalid span can never partially reach the queue.
+                op.pages = image[base + pos];
+                if (op.pages < 1 || op.pages > 6) {
                     return failAt(error, slot, commandOffset,
-                                  "Say text index " +
-                                      std::to_string(textIndex) +
-                                      " exceeds generated text count " +
-                                      std::to_string(textCount));
+                                  "Say page count " +
+                                      std::to_string(op.pages) +
+                                      " is outside 1..6");
+                }
+                for (std::size_t page = 0; page < op.pages; ++page) {
+                    const std::size_t at = pos + 1 + 2 * page;
+                    const std::size_t textIndex =
+                        (static_cast<std::size_t>(image[base + at]) << 8) |
+                        image[base + at + 1];
+                    if (textIndex >= textCount) {
+                        return failAt(error, slot, commandOffset,
+                                      "Say text index " +
+                                          std::to_string(textIndex) +
+                                          " exceeds generated text count " +
+                                          std::to_string(textCount));
+                    }
                 }
                 break;
             }
@@ -347,22 +385,6 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             case EventOpcode::Plant:
             case EventOpcode::Harvest:
                 op.a = image[base + pos];
-                break;
-            case EventOpcode::Wild:
-                op.a = image[base + pos];
-                op.b = image[base + pos + 1];
-                op.c = image[base + pos + 2];
-                if (op.b == 0 || op.b > kMaxWildLevel) {
-                    return failAt(error, slot, commandOffset,
-                                  "wild level " + std::to_string(op.b) +
-                                      " is outside 1.." +
-                                      std::to_string(kMaxWildLevel));
-                }
-                if (op.c > 1) {
-                    return failAt(error, slot, commandOffset,
-                                  "wild cue " + std::to_string(op.c) +
-                                      " is not 0 (none) or 1 (gather)");
-                }
                 break;
             default:
                 break;
@@ -399,18 +421,16 @@ struct PathState {
     uint64_t trainerValue = 0;
     uint64_t stageKnown = 0;
     uint64_t stageValue = 0;
-    bool guidedKnown = false;
-    bool guidedValue = false;
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
-    uint8_t grants = 0; // material|heals|xp|harvest
+    uint8_t grants = 0; // heals|xp|harvest
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
-                        stageKnown, stageValue, guidedKnown, guidedValue, ok,
+                        stageKnown, stageValue, ok,
                         queue, grants) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
                         other.trainerValue, other.stageKnown, other.stageValue,
-                        other.guidedKnown, other.guidedValue, other.ok,
+                        other.ok,
                         other.queue, other.grants);
     }
 };
@@ -431,6 +451,10 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                               " follows an unconditional " + terminalName +
                               " terminal effect");
         }
+        const bool battleHook = trigger == Trigger::BattleOpen ||
+                                trigger == Trigger::DrawHit ||
+                                trigger == Trigger::DrawMiss ||
+                                trigger == Trigger::DrawFull;
         if (statement.hasGuard) {
             const GuardInfo& guard = statement.guard;
             if (guard.kind == EventOpcode::IfTrainer &&
@@ -439,11 +463,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                               std::string("if trainer is only legal in on trainer_win, not on ") +
                                   triggerName(trigger));
             }
-            if (guard.kind == EventOpcode::IfGuided &&
-                trigger != Trigger::Missed && trigger != Trigger::Refused &&
-                trigger != Trigger::Defeat) {
+            if (battleHook && (guard.kind == EventOpcode::IfTrainer ||
+                               guard.kind == EventOpcode::IfStage)) {
                 return failAt(error, slot, guard.offset,
-                              std::string("if guided is only legal in on missed, on refused or on defeat, not on ") +
+                              std::string(opcodeName(guard.kind)) +
+                                  " is not legal in battle text on " +
                                   triggerName(trigger));
             }
         }
@@ -454,14 +478,19 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                               " is only legal " + expected +
                               ", not on " + triggerName(trigger));
         };
+        if (battleHook && op.kind != EventOpcode::Say &&
+            op.kind != EventOpcode::SetFlag &&
+            op.kind != EventOpcode::ClearFlag &&
+            op.kind != EventOpcode::Stop) {
+            return failAt(error, slot, op.offset,
+                          std::string(opcodeName(op.kind)) +
+                              " is not legal in battle text (say/set/clear/stop only) on " +
+                              triggerName(trigger));
+        }
         switch (op.kind) {
-        case EventOpcode::Material:
         case EventOpcode::Heals:
         case EventOpcode::Xp:
             if (trigger != Trigger::WildWin) return illegal("in on wild_win");
-            break;
-        case EventOpcode::Wild:
-            if (trigger != Trigger::Deposit) return illegal("in on deposit");
             break;
         case EventOpcode::Picker:
             if (trigger != Trigger::Face) return illegal("in on face");
@@ -561,7 +590,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     if (state.ok == kOkUndefined) {
                         return failAt(error, slot, guard.offset,
                                       std::string(opcodeName(guard.kind)) +
-                                          " has no result on this path: ok is only defined after a harvest or material");
+                                          " has no result on this path: ok is only defined after a harvest");
                     }
                     if (state.ok == kOkTrue) {
                         outcomes.push_back({state, wantTrue});
@@ -636,20 +665,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     }
                     break;
                 }
-                case EventOpcode::IfGuided:
-                    if (state.guidedKnown) {
-                        outcomes.push_back({state, state.guidedValue});
-                    } else {
-                        PathState whenTrue = state;
-                        whenTrue.guidedKnown = true;
-                        whenTrue.guidedValue = true;
-                        PathState whenFalse = state;
-                        whenFalse.guidedKnown = true;
-                        whenFalse.guidedValue = false;
-                        outcomes.push_back({whenTrue, true});
-                        outcomes.push_back({whenFalse, false});
-                    }
-                    break;
                 default:
                     outcomes.push_back({state, true});
                     break;
@@ -675,10 +690,10 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 bool terminal = false;
                 switch (op.kind) {
                 case EventOpcode::Say:
-                    advanced.queue += 1;
+                    advanced.queue += op.pages;
                     if (advanced.queue > kTextQueueCapacity) {
                         return failAt(error, slot, op.offset,
-                                      "say queues a seventh message on this path");
+                                      "say queues a seventh page on this path");
                     }
                     break;
                 case EventOpcode::SetFlag:
@@ -697,10 +712,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                           " after a queued message is illegal");
                     }
                     terminal = true;
-                    break;
-                case EventOpcode::Material:
-                    if (!noteGrant(0x01)) return false;
-                    advanced.ok = kOkUnknown;
                     break;
                 case EventOpcode::Heals:
                     if (!noteGrant(0x02)) return false;
@@ -728,7 +739,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     break;
                 case EventOpcode::Stop:
                 case EventOpcode::Warp:
-                case EventOpcode::Wild:
                     terminal = true;
                     break;
                 default:

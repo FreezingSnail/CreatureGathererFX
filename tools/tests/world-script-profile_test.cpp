@@ -49,19 +49,21 @@ void putLocal(Bytes& image, std::size_t slot,
     putBody(image, slot, bytes);
 }
 
-// Every global slot holds a context-free Heal body, so a test can mutate
-// one slot (or add local records) against an otherwise valid image.
+// Every global slot holds a context-free Stop body (legal in world and
+// battle text hooks alike), so a test can mutate one slot (or add local
+// records) against an otherwise valid image.
 Bytes templateImage() {
     Bytes image(kImageSize, 0);
     for (std::size_t i = 0; i < kGlobalSlotCount; ++i) {
         putBody(image, kGlobalSlotBase + i,
-                {oc(EventOpcode::Heal), oc(EventOpcode::End)});
+                {oc(EventOpcode::Stop), oc(EventOpcode::End)});
     }
     return image;
 }
 
 Bytes sayBody(uint16_t index) {
-    return {oc(EventOpcode::Say), static_cast<uint8_t>(index >> 8),
+    // One-page paged say (packet P07): Say, page_count=1, BE-u16 index, End.
+    return {oc(EventOpcode::Say), 1, static_cast<uint8_t>(index >> 8),
             static_cast<uint8_t>(index), oc(EventOpcode::End)};
 }
 
@@ -101,7 +103,7 @@ int main() {
         putLocal(slot33, 33, {guide});
         const Bytes prefix(slot33.begin() + 33 * kSlotSize,
                            slot33.begin() + 33 * kSlotSize + 9);
-        require(prefix == Bytes({0x02, 0x10, 0x04, 0x04, 0x01, 0x00, 0x00,
+        require(prefix == Bytes({0x02, 0x10, 0x04, 0x05, 0x01, 0x01, 0x00,
                                  0x00, 0x00}),
                 "guide golden-vector prefix mismatch");
         Bytes diagonal = templateImage();
@@ -121,18 +123,18 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 2, oc(EventOpcode::Say), 0, 0,
+                {oc(EventOpcode::IfFlag), 0, 2, oc(EventOpcode::Say), 1, 0, 0,
                  oc(EventOpcode::End)});
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 4, oc(EventOpcode::Say), 0, 0,
+                {oc(EventOpcode::IfFlag), 0, 6, oc(EventOpcode::Say), 1, 0, 0,
                  oc(EventOpcode::End)});
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, oc(EventOpcode::IfGuided), 1,
-                 oc(EventOpcode::Heal), oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, oc(EventOpcode::IfStage), 0, 1,
+                 3, oc(EventOpcode::Heal), oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 0, "guard before another guard");
         image = templateImage();
         putBody(image, 2048,
@@ -148,8 +150,8 @@ int main() {
                  oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 3, "unsupported opcode 23");
         image = templateImage();
-        putBody(image, 2055, {255, oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2055, 0, "unsupported opcode 255");
+        putBody(image, 2059, {255, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
     }
 
     // Invalid handler kinds and mid-record lengths.
@@ -167,11 +169,11 @@ int main() {
         rejectsAt(image, {0, 0}, 5, 0, "body length 0");
         image = templateImage();
         putLocal(image, 5,
-                 {makeRecord(2, 41, 1, {oc(EventOpcode::Say), 0, 0})});
-        rejectsAt(image, oneText, 5, 7, "missing End terminator");
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Say), 1, 0, 0})});
+        rejectsAt(image, oneText, 5, 8, "missing End terminator");
         image = templateImage();
         putLocal(image, 5,
-                 {makeRecord(2, 41, 1, {oc(EventOpcode::Say), 0})});
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Say), 1})});
         rejectsAt(image, oneText, 5, 4, "truncated operands");
         image = templateImage();
         putLocal(image, 5,
@@ -232,24 +234,22 @@ int main() {
     {
         Bytes image = templateImage();
         image.pop_back();
-        rejectsAt(image, {0, 0}, 2055, 127, "truncated slot");
+        rejectsAt(image, {0, 0}, 2059, 127, "truncated slot");
         image = templateImage();
         image.resize(kImageSize + kSlotSize, 0);
-        rejectsAt(image, {0, 0}, 2056, 0, "expected exactly");
+        rejectsAt(image, {0, 0}, 2060, 0, "expected exactly");
         image = templateImage();
         putBody(image, 2053, Bytes(kSlotSize, 0));
-        rejectsAt(image, {0, 0}, 2053, 0, "missing global handler 'on missed'");
+        rejectsAt(image, {0, 0}, 2053, 0, "missing global handler 'on refused'");
         image = templateImage();
         Bytes body;
-        for (int i = 0; i < 42; ++i) {
-            body.push_back(oc(EventOpcode::Say));
-            body.push_back(0);
-            body.push_back(0);
+        for (int i = 0; i < 31; ++i) {
+            body.insert(body.end(),
+                        {oc(EventOpcode::Say), 1, 0, 0});
         }
-        body.push_back(oc(EventOpcode::Say));
-        body.push_back(0);
+        body.insert(body.end(), {oc(EventOpcode::Say), 6, 0, 0});
         putBody(image, 2054, body);
-        rejectsAt(image, oneText, 2054, 126, "truncated operands");
+        rejectsAt(image, oneText, 2054, 124, "truncated operands");
         image = templateImage();
         putBody(image, 2047, {9, 0, 0, 2, oc(EventOpcode::Heal),
                               oc(EventOpcode::End), 0});
@@ -264,8 +264,8 @@ int main() {
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::IfFlag), 0, 1,
-                              oc(EventOpcode::Material), oc(EventOpcode::End)})});
-        rejectsAt(image, {0, 0}, 5, 7, "material is only legal");
+                              oc(EventOpcode::Heals), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 7, "heals is only legal");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(1, 41, 1,
@@ -273,31 +273,30 @@ int main() {
         rejectsAt(image, {0, 0}, 5, 4, "picker is only legal");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::Wild), 9, 3, 1, oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 0, "wild is only legal");
-        image = templateImage();
-        putBody(image, 2050,
-                {oc(EventOpcode::Warp), 1, 2, oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2050, 0, "warp is only legal");
+                {oc(EventOpcode::Picker), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "picker is only legal");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfGuided), 1, oc(EventOpcode::ClearLure),
-                 oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 0, "if guided is only legal");
+                {oc(EventOpcode::Warp), 1, 2, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "warp is only legal");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::IfStage), 0, 1, 4, oc(EventOpcode::Say), 1,
+                 0, 0, oc(EventOpcode::End)});
+        rejectsAt(image, oneText, 2054, 0, "not legal in battle text");
         image = templateImage();
         putBody(image, 2049,
                 {oc(EventOpcode::IfTrainer), 24, 2, oc(EventOpcode::SetFlag),
                  0, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2049, 0, "if trainer is only legal");
         image = templateImage();
-        putBody(image, 2048,
-                {oc(EventOpcode::Wild), 9, 0, 0, oc(EventOpcode::End)});
-        // Wild level is checked in decode, before deposit context.
-        rejectsAt(image, {0, 0}, 2048, 0, "wild level 0");
+        putBody(image, 2054,
+                {oc(EventOpcode::Heal), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle text");
         image = templateImage();
-        putBody(image, 2049,
-                {oc(EventOpcode::Wild), 9, 3, 2, oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2049, 0, "wild cue 2");
+        putBody(image, 2055,
+                {oc(EventOpcode::Picker), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2055, 0, "not legal in battle text");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
@@ -307,14 +306,14 @@ int main() {
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::Say), 0, 0, oc(EventOpcode::Train),
-                              24, oc(EventOpcode::End)})});
-        rejectsAt(image, oneText, 5, 7, "after a queued message");
+                             {oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::Train), 24, oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 8, "after a queued message");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::IfFlag), 0, 3, oc(EventOpcode::Say),
-                              0, 0, oc(EventOpcode::IfFlag), 0, 1,
+                             {oc(EventOpcode::IfFlag), 0, 4, oc(EventOpcode::Say),
+                              1, 0, 0, oc(EventOpcode::IfFlag), 0, 1,
                               oc(EventOpcode::Stop), oc(EventOpcode::Train), 24,
                               oc(EventOpcode::End)})});
         require(accepts(image, oneText),
@@ -329,37 +328,103 @@ int main() {
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::IfFlag), 0, 2,
                               oc(EventOpcode::Harvest), 0, oc(EventOpcode::IfOk),
-                              3, oc(EventOpcode::Say), 0, 0,
+                              4, oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::End)})});
         rejectsAt(image, oneText, 5, 9, "has no result on this path");
         image = templateImage();
-        putBody(image, 2050,
-                {oc(EventOpcode::Material), oc(EventOpcode::IfOk), 3,
-                 oc(EventOpcode::Say), 0, 0, oc(EventOpcode::End)});
-        require(accepts(image, oneText), "material then if-ok rejected");
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Harvest), 0, oc(EventOpcode::IfOk),
+                              4, oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::End)})});
+        require(accepts(image, oneText), "harvest then if-ok rejected");
         image = templateImage();
-        Bytes seven;
-        for (int i = 0; i < 7; ++i) {
-            seven.insert(seven.end(), {oc(EventOpcode::Say), 0, 0});
-        }
+        Bytes seven = {oc(EventOpcode::Say), 6};
+        seven.insert(seven.end(), 12, 0);
+        seven.insert(seven.end(), {oc(EventOpcode::Say), 1, 0, 0});
         seven.push_back(oc(EventOpcode::End));
         putBody(image, 2048, seven);
-        rejectsAt(image, oneText, 2048, 18, "seventh message");
+        rejectsAt(image, oneText, 2048, 14, "seventh page");
         image = templateImage();
-        Bytes six(seven.begin(), seven.begin() + 18);
+        Bytes six = {oc(EventOpcode::Say), 6};
+        six.insert(six.end(), 12, 0);
         six.push_back(oc(EventOpcode::End));
         putBody(image, 2048, six);
-        require(accepts(image, oneText), "six queued messages rejected");
+        require(accepts(image, oneText), "six queued pages rejected");
         image = templateImage();
-        putBody(image, 2050,
-                {oc(EventOpcode::Material), oc(EventOpcode::Material),
+        putBody(image, 2049,
+                {oc(EventOpcode::Heals), oc(EventOpcode::Heals),
                  oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2050, 1, "duplicates an earlier grant");
+        rejectsAt(image, {0, 0}, 2049, 1, "duplicates an earlier grant");
         image = templateImage();
         putBody(image, 2048,
                 {oc(EventOpcode::Stop), oc(EventOpcode::Heal),
                  oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 1, "follows an unconditional stop");
+    }
+
+    // Paged say spans (packet P07): zero/over-maximum counts, a bad index
+    // on any page, span overrun, repeated and odd page counts, guard skip
+    // equality over the whole span, adjacent-command page counting, and
+    // battle-hook text-only bodies.
+    {
+        Bytes image = templateImage();
+        putBody(image, 2048, {oc(EventOpcode::Say), 0, oc(EventOpcode::End)});
+        rejectsAt(image, oneText, 2048, 0, "Say page count 0");
+        image = templateImage();
+        Bytes sevenPages = {oc(EventOpcode::Say), 7};
+        sevenPages.insert(sevenPages.end(), 14, 0);
+        sevenPages.push_back(oc(EventOpcode::End));
+        putBody(image, 2048, sevenPages);
+        rejectsAt(image, oneText, 2048, 0, "Say page count 7");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Say), 3, 0, 0, 0, 0, 0, 5,
+                 oc(EventOpcode::End)});
+        rejectsAt(image, oneText, 2048, 0, "Say text index 5");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Say), 2, 0, 0, 0, 0, oc(EventOpcode::End)});
+        require(accepts(image, oneText), "repeated pages rejected");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Say), 3, 0, 0, 0, 0, 0, 0,
+                 oc(EventOpcode::End)});
+        require(accepts(image, oneText), "odd page count rejected");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::IfFlag), 0, 8, oc(EventOpcode::Say), 3, 0, 0,
+                 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
+        require(accepts(image, oneText),
+                "false-guard skip over three pages rejected");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::IfFlag), 0, 7, oc(EventOpcode::Say), 3, 0, 0,
+                 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
+        rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
+        image = templateImage();
+        Bytes adjacent = {oc(EventOpcode::Say), 3};
+        adjacent.insert(adjacent.end(), 6, 0);
+        adjacent.push_back(oc(EventOpcode::Say));
+        adjacent.push_back(4);
+        adjacent.insert(adjacent.end(), 8, 0);
+        adjacent.push_back(oc(EventOpcode::End));
+        putBody(image, 2048, adjacent);
+        rejectsAt(image, oneText, 2048, 8, "seventh page");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Say), 6, 0, 0})});
+        rejectsAt(image, oneText, 5, 4, "truncated operands");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Say), 1, 0, 0, oc(EventOpcode::SetFlag), 0,
+                 oc(EventOpcode::Stop), oc(EventOpcode::End)});
+        require(accepts(image, oneText),
+                "battle_open say/set/stop body rejected");
+        image = templateImage();
+        putBody(image, 2056,
+                {oc(EventOpcode::Warp), 1, 2, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2056, 0, "not legal in battle text");
     }
 
     // Canonical record order, duplicates and stand placement.
@@ -368,17 +433,17 @@ int main() {
         const Bytes guide = makeRecord(2, 16, 4, sayBody(0));
         const Bytes rest = makeRecord(2, 10, 4, healEnd);
         putLocal(image, 33, {guide, rest});
-        rejectsAt(image, oneText, 33, 8, "canonical");
+        rejectsAt(image, oneText, 33, 9, "canonical");
         image = templateImage();
         putLocal(image, 33, {guide, guide});
-        rejectsAt(image, oneText, 33, 8, "duplicate local handler");
+        rejectsAt(image, oneText, 33, 9, "duplicate local handler");
         image = templateImage();
         putLocal(image, 33,
                  {guide,
                   makeRecord(1, 12, 7,
                              {oc(EventOpcode::Warp), 12, 9,
                               oc(EventOpcode::End)})});
-        rejectsAt(image, oneText, 33, 8, "canonical");
+        rejectsAt(image, oneText, 33, 9, "canonical");
         image = templateImage();
         putLocal(image, 5, {makeRecord(1, 16, 4, healEnd)});
         rejectsAt(image, {0, 0}, 5, 0, "belongs to chunk 34");

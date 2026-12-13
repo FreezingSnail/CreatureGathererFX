@@ -89,6 +89,13 @@ void DialogMenu::drawPopMenu() {
         // inverted blobs (the mirrored-text playtest defect).
         drawScriptText(scriptText, curMenu.width, curMenu.x + 8,
                        curMenu.y + 2, Blit::OVERWRITE);
+        // Continuation marker (packet P07): a further page of this say
+        // span is queued behind the head, so one fresh A reveals it. The
+        // column right of the eighteenth glyph column never holds a glyph
+        // of the current page, and the last page carries no marker.
+        if (pageMore[0]) {
+            drawGlyph(curMenu.x + 121, curMenu.y + 10, '>', Blit::OVERWRITE);
+        }
         break;
     }
     default:

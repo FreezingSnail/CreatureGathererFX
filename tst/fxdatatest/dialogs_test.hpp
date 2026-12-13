@@ -69,6 +69,62 @@ inline void test_dialogs(FxTest &test) {
     dialogs_test_detail::expectScriptTextMatches(
         test, twoRowText, 0, F("empty script text draws no glyphs"));
 
+    // Exact-width single line: eighteen glyphs fill the row and the
+    // final glyph (column 17) is neither dropped nor clipped.
+    static const uint8_t exactWidthText[] = "0123456789ABCDEFGH";
+    dialogs_test_detail::expectScriptTextMatches(
+        test, exactWidthText, sizeof(exactWidthText) - 1,
+        F("exact-width 18 glyph page matches raw font"));
+
+    // Paged continuation marker: a non-final page draws the marker in
+    // the column right of the glyph row; the last page draws exactly
+    // the single-page frame. prepareHead loads the real text on push,
+    // so overwrite both pages with one fixed two-glyph page.
+    {
+        static const uint8_t pageText[] = "AB";
+        const auto markerRectBytes = [&]() {
+            uint16_t nonzero = 0;
+            for (uint8_t page = 6; page < 8; ++page) {
+                for (uint8_t x = 121; x < 126; ++x) {
+                    if (arduboy.getBuffer()[page * 128u + x] != 0) ++nonzero;
+                }
+            }
+            return nonzero;
+        };
+        dialogMenu.clear();
+        test.expectEq(dialogMenu.pushScriptPage(0, true), true,
+                      F("paged page 1 queued"));
+        test.expectEq(dialogMenu.pushScriptPage(1, false), true,
+                      F("paged page 2 queued"));
+        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
+        dialogMenu.head().width = sizeof(pageText) - 1;
+        arduboy.clear();
+        dialogMenu.drawPopMenu();
+        const uint16_t withMarker = dialogs_test_detail::textSignature();
+        const uint16_t markerBytes = markerRectBytes();
+
+        dialogMenu.popMenu();
+        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
+        dialogMenu.head().width = sizeof(pageText) - 1;
+        arduboy.clear();
+        dialogMenu.drawPopMenu();
+        const uint16_t lastPage = dialogs_test_detail::textSignature();
+        test.expectEq(withMarker != lastPage, true,
+                      F("non-final page frame carries the marker"));
+        test.expectEq(markerRectBytes() < markerBytes, true,
+                      F("last page draws no continuation marker"));
+
+        dialogMenu.clear();
+        dialogMenu.pushScriptPage(1, false);
+        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
+        dialogMenu.head().width = sizeof(pageText) - 1;
+        arduboy.clear();
+        dialogMenu.drawPopMenu();
+        test.expectEq(lastPage, dialogs_test_detail::textSignature(),
+                      F("last page matches the single-page frame"));
+        dialogMenu.clear();
+    }
+
     // Exact framebuffer columns for asymmetric glyphs, pinned as literals:
     // each byte is the source glyph's column (LSB = top row) shifted by the
     // y=42 page offset (<<2) inside page 5, plus bit0 from the popup's top

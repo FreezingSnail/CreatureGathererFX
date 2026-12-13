@@ -34,12 +34,16 @@ struct BattleResultFacts {
                         // (packet .13; design §5.2 wild cue operand + guided)
 };
 constexpr uint8_t BATTLE_RESULT_NONE = 0xFF;
-constexpr uint8_t GLOBAL_WILD_WIN = 2;
-constexpr uint8_t GLOBAL_STORED = 3;
-constexpr uint8_t GLOBAL_REFUSED = 4;
-constexpr uint8_t GLOBAL_MISSED = 5;
-constexpr uint8_t GLOBAL_DEFEAT = 6;
-constexpr uint8_t GLOBAL_TRAINER_WIN = 7;
+// Global indices in the P06 slot order (plan SS4: start, wild_win,
+// defeat, trainer_win, chosen, refused, battle_open, draw_hit,
+// draw_miss, draw_full, moved, blocked). Names retained from the
+// pre-P06 order until the P05/P11 battle rewiring renames the hooks.
+constexpr uint8_t GLOBAL_WILD_WIN = 1;
+constexpr uint8_t GLOBAL_STORED = 4;    // chosen
+constexpr uint8_t GLOBAL_REFUSED = 5;
+constexpr uint8_t GLOBAL_MISSED = 8;    // draw_miss
+constexpr uint8_t GLOBAL_DEFEAT = 2;
+constexpr uint8_t GLOBAL_TRAINER_WIN = 3;
 
 struct EventRequest;
 

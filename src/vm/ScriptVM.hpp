@@ -15,7 +15,10 @@
 //    zero tag byte; tag 1 = stand, 2 = face. A body ends with End (0) and
 //    the length includes that terminator.
 //  - global slot: one bare body starting at byte zero.
-// A guard opcode (16..22) prefixes exactly one ordinary instruction; the
+// A paged Say (packet P07) is [Say, page_count, page_count x BE-u16 text
+// index]: one guarded instruction whose pages enqueue in order, one page
+// per fresh A dismissal. A guard opcode (14..19) prefixes exactly one
+// ordinary instruction; the
 // interpreter evaluates the guard against current state when reached, then
 // either executes that one instruction or skips it by its encoded width.
 //
@@ -24,9 +27,9 @@
 // pointer is stored or escapes, and the core never mutates
 // gameState.playerLocation — applying a Warp is the caller's job. Say queues
 // through dialogMenu and Set/ClearFlag mutate gameState flags immediately.
-// Terminal effects (Warp/Picker/Train/Wild) are returned, not entered; the
+// Terminal effects (Warp/Picker/Train) are returned, not entered; the
 // caller (World) consumes the returned request directly — there is no
-// staging wrapper left to discard Picker/Train/Wild. Heal is a
+// staging wrapper left to discard Picker/Train. Heal is a
 // non-terminal immediate effect (packet .9): executing it only records
 // the pending heal and the body continues (a following say queues, a
 // following terminal request still returns), yielding one Heal request
@@ -43,11 +46,11 @@
 // harvest probe moves it 3->1, so guards after those operations in the
 // same body see the authored current state. A terminal following a
 // pending Plant/Harvest stops as UnhandledEffect (no labelled plot body
-// does this; the effect is never silently dropped). Material/Heals/Xp
+// does this; the effect is never silently dropped). Heals/Xp
 // (packet .12) execute immediately in authored order during dispatch,
-// consuming the copied foe facts in EventFacts; only Material writes
-// `ok`, and Heals/Xp leave it untouched so a following `if ok` /
-// `if !ok` still reads the material outcome. ClearLure (packet .13)
+// consuming the copied foe facts in EventFacts; neither writes `ok`
+// (only Harvest does), so a following `if ok` / `if !ok` still reads
+// the harvest outcome. ClearLure
 // executes immediately during dispatch (LureZone::clear, authored
 // order, no item removal) so a following say/warp still runs and the
 // one returned request need not carry it. Any other effect with no
@@ -75,15 +78,17 @@ struct EventRequest {
 };
 
 // Facts supplied by value by the caller for one dispatch (design §4.4).
-// trainer: row for IfTrainer. ok/guided: transient guard facts, 0 = false.
+// trainer: row for IfTrainer. ok: transient guard fact, 0 = false.
+// guided is retained for the caller's copied battle cue; no guard opcode
+// reads it any longer (packet P07 removed IfGuided with its callers).
 // stage: stage of plot stagePlot for IfStage. The caller supplies the
 // one plot fact per dispatch (World reads the authored plot's live stage,
 // packet .10); Plant/Harvest update this local copy as they execute.
 // foeSpecies/foeLevel: defeated foe facts copied by value before battle
 // teardown (packet .12, from BattleResultFacts identity/level at the
-// world dispatch); Material reads foeSpecies and Xp reads foeLevel.
-// Only the wild_win dispatch supplies them -- every other dispatch
-// leaves them zero and its body cannot legally contain those ops.
+// world dispatch); Xp reads foeLevel. Only the wild_win dispatch
+// supplies them -- every other dispatch leaves them zero and its body
+// cannot legally contain those ops.
 struct EventFacts {
     uint8_t trainer;
     uint8_t stagePlot;
@@ -110,7 +115,7 @@ class ScriptVm {
     // stand compares currentTile only, face compares facedTile only.
     EventRequest runLocal(const uint8_t *slot, uint16_t currentTile,
                           uint16_t facedTile, EventFacts facts) const;
-    // Run one bare global body (slots 2048..2055).
+    // Run one bare global body (slots 2048..2059).
     EventRequest runGlobal(const uint8_t *slot, EventFacts facts) const;
     // Run one bounded body: at most `length` bytes are read.
     EventRequest runBody(const uint8_t *body, uint8_t length,

@@ -54,7 +54,7 @@ void ChunkTest(TestSuite &suite) {
     // face records, blob65 is the return-door stand record. Each begins
     // with a stand record tag (event format, not a legacy opcode).
     test.assert(sizeof(blob0), static_cast<size_t>(22), "generated blob0 prefix size");
-    test.assert(sizeof(blob33), static_cast<size_t>(35), "generated blob33 prefix size");
+    test.assert(sizeof(blob33), static_cast<size_t>(38), "generated blob33 prefix size");
     test.assert(sizeof(blob65), static_cast<size_t>(8), "generated blob65 prefix size");
     test.assert(blob0[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "generated blob0 first record tag");

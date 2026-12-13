@@ -47,6 +47,38 @@ void DialogTest(TestSuite &suite) {
     test.assert(dialog.peek(), false, "clear empties queue");
     test.assert(dialog.popDialogStack[0].textAddress, static_cast<uint24_t>(0), "clear erases payload");
     test.assert(dialog.popDialogStack[0].type, TEXT, "clear resets type");
+
+    // Paged script says (packet P07): each page carries its own
+    // continuation flag, one pop reveals exactly the next page, and the
+    // last page carries no marker.
+    dialog.clear();
+    test.assert(dialog.pushScriptPage(10, true), true, "page 1 push accepted");
+    test.assert(dialog.pushScriptPage(11, true), true, "page 2 push accepted");
+    test.assert(dialog.pushScriptPage(12, false), true, "page 3 push accepted");
+    test.assert(dialog.head().textAddress, static_cast<uint24_t>(10), "head is page 1");
+    test.assert(dialog.pageMore[0], true, "page 1 continues");
+    test.assert(dialog.pageMore[1], true, "page 2 continues");
+    test.assert(dialog.pageMore[2], false, "page 3 is last");
+    dialog.popMenu();
+    test.assert(dialog.head().textAddress, static_cast<uint24_t>(11), "pop reveals page 2 only");
+    test.assert(dialog.pageMore[0], true, "page 2 marker survives the pop shift");
+    dialog.popMenu();
+    test.assert(dialog.head().textAddress, static_cast<uint24_t>(12), "second pop reveals page 3");
+    test.assert(dialog.pageMore[0], false, "last page carries no marker");
+    dialog.popMenu();
+    test.assert(dialog.peek(), false, "final pop empties the paged queue");
+
+    // Capacity: a paged push beyond six entries is refused whole.
+    dialog.clear();
+    for (uint8_t i = 0; i < 5; ++i) {
+        test.assert(dialog.push(dialogFixture(i + 1)), true, "filler push within capacity");
+    }
+    test.assert(dialog.pushScriptPage(7, true), true, "sixth entry is a script page");
+    test.assert(dialog.pushScriptPage(8, false), false, "seventh script page rejected");
+    test.assert(dialog.dialogCount, static_cast<uint8_t>(6), "refused page changes nothing");
+
+    dialog.clear();
+    test.assert(dialog.pageMore[0], false, "clear resets continuation flags");
     suite.addTest(test);
 }
 

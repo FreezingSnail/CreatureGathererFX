@@ -234,17 +234,20 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("read from another translation unit counted"));
 
-    // Packet .12: executing the packed wild_win body (slot read declared
-    // exactly as readInteractionScript declares it; material/heals
-    // reward-table reads and the say text-count read inside dispatch
-    // declare their own transition shares) is transition work only -- the update and
-    // render budgets stay empty, and a following steady frame reads
-    // nothing. No battle is driven here; the full dispatch through
-    // WorldEngine::runMap is proven by the win_exp/beta_area suites.
+    // Packet .12/P06: executing the packed wild_win body (slot read
+    // declared exactly as readInteractionScript declares it; the
+    // heals/xp reward-table reads and the say text-count read inside
+    // dispatch declare their own transition shares) is transition work
+    // only -- the update and render budgets stay empty, and a following
+    // steady frame reads nothing. No battle is driven here; the full
+    // dispatch through WorldEngine::runMap is proven by the
+    // win_exp/beta_area suites. Global index 1 is wild_win in the P06
+    // slot order (the GLOBAL_WILD_WIN constant still names the old
+    // order; World wiring lands at P11).
     FxReadCounter::resetFrame();
     {
         uint8_t script[128];
-        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, GLOBAL_WILD_WIN),
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 1),
                       script, sizeof(script));
         FxReadCounter::transitionExact(1); // mirrors readInteractionScript
         EventFacts facts;
@@ -263,51 +266,55 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after wild_win dispatch reads nothing"));
 
-    // Packet .13: the packed deposit body (slot read declared exactly
-    // as readInteractionScript declares it; the two instruction says'
-    // text-count reads declare inside dispatch) returns the typed Wild
-    // request as transition work only; the packed missed body with the
-    // guided fact supplied executes its zone clear (no reads) and say
-    // the same way. Steady frames after either dispatch read nothing.
+    // Packet .13/P06: the packed battle_open body (slot read declared
+    // exactly as readInteractionScript declares it; the two instruction
+    // says' text-count reads declare inside dispatch) queues its pages
+    // as transition work only and returns no request; the packed
+    // draw_miss body executes its say the same way. Steady frames after
+    // either dispatch read nothing. Indices are the P06 slot order
+    // (battle_open = 6, draw_miss = 8).
     FxReadCounter::resetFrame();
+    dialogMenu.clear(); // drop the wild_win block's teaching say
     {
         uint8_t script[128];
-        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 1), script,
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 6), script,
                       sizeof(script));
         FxReadCounter::transitionExact(1); // mirrors readInteractionScript
         ScriptVm vm;
         const EventRequest request = vm.runGlobal(script, EventFacts());
         test.expectEq(request.kind,
-                      static_cast<uint8_t>(EventRequestKind::Wild),
-                      F("deposit body returns wild"));
-        test.expectEq(request.a, static_cast<uint8_t>(9),
-                      F("deposit wild species"));
-        test.expectEq(request.c, static_cast<uint8_t>(1),
-                      F("deposit wild gather cue"));
+                      static_cast<uint8_t>(EventRequestKind::None),
+                      F("battle_open body returns no request"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
+                      F("battle_open queues two instruction pages"));
+        dialogMenu.clear();
     }
     test.expectEq(FxReadCounter::transitionCurrent(), true,
-                  F("deposit dispatch reads are transition reads"));
+                  F("battle_open dispatch reads are transition reads"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("deposit dispatch leaves the update budget"));
+                  F("battle_open dispatch leaves the update budget"));
     test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("deposit dispatch leaves the render budget"));
+                  F("battle_open dispatch leaves the render budget"));
     FxReadCounter::resetFrame();
     {
         uint8_t script[128];
-        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, GLOBAL_MISSED),
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 8),
                       script, sizeof(script));
         FxReadCounter::transitionExact(1); // mirrors readInteractionScript
         EventFacts facts;
-        facts.guided = 1;
+        facts.guided = 1; // retained fact; no guard reads it after P06
         ScriptVm vm;
         vm.runGlobal(script, facts);
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                      F("draw_miss queues its retry say"));
+        dialogMenu.clear();
     }
     test.expectEq(FxReadCounter::transitionCurrent(), true,
-                  F("missed dispatch reads are transition reads"));
+                  F("draw_miss dispatch reads are transition reads"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("missed dispatch leaves the update budget"));
+                  F("draw_miss dispatch leaves the update budget"));
     test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("missed dispatch leaves the render budget"));
+                  F("draw_miss dispatch leaves the render budget"));
     FxReadCounter::resetFrame();
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after lesson dispatches reads nothing"));

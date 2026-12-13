@@ -27,34 +27,17 @@ EventRequest makeRequest(EventRequestKind kind, uint8_t a = 0, uint8_t b = 0,
     return request;
 }
 
-PopUpDialog scriptTextDialog(uint16_t index) {
-    PopUpDialog dialog = {};
-    dialog.x = 0;
-    dialog.y = 43;
-    dialog.width = 128;
-    dialog.height = 24;
-    dialog.textAddress = index;
-    dialog.type = SCRIPT_TEXT;
-    return dialog;
-}
-
-bool validScriptTextIndex(uint16_t index) {
+uint16_t scriptTextCount() {
 #ifdef TEST
-    return index < readScriptTextCountForTest();
+    return readScriptTextCountForTest();
 #else
     const uint16_t count = ReadFXu16(raw_map_text);
     // The direct read above bypasses the counted FxRead path, so there is
     // no counted delta to declare exact: declare the current allowance
     // (reward reads earlier in this dispatch already declared theirs).
     FxReadCounter::transitionCurrent();
-    return index < count;
+    return count;
 #endif
-}
-
-void queueScriptText(uint16_t index) {
-    if (validScriptTextIndex(index)) {
-        dialogMenu.pushMenu(scriptTextDialog(index));
-    }
 }
 
 bool validFlagIndex(uint16_t index) {
@@ -66,9 +49,11 @@ bool flagIsSet(uint8_t index) {
 }
 
 // Operand width excluding the opcode byte (design §5.2). The host profile
-// guard (.5) independently enforces the same widths plus guard skip
-// equality on every shipped cart; the interpreter derives instruction
-// advance from this one table and consumes (but does not need) skip bytes.
+// guard independently enforces the same widths plus guard skip equality on
+// every shipped cart; the interpreter derives instruction advance from
+// this table and consumes (but does not need) skip bytes. Say is the one
+// variable-width ordinary instruction (packet P07): payload byte 0 is the
+// page count and the width is 1 + 2*pages, derived at its decode site.
 uint8_t payloadWidth(EventOpcode opcode) {
     switch (opcode) {
     case EventOpcode::End:
@@ -76,15 +61,12 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Heal:
     case EventOpcode::Picker:
     case EventOpcode::ClearLure:
-    case EventOpcode::Material:
     case EventOpcode::Heals:
     case EventOpcode::Xp:
-        return 0;
     case EventOpcode::Say:
+        return 0;
     case EventOpcode::Warp:
         return 2;
-    case EventOpcode::Wild:
-        return 3;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
     case EventOpcode::Train:
@@ -100,7 +82,6 @@ uint8_t guardPayloadWidth(EventOpcode opcode) {
     switch (opcode) {
     case EventOpcode::IfOk:
     case EventOpcode::IfNotOk:
-    case EventOpcode::IfGuided:
         return 1; // skip
     case EventOpcode::IfStage:
         return 3; // plot, stage, skip
@@ -111,7 +92,7 @@ uint8_t guardPayloadWidth(EventOpcode opcode) {
 
 bool isGuardCode(uint8_t raw) {
     return raw >= static_cast<uint8_t>(EventOpcode::IfFlag) &&
-           raw <= static_cast<uint8_t>(EventOpcode::IfGuided);
+           raw <= static_cast<uint8_t>(EventOpcode::IfStage);
 }
 
 } // namespace
@@ -162,9 +143,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             case EventOpcode::IfStage:
                 guardPasses = facts.stagePlot == first && facts.stage == second;
                 break;
-            case EventOpcode::IfGuided:
-                guardPasses = facts.guided != 0;
-                break;
             default:
                 guardPasses = false;
                 break;
@@ -173,14 +151,30 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             hasGuard = true;
             continue;
         }
-        if (raw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::IfStage)) {
             return makeRequest(EventRequestKind::UnhandledEffect, raw);
         }
         const EventOpcode opcode = static_cast<EventOpcode>(raw);
-        const uint8_t width = payloadWidth(opcode);
-        if (offset + width > length) {
+        uint8_t width = payloadWidth(opcode);
+        if (opcode == EventOpcode::Say) {
+            // Paged say (packet P07): [Say, page_count, page_count x BE-u16
+            // text index]. The count byte fixes the whole instruction
+            // width here, before any guard skip or enqueue, so a false
+            // guard skips every page atomically and a span that overruns
+            // the body stops instead of being read as opcodes.
+            if (offset >= length) {
+                return makeRequest(EventRequestKind::None);
+            }
+            const uint16_t sayWidth =
+                static_cast<uint16_t>(1 + 2 * body[offset]);
+            if (offset + sayWidth > length) {
+                return makeRequest(EventRequestKind::None);
+            }
+            width = static_cast<uint8_t>(sayWidth);
+        } else if (offset + width > length) {
             return makeRequest(EventRequestKind::None);
         }
+        const uint8_t operands = offset;
         const uint8_t a = width > 0 ? body[offset] : 0;
         const uint8_t b = width > 1 ? body[offset + 1] : 0;
         const uint8_t c = width > 2 ? body[offset + 2] : 0;
@@ -194,7 +188,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         hasGuard = false;
         if ((plantPending || harvestPending) &&
             (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
-             opcode == EventOpcode::Train || opcode == EventOpcode::Wild)) {
+             opcode == EventOpcode::Train)) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
             // silently would corrupt the authored outcome. Stop loudly
@@ -222,9 +216,36 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             return healPending ? makeRequest(EventRequestKind::Heal)
                                : makeRequest(EventRequestKind::None);
         case EventOpcode::Say: {
-            const uint16_t textIndex =
-                (static_cast<uint16_t>(a) << 8) | b;
-            queueScriptText(textIndex);
+            // Validate the full span and the queue room before enqueueing
+            // any page (packet P07): a zero or over-maximum page count, a
+            // bad index on any page, or insufficient room queues nothing
+            // from this span and the body continues at the next whole
+            // instruction boundary -- operand bytes are never executed.
+            const uint8_t pages = a;
+            const uint8_t *span = body + operands + 1;
+            if (pages >= 1 && pages <= 6 &&
+                dialogMenu.dialogCount + pages <= 6) {
+                const uint16_t count = scriptTextCount();
+                bool valid = true;
+                for (uint8_t page = 0; page < pages; ++page) {
+                    const uint16_t textIndex =
+                        (static_cast<uint16_t>(span[2 * page]) << 8) |
+                        span[2 * page + 1];
+                    if (textIndex >= count) {
+                        valid = false;
+                        break;
+                    }
+                }
+                if (valid) {
+                    for (uint8_t page = 0; page < pages; ++page) {
+                        const uint16_t textIndex =
+                            (static_cast<uint16_t>(span[2 * page]) << 8) |
+                            span[2 * page + 1];
+                        dialogMenu.pushScriptPage(textIndex,
+                                                  page + 1 < pages);
+                    }
+                }
+            }
             break;
         }
         case EventOpcode::SetFlag:
@@ -242,9 +263,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::Train:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Train, a);
-        case EventOpcode::Wild:
-            if (healPending) player.healParty();
-            return makeRequest(EventRequestKind::Wild, a, b, c);
         case EventOpcode::Heal:
             // Occupied-party heal (packet .9): record and continue so a
             // following say still queues and a following terminal still
@@ -270,7 +288,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             // item (the same saturation inventoryAdd applies). World
             // adds the item and resets the plot on a Harvest request
             // with ok set; a refused harvest leaves maturity in place.
-            // Only harvest (and material, packet .12) writes ok.
+            // Only harvest writes ok.
             harvestOk =
                 (facts.stagePlot == a && facts.stage == 3 &&
                  item::inventoryCount(player.inventory, item::ItemKind::Lure,
@@ -281,16 +299,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             harvestPending = true;
             harvestPlot = a;
             if (harvestOk) facts.stage = 1;
-            break;
-        case EventOpcode::Material:
-            // Packet .12: grant the defeated species' authored material
-            // from the copied foeSpecies fact. Only this op (and Harvest)
-            // writes ok, and only on an actual bag increase, so a full bag
-            // or a no-material species leaves `if !ok` live for the
-            // authored bag-full line and flag_told stays clear. Heals/Xp
-            // below never touch facts.ok, so it stays stable across them
-            // for the rest of this body.
-            facts.ok = BattleFlow::awardWildMaterial(facts.foeSpecies) ? 1 : 0;
             break;
         case EventOpcode::Heals:
             // Packet .12: grant the authored heal drops with their

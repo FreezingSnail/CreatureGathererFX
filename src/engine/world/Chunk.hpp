@@ -17,10 +17,11 @@ constexpr uint8_t MAP_CHUNK_TILES = 32;
 constexpr uint8_t MAP_CHUNK_BYTES = 64;
 constexpr uint8_t SCRIPT_SLOT_BYTES = 128;
 constexpr uint8_t SCRIPT_SLOT_SHIFT = 7;
-// Global event slots follow the 2048 local chunk slots (design §5.1):
-// start, deposit, wild_win, stored, refused, missed, defeat, trainer_win.
+// Global event slots follow the 2048 local chunk slots (design §5.1,
+// plan SS4 at P06): start, wild_win, defeat, trainer_win, chosen,
+// refused, battle_open, draw_hit, draw_miss, draw_full, moved, blocked.
 constexpr uint16_t GLOBAL_SCRIPT_SLOT_BASE = CHUNK_COUNT;
-constexpr uint16_t GLOBAL_SCRIPT_SLOT_COUNT = 8;
+constexpr uint16_t GLOBAL_SCRIPT_SLOT_COUNT = 12;
 constexpr uint16_t SCRIPT_SLOT_COUNT =
     GLOBAL_SCRIPT_SLOT_BASE + GLOBAL_SCRIPT_SLOT_COUNT;
 

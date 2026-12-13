@@ -12,14 +12,25 @@ bool DialogMenu::push(PopUpDialog info) {
     if (dialogCount >= 6) {
         return false;
     }
+    pageMore[dialogCount] = false;
     popDialogStack[dialogCount++] = info;
     if (dialogCount == 1) prepareHead();
+    return true;
+}
+
+bool DialogMenu::pushScriptPage(uint16_t index, bool morePages) {
+    PopUpDialog info{0, 43, 128, 24, index, SCRIPT_TEXT};
+    if (!push(info)) {
+        return false;
+    }
+    pageMore[dialogCount - 1] = morePages;
     return true;
 }
 
 void DialogMenu::clear() {
     for (uint8_t i = 0; i < 6; ++i) {
         popDialogStack[i] = PopUpDialog{0, 0, 0, 0, 0, TEXT};
+        pageMore[i] = false;
     }
     dialogCount = 0;
 }
@@ -39,8 +50,10 @@ void DialogMenu::popMenu() {
     }
     for (uint8_t i = 0; i + 1 < dialogCount; ++i) {
         popDialogStack[i] = popDialogStack[i + 1];
+        pageMore[i] = pageMore[i + 1];
     }
     --dialogCount;
     popDialogStack[dialogCount] = PopUpDialog{0, 0, 0, 0, 0, TEXT};
+    pageMore[dialogCount] = false;
     if (peek()) prepareHead();
 }
