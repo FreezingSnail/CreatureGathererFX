@@ -23,6 +23,11 @@ constexpr uint8_t kRootBag = 0;
 constexpr uint8_t kRootCollection = 1;
 constexpr uint8_t kNameMaxWidth = 80;
 constexpr uint8_t kPartySlots = 3;
+// Party page rows sit at y=12/26/40 (14 px pitch, frozen P00 geometry):
+// cursor x0, slot digit x8, name cell x16..96, level at x100.
+constexpr uint8_t kPartyNameX = 16;
+constexpr uint8_t kPartyLevelX = 100;
+constexpr uint8_t kPartyFooterY = 54;
 constexpr uint8_t kNoSlot = 255;
 constexpr uint8_t kFeedbackNone = static_cast<uint8_t>(CollectionFeedback::None);
 constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::InParty);
@@ -36,6 +41,8 @@ const char saveLabel[] PROGMEM = "SAVE";
 const char partyLabel[] PROGMEM = "PARTY";
 const char alreadyInPartyLabel[] PROGMEM = "ALREADY IN PARTY";
 const char saveNeededLabel[] PROGMEM = "SAVE NEEDED";
+const char emptyLabel[] PROGMEM = "EMPTY";
+const char inLabel[] PROGMEM = "IN";
 
 void drawLabel(uint8_t x, uint8_t y, const char *text) {
     char character;
@@ -56,6 +63,16 @@ bool partyHasSlot(uint8_t slot) {
 // address/width/level/party flag. Save-flash reads are not program-data
 // metadata reads, and nothing here is retained for off-window instances.
 // Returns the name-table lookups performed so the caller can declare them.
+void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
+              const StoreRecord &record) {
+    m.rowSlot[row] = slot;
+    m.rowId[row] = record.id;
+    m.rowLevel[row] = levelFromExp(record.exp);
+    const uint8_t width = readCreatureNameWidth(record.id);
+    m.rowWidth[row] = width > kNameMaxWidth ? kNameMaxWidth : width;
+    m.rowName[row] = readCreatureNameAddress(record.id);
+}
+
 uint8_t refreshRows(CollectionMenu &m) {
     for (uint8_t row = 0; row < kVisibleRows; ++row) {
         m.rowSlot[row] = kNoSlot;
@@ -74,18 +91,37 @@ uint8_t refreshRows(CollectionMenu &m) {
         if (occupied >= m.view.windowStart &&
             static_cast<uint8_t>(occupied - m.view.windowStart) < kVisibleRows) {
             const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
-            m.rowSlot[row] = slot;
-            m.rowId[row] = record.id;
-            m.rowLevel[row] = levelFromExp(record.exp);
-            const uint8_t width = readCreatureNameWidth(record.id);
-            m.rowWidth[row] = width > kNameMaxWidth ? kNameMaxWidth : width;
-            m.rowName[row] = readCreatureNameAddress(record.id);
+            cacheRow(m, row, slot, record);
             ++reads;
             if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
         }
         ++occupied;
     }
     m.view.itemCount = occupied;
+    return reads;
+}
+
+// Cache the three live party slots into rows 0..2 on entering the party
+// page: the live store assignment names the stable slot, whose record gives
+// species and exp-derived level. A vacancy (255), an unreadable slot or a
+// tombstone caches as EMPTY. Row 3 is left untouched: it carries the selected
+// incoming identity while this page is up. Returns the name-table lookups.
+uint8_t refreshPartyRows(CollectionMenu &m) {
+    uint8_t reads = 0;
+    for (uint8_t partySlot = 0; partySlot < kPartySlots; ++partySlot) {
+        StoreRecord record;
+        const uint8_t storeSlot = storePartySlot(partySlot);
+        if (storeSlot == kNoSlot || !storeRead(storeSlot, record) ||
+            record.id == STORE_RECORD_TOMBSTONE_ID) {
+            // Vacant party draw reads only these two fields; the list
+            // rebuild on return rewrites every row field anyway.
+            m.rowSlot[partySlot] = kNoSlot;
+            m.rowWidth[partySlot] = 0;
+            continue;
+        }
+        cacheRow(m, partySlot, storeSlot, record);
+        ++reads;
+    }
     return reads;
 }
 
@@ -103,6 +139,19 @@ void drawRoot(const CollectionMenu &m) {
     }
 }
 
+// One cached name+level rendering shared by the list rows (name x8, level
+// x92) and the party rows/footer (name x16, level x100). The selected name
+// cell inverts (white fill, dark glyphs); the level stays on the black
+// right gutter outside the 80-px cell.
+void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
+                        uint8_t levelX, uint8_t y, bool invert) {
+    if (invert) Blit::fillRect(nameX, y, kNameMaxWidth, 8, WHITE);
+    if (m.rowWidth[row] != 0)
+        drawText(nameX, y, m.rowName[row], m.rowWidth[row],
+                 FRAME(invert ? 1 : 0));
+    PpGlyph::number(levelX, static_cast<uint8_t>(y + 1), m.rowLevel[row]);
+}
+
 void drawList(const CollectionMenu &m) {
     drawLabel(0, 0, collectionLabel);
     for (uint8_t row = 0; row < kVisibleRows; ++row) {
@@ -111,13 +160,7 @@ void drawList(const CollectionMenu &m) {
         const bool selected =
             listViewItemAt(m.view, row) == m.view.cursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
-        // Selected name cell inverts (white fill, dark glyphs); level and party
-        // marker stay on the black right gutter outside the 80-px cell.
-        if (selected) Blit::fillRect(8, y, kNameMaxWidth, 8, WHITE);
-        if (m.rowWidth[row] != 0)
-            drawText(8, y, m.rowName[row], m.rowWidth[row],
-                     FRAME(selected ? 1 : 0));
-        PpGlyph::number(92, static_cast<uint8_t>(y + 1), m.rowLevel[row]);
+        drawCachedIdentity(m, row, 8, 92, y, selected);
         if ((m.rowParty & static_cast<uint8_t>(1u << row)) != 0)
             drawGlyph(122, y, 'P', Blit::OVERWRITE);
     }
@@ -131,9 +174,20 @@ void drawList(const CollectionMenu &m) {
 void drawParty(const CollectionMenu &m) {
     drawLabel(0, 0, partyLabel);
     for (uint8_t slot = 0; slot < kPartySlots; ++slot) {
-        const uint8_t y = kRowY[slot];
-        if (slot == m.slotCursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
+        const uint8_t y = static_cast<uint8_t>(12 + slot * 14);
+        const bool selected = slot == m.slotCursor;
+        if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawGlyph(8, y, static_cast<uint8_t>('1' + slot), Blit::OVERWRITE);
+        if (m.rowSlot[slot] != kNoSlot && m.rowWidth[slot] != 0)
+            drawCachedIdentity(m, slot, kPartyNameX, kPartyLevelX, y, selected);
+        else
+            drawLabel(kPartyNameX, y, emptyLabel);
+    }
+    // The selected incoming instance (row-3 cache) stays named below the
+    // three party rows so its identity is visible before confirming.
+    if (m.rowWidth[3] != 0) {
+        drawLabel(0, kPartyFooterY, inLabel);
+        drawCachedIdentity(m, 3, kPartyNameX, kPartyLevelX, kPartyFooterY, false);
     }
 }
 
@@ -241,8 +295,12 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     // lookups; the encoded HP decides whether a max-HP read is also needed, so
     // declare the whole boundary instead of a fixed count.
     player.party[index].load(record);
-    FxReadCounter::transitionCurrent();
     player.creatureHPs[index] = hp;
+    // Confirming returned to the list page, so rebuild its cached rows to
+    // name the new assignment's party marks, not the pre-swap ones. The
+    // rebuild's name lookups join the load's in the one boundary below.
+    refreshRows(worldMenu);
+    FxReadCounter::transitionCurrent();
     worldMenu.feedback = kFeedbackNone;
     return true;
 }
@@ -293,15 +351,29 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         } else if (edges & INVENTORY_MENU_A) {
             const uint8_t slot = collectionMenuSelect(worldMenu);
             if (slot != kNoSlot) {
+                // Carry the selected row's cached identity into the row-3
+                // cache before rows 0..2 are rebuilt as the party rows; the
+                // party footer reads it back. B/confirm rebuilds the list.
+                const uint8_t row =
+                    static_cast<uint8_t>(worldMenu.view.cursor -
+                                         worldMenu.view.windowStart);
+                worldMenu.rowName[3] = worldMenu.rowName[row];
+                worldMenu.rowId[3] = worldMenu.rowId[row];
+                worldMenu.rowLevel[3] = worldMenu.rowLevel[row];
+                worldMenu.rowWidth[3] = worldMenu.rowWidth[row];
                 worldMenu.pendingSlot = slot;
                 worldMenu.slotCursor = 0;
                 worldMenu.feedback = kFeedbackNone;
+                FxReadCounter::transitionExact(refreshPartyRows(worldMenu));
                 worldMenu.page = static_cast<uint8_t>(CollectionPage::Party);
             }
         }
         return true;
     case CollectionPage::Party:
         if (edges & INVENTORY_MENU_B) {
+            // Page boundary: rows 0..2 held the party cache, so rebuild the
+            // list rows (and party marks) instead of showing stale entries.
+            FxReadCounter::transitionExact(refreshRows(worldMenu));
             worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.slotCursor > 0) --worldMenu.slotCursor;
@@ -310,6 +382,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         } else if (edges & INVENTORY_MENU_A) {
             worldMenu.choiceSlot = worldMenu.pendingSlot;
             worldMenu.choiceParty = static_cast<uint8_t>(worldMenu.slotCursor + 1);
+            FxReadCounter::transitionExact(refreshRows(worldMenu));
             worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
         }
         return true;

@@ -12,6 +12,10 @@ class Player;
 // window plus the cached facts for exactly those rows. Occupied slots are
 // discovered by one bounded store scan on open/scroll; draw and steady update
 // read only this cache. The world menu instance lives in file statics.
+// On the Party page the same arrays cache the three live party slots in
+// rows 0..2 (255 = EMPTY vacancy) and the selected incoming instance in
+// row 3; entering Party rebuilds them, and B/confirm back to List rebuilds
+// the list rows. No extra cache storage is needed.
 struct CollectionMenu {
     // AVR address bytes first so the byte fields pack without padding.
     uint24_t rowName[4];

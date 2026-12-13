@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "fxtest.hpp"
+#include <Arduboy2.h>
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/menu/InventoryMenu.hpp"
@@ -76,6 +77,34 @@ SaveStep save(SaveFile &state) {
         FX::waitWhileBusy();
     }
     return result;
+}
+
+// Framebuffer pixel evidence helpers (128x64 1bpp native frame, real FX
+// raster data on device).
+bool frameInk(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
+    for (uint8_t y = y0; y <= y1; ++y)
+        for (uint8_t x = x0; x <= x1; ++x)
+            if ((Arduboy2Base::sBuffer[(y >> 3) * 128 + x] >> (y & 7)) & 1)
+                return true;
+    return false;
+}
+
+uint32_t frameSum() {
+    uint32_t sum = 0;
+    for (uint16_t i = 0; i < 1024; ++i) sum += Arduboy2Base::sBuffer[i];
+    return sum;
+}
+
+// Fill one cache row the way a store record resolves: stable slot, species,
+// exp-derived level, name address and width capped at the 80 px cell.
+void setRow(CollectionMenu &m, uint8_t row, uint8_t slot, uint8_t id,
+            uint16_t exp) {
+    m.rowSlot[row] = slot;
+    m.rowId[row] = id;
+    m.rowLevel[row] = levelFromExp(exp);
+    const uint8_t width = readCreatureNameWidth(id);
+    m.rowWidth[row] = width > 80 ? 80 : width;
+    m.rowName[row] = readCreatureNameAddress(id);
 }
 
 // Both v3 checkpoint sectors are cleared before each scenario so storeFresh
@@ -450,5 +479,151 @@ void test_collection(FxTest &test) {
     test.expectEq(storeRead(blockedOutSlot, swapRead), true,
                   F("blocked outgoing readable"));
     test.expectEq(storeInstanceHP(swapRead), 7, F("full index leaves old record HP"));
+
+    // P02/FB-3: the party-slot picker shows all three current slots before
+    // any change is confirmed — rows at y=12/26/40 with cursor+slot, name
+    // (<=80 px, longest name fits) and level or EMPTY — keeps the incoming
+    // identity in the footer, rebuilds the cached list rows at every page
+    // boundary including B-return, and shows the saved assignment after a
+    // swap + reload. Frame equality is a whole-128x64 framebuffer pixel
+    // checksum against a locally built expected menu; band ink asserts pin
+    // the frozen row geometry on the real FX raster.
+    fresh();
+    player = Player();
+    StoreRecord dupA = creature(3, 27);
+    StoreRecord dupB = creature(3, 125);
+    const uint16_t incomingExp = levelExpThreshold(4);
+    StoreRecord incoming = creature(2, incomingExp);
+    uint8_t sA = 255, sB = 255, sC = 255;
+    test.expectEq(storeAdd(dupA, sA), true, F("picker duplicate A added"));
+    test.expectEq(storeAdd(dupB, sB), true, F("picker duplicate B added"));
+    test.expectEq(storeAdd(incoming, sC), true, F("picker incoming added"));
+    test.expectEq(storeAssign(0, sA, fullHP(dupA)), true, F("dup A in party slot 1"));
+    test.expectEq(storeAssign(1, sB, fullHP(dupB)), true, F("dup B in party slot 2"));
+    player.party[0].load(dupA);
+    player.creatureHPs[0] = player.party[0].hp;
+    player.party[1].load(dupB);
+    player.creatureHPs[1] = player.party[1].hp;
+    player.party[2].id = 255;
+    player.creatureHPs[2] = 0;
+    test.expectEq(readCreatureNameWidth(2), 70, F("longest name width is 70px"));
+    test.expectEq(readCreatureNameWidth(2) <= 80, true, F("longest name fits the cell"));
+    closeWorldMenu();
+    FxReadCounter::resetFrame();
+    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
+                  static_cast<uint8_t>(CollectionPage::List), F("picker list opens"));
+    test.expectEq(FxReadCounter::count(), 3, F("list open resolves three names"));
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    FxReadCounter::resetFrame();
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
+                  static_cast<uint8_t>(CollectionPage::Party), F("party page opens"));
+    test.expectEq(FxReadCounter::count(), 2,
+                  F("party entry resolves only occupied party names"));
+    test.expectEq(collectionMenuWorldChoice().slot, 255,
+                  F("no choice before confirming on party page"));
+
+    CollectionMenu expected = {};
+    expected.page = static_cast<uint8_t>(CollectionPage::Party);
+    expected.slotCursor = 0;
+    setRow(expected, 0, sA, 3, 27);
+    setRow(expected, 1, sB, 3, 125);
+    expected.rowSlot[2] = 255;
+    setRow(expected, 3, sC, 2, incomingExp);
+    drawCollectionMenu(expected);
+    const uint32_t partySum = frameSum();
+    FxReadCounter::resetFrame();
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.expectEq(frameSum(), partySum,
+                  F("party frame pixels: dup by slot/level, EMPTY, IN footer"));
+    test.expectEq(FxReadCounter::count(), 0, F("party draw reads no metadata"));
+    test.expectEq(frameInk(16, 12, 95, 19), true, F("row 1 name band at y12"));
+    test.expectEq(frameInk(16, 26, 95, 33), true, F("row 2 name band at y26"));
+    test.expectEq(frameInk(16, 40, 41, 47), true, F("EMPTY band at y40"));
+    test.expectEq(frameInk(16, 54, 95, 61), true, F("incoming footer band at y54"));
+    test.expectEq(frameInk(0, 48, 127, 53), false, F("gap band y48-53 empty"));
+    test.expectEq(frameInk(44, 40, 127, 47), false,
+                  F("vacant row 3 has no name or level pixels"));
+    test.expectEq(frameInk(88, 54, 99, 61), false,
+                  F("footer name ends before the level column"));
+    test.expectEq(frameInk(100, 13, 111, 17), true, F("row 1 level pixels at x100"));
+
+    FxReadCounter::resetFrame();
+    collectionMenuWorldInput(0, false, LureZone::inventory());
+    collectionMenuWorldInput(0, false, LureZone::inventory());
+    test.expectEq(FxReadCounter::count(), 0, F("steady party frames read nothing"));
+
+    // Cancel: B returns to the list with rebuilt rows, nothing committed.
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
+    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
+                  static_cast<uint8_t>(CollectionPage::List), F("cancel returns to list"));
+    test.expectEq(collectionMenuWorldChoice().slot, 255, F("cancel commits no choice"));
+    test.expectEq(FxReadCounter::count(), 3, F("B return rebuilds three list rows"));
+    CollectionMenu expectedList = {};
+    expectedList.page = static_cast<uint8_t>(CollectionPage::List);
+    expectedList.view.rows = 4;
+    expectedList.view.cursor = 2;
+    expectedList.view.itemCount = 3;
+    expectedList.rowSlot[3] = 255;
+    setRow(expectedList, 0, sA, 3, 27);
+    setRow(expectedList, 1, sB, 3, 125);
+    setRow(expectedList, 2, sC, 2, incomingExp);
+    expectedList.rowParty = 0b011;
+    drawCollectionMenu(expectedList);
+    const uint32_t listSum = frameSum();
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.expectEq(frameSum(), listSum,
+                  F("B-return frame pixels show rebuilt list rows and marks"));
+
+    // Confirm into the vacant third slot and apply: marks rebuild in place.
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.expectEq(collectionMenuWorldChoice().slot, sC, F("confirm carries incoming"));
+    test.expectEq(collectionMenuWorldChoice().partySlot, 3, F("confirm carries slot 3"));
+    test.expectEq(collectionMenuWorldApplyChoice(player), true, F("picker swap applied"));
+    test.expectEq(storePartySlot(2), sC, F("vacant slot holds the incoming"));
+    test.expectEq(player.party[2].id, 2, F("live incoming rebuilt"));
+    expectedList.rowParty = 0b111;
+    drawCollectionMenu(expectedList);
+    const uint32_t swappedSum = frameSum();
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.expectEq(frameSum(), swappedSum,
+                  F("post-swap list frame pixels carry the new party mark"));
+
+    // Save the swap, reload it, and the party page shows the saved trio.
+    SaveFile pickerState = snapshot();
+    test.expectEq(static_cast<uint8_t>(save(pickerState)),
+                  static_cast<uint8_t>(SaveStep::Done), F("picker swap saves"));
+    SaveFile loaded = snapshot();
+    test.expectEq(storeBoot(loaded), true, F("picker swap reboots"));
+    test.expectEq(loaded.partySlots[0], sA, F("reloaded slot 1 is dup A"));
+    test.expectEq(loaded.partySlots[1], sB, F("reloaded slot 2 is dup B"));
+    test.expectEq(loaded.partySlots[2], sC, F("reloaded slot 3 is the incoming"));
+    closeWorldMenu();
+    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
+                  static_cast<uint8_t>(CollectionPage::Party),
+                  F("party page reopens after reload"));
+    CollectionMenu expectedReloaded = {};
+    expectedReloaded.page = static_cast<uint8_t>(CollectionPage::Party);
+    expectedReloaded.slotCursor = 0;
+    setRow(expectedReloaded, 0, sA, 3, 27);
+    setRow(expectedReloaded, 1, sB, 3, 125);
+    setRow(expectedReloaded, 2, sC, 2, incomingExp);
+    setRow(expectedReloaded, 3, sA, 3, 27);
+    drawCollectionMenu(expectedReloaded);
+    const uint32_t reloadedSum = frameSum();
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.expectEq(frameSum(), reloadedSum,
+                  F("reloaded party frame pixels show all three saved slots"));
     closeWorldMenu();
 }

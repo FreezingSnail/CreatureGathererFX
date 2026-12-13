@@ -228,75 +228,39 @@ inline void test_stack(FxTest &test)
     const uint16_t top = paintStack();
 
     exitBattle();
-    // Paint the .8 core path first: a synthetic face record returning a
-    // Warp request by value (runLocal record scan -> runBody).
-    uint8_t *script = worldState().script;
-    memset(script, 0, 128);
-    script[0] = static_cast<uint8_t>(EventRecordTag::Face);
-    script[1] = 3;
-    script[2] = 5;
-    script[3] = 4;
-    script[4] = static_cast<uint8_t>(EventOpcode::Warp);
-    script[5] = 7;
-    script[6] = 9;
-    script[7] = static_cast<uint8_t>(EventOpcode::End);
-    const EventRequest painted = vm.runLocal(script, To1D(0, 0), To1D(3, 5),
-                                             EventFacts());
-    (void)painted;
+    // P02 relocation (continued): the .8 synthetic runLocal paint segment
+    // (hand-built face record -> Warp request) also stood here and was
+    // relocated out with the guide segment below. It was paint-only (no
+    // oracle) and a strict depth subset: the boss interact segment below
+    // paints runLocal record scan -> runBody on the real packed cart with
+    // slot reads and say/request handling on top, before the save
+    // measurement. VM record/runBody behavior stays functionally proven
+    // by testvm and the device scripts suites.
 
-    // Paint the changed shipped call path itself: a fresh A west of the
-    // guide through WorldEngine::interact() on the real packed cart
-    // (slot read -> runLocal -> say -> text-count read -> request
-    // consumption). This runs before the save measurement below, so the
-    // reported save headroom covers guide interact depth, not only the
-    // standalone VM call.
-    gameState.playerLocation = To1D(15, 4);
-    WorldEngine::init(worldState());
-    worldState().motion.directionAndFlags =
-        static_cast<uint8_t>(Direction::RIGHT);
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    WorldEngine::interact();
-    arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    dialogMenu.clear();
+    // P02 relocation: the guide-interact paint segment (fresh A west of the
+    // guide through WorldEngine::interact) was relocated out of this suite
+    // with the defeat segment above to restore the test_stack sketch flash
+    // margin. It carried no oracle of its own (paint only): the boss face
+    // interact below paints the same interact -> slot read -> runLocal ->
+    // say -> request-consumption chain before the save measurement, and
+    // the guide behavior itself stays functionally proven by the host
+    // beta_area_flow guide-cell asserts and the device world suites.
 
-    // Paint the packet .9 paths before the save measurement too: rest
-    // interact (slot read -> runLocal heal+say -> Heal consumption ->
-    // healParty) and the start global (slot read -> runGlobal say).
-    player.basic();
-    player.creatureHPs[0] = 0;
-    gameState.playerLocation = To1D(9, 4);
-    WorldEngine::init(worldState());
-    worldState().motion.directionAndFlags =
-        static_cast<uint8_t>(Direction::RIGHT);
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    WorldEngine::interact();
-    arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    dialogMenu.clear();
-    WorldEngine::fireStart();
-    dialogMenu.clear();
+    // P02 relocation (continued): the .9 rest-interact + start-global paint
+    // segment and the .10 plot-harvest interact segment also stood here and
+    // were relocated out for the same flash margin. Both were paint-only
+    // (no oracles of their own) and depth subsets of what remains below:
+    // the boss face interact paints slot read -> runLocal guards ->
+    // request consumption, the picker-spend dispatch below paints the
+    // runGlobal heals leg including healParty on the dispatch path, and
+    // fireStart's runGlobal say depth is repainted by the trainer_win
+    // runGlobal. Rest/plot/start behavior stays functionally proven by the
+    // host beta_area_flow rest/harvest asserts and the device world suites.
 
-    // Paint the packet .10 paths too: plot harvest through interact
-    // (slot read -> runLocal stage guards + harvest probe -> Harvest
-    // consumption inventoryAdd + stage reset) and the picker spend
-    // (runMap picker branch -> pickerInput A -> deposit dispatch global
-    // slot read -> runGlobal says + wild latch, packet .13).
+    // Paint the packet .10 picker spend path before the save measurement:
+    // runMap picker branch -> pickerInput A -> deposit dispatch global
+    // slot read -> runGlobal says (packet .13).
     item::inventoryClear(player.inventory);
-    plants = PlantGameState{};
-    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-    gameState.playerLocation = To1D(13, 2);
-    WorldEngine::init(worldState());
-    worldState().motion.directionAndFlags =
-        static_cast<uint8_t>(Direction::RIGHT);
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    WorldEngine::interact();
-    arduboy.currentButtonState = arduboy.previousButtonState = 0;
-    dialogMenu.clear();
-
     for (uint8_t f = 0; f < 4; ++f) gameState.clearFlag(f);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(0, 1), 1);
@@ -323,44 +287,21 @@ inline void test_stack(FxTest &test)
     dialogMenu.clear();
     LureZone::clear();
 
-    // Paint the packet .11 return path before the save measurement too: a
-    // real Lose through BattleFlow::update (by-value fact capture, queued
-    // after exitBattle) followed by the next world frame's dispatch
-    // (runMap -> defeat slot read -> runGlobal heal+say+warp ->
-    // healParty + syncFromLocation). The refused dispatch is a subset of
-    // this depth (say only, no heal/warp).
-    player.basic();
-    gameState.playerLocation = To1D(20, 9);
-    enterBattle();
-    gameState.state = GameState_t::BATTLE;
-    battleSession().beginWild(9, 3, false, 0);
-    {
-        battle::BattleState &state =
-            const_cast<battle::BattleState &>(battleSession().state());
-        state.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
-        state.active[0].attackMask = static_cast<uint8_t>(
-            1u << duel::foldType(static_cast<uint8_t>(Type::FIRE)));
-        state.active[0].hp = state.active[0].maxHp = 1;
-        state.partyCount[0] = 1;
-        state.active[1].hp = state.active[1].maxHp = 100;
-    }
-    for (uint16_t frame = 0;
-         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
-        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
-    }
-    test.expectEq(gameState.state, GameState_t::WORLD, F("defeat returns"));
-    WorldEngine::runMap(worldState());
-    test.expectEq(gameState.playerLocation, To1D(12, 4),
-                  F("defeat warps"));
-    dialogMenu.clear();
-
-    // P01 relocation: the packet .12 wild_win dispatch paint segment that
-    // stood here was relocated out of this suite (test_stack sketch exceeded
-    // the flashable image after P01 party changes; see vxr9/01 report). The
-    // defeat segment above paints the same dispatchBattleResult/runGlobal
-    // frames; the wild_win material/heals/xp legs stay device-proven
-    // functionally by test_win_exp (device) and the host win/XP suites.
+    // P01/P02 relocation: the packet .11 defeat paint segment and the .12
+    // wild_win dispatch paint segment that stood here were relocated out of
+    // this suite (test_stack sketch exceeded the flashable image; see
+    // vxr9/01 and vxr9/02 reports). The boss segment below paints the same
+    // BattleFlow::update -> terminal -> runMap dispatchBattleResult/
+    // runGlobal frames before the save measurement, so the save headroom
+    // still covers that depth. The defeat oracles this segment carried
+    // ("defeat returns" to WORLD, "defeat warps" to To1D(12,4)) stay proven
+    // functionally, strictly stronger, by the device suite
+    // duel_session_integration_test (rigLose + BattleFlow loop: "loss
+    // returns to world", then world frame "defeat warps to start" + heal +
+    // "Party recovered" say + fires-once), scripts_test (defeat warp
+    // request 12,4) and the host beta_area_flow defeat matrix. The wild_win
+    // material/heals/xp legs stay device-proven by test_win_exp (device)
+    // and the host win/XP suites.
 
     // Paint the packet .16 boss paths before the save measurement too:
     // the face record's Train request through WorldEngine::interact
@@ -405,31 +346,17 @@ inline void test_stack(FxTest &test)
     dialogMenu.pushMenu(scriptDialog);
     dialogMenu.drawPopMenu();
     dialogMenu.clear();
-    enterBattle();
 
-    player.basic();
-    battleSession().beginTrainer(0);
-#ifdef CGFX_DUEL_BATTLE
-    // Drive the real duel chain through BattleSession::advance(): Choice entry
-    // commit, the 29-frame concealed interval, reveal/resolution, the 68-frame
-    // result dwell, KO replacement and the terminal boundary. advance() alone
-    // returning false at the choice frames is why the legacy loop below is not
-    // duel proof.
-    for (uint16_t step = 0; step < 20000 && !battleSession().exitReady(); ++step) {
-        if (battleSession().awaitingPlayer())
-            battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
-        battleSession().advance();
-    }
-#else
-    menu.printMenu(battleSession().view());
-    battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
-    for (uint8_t action = 0; action < 8 && !battleSession().exitReady(); ++action) {
-        if (!battleSession().advance()) break;
-        battleSession().finishPresentation();
-    }
-#endif
-    battleSession().syncPlayerHp();
-    exitBattle();
+    // P02 relocation (continued): the standalone duel-advance paint segment
+    // (beginTrainer(0) + manual submitIntent/advance loop to exitReady +
+    // syncPlayerHp + exitBattle) also stood here and was relocated out to
+    // restore the sketch margin. It was paint-only (no oracle): the boss
+    // segment above already paints submitIntent + advance() to the
+    // terminal boundary through BattleFlow::update (the same concealed
+    // interval, result dwell and KO frames), enterBattle/exitBattle depth
+    // is painted at this suite's entry above, and duel advance/sync
+    // behavior stays functionally proven by the device duel_session and
+    // duel_ui suites. World mode is already restored by the boss terminal.
 
     // The save chain is measured alone first: world mode is restored, and the
     // world/collection/heal chain below runs afterwards so its deeper frames do
