@@ -37,8 +37,18 @@ struct BenchSlot {
     uint8_t id, level, hp;
 };
 
+// P04 (piaw.5): the capture gauge bytes are reused for the opponent-dependent
+// lure draw. `drawItem`/`drawChance` hold the pair read once at wild entry
+// (255/0 = absent); the one-success-per-battle gate is the `drawn` spare
+// flag bit below. `tierRate`/`fleeTurns` keep their bytes for the guided
+// lesson gauge, which P05 retires. The legacy gauge names alias the pair
+// bytes so the not-yet-retired presentation reads in
+// DuelView/BattleScene/BattlePresenter keep compiling unchanged.
 struct GatherState {
-    uint8_t progress, need, fleeTurns, tierRate;
+    union { uint8_t progress; uint8_t drawItem; };
+    union { uint8_t need; uint8_t drawChance; };
+    uint8_t fleeTurns;
+    uint8_t tierRate;
 };
 
 struct BattleState {
@@ -60,6 +70,9 @@ struct BattleState {
     uint8_t over : 1;
     // Opponent-only guard: set when the AI switches, cleared when it acts.
     uint8_t switchLockMask : 2;
+    // P04: one successful lure draw per battle. A spare bit of the existing
+    // flag byte, so the 46-byte AVR contract is unchanged.
+    uint8_t drawn : 1;
     uint8_t trainerId;
     // Duel compact-UI facts (CreatureGathererFX-d73i.2): the 1-based round, the
     // result caption kind (duel::Feedback), and the last round's two damage

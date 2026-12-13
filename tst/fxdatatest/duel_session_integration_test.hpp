@@ -98,6 +98,10 @@ bool dialogTextHasPrefix(const char *prefix) {
     return memcmp(buf, prefix, want) == 0;
 }
 
+// P04: every bounded draw returns 0, so AI picks take option 0 and the
+// gather roll(100) = 0 hits any authored chance.
+uint8_t zeroRng(uint8_t bound) { (void)bound; return 0; }
+
 uint8_t occupiedSlots() {
     uint8_t count = 0;
     for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
@@ -362,46 +366,69 @@ inline void test_duel_session(FxTest &test) {
         worldFrame();
         test.expectEq(gameState.playerLocation,
                       static_cast<uint16_t>((4 << 8) | 12), F("gatherable KO stays"));
-        test.expectEq(dialogMenu.peek(), 0, F("gatherable KO is quiet"));
+        // Slot migration (bad83de) repointed GLOBAL_MISSED at draw_miss,
+        // whose authored body advises rest/lure -- pin that current text
+        // instead of the pre-migration quiet expectation.
+        test.expectEq(dialogTextHasPrefix("Rest"), 1, F("gatherable KO draw_miss say"));
+        pressAFrame();
+        test.expectEq(dialogMenu.peek(), 0, F("gatherable KO say dismissed"));
     }
 
-    // Confirmed store: the gather commits exactly one record, and the
-    // next world frame dispatches the stored global (packet .13): it
-    // sets flag_caught and queues its two prompts, exactly once.
+    // P04 ordinary hit on the real cart: species 9's packed pair (item 2,
+    // 75%) with a zero roll grants exactly one lure at acceptance, stores
+    // no creature, sets no caught flag, and the battle continues until the
+    // player escapes with the lure retained.
     {
         freshStore();
         gameState.clearFlag(flag_caught);
         player.basic();
+        const uint8_t lure2Before =
+            item::inventoryCount(player.inventory, item::ItemKind::Lure, 2);
         gameState.playerLocation = static_cast<uint16_t>((4 << 8) | 12);
         enterBattle();
         gameState.state = GameState_t::BATTLE;
+        battleSession().setRng({zeroRng});
         battleSession().beginWild(9, 3, true, 2);
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
-        state.gather.need = 1;
         state.active[0].hp = state.active[0].maxHp = 100;
         BattleFlow::update(0);
         BattleFlow::update(MENU_EDGE_B);
         BattleFlow::update(MENU_EDGE_A);
+        test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                      static_cast<uint8_t>(lure2Before + 1),
+                      F("hit grants one lure at acceptance"));
+        test.expectEq(occupiedSlots(), 0, F("hit stores no creature"));
+        for (uint16_t frame = 0;
+             frame < 4096 && !battleSession().awaitingPlayer(); ++frame) {
+            BattleFlow::update(0);
+        }
+        test.expectEq(battleSession().awaitingPlayer(), 1,
+                      F("battle continues after the hit"));
+        test.expectEq(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                      static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                      F("device hit attempt"));
+        test.expectEq(battleSession().submitIntent({MenuIntentKind::Escape, 0}), 1,
+                      F("wild escape submits"));
         for (uint16_t frame = 0;
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
             BattleFlow::update(0);
         }
-        test.expectEq(gameState.state, GameState_t::WORLD, F("stored gather exits"));
-        test.expectEq(occupiedSlots(), 1, F("stored once"));
+        test.expectEq(gameState.state, GameState_t::WORLD, F("escape exits"));
+        test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                      static_cast<uint8_t>(lure2Before + 1),
+                      F("lure retained on escape"));
+        test.expectEq(occupiedSlots(), 0, F("escape stores nothing"));
         worldFrame();
-        test.expectEq(dialogMenu.peek(), 1, F("stored say"));
-        test.expectEq(dialogTextHasPrefix("Caught"), 1, F("stored text"));
-        test.expectEq(gameState.getFlag(flag_caught), 1,
-                      F("stored sets caught"));
-        pressAFrame();
-        pressAFrame();
-        test.expectEq(dialogMenu.peek(), 0, F("stored dismissed"));
+        test.expectEq(gameState.getFlag(flag_caught), 0,
+                      F("ordinary gather never sets caught"));
+        for (uint8_t i = 0; i < 8 && dialogMenu.peek(); ++i) pressAFrame();
+        test.expectEq(dialogMenu.peek(), 0, F("escape dispatch drained"));
     }
 
-    // Refused journal write (device seam): sixteen distinct pending journal
-    // entries make storeAdd refuse the gather commit; the world shows the
-    // authored refusal exactly once and no record is added.
+    // P04 journal-pressure seam (device): with the journal at its pending
+    // cap (where a store write would be refused), an ordinary gather hit
+    // still grants its lure and attempts no store write at all.
     {
         freshStore();
         player.basic();
@@ -412,33 +439,41 @@ inline void test_duel_session(FxTest &test) {
         uint8_t slot = 255;
         while (storeAdd(probe, slot)) {}
         const uint8_t occupiedBefore = occupiedSlots();
+        const uint8_t lure2Before =
+            item::inventoryCount(player.inventory, item::ItemKind::Lure, 2);
         gameState.playerLocation = static_cast<uint16_t>((4 << 8) | 12);
         enterBattle();
         gameState.state = GameState_t::BATTLE;
+        battleSession().setRng({zeroRng});
         battleSession().beginWild(9, 3, true, 2);
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
-        state.gather.need = 1;
         state.active[0].hp = state.active[0].maxHp = 100;
         BattleFlow::update(0);           // choice entry -> pick row
         BattleFlow::update(MENU_EDGE_B); // wild action page (GATHER first)
         BattleFlow::update(MENU_EDGE_A); // submit GATHER
+        test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                      static_cast<uint8_t>(lure2Before + 1),
+                      F("journal-pressure hit grants its lure"));
+        test.expectEq(occupiedSlots(), occupiedBefore,
+                      F("journal-pressure hit adds no record"));
+        for (uint16_t frame = 0;
+             frame < 4096 && !battleSession().awaitingPlayer(); ++frame) {
+            BattleFlow::update(0);
+        }
+        test.expectEq(battleSession().submitIntent({MenuIntentKind::Escape, 0}), 1,
+                      F("wild escape submits"));
         for (uint16_t frame = 0;
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
             BattleFlow::update(0);
         }
-        test.expectEq(gameState.state, GameState_t::WORLD, F("refused gather exits"));
+        test.expectEq(gameState.state, GameState_t::WORLD, F("journal-pressure gather exits"));
         test.expectEq(occupiedSlots(), occupiedBefore,
-                      F("journal refusal adds no record"));
+                      F("journal pressure adds no record"));
         worldFrame();
-        test.expectEq(dialogMenu.peek(), 1, F("refusal say"));
-        test.expectEq(dialogTextHasPrefix("Catch not stored"), 1,
-                      F("refusal text"));
-        pressAFrame();
-        test.expectEq(dialogMenu.peek(), 0, F("refusal dismissed"));
-        worldFrame();
-        test.expectEq(dialogMenu.peek(), 0, F("refusal fires once"));
+        for (uint8_t i = 0; i < 8 && dialogMenu.peek(); ++i) pressAFrame();
+        test.expectEq(dialogMenu.peek(), 0, F("escape dispatch drained"));
         test.expectEq(occupiedSlots(), occupiedBefore,
-                      F("refusal dispatch adds no record"));
+                      F("dispatch adds no record"));
     }
 }

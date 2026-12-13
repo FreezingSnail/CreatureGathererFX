@@ -365,6 +365,18 @@ void escapeRound() {
 
 uint8_t flexibleBattleRng(uint8_t bound) { return bound == 0 ? 0 : bound - 1; }
 
+// P04 ordinary-gather seam for this flow suite: every bounded draw returns 0,
+// so the AI pick takes its first option and the gather roll(100) = 0 hits any
+// authored chance. The pair fixture mirrors the real P03 cart rows.
+uint8_t betaGatherHitRng(uint8_t bound) { (void)bound; return 0; }
+
+void installBetaDrawPair(uint8_t species, uint8_t item, uint8_t chance) {
+    fxDataFake::dataBase = Rewards::drawPair;
+    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+    fxDataFake::dataBytes[static_cast<uint16_t>(species) * 2] = item;
+    fxDataFake::dataBytes[static_cast<uint16_t>(species) * 2 + 1] = chance;
+}
+
 void ordinaryWin(uint8_t foeSpecies, uint8_t foeLevel) {
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -869,29 +881,43 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         flow.assert(player.creatureHPs[i], player.party[i].hp,
                     "the free rest restores every occupied member");
 
-    // --- duplicate capture with a damaged boxed instance --------------------
+    // --- duplicate ordinary gather (P04) -------------------------------------
     // Accelerated edge fixture: a real duel is still driven by button edges,
-    // but the encounter entry is direct and the need is pinned to one round so
-    // the boxed-HP encoding path runs inside the integration flow.
+    // but the encounter entry is direct. An ordinary hit grants species 9's
+    // lure (id 2) into the bag and stores no duplicate creature.
     player.healParty();
     enterBattle();
     gameState.state = GameState_t::BATTLE;
-    battleSession().setRng({flexibleBattleRng});
+    installBetaDrawPair(9, 2, 75);
+    battleSession().setRng({betaGatherHitRng});
     battleSession().beginWild(9, 3, true, 2);
-    battle::BattleState &dup = battleSession().stateForTest();
-    dup.gather.need = 1;
-    dup.active[1].maxHp = 60;
-    dup.active[1].hp = 55;
+    const uint8_t lure2Before = item::inventoryCount(
+        player.inventory, item::ItemKind::Lure, 2);
+    const uint8_t occupiedBeforeDup = occupiedSlots();
     gatherRound();
+    flow.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                "the duplicate gather hits");
+    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                static_cast<uint8_t>(lure2Before + 1),
+                "the duplicate gather grants exactly one lure");
+    flow.assert(occupiedSlots(), occupiedBeforeDup,
+                "the duplicate gather stores no creature");
+    flow.assert(gameState.state, GameState_t::BATTLE,
+                "the duplicate gather battle continues");
+    edge(0);               // choice entry
+    edge(MENU_EDGE_B);     // action page: GATHER, ITEMS, ESCAPE
+    edge(MENU_NAV_DOWN);   // ITEMS
+    edge(MENU_NAV_DOWN);   // ESCAPE
+    edge(MENU_EDGE_A);     // submit Escape
+    drainFrames(4096);
     flow.assert(gameState.state, GameState_t::WORLD, "the duplicate gather returns");
-    consumePendingMirror(); // stored dispatch (caught already: body stops)
-    StoreRecord duplicate = {};
-    flow.assert(storeRead(4, duplicate), true, "a duplicate species owns its own slot");
-    flow.assert(duplicate.id, static_cast<uint8_t>(9), "the duplicate keeps its species");
-    flow.assert(duplicate.hpEncoded != 0, true,
-                "a damaged boxed capture uses the non-zero HP encoding");
-    flow.assert(storeInstanceHP(duplicate), static_cast<uint8_t>(55),
-                "the boxed instance keeps its actual HP");
+    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                static_cast<uint8_t>(lure2Before + 1),
+                "the granted lure is retained on escape");
+    flow.assert(occupiedSlots(), occupiedBeforeDup,
+                "escape after the gather still stores nothing");
+    consumePendingMirror();
     ++hud.captures;
     flow.assert(item::inventoryCount(player.inventory,
                                      item::ItemKind::Consumable, 0),
@@ -1335,7 +1361,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     trace("simulatedSeconds", static_cast<uint16_t>((hud.worldFrames + hud.battleFrames) / 52));
     suite.addTest(flow);
 
-    // --- full 128-slot collection refuses a capture cleanly -----------------
+    // --- full 128-slot collection: an ordinary gather writes no record ------
     Test fullStore("A full 128-slot collection refuses a capture");
     freshGame();
     StoreRecord filler = {};
@@ -1356,11 +1382,28 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                      "the collection is full");
     enterBattle();
     gameState.state = GameState_t::BATTLE;
+    installBetaDrawPair(0, 8, 75);
+    battleSession().setRng({betaGatherHitRng});
     battleSession().beginWild(0, 3, true, 2);
-    battleSession().stateForTest().gather.need = 1;
+    const uint8_t lure8Before = item::inventoryCount(
+        player.inventory, item::ItemKind::Lure, 8);
     gatherRound();
+    fullStore.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                     static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                     "the full-store gather hits");
+    fullStore.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                     static_cast<uint8_t>(lure8Before + 1),
+                     "the full-store gather grants its lure to the bag");
+    fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                     "a full store gains no slot from a gather hit");
+    edge(0);               // choice entry
+    edge(MENU_EDGE_B);     // action page: GATHER, ITEMS, ESCAPE
+    edge(MENU_NAV_DOWN);   // ITEMS
+    edge(MENU_NAV_DOWN);   // ESCAPE
+    edge(MENU_EDGE_A);     // submit Escape
+    drainFrames(4096);
     fullStore.assert(gameState.state, GameState_t::WORLD,
-                     "a full-store capture still ends cleanly");
+                     "a full-store gather battle still ends cleanly");
     fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                      "a full store refuses without adding or wrapping a slot");
     StoreRecord first = {};
@@ -1371,42 +1414,12 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     fullStore.assert(first.id, static_cast<uint8_t>(12), "the first filler is untouched");
     fullStore.assert(last.id, static_cast<uint8_t>(12), "the last filler is untouched");
 
-    // Packet .11: the refused storeAdd queued the refused result (foe
-    // species 0, level 3, gather cue) for exactly one dispatch on the next
-    // world frame -- one slot read, no commit, no second dispatch.
-    const BattleResultFacts *refusedPending =
-        WorldEngine::pendingBattleResultForTest();
-    fullStore.assert(refusedPending != nullptr, true,
-                     "a full-store refusal queues the refused result");
-    if (refusedPending != nullptr) {
-        fullStore.assert(refusedPending->globalSlot,
-                         static_cast<uint8_t>(GLOBAL_REFUSED),
-                         "the queued result is the refused global");
-        fullStore.assert(refusedPending->identity, static_cast<uint8_t>(0),
-                         "the refused facts carry the foe species");
-        fullStore.assert(refusedPending->level, static_cast<uint8_t>(3),
-                         "the refused facts carry the foe level");
-        fullStore.assert(refusedPending->cue, static_cast<uint8_t>(1),
-                         "the refused facts carry the gather cue");
-    }
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    const uint16_t refusedReadsBefore = worldInteractionFake::readCount;
-    seedWindow(-1, -1, 0);
-    worldInteractionFake::pickerButtons = 0;
-    worldInteractionFake::pressedA = false;
-    worldMovementFake::pendingButtons = 0;
-    WorldEngine::runMap(worldState());
-    fullStore.assert(worldInteractionFake::readCount,
-                     static_cast<uint16_t>(refusedReadsBefore + 1),
-                     "the refused global slot is read exactly once");
+    // P04: no refused-store result exists any more -- the gather never
+    // attempted a store write. The escape's missed dispatch (gatherable cue)
+    // is consumed exactly once and stores nothing.
+    consumePendingMirror();
     fullStore.assert(WorldEngine::pendingBattleResultForTest() == nullptr,
-                     true, "the refused result dispatches exactly once");
-    const uint16_t refusedReadsAfter = worldInteractionFake::readCount;
-    seedWindow(-1, -1, 0);
-    WorldEngine::runMap(worldState());
-    fullStore.assert(worldInteractionFake::readCount, refusedReadsAfter,
-                     "no second refused dispatch on the next frame");
+                     true, "the escape result dispatches exactly once");
     fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                      "the full store stays untouched through dispatch");
 

@@ -17,6 +17,11 @@ enum class ResultKind : uint8_t {
 // their numeric identity. It is the duel's simultaneous-KO result; it grants
 // no victory and uses defeat recovery like a loss.
 enum class Outcome : uint8_t { None, Win, Lose, Escaped, Gathered, Fled, Draw };
+// P04: a GATHER attempt's own result, kept separate from the battle Outcome.
+// Hit/Miss are only published on a consumed turn (one roll at acceptance);
+// Unavailable/Full refuse the acceptance itself (no roll, no turn). On a Hit
+// the round's `index` carries the granted lure id (255 otherwise).
+enum class GatherAttempt : uint8_t { None, Hit, Miss, Unavailable, Full };
 
 enum : uint8_t {
     SELF_HIT = 1u << 0, REFUSED = 1u << 1, STATUS_SKIPPED = 1u << 2,
@@ -38,6 +43,7 @@ struct ActionResult {
     uint8_t index;
     uint8_t flags;
     Outcome outcome;
+    GatherAttempt gatherAttempt;
 #ifdef CGFX_BATTLE_COMPACT_RESULT
     uint8_t hpBefore[2];
 #else
@@ -57,6 +63,7 @@ inline void resetActionResult(ActionResult &result) {
     result.index = 255;
     result.flags = 0;
     result.outcome = Outcome::None;
+    result.gatherAttempt = GatherAttempt::None;
 #ifdef CGFX_BATTLE_COMPACT_RESULT
     result.hpBefore[0] = result.hpBefore[1] = 0;
 #else
@@ -78,9 +85,9 @@ inline void resetActionResult(ActionResult &result) {
 
 static_assert(sizeof(Consequence) == 3, "semantic consequence contract");
 #ifdef CGFX_BATTLE_COMPACT_RESULT
-static_assert(sizeof(ActionResult) == 7, "compact shipping result contract");
+static_assert(sizeof(ActionResult) == 8, "compact shipping result contract");
 #else
-static_assert(sizeof(ActionResult) == 28, "one resident action result contract");
+static_assert(sizeof(ActionResult) == 29, "one resident action result contract");
 #endif
 
 } // namespace battle

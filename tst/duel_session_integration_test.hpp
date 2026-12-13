@@ -61,6 +61,44 @@ uint8_t scriptedRng(uint8_t bound) {
     return bound == 0 ? 0 : static_cast<uint8_t>((rngDraws - 1) % bound);
 }
 
+// P04 gather RNG seam: every bound is recorded, AI picks (bound = option or
+// switch count) return 0, and the one player gather roll is the bound==100
+// call directly after the Choice-entry AI commit -- so AI rolls and the
+// gather roll are distinguished by construction and by the recorded bounds.
+uint8_t gatherRollValue = 0;
+uint8_t gatherRolls = 0;
+uint8_t rngBounds[16] = {};
+uint8_t rngBoundCount = 0;
+
+uint8_t scriptedGatherRng(uint8_t bound) {
+    if (rngBoundCount < 16) rngBounds[rngBoundCount++] = bound;
+    if (bound == 100) {
+        ++gatherRolls;
+        return gatherRollValue;
+    }
+    return 0;
+}
+
+void resetGatherRng(uint8_t value) {
+    gatherRollValue = value;
+    gatherRolls = 0;
+    rngBoundCount = 0;
+}
+
+// Host mirror of the P03 packed pair for one species (values match the real
+// cart rows: species 0 -> item 8 @75%, species 10 -> item 2 @50%). On device
+// the fake is never consulted and the real Rewards::drawPair row is read.
+void installDrawPairFixture(uint8_t species, uint8_t item, uint8_t chance) {
+    fxDataFake::dataBase = Rewards::drawPair;
+    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+    fxDataFake::dataBytes[static_cast<uint16_t>(species) * 2] = item;
+    fxDataFake::dataBytes[static_cast<uint16_t>(species) * 2 + 1] = chance;
+}
+
+uint8_t lureCount(uint8_t id) {
+    return item::inventoryCount(player.inventory, item::ItemKind::Lure, id);
+}
+
 // Authored 8-type ids; the session folds SPIRIT->Spirit, FIRE->Fire.
 const uint8_t SpiritAuthored = static_cast<uint8_t>(Type::SPIRIT);
 const uint8_t FireAuthored = static_cast<uint8_t>(Type::FIRE);
@@ -115,12 +153,17 @@ bool runToBoundary(battle::BattleSession &session, uint16_t &ticks) {
 
 // The concealed opponent pick commits once on entry to Choice, before the
 // player's input; navigation consumes no RNG and a submission never rerolls.
+// P04: the gather acceptance itself then takes exactly one further draw --
+// its own roll(100) -- and never rerolls the concealed pick.
 void duelCommitBeforeSubmission(Test &test) {
     preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
     battle::BattleSession session;
     session.setRng({scriptedRng});
     rngDraws = 0;
-    session.beginWild(4, 1, true, 1);
+    session.beginWild(0, 1, true, 1);
 
     test.assert(session.isActive(), true, "wild duel session is active");
     test.assert(session.awaitingPlayer(), true, "wild duel opens at a choice");
@@ -134,8 +177,10 @@ void duelCommitBeforeSubmission(Test &test) {
                 "navigation commits no new hidden RNG");
     test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
                 "a wild gather submits");
-    test.assert(rngDraws, static_cast<uint8_t>(1),
-                "submission does not reroll the concealed pick");
+    test.assert(rngDraws, static_cast<uint8_t>(2),
+                "acceptance takes exactly one gather roll after the AI commit");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the scripted hit grants on the acceptance frame");
     test.assert(session.isResultDwell(), false,
                 "accepting a pick opens the concealed interval");
 }
@@ -457,50 +502,70 @@ void duelOrdinaryKoPromotesFirstLiving(Test &test) {
                 "the promoted member is alive");
 }
 
-// Gather adds tier progress before the opponent's default win; a KO this round
-// blocks acquisition but never discards the added progress.
-void duelGatherKoKeepsProgress(Test &test) {
+// P04 boundary + KO reply: at 75% a roll of 74 hits. The lure is granted on
+// the acceptance frame, so the opponent's KO reply still loses the battle but
+// never takes the lure back. Exactly one bound==100 roll is taken, after the
+// Choice-entry AI commit (bound = option count).
+void duelGatherHitKoReplyStillGrants(Test &test) {
     preparePlayer();
     player.creatureHPs[1] = 0;
     player.creatureHPs[2] = 0;
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
     battle::BattleSession session;
-    session.setRng({scriptedRng});
-    rngDraws = 0;
-    session.beginWild(4, 1, true, 8); // gatherable, need 8, tierRate 8
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
     configureMatchup(session, FireAuthored, FireAuthored, FireAuthored,
                      SpiritAuthored, 5, 100);
 
     test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
                 "a wild gather submits");
+    test.assert(gatherRolls, static_cast<uint8_t>(1),
+                "the attempt takes exactly one gather roll");
+    test.assert(rngBoundCount >= 2 && rngBounds[1] == 100, true,
+                "the gather roll follows the AI commit roll");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants one lure at acceptance, before the reply");
     uint16_t revealTicks = 0;
     test.assert(runToResult(session, revealTicks), true, "the gather round reveals");
+    test.assert(revealTicks, kConcealTicks,
+                "the attempt costs exactly one concealed turn");
     test.assert(session.result().kind, battle::ResultKind::Gather,
                 "the revealed result is the gather");
-    test.assert(session.state().gather.progress, static_cast<uint8_t>(8),
-                "progress is banked before the hit");
+    test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                "the attempt result is a hit, separate from the outcome");
+    test.assert(session.result().index, static_cast<uint8_t>(8),
+                "the hit result names the granted lure");
     test.assert(session.result().outcome, battle::Outcome::Lose,
-                "the knockout blocks acquisition");
+                "the reply KOs the lone active and ends the battle");
     test.assert((session.result().flags & battle::PLAYER_FAINTED) != 0, true,
                 "the gathering active is flagged faint");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the KO reply never takes the granted lure back");
     test.assert(session.state().feedback,
                 static_cast<uint8_t>(duel::Feedback::Lose),
                 "a terminal gather KO shows the defeat caption");
 }
 
-// A wild gather that KOs the active while a living reserve stands in must not
-// acquire and must not run the flee countdown: the round pauses it on the
-// active KO (the archived resolver waited for the replacement to act).
-void duelGatherActiveKoPausesFleeCountdown(Test &test) {
+// A hit gather whose reply KOs the active while a living reserve stands in:
+// the reserve promotes, the countdown pauses on the KO round, the battle
+// continues, and the granted lure stays granted.
+void duelGatherHitPromotesReserve(Test &test) {
     preparePlayer();
     player.creatureHPs[0] = 1;
     player.creatureHPs[1] = 50;
     player.creatureHPs[2] = 0;
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
     battle::BattleSession session;
-    session.setRng({scriptedRng});
-    rngDraws = 0;
-    session.beginWild(4, 1, true, 1); // need 8, tierRate 1
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
     battle::BattleState &state = session.stateForTest();
-    state.gather.progress = 5;
     state.gather.fleeTurns = 1;
     configureMatchup(session, FireAuthored, FireAuthored, FireAuthored,
                      SpiritAuthored, 1, 100);
@@ -509,28 +574,35 @@ void duelGatherActiveKoPausesFleeCountdown(Test &test) {
                 "active enters on one HP");
     test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
                 "a wild gather submits");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants at acceptance, before the KO reply");
     uint16_t revealTicks = 0;
     test.assert(runToResult(session, revealTicks), true, "the gather round reveals");
-    test.assert(session.state().gather.progress, static_cast<uint8_t>(6),
-                "progress is banked before the hit");
     test.assert(session.result().outcome, battle::Outcome::None,
-                "an active KO neither acquires nor flees while a reserve lives");
+                "an active KO neither ends nor flees while a reserve lives");
     test.assert(session.state().gather.fleeTurns, static_cast<uint8_t>(1),
                 "the flee countdown pauses on an active KO");
     test.assert(session.state().activeSlot[0], static_cast<uint8_t>(1),
                 "the living reserve promotes");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "promotion keeps the granted lure");
     test.assert(session.state().feedback,
-                static_cast<uint8_t>(duel::Feedback::Gather),
-                "a progress-only gather keeps the gather caption");
+                static_cast<uint8_t>(duel::Feedback::Gathered),
+                "a non-terminal hit shows the gathered caption");
 }
 
-// A surviving gather round banks progress and acquires.
-void duelGatherAcquisition(Test &test) {
+// A surviving hit grants exactly one lure and the battle continues (no
+// capture outcome). One success per battle: a second GATHER acceptance is
+// refused as Unavailable with no roll and no further grant.
+void duelGatherHitGrantsAndBattleContinues(Test &test) {
     preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
     battle::BattleSession session;
-    session.setRng({scriptedRng});
-    rngDraws = 0;
-    session.beginWild(4, 1, true, 8);
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
     configureMatchup(session, SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
 
@@ -538,14 +610,237 @@ void duelGatherAcquisition(Test &test) {
                 "a wild gather submits");
     uint16_t revealTicks = 0;
     test.assert(runToResult(session, revealTicks), true, "the surviving gather reveals");
-    test.assert(session.state().gather.progress, static_cast<uint8_t>(8),
-                "progress reaches the need");
-    test.assert(session.result().outcome, battle::Outcome::Gathered,
-                "a surviving full gather is acquired");
-    test.assert(session.state().over, true, "acquisition closes the encounter");
+    test.assert(session.result().outcome, battle::Outcome::None,
+                "a hit is not a battle outcome");
+    test.assert(session.state().over, false, "the encounter continues after a hit");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "exactly one lure is granted");
     test.assert(session.state().feedback,
                 static_cast<uint8_t>(duel::Feedback::Gathered),
-                "the footer shows the gathered caption on acquisition");
+                "the footer shows the gathered caption on a hit");
+    uint16_t dwellTicks = 0;
+    test.assert(runToBoundary(session, dwellTicks), true, "the hit dwell settles");
+    test.assert(dwellTicks, kResultTicks, "the hit dwell is 68 updates");
+    test.assert(session.awaitingPlayer(), true, "a fresh choice follows the hit");
+    test.assert(session.state().round, static_cast<uint8_t>(2),
+                "the hit consumed exactly one round");
+
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "a second gather after a success is refused");
+    test.assert(gatherRolls, static_cast<uint8_t>(1),
+                "the refused second attempt takes no roll");
+    test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Unavailable),
+                "the second attempt reports Unavailable");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "a second success never grants more");
+    test.assert(session.awaitingPlayer(), true,
+                "the refused attempt costs no turn");
+}
+
+// P04 boundaries at 50% (species 10 fold: item 2): 49 hits, 50 misses. A miss
+// grants nothing, costs its turn, and a retry rolls independently.
+void duelGatherBoundary50AndRetry(Test &test) {
+    // 49 hits at 50%.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(10, 2, 50);
+    resetGatherRng(49);
+    battle::BattleSession hit;
+    hit.setRng({scriptedGatherRng});
+    hit.beginWild(10, 1, true, 1);
+    test.assert(hit.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the 50% gather submits");
+    test.assert(gatherRolls, static_cast<uint8_t>(1), "one roll at 50%");
+    test.assert(lureCount(2), static_cast<uint8_t>(1), "49 hits at 50%");
+    uint16_t ticks = 0;
+    test.assert(runToResult(hit, ticks), true, "the 49-hit round reveals");
+    test.assert(static_cast<uint8_t>(hit.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                "49 is a hit at 50%");
+    test.assert(hit.result().index, static_cast<uint8_t>(2),
+                "the hit names the folded species-10 lure");
+
+    // 50 misses at 50%, then an independent retry hits.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(10, 2, 50);
+    resetGatherRng(50);
+    battle::BattleSession miss;
+    miss.setRng({scriptedGatherRng});
+    miss.beginWild(10, 1, true, 1);
+    configureMatchup(miss, SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+    test.assert(miss.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the miss-boundary gather submits");
+    test.assert(lureCount(2), static_cast<uint8_t>(0), "50 misses at 50%");
+    test.assert(runToResult(miss, ticks), true, "the miss round reveals");
+    test.assert(ticks, kConcealTicks, "a miss costs exactly one turn");
+    test.assert(static_cast<uint8_t>(miss.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Miss),
+                "50 is a miss at 50%");
+    test.assert(miss.result().outcome, battle::Outcome::None,
+                "a miss leaves the battle running");
+    test.assert(miss.state().feedback,
+                static_cast<uint8_t>(duel::Feedback::Gather),
+                "a miss keeps the gather caption");
+    test.assert(runToBoundary(miss, ticks), true, "the miss dwell settles");
+    test.assert(miss.state().round, static_cast<uint8_t>(2),
+                "the miss consumed exactly one round");
+    gatherRollValue = 49;
+    test.assert(miss.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "a miss may be retried");
+    test.assert(gatherRolls, static_cast<uint8_t>(2),
+                "the retry takes its own independent roll");
+    test.assert(lureCount(2), static_cast<uint8_t>(1),
+                "the retry hit grants exactly one");
+}
+
+// P04 boundary at 75%: 75 misses (74 hits are proven by the KO-reply test).
+void duelGatherBoundary75Miss(Test &test) {
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(75);
+    battle::BattleSession session;
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
+    configureMatchup(session, SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the 75% gather submits");
+    test.assert(lureCount(8), static_cast<uint8_t>(0),
+                "no grant on the acceptance frame for a miss");
+    uint16_t ticks = 0;
+    test.assert(runToResult(session, ticks), true, "the miss round reveals");
+    test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Miss),
+                "75 misses at 75%");
+    test.assert(session.result().outcome, battle::Outcome::None,
+                "a 75% miss leaves the battle running");
+    test.assert(lureCount(8), static_cast<uint8_t>(0), "a miss grants nothing");
+}
+
+// P04 full stack: a 99-count blocks the attempt distinctly (Full) with no
+// roll and no turn; freeing one slot lets the same attempt roll and grant.
+void duelGatherFullStackBlocks(Test &test) {
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 8, 99);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
+    battle::BattleSession session;
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
+
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "a full stack refuses the gather");
+    test.assert(gatherRolls, static_cast<uint8_t>(0),
+                "the full stack takes no roll");
+    test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Full),
+                "the full stack reports Full, distinct from a miss");
+    test.assert(session.awaitingPlayer(), true, "the full stack costs no turn");
+    test.assert(session.state().round, static_cast<uint8_t>(1),
+                "the round counter is untouched by the refusal");
+    test.assert(lureCount(8), static_cast<uint8_t>(99), "the stack stays at 99");
+
+    player.inventory.lures[8] = 98;
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "one free slot admits the gather again");
+    test.assert(gatherRolls, static_cast<uint8_t>(1),
+                "the admitted attempt rolls exactly once");
+    test.assert(lureCount(8), static_cast<uint8_t>(99),
+                "the hit fills the freed slot exactly once");
+}
+
+// P04 unavailable refusals: an absent draw pair, a trainer battle, and an
+// inactive session all refuse with no roll and no turn.
+void duelGatherUnavailableRefusals(Test &test) {
+    // Absent pair (species 4 row 255/0 on the real cart).
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(4, 255, 0);
+    resetGatherRng(0);
+    battle::BattleSession wild;
+    wild.setRng({scriptedGatherRng});
+    wild.beginWild(4, 1, true, 1);
+    test.assert(wild.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "an absent pair refuses the gather");
+    test.assert(gatherRolls, static_cast<uint8_t>(0), "no roll without a pair");
+    test.assert(static_cast<uint8_t>(wild.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Unavailable),
+                "an absent pair reports Unavailable");
+    test.assert(wild.awaitingPlayer(), true, "the refusal costs no turn");
+
+    // Trainer battles never gather, boss row included.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    battle::BattleSession trainer;
+    trainer.setRng({scriptedGatherRng});
+    trainer.beginTrainer(23);
+    resetGatherRng(0); // discard any entry-commit probes; count from here
+    test.assert(trainer.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "a trainer gather is refused");
+    test.assert(gatherRolls, static_cast<uint8_t>(0),
+                "a trainer refusal takes no gather roll");
+    test.assert(static_cast<uint8_t>(trainer.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Unavailable),
+                "a trainer refusal reports Unavailable");
+
+    // Inactive session: invalid state never consumes or rolls.
+    battle::BattleSession inactive;
+    inactive.setRng({scriptedGatherRng});
+    resetGatherRng(0);
+    test.assert(inactive.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "an inactive gather is refused");
+    test.assert(gatherRolls, static_cast<uint8_t>(0),
+                "an inactive refusal takes no roll");
+}
+
+// P04 replay proof: feedback playback (dwell advance spam, repeated submits
+// during the concealed interval, result reads) never re-rolls or re-grants.
+void duelGatherReplayNeverRegrants(Test &test) {
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
+    battle::BattleSession session;
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
+    configureMatchup(session, SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the gather submits");
+    test.assert(session.submitIntent({MenuIntentKind::Gather, 0}), false,
+                "a duplicate submit inside the concealed interval is refused");
+    test.assert(gatherRolls, static_cast<uint8_t>(1), "still exactly one roll");
+    test.assert(lureCount(8), static_cast<uint8_t>(1), "still exactly one grant");
+    uint16_t ticks = 0;
+    test.assert(runToResult(session, ticks), true, "the round reveals");
+    // Replay the whole dwell three times over: playback reads only.
+    for (uint16_t replay = 0; replay < 3; ++replay) {
+        for (uint16_t f = 0; f < 160 && session.isResultDwell(); ++f)
+            session.advance();
+        (void)session.result();
+        (void)session.view();
+        session.finishPresentation();
+    }
+    test.assert(gatherRolls, static_cast<uint8_t>(1),
+                "replayed feedback never re-rolls");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "replayed feedback never re-grants");
+    test.assert(session.awaitingPlayer(), true,
+                "playback settles back to a fresh choice");
 }
 
 // Wild escape is immediate (no concealed interval) and cancels the round.
@@ -633,8 +928,11 @@ void duelFleeCaption(Test &test) {
                 "a spent flee countdown flees");
     test.assert(session.state().feedback, static_cast<uint8_t>(duel::Feedback::Fled),
                 "the footer shows the fled caption");
-    test.assert(session.state().gather.progress, static_cast<uint8_t>(0),
-                "an attack round banks no gather progress");
+    test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::None),
+                "an attack round carries no gather attempt");
+    test.assert(session.state().drawn, static_cast<uint8_t>(0),
+                "an attack round draws no lure");
 }
 
 // jp8.11.28: the Choice commit uses the authored persona/rate of the current
@@ -908,33 +1206,48 @@ void duelTradeScalesOutgoing(Test &test) {
                 "trade caption");
 }
 
-// --- jp8.11.7: gathered instance commit to the 128-slot collection -----------
+// --- P04: gather grants a lure in the bag, never a creature in the store ---
 
-// Empty store with a cold journal, then a real gatherable wild session ready for
-// a one-round acquisition (need 1, tierRate 1).
+// Empty store with a cold journal, then a real gatherable wild session against
+// species 0 (real pair: item 8 @75%) driven through the live flow.
 void beginCommitSession() {
     flashFakeReset();
     preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
     menu.clear();
     dialogMenu.clear();
     enterBattle();
     gameState.state = GameState_t::BATTLE;
-    rngDraws = 0;
-    battleSession().setRng({scriptedRng});
-    battleSession().beginWild(4, 1, true, 1);
-    battle::BattleState &state = battleSession().stateForTest();
-    state.gather.need = 1;
-    state.gather.progress = 0;
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
+    battleSession().setRng({scriptedGatherRng});
+    battleSession().beginWild(0, 1, true, 1);
 }
 
 void drainBattleResultFrame();
 
-// Drive the live flow through a wild gather to the Gathered terminal.
-void gatherToTerminal(uint16_t &frames) {
+// Submit GATHER through the live B action page.
+void submitGatherFlow() {
     BattleFlow::update(0);              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // open the wild action page (GATHER first)
     BattleFlow::update(MENU_EDGE_A);    // submit GATHER
-    for (frames = 0; frames < 4096 && gameState.state != GameState_t::WORLD; ++frames)
+}
+
+// Run frames until the battle returns to a fresh choice (post-dwell).
+void settleToChoiceFlow() {
+    for (uint16_t f = 0; f < 4096 && !battleSession().awaitingPlayer() &&
+                         gameState.state == GameState_t::BATTLE; ++f)
+        BattleFlow::update(0);
+}
+
+// Escape through the live wild action page (GATHER, ITEMS, ESCAPE) to the world.
+void escapeFlowToWorld() {
+    BattleFlow::update(MENU_EDGE_B);    // wild action page
+    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
+    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
+    BattleFlow::update(MENU_EDGE_A);    // submit Escape
+    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
 }
 
@@ -948,119 +1261,110 @@ uint8_t occupiedSlots() {
     return count;
 }
 
-// A successful gather commits exactly one duplicate-capable instance with the
-// foe's real species/level/mask and its actual HP under the pinned byte7
-// encoding; later world frames never re-commit.
-void duelGatherCommitOnce(Test &test) {
+// P04 flow hit: exactly one lure lands in the bag on the acceptance frame,
+// the collection is untouched, the battle continues, and neither escape nor
+// later frames add anything.
+void duelGatherHitGrantsLureNoStore(Test &test) {
     beginCommitSession();
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
-    battle::BattleState &state = battleSession().stateForTest();
-    battle::Combatant &foe = state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.maxHp = 100;
-    foe.hp = 55; // a damaged foe must not be healed by the commit
-    const uint8_t foeId = foe.id;
-    const uint8_t foeLevel = foe.level;
-    const uint8_t foeMask = foe.attackMask;
 
-    uint16_t frames = 0;
-    gatherToTerminal(frames);
+    submitGatherFlow();
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants one lure at acceptance through the live flow");
+    test.assert(gatherRolls, static_cast<uint8_t>(1), "exactly one gather roll");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "no creature is stored by a gather hit");
+    settleToChoiceFlow();
+    test.assert(battleSession().awaitingPlayer(), true,
+                "the battle continues after the hit");
+    test.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                "the flow round reports the hit attempt");
+    test.assert(battleSession().result().outcome, battle::Outcome::None,
+                "the hit is not a battle outcome");
+
+    escapeFlowToWorld();
     test.assert(gameState.state, GameState_t::WORLD,
-                "the gather terminal returns to the world");
-
-    StoreRecord committed = {};
-    test.assert(storeRead(0, committed), true, "the committed instance is readable");
-    test.assert(committed.id, foeId, "the gathered species is committed");
-    test.assert(committed.exp, levelExpThreshold(foeLevel),
-                "a fresh instance carries its level-threshold exp");
-    test.assert(committed.attackMask, foeMask, "the folded attack mask is committed");
-    test.assert(committed.hpEncoded, static_cast<uint8_t>(56),
-                "a damaged foe uses the value-1 HP encoding");
-    test.assert(storeInstanceHP(committed), static_cast<uint8_t>(55),
-                "the gathered instance's actual HP is preserved");
-    test.assert(occupiedSlots(), static_cast<uint8_t>(1),
-                "exactly one instance is committed");
-    // Packet .13: a confirmed store queues the stored global exactly
-    // once (the authored body sets flag_caught only on this actual
-    // storeAdd success). Consume it so no stale result leaks onward.
-    {
-        const BattleResultFacts *pending =
-            WorldEngine::pendingBattleResultForTest();
-        test.assert(pending != nullptr, true,
-                    "a confirmed store queues the stored result");
-        if (pending != nullptr)
-            test.assert(pending->globalSlot,
-                        static_cast<uint8_t>(GLOBAL_STORED),
-                        "the queued result is the stored global");
-    }
+                "the escape terminal returns to the world");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the lure is retained on escape");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "escape stores no creature");
     drainBattleResultFrame();
 
     for (uint8_t i = 0; i < 8; ++i) BattleFlow::update(0);
-    test.assert(occupiedSlots(), static_cast<uint8_t>(1),
-                "later world frames never re-commit");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "later frames never re-grant");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "later frames never store");
 }
 
-// A full-HP foe commits the legacy/full zero byte, which reads back as the
-// species' derived maximum for that level.
-void duelGatherCommitFullHP(Test &test) {
+// P04 flow miss at the 75 boundary (roll 75): nothing is granted or stored,
+// the foe's HP is irrelevant, and the battle continues to a fresh choice.
+void duelGatherMissFlowNoGrant(Test &test) {
     beginCommitSession();
-    battle::BattleState &state = battleSession().stateForTest();
-    const uint8_t realMax =
-        state.active[static_cast<uint8_t>(battle::Side::Opponent)].maxHp;
+    gatherRollValue = 75;
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
-                     SpiritAuthored, 100, realMax);
-    battle::Combatant &foe = state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.hp = foe.maxHp = realMax;
+                     SpiritAuthored, 100, 100);
 
-    uint16_t frames = 0;
-    gatherToTerminal(frames);
-    StoreRecord committed = {};
-    test.assert(storeRead(0, committed), true, "the full-HP instance is readable");
-    test.assert(committed.hpEncoded, static_cast<uint8_t>(0),
-                "a full foe encodes the legacy zero byte");
-    test.assert(storeInstanceHP(committed), realMax,
-                "a full instance reads back as its derived maximum");
+    submitGatherFlow();
+    test.assert(lureCount(8), static_cast<uint8_t>(0),
+                "a miss grants nothing at acceptance");
+    for (uint16_t f = 0; f < 4096 && !battleSession().isResultDwell(); ++f)
+        BattleFlow::update(0);
+    test.assert(battleSession().state().feedback,
+                static_cast<uint8_t>(duel::Feedback::Gather),
+                "a miss keeps the gather caption at the reveal");
+    settleToChoiceFlow();
+    test.assert(battleSession().awaitingPlayer(), true,
+                "the battle continues after a miss");
+    test.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Miss),
+                "the flow round reports the miss attempt");
+
+    escapeFlowToWorld();
+    test.assert(gameState.state, GameState_t::WORLD,
+                "the escape terminal returns to the world");
+    test.assert(lureCount(8), static_cast<uint8_t>(0), "a miss stores no lure");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "a miss stores no creature");
+    drainBattleResultFrame();
 }
 
-// A committed instance survives an explicit v3 checkpoint and reboot: a fresh
-// checkpoint folds the journal record into the store sector, and a boot re-reads
-// the same species/exp/mask/HP.
-void duelGatherCommitPersistence(Test &test) {
+// P04: the granted lure is ordinary bag state -- it survives an explicit
+// checkpoint and reload exactly once, and the store stays empty throughout.
+void duelGatherHitSurvivesCheckpoint(Test &test) {
     beginCommitSession();
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
-    battle::BattleState &state = battleSession().stateForTest();
-    battle::Combatant &foe = state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.maxHp = 100;
-    foe.hp = 42;
-    const uint8_t foeId = foe.id;
-    const uint8_t foeLevel = foe.level;
-    const uint8_t foeMask = foe.attackMask;
 
-    uint16_t frames = 0;
-    gatherToTerminal(frames);
+    submitGatherFlow();
+    settleToChoiceFlow();
+    escapeFlowToWorld();
+    drainBattleResultFrame();
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit granted exactly one lure before the checkpoint");
 
-    SaveFile save = {};
-    memset(save.partySlots, 255, 3);
-    saveBegin();
-    SaveStep step = SaveStep::Idle;
-    for (uint16_t s = 0; s < 256 && saveInProgress(); ++s) step = saveStepAdvance(save);
-    test.assert(step, SaveStep::Done, "the gather-commit checkpoint completes");
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t s = 0; s < 256 && saveInProgress(); ++s)
+        SaveController::advance();
+    test.assert(saveInProgress(), false, "the gather checkpoint completes");
 
     SaveFile reboot = {};
     memset(reboot.partySlots, 255, 3);
-    test.assert(storeBoot(reboot), true, "the gather-commit checkpoint reboots");
-    StoreRecord restored = {};
-    test.assert(storeRead(0, restored), true, "the committed instance reloads");
-    test.assert(restored.id, foeId, "species survives reboot");
-    test.assert(restored.exp, levelExpThreshold(foeLevel), "exp survives reboot");
-    test.assert(restored.attackMask, foeMask, "mask survives reboot");
-    test.assert(storeInstanceHP(restored), static_cast<uint8_t>(42), "HP survives reboot");
+    test.assert(storeBoot(reboot), true, "the gather checkpoint reboots");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "no creature was stored across the checkpoint");
+    item::inventoryClear(player.inventory);
+    test.assert(SaveController::load(), true, "the gather checkpoint loads");
+    test.assert(player.inventory.lures[8], static_cast<uint8_t>(1),
+                "the granted lure survives save/reload exactly once");
 }
 
-// A full 128-slot store refuses the gather commit cleanly: the collection is
-// untouched and no aliasing or wrapping slot appears.
-void duelGatherCommitFullStore(Test &test) {
+// P04: a gather hit writes no store record even when the collection is
+// completely full -- bag +1, all 128 records untouched.
+void duelGatherHitNoStoreWriteFullStore(Test &test) {
     beginCommitSession();
     SaveFile save = {};
     memset(save.partySlots, 255, 3);
@@ -1084,13 +1388,17 @@ void duelGatherCommitFullStore(Test &test) {
 
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
-    uint16_t frames = 0;
-    gatherToTerminal(frames);
-
-    test.assert(gameState.state, GameState_t::WORLD,
-                "a full-store gather still ends cleanly");
+    test.assert(battleSession().submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the full-store gather submits");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants its lure into the bag");
+    uint16_t ticks = 0;
+    test.assert(runToResult(battleSession(), ticks), true, "the gather round reveals");
+    test.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Hit),
+                "the full-store round still reports the hit");
     test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
-                "a full store refuses without adding a slot");
+                "a gather hit adds no slot to a full store");
     StoreRecord first = {};
     StoreRecord last = {};
     test.assert(storeRead(0, first), true, "the first record is readable");
@@ -1098,29 +1406,16 @@ void duelGatherCommitFullStore(Test &test) {
     test.assert(first.id, static_cast<uint8_t>(0), "the first record is untouched");
     test.assert(last.id, static_cast<uint8_t>(0), "the last record is untouched");
 
-    // Packet .11: the refused storeAdd routes the by-value facts (foe
-    // species 4, level 1, gather cue) to the world exactly once.
-    const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
-    test.assert(pending != nullptr, true,
-                "a full-store refusal queues the refused result");
-    if (pending != nullptr) {
-        test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_REFUSED),
-                    "the queued result is the refused global");
-        test.assert(pending->identity, static_cast<uint8_t>(4),
-                    "the refused facts carry the foe species by value");
-        test.assert(pending->level, static_cast<uint8_t>(1),
-                    "the refused facts carry the foe level by value");
-        test.assert(pending->cue, static_cast<uint8_t>(1),
-                    "the refused facts carry the gather cue by value");
-    }
-    worldInteractionFake::pressedA = false;
-    worldInteractionFake::pickerButtons = 0;
-    worldMovementFake::pendingButtons = 0;
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    WorldEngine::runMap(worldState());
-    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "the refused result dispatches exactly once");
+    test.assert(runToBoundary(battleSession(), ticks), true, "the dwell settles");
+    test.assert(battleSession().submitIntent({MenuIntentKind::Escape, 0}), true,
+                "the wild escape submits after the gather");
+    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
+        BattleFlow::update(0);
+    test.assert(gameState.state, GameState_t::WORLD,
+                "the full-store gather battle still ends cleanly");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                "battle end adds no slot to the full store");
+    drainBattleResultFrame();
     test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                 "dispatch adds no slot to the full store");
 }
@@ -1136,11 +1431,10 @@ void drainBattleResultFrame() {
     WorldEngine::runMap(worldState());
 }
 
-// Packet .11 refused-journal seam: with sixteen distinct pending journal
-// entries, storeAdd finds an empty slot but its write is refused
-// (Compaction pending cap), so the gather commit must route refused --
-// never premature success, never a partial record.
-void duelGatherRefusedJournalWrite(Test &test) {
+// P04: with the journal under pressure (pending entries at the cap, where a
+// store write would be refused), a gather hit still grants its lure and
+// writes no store record at all -- there is no commit left to refuse.
+void duelGatherHitNoStoreWriteJournal(Test &test) {
     beginCommitSession();
     StoreRecord probe = {};
     probe.id = 9;
@@ -1154,31 +1448,26 @@ void duelGatherRefusedJournalWrite(Test &test) {
 
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
-    uint16_t frames = 0;
-    gatherToTerminal(frames);
-
+    test.assert(battleSession().submitIntent({MenuIntentKind::Gather, 0}), true,
+                "the journal-pressure gather submits");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants into the bag under journal pressure");
+    test.assert(occupiedSlots(), occupiedBefore,
+                "a gather hit writes no store record under journal pressure");
+    uint16_t ticks = 0;
+    test.assert(runToResult(battleSession(), ticks), true, "the gather round reveals");
+    test.assert(occupiedSlots(), occupiedBefore,
+                "the revealed round still wrote nothing");
+    test.assert(runToBoundary(battleSession(), ticks), true, "the dwell settles");
+    test.assert(battleSession().submitIntent({MenuIntentKind::Escape, 0}), true,
+                "the wild escape submits after the gather");
+    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
+        BattleFlow::update(0);
     test.assert(gameState.state, GameState_t::WORLD,
-                "a journal-refused gather still ends cleanly");
-    test.assert(occupiedSlots(), occupiedBefore,
-                "a refused journal write adds no partial record");
-    const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
-    test.assert(pending != nullptr, true,
-                "a journal refusal queues the refused result");
-    if (pending != nullptr) {
-        test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_REFUSED),
-                    "the journal refusal routes to the refused global");
-        test.assert(pending->identity, static_cast<uint8_t>(4),
-                    "the journal-refused facts carry the foe species");
-        test.assert(pending->level, static_cast<uint8_t>(1),
-                    "the journal-refused facts carry the foe level");
-        test.assert(pending->cue, static_cast<uint8_t>(1),
-                    "the journal-refused facts carry the gather cue");
-    }
+                "the journal-pressure gather battle still ends cleanly");
     drainBattleResultFrame();
-    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "the journal-refused result dispatches exactly once");
     test.assert(occupiedSlots(), occupiedBefore,
-                "dispatch commits nothing after a journal refusal");
+                "dispatch commits nothing after a gather hit");
 }
 
 // Packet .11 terminal matrix, Draw row: a simultaneous KO through the live
@@ -1247,16 +1536,28 @@ void duelCallbackOwnsTerminal(Test &test) {
     callbackOutcome = battle::Outcome::None;
     BattleFlow::update(0, recordingTerminalCallback);            // choice entry
     BattleFlow::update(MENU_EDGE_B, recordingTerminalCallback);  // action page
-    BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);  // GATHER
+    BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);  // GATHER (hit)
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the hit grants at acceptance, before any terminal");
+    for (uint16_t f = 0; f < 4096 && !battleSession().awaitingPlayer(); ++f)
+        BattleFlow::update(0, recordingTerminalCallback);
+    test.assert(callbackSeen, false,
+                "a gather hit is not a terminal callback");
+    BattleFlow::update(MENU_EDGE_B, recordingTerminalCallback);    // action page
+    BattleFlow::update(MENU_NAV_DOWN, recordingTerminalCallback);  // ITEMS
+    BattleFlow::update(MENU_NAV_DOWN, recordingTerminalCallback);  // ESCAPE
+    BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);    // Escape
     for (uint16_t f = 0; f < 4096 && !callbackSeen; ++f)
         BattleFlow::update(0, recordingTerminalCallback);
 
     test.assert(callbackSeen, true, "the callback owns the terminal");
     test.assert(static_cast<uint8_t>(callbackOutcome),
-                static_cast<uint8_t>(battle::Outcome::Gathered),
-                "the callback receives the gathered outcome");
-    test.assert(occupiedSlots(), static_cast<uint8_t>(1),
-                "the gather commit still precedes the callback");
+                static_cast<uint8_t>(battle::Outcome::Escaped),
+                "the callback receives the escape outcome, never a gather outcome");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the gather grant precedes and survives the callback terminal");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "a gather hit stores no creature");
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "a callback-owned battle queues no world result");
     exitBattle(); // harness cleanup: the callback owner transitions itself
@@ -1264,16 +1565,18 @@ void duelCallbackOwnsTerminal(Test &test) {
 }
 
 // Packet .11 interruption: abandoning a battle during its result dwell (no
-// terminal finish) queues nothing and commits no partial record. The
-// abandonment itself is the substitution -- a power cut mid-battle cannot
-// be driven on the host -- but the no-finish/no-commit invariant is real.
+// terminal finish) queues nothing and stores nothing. P04: the lure was
+// granted on the acceptance frame, so it is already in the bag (retained,
+// like escape/defeat) -- interruption cannot half-grant or duplicate it.
+// The abandonment itself is the substitution -- a power cut mid-battle cannot
+// be driven on the host -- but the no-finish/no-store invariant is real.
 void duelInterruptedBattleQueuesNothing(Test &test) {
     beginCommitSession();
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
     BattleFlow::update(0);              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page (GATHER first)
-    BattleFlow::update(MENU_EDGE_A);    // submit GATHER (need 1: acquires)
+    BattleFlow::update(MENU_EDGE_A);    // submit GATHER (scripted hit)
     for (uint16_t f = 0; f < 4096 && !battleSession().isResultDwell(); ++f)
         BattleFlow::update(0);
     test.assert(battleSession().isResultDwell(), true,
@@ -1284,39 +1587,36 @@ void duelInterruptedBattleQueuesNothing(Test &test) {
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "an interrupted battle queues no result");
     test.assert(occupiedSlots(), static_cast<uint8_t>(0),
-                "an interrupted battle commits no partial record");
+                "an interrupted battle stores no creature");
+    test.assert(lureCount(8), static_cast<uint8_t>(1),
+                "the acceptance-frame grant is whole or absent, never partial");
     drainBattleResultFrame();
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "no result appears on the world frame after interruption");
 }
 
-// A gather that never reaches the need acquires nothing; escaping afterwards
-// leaves the collection empty.
-void duelGatherIncompleteNoCommit(Test &test) {
+// P04: a missed gather (75 at 75%) grants and stores nothing; escaping
+// afterwards leaves bag and collection exactly as they were.
+void duelGatherMissThenEscapeNoStore(Test &test) {
     beginCommitSession();
-    battle::BattleState &state = battleSession().stateForTest();
-    state.gather.need = 8;
-    state.gather.progress = 0;
+    gatherRollValue = 75;
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
 
-    BattleFlow::update(0);              // choice entry -> pick row
-    BattleFlow::update(MENU_EDGE_B);    // wild action page
-    BattleFlow::update(MENU_EDGE_A);    // submit GATHER
-    for (uint16_t f = 0; f < 4096 && !battleSession().awaitingPlayer(); ++f)
-        BattleFlow::update(0);
-    test.assert(battleSession().state().gather.progress, static_cast<uint8_t>(1),
-                "one gather banks partial progress without acquiring");
+    submitGatherFlow();
+    settleToChoiceFlow();
+    test.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
+                static_cast<uint8_t>(battle::GatherAttempt::Miss),
+                "the missed attempt reports Miss");
+    test.assert(lureCount(8), static_cast<uint8_t>(0),
+                "a miss banks no partial grant");
 
-    BattleFlow::update(MENU_EDGE_B);    // wild action page
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
-    BattleFlow::update(MENU_EDGE_A);    // submit Escape
-    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
-        BattleFlow::update(0);
+    escapeFlowToWorld();
     test.assert(gameState.state, GameState_t::WORLD, "the escape terminal returns to the world");
+    test.assert(lureCount(8), static_cast<uint8_t>(0), "a miss grants no lure");
     test.assert(occupiedSlots(), static_cast<uint8_t>(0),
-                "a gather that never acquires commits nothing");
+                "a miss stores no creature");
+    drainBattleResultFrame();
 }
 
 // --- jp8.11.4: ordinary wild KO material award ------------------------------
@@ -2590,16 +2890,36 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     suite.addTest(promote);
 
     Test gatherKo(__func__);
-    duelGatherKoKeepsProgress(gatherKo);
+    duelGatherHitKoReplyStillGrants(gatherKo);
     suite.addTest(gatherKo);
 
     Test gatherPause(__func__);
-    duelGatherActiveKoPausesFleeCountdown(gatherPause);
+    duelGatherHitPromotesReserve(gatherPause);
     suite.addTest(gatherPause);
 
     Test gather(__func__);
-    duelGatherAcquisition(gather);
+    duelGatherHitGrantsAndBattleContinues(gather);
     suite.addTest(gather);
+
+    Test gather50(__func__);
+    duelGatherBoundary50AndRetry(gather50);
+    suite.addTest(gather50);
+
+    Test gather75Miss(__func__);
+    duelGatherBoundary75Miss(gather75Miss);
+    suite.addTest(gather75Miss);
+
+    Test gatherFull(__func__);
+    duelGatherFullStackBlocks(gatherFull);
+    suite.addTest(gatherFull);
+
+    Test gatherUnavail(__func__);
+    duelGatherUnavailableRefusals(gatherUnavail);
+    suite.addTest(gatherUnavail);
+
+    Test gatherReplay(__func__);
+    duelGatherReplayNeverRegrants(gatherReplay);
+    suite.addTest(gatherReplay);
 
     Test flee(__func__);
     duelFleeCaption(flee);
@@ -2633,22 +2953,22 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     suite.addTest(trade);
 
     Test gatherCommit(__func__);
-    duelGatherCommitOnce(gatherCommit);
+    duelGatherHitGrantsLureNoStore(gatherCommit);
     suite.addTest(gatherCommit);
     Test commitFull(__func__);
-    duelGatherCommitFullHP(commitFull);
+    duelGatherMissFlowNoGrant(commitFull);
     suite.addTest(commitFull);
 
     Test persistence(__func__);
-    duelGatherCommitPersistence(persistence);
+    duelGatherHitSurvivesCheckpoint(persistence);
     suite.addTest(persistence);
 
     Test commitFullStore(__func__);
-    duelGatherCommitFullStore(commitFullStore);
+    duelGatherHitNoStoreWriteFullStore(commitFullStore);
     suite.addTest(commitFullStore);
 
     Test journalRefusal(__func__);
-    duelGatherRefusedJournalWrite(journalRefusal);
+    duelGatherHitNoStoreWriteJournal(journalRefusal);
     suite.addTest(journalRefusal);
 
     Test drawDefeat(__func__);
@@ -2664,7 +2984,7 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     suite.addTest(interrupted);
 
     Test incomplete(__func__);
-    duelGatherIncompleteNoCommit(incomplete);
+    duelGatherMissThenEscapeNoStore(incomplete);
     suite.addTest(incomplete);
 
     Test koAward(__func__);

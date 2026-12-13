@@ -94,6 +94,10 @@ class BattleSession {
     // def is read once on the Choice transition that accepts and takes the item;
     // the heal itself lands in the atomic round before the opponent's action.
     uint8_t duelItemHeal_;
+    // P04: the accepted GATHER attempt awaiting its atomic round. Rolled and
+    // granted (on a hit) exactly once on the Choice acceptance frame; the
+    // round and feedback playback only ever read it, never re-grant.
+    uint8_t duelGatherAttempt_;
     // Authored duel persona/rate for this encounter, read once at entry (one
     // transition): the trainer row's DuelData entry, or the demo preset under
     // CGFX_ARENA_DEMO. Wild encounters stay Random/0 without a read. Every

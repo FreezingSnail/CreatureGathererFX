@@ -264,8 +264,9 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
                 "inert zone enters an ordinary wild battle");
     test.assert(battleSession().state().gather.tierRate, static_cast<uint8_t>(0),
                 "inert zone carries no gather rate");
-    test.assert(fxDataFake::readCount, readsBeforeStep,
-                "battle entry uses cached encounter data only");
+    // P04: entry additionally reads the foe's resident draw pair exactly once.
+    test.assert(fxDataFake::readCount, readsBeforeStep + 1,
+                "battle entry reads only the resident draw pair");
     const uint8_t callsAfterEntry = rngCalls;
     onStep(tile);
     test.assert(rngCalls, callsAfterEntry,

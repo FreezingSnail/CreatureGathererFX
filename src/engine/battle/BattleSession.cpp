@@ -149,7 +149,8 @@ uint8_t duelBenchCounter(const BattleState &state, uint8_t side, uint8_t guessed
 
 BattleSession::BattleSession()
     : state_{}, result_{}, cursor_{}, rng_{nullptr}, duelItemHeal_{0},
-      duelPersona_{duel::Persona::Random}, duelReadRate_{0}
+      duelGatherAttempt_{0}, duelPersona_{duel::Persona::Random},
+      duelReadRate_{0}
 {
     resetActionResult(result_);
     duelCommittedOpponent_ = {duel::ActionKind::Wait, duel::NO_SLOT};
@@ -186,6 +187,26 @@ void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
 {
     ::battle::beginWild(state_, id, level, gatherable, tierRate);
     state_.guided = guided;
+    // P04: read the opponent's (item, percent) draw pair once at entry into
+    // the gauge bytes setup just cleared; every later turn reuses the
+    // resident pair and never touches the cart. Absent rows stay 255/0. The
+    // guided deposit-lesson battle keeps its gauge bytes untouched here --
+    // its capture path is retired with the rest of capture in P05.
+    state_.drawn = 0;
+    duelGatherAttempt_ = 0;
+    if (!guided) {
+        state_.gather.drawItem = 255;
+        state_.gather.drawChance = 0;
+#if defined(CGFX_DUEL_BATTLE)
+        if (!state_.over && id < 64) {
+            uint8_t pair[2];
+            FxRead::bytes(Rewards::drawPair + static_cast<uint16_t>(id) * 2, pair, 2);
+            state_.gather.drawItem = pair[0];
+            state_.gather.drawChance = pair[1];
+            FxReadCounter::transitionExact(1); // the one resident pair load
+        }
+#endif
+    }
     resetActionResult(result_);
     duelPersona_ = duel::Persona::Random; // wild never reads a persona
     duelReadRate_ = 0;
@@ -212,6 +233,12 @@ void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
 void BattleSession::beginTrainer(uint8_t id)
 {
     ::battle::beginTrainer(state_, id);
+    // Trainers never gather (plan: boss 24 included); pin the pair absent so
+    // no acceptance path can roll or grant against a trainer row.
+    state_.gather.drawItem = 255;
+    state_.gather.drawChance = 0;
+    state_.drawn = 0;
+    duelGatherAttempt_ = 0;
     resetActionResult(result_);
     // The authored persona/rate is read once here, at encounter entry, and
     // approved as its own transition lookup; every later Choice reuses the
@@ -324,6 +351,55 @@ bool BattleSession::submitPlayerAction(BattleAction action)
             return false;
         --bag->consumables[action.index];
         duelItemHeal_ = def.arg;
+    }
+    if (action.kind == ActionKind::Gather && state_.guided) {
+        // Transitional guided-lesson path (retired in P05): the deposit
+        // lesson keeps the old gauge submission -- no roll, no grant here;
+        // progress banks in the round below. Trainer/gatherable-less guided
+        // gathers refuse before any turn is spent.
+        if (state_.trainer || !state_.gatherable) {
+            resetActionResult(result_);
+            result_.kind = ResultKind::Gather;
+            result_.actor = Side::Player;
+            result_.gatherAttempt = GatherAttempt::Unavailable;
+            return false;
+        }
+    }
+    if (action.kind == ActionKind::Gather && !state_.guided) {
+        // P04: the accepted Choice input owns the whole gather transaction,
+        // exactly like the UseItem take above. Eligibility and the full-stack
+        // gate refuse here with no roll and no turn; a valid attempt takes
+        // precisely one roll(100) against the resident pair and, on a hit,
+        // grants one lure immediately (retained through the opponent reply,
+        // escape or defeat). Feedback playback later only reads the attempt.
+        const uint8_t itemId = state_.gather.drawItem;
+        const uint8_t chance = state_.gather.drawChance;
+        GatherAttempt refused = GatherAttempt::None;
+        item::Inventory *bag = nullptr;
+        if (state_.trainer || !state_.gatherable || state_.drawn != 0 ||
+            itemId == 255 || chance == 0) {
+            refused = GatherAttempt::Unavailable;
+        } else if ((bag = item::battleInventory()) == nullptr) {
+            refused = GatherAttempt::Unavailable;
+        } else if (item::inventoryCount(*bag, item::ItemKind::Lure, itemId) >=
+                   item::COUNT_MAX) {
+            refused = GatherAttempt::Full;
+        }
+        if (refused != GatherAttempt::None) {
+            resetActionResult(result_);
+            result_.kind = ResultKind::Gather;
+            result_.actor = Side::Player;
+            result_.gatherAttempt = refused;
+            return false;
+        }
+        if (rng_.roll(100) < chance) {
+            // The gate above proved a free slot, so the add lands exactly one.
+            item::inventoryAdd(*bag, item::ItemKind::Lure, itemId, 1);
+            state_.drawn = 1; // one success per battle, then disabled
+            duelGatherAttempt_ = static_cast<uint8_t>(GatherAttempt::Hit);
+        } else {
+            duelGatherAttempt_ = static_cast<uint8_t>(GatherAttempt::Miss);
+        }
     }
     cursor_.plan.action[static_cast<uint8_t>(Side::Player)] = action;
     // The opponent's concealed pick was already committed on Choice entry; the
@@ -510,7 +586,13 @@ bool BattleSession::duelResolveRound()
     case ActionKind::Gather:
         // Gather availability is a wild-encounter rule; the menu gates it, so a
         // trainer/gatherable-less gather is a no-op rather than a legacy call.
-        if (state_.trainer || !state_.gatherable) return false;
+        // The roll and any grant already happened on the acceptance frame
+        // (submitPlayerAction); a round without that accepted attempt (the
+        // pending byte still None) never rolls or grants here.
+        if (state_.trainer || !state_.gatherable ||
+            (!state_.guided &&
+             duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::None)))
+            return false;
         playerGathering = true;
         break;
     case ActionKind::UseItem:
@@ -620,7 +702,13 @@ bool BattleSession::duelResolveRound()
     state_.damage[playerSide] = damage[playerSide];
     state_.damage[opponentSide] = damage[opponentSide];
     if (playerGathering) {
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Gather);
+        // P04: a hit has already granted its lure at acceptance, so the band
+        // can name the draw without ending the battle; a miss keeps the
+        // in-progress gather caption. P12 owns the final draw wording.
+        state_.feedback = static_cast<uint8_t>(
+            duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::Hit)
+                ? duel::Feedback::Gathered
+                : duel::Feedback::Gather);
     } else if (playerSwitch && opponentSwitch) {
         state_.feedback = static_cast<uint8_t>(duel::Feedback::Swap);
     } else if (playerAttacks && opponentAttacks) {
@@ -638,10 +726,13 @@ bool BattleSession::duelResolveRound()
         state_.feedback = static_cast<uint8_t>(duel::Feedback::Wait);
     }
 
-    // Gather adds tier progress BEFORE the opponent's default win. A KO this
-    // round blocks acquisition but never discards the added progress, so a
-    // surviving reserve keeps the gathered charge. Need/rate stay frozen.
-    if (playerGathering) {
+    // Ordinary gather (P04): no gauge progress here -- the attempt was
+    // rolled and granted at acceptance, before the opponent's committed
+    // action, so a KO reply cannot take the lure back. The round below only
+    // resolves the opponent's normal hit against the gathering active.
+    // Guided lesson (transitional, P05 retires): bank tier progress before
+    // the opponent's hit, exactly as the archived resolver did.
+    if (playerGathering && state_.guided) {
         const uint8_t need = state_.gather.need;
         if (state_.gather.progress < need) {
             const uint16_t updated =
@@ -690,19 +781,28 @@ bool BattleSession::duelResolveRound()
             applySwitch(state_, static_cast<Side>(side), target, true, promotion);
     }
 
-    // Acquisition blocks on the round's pre-promotion faint mask: an active KO'd
-    // this round cannot acquire even though a reserve now stands in. Progress
-    // earned before the hit is retained.
-    const bool acquisition = playerGathering && state_.gather.need != 0 &&
+    // Guided-lesson acquisition (transitional until P05): a surviving full
+    // gauge captures. Blocks on the pre-promotion faint mask, as before.
+    const bool acquisition = playerGathering && state_.guided &&
+        state_.gather.need != 0 &&
         state_.gather.progress >= state_.gather.need &&
         !playerFainted && !opponentFainted;
 
     // Terminal order: KO wins over pending gather, which wins over the wild
-    // flee countdown. Every terminal KO outcome marks the battle over.
+    // flee countdown. An ordinary gather attempt is never a battle outcome
+    // (P04): hit/miss ride on the round result and the battle continues
+    // unless a side is defeated outright.
     resetActionResult(result_);
     result_.kind = roundKind;
     result_.actor = Side::Player;
-    result_.index = roundIndex;
+    result_.index = (playerGathering &&
+                     duelGatherAttempt_ ==
+                         static_cast<uint8_t>(GatherAttempt::Hit))
+        ? state_.gather.drawItem
+        : roundIndex;
+    result_.gatherAttempt = playerGathering
+        ? static_cast<GatherAttempt>(duelGatherAttempt_)
+        : GatherAttempt::None;
     const bool playerAlive = !sideDefeated(state_, Side::Player);
     const bool opponentAlive = !sideDefeated(state_, Side::Opponent);
     if (!playerAlive && !opponentAlive) {
@@ -721,7 +821,7 @@ bool BattleSession::duelResolveRound()
                !playerFainted && !opponentFainted) {
         // The archived end-turn resolver returns before the flee countdown when
         // either active fainted this round, so the six-round clock pauses on a
-        // KO round (progress is retained; acquisition was already blocked).
+        // KO round (the countdown pauses while a reserve stands in).
         if (state_.gather.fleeTurns != 0) --state_.gather.fleeTurns;
         if (state_.gather.fleeTurns == 0) {
             state_.over = true;
