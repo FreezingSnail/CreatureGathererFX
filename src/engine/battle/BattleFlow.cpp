@@ -12,6 +12,8 @@
 #include "../../creature/Evolution.hpp"
 #include "../../save/Compaction.hpp"
 #include "../../item/Inventory.hpp"
+#include "../../item/ItemNames.hpp"
+#include "DuelView.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../fxdata.h"
@@ -90,6 +92,31 @@ uint8_t dispatchBattleText(uint8_t globalIndex) {
 // arm was built this frame (the caller then consumes no button edge).
 bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     if (session.consumeResultEntry()) {
+        // Packet P12: a committed draw hit names its lure in the result
+        // footer. Resolve the two name-part addresses and the post-grant
+        // stack count here, at the result-entry transition only (the grant
+        // itself happened at acceptance); steady dwell frames rasterize the
+        // resident cache metadata-read free. Any other round invalidates
+        // it below, so a stale lure can never ride into the next footer.
+        duel::drawLureCache().itemId = 255;
+        const battle::ActionResult &result = session.result();
+        if (result.gatherAttempt == battle::GatherAttempt::Hit &&
+            result.index < item::LURE_COUNT) {
+            item::Inventory *bag = item::battleInventory();
+            if (bag != nullptr) {
+                const item::ItemName name =
+                    item::itemNameAddr(item::ItemKind::Lure, result.index);
+                duel::DrawLureResult &cache = duel::drawLureCache();
+                cache.addr[0] = name.part[0];
+                cache.addr[1] = name.part[1];
+                cache.width[0] = duel::lurePartWidth(result.index, 0);
+                cache.width[1] = duel::lurePartWidth(result.index, 1);
+                // The id was bounded above; the lure array is the stack.
+                cache.count = bag->lures[result.index];
+                cache.itemId = result.index;
+                FxReadCounter::transitionExact(2);
+            }
+        }
         // The result footer is drawn by BattleScene directly from the resident
         // round facts, so no feedback arm is constructed; the entry still owns
         // this frame's edge.

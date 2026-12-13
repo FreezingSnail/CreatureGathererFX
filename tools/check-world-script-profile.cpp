@@ -24,9 +24,11 @@
 // <avr/pgmspace.h>).  Rechecked against the regenerated headers at the
 // packet P06 cutover: EventFixture scriptSlotCount=2060,
 // scriptSlotBytes=128, globalSlotBase=2048, globalSlotCount=12, and the
-// four flags in lexical order flag_beta_complete=0, flag_door=1,
-// flag_gift=2, flag_started=3 (P11: the box adds the gift/started stage
-// flags; flag_caught retired with the deposit battle).
+// five flags in lexical order flag_beta_complete=0, flag_door=1,
+// flag_gift=2, flag_lesson=3, flag_started=4 (P11: the box adds the
+// gift/started stage flags; flag_caught retired with the deposit battle.
+// P12: flag_lesson gates the one-time battle_open teaching pages; the
+// saved array stays one byte, so the save encoding is unchanged).
 
 namespace {
 constexpr std::size_t kLocalSlotCount = 2048;
@@ -34,7 +36,7 @@ constexpr std::size_t kGlobalSlotBase = 2048;
 constexpr std::size_t kGlobalSlotCount = 12;
 constexpr std::size_t kSlotCount = 2060; // EventFixture::scriptSlotCount
 constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
-constexpr std::size_t kFlagCount = 4;    // beta_complete, door, gift, started; see above
+constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
 constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature

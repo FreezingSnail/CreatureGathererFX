@@ -313,17 +313,10 @@ void BattleMenu::draw() const {
         if (flags_ & ALLOW_ESCAPE)
             drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, escape,
                           escapeWidth, cursor_ == row);
-        // Packet .14 lesson prompt: a dark A glyph on the selected
-        // (white) GATHER cell, right of its label (label ends near
-        // x39; the glyph at x42..46 stays inside the 80px column and
-        // the player sprite at x80). NEGATIVE inverts the glyph raster
-        // to black ink on the white cell. Only the guided GATHER row
-        // selected state reaches here, so ITEMS/ESCAPE rows, the bag
-        // page and ordinary gathers show no prompt. Raster transfer
-        // only: no metadata read on this battle frame.
-        if (cueA())
-            drawGlyph(42, static_cast<uint8_t>(firstY + 1), 'A',
-                      Blit::NEGATIVE);
+        // Packet P12: the packet-.14 guided A-glyph prompt is retired with
+        // the guided gauge presentation (no production guided entry since
+        // P11; the flash reserve cannot carry it). The GATHER row itself
+        // remains the discoverable cue on the action page.
         return;
     }
 

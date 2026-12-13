@@ -70,17 +70,6 @@ void pressAFrame() {
     arduboy.previousButtonState = 0;
 }
 
-// Packet P08: an eligible ordinary wild entry dispatches battle_open on the
-// first BattleFlow update and freezes input until its pages are acked. Run
-// the dispatch frame, then one fresh A per queued page, so the B/A action
-// sequences below start from the built pick row exactly as before P08.
-void ackBattleEntryText() {
-    BattleFlow::update(0);
-    for (uint8_t i = 0; i < 8 && dialogMenu.peek(); ++i)
-        BattleFlow::update(MENU_EDGE_A);
-    BattleFlow::update(0); // build the pick row the B edge expects
-}
-
 // True when the queued script dialog's packed text starts with prefix
 // (the beta_area sketch's reader, trimmed): asserts authored words,
 // never a literal text index.
@@ -106,28 +95,6 @@ bool dialogTextHasPrefix(const char *prefix) {
     uint8_t buf[18];
     FX::readDataBytes(lengthAddress + 2, buf, want);
     return memcmp(buf, prefix, want) == 0;
-}
-
-// P04: every bounded draw returns 0, so AI picks take option 0 and the
-// gather roll(100) = 0 hits any authored chance.
-uint8_t zeroRng(uint8_t bound) { (void)bound; return 0; }
-
-uint8_t occupiedSlots() {
-    uint8_t count = 0;
-    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
-        StoreRecord record;
-        if (storeRead(i, record) && record.id != 255) ++count;
-    }
-    return count;
-}
-
-void freshStore() {
-    const uint16_t pages[] = {32, 48};
-    for (uint8_t i = 0; i < 2; ++i) {
-        flash.eraseSector(pages[i]);
-        while (flash.busy()) {}
-    }
-    storeFresh();
 }
 
 void rigWin() {
@@ -385,54 +352,15 @@ inline void test_duel_session(FxTest &test) {
                       F("gatherable KO queues no draw_miss say (P05)"));
     }
 
-    // P04 ordinary hit on the real cart: species 9's packed pair (item 2,
-    // 75%) with a zero roll grants exactly one lure at acceptance, stores
-    // no creature, sets no caught flag, and the battle continues until the
-    // player escapes with the lure retained.
-    {
-        freshStore();
-        player.basic();
-        const uint8_t lure2Before =
-            item::inventoryCount(player.inventory, item::ItemKind::Lure, 2);
-        gameState.playerLocation = static_cast<uint16_t>((4 << 8) | 12);
-        enterBattle();
-        gameState.state = GameState_t::BATTLE;
-        battleSession().setRng({zeroRng});
-        battleSession().beginWild(9, 3, true, 2);
-        battle::BattleState &state =
-            const_cast<battle::BattleState &>(battleSession().state());
-        state.active[0].hp = state.active[0].maxHp = 100;
-        ackBattleEntryText();
-        BattleFlow::update(MENU_EDGE_B);
-        BattleFlow::update(MENU_EDGE_A);
-        test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
-                      static_cast<uint8_t>(lure2Before + 1),
-                      F("hit grants one lure at acceptance"));
-        test.expectEq(occupiedSlots(), 0, F("hit stores no creature"));
-        for (uint16_t frame = 0;
-             frame < 4096 && !battleSession().awaitingPlayer(); ++frame) {
-            BattleFlow::update(0);
-        }
-        test.expectEq(battleSession().awaitingPlayer(), 1,
-                      F("battle continues after the hit"));
-        test.expectEq(static_cast<uint8_t>(battleSession().result().gatherAttempt),
-                      static_cast<uint8_t>(battle::GatherAttempt::Hit),
-                      F("device hit attempt"));
-        test.expectEq(battleSession().submitIntent({MenuIntentKind::Escape, 0}), 1,
-                      F("wild escape submits"));
-        for (uint16_t frame = 0;
-             frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
-            BattleFlow::update(0);
-        }
-        test.expectEq(gameState.state, GameState_t::WORLD, F("escape exits"));
-        test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
-                      static_cast<uint8_t>(lure2Before + 1),
-                      F("lure retained on escape"));
-        test.expectEq(occupiedSlots(), 0, F("escape stores nothing"));
-        worldFrame();
-        for (uint8_t i = 0; i < 8 && dialogMenu.peek(); ++i) pressAFrame();
-        test.expectEq(dialogMenu.peek(), 0, F("escape dispatch drained"));
-    }
+    // P12 relocation: the P04 ordinary-hit device leg (species 9 pair:
+    // zero roll grants one lure, battle continues, escape retains it)
+    // stood here and was relocated out -- this sketch sat 12 B under the
+    // flash limit at the P11 cut, so the P12 shipping growth (+138 B)
+    // pushed it over. The same real-cart oracles now stand stronger in
+    // test_duel_ui's duelDeviceDrawResults (grant count, named footer,
+    // draw_hit pages acked to choice) and test_mode_state's hit+KO leg
+    // (grant retained through the reply); escape retention stays
+    // host-proven in tst/duel_session_integration_test.hpp.
 
     // P08 relocation: the P04 journal-pressure device block stood here and
     // was relocated out (this sketch exceeded the flashable image once the

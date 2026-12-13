@@ -14,8 +14,11 @@
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/engine/world/LureZone.hpp"
+#include "src/fxdata.h"
+#include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_gift;
+extern uint16_t flag_lesson;
 
 inline void saveFlagsRunSave()
 {
@@ -259,4 +262,22 @@ inline void test_save_flags(FxTest &test)
                   F("saved outgoing exact HP"));
     test.expectEq(storeRead(s3, read), true, F("saved duplicate readable"));
     test.expectEq(storeInstanceHP(read), 3, F("saved duplicate HP intact"));
+
+    // Packet P12: the battle_open lesson flag persists through SAVE +
+    // reload, so the first lesson never repeats after a reload. The flag
+    // rides the same saved flag byte proven above; the reader check is
+    // the no-page outcome on the reloaded state.
+    gameState.setFlag(flag_lesson);
+    saveFlagsRunSave();
+    gameState.clearFlag(flag_lesson);
+    test.expectEq(SaveController::load(), true, F("lesson reload"));
+    test.expectEq(gameState.getFlag(flag_lesson), 1,
+                  F("saved keeps battle lesson"));
+    {
+        ScriptVm vm;
+        dialogMenu.clear();
+        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(0),
+                      F("reloaded lesson queues no pages"));
+        dialogMenu.clear();
+    }
 }

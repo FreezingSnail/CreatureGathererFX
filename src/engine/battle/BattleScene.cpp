@@ -154,22 +154,15 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
     // Centre: R# then the selected cell's type icon (or SWAP label). The visible
     // glyphs keep the strip within x48..79 (R 5px, digits, then content). A
     // gatherable wild replaces that content with the persistent GATHER cue (30px
-    // label, 35px frame) at the same origin; the 32px capture-progress track
-    // fills its 1px row at y47 below the cue.
+    // label, 35px frame) at the same origin and no track row below it (P12).
     if (duel::gatherCue(state)) {
+        // Packet P12: the centre GATHER label is the retained discoverable
+        // cue on every gatherable wild. The interim guided lesson's gauge
+        // fill and B-glyph prompt are retired with it: no production entry
+        // creates a guided battle since P11, and the flash reserve cannot
+        // carry presentation for a path ordinary play never reaches. The
+        // guided mechanics (progress banking, predicates) are unchanged.
         drawDuelLabel(48, 41, gather, 30, false);
-        const uint8_t filled = duel::gatherTrackWidth(state);
-        if (filled != 0) Blit::fillRect(48, 47, filled, 1, WHITE);
-        // Packet .14 lesson prompt: a B glyph in the pick row's right
-        // margin (x122..126 — every cell row ends by x122, and the
-        // centre GATHER cue at x48..77 has no free glyph slot before
-        // the player sprite at x80). It repeats here while the track
-        // is incomplete, including after a faint/promotion round
-        // banks progress, and vanishes on completion (the terminal
-        // round draws the feedback footer instead). Raster transfer
-        // only: no metadata read on this battle frame.
-        if (guidedGatherCue(state))
-            drawGlyph(122, 53, 'B', Blit::OVERWRITE);
         return;
     }
     drawDuelLabel(48, 41, duelRound, 5, false);
@@ -231,9 +224,33 @@ void drawDuelFeedback(const BattleState &state) {
     uint24_t caption = 0;
     uint8_t width = 0;
     duelCaption(state.feedback, caption, width);
-    if (caption != 0) drawText(42, 48, caption, width, 0);
+    // Packet P12: a non-terminal draw hit names the actual lure and its new
+    // stack count in the caption row (tier part, type part, count), cached
+    // by value at the result-entry transition -- the footer itself reads no
+    // metadata. A terminal hit keeps its outcome caption here; the draw_hit
+    // text pages that follow the dwell still report the retained lure.
+    const duel::DrawLureResult &lure = duel::drawLureCache();
+    const bool namedHit =
+        state.feedback == static_cast<uint8_t>(duel::Feedback::Gathered) &&
+        lure.itemId != 255;
+    if (namedHit) {
+        const uint8_t w0 = lure.width[0];
+        const uint8_t w1 = lure.width[1];
+        drawText(42, 48, lure.addr[0], w0, 0);
+        if (lure.addr[1] != 0)
+            drawText(static_cast<uint8_t>(42 + w0), 48, lure.addr[1], w1, 0);
+        const uint8_t countX = static_cast<uint8_t>(42 + w0 + w1);
+        if (countX < 118) PpGlyph::number(countX, 48, lure.count);
+    } else if (caption != 0) {
+        drawText(42, 48, caption, width, 0);
+    }
 
-    drawDamage(42, 56, state.damage[1]);
+    // A gather round deals no move damage to the foe, so its figure would
+    // only print a misleading "-0"; the foe's reply figure stays.
+    const bool gathering =
+        state.feedback == static_cast<uint8_t>(duel::Feedback::Gather) ||
+        lure.itemId != 255;
+    if (!gathering) drawDamage(42, 56, state.damage[1]);
     drawDamage(66, 56, state.damage[0]);
 }
 

@@ -20,11 +20,13 @@
 #include "src/lib/FxReadCounter.hpp"
 #include "src/player/Player.hpp"
 
-// Packet P08 adjacency: HUD fixtures mark the battle_open lesson already
-// seen (the stub body then stops with no pages), so these frame-exact HUD
-// sequences keep their pre-P08 pick-row timing. Entry-text behavior itself
-// is proven by test_mode_state and test_duel_session.
+// Packet P08/P12 adjacency: HUD fixtures mark the battle_open lesson
+// already seen (flag_lesson set, so entry queues no pages), keeping these
+// frame-exact HUD sequences on their pre-P08 pick-row timing. Entry-text
+// and lesson behavior itself is proven by test_mode_state and
+// test_duel_session.
 extern uint16_t flag_gift;
+extern uint16_t flag_lesson;
 
 namespace duel_ui_test_detail {
 
@@ -52,6 +54,7 @@ void preparePlayer() {
 void beginWildDuel(bool gatherable, uint8_t tierRate, bool guided = false,
                    uint8_t species = 4, uint8_t level = 1) {
     gameState.setFlag(flag_gift);
+    gameState.setFlag(flag_lesson); // lesson already seen: no entry pages
     menu.clear();
     dialogMenu.clear();
     enterBattle();
@@ -155,7 +158,10 @@ __attribute__((noinline)) bool duelPump(bool toDwell) {
                     : (battleSession().awaitingPlayer() &&
                        modeState.battle.ui.menu.duelCursor() >= 0))
             return true;
-        BattleFlow::update(0);
+        // Packet P12: battle-owned draw pages freeze the flow after the
+        // dwell; one fresh A per page acknowledges them before the menu
+        // rebuilds (guided rounds queue none and pass straight through).
+        BattleFlow::update(dialogMenu.peek() ? MENU_EDGE_A : 0);
     }
     return toDwell ? battleSession().isResultDwell()
                    : battleSession().awaitingPlayer();
@@ -586,7 +592,9 @@ __attribute__((noinline)) void duelDeviceItemPage(FxTest &test) {
 
 // Packet .14 guided sequence on one real Flow battle (compact expects
 // for sketch flash; the fine page/row/intent matrix is host-proven in
-// duel_menu_test). Cue regions are framebuffer pixel counts.
+// duel_menu_test). Packet P12 retired the guided B/A glyph draws with the
+// gauge presentation, so the cue matrix now asserts the retained
+// predicates (menu.cueB()/cueA()) and the absence of glyph pixels.
 __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     preparePlayer();
     item::inventoryClear(player.inventory);
@@ -597,8 +605,8 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     bool ok = BattleFlow::update(0) == 0;
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueBShown();
-    // Battle-frame reads: rendering the B-cue frame is raster only.
+    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
+    // Battle-frame reads: rendering the choice frame is raster only.
     FxReadCounter::resetFrame();
     duelClearBuffer();
     renderBattle();
@@ -606,29 +614,32 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     BattleFlow::update(0); // held/no-edge frame never advances
     duelClearBuffer();
     renderBattle();
-    test.expectEq(ok && duelCueBShown(), 1, F("choice B"));
+    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
+                  F("choice B predicate, no glyph"));
 
     FxReadCounter::resetFrame();
     ok = BattleFlow::update(MENU_EDGE_B) == 0 && FxReadCounter::markUpdate();
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueAShown() && !duelCueBShown() &&
+    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown() &&
+         !duelCueBShown() &&
          FxReadCounter::count() == 0 && FxReadCounter::renderExact(0);
 
-    // A follows only the GATHER row through cycling (incl. wraps).
+    // The A predicate follows only the GATHER row through cycling (incl.
+    // wraps); no glyph is drawn on any row.
     BattleFlow::update(MENU_NAV_DOWN);
     duelClearBuffer();
     renderBattle();
-    ok = ok && !duelCueAShown();
+    ok = ok && !modeState.battle.ui.menu.cueA() && !duelCueAShown();
     BattleFlow::update(MENU_NAV_DOWN); // ITEMS -> ESCAPE (rendered after wrap below)
     BattleFlow::update(MENU_NAV_DOWN); // wraps to GATHER
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueAShown();
+    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
     BattleFlow::update(MENU_NAV_UP); // wraps to ESCAPE
     duelClearBuffer();
     renderBattle();
-    ok = ok && !duelCueAShown();
+    ok = ok && !modeState.battle.ui.menu.cueA() && !duelCueAShown();
 
     BattleFlow::update(MENU_NAV_UP); // ESCAPE -> ITEMS
     ok = BattleFlow::update(MENU_EDGE_A) == 0;
@@ -643,10 +654,11 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     BattleFlow::update(MENU_EDGE_B); // action -> pick (back)
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueBShown();
+    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
     test.expectEq(ok, 1, F("pages"));
 
-    // Attack stays legal; feedback hides every cue, choice restores B.
+    // Attack stays legal; feedback hides every cue, choice restores the
+    // B predicate (still no glyph, packet P12).
     ok = BattleFlow::update(MENU_EDGE_A) == 0;
     ok = duelPump(true) && ok;
     duelClearBuffer();
@@ -655,12 +667,13 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     ok = duelPump(false) && ok;
     duelClearBuffer();
     renderBattle();
-    test.expectEq(ok && duelCueBShown(), 1, F("atk fb+B"));  
+    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
+                  F("atk fb+B predicate"));
 }
 
 // Progress after a faint: a guided gather banks progress, the foe
-// faints the lead and the bench promotes; the next choice page shows
-// the retained track fill and the returning B cue, guided intact.
+// faints the lead and the bench promotes; the next choice page keeps
+// the B predicate, guided intact, with no track fill or glyph (P12).
 __attribute__((noinline)) void duelDeviceGuidedFaintProgress(FxTest &test) {
     preparePlayer();
     beginWildDuel(true, 1, true);
@@ -674,7 +687,7 @@ __attribute__((noinline)) void duelDeviceGuidedFaintProgress(FxTest &test) {
     BattleFlow::update(MENU_EDGE_B);
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueAShown();
+    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
     BattleFlow::update(MENU_EDGE_A);
     ok = duelPump(true) && ok &&
          battleSession().state().gather.progress == 1 &&
@@ -686,8 +699,9 @@ __attribute__((noinline)) void duelDeviceGuidedFaintProgress(FxTest &test) {
          battleSession().state().gather.progress == 1;
     duelClearBuffer();
     renderBattle();
-    test.expectEq(ok && duelCueBShown() && duelAnyPixel(48, 79, 47, 47), 1,
-                  F("faint"));
+    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown() &&
+                      !duelAnyPixel(48, 79, 47, 47),
+                  1, F("faint"));
 }
 
 // KO-blocked completion (repair): a tier-8 gather banks the final
@@ -709,11 +723,11 @@ __attribute__((noinline)) void duelDeviceGuidedKoBlockedCompletion(FxTest &test)
     bool ok = BattleFlow::update(0) == 0;
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueBShown();
+    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
     BattleFlow::update(MENU_EDGE_B);
     duelClearBuffer();
     renderBattle();
-    ok = ok && duelCueAShown();
+    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
     BattleFlow::update(MENU_EDGE_A);
     ok = duelPump(true) && ok && battleSession().state().gather.progress == 8 &&
          battleSession().state().feedback ==
@@ -724,7 +738,7 @@ __attribute__((noinline)) void duelDeviceGuidedKoBlockedCompletion(FxTest &test)
     ok = duelPump(false) && ok && battleSession().state().gather.progress == 8;
     duelClearBuffer();
     renderBattle();
-    ok = ok && !duelCueBShown();
+    ok = ok && !duelCueBShown() && !modeState.battle.ui.menu.cueB();
     BattleFlow::update(MENU_EDGE_B);
     duelClearBuffer();
     renderBattle();
@@ -750,13 +764,13 @@ __attribute__((noinline)) void duelDeviceLessonGathers(FxTest &test,
         bool ok = duelPump(false);
         duelClearBuffer();
         renderBattle();
-        ok = ok && duelCueBShown() &&
-             (gather == 1 || duelAnyPixel(48, 79, 47, 47));
-        test.expectEq(ok, 1, F("lesson B"));
+        ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown() &&
+             !duelAnyPixel(48, 79, 47, 47);
+        test.expectEq(ok, 1, F("lesson B predicate"));
         ok = BattleFlow::update(MENU_EDGE_B) == 0;
         duelClearBuffer();
         renderBattle();
-        ok = ok && duelCueAShown();
+        ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
         ok = BattleFlow::update(MENU_EDGE_A) == 0 && ok && duelPump(true);
         const uint16_t want =
             static_cast<uint16_t>(gather) * tierRate > 9
@@ -779,20 +793,146 @@ __attribute__((noinline)) void duelDeviceLessonGathers(FxTest &test,
     }
 }
 
-// Capture-progress track (CreatureGathererFX-jp8.11.32; moved from
-// test_duel_ui.ino by the P08 sketch split): a 1px row at y47 below
-// the GATHER cue, 32px wide, filled to round(32*progress/need). Absent for
-// ordinary wilds, trainers and a fresh capture; the y48 pick row stays clear.
+// Packet P12 ordinary draw results on the real cart pair (species 9:
+// item 2 at 75%): the hit footer names the lure and its new count, the
+// miss footer keeps the in-progress caption with the foe reply figure,
+// and a full stack refuses without spending the turn. Deterministic RNG
+// seams: zero always hits, bound-1 always misses at these chances.
+uint8_t duelHitRng(uint8_t) { return 0; }
+uint8_t duelMissRng(uint8_t bound) { return bound == 0 ? 0 : static_cast<uint8_t>(bound - 1); }
+
+__attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
+    // --- Hit: named lure + new count in the caption row -------------------
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(true, 0, false, 9, 3);
+    battleSession().setRng({duelHitRng});
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 52, 52);
+    BattleFlow::update(0); // choice entry (lesson flag set by the fixture)
+    duelClearBuffer();
+    renderBattle();
+    test.expectEq(duelAnyPixel(48, 77, 41, 46), 1,
+                  F("retained GATHER cue after the lesson"));
+
+    BattleFlow::update(MENU_EDGE_B);
+    BattleFlow::update(MENU_EDGE_A); // committed GATHER, zero roll hits
+    test.expectEq(duelPump(true), true, F("the hit round reveals"));
+    test.expectEq(battleSession().state().feedback,
+                  static_cast<uint8_t>(duel::Feedback::Gathered),
+                  F("hit footer caption kind"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                  static_cast<uint8_t>(1), F("hit grants exactly one lure"));
+    const duel::DrawLureResult &lure = duel::drawLureCache();
+    test.expectEq(lure.itemId, static_cast<uint8_t>(2), F("cache names item 2"));
+    test.expectEq(lure.count, static_cast<uint8_t>(1),
+                  F("cache holds the post-grant count"));
+    test.expectEq(lure.addr[0] != 0 && lure.addr[1] != 0 && lure.width[1] != 0,
+                  true, F("cache holds both name parts"));
+
+    duelClearBuffer();
+    renderBattle();
+    const uint8_t w0 = lure.width[0];
+    const uint8_t w1 = lure.width[1];
+    test.expectEq(duelAnyPixel(42, static_cast<uint8_t>(41 + w0), 48, 55), 1,
+                  F("tier name part drawn in the caption row"));
+    test.expectEq(duelAnyPixel(static_cast<uint8_t>(42 + w0),
+                                static_cast<uint8_t>(41 + w0 + w1), 48, 55),
+                  1, F("type name part drawn in the caption row"));
+    test.expectEq(duelAnyPixel(static_cast<uint8_t>(42 + w0 + w1), 127, 48, 55),
+                  1, F("lure count drawn after the name"));
+    test.expectEq(duelAnyPixel(42, 65, 56, 63), 0,
+                  F("no zero damage figure on a gather round"));
+    test.expectEq(battleSession().state().damage[0] > 0, true,
+                  F("the foe reply dealt damage"));
+
+    bool sawHitPages = false;
+    for (uint16_t frame = 0; frame < 600; ++frame) {
+        if (dialogMenu.peek() && dialogMenu.dialogCount == 2) sawHitPages = true;
+        if (battleSession().awaitingPlayer() &&
+            modeState.battle.ui.menu.duelCursor() >= 0 && !dialogMenu.peek())
+            break;
+        BattleFlow::update(dialogMenu.peek() ? MENU_EDGE_A : 0);
+    }
+    test.expectEq(sawHitPages, true, F("draw_hit queues its two pages"));
+    test.expectEq(duelPump(false), true, F("choice returns after the ack"));
+
+    // --- Miss: caption kept, cache invalid, retry page --------------------
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(true, 0, false, 9, 3);
+    battleSession().setRng({duelMissRng});
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 52, 52);
+    BattleFlow::update(0);
+    BattleFlow::update(MENU_EDGE_B);
+    BattleFlow::update(MENU_EDGE_A); // committed GATHER, bound-1 misses
+    test.expectEq(duelPump(true), true, F("the miss round reveals"));
+    test.expectEq(battleSession().state().feedback,
+                  static_cast<uint8_t>(duel::Feedback::Gather),
+                  F("miss keeps the gather caption"));
+    test.expectEq(duel::drawLureCache().itemId, static_cast<uint8_t>(255),
+                  F("miss invalidates the lure cache"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
+                  static_cast<uint8_t>(0), F("miss grants nothing"));
+    duelClearBuffer();
+    renderBattle();
+    test.expectEq(duelAnyPixel(42, 76, 48, 55), 1,
+                  F("miss caption drawn in the footer"));
+    test.expectEq(battleSession().state().damage[0] > 0, true,
+                  F("the foe reply lands after the miss"));
+
+    bool sawMissPage = false;
+    for (uint16_t frame = 0; frame < 400 && !sawMissPage; ++frame) {
+        BattleFlow::update(dialogMenu.peek() ? MENU_EDGE_A : 0);
+        if (dialogMenu.peek() && dialogMenu.dialogCount == 1) sawMissPage = true;
+    }
+    test.expectEq(sawMissPage, true, F("draw_miss queues its retry page"));
+    test.expectEq(duelPump(false), true, F("choice returns after the miss ack"));
+
+    // --- Full stack: refusal page, no turn, no stale name -----------------
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 99);
+    beginWildDuel(true, 0, false, 9, 3);
+    battleSession().setRng({duelHitRng});
+    BattleFlow::update(0);
+    BattleFlow::update(MENU_EDGE_B);
+    BattleFlow::update(MENU_EDGE_A); // GATHER refused: stack full
+    test.expectEq(battleSession().state().round, static_cast<uint8_t>(1),
+                  F("full refusal spends no turn"));
+    test.expectEq(dialogMenu.peek() && dialogMenu.dialogCount == 1, true,
+                  F("draw_full queues its refusal page"));
+    test.expectEq(duel::drawLureCache().itemId, static_cast<uint8_t>(255),
+                  F("full refusal caches no lure"));
+    BattleFlow::update(MENU_EDGE_A); // ack the refusal page
+    test.expectEq(dialogMenu.peek(), false, F("draw_full page acked"));
+    test.expectEq(battleSession().state().round, static_cast<uint8_t>(1),
+                  F("draw_full ack spends no turn"));
+    test.expectEq(battleSession().awaitingPlayer(), true,
+                  F("full refusal returns to choice"));
+}
+
+// Capture-progress track (CreatureGathererFX-jp8.11.32, retired by packet
+// P12): the gauge fill is gone on every side, so a stale progress byte --
+// ordinary, guided, trainer or fresh -- never lights the y47 row below the
+// GATHER cue, and the y48 pick row stays clear. The DuelView width
+// predicate itself stays host-contracted in duel_view_contract_test.
 __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
     duelPrep(SpiritAuthored, SpiritAuthored, static_cast<uint8_t>(Type::WATER),
              SpiritAuthored, 52, 52);
     battle::BattleState &ordinary =
         const_cast<battle::BattleState &>(battleSession().state());
     ordinary.gather.need = 8;
-    ordinary.gather.progress = 4; // render-only: an ordinary wild banks none
+    ordinary.gather.progress = 4; // render-only stale byte: banks none in play
     BattleFlow::update(0);
     duelClearBuffer();
     renderBattle();
+    // Tail only: the centre type icon legitimately lights y47 at x48..65
+    // on a non-cue centre; a track fill would extend to x79.
     test.expectEq(duelAnyPixel(68, 79, 47, 47), 0,
                   F("an ordinary wild shows no capture track"));
 
@@ -802,22 +942,22 @@ __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
     gatherable.active[0].id = 255; // render-only: clear player sprite ink at y47
     gatherable.active[0].level = 0; // and the player badge frame at y47
     gatherable.gather.need = 8; // render-only: entry's draw pair aliased need to chance 0
-    gatherable.gather.progress = 4; // 4/8 -> 16px
+    gatherable.gather.progress = 4;
     BattleFlow::update(0);
     duelClearBuffer();
     renderBattle();
-    test.expectEq(duelPixel(48, 47), 1, F("the track starts under the cue"));
-    test.expectEq(duelPixel(63, 47), 1, F("half progress fills 16px"));
-    test.expectEq(duelPixel(64, 47), 0, F("the fill stops at progress"));
-    test.expectEq(duelPixel(79, 47), 0, F("half progress leaves the tail clear"));
+    test.expectEq(duelAnyPixel(48, 79, 47, 47), 0,
+                  F("an ordinary gatherable shows no stale track"));
+    test.expectEq(duelAnyPixel(48, 77, 41, 46), 1,
+                  F("the retained GATHER cue stays drawn"));
     test.expectEq(duelPixel(5, 49), 1, F("the selected pick cell stays drawn"));
 
-    gatherable.gather.progress = 8; // full capture
+    gatherable.guided = 1; // render-only: guided fill retired with the gauge
+    gatherable.gather.progress = 8;
     duelClearBuffer();
     renderBattle();
-    test.expectEq(duelPixel(79, 47), 1, F("a full capture fills all 32px"));
-    test.expectEq(duelAnyPixel(80, 127, 47, 47), 0,
-                  F("the track stays inside 32px"));
+    test.expectEq(duelAnyPixel(48, 79, 47, 47), 0,
+                  F("a guided wild shows no track fill"));
 
     gatherable.trainer = 1; // render-only: trainers never own the track
     duelClearBuffer();
@@ -869,6 +1009,7 @@ inline void test_duel_ui_part2(FxTest &test) {
     duelDeviceExhaustedEntryLoses(test);
     duelDeviceEmptyEntryRender(test);
     duelDeviceGatherTrack(test);
+    duelDeviceDrawResults(test); // packet P12: named hit / miss / full frames
 }
 
 #endif // CGFX_DUEL_BATTLE

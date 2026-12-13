@@ -20,6 +20,7 @@
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
+extern uint16_t flag_lesson;
 
 namespace stack_fx_test_detail {
 extern "C" uint8_t __bss_end;
@@ -315,16 +316,18 @@ inline void test_stack(FxTest &test)
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
     gameState.clearFlag(flag_gift);
+    gameState.clearFlag(flag_lesson);
     gameState.playerLocation = To1D(12, 4);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, true, 2);
-    // P11: battle_open is a stub until P12, so the entry dispatch reads and
-    // validates the slot but queues no page; the reader depth is still
-    // painted by the same FX-offset stream call.
+    // P12: battle_open queues its three lesson pages and sets the lesson
+    // flag; the flow's own entry dispatch below then sees the taught
+    // state. The reader depth is painted by the same FX-offset stream.
     ScriptVm battleTextVm;
     test.expectEq(battleTextVm.runBattleSlot(scripts, 6),
-                  static_cast<uint8_t>(0), F("battle text entry stub"));
+                  static_cast<uint8_t>(3), F("battle text entry lesson"));
+    dialogMenu.clear();
     BattleFlow::update(0);
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {

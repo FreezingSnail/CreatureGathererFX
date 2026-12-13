@@ -22,8 +22,8 @@ extern uint8_t stubClearLureCalls;
 
 // Coordinates/flags mirror the generated EventFixture / flags.hpp constants
 // (guide (16,4); P11 lexical flags beta_complete=0, door=1, gift=2,
-// started=3), which cannot be #included on host (avr/pgmspace.h) -- the same
-// mirroring the .5 profile guard uses. Shipped globals are the P11 bodies;
+// started=4), which cannot be #included on host (avr/pgmspace.h) -- the same
+// mirroring the .5 profile guard uses. Shipped globals are the P12 bodies;
 // script-level coverage below runs the real compiled bytes.
 
 namespace event_fixture_detail {
@@ -31,7 +31,8 @@ namespace event_fixture_detail {
 constexpr uint8_t kFlagBetaComplete = 0;
 constexpr uint8_t kFlagDoor = 1;
 constexpr uint8_t kFlagGift = 2;
-constexpr uint8_t kFlagStarted = 3;
+constexpr uint8_t kFlagLesson = 3;
+constexpr uint8_t kFlagStarted = 4;
 constexpr uint16_t kGuide = To1D(16, 4);
 constexpr uint16_t kDoorOut = To1D(12, 7); // stand -> warp (12,9)
 constexpr uint16_t kDoorIn = To1D(12, 9);  // stand -> warp (12,7)
@@ -403,10 +404,10 @@ inline void EventFixtureTest(TestRunner &runner) {
         // start (2048) say cue; wild_win (2049) heals/xp (P05);
         // defeat (2050) heal/say/warp; trainer_win (2051) boss-guarded
         // set+say; chosen (2052) caught-stop/set/two says; refused (2053)
-        // say; battle_open (2054) caught-stop/two instruction says;
-        // draw_hit (2055), draw_full (2057), moved (2058) and blocked
-        // (2059) are stop stubs; draw_miss (2056) says. P08/P11 author
-        // the stub bodies and World wiring.
+        // say; battle_open (2054) lesson-stop/set/three instruction says,
+        // draw_hit (2055) two says, draw_miss (2056) and draw_full (2057)
+        // one say each (all P12); moved (2058) and blocked (2059) are stop
+        // stubs until P13.
         for (uint8_t index = 0; index < 12; ++index) {
             if (!loadSlot(globals, Chunk::GLOBAL_SCRIPT_SLOT_BASE + index,
                           slot))
@@ -463,7 +464,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(17),
+                globals.assert(dialogText(0), static_cast<uint16_t>(21),
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
@@ -522,7 +523,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(dialogText(0), static_cast<uint16_t>(15),
+                globals.assert(dialogText(0), static_cast<uint16_t>(18),
                                "shipped chosen first prompt text");
                 globals.assert(dialogText(1), static_cast<uint16_t>(0),
                                "shipped chosen second prompt text");
@@ -533,8 +534,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "later chosen queues one page");
-                globals.assert(dialogText(0), static_cast<uint16_t>(14),
-                               "later chosen text 14");
+                globals.assert(dialogText(0), static_cast<uint16_t>(17),
+                               "later chosen text 17");
                 continue;
             }
             if (index == 5) {
@@ -548,7 +549,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(16),
+                globals.assert(dialogText(0), static_cast<uint16_t>(19),
                                "shipped refused text");
                 globals.assert(gameState.getFlag(kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
@@ -556,8 +557,47 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped refused sets no gift flag");
                 continue;
             }
-            // battle_open, draw_hit, draw_miss, draw_full, moved and
-            // blocked are stop stubs until P12 authors the real bodies.
+            // Packet P12 authored battle texts: battle_open is the
+            // lesson-gated three-page teaching body; draw_hit queues two
+            // pages, draw_miss/draw_full one each; moved/blocked stay stops.
+            if (index == 6) {
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::IfFlag),
+                               "shipped battle_open starts with lesson guard");
+                globals.assert(slot[1], kFlagLesson,
+                               "shipped battle_open guards flag_lesson");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped battle_open returns no request");
+                globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                               "shipped battle_open queues its lesson pages");
+                globals.assert(dialogText(0), static_cast<uint16_t>(14),
+                               "shipped battle_open first lesson text");
+                globals.assert(gameState.getFlag(kFlagLesson), true,
+                               "shipped battle_open records the lesson");
+                dialogMenu.clear();
+                vm.runGlobal(slot, EventFacts());
+                globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                               "taught battle_open queues no lesson again");
+                continue;
+            }
+            if (index == 7 || index == 8 || index == 9) {
+                const uint16_t head = index == 7 ? 22 : index == 8 ? 20 : 24;
+                const uint8_t pages = index == 7 ? 2 : 1;
+                globals.assert(slot[0],
+                               static_cast<uint8_t>(EventOpcode::Say),
+                               "shipped draw global starts with say");
+                assertRequest(globals, request, EventRequestKind::None, 0, 0,
+                              0, "shipped draw global returns no request");
+                globals.assert(dialogMenu.dialogCount, pages,
+                               "shipped draw global queues its pages");
+                globals.assert(dialogText(0), head,
+                               "shipped draw global head text");
+                if (index == 7)
+                    globals.assert(dialogText(1), static_cast<uint16_t>(23),
+                                   "shipped draw_hit retained-lure text");
+                continue;
+            }
+            // moved and blocked are stop stubs until P13 authors them.
             globals.assert(slot[0],
                            static_cast<uint8_t>(EventOpcode::Stop),
                            "shipped global stub starts with stop");

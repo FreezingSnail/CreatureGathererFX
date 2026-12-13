@@ -18,6 +18,8 @@
 #include "src/engine/draw.h"
 #include "src/vm/ScriptVM.hpp"
 
+extern uint16_t flag_lesson;
+
 #if CGFX_AUDIO
 #include "src/audio/Audio.hpp"
 #include "src/globals.hpp"
@@ -270,20 +272,23 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after wild_win dispatch reads nothing"));
 
-    // Packet .13/P06, packet P08: the packed battle_open body queues its
-    // pages through the VM battle reader (FX-offset stream, transition
-    // reads declared inside the dispatch, no world-slot borrow); the
-    // packed draw_miss body executes its say the same way. Steady frames
-    // after either dispatch read nothing. Indices are the P06 slot order
-    // (battle_open = 6, draw_miss = 8).
+    // Packet .13/P06, packet P08, packet P12: the packed battle_open body
+    // queues its three lesson pages through the VM battle reader (FX-offset
+    // stream, transition reads declared inside the dispatch, no world-slot
+    // borrow); the packed draw_miss body executes its say the same way.
+    // Steady frames after either dispatch read nothing. Indices are the
+    // P06 slot order (battle_open = 6, draw_miss = 8). The lesson flag is
+    // cleared first so the dispatch deterministically runs the first-lesson
+    // path regardless of earlier suite state.
     FxReadCounter::resetFrame();
     dialogMenu.clear(); // drop the wild_win block's teaching say
+    gameState.clearFlag(flag_lesson);
     {
         ScriptVm vm;
-        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(2),
-                      F("battle_open body queues two pages"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                      F("battle_open queues two instruction pages"));
+        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(3),
+                      F("battle_open body queues its lesson pages"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                      F("battle_open queues three instruction pages"));
         dialogMenu.clear();
     }
     test.expectEq(FxReadCounter::transitionCurrent(), true,

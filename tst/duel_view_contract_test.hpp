@@ -222,12 +222,19 @@ inline void DuelViewContractSuite(TestSuite &suite)
     test.assert(view.wait, 0, "the cue adds no WAIT cell");
     test.assert(view.count, 6, "the cue leaves the six-cell worst case unchanged");
 
-    // --- capture track: round(32*progress/need), a gatherable wild only ------
+    // --- capture track: round(32*progress/need), guided lesson only (P12
+    // retires the gauge ordinary-side: a stale ordinary progress byte draws
+    // nothing) -------------------------------------------------------------
     BattleState track = {};
     test.assert(duel::gatherTrackWidth(track), 0,
                 "an ordinary wild draws no capture track");
     track.gatherable = 1;
     track.gather.need = 8;
+    track.gather.progress = 4;
+    test.assert(duel::gatherTrackWidth(track), 0,
+                "an ordinary gatherable wild draws no stale track (P12)");
+    track.guided = 1;
+    track.gather.progress = 0;
     test.assert(duel::gatherTrackWidth(track), 0, "a fresh capture has no fill");
     track.gather.progress = 1;
     test.assert(duel::gatherTrackWidth(track), 4, "one of eight fills 4px");
@@ -251,6 +258,14 @@ inline void DuelViewContractSuite(TestSuite &suite)
     track.gatherable = 0;
     test.assert(duel::gatherTrackWidth(track), 0,
                 "a non-gatherable wild draws no capture track");
+
+    // --- packet P12 drawn-lure cache:empty sentinel, glyph-count widths ---
+    duel::clearDrawLure();
+    test.assert(duel::drawLureCache().itemId, 255,
+                "the lure cache starts empty");
+    test.assert(duel::lurePartWidth(2, 0), 25, "tier-2 part is 4 glyphs wide");
+    test.assert(duel::lurePartWidth(2, 1), 35, "type-0 part is 6 glyphs wide");
+    test.assert(duel::lurePartWidth(255, 0), 0, "an invalid lure id has no width");
 
     // --- packet .14 guided choice cue: lesson battle only, incomplete ---
     BattleState lesson = {};

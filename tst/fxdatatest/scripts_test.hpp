@@ -27,6 +27,7 @@ extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_door;
 extern uint16_t flag_started;
+extern uint16_t flag_lesson;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -460,10 +461,12 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
 // Global slots on the packed cart in plan SS4 order (packet P06):
 // start (2048) say cue; wild_win (2049) heals/xp (P05); defeat
 // (2050) heal/say/warp; trainer_win (2051) boss-guarded set+say; chosen
-// (2052) and battle_open (2054) two says each; refused (2053) and
-// draw_miss (2056) one say; draw_hit/draw_full/moved/blocked are stop
-// stubs until P08/P11. Compact table form keeps this suite inside its
-// flash floor (device sketches share the 29,696 B budget with shipping).
+// (2052) two says after its guard; refused (2053) one say; battle_open
+// (2054) lesson-guarded three says (P12); draw_hit (2055) two says,
+// draw_miss (2056) and draw_full (2057) one say each (P12);
+// moved/blocked are stop stubs until P13. Compact table form keeps this
+// suite inside its flash floor (device sketches share the 29,696 B
+// budget with shipping).
 inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     test.expectEq(Chunk::scriptSlotOffset(2059) ==
                       static_cast<uint24_t>(2059) * 128,
@@ -476,14 +479,14 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     static const GlobalExpect kExpect[12] = {
         {static_cast<uint8_t>(EventOpcode::Say), 13, 1}, // start -> guide
         {static_cast<uint8_t>(EventOpcode::Heals), 0, 0}, // P05: heals+xp only
-        {static_cast<uint8_t>(EventOpcode::Heal), 17, 1}, // defeat recovery
+        {static_cast<uint8_t>(EventOpcode::Heal), 21, 1}, // defeat recovery
         {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 15, 2}, // chosen
-        {static_cast<uint8_t>(EventOpcode::Say), 16, 1},    // refused
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // battle_open stub
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_hit stub
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_miss stub
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_full stub
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 18, 2}, // chosen
+        {static_cast<uint8_t>(EventOpcode::Say), 19, 1},    // refused
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 14, 3}, // battle_open lesson (P12)
+        {static_cast<uint8_t>(EventOpcode::Say), 22, 2},    // draw_hit (P12)
+        {static_cast<uint8_t>(EventOpcode::Say), 20, 1},    // draw_miss (P12)
+        {static_cast<uint8_t>(EventOpcode::Say), 24, 1},    // draw_full (P12)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
@@ -516,6 +519,16 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
                 static_cast<uint8_t>(0), F("chosen second prompt"));
+        }
+        if (index == 6) {
+            // P12: the lesson body records flag_lesson on its first run;
+            // a second run (the taught state) queues no page.
+            test.expectEq(gameState.getFlag(flag_lesson), true,
+                          F("battle_open sets lesson"));
+            dialogMenu.clear();
+            vm.runGlobal(slot, EventFacts());
+            test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                          F("taught battle_open queues none"));
         }
         if (index == 3) {
             test.expectEq(slot[1], static_cast<uint8_t>(24), F("tw row"));

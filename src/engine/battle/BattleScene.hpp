@@ -18,6 +18,9 @@ void draw(const BattleState &state, int8_t duelCursor = -1);
 // (progress == need, the terminal Gathered round) and a zero-need
 // synthetic state all hide the prompt. Feedback frames never reach
 // the choice draw, so no prompt can leak onto a result footer.
+// Packet P12: the predicate is retained (host contract), but its B-glyph
+// draw is retired with the guided gauge presentation -- no production
+// entry creates a guided battle since P11.
 inline bool guidedGatherCue(const BattleState &state)
 {
     return state.guided != 0 && state.gatherable != 0 &&

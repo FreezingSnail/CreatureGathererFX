@@ -66146,7 +66146,7 @@
       "id": 21,
       "x": 0,
       "y": 1,
-      "script": "on battle_open; stop;"
+      "script": "on battle_open; if flag_lesson stop; set flag_lesson; say {B opens actions|A picks GATHER}; say {GATHER may miss|Foe still replies}; say {A hit draws a lure|Take it to the box}; stop;"
     },
     {
       "id": 22,
@@ -66170,7 +66170,7 @@
       "id": 25,
       "x": 0,
       "y": 5,
-      "script": "on draw_miss; stop;"
+      "script": "on draw_miss; say {Missed the draw|Try GATHER again}; stop;"
     },
     {
       "id": 26,
@@ -66188,13 +66188,13 @@
       "id": 28,
       "x": 0,
       "y": 8,
-      "script": "on draw_hit; stop;"
+      "script": "on draw_hit; say {Drew a lure|Take it to the box}; say {Kept even if you|lose the battle}; stop;"
     },
     {
       "id": 29,
       "x": 0,
       "y": 9,
-      "script": "on draw_full; stop;"
+      "script": "on draw_full; say {Lure stack is full|Spend lures at box}; stop;"
     },
     {
       "id": 30,

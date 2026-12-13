@@ -6,6 +6,9 @@
 #ifdef CGFX_DUEL_BATTLE
 
 #include <stdint.h>
+#ifdef __AVR__
+#include <avr/pgmspace.h>
+#endif
 #include "BattleState.hpp"
 #include "DuelKernel.hpp"
 
@@ -136,18 +139,70 @@ inline bool gatherCue(const battle::BattleState &state)
     return state.gatherable != 0 && state.trainer == 0;
 }
 
-// Capture-progress track: the 1px fill at (48,47) spans round(32*progress/need)
-// pixels for a gatherable wild. Zero for trainers, ordinary wilds and a fresh
-// capture, so the renderer can draw nothing but the cue. `need` is always a
-// real wild requirement (8..24, BattleSetup::wildNeed), never zero.
+// Capture-progress track width: round(32*progress/need). Packet P12 retires
+// the gauge entirely: zero for ordinary gatherables (stale progress bytes
+// included), trainers and fresh captures, and the battle scene no longer
+// draws a fill for any side. The guided-fill arithmetic is retained here
+// only as the host-contracted predicate. `need` is always a real wild
+// requirement (8..24, BattleSetup::wildNeed), never zero.
 constexpr uint8_t GATHER_TRACK_WIDTH = 32;
 
 inline uint8_t gatherTrackWidth(const battle::BattleState &state)
 {
-    if (!gatherCue(state)) return 0;
+    if (!gatherCue(state) || !state.guided) return 0;
     return static_cast<uint8_t>(
         (static_cast<uint16_t>(GATHER_TRACK_WIDTH) * state.gather.progress +
          state.gather.need / 2) / state.gather.need);
+}
+
+// Packet P12 draw-result cache: on a committed GATHER hit the result footer
+// names the drawn lure and its new stack count. The two name-part addresses
+// are resolved from the FX index tables once at the result-entry transition
+// (BattleFlow) and held by value here together with their glyph-count
+// widths, so the per-frame footer only rasterizes resident bytes and steady
+// battle frames stay metadata-read free. itemId 255 = no hit cached.
+struct DrawLureResult {
+    uint24_t addr[2];
+    uint8_t width[2];
+    uint8_t count;
+    uint8_t itemId;
+};
+
+inline DrawLureResult &drawLureCache()
+{
+    static DrawLureResult cache{};
+    return cache;
+}
+
+inline void clearDrawLure()
+{
+    DrawLureResult &cache = drawLureCache();
+    cache.addr[0] = cache.addr[1] = 0;
+    cache.width[0] = cache.width[1] = 0;
+    cache.count = 0;
+    cache.itemId = 255;
+}
+
+// Width in pixels of one lure name part (tier part 0, type part 1) for a
+// lure id, from the authored glyph counts: retained leading blank cell
+// included, matching drawText widths everywhere else. Transition-side only
+// (the footer reads the cached widths); tables stay in flash on AVR.
+inline uint8_t lurePartWidth(uint8_t id, uint8_t part)
+{
+#ifdef __AVR__
+    static const uint8_t tierChars[] PROGMEM = {5, 4, 4};
+    static const uint8_t typeChars[] PROGMEM = {6, 5, 4, 5, 4, 9, 5, 5};
+    if (id >= 24) return 0;
+    const uint8_t chars = part == 0
+        ? pgm_read_byte(tierChars + id % 3)
+        : pgm_read_byte(typeChars + id / 3);
+#else
+    static const uint8_t tierChars[] = {5, 4, 4};
+    static const uint8_t typeChars[] = {6, 5, 4, 5, 4, 9, 5, 5};
+    if (id >= 24) return 0;
+    const uint8_t chars = part == 0 ? tierChars[id % 3] : typeChars[id / 3];
+#endif
+    return static_cast<uint8_t>((chars + 1) * 5);
 }
 
 // Caption for an attacking trade/win/lose round: the player's move relation

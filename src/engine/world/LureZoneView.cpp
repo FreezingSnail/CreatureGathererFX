@@ -7,21 +7,13 @@
 #include "../../lib/Text.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../fxdata.h"
+#include "../battle/DuelView.hpp"
 
 namespace {
 
-// Same fixed glyph counts as InventoryMenu so the shared name sprites line up.
-// Counts are the authored strings.txt lengths; earth is 5, like thunder-typed
-// peers, so the browser can never truncate a lure type name. One shared copy:
-// the picker rows and the cost header both resolve through it.
-__attribute__((noinline)) uint8_t lurePartWidth(uint8_t id, uint8_t part) {
-    static const uint8_t tierChars[] = {5, 4, 4};
-    static const uint8_t typeChars[] = {6, 5, 4, 5, 4, 9, 5, 5};
-    if (id >= item::LURE_COUNT) return 0;
-    const uint8_t chars = part == 0 ? tierChars[item::lureTierOf(id)]
-                                    : typeChars[item::lureTypeOf(id)];
-    return static_cast<uint8_t>((chars + 1) * 5);
-}
+// Lure name-part widths live in duel::lurePartWidth (DuelView.hpp) since
+// packet P12: the battle result footer and these picker rows resolve the
+// same two-part lure names, so one shared copy serves both.
 
 const char journalLabel[] PROGMEM = "SAVE NEEDED";
 
@@ -57,8 +49,8 @@ void drawLureRow(uint8_t id, uint8_t parts, uint24_t name0, uint24_t name1,
     PpGlyph::digit(static_cast<uint8_t>(count >= 10 ? 5 : 1),
                    static_cast<uint8_t>(y + 1),
                    static_cast<uint8_t>(count % 10));
-    drawText(17, y, name0, lurePartWidth(id, 0), frame);
-    if (parts > 1) drawText(66, y, name1, lurePartWidth(id, 1), frame);
+    drawText(17, y, name0, duel::lurePartWidth(id, 0), frame);
+    if (parts > 1) drawText(66, y, name1, duel::lurePartWidth(id, 1), frame);
 }
 
 void drawPicker() {
