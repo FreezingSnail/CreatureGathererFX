@@ -29,7 +29,6 @@ namespace event_fixture_detail {
 
 constexpr uint8_t kFlagBetaComplete = 0;
 constexpr uint8_t kFlagCaught = 1;
-constexpr uint8_t kFlagTold = 3; // generated flags.hpp (packet .12)
 constexpr uint16_t kGuide = To1D(16, 4);
 constexpr uint16_t kDoorOut = To1D(12, 7); // stand -> warp (12,9)
 constexpr uint16_t kDoorIn = To1D(12, 9);  // stand -> warp (12,7)
@@ -333,7 +332,7 @@ inline void EventFixtureTest(TestRunner &runner) {
 
         uint8_t slot[128];
         // Shipped candidate globals in plan SS4 order (packet P06):
-        // start (2048) say cue; wild_win (2049) heals/xp/teaching say;
+        // start (2048) say cue; wild_win (2049) heals/xp (P05);
         // defeat (2050) heal/say/warp; trainer_win (2051) boss-guarded
         // set+say; chosen (2052) caught-stop/set/two says; refused (2053)
         // say; battle_open (2054) caught-stop/two instruction says;
@@ -363,11 +362,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 1) {
-                // wild_win: heals; xp; if flag_told stop; if flag_caught
-                // stop; say {10}; set flag_told; With flags clear the
-                // teaching say queues and flag_told sets (the testvm
-                // heals/xp stubs record the grants; real arithmetic is
-                // proven on device).
+                // wild_win (P05): heals; xp; only -- a plain win grants no
+                // lure and queues no teaching say. (The testvm heals/xp
+                // stubs record the grants; real arithmetic is proven on
+                // device.)
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Heals),
                                "shipped wild_win global starts with heals");
@@ -377,12 +375,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped wild_win returns no request");
                 globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
-                               "shipped wild_win queues the teaching say");
-                globals.assert(dialogText(0), static_cast<uint16_t>(10),
-                               "shipped wild_win teaching text index");
-                globals.assert(gameState.getFlag(kFlagTold), true,
-                               "shipped wild_win sets flag_told");
+                               static_cast<uint8_t>(0),
+                               "shipped wild_win queues no say (P05)");
                 globals.assert(gameState.getFlag(kFlagBetaComplete), false,
                                "shipped wild_win sets no beta flag");
                 globals.assert(gameState.getFlag(kFlagCaught), false,
@@ -390,7 +384,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 2) {
-                // defeat: heal; say {15}; warp start. The heal applies
+                // defeat: heal; say {14}; warp start. The heal applies
                 // in-dispatch, the VM returns the resolved warp and
                 // never moves the player itself.
                 globals.assert(slot[0],
@@ -401,7 +395,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(15),
+                globals.assert(dialogText(0), static_cast<uint16_t>(14),
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
@@ -446,7 +440,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             }
             if (index == 4) {
                 // chosen: if flag_caught stop; set flag_caught;
-                // say {11}; say {12}; Executing it sets the lesson flag
+                // say {10}; say {11}; Executing it sets the lesson flag
                 // (World queues this slot only on an actual storeAdd
                 // success) and queues both prompts.
                 globals.assert(slot[0],
@@ -459,14 +453,14 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(dialogText(0), static_cast<uint16_t>(11),
+                globals.assert(dialogText(0), static_cast<uint16_t>(10),
                                "shipped chosen first prompt text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(12),
+                globals.assert(dialogText(1), static_cast<uint16_t>(11),
                                "shipped chosen second prompt text");
                 continue;
             }
             if (index == 5) {
-                // refused: say {13}; (the guided clear line retired at
+                // refused: say {12}; (the guided clear line retired at
                 // P06, so nothing else runs).
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -476,7 +470,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(13),
+                globals.assert(dialogText(0), static_cast<uint16_t>(12),
                                "shipped refused text");
                 globals.assert(gameState.getFlag(kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
@@ -503,7 +497,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 8) {
-                // draw_miss: say {14};
+                // draw_miss: say {13};
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
                                "shipped draw_miss starts with say");
@@ -512,7 +506,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped draw_miss queues its retry say");
-                globals.assert(dialogText(0), static_cast<uint16_t>(14),
+                globals.assert(dialogText(0), static_cast<uint16_t>(13),
                                "shipped draw_miss retry text");
                 continue;
             }

@@ -15,9 +15,8 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished = nullptr);
 // resident BattleState. The scripted wild_win global invokes them in
 // authored order during the world dispatch that follows battle teardown;
 // BattleFlow itself grants nothing on the world-owned path any more.
-// awardWildMaterial returns true only when the bag count actually
-// increased (authored material present and room below the cap).
-bool awardWildMaterial(uint8_t foeSpecies);
+// P05: an ordinary win grants no lure (the material op/helper is gone);
+// only the authored heals and XP below survive.
 void awardWildHeals();
 void awardWildXp(uint8_t foeLevel);
 

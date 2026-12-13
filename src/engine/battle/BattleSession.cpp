@@ -353,7 +353,7 @@ bool BattleSession::submitPlayerAction(BattleAction action)
         duelItemHeal_ = def.arg;
     }
     if (action.kind == ActionKind::Gather && state_.guided) {
-        // Transitional guided-lesson path (retired in P05): the deposit
+        // Interim guided-lesson path (retired by P11/P12): the deposit
         // lesson keeps the old gauge submission -- no roll, no grant here;
         // progress banks in the round below. Trainer/gatherable-less guided
         // gathers refuse before any turn is spent.
@@ -730,7 +730,7 @@ bool BattleSession::duelResolveRound()
     // rolled and granted at acceptance, before the opponent's committed
     // action, so a KO reply cannot take the lure back. The round below only
     // resolves the opponent's normal hit against the gathering active.
-    // Guided lesson (transitional, P05 retires): bank tier progress before
+    // Guided lesson (interim until P11/P12): bank tier progress before
     // the opponent's hit, exactly as the archived resolver did.
     if (playerGathering && state_.guided) {
         const uint8_t need = state_.gather.need;
@@ -781,7 +781,7 @@ bool BattleSession::duelResolveRound()
             applySwitch(state_, static_cast<Side>(side), target, true, promotion);
     }
 
-    // Guided-lesson acquisition (transitional until P05): a surviving full
+    // Guided-lesson acquisition (interim until P11/P12): a surviving full
     // gauge captures. Blocks on the pre-promotion faint mask, as before.
     const bool acquisition = playerGathering && state_.guided &&
         state_.gather.need != 0 &&
@@ -817,11 +817,14 @@ bool BattleSession::duelResolveRound()
     } else if (acquisition) {
         state_.over = true;
         result_.outcome = Outcome::Gathered;
-    } else if (!state_.trainer && state_.gatherable &&
+    } else if (state_.guided && !state_.trainer && state_.gatherable &&
                !playerFainted && !opponentFainted) {
-        // The archived end-turn resolver returns before the flee countdown when
-        // either active fainted this round, so the six-round clock pauses on a
-        // KO round (the countdown pauses while a reserve stands in).
+        // P05: the timed capture flee is retired in ordinary play; the
+        // countdown now runs only in the guided deposit lesson (interim
+        // until P11/P12). The archived end-turn resolver returns before the
+        // flee countdown when either active fainted this round, so the
+        // six-round clock pauses on a KO round (the countdown pauses while
+        // a reserve stands in).
         if (state_.gather.fleeTurns != 0) --state_.gather.fleeTurns;
         if (state_.gather.fleeTurns == 0) {
             state_.over = true;

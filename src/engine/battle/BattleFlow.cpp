@@ -24,6 +24,18 @@ void beginMenu(battle::BattleMode &mode) {
     ::new (static_cast<void *>(&mode.ui.menu)) battle::BattleMenu();
 }
 
+// P05: the B-page GATHER row is populated from the foe draw rule read once
+// at wild entry (P04): an ordinary wild battle offers GATHER only when the
+// resident pair is present (item != 255, chance != 0); trainers never do.
+// The guided deposit lesson (interim until P11/P12) keeps its gatherable
+// gauge row because its entry never reads a pair.
+bool allowGather(const battle::BattleState &state) {
+    if (state.trainer) return false;
+    if (state.guided) return state.gatherable != 0;
+    return state.gatherable != 0 && state.gather.drawItem != 255 &&
+           state.gather.drawChance != 0;
+}
+
 // Construct the correct UI union arm in the SAME update the session enters the
 // phase, so the frame's draw never reads a stale arm. Returns true when a fresh
 // arm was built this frame (the caller then consumes no button edge).
@@ -39,7 +51,7 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
         const battle::BattleState &state = session.state();
         // Packet .14: the resident guided bit selects the lesson cue
         // sequence for this battle only; ordinary gathers pass false.
-        mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer,
+        mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer,
                                state.guided != 0);
         return true;
     }
@@ -68,30 +80,6 @@ bool commitGathered(const battle::BattleSession &session) {
 }
 
 } // namespace
-
-// jp8.11.4 / packet .12: an ordinary non-gatherable, non-trainer wild KO
-// yields the defeated species' authored material. Consumes the copied foe
-// species fact (never a resident BattleState: the battle union is gone by
-// dispatch time). The item id and count come from the generated Rewards
-// mapping (0xFF item sentinel = no material); a full bag saturates via
-// inventoryAdd. Returns true only when the count actually increased, which
-// is the script `ok` fact and the only condition under which the authored
-// wild_win body may set flag_told.
-bool awardWildMaterial(uint8_t species) {
-    item::Inventory *bag = item::battleInventory();
-    if (bag == nullptr) return false;
-    uint8_t itemId = 0xFF;
-    FxRead::bytes(Rewards::materialItem + species, &itemId, 1);
-    if (itemId == 0xFF) {
-        FxReadCounter::transitionExact(1);
-        return false; // 0xFF sentinel: no authored material
-    }
-    uint8_t count = 0;
-    FxRead::bytes(Rewards::materialCount + species, &count, 1);
-    FxReadCounter::transitionExact(2);
-    if (count == 0) return false;
-    return item::inventoryAdd(*bag, item::ItemKind::Lure, itemId, count) > 0;
-}
 
 namespace {
 
@@ -209,13 +197,14 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
     // the world dispatch can supply the script `guided` fact from the
     // copied cue alone). Refused and defeat select their globals here
     // (packet .11); packet .12 selects wild_win for an ordinary wild Win,
-    // whose material/heals/xp grants run only from the authored wild_win
-    // body during the world dispatch -- the native grant calls are gone,
-    // so nothing dual-fires. Packet .13 selects stored on an actual
-    // storeAdd success and missed for a gatherable battle that ends
-    // without a capture (foe KO, Fled or Escaped); the authored bodies
-    // themselves distinguish the guided lesson from an ordinary gather
-    // through the guided/caught guards. Packet .16: a trainer Win
+    // whose heals/xp grants run only from the authored wild_win body
+    // during the world dispatch -- the native grant calls are gone, so
+    // nothing dual-fires (P05 removed the material op from that body and
+    // this helper). Packet .13 selected stored on an actual storeAdd
+    // success and missed for a gatherable battle that ends without a
+    // capture; P05 narrows both to the interim guided lesson only, so no
+    // ordinary battle outcome reaches the capture commit. Packet .16: a
+    // trainer Win
     // queues trainer_win with the trainer row as the identity fact;
     // the authored body owns the boss row-24 flag/ending (below).
     BattleResultFacts facts = {BATTLE_RESULT_NONE,
@@ -225,6 +214,9 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
                                static_cast<uint8_t>(state.guided ? 2
                                                    : state.gatherable ? 1 : 0)};
     bool stored = true; // meaningful only for a Gathered outcome
+    // P05: Outcome::Gathered is producible only by the interim guided
+    // lesson gauge (the session's acquisition branch); ordinary play has
+    // no capture commit here any more.
     if (outcome == battle::Outcome::Gathered) {
         stored = commitGathered(session);
         // Mutually exclusive (design §4.2): the stored global fires only
@@ -233,6 +225,12 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
         // keeps the plain world theme below (no premature success).
         facts.globalSlot = stored ? GLOBAL_STORED : GLOBAL_REFUSED;
     } else if (outcome == battle::Outcome::Win) {
+        // P05: capture classification is retired in ordinary play. The old
+        // gatherable branch (a gatherable-target KO queued `missed` and was
+        // denied the ordinary win) is gone: every ordinary wild Win queues
+        // wild_win below, whose authored body grants heals/XP only -- no
+        // lure and no creature. Only the guided deposit lesson (interim
+        // until P11/P12) still routes its KO to missed.
         if (state.trainer) {
             // Packet .16: queue trainer_win exactly once, after the
             // terminal feedback dwell and only on Win, with the trainer
@@ -244,29 +242,28 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
             // follow the defeat recovery instead (below). Callback-owned
             // battles discard the facts and queue nothing.
             facts.globalSlot = GLOBAL_TRAINER_WIN;
-        } else if (!state.gatherable) {
-            // Packet .12: an ordinary wild Win (non-trainer, non-gatherable;
-            // a guided lesson foe is gatherable, so its KO/capture never
-            // reaches here) queues the wild_win result exactly once. The
-            // copied species/level facts travel by value; the grants
-            // themselves execute from the authored body after exitBattle,
-            // in authored order, exactly once. Callback-owned battles
-            // discard the facts below and queue nothing.
+        } else if (!state.guided) {
+            // Packet .12 as amended by P05: an ordinary wild Win queues the
+            // wild_win result exactly once, gatherable or not -- a plain
+            // win grants no lure (no material op in the authored body) and
+            // adds no creature. The copied species/level facts travel by
+            // value; the heals/XP grants themselves execute from the
+            // authored body after exitBattle, in authored order, exactly
+            // once. Callback-owned battles discard the facts below and
+            // queue nothing.
             facts.globalSlot = GLOBAL_WILD_WIN;
         } else {
-            // Packet .13: a gatherable foe knocked out is a missed
-            // attempt (design §4.2), never ordinary loot. The authored
-            // missed body clears the zone and explains the retry only
-            // when the copied cue marks this battle guided; an ordinary
-            // gatherable KO keeps its active zone for later steps.
+            // Interim guided lesson: a guided foe knocked out is a missed
+            // lesson attempt (packet .13), never ordinary loot. P11/P12
+            // retire this routing with the deposit battle.
             facts.globalSlot = GLOBAL_MISSED;
         }
     } else if (outcome == battle::Outcome::Fled ||
                outcome == battle::Outcome::Escaped) {
-        // Packet .13: the foe fled the gather clock or the player escaped
-        // a gatherable wild. Plain (non-gatherable) escapes and flees
-        // need no handler and queue nothing, exactly as before.
-        if (state.gatherable) facts.globalSlot = GLOBAL_MISSED;
+        // P05: ordinary escapes (and any ordinary flee, which the session
+        // no longer produces) queue nothing and add nothing. Only the
+        // interim guided lesson's flee/escape routes to missed.
+        if (state.guided && state.gatherable) facts.globalSlot = GLOBAL_MISSED;
     } else if (outcome == battle::Outcome::Lose ||
                outcome == battle::Outcome::Draw) {
         // Defeat (design §4.2) takes priority over missed for every battle
@@ -330,7 +327,7 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     if (session.awaitingPlayer()) {
         if (!mode.ui.menu.initialized()) {
             const battle::BattleState &state = session.state();
-            mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer,
+            mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer,
                                    state.guided != 0);
             return false;
         }

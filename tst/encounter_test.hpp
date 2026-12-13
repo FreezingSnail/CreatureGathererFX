@@ -260,10 +260,13 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
                 "battle receives occupied average clamped to the table ceil");
     test.assert(battleSession().state().active[static_cast<uint8_t>(battle::Side::Player)].id,
                 player.party[0].id, "battle entry binds persistent player party");
-    test.assert(battleSession().state().gatherable, false,
-                "inert zone enters an ordinary wild battle");
+    // P05: an ordinary wild battle is gather-eligible with no active zone;
+    // the foe draw pair (read at entry) decides the GATHER row, not zone
+    // state, and ordinary entries carry no gauge tier rate.
+    test.assert(battleSession().state().gatherable, true,
+                "inert zone enters a gather-eligible ordinary wild battle");
     test.assert(battleSession().state().gather.tierRate, static_cast<uint8_t>(0),
-                "inert zone carries no gather rate");
+                "ordinary entry carries no gather rate");
     // P04: entry additionally reads the foe's resident draw pair exactly once.
     test.assert(fxDataFake::readCount, readsBeforeStep + 1,
                 "battle entry reads only the resident draw pair");
@@ -272,9 +275,9 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
     test.assert(rngCalls, callsAfterEntry,
                 "battle state prevents duplicate encounter entry");
 
-    // A deposited supported lure turns the same encounter into a gatherable
-    // battle whose rate is the authored per-tier value. Snapshot two distinct
-    // tiers through the real step hook so the entry rate cannot be a constant.
+    // P05: a deposited lure changes nothing about ordinary entry -- the
+    // same encounter is gather-eligible at tier rate zero after either
+    // tier's deposit (zone state no longer snapshots into the battle).
     exitBattle();
     gameState.state = GameState_t::WORLD;
     prepareWorld(tile, true);
@@ -283,8 +286,8 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
     onStep(tile);
     test.assert(battleSession().state().gatherable, true,
                 "active tier-zero lure enters a gatherable battle");
-    test.assert(battleSession().state().gather.tierRate, item::lureRateOf(0),
-                "tier-zero lure enters at its authored rate");
+    test.assert(battleSession().state().gather.tierRate, static_cast<uint8_t>(0),
+                "tier-zero deposit carries no ordinary gather rate (P05)");
 
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -294,8 +297,8 @@ void EncounterWorldIntegrationTest(TestSuite &suite) {
     onStep(tile);
     test.assert(battleSession().state().gatherable, true,
                 "active tier-one lure enters a gatherable battle");
-    test.assert(battleSession().state().gather.tierRate, item::lureRateOf(1),
-                "tier-one lure enters at the distinct authored rate");
+    test.assert(battleSession().state().gather.tierRate, static_cast<uint8_t>(0),
+                "tier-one deposit carries no ordinary gather rate (P05)");
     exitBattle();
 
     // Empty party: the step guard refuses before any encounter roll.

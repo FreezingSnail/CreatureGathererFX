@@ -404,7 +404,7 @@ void ordinaryWin(uint8_t foeSpecies, uint8_t foeLevel) {
     if (pending != nullptr &&
         pending->globalSlot == static_cast<uint8_t>(GLOBAL_WILD_WIN)) {
         const BattleResultFacts facts = *pending;
-        BattleFlow::awardWildMaterial(facts.identity);
+        // P05: the authored wild_win body is heals+xp only (no material).
         BattleFlow::awardWildHeals();
         BattleFlow::awardWildXp(facts.level);
         worldFrame();
@@ -958,11 +958,13 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         flow.assert(item::inventoryCount(player.inventory,
                                          item::ItemKind::Consumable, 1),
                     win, "the second authored heal entry is granted too");
+        // P05: a plain win banks no lure (the material op is retired);
+        // the ladder amount above is unchanged across every win.
         flow.assert(item::inventoryCount(player.inventory,
                                          item::ItemKind::Lure,
                                          ladderMaterialItem),
-                    static_cast<uint8_t>(lureBeforeLadder + win),
-                    "each ordinary win banks the foe material once (packet .12)");
+                    lureBeforeLadder,
+                    "each ordinary win banks no lure (P05)");
     }
     for (uint8_t i = 0; i < 3; ++i) {
         StoreRecord record = {};
@@ -1430,10 +1432,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0,
                        static_cast<uint8_t>(item::COUNT_MAX - 1));
-    // Packet .12 companion: fill the foe-material stack to the cap too, so
-    // this win's material grant cannot increase (the script ok stays
-    // false and flag_told must not set; the flag leg itself is proven in
-    // testvm/device). Heals and xp still land.
+    // P05 companion: fill the old foe-material stack to the cap too; a
+    // plain win grants no lure at any count. Heals and xp still land.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        RewardFixture::materialItem[9], item::COUNT_MAX);
     ordinaryWin(9, 3);
@@ -1636,28 +1636,20 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         lesson.assert(battleSession().state().guided, false,
                       "the ordinary encounter is not guided");
         battleSession().setRng({flexibleBattleRng});
-        // Escape it: unguided missed keeps the zone (charge decayed only
-        // by the steps walked since the ordinary deposit).
+        // Escape it (P05): an ordinary escape queues no result and adds
+        // nothing; the resident zone is inert in ordinary play. The host
+        // fake draw pair is chance 0, so no GATHER row: one DOWN to ESCAPE.
         edge(0);
         edge(MENU_EDGE_B);
-        edge(MENU_NAV_DOWN);
         edge(MENU_NAV_DOWN);
         edge(MENU_EDGE_A);
         drainFrames(4096);
         lesson.assert(gameState.state, GameState_t::WORLD,
                       "the ordinary escape returns to the world");
-        {
-            const BattleResultFacts *pending =
-                WorldEngine::pendingBattleResultForTest();
-            lesson.assert(pending != nullptr, true,
-                          "the ordinary escape queues the missed result");
-            if (pending != nullptr)
-                lesson.assert(pending->cue, static_cast<uint8_t>(1),
-                              "the ordinary missed cue is unguided gather");
-        }
-        consumePendingMirror();
+        lesson.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                      "an ordinary escape queues no result (P05)");
         lesson.assert(LureZone::active(), true,
-                      "an unguided missed keeps the active zone");
+                      "an ordinary escape leaves the (inert) zone resident");
         lesson.assert(gameState.getFlag(flag_caught), true,
                       "an ordinary missed keeps the lesson complete");
     }

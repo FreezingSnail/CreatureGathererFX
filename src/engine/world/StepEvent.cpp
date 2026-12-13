@@ -1,13 +1,11 @@
 #include "StepEvent.hpp"
 
 #include "TilePropertyWindow.hpp"
-#include "LureZone.hpp"
 #include "../ModeState.hpp"
 #include "../../GameState.hpp"
 #include "../../engine/game/Gamestate.hpp"
 #include "../../player/Player.hpp"
 #include "../../plants/PlantGamestate.hpp"
-#include "../../item/ItemIds.hpp"
 #include "../../lib/random.hpp"
 
 extern GameState gameState;
@@ -41,11 +39,6 @@ Encounter::Rng encounterRng() {
 #else
     return nullptr;
 #endif
-}
-
-void decayLureOnStep(uint16_t tile) {
-    (void)tile;
-    LureZone::onStep();
 }
 
 void rollEncounterOnStep(uint16_t tile) {
@@ -83,27 +76,24 @@ void rollEncounterOnStep(uint16_t tile) {
     if (rollRange(0, 99) >= ENCOUNTER_STEP_PERCENT) return;
 #endif
 
+    // P05: no lure-zone table bias in ordinary play -- the zone's base table
+    // always selects, whether or not a deposit charge is resident.
     Encounter::Decision decision = {};
     if (!Encounter::select(world.zoneTableCache, player.party, encounterRng(),
-                           LureZone::tableOffset(), decision)) {
+                           Encounter::INERT_OFFSET, decision)) {
         return;
     }
 
-    // Snapshot the active lure's gather facts before enterBattle() destroys the
-    // world overlay. A deposited supported lure makes this a gatherable
-    // encounter whose rate is the authored per-tier value (item::lureRateOf,
-    // 1<<tier); an inert zone keeps the ordinary wild battle. Read once at entry,
-    // never per frame.
-    const bool gatherable = LureZone::active();
-    const uint8_t tierRate = gatherable
-        ? item::lureRateOf(LureZone::lureTier(LureZone::id()))
-        : 0;
-
+    // P05: an ordinary wild battle is gather-eligible from the first turn
+    // without an active lure zone. Whether GATHER is offered is then the
+    // foe's authored draw pair (read by BattleSession at entry and applied
+    // by BattleFlow's menu wiring), never zone state, and there is no tier
+    // rate: the gauge rate belongs to the guided deposit lesson only
+    // (interim until P11/P12 retire it).
     // The world member is destroyed by enterBattle(). Do not touch `world`
     // or any other WorldTransient field after this call.
     enterBattle();
-    battleSession().beginWild(decision.creatureId, decision.level, gatherable,
-                              tierRate);
+    battleSession().beginWild(decision.creatureId, decision.level, true, 0);
     gameState.state = GameState_t::BATTLE;
 #endif
 }
@@ -111,7 +101,8 @@ void rollEncounterOnStep(uint16_t tile) {
 
 void onStep(uint16_t tile) {
     plants.tick();
-    decayLureOnStep(tile);
+    // P05: no lure-zone decay on steps in ordinary play (a resident charge
+    // no longer gates availability, gathers or table selection).
     rollEncounterOnStep(tile);
 }
 

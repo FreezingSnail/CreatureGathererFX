@@ -115,7 +115,8 @@ void LureStepTest(TestSuite &suite) {
     Test test(__func__);
     StepEventTest::setEncounterRng(forcedRng);
 
-    // Decay and expiry through the step hook.
+    // P05: no zone decay on steps in ordinary play -- a deposited charge is
+    // untouched by the step hook (zone state no longer gates anything).
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0x0209;
     TilePropertyWindow::invalidate(worldState().propertyWindow);
@@ -124,11 +125,12 @@ void LureStepTest(TestSuite &suite) {
     const uint8_t charge = LureZone::charge();
     test.assert(charge, static_cast<uint8_t>(16), "tier-zero deposit charge");
     for (uint8_t step = 0; step + 1 < charge; ++step) onStep(0x0209);
-    test.assert(LureZone::charge(), static_cast<uint8_t>(1),
-                "step hook decays one charge per step");
-    test.assert(LureZone::active(), true, "lure stays active before expiry");
+    test.assert(LureZone::charge(), charge,
+                "step hook does not decay the charge (P05)");
+    test.assert(LureZone::active(), true, "lure stays active through steps");
     onStep(0x0209);
-    test.assert(LureZone::active(), false, "step hook expires the lure");
+    test.assert(LureZone::active(), true, "step hook never expires the lure (P05)");
+    test.assert(LureZone::charge(), charge, "charge is step-invariant (P05)");
 
     // 10% gate: a high roll refuses, a low roll enters battle, and the 9/10
     // boundary splits enter (9) from refuse (10).

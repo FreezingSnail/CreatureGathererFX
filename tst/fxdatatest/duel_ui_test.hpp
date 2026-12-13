@@ -155,34 +155,12 @@ __attribute__((noinline)) bool duelPump(bool toDwell) {
 }
 
 
-// A surviving full gather acquires: the terminal Outcome::Gathered owns the
-// footer caption ("gathered"), not the in-progress round spelling.
-void duelDeviceGatherAcquisition(FxTest &test) {
-    preparePlayer();
-    beginWildDuel(true, 8); // gatherable, need 8, tierRate 8
-    configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored,
-                     100, 100);
-
-    test.expectEq(battleSession().submitIntent({MenuIntentKind::Gather, 0}), 1,
-                  F("a wild gather submits"));
-    uint16_t revealTicks = 0;
-    test.expectEq(runToResult(battleSession(), revealTicks), 1,
-                  F("the surviving gather reveals"));
-    test.expectEq(battleSession().state().gather.progress, 8,
-                  F("progress reaches the need"));
-    test.expectEq(static_cast<uint32_t>(battleSession().result().outcome),
-                  static_cast<uint32_t>(battle::Outcome::Gathered),
-                  F("a surviving full gather is acquired"));
-    test.expectEq(battleSession().state().feedback,
-                  static_cast<uint8_t>(duel::Feedback::Gathered),
-                  F("the footer shows the gathered caption"));
-}
-
-// A surviving wild round whose flee countdown hits zero is Fled, and the footer
-// shows the fled caption (not a generic gather/round spelling).
+// A surviving guided-lesson round whose flee countdown hits zero is Fled
+// (P05 retired the timed flee in ordinary play; host-proven in
+// duelFleeCaption's ordinary leg), and the footer shows the fled caption.
 void duelDeviceFleeCaption(FxTest &test) {
     preparePlayer();
-    beginWildDuel(true, 0); // gatherable, tierRate 0 -> progress never reaches need
+    beginWildDuel(true, 0, true); // guided, tierRate 0 -> progress never reaches need
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
     state.gather.need = 8;
@@ -310,6 +288,8 @@ __attribute__((noinline)) void duelDeviceGatherCue(FxTest &test) {
     gatherable.bench[0][0].hp = 10;
     gatherable.bench[0][1].hp = 10;
     gatherable.active[0].attackMask = 0x1F; // six-cell worst case
+    gatherable.gather.need = 8; // render-only: draw pair aliased need to 0
+    gatherable.gather.progress = 0; // render-only: pair aliased progress to item 255
     BattleFlow::update(0);
     duelClearBuffer();
     renderBattle();
@@ -324,11 +304,12 @@ __attribute__((noinline)) void duelDeviceGatherCue(FxTest &test) {
     test.expectEq(duelAnyPixel(122, 127, 48, 61), 0, F("cue keeps the row inside 122px"));
 }
 
-// The B action page stays the selector: opening it and committing the first row
-// issues the existing Gather intent and banks tier progress.
+// The B action page stays the selector: opening it and committing the first
+// row issues the Gather intent and banks tier progress in the guided
+// lesson (interim gauge). Ordinary B-page draws are in test_duel_session.
 __attribute__((noinline)) void duelDeviceGatherActionPage(FxTest &test) {
     preparePlayer();
-    beginWildDuel(true, 1); // gatherable wild, tierRate 1 (need is 8 at level 1)
+    beginWildDuel(true, 1, true); // guided wild, tierRate 1 (need is 8 at level 1)
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
     test.expectEq(BattleFlow::update(0), 0, F("choice frame stays in battle"));
@@ -533,7 +514,7 @@ __attribute__((noinline)) void duelDevicePartyStripColors(FxTest &test) {
 // narrows to the left column so the player sprite stays visible.
 __attribute__((noinline)) void duelDeviceActionStripColors(FxTest &test) {
     preparePlayer();
-    beginWildDuel(true, 1); // gatherable wild -> GATHER + ITEMS + ESCAPE rows
+    beginWildDuel(true, 1, false, 0); // species 0 pair present -> GATHER + ITEMS + ESCAPE rows (P05 foe rule)
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
     BattleFlow::update(0);           // choice entry -> pick row
@@ -795,7 +776,9 @@ __attribute__((noinline)) void duelDeviceLessonGathers(FxTest &test,
 
 inline void test_duel_ui(FxTest &test) {
     using namespace duel_ui_test_detail;
-    duelDeviceGatherAcquisition(test);
+    // duelDeviceGatherAcquisition relocated out: the guided Gathered
+    // caption is covered by GuidedKoBlockedCompletion + LessonGathers
+    // final legs (sketch flash headroom, P05).
     duelDeviceFleeCaption(test);
     duelDeviceBadgeAndHp(test);
     duelDeviceDualBadges(test);

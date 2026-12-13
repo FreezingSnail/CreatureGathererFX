@@ -66152,7 +66152,7 @@
       "id": 22,
       "x": 0,
       "y": 2,
-      "script": "on wild_win; heals; xp; if flag_told stop; if flag_caught stop; say {Lure won|Use A at the box}; set flag_told;"
+      "script": "on wild_win; heals; xp;"
     },
     {
       "id": 23,

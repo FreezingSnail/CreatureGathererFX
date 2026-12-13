@@ -25,7 +25,6 @@
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_caught;
 extern uint16_t flag_door;
-extern uint16_t flag_told;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -491,7 +490,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
 }
 
 // Global slots on the packed cart in plan SS4 order (packet P06):
-// start (2048) say cue; wild_win (2049) heals/xp/teaching say; defeat
+// start (2048) say cue; wild_win (2049) heals/xp (P05); defeat
 // (2050) heal/say/warp; trainer_win (2051) boss-guarded set+say; chosen
 // (2052) and battle_open (2054) two says each; refused (2053) and
 // draw_miss (2056) one say; draw_hit/draw_full/moved/blocked are stop
@@ -508,14 +507,14 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     };
     static const GlobalExpect kExpect[12] = {
         {static_cast<uint8_t>(EventOpcode::Say), 7, 1},
-        {static_cast<uint8_t>(EventOpcode::Heals), 10, 1},
-        {static_cast<uint8_t>(EventOpcode::Heal), 15, 1},
+        {static_cast<uint8_t>(EventOpcode::Heals), 0, 0}, // P05: heals+xp only
+        {static_cast<uint8_t>(EventOpcode::Heal), 14, 1},
         {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 11, 2},
-        {static_cast<uint8_t>(EventOpcode::Say), 13, 1},
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 10, 2},
+        {static_cast<uint8_t>(EventOpcode::Say), 12, 1},
         {static_cast<uint8_t>(EventOpcode::IfFlag), 8, 2},
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::Say), 14, 1},
+        {static_cast<uint8_t>(EventOpcode::Say), 13, 1},
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
@@ -535,10 +534,6 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
                 kExpect[index].headText, F("global head text"), index);
         }
-        if (index == 1) {
-            test.expectEq(gameState.getFlag(flag_told), true,
-                          F("wild_win sets told"));
-        }
         if (index == 2) {
             test.expectEq(request.kind,
                           static_cast<uint8_t>(EventRequestKind::Warp),
@@ -552,7 +547,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             dialogMenu.popMenu();
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
-                static_cast<uint8_t>(12), F("chosen second prompt"));
+                static_cast<uint8_t>(11), F("chosen second prompt"));
         }
         if (index == 6) {
             dialogMenu.popMenu();
@@ -571,7 +566,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                           F("tw sets"));
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
-                static_cast<uint8_t>(16), F("tw ending text"));
+                static_cast<uint8_t>(15), F("tw ending text"));
         }
         dialogMenu.clear();
     }
@@ -682,7 +677,9 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     // dialog prepare lookups, all on this transition frame.
     test.expectEq(FxReadCounter::count() > 0, true,
                   F("picker spend dispatch transition reads"));
-    expectDialogText(test, 10, F("picker spend queues wild_win teaching say"));
+    // P05: the dispatched wild_win body (heals+xp) queues no say.
+    test.expectEq(dialogMenu.peek(), 0,
+                  F("picker spend dispatch queues no say (P05)"));
     // Held A after the spend cannot reopen or spend a second time.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
@@ -691,15 +688,14 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(LureZone::pickerOpen(), false, F("held A after spend inert"));
     test.expectEq(LureZone::charge(), static_cast<uint8_t>(64),
                   F("zone unchanged by held A"));
-    // Cleanup: one fresh A through runMap dismisses the teaching say
-    // (the dismissal edge is consumed by the dialog branch; no second
-    // runMap frame is issued, so the box cannot reopen here).
+    // Cleanup: one fresh A through runMap (no dialog to dismiss now);
+    // the picker close/clear below leaves the fixture inert.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
     releaseButtons();
     test.expectEq(dialogMenu.peek(), false,
-                  F("fresh A dismisses the teaching say"));
+                  F("no dialog after the spend dispatch (P05)"));
     dialogMenu.clear();
     LureZone::closePicker();
     LureZone::clear();

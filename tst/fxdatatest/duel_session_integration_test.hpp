@@ -330,9 +330,10 @@ inline void test_duel_session(FxTest &test) {
     pressAFrame();
     test.expectEq(dialogMenu.peek(), 0, F("full-HP ending dismissed"));
 
-    // Gatherable KO: a Win against a gatherable foe grants no ordinary
-    // rewards; packet .13 dispatches the missed global on the next
-    // world frame, unguided here so it stays put and quiet.
+    // Gatherable KO (P05): a Win against a gatherable foe is an ordinary
+    // wild win now -- the packet .13 missed dispatch is retired for
+    // unguided battles. The wild_win body grants heals+xp, no lure, no
+    // creature, and queues no say; position stays put.
     {
         player.basic();
         const uint8_t lureBefore =
@@ -362,16 +363,16 @@ inline void test_duel_session(FxTest &test) {
                       lureBefore, F("gatherable KO grants no material"));
         test.expectEq(item::inventoryCount(player.inventory,
                                            item::ItemKind::Consumable, 0),
-                      healBefore, F("gatherable KO grants no heal"));
+                      healBefore, F("no heal before the wild_win dispatch"));
         worldFrame();
+        test.expectEq(item::inventoryCount(player.inventory,
+                                           item::ItemKind::Consumable, 0),
+                      static_cast<uint8_t>(healBefore + 1),
+                      F("gatherable KO heals via wild_win (P05)"));
         test.expectEq(gameState.playerLocation,
                       static_cast<uint16_t>((4 << 8) | 12), F("gatherable KO stays"));
-        // Slot migration (bad83de) repointed GLOBAL_MISSED at draw_miss,
-        // whose authored body advises rest/lure -- pin that current text
-        // instead of the pre-migration quiet expectation.
-        test.expectEq(dialogTextHasPrefix("Rest"), 1, F("gatherable KO draw_miss say"));
-        pressAFrame();
-        test.expectEq(dialogMenu.peek(), 0, F("gatherable KO say dismissed"));
+        test.expectEq(dialogMenu.peek(), 0,
+                      F("gatherable KO queues no draw_miss say (P05)"));
     }
 
     // P04 ordinary hit on the real cart: species 9's packed pair (item 2,

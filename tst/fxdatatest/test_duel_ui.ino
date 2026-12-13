@@ -24,6 +24,7 @@ __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
         const_cast<battle::BattleState &>(battleSession().state());
     gatherable.active[0].id = 255; // render-only: clear player sprite ink at y47
     gatherable.active[0].level = 0; // and the player badge frame at y47
+    gatherable.gather.need = 8; // render-only: entry's draw pair aliased need to chance 0
     gatherable.gather.progress = 4; // 4/8 -> 16px
     BattleFlow::update(0);
     duelClearBuffer();

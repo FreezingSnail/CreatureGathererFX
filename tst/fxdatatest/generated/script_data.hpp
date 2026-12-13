@@ -35,7 +35,6 @@ constexpr uint16_t slotBlocked = 2059;
 constexpr uint8_t flag_beta_complete = 0;
 constexpr uint8_t flag_caught = 1;
 constexpr uint8_t flag_door = 2;
-constexpr uint8_t flag_told = 3;
 constexpr uint8_t guideX = 16;
 constexpr uint8_t guideY = 4;
 constexpr uint8_t spawnX = 12;

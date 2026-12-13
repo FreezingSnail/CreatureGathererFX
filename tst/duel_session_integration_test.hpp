@@ -310,9 +310,10 @@ void duelEscapeEntryConsumedSameFrame(Test &test) {
     battleSession().setRng({scriptedRng});
     battleSession().beginWild(4, 1, true, 1);
 
+    // Species 4 has no authored draw pair, so the foe rule (P05) offers no
+    // GATHER row here: the action page is ITEMS -> ESCAPE.
     BattleFlow::update(0);              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // open the wild action page
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> immediate Result
     test.assert(battleSession().isResultDwell(), true,
@@ -906,14 +907,16 @@ void duelOriginalSlotHpSync(Test &test) {
     test.assert(player.creatureHPs[2], bench2Hp, "living bench original slot 2 syncs");
 }
 
-// A surviving wild round whose flee countdown hits zero is Fled; the footer
-// shows the fled caption rather than a generic gather/round spelling.
+// A surviving guided-lesson round whose flee countdown hits zero is Fled;
+// the footer shows the fled caption rather than a generic gather/round
+// spelling. P05: the timed flee is retired in ordinary play, proven by the
+// second leg (same spent countdown, unguided: the battle continues).
 void duelFleeCaption(Test &test) {
     preparePlayer();
     battle::BattleSession session;
     session.setRng({scriptedRng});
     rngDraws = 0;
-    session.beginWild(4, 1, true, 0);
+    session.beginWild(4, 1, true, 0, true); // guided deposit lesson (interim)
     battle::BattleState &state = session.stateForTest();
     state.gather.need = 8;
     state.gather.fleeTurns = 1;
@@ -933,6 +936,25 @@ void duelFleeCaption(Test &test) {
                 "an attack round carries no gather attempt");
     test.assert(session.state().drawn, static_cast<uint8_t>(0),
                 "an attack round draws no lure");
+
+    // Ordinary leg (P05): an unguided gatherable wild with a spent flee
+    // countdown does not flee -- the round resolves None and play continues.
+    battle::BattleSession ordinary;
+    ordinary.setRng({scriptedRng});
+    rngDraws = 0;
+    ordinary.beginWild(4, 1, true, 0);
+    battle::BattleState &ostate = ordinary.stateForTest();
+    ostate.gather.fleeTurns = 1;
+    configureMatchup(ordinary, FireAuthored, FireAuthored, FireAuthored,
+                     FireAuthored, 100, 100);
+    test.assert(ordinary.submitIntent({MenuIntentKind::SelectMove, 0}), true,
+                "an ordinary attack submits");
+    uint16_t oticks = 0;
+    test.assert(runToResult(ordinary, oticks), true, "the ordinary round reveals");
+    test.assert(ordinary.result().outcome, battle::Outcome::None,
+                "ordinary play has no timed capture flee (P05)");
+    test.assert(ordinary.state().over, static_cast<uint8_t>(0),
+                "the ordinary battle continues past the spent countdown");
 }
 
 // jp8.11.28: the Choice commit uses the authored persona/rate of the current
@@ -1674,7 +1696,7 @@ void wildKoToWorld() {
     if (pending != nullptr &&
         pending->globalSlot == static_cast<uint8_t>(GLOBAL_WILD_WIN)) {
         const BattleResultFacts facts = *pending;
-        BattleFlow::awardWildMaterial(facts.identity);
+        // P05: the authored wild_win body is heals+xp only (no material).
         BattleFlow::awardWildHeals();
         BattleFlow::awardWildXp(facts.level);
         drainBattleResultFrame();
@@ -1689,27 +1711,28 @@ void wildKoToWorld() {
     }
 }
 
-// An ordinary wild KO awards exactly the authored material once; later world
-// frames never re-award.
-void duelWildKoAwardsMaterialOnce(Test &test) {
-    installMaterialFixture(0, 8, 1); // species 0 -> one tier-2 material lure (id 8)
+// P05: an ordinary wild KO awards no lure at all (the authored wild_win
+// body is heals+xp only); later world frames never grant one either. The
+// material fixture stays installed so a stray material read would show.
+void duelWildKoAwardsNoLureOnce(Test &test) {
+    installMaterialFixture(0, 8, 1); // species 0 -> old material lure id 8
     beginWildKoSession(0, false);
     wildKoToWorld();
 
     test.assert(gameState.state, GameState_t::WORLD,
                 "the wild KO terminal returns to the world");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(1), "the authored material is awarded once");
-    test.assert(item::inventoryNonZeroCount(player.inventory), static_cast<uint8_t>(1),
-                "the award touches exactly one stack");
+                static_cast<uint8_t>(0), "a plain win grants no lure (P05)");
+    test.assert(item::inventoryNonZeroCount(player.inventory), static_cast<uint8_t>(0),
+                "the win touches no lure stack (host heal fixture is zero)");
 
     for (uint8_t i = 0; i < 8; ++i) BattleFlow::update(0);
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(1), "later world frames never re-award");
+                static_cast<uint8_t>(0), "later world frames never grant a lure");
 }
 
-// A 0xFF item sentinel (no authored material) awards nothing and leaves the bag
-// empty: no phantom item.
+// A 0xFF item sentinel species likewise awards no lure on a plain win and
+// leaves the bag empty: no phantom item.
 void duelWildKoSentinelAwardsNothing(Test &test) {
     installMaterialFixture(4, 0xFF, 0); // no authored material for this species
     beginWildKoSession(4, false);
@@ -1720,29 +1743,33 @@ void duelWildKoSentinelAwardsNothing(Test &test) {
                 "a sentinel species awards no phantom item");
 }
 
-// A gatherable-target KO is an explicit exclusion: the lure-zone encounter shape
-// must award no creature material.
-void duelGatherableKoAwardsNothing(Test &test) {
+// P05: a gatherable-target KO is an ordinary wild win now -- the capture
+// classification that queued `missed` and denied the win is retired for
+// unguided battles. It grants heals/XP through wild_win (the mirror in
+// wildKoToWorld runs only on a wild_win pending, which is also what
+// consumed it), grants no lure, and adds no creature.
+void duelGatherableKoIsOrdinaryWin(Test &test) {
     installMaterialFixture(0, 8, 1);
-    beginWildKoSession(0, true); // gatherable: a lure is deposited
-    wildKoToWorld();
+    beginWildKoSession(0, true); // gatherable: a lure zone was deposited
+    // Drive the KO without wildKoToWorld's mirror drain so the queued
+    // classification is observable: it must be wild_win, never missed.
+    BattleFlow::update(0);              // choice entry -> pick row
+    BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
+    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
+        BattleFlow::update(0);
 
     test.assert(gameState.state, GameState_t::WORLD, "the gatherable KO still exits");
-    test.assert(item::inventoryNonZeroCount(player.inventory), static_cast<uint8_t>(0),
-                "a gatherable-target KO awards no creature material");
-    // Packet .13: a gatherable KO queues the missed global (never the
-    // defeat global and never wild_win loot); unguided, its authored
-    // body is a no-op that keeps the zone. Consumed here so no stale
-    // result leaks into later tests.
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                static_cast<uint8_t>(0), "a gatherable KO grants no lure (P05)");
     {
         const BattleResultFacts *pending =
             WorldEngine::pendingBattleResultForTest();
         test.assert(pending != nullptr, true,
-                    "a gatherable KO queues the missed result");
+                    "a gatherable KO queues a result");
         if (pending != nullptr)
             test.assert(pending->globalSlot,
-                        static_cast<uint8_t>(GLOBAL_MISSED),
-                        "the queued result is the missed global");
+                        static_cast<uint8_t>(GLOBAL_WILD_WIN),
+                        "a gatherable KO queues wild_win, not missed (P05)");
     }
     drainBattleResultFrame();
 }
@@ -1764,9 +1791,10 @@ void duelTrainerWinAwardsNothing(Test &test) {
 void duelNonWinTerminalAwardsNothing(Test &test) {
     installMaterialFixture(0, 8, 1);
     beginWildKoSession(0, true); // gatherable wild offers Escape
+    // The host fake draw pair is chance 0, so the foe rule (P05) offers no
+    // GATHER row here: ITEMS -> ESCAPE is one DOWN.
     BattleFlow::update(0);              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> terminal
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
@@ -2012,26 +2040,25 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
                 "the wild_win result dispatches exactly once");
 
     // Host mirror of the VM leg (see wildKoToWorld): real helpers, copied
-    // facts, authored order.
-    test.assert(BattleFlow::awardWildMaterial(facts.identity), true,
-                "the copied species fact grants the authored material");
+    // facts, authored order. P05: the authored body is heals+xp only, so
+    // the mirror grants no lure at all.
     BattleFlow::awardWildHeals();
     BattleFlow::awardWildXp(facts.level);
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(1), "material granted once from facts");
+                static_cast<uint8_t>(0), "a plain win grants no lure (P05)");
     test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
                 "exp granted once from facts");
 
     drainBattleResultFrame();
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(1), "a later frame grants no second material");
+                static_cast<uint8_t>(0), "a later frame grants no lure either");
     test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
                 "a later frame grants no second exp");
 }
 
 // Packet .12: a refused XP store write (journal pending cap, the .11
 // seam) leaves every member's accepted exp/level exactly as it was -- no
-// partial award -- while the earlier authored material grant still lands.
+// partial award. P05: the win grants no lure either (heals/xp only).
 void duelWildWinRefusedXpKeepsAcceptedState(Test &test) {
     installMaterialFixture(0, 8, 1);
     const uint16_t start = levelExpThreshold(3);
@@ -2067,8 +2094,8 @@ void duelWildWinRefusedXpKeepsAcceptedState(Test &test) {
     wildKoToWorld();
 
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(1),
-                "material still lands when the xp write refuses");
+                static_cast<uint8_t>(0),
+                "a plain win grants no lure even when the xp write refuses (P05)");
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         test.assert(storedExp(i), start,
                     "a refused xp write invents no awarded exp");
@@ -2077,18 +2104,19 @@ void duelWildWinRefusedXpKeepsAcceptedState(Test &test) {
     }
 }
 
-// Only an ordinary win grows exp: escape, gatherable-target and trainer/boss
-// terminals all leave the stored experience exactly where it was.
+// Only an ordinary win grows exp: escape and trainer/boss terminals leave
+// the stored experience exactly where it was. P05: a gatherable-target KO
+// is an ordinary win, so it grows exp like any other wild win.
 void duelNonWinAwardsNoExp(Test &test) {
     const uint16_t start = levelExpThreshold(3);
     const uint16_t exps[PARTY_SIZE] = {start, start, start};
 
     // Wild Escape: a gatherable wild offers Escape on the action page.
+    // (Host fake pair chance 0 -> no GATHER row under the foe rule.)
     seedPartyInstances(exps, kFull);
     beginWildWinSession(4, true);
     BattleFlow::update(0);              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> terminal
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
@@ -2097,12 +2125,14 @@ void duelNonWinAwardsNoExp(Test &test) {
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
         test.assert(storedExp(i), start, "an escape terminal awards no exp");
 
-    // Gatherable-target KO still grants no creature exp.
+    // Gatherable-target KO is an ordinary wild win (P05): it grants exp,
+    // and still no lure and no creature.
     seedPartyInstances(exps, kFull);
     beginWildWinSession(4, true);
     wildKoToWorld();
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
-        test.assert(storedExp(i), start, "a gatherable-target KO awards no exp");
+        test.assert(storedExp(i), static_cast<uint16_t>(start + 32),
+                    "a gatherable-target KO awards ordinary-win exp (P05)");
 
     // Trainer/boss victory is not an ordinary wild win.
     seedPartyInstances(exps, kFull);
@@ -2988,7 +3018,7 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     suite.addTest(incomplete);
 
     Test koAward(__func__);
-    duelWildKoAwardsMaterialOnce(koAward);
+    duelWildKoAwardsNoLureOnce(koAward);
     suite.addTest(koAward);
 
     Test koSentinel(__func__);
@@ -2996,7 +3026,7 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     suite.addTest(koSentinel);
 
     Test koGatherable(__func__);
-    duelGatherableKoAwardsNothing(koGatherable);
+    duelGatherableKoIsOrdinaryWin(koGatherable);
     suite.addTest(koGatherable);
 
     Test koTrainer(__func__);
