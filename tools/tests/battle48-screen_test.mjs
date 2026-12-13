@@ -303,19 +303,20 @@ test('pinned label widths match authored text and source constants', () => {
   assert.equal(textWidth(authored('LureText.lureTextExpired')), 50);
 
   // Lure picker literals: every hard-coded width is its authored width.
+  const lurePickerView = read('src/engine/world/LureZoneView.cpp');
   const pickerPins = [
     /drawText\(0, 0, LureZone::pickerFeedback\(\) \? lureTextSet : lureTextPrompt, 45, 0\);/,
     /drawText\(0, 24, lureTextEmpty, 45, 0\);/,
     /drawText\(0, 56, lureTextFooter, 65, 0\);/,
   ];
-  for (const pin of pickerPins) assert.match(lureView, pin);
+  for (const pin of pickerPins) assert.match(lurePickerView, pin);
   assert.equal(textWidth(authored('LureText.lureTextSet')), 45);
   assert.equal(textWidth(authored('LureText.lureTextPrompt')), 45);
   assert.equal(textWidth(authored('LureText.lureTextEmpty')), 45);
   assert.equal(textWidth(authored('LureText.lureTextFooter')), 65);
   // P10: the boot intro card retired (flash reclaim for the wired box
   // flow); no intro literals remain in the view and the seam is inert.
-  assert.doesNotMatch(lureView, /lureTextIntro/);
+  assert.doesNotMatch(lurePickerView, /lureTextIntro/);
   assert.match(read('src/engine/world/LureZone.cpp'),
     /bool introActive\(\) \{ return false; \}/);
 
