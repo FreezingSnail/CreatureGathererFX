@@ -30,18 +30,16 @@ struct BattleResultFacts {
     uint8_t globalSlot; // Chunk global index, or BATTLE_RESULT_NONE
     uint8_t identity;   // defeated species, or trainer row for a trainer battle
     uint8_t level;      // opponent active level
-    uint8_t cue;        // 0 = none, 1 = gather, 2 = guided gather lesson
-                        // (packet .13; design §5.2 wild cue operand + guided)
 };
 constexpr uint8_t BATTLE_RESULT_NONE = 0xFF;
 // Global indices in the P06 slot order (plan SS4: start, wild_win,
 // defeat, trainer_win, chosen, refused, battle_open, draw_hit,
-// draw_miss, draw_full, moved, blocked). Names retained from the
-// pre-P06 order until the P05/P11 battle rewiring renames the hooks.
+// draw_miss, draw_full, moved, blocked). chosen/refused are dispatched by
+// the P11 box transaction hand-off (World::dispatchBoxEvent), never by a
+// battle result.
 constexpr uint8_t GLOBAL_WILD_WIN = 1;
-constexpr uint8_t GLOBAL_STORED = 4;    // chosen
+constexpr uint8_t GLOBAL_CHOSEN = 4;
 constexpr uint8_t GLOBAL_REFUSED = 5;
-constexpr uint8_t GLOBAL_MISSED = 8;    // draw_miss
 constexpr uint8_t GLOBAL_DEFEAT = 2;
 constexpr uint8_t GLOBAL_TRAINER_WIN = 3;
 

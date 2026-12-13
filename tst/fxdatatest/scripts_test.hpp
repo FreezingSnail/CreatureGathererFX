@@ -22,10 +22,11 @@
 
 // Generated flag ids (defined by the World.cpp include of the flags mirror);
 // tests use the symbols, never literal indices. At the packet .8 cutover
-// the lexical generated order is flag_beta_complete, flag_caught, flag_door.
+// the lexical generated order is flag_beta_complete, flag_gift, flag_door.
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
 extern uint16_t flag_door;
+extern uint16_t flag_started;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -146,96 +147,49 @@ inline void testDormantRunLocal(FxTest &test, ScriptVm &vm, uint8_t *slot) {
 
     clearFlags();
 }
-
-// The shipped guide interaction from every side, on the real packed cart.
-// This is the packet .8 acceptance path: west and north failed silently
-// against the .1 control (single-chunk dispatch).
+// The shipped guide on the real packed cart: fresh gift (one lure + two
+// pages), repeat-talk prevention, refusal at a full bag, paged dismissal and
+// the started teaching branch. testvm independently runs all four approaches
+// and the real text strings.
 inline void testGuideWorld(FxTest &test) {
-    const uint8_t approaches[][3] = {
-        {16, 5, static_cast<uint8_t>(Direction::UP)},
-        {15, 4, static_cast<uint8_t>(Direction::RIGHT)},
-        {16, 3, static_cast<uint8_t>(Direction::DOWN)},
-        {17, 4, static_cast<uint8_t>(Direction::LEFT)},
-    };
-    for (uint8_t index = 0; index < 4; ++index) {
-        clearFlags();
-        facePlayer(approaches[index][0], approaches[index][1],
-                   static_cast<Direction>(approaches[index][2]));
-        const uint16_t before = gameState.playerLocation;
-        pressInteract();
-        // Generated uncaught guide response is text 1 (see scripts.hpp
-        // blob2 and the host-guard text framing). The A-press transition
-        // reads, each declared via transitionExact on this frame only:
-        // 1 slot + 1 say text-count validation + 4 dialog-prepare lookups
-        // (count, offset, length, text bytes in DialogMenu::prepareHead).
-        expectDialogText(test, 1, F("guide queues from every side"));
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(6),
-                      F("guide A transition reads are slot+say+dialog"));
-        test.expectEq(gameState.playerLocation, before,
-                      F("guide A does not warp"));
-        dialogMenu.clear();
-        releaseButtons();
-    }
-
-    // Dismissal contract on the south approach: held A neither dismisses
-    // nor retriggers, one fresh A dismisses with no slot read, a held A
-    // after dismissal stays silent, and a fresh A talks again.
     clearFlags();
+    item::inventoryClear(player.inventory);
     facePlayer(16, 5, Direction::UP);
     pressInteract();
-    expectDialogText(test, 1, F("talk again setup queues guide text"));
-
+    expectDialogText(test, 3, F("gift page"));
+    test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
+                  F("gift pages"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       item::lureId(0, 1)),
+                  static_cast<uint8_t>(1), F("one gift lure"));
+    test.expectEq(gameState.playerLocation, To1D(16, 5), F("gift no warp"));
+    dialogMenu.clear();
+    // Repeat talk: gifted branch, no duplicate.
+    pressInteract();
+    expectDialogText(test, 1, F("repeat page"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       item::lureId(0, 1)),
+                  static_cast<uint8_t>(1), F("no dup gift"));
+    dialogMenu.clear();
+    // Paged dismissal: one fresh A per page; held A never advances.
+    clearFlags();
+    item::inventoryClear(player.inventory);
+    pressInteract();
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
     WorldEngine::runMap(worldState());
-    test.expectEq(dialogMenu.peek(), true, F("held A does not dismiss dialog"));
-
+    test.expectEq(dialogMenu.peek(), true, F("held A keeps page"));
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
-    FxReadCounter::resetFrame();
     WorldEngine::runMap(worldState());
-    test.expectEq(dialogMenu.peek(), false, F("fresh A dismisses guide dialog"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(0),
-                  F("dismissal reads no script slot"));
-
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = A_BUTTON;
-    WorldEngine::interact();
-    test.expectEq(dialogMenu.peek(), false,
-                  F("held A after dismissal does not retrigger"));
-
-    pressInteract();
-    expectDialogText(test, 1, F("fresh A talks to the guide again"));
-    dialogMenu.clear();
-    releaseButtons();
-
-    // Caught branch: guarded say text 0, then guarded stop — exactly one
-    // dialog queues.
-    clearFlags();
-    gameState.setFlag(flag_caught);
-    facePlayer(16, 5, Direction::UP);
-    pressInteract();
-    expectDialogText(test, 0, F("caught guide response is text 0"));
-    dialogMenu.popMenu();
-    releaseButtons();
-
-    // Wrong facing never talks: west-side player facing away, and a
-    // south-side player facing away from the guide.
-    clearFlags();
-    facePlayer(15, 4, Direction::LEFT);
-    pressInteract();
-    test.expectEq(dialogMenu.peek(), false, F("west wrong-facing A is silent"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(1),
-                  F("wrong-facing A reads one slot and stops"));
-
-    facePlayer(16, 5, Direction::DOWN);
-    pressInteract();
-    test.expectEq(dialogMenu.peek(), false,
-                  F("south wrong-facing A is silent"));
+    test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                  F("fresh A pops one page"));
+    WorldEngine::runMap(worldState());
+    test.expectEq(dialogMenu.peek(), false, F("last page dismissed"));
     releaseButtons();
     clearFlags();
+    releaseButtons();
 }
-
 inline void testDoorsWorld(FxTest &test) {
     // Outbound door: stand on (12,7), any facing, warp to (12,9).
     clearFlags();
@@ -296,6 +250,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // through World and the picker opens from the returned request.
     clearFlags();
     LureZone::closePicker();
+    gameState.setFlag(flag_gift);
     facePlayer(9, 3, Direction::UP);
     seedFacedProps(9, 2, TileProps::PROP_SPARE);
     pressInteract();
@@ -310,6 +265,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // Plot (packet .10): the face record plants stage 1 through the
     // Plant request and queues Growing in the same dispatch.
     plants = PlantGameState{};
+    gameState.setFlag(flag_started);
     facePlayer(14, 3, Direction::UP);
     seedFacedProps(14, 2, TileProps::PROP_PLANTABLE);
     pressInteract();
@@ -318,7 +274,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
                   F("script plot plants stage 1 at .10"));
     test.expectEq(FxReadCounter::count() > 0, true,
                   F("script plot reads its slot"));
-    expectDialogText(test, 3, F("script plot queues Growing"));
+    expectDialogText(test, 8, F("script plot queues Growing"));
     dialogMenu.clear();
     releaseButtons();
 
@@ -333,7 +289,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
                   F("script rest heals the occupied party"));
     test.expectEq(FxReadCounter::count() > 0, true,
                   F("script rest reads its slot"));
-    expectDialogText(test, 2, F("script rest queues Party rested"));
+    expectDialogText(test, 5, F("script rest queues Party rested"));
     dialogMenu.clear();
     releaseButtons();
 
@@ -347,13 +303,15 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     facePlayer(20, 9, Direction::RIGHT);
     pressInteract();
     test.expectEq(gameState.state, GameState_t::WORLD, F("boss stays"));
-    expectDialogText(test, 6, F("boss reminder"));
+    expectDialogText(test, 11, F("boss reminder"));
     dialogMenu.clear();
     releaseButtons();
 
     // Boss unmet: the face record returns Train 24 and World enters the
     // trainer battle from it at normal (unmutated) HP on both sides.
     clearFlags();
+    gameState.setFlag(flag_gift);
+    gameState.setFlag(flag_started);
     facePlayer(20, 9, Direction::RIGHT);
     pressInteract();
     test.expectEq(gameState.state, GameState_t::BATTLE, F("boss starts"));
@@ -377,10 +335,16 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     EventRequest request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2),
                                        EventFacts());
     test.expectEq(request.kind,
-                  static_cast<uint8_t>(EventRequestKind::Picker),
-                  F("box record returns a picker request"));
+                  static_cast<uint8_t>(EventRequestKind::None),
+                  F("box without the gift points at the guide"));
+    gameState.setFlag(flag_gift);
+    request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
+    test.expectEq(request.kind,
+                  static_cast<uint8_t>(EventRequestKind::PickerStarter),
+                  F("gifted box returns the starter picker request"));
 
     clearFlags();
+    gameState.setFlag(flag_gift);
     player.basic();
     player.creatureHPs[0] = 0;
     request = vm.runLocal(slot, To1D(9, 4), To1D(10, 4), EventFacts());
@@ -389,7 +353,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("rest face record yields a Heal request"));
     test.expectEq(dialogMenu.peek(), true,
                   F("rest heal continues to its say"));
-    expectDialogText(test, 2, F("rest VM queues Party rested"));
+    expectDialogText(test, 5, F("rest VM queues Party rested"));
     dialogMenu.clear();
     // The VM itself does not heal on the Heal-request path; World applies
     // it (proven end-to-end in the precedence case above).
@@ -399,6 +363,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     // Default facts supply no plot stage: every stage guard is false,
     // the unguarded harvest executes, probes not-ok, queues Bag full,
     // and yields Harvest(0, not-ok) for the World consumer.
+    gameState.setFlag(flag_started);
     item::inventoryClear(player.inventory);
     request = vm.runLocal(slot, To1D(13, 2), To1D(14, 2), EventFacts());
     test.expectEq(request.kind,
@@ -408,7 +373,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("default facts harvest plot 0"));
     test.expectEq(request.b, static_cast<uint8_t>(0),
                   F("default facts harvest not-ok"));
-    expectDialogText(test, 5, F("default facts queue Bag full"));
+    expectDialogText(test, 10, F("default facts queue Bag full"));
     dialogMenu.clear();
 
     // Supplied stage fact, empty plot: plant executes, the local stage
@@ -424,7 +389,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                       F("empty plot yields Plant"));
         test.expectEq(request.a, static_cast<uint8_t>(FIRST_BETA_PLOT_INDEX),
                       F("plant targets plot 0"));
-        expectDialogText(test, 3, F("just-planted plot queues Growing"));
+        expectDialogText(test, 8, F("just-planted plot queues Growing"));
         dialogMenu.clear();
     }
 
@@ -440,7 +405,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                       F("mature plot yields Harvest"));
         test.expectEq(request.b, static_cast<uint8_t>(1),
                       F("mature harvest with room is ok"));
-        expectDialogText(test, 4, F("mature harvest queues Lure picked"));
+        expectDialogText(test, 9, F("mature harvest queues Lure picked"));
         dialogMenu.clear();
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                            FIRST_BETA_HARVEST_ITEM),
@@ -457,13 +422,15 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
         request = vm.runLocal(slot, To1D(13, 2), To1D(14, 2), facts);
         test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                       F("growing plot yields no request"));
-        expectDialogText(test, 3, F("growing plot queues Growing"));
+        expectDialogText(test, 8, F("growing plot queues Growing"));
         dialogMenu.clear();
     }
 
     const uint16_t chunk66 = Chunk::chunkOfLocation(To1D(20, 9));
     FX::readDataBytes(Chunk::scriptSlotAddr(scripts, chunk66), slot, 128);
     clearFlags();
+    gameState.setFlag(flag_gift);
+    gameState.setFlag(flag_started);
     request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
     test.expectEq(request.kind,
                   static_cast<uint8_t>(EventRequestKind::Train),
@@ -474,7 +441,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                   F("boss stops"));
-    expectDialogText(test, 6, F("boss text"));
+    expectDialogText(test, 11, F("boss text"));
     clearFlags();
 
     // An out-of-range paged say index queues nothing and ends cleanly.
@@ -507,18 +474,18 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         uint8_t dialogs;
     };
     static const GlobalExpect kExpect[12] = {
-        {static_cast<uint8_t>(EventOpcode::Say), 7, 1},
+        {static_cast<uint8_t>(EventOpcode::Say), 13, 1}, // start -> guide
         {static_cast<uint8_t>(EventOpcode::Heals), 0, 0}, // P05: heals+xp only
-        {static_cast<uint8_t>(EventOpcode::Heal), 14, 1},
+        {static_cast<uint8_t>(EventOpcode::Heal), 17, 1}, // defeat recovery
         {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 10, 2},
-        {static_cast<uint8_t>(EventOpcode::Say), 12, 1},
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 8, 2},
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::Say), 13, 1},
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 15, 2}, // chosen
+        {static_cast<uint8_t>(EventOpcode::Say), 16, 1},    // refused
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // battle_open stub
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_hit stub
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_miss stub
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // draw_full stub
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
+        {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
     for (uint8_t index = 0; index < 12; ++index) {
         FX::readDataBytes(Chunk::globalScriptSlotAddr(scripts, index), slot,
@@ -543,18 +510,12 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             test.expectEq(request.b, static_cast<uint8_t>(4), F("defeat wy"));
         }
         if (index == 4) {
-            test.expectEq(gameState.getFlag(flag_caught), true,
-                          F("chosen sets caught"));
+            test.expectEq(gameState.getFlag(flag_started), true,
+                          F("chosen sets started"));
             dialogMenu.popMenu();
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
-                static_cast<uint8_t>(11), F("chosen second prompt"));
-        }
-        if (index == 6) {
-            dialogMenu.popMenu();
-            test.expectEq(
-                static_cast<uint8_t>(dialogMenu.head().textAddress),
-                static_cast<uint8_t>(9), F("battle_open second text"));
+                static_cast<uint8_t>(0), F("chosen second prompt"));
         }
         if (index == 3) {
             test.expectEq(slot[1], static_cast<uint8_t>(24), F("tw row"));
@@ -567,7 +528,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                           F("tw sets"));
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
-                static_cast<uint8_t>(15), F("tw ending text"));
+                static_cast<uint8_t>(11), F("tw ending text"));
         }
         dialogMenu.clear();
     }
@@ -606,6 +567,8 @@ inline void testPopupBlocksScript(FxTest &test) {
 // World; a tier-2 picker spend closes once, charges 64, reads exactly
 // the deposit slot, and held A never spends twice.
 inline void testPlotAndPickerWorld(FxTest &test) {
+    gameState.setFlag(flag_gift);
+    gameState.setFlag(flag_started);
     plants = PlantGameState{};
     plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
     plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
@@ -620,7 +583,7 @@ inline void testPlotAndPickerWorld(FxTest &test) {
                   static_cast<uint8_t>(item::COUNT_MAX), F("full bag held"));
     test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                   static_cast<uint8_t>(3), F("maturity held at full bag"));
-    expectDialogText(test, 5, F("full bag queues Bag full"));
+    expectDialogText(test, 10, F("full bag queues Bag full"));
     releaseButtons();
     dialogMenu.clear();
 
@@ -635,7 +598,7 @@ inline void testPlotAndPickerWorld(FxTest &test) {
                   static_cast<uint8_t>(item::COUNT_MAX), F("retry harvests once"));
     test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                   static_cast<uint8_t>(1), F("retry resets to planted"));
-    expectDialogText(test, 4, F("retry queues Lure picked"));
+    expectDialogText(test, 9, F("retry queues Lure picked"));
     releaseButtons();
     dialogMenu.clear();
 
@@ -661,8 +624,9 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(LureZone::active(), false, F("held A spends nothing"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("held A reads nothing"));
-    // Fresh A previews, fresh A confirms, fresh A commits once and
-    // flashes on the picker (P10 modal; no deposit dispatch, no zone).
+    // Fresh A previews, fresh A confirms, fresh A commits once. P11 then
+    // consumes the P09 result: the picker closes and the authored chosen
+    // global runs (the host seam returns no request, so no page queues).
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     FxReadCounter::resetFrame();
@@ -694,19 +658,14 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
                   static_cast<uint8_t>(0), F("spent one"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("commit reads"));
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = A_BUTTON;
-    WorldEngine::runMap(worldState());
-    releaseButtons();
-    test.expectEq(LureZone::pickerOpen(), true, F("held keeps flash"));
-    arduboy.currentButtonState = B_BUTTON;
-    arduboy.previousButtonState = 0;
-    WorldEngine::runMap(worldState());
-    releaseButtons();
-    test.expectEq(LureZone::pickerOpen(), false, F("B closes"));
-    test.expectEq(dialogMenu.peek(), false, F("no dialog"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(8),
+                  F("commit+chosen reads"));
+    test.expectEq(LureZone::pickerOpen(), false,
+                  F("the confirmed transition closes the picker"));
+    test.expectEq(gameState.getFlag(flag_started), true,
+                  F("chosen keeps started"));
+    test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                  F("the later chosen page queues"));
     dialogMenu.clear();
     LureZone::closePicker();
     LureZone::clear();

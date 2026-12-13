@@ -37,6 +37,10 @@ uint8_t gOfferSpecies[LureZone::BOX_OFFER_CHOICES];
 uint24_t gOfferName[LureZone::BOX_OFFER_CHOICES];
 uint8_t gBoxResult = static_cast<uint8_t>(LureZone::BoxResult::Stored);
 bool gResultFlash = false;
+// P11: the starter picker flag and the one-shot commit result World consumes
+// to dispatch the authored chosen/refused global (0xFF = no pending result).
+bool gPickerStarter = false;
+uint8_t gPendingResult = LureZone::BOX_RESULT_NONE;
 
 
 // Exactly-once guard: one successful commit per preview session. A second
@@ -220,6 +224,20 @@ BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut) {
 
 void openPicker() {
     boxReset();
+    gPickerStarter = false;
+    gPendingResult = BOX_RESULT_NONE;
+    gPickerOpen = true;
+    gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
+    gPickerCursor = 0;
+    gPickerWindow = 0;
+    gPickerCount = lureCount(player.inventory);
+    FxReadCounter::transitionExact(refreshPickerRows());
+}
+
+void openPickerStarter() {
+    boxReset();
+    gPickerStarter = true;
+    gPendingResult = BOX_RESULT_NONE;
     gPickerOpen = true;
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
     gPickerCursor = 0;
@@ -230,6 +248,7 @@ void openPicker() {
 
 void closePicker() {
     gPickerOpen = false;
+    gPickerStarter = false;
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
 }
 
@@ -255,14 +274,16 @@ void enterOffers() {
     gOfferLure = itemId;
     gOfferCursor = 0;
     const uint8_t type = item::lureTypeOf(itemId);
-    if (type >= 4) {
+    const uint8_t group =
+        gPickerStarter ? BOX_GROUP_STARTER : static_cast<uint8_t>(type + 1);
+    if (!gPickerStarter && type >= 4) {
         // No generated offer group exists for lure types 4..7.
         gBoxResult = static_cast<uint8_t>(BoxResult::InvalidOffer);
         gResultFlash = true;
         return;
     }
     readBytes(Rewards::offerSpecies +
-                  static_cast<uint8_t>((type + 1) * BOX_OFFER_CHOICES),
+                  static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
               gOfferSpecies, BOX_OFFER_CHOICES);
     {
         // Cache the three name addresses (widths are PROGMEM reads the
@@ -284,6 +305,7 @@ void confirmBox() {
     const BoxResult result = boxCommit(offer, slot);
     FxReadCounter::transitionCurrent();
     gBoxResult = static_cast<uint8_t>(result);
+    gPendingResult = gBoxResult;
     gResultFlash = true;
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
 }
@@ -354,11 +376,17 @@ bool boxOfferName(uint8_t row, uint8_t &species, uint24_t &name) {
 uint8_t boxOfferCursor() { return gOfferCursor; }
 uint8_t boxOfferLure() { return gOfferLure; }
 uint8_t boxOfferGroup() {
-    return static_cast<uint8_t>(item::lureTypeOf(gOfferLure) + 1);
+    return gPickerStarter ? BOX_GROUP_STARTER
+                          : static_cast<uint8_t>(item::lureTypeOf(gOfferLure) + 1);
 }
 
 BoxResult boxResult() { return static_cast<BoxResult>(gBoxResult); }
 bool resultFlash() { return gResultFlash; }
+uint8_t takePendingResult() {
+    const uint8_t result = gPendingResult;
+    gPendingResult = BOX_RESULT_NONE;
+    return result;
+}
 uint8_t pickerCount() { return gPickerCount; }
 uint8_t pickerCursor() { return gPickerCursor; }
 uint8_t pickerWindow() { return gPickerWindow; }

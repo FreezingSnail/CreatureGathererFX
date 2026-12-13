@@ -366,8 +366,8 @@ test('fresh spawn framing shows guide, rest, plot and box', () => {
 test('start global and rest face script are the live packet .9 bodies', () => {
   const start = worldMap.scripts.find((s) => s.script.startsWith('on start;'));
   assert.ok(start, 'the map authors an on start global handler');
-  assert.equal(start.script, 'on start; say {A picks an attack|Win a lure};',
-    'the start body is the authored first-battle cue');
+  assert.equal(start.script, 'on start; say {Talk to guide|east  press A};',
+    'the start body points at the guide east of the empty start');
   const rest = worldMap.scripts.find(
     (s) => s.x === area.rest_x && s.y === area.rest_y);
   assert.ok(rest, 'the map authors a handler at the rest cell');
@@ -380,10 +380,10 @@ test('start global and rest face script are the live packet .9 bodies', () => {
   const ino = readText('CreatureGathererFX.ino');
   assert.equal((ino.match(/WorldEngine::fireStart\(\)/g) || []).length, 1,
     'shipping setup fires start from exactly one call site');
-  const seedAt = ino.indexOf('SaveController::seedParty()');
+  const seedAt = ino.indexOf('SaveController::seedEmptyParty()');
   const fireAt = ino.indexOf('WorldEngine::fireStart()');
   assert.ok(seedAt >= 0 && fireAt > seedAt && fireAt - seedAt < 400,
-    'fireStart follows ordinary fresh seeding in the same block');
+    'fireStart follows the empty fresh seeding in the same block');
   const world = readText('src/engine/world/World.cpp');
   assert.equal((world.match(/void WorldEngine::fireStart\(\)/g) || []).length, 1,
     'World.cpp defines fireStart once and never re-fires the greeting');
@@ -396,8 +396,8 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     (s) => s.x === area.boss_x && s.y === area.boss_y);
   assert.ok(bossFace, 'the map authors a handler at the boss cell');
   assert.equal(bossFace.script,
-    'on face; if flag_beta_complete say {You won|B then SAVE}; if flag_beta_complete stop; train 24;',
-    'boss face: reminder-only once complete, otherwise train row 24');
+    'on face; if flag_beta_complete say {You won the area|B then SAVE}; if flag_beta_complete stop; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|first}; if !flag_started stop; train 24;',
+    'boss face: reminder-only once complete, gated gift->starter, otherwise train row 24');
   const trainerWin = worldMap.scripts.find(
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
@@ -427,26 +427,26 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
 // ---------------------------------------------------------------------------
 // Shipping fresh-game party wiring (CreatureGathererFX-jp8.11.24).
 // ---------------------------------------------------------------------------
-// The ordinary !restored branch must apply the generated authored "beta" preset
-// and seed the collection; the legacy species-only default load is gone and the
-// start stays inside the fresh-game guard so a valid restore keeps its party.
-test('shipping fresh-game boot applies the authored beta preset only when fresh', () => {
+// The ordinary !restored branch must seed an empty party/store (P11 boot
+// switch) and leave the starter to the box transaction; the legacy preset and
+// the start stay inside the fresh-game guard so a valid restore keeps its party.
+test('shipping fresh-game boot seeds empty only when fresh', () => {
   const ino = readText('CreatureGathererFX.ino');
   const marker = 'Ordinary new game';
   const at = ino.indexOf(marker);
   assert.ok(at >= 0, 'shipping setup keeps the ordinary new-game marker');
-  const seedAt = ino.indexOf('SaveController::seedParty()', at);
-  assert.ok(seedAt > at, 'ordinary new game seeds the collection');
+  const seedAt = ino.indexOf('SaveController::seedEmptyParty()', at);
+  assert.ok(seedAt > at, 'ordinary new game seeds the empty party/store');
   const block = ino.slice(at, seedAt);
-  assert.ok(block.includes('battle::applyPlayerPreset(player, BattlePresets::beta)'),
-    'ordinary boot applies the generated beta preset');
   assert.ok(block.includes('item::setBattleInventory(&player.inventory)'),
     'ordinary boot keeps the one bag wired for battle use');
+  assert.ok(!block.includes('battle::applyPlayerPreset(player, BattlePresets::beta)'),
+    'ordinary boot no longer installs the three beta members');
   assert.ok(!block.includes('player.basic()'),
-    'ordinary boot no longer uses the legacy species-only default load');
+    'ordinary boot does not use the legacy species-only default load');
   const guard = ino.lastIndexOf('if (!restored)', at);
   assert.ok(guard >= 0 && at - guard < 200,
-    'beta start stays inside the !restored branch');
+    'empty start stays inside the !restored branch');
 });
 
 // ---------------------------------------------------------------------------
@@ -878,8 +878,8 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
   assert.ok(guide, 'the authored guide NPC is present');
   assert.ok(inArea(guide.x, guide.y), 'the guide NPC stays inside the authored area');
   assert.equal(guide.script,
-    'on face; if flag_caught say {Try your catch|Go southeast}; if flag_caught stop; say {Win a wild duel|Use lure at box};',
-    'the guide NPC uses the authored packet .8 face handler');
+    'on face; if flag_started say {Wild foes  press B|then A for GATHER}; if flag_started stop; if flag_gift say {Set your lure|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Set it  then pick|one of three};',
+    'the guide NPC grants the first lure once and gates the gift flag');
   assert.ok(!guide.script.startsWith('@'), 'the guide is executable content, not a location marker');
 
   const warps = [];
@@ -934,10 +934,12 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
   const flagsHeader = readText('src/flags/flags.hpp');
   assert.match(flagsHeader, /uint16_t flag_beta_complete = 0;/,
     'generated flag_beta_complete is index 0 in lexical order');
-  assert.match(flagsHeader, /uint16_t flag_caught = 1;/,
-    'generated flag_caught is index 1 in lexical order');
-  assert.match(flagsHeader, /uint16_t flag_door = 2;/,
-    'generated flag_door is index 2 in lexical order (packet .8 cutover)');
+  assert.match(flagsHeader, /uint16_t flag_door = 1;/,
+    'generated flag_door is index 1 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_gift = 2;/,
+    'generated flag_gift is index 2 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_started = 3;/,
+    'generated flag_started is index 3 in lexical order');
 
   // The authored area is sealed by walking: the start's whole reachable set
   // lies inside the authored bounds.

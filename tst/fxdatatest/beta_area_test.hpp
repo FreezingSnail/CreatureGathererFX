@@ -46,7 +46,8 @@
 #include "src/save/SaveFile.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
+extern uint16_t flag_started;
 
 namespace beta_area_fx_test_detail {
 
@@ -247,42 +248,15 @@ void freshGame() {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     if (!restored) {
-        battle::applyPlayerPreset(player, BattlePresets::beta);
+        // P11: ordinary fresh boot starts alone with zero records and an
+        // empty bag; the guide gift and box starter are the only sources.
         item::setBattleInventory(&player.inventory);
-        SaveController::seedParty();
-        // Packet .9: mirror the shipping ordinary fresh branch — fire
+        SaveController::seedEmptyParty();
+        // Packet .9/P11: mirror the shipping ordinary fresh branch — fire
         // the start global once after seeding (cue asserted at boot).
         WorldEngine::fireStart();
     }
     // The first walk seeds the authored property window before its first step.
-}
-
-// True when the queued script dialog's packed text starts with prefix.
-// Reads the generated text table (raw_map_text) the same way the dialog
-// renderer resolves an index, so tests assert authored words, never a
-// literal text index.
-bool dialogTextHasPrefix(const char *prefix) {
-    if (!dialogMenu.peek()) return false;
-    const uint16_t index = static_cast<uint16_t>(dialogMenu.head().textAddress);
-    uint8_t bytes[2];
-    FX::readDataBytes(raw_map_text, bytes, 2);
-    const uint16_t count = static_cast<uint16_t>(bytes[0]) |
-                           (static_cast<uint16_t>(bytes[1]) << 8);
-    if (index >= count) return false;
-    FX::readDataBytes(raw_map_text + 2 + static_cast<uint24_t>(2) * index,
-                      bytes, 2);
-    const uint16_t offset = static_cast<uint16_t>(bytes[0]) |
-                            (static_cast<uint16_t>(bytes[1]) << 8);
-    const uint24_t lengthAddress =
-        raw_map_text + 2 + static_cast<uint24_t>(2) * count + offset;
-    FX::readDataBytes(lengthAddress, bytes, 2);
-    const uint16_t length = static_cast<uint16_t>(bytes[0]) |
-                            (static_cast<uint16_t>(bytes[1]) << 8);
-    const uint8_t want = static_cast<uint8_t>(strlen(prefix));
-    if (length < want) return false;
-    uint8_t buf[18];
-    FX::readDataBytes(lengthAddress + 2, buf, want);
-    return memcmp(buf, prefix, want) == 0;
 }
 
 } // namespace beta_area_fx_test_detail
@@ -296,29 +270,77 @@ inline void test_beta_area(FxTest &test) {
     using namespace beta_area_fx_test_detail;
     freshGame();
 
-    // --- ordinary fresh boot ------------------------------------------------
+    // --- ordinary fresh boot: alone, empty ----------------------------------
     test.expectEq(gameState.playerLocation,
                   static_cast<uint16_t>((START_Y << 8) | START_X),
                   F("start"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory), 0, F("bag"));
-    // Packet .9: ordinary fresh seeding fired the start global once —
-    // its cue is the queued dialog. A fresh A dismisses it (no refire).
+    for (uint8_t i = 0; i < 3; ++i)
+        test.expectEq(player.party[i].occupied(), false, F("empty party"));
+    // Packet .9/P11: ordinary fresh seeding fired the start global once —
+    // its cue points east at the guide. A fresh A dismisses it (no refire).
     test.expectEq(dialogMenu.peek(), true, F("start cue"));
     pressT(test);
     test.expectEq(dialogMenu.peek(), false, F("cue dismissed"));
 
-    // --- empty deposit refusal ----------------------------------------------
-    // Packet .10: the box face record reads its slot once and opens the
-    // picker from the returned request; an empty picker refuses A with
-    // no spend and no deposit dispatch (held-A proof in test_scripts).
+    // --- box before the gift points at the guide ----------------------------
     walkT(test, Direction::LEFT, 3);
     walkT(test, Direction::UP, 1);
     face(Direction::UP);
     pressA();
-    test.expectEq(LureZone::pickerOpen(), 1, F("picker"));
-    menuEdge(A_BUTTON);
-    test.expectEq(LureZone::active(), 0, F("inert"));
-    menuEdge(B_BUTTON);
+    test.expectEq(LureZone::pickerOpen(), 0, F("no early box"));
+    test.expectEq(dialogMenu.peek(), true, F("box gated"));
+
+    pressT(test);
+    test.expectEq(item::inventoryNonZeroCount(player.inventory), 0, F("no gift"));
+
+    // --- guide grants the first lure exactly once ---------------------------
+    gameState.playerLocation = static_cast<uint16_t>((5 << 8) | 16);
+    WorldEngine::init(worldState());
+    WorldEngine::loadMap(worldState(), 0, 0);
+    face(Direction::UP);
+    pressT(test);
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM), 1, F("gift"));
+    test.expectEq(gameState.getFlag(flag_gift), 1, F("gift flag"));
+    test.expectEq(dialogMenu.peek(), true, F("gift page"));
+    pressT(test);
+    test.expectEq(dialogMenu.peek(), true, F("gift page 2"));
+    pressT(test);
+    test.expectEq(dialogMenu.peek(), false, F("gift dismissed"));
+    // Repeat talk: the gifted branch explains, never duplicates.
+    pressT(test);
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM), 1, F("no dup gift"));
+    pressT(test);
+
+    // --- box starter choice spends exactly one and installs slot 1 ----------
+    gameState.playerLocation = static_cast<uint16_t>((3 << 8) | 9);
+    WorldEngine::init(worldState());
+    WorldEngine::loadMap(worldState(), 0, 0);
+    face(Direction::UP);
+    pressT(test);
+    test.expectEq(LureZone::pickerOpen(), 1, F("starter picker"));
+    test.expectEq(LureZone::pickerCount(), 1, F("one lure"));
+    menuEdge(A_BUTTON); // preview
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                  F("offers"));
+    menuEdge(A_BUTTON); // confirm screen
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM), 1, F("cancel free"));
+    menuEdge(A_BUTTON); // commit: chosen dispatch + close
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM), 0, F("spend one"));
+    test.expectEq(LureZone::pickerOpen(), 0, F("box closes"));
+    test.expectEq(gameState.getFlag(flag_started), 1, F("started flag"));
+    test.expectEq(player.party[0].occupied(), true, F("starter installed"));
+    test.expectEq(static_cast<uint8_t>(player.party[0].id), 0, F("starter 0"));
+    test.expectEq(dialogMenu.peek(), true, F("chosen page"));
+    pressT(test);
+    test.expectEq(dialogMenu.peek(), true, F("chosen page 2"));
+    pressT(test);
+    test.expectEq(dialogMenu.peek(), false, F("chosen dismissed"));
 
     // --- plant growth and harvest -------------------------------------------
     // Packet .10 plot record end to end: empty plants (Growing queues),
@@ -339,14 +361,14 @@ inline void test_beta_area(FxTest &test) {
 
     // P08 relocation: the guided deposit-lesson and rest legs stood here
     // (one spend -> instruction says -> latched wild -> escape/retry
-    // gather -> store + flag_caught, then rest healing and the
+    // gather -> store + gift, then rest healing and the
     // save/reload checkpoint). The deposit latch is dead interim since
     // P06 (P05 baseline: 11 device fails in these legs) and P11 rewires
     // the box flow; the legs also pushed this sketch past the flashable
     // image once the P08 battle-text reader linked. Their oracles stay
-    // proven by the host beta_area_flow deposit/rest matrix (through the
+    // proven by the host beta_area_flow box/rest matrix (through the
     // host interaction seams) and the device save suite; P11 re-adds the
-    // rewired device legs. Position and bag state for the boss leg below
+    // rewired device legs (P11 gift/starter above). Position and bag state for the boss leg below
     // are unchanged: harvest left exactly one lure, and the boss leg
     // sets its location explicitly.
 

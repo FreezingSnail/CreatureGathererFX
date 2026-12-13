@@ -62,6 +62,8 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Stop:
     case EventOpcode::Heal:
     case EventOpcode::Picker:
+    case EventOpcode::PickerStarter:
+    case EventOpcode::PickerRegular:
     case EventOpcode::ClearLure:
     case EventOpcode::Heals:
     case EventOpcode::Xp:
@@ -71,6 +73,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
         return 2;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
+    case EventOpcode::GiveLure:
     case EventOpcode::Train:
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
@@ -153,7 +156,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             hasGuard = true;
             continue;
         }
-        if (raw > static_cast<uint8_t>(EventOpcode::IfStage)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
             return makeRequest(EventRequestKind::UnhandledEffect, raw);
         }
         const EventOpcode opcode = static_cast<EventOpcode>(raw);
@@ -190,6 +193,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         hasGuard = false;
         if ((plantPending || harvestPending) &&
             (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
+             opcode == EventOpcode::PickerStarter ||
+             opcode == EventOpcode::PickerRegular ||
              opcode == EventOpcode::Train)) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
@@ -262,6 +267,24 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::Picker:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Picker);
+        case EventOpcode::PickerStarter:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::PickerStarter);
+        case EventOpcode::PickerRegular:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::PickerRegular);
+        case EventOpcode::GiveLure: {
+            // Packet P11: add one unit of the authored kind-0 lure id. The
+            // copied ok fact is true only when the stack actually had room
+            // (inventoryAdd saturates at COUNT_MAX and returns 0 when full),
+            // so the authored `if !ok` refusal page can never set the gift
+            // flag on a failed grant. Face-only, no turn or battle effect.
+            const uint8_t added =
+                item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                                   a, 1);
+            facts.ok = added != 0 ? 1 : 0;
+            break;
+        }
         case EventOpcode::Train:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Train, a);

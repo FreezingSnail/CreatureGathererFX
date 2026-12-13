@@ -114,19 +114,9 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
 // interpretation, otherwise the stored value is HP - 1. Returns the actual
 // storeAdd result (packet .11): success feedback and the stored global are
 // gated on a true return, a refusal routes to the refused global instead.
-bool commitGathered(const battle::BattleSession &session) {
-    const battle::BattleState &state = session.state();
-    const battle::Combatant &foe =
-        state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    StoreRecord record = {};
-    record.id = foe.id;
-    record.exp = levelExpThreshold(foe.level);
-    record.attackMask = foe.attackMask;
-    record.hpEncoded =
-        foe.hp >= foe.maxHp ? 0 : static_cast<uint8_t>(foe.hp + 1);
-    uint8_t slot = 255;
-    return storeAdd(record, slot);
-}
+// P11: the interim guided deposit battle is retired from ordinary play, so no
+// battle outcome reaches a capture commit any more; only the box adds
+// creatures (the P09 transaction). This helper and its latch are deleted.
 
 } // namespace
 
@@ -245,46 +235,20 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
         state.active[static_cast<uint8_t>(battle::Side::Opponent)];
     // Packet .11: copy the result facts by value BEFORE exitBattle destroys
     // the battle union. Identity is the defeated species, or the trainer
-    // row for a trainer battle; cue is the resident gather presentation
-    // fact (packet .13: 2 when the resident guided bit marks the deposit
-    // lesson battle, else 1 for an ordinary gatherable wild, else 0, so
-    // the world dispatch can supply the script `guided` fact from the
-    // copied cue alone). Refused and defeat select their globals here
+    // row for a trainer battle. Refused and defeat select their globals here
     // (packet .11); packet .12 selects wild_win for an ordinary wild Win,
     // whose heals/xp grants run only from the authored wild_win body
     // during the world dispatch -- the native grant calls are gone, so
-    // nothing dual-fires (P05 removed the material op from that body and
-    // this helper). Packet .13 selected stored on an actual storeAdd
-    // success and missed for a gatherable battle that ends without a
-    // capture; P05 narrows both to the interim guided lesson only, so no
-    // ordinary battle outcome reaches the capture commit. Packet .16: a
-    // trainer Win
-    // queues trainer_win with the trainer row as the identity fact;
-    // the authored body owns the boss row-24 flag/ending (below).
+    // nothing dual-fires. Packet .16: a trainer Win queues trainer_win with
+    // the trainer row as the identity fact; the authored body owns the boss
+    // row-24 flag/ending (below). P11 retires the interim guided deposit
+    // battle: no battle outcome commits a creature or dispatches stored/
+    // missed any more; only the box transaction adds creatures.
     BattleResultFacts facts = {BATTLE_RESULT_NONE,
                                static_cast<uint8_t>(state.trainer ? state.trainerId
                                                                   : foe.id),
-                               foe.level,
-                               static_cast<uint8_t>(state.guided ? 2
-                                                   : state.gatherable ? 1 : 0)};
-    bool stored = true; // meaningful only for a Gathered outcome
-    // P05: Outcome::Gathered is producible only by the interim guided
-    // lesson gauge (the session's acquisition branch); ordinary play has
-    // no capture commit here any more.
-    if (outcome == battle::Outcome::Gathered) {
-        stored = commitGathered(session);
-        // Mutually exclusive (design §4.2): the stored global fires only
-        // on the actual storeAdd result, so flag_caught can never be set
-        // by a refused write; a refusal selects refused instead and
-        // keeps the plain world theme below (no premature success).
-        facts.globalSlot = stored ? GLOBAL_STORED : GLOBAL_REFUSED;
-    } else if (outcome == battle::Outcome::Win) {
-        // P05: capture classification is retired in ordinary play. The old
-        // gatherable branch (a gatherable-target KO queued `missed` and was
-        // denied the ordinary win) is gone: every ordinary wild Win queues
-        // wild_win below, whose authored body grants heals/XP only -- no
-        // lure and no creature. Only the guided deposit lesson (interim
-        // until P11/P12) still routes its KO to missed.
+                               foe.level};
+    if (outcome == battle::Outcome::Win) {
         if (state.trainer) {
             // Packet .16: queue trainer_win exactly once, after the
             // terminal feedback dwell and only on Win, with the trainer
@@ -296,7 +260,7 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
             // follow the defeat recovery instead (below). Callback-owned
             // battles discard the facts and queue nothing.
             facts.globalSlot = GLOBAL_TRAINER_WIN;
-        } else if (!state.guided) {
+        } else {
             // Packet .12 as amended by P05: an ordinary wild Win queues the
             // wild_win result exactly once, gatherable or not -- a plain
             // win grants no lure (no material op in the authored body) and
@@ -306,24 +270,20 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
             // once. Callback-owned battles discard the facts below and
             // queue nothing.
             facts.globalSlot = GLOBAL_WILD_WIN;
-        } else {
-            // Interim guided lesson: a guided foe knocked out is a missed
-            // lesson attempt (packet .13), never ordinary loot. P11/P12
-            // retire this routing with the deposit battle.
-            facts.globalSlot = GLOBAL_MISSED;
         }
     } else if (outcome == battle::Outcome::Fled ||
                outcome == battle::Outcome::Escaped) {
-        // P05: ordinary escapes (and any ordinary flee, which the session
-        // no longer produces) queue nothing and add nothing. Only the
-        // interim guided lesson's flee/escape routes to missed.
-        if (state.guided && state.gatherable) facts.globalSlot = GLOBAL_MISSED;
+        // P05/P11: ordinary escapes queue nothing and add nothing; the
+        // retired guided lesson has no capture outcome to report.
     } else if (outcome == battle::Outcome::Lose ||
                outcome == battle::Outcome::Draw) {
-        // Defeat (design §4.2) takes priority over missed for every battle
-        // kind, including a gatherable foe KO and a trainer/boss loss.
+        // Defeat (design §4.2) takes priority over every battle kind,
+        // including a gatherable foe KO and a trainer/boss loss.
         facts.globalSlot = GLOBAL_DEFEAT;
     }
+    // Outcome::Gathered is no longer producible by ordinary play (P11);
+    // a session-level guided fixture still reports it but never stores a
+    // creature or selects a result global here.
 #if defined(TEST) || defined(FX_READ_COUNTER)
     menu.clear();
 #endif
@@ -347,12 +307,9 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
         WorldEngine::queueBattleResult(facts);
     // Bounded result cue after the world theme is restored: it replaces the
     // overworld track and service() returns to it after kResultCueFrames.
-    // A Gathered outcome earns the victory cue only on a confirmed store;
-    // a refusal keeps the plain world theme and the world shows the
-    // authored refusal message instead (no premature success). Fled and
-    // Escaped likewise keep the plain world theme.
-    if (outcome == battle::Outcome::Win ||
-        (outcome == battle::Outcome::Gathered && stored))
+    // Fled and Escaped keep the plain world theme; the retired guided
+    // lesson's Gathered outcome earns no victory cue without a store.
+    if (outcome == battle::Outcome::Win)
         audio::playResult(MusicTrack_Victory, kResultCueFrames);
     else if (outcome == battle::Outcome::Lose || outcome == battle::Outcome::Draw)
         audio::playResult(MusicTrack_Defeat, kResultCueFrames);

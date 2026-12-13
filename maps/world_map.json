@@ -66077,7 +66077,7 @@
       "x": 16,
       "y": 4,
       "sprite_id": 0,
-      "script": "on face; if flag_caught say {Try your catch|Go southeast}; if flag_caught stop; say {Win a wild duel|Use lure at box};"
+      "script": "on face; if flag_started say {Wild foes  press B|then A for GATHER}; if flag_started stop; if flag_gift say {Set your lure|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Set it  then pick|one of three};"
     },
     {
       "id": 12,
@@ -66122,31 +66122,31 @@
       "id": 15,
       "x": 9,
       "y": 2,
-      "script": "on face; picker;"
+      "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if flag_started picker regular; picker starter;"
     },
     {
       "id": 16,
       "x": 14,
       "y": 2,
-      "script": "on face; if stage 0 0 plant 0; if stage 0 1 say {Growing}; if stage 0 1 stop; if stage 0 2 say {Growing}; if stage 0 2 stop; harvest 0; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|then come back}; if !flag_started stop; if stage 0 0 plant 0; if stage 0 1 say {Growing}; if stage 0 1 stop; if stage 0 2 say {Growing}; if stage 0 2 stop; harvest 0; if ok say {Lure picked}; if !ok say {Bag full};"
     },
     {
       "id": 17,
       "x": 21,
       "y": 9,
-      "script": "on face; if flag_beta_complete say {You won|B then SAVE}; if flag_beta_complete stop; train 24;"
+      "script": "on face; if flag_beta_complete say {You won the area|B then SAVE}; if flag_beta_complete stop; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|first}; if !flag_started stop; train 24;"
     },
     {
       "id": 20,
       "x": 0,
       "y": 0,
-      "script": "on start; say {A picks an attack|Win a lure};"
+      "script": "on start; say {Talk to guide|east  press A};"
     },
     {
       "id": 21,
       "x": 0,
       "y": 1,
-      "script": "on battle_open; if flag_caught stop; say {B opens actions|A picks GATHER}; say {Repeat to fill|the gauge};"
+      "script": "on battle_open; stop;"
     },
     {
       "id": 22,
@@ -66158,19 +66158,19 @@
       "id": 23,
       "x": 0,
       "y": 3,
-      "script": "on chosen; if flag_caught stop; set flag_caught; say {Caught  Press B|Open COLLECTION}; say {Swap in your catch|and try a duel};"
+      "script": "on chosen; if flag_started say {Your friend joins|the COLLECTION}; if flag_started stop; set flag_started; say {Your starter waits|B opens actions}; say {Wild foes  press B|then A for GATHER};"
     },
     {
       "id": 24,
       "x": 0,
       "y": 4,
-      "script": "on refused; say {Catch not stored|Check space  SAVE};"
+      "script": "on refused; say {Box did not store|Make room or SAVE};"
     },
     {
       "id": 25,
       "x": 0,
       "y": 5,
-      "script": "on draw_miss; say {Rest  Win a lure|Try the box again};"
+      "script": "on draw_miss; stop;"
     },
     {
       "id": 26,

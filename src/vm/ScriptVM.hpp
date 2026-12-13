@@ -62,13 +62,15 @@
 enum class EventRequestKind : uint8_t {
     None = 0,
     Warp = 1,
-    Picker = 2,
+    Picker = 2,        // legacy lure-derived group (opcode 7)
     Train = 3,
     Wild = 4,
     UnhandledEffect = 5,
     Heal = 6,
     Plant = 7,
     Harvest = 8,
+    PickerStarter = 9, // stored offer group 0 (starter triple)
+    PickerRegular = 10, // lure-derived group (type + 1)
 };
 
 struct EventRequest {
@@ -80,8 +82,6 @@ struct EventRequest {
 
 // Facts supplied by value by the caller for one dispatch (design §4.4).
 // trainer: row for IfTrainer. ok: transient guard fact, 0 = false.
-// guided is retained for the caller's copied battle cue; no guard opcode
-// reads it any longer (packet P07 removed IfGuided with its callers).
 // stage: stage of plot stagePlot for IfStage. The caller supplies the
 // one plot fact per dispatch (World reads the authored plot's live stage,
 // packet .10); Plant/Harvest update this local copy as they execute.
@@ -90,16 +90,20 @@ struct EventRequest {
 // world dispatch); Xp reads foeLevel. Only the wild_win dispatch
 // supplies them -- every other dispatch leaves them zero and its body
 // cannot legally contain those ops.
+// boxResult: the P09 LureZone::BoxResult value copied by value into the
+// chosen/refused dispatch (P11 producer decision). §2 defines no refusal
+// predicate syntax, so no guard reads it yet; it is carried so a future
+// predicate can, without a per-frame metadata read.
 struct EventFacts {
     uint8_t trainer;
     uint8_t stagePlot;
     uint8_t stage;
     uint8_t ok;
-    uint8_t guided;
+    uint8_t boxResult;
     uint8_t foeSpecies;
     uint8_t foeLevel;
     EventFacts()
-        : trainer(0), stagePlot(0xFF), stage(0), ok(0), guided(0),
+        : trainer(0), stagePlot(0xFF), stage(0), ok(0), boxResult(0xFF),
           foeSpecies(0), foeLevel(0) {}
 };
 

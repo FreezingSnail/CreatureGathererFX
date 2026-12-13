@@ -66,6 +66,11 @@ constexpr uint8_t PICKER_BTN_B = 1u << 3;
 
 bool pickerOpen();
 void openPicker();
+// P11 starter choice: opens the same picker/preview/confirm flow but the
+// offered group is the generated starter triple (group 0) instead of the
+// selected lure's type + 1. Confirm still spends exactly one unit of the
+// previewed lure through the P09 boxCommit; a starter installs party slot 1.
+void openPickerStarter();
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
 // picker -> offers -> confirm. A on the picker sets the cursor lure for
@@ -96,6 +101,12 @@ uint8_t boxOfferGroup();
 BoxResult boxResult();
 // True while the picker's header shows the last commit's result word.
 bool resultFlash();
+// P11 transition hand-off: the BoxResult of the last confirmed commit, or
+// BOX_RESULT_NONE when no commit has run since the previous take. World
+// consumes it once to dispatch the authored chosen/refused global, then
+// closes the picker. Direct LureZone callers (P10 tests) may ignore it.
+constexpr uint8_t BOX_RESULT_NONE = 0xFF;
+uint8_t takePendingResult();
 uint8_t pickerCount();
 uint8_t pickerCursor();
 uint8_t pickerWindow();

@@ -36,7 +36,6 @@
 
 // Generated flag id (defined once by World.cpp's flags mirror include).
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_caught;
 
 namespace duel_boss_test_detail {
 
@@ -392,7 +391,6 @@ inline void test_duel_session(FxTest &test) {
     // player escapes with the lure retained.
     {
         freshStore();
-        gameState.clearFlag(flag_caught);
         player.basic();
         const uint8_t lure2Before =
             item::inventoryCount(player.inventory, item::ItemKind::Lure, 2);
@@ -432,8 +430,6 @@ inline void test_duel_session(FxTest &test) {
                       F("lure retained on escape"));
         test.expectEq(occupiedSlots(), 0, F("escape stores nothing"));
         worldFrame();
-        test.expectEq(gameState.getFlag(flag_caught), 0,
-                      F("ordinary gather never sets caught"));
         for (uint8_t i = 0; i < 8 && dialogMenu.peek(); ++i) pressAFrame();
         test.expectEq(dialogMenu.peek(), 0, F("escape dispatch drained"));
     }

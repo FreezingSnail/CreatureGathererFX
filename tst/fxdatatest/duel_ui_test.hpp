@@ -24,7 +24,7 @@
 // seen (the stub body then stops with no pages), so these frame-exact HUD
 // sequences keep their pre-P08 pick-row timing. Entry-text behavior itself
 // is proven by test_mode_state and test_duel_session.
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
 
 namespace duel_ui_test_detail {
 
@@ -51,7 +51,7 @@ void preparePlayer() {
 // beta_area suite.
 void beginWildDuel(bool gatherable, uint8_t tierRate, bool guided = false,
                    uint8_t species = 4, uint8_t level = 1) {
-    gameState.setFlag(flag_caught);
+    gameState.setFlag(flag_gift);
     menu.clear();
     dialogMenu.clear();
     enterBattle();

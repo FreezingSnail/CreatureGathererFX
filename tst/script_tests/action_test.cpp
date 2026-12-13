@@ -659,11 +659,11 @@ void plantHarvestGoldenTest(TestSuite &t) {
 }
 
 // Packet .12/P06 wild_win body (design §5.3 shape, hand-sized flags/texts:
-// told = flag1, caught = flag2, won text 8):
-//   heals; xp; if flag_told stop; if flag_caught stop; say {8}; set flag_told;
+// told = flag1, gift = flag2, won text 8):
+//   heals; xp; if flag_told stop; if flag_gift stop; say {8}; set flag_told;
 // (P06 retired the material operation, so nothing here writes ok.)
 // Proves authored-order execution from copied foe facts and the told /
-// caught teaching guards. Real grant arithmetic is proven by the
+// gift teaching guards. Real grant arithmetic is proven by the
 // host-full and device suites calling the real helpers.
 void wildWinRewardsGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
@@ -715,18 +715,18 @@ void wildWinRewardsGoldenTest(TestSuite &t) {
                 "repeat victory does not replay the explanation");
     test.assert(gameState.getFlag(1), true, "flag_told stays set");
 
-    // Caught already: grants still run, body stops before teaching, and
+    // Gifted already: grants still run, body stops before teaching, and
     // flag_told is not set by this path.
     resetState();
     player = Player();
     gameState.setFlag(2);
     vm.runBody(slot, sizeof(body) + 1, facts());
     test.assert(stubHealsCalls, static_cast<uint8_t>(1),
-                "caught victory still grants heals");
+                "gifted victory still grants heals");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "caught victory queues no teaching say");
+                "gifted victory queues no teaching say");
     test.assert(gameState.getFlag(1), false,
-                "caught stop leaves flag_told clear");
+                "gift stop leaves flag_told clear");
 
     // A false-guarded heals is skipped entirely: no helper call, and
     // the following xp still runs.

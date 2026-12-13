@@ -57,7 +57,7 @@ constexpr uint8_t WALK_SHIFT = 3;
 // a freshly constructed world (exitBattle, test freshGame) abandons any
 // result queued for a previous construction, and BattleFlow queues only
 // after exitBattle, never before.
-BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0, 0};
+BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 #endif
 
 enum WalkMaskIndex : uint8_t {
@@ -206,29 +206,25 @@ uint24_t interactionScriptsBase() {
 // so motion is preserved across the read, and the caller returns without
 // processing input this frame. Refused and defeat queue from packet .11;
 // packet .12 adds wild_win, whose copied species/level facts feed the
-// material/heals/xp operations in the authored body (the native grants
-// are deleted, so nothing dual-fires). Packet .13 adds stored and
-// missed, and supplies the guided fact they guard on: the copied cue is
-// 2 exactly for the deposit lesson battle (BattleFlow), 1 for an
-// ordinary gatherable wild and 0 otherwise, so `if guided clear_lure`
-// clears the zone only on a failed lesson while ordinary gathers keep
-// theirs. The stored body sets flag_caught only here, on the result
-// BattleFlow queued from an actual storeAdd success. Packet .16 adds
-// trainer_win: every trainer Win queues it with the copied trainer row
-// as the identity fact, and the authored body sets flag_beta_complete
-// and queues the ending say only under `if trainer 24`, so an unrelated
-// trainer win dispatches to no effect and no ordinary loot path runs.
+// heals/xp operations in the authored body (the native grants are deleted,
+// so nothing dual-fires). P11 retires the guided deposit battle: no battle
+// result selects stored/missed any more (only the box dispatches chosen/
+// refused), so this function handles wild_win, defeat and trainer_win.
+// Packet .16 adds trainer_win: every trainer Win queues it with the copied
+// trainer row as the identity fact, and the authored body sets
+// flag_beta_complete and queues the ending say only under `if trainer 24`,
+// so an unrelated trainer win dispatches to no effect and no ordinary loot
+// path runs.
 void dispatchBattleResult(WorldTransient &world) {
     const BattleResultFacts facts = pendingBattleResult;
-    pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0, 0};
+    pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
     const WorldMotion savedMotion = world.motion;
     readInteractionScript(
         Chunk::globalScriptSlotAddr(interactionScriptsBase(), facts.globalSlot),
         world.script, Chunk::SCRIPT_SLOT_BYTES);
     EventFacts eventFacts;
-    eventFacts.guided = facts.cue == 2 ? 1 : 0;
     if (facts.globalSlot == GLOBAL_TRAINER_WIN) eventFacts.trainer = facts.identity;
-    // Packet .12: defeated-foe facts for the wild_win material/xp ops.
+    // Packet .12: defeated-foe facts for the wild_win xp op.
     // Identity/level are always the copied opponent facts; only the
     // wild_win body may legally contain those operations.
     eventFacts.foeSpecies = facts.identity;
@@ -247,10 +243,37 @@ void dispatchBattleResult(WorldTransient &world) {
         WorldEngine::syncFromLocation(world);
     }
     // Say effects already queued during dispatch, and the wild_win
-    // material/heals/xp grants already applied in-dispatch (packet .12).
-    // Picker/Train/Wild/Plant/Harvest/UnhandledEffect are not produced
-    // by the shipped refused/defeat/wild_win bodies and are explicit
-    // no-ops here.
+    // heals/xp grants already applied in-dispatch (packet .12).
+}
+
+// P11 box transaction hand-off: LureZone recorded the P09 BoxResult of the
+// confirmed commit; dispatch the authored chosen (success) or refused
+// (every refusal) global exactly once and close the modal picker, so the
+// script-owned flag/text is the visible outcome. The BoxResult travels as a
+// copied VM fact (no refusal predicate exists yet; the authored body is
+// generic). Held A through the transition is consumed by the picker edge, so
+// it cannot also dismiss or advance the queued page.
+void dispatchBoxEvent(WorldTransient &world, uint8_t result) {
+    const WorldMotion savedMotion = world.motion;
+    const uint8_t globalSlot =
+        result == static_cast<uint8_t>(LureZone::BoxResult::Stored)
+            ? GLOBAL_CHOSEN
+            : GLOBAL_REFUSED;
+    readInteractionScript(
+        Chunk::globalScriptSlotAddr(interactionScriptsBase(), globalSlot),
+        world.script, Chunk::SCRIPT_SLOT_BYTES);
+    EventFacts facts;
+    facts.boxResult = result;
+    const EventRequest request = runInteractionGlobal(world.script, facts);
+    world.motion = savedMotion;
+    // chosen/refused bodies are text+flag only; keep the same consumers as
+    // the battle-result dispatch for a future authored terminal.
+    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
+        player.healParty();
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
+        gameState.playerLocation = To1D(request.a, request.b);
+        WorldEngine::syncFromLocation(world);
+    }
 }
 #endif
 
@@ -304,7 +327,7 @@ uint8_t pickerButtons() {
 
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
-    pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0, 0};
+    pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 #endif
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
@@ -419,9 +442,19 @@ void WorldEngine::runMap(WorldTransient &world) {
     // The modal box flow (P10) freezes world movement while it is open.
     // pickerInput owns every edge: preview spends nothing, a fresh confirm
     // A commits exactly once inside LureZone, and there is no deposit
-    // dispatch (the replaced picker-spend path is deleted).
+    // dispatch (the replaced picker-spend path is deleted). P11 consumes the
+    // one-shot P09 result: success dispatches the authored chosen global
+    // (starter flag/teaching), every refusal the refused global, then closes
+    // the picker before any input can reach the world.
     if (LureZone::pickerOpen()) {
         LureZone::pickerInput(pickerButtons());
+        const uint8_t boxResult = LureZone::takePendingResult();
+        if (boxResult != LureZone::BOX_RESULT_NONE) {
+            LureZone::closePicker();
+#ifndef WORLD_TEST
+            dispatchBoxEvent(world, boxResult);
+#endif
+        }
         return;
     }
 #ifndef WORLD_TEST
@@ -598,13 +631,11 @@ void WorldEngine::interact() {
     // the returned request below is their only effect, so each compiled
     // record executes exactly once per fresh A with no dual execution.
     // Guide and door records likewise fall through to the VM. Of the
-    // globals, start (fireStart, packet .9), the P10 modal box flow
-    // (pickerInput commits in LureZone; no deposit dispatch remains)
-    // and the battle results refused + defeat
-    // (dispatchBattleResult at the top of runMap, packet .11) are
-    // dispatched; stored/missed joined them at packet .13 and
-    // trainer_win joined at packet .16, each queued exactly once from
-    // the copied result facts. Ordinary wild rewards are script-owned
+    // globals, start (fireStart, packet .9), the P11 box hand-off
+    // (dispatchBoxEvent after pickerInput; chosen/refused, no deposit
+    // dispatch remains) and the battle results wild_win/defeat/trainer_win
+    // (dispatchBattleResult at the top of runMap) are dispatched once from
+    // the copied facts. Ordinary wild rewards are script-owned
     // since packet .12 (the native grant calls at the battle terminal
     // are deleted). Defeat recovery is script-owned since packet .11:
     // the native heal/start sequencing is deleted.
@@ -630,6 +661,15 @@ void WorldEngine::interact() {
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
         gameState.playerLocation = To1D(request.a, request.b);
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Picker)) {
+        LureZone::openPicker();
+    } else if (request.kind ==
+               static_cast<uint8_t>(EventRequestKind::PickerStarter)) {
+        // P11: the box face record selects the starter triple when the
+        // campaign has no starter yet; confirm still spends one lure.
+        LureZone::openPickerStarter();
+    } else if (request.kind ==
+               static_cast<uint8_t>(EventRequestKind::PickerRegular)) {
+        // Later box visits use the selected lure's authored offer group.
         LureZone::openPicker();
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Plant)) {
         // Packet .10 plot consumer: the VM gated plant on the empty

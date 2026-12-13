@@ -15,7 +15,7 @@
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
 
 inline void saveFlagsRunSave()
 {
@@ -155,14 +155,14 @@ inline void test_save_flags(FxTest &test)
     storeAssign(0, s0, 7);
     storeAssign(1, s1, player.party[1].hp);
     storeAssign(2, s2, player.party[2].hp);
-    gameState.clearFlag(flag_caught);
+    gameState.clearFlag(flag_gift);
     saveFlagsRunSave(); // earlier checkpoint E
 
     StoreRecord rNew = saveFlagsRecord(9, 300, 18, 0x08); // 17 HP, slot 4
     uint8_t s4 = 255;
     test.expectEq(storeAdd(rNew, s4), true, F("new record added"));
     test.expectEq(s4, 4, F("new record owns slot 4"));
-    gameState.setFlag(flag_caught);
+    gameState.setFlag(flag_gift);
     player.creatureHPs[0] = 5; // exact outgoing live HP at swap time
     saveFlagsSwapNewRecord();
     test.expectEq(storePartySlot(0), 4, F("new slot assigned, not duplicate"));
@@ -204,7 +204,7 @@ inline void test_save_flags(FxTest &test)
 
     // Unsaved completion lost on the earlier checkpoint.
     test.expectEq(SaveController::load(), true, F("earlier reload"));
-    test.expectEq(gameState.getFlag(flag_caught), 0, F("earlier loses lesson"));
+    test.expectEq(gameState.getFlag(flag_gift), 0, F("earlier loses lesson"));
     test.expectEq(storePartySlot(0), s0, F("earlier restores party slot"));
     test.expectEq(player.creatureHPs[0], 7, F("earlier restores HP"));
     test.expectEq(storeRead(4, read) && read.id == 9, false,
@@ -213,7 +213,7 @@ inline void test_save_flags(FxTest &test)
 
     // Redo the swap, fight again, then manual SAVE publishes it.
     test.expectEq(storeAdd(rNew, s4), true, F("new record re-added"));
-    gameState.setFlag(flag_caught);
+    gameState.setFlag(flag_gift);
     player.creatureHPs[0] = 5;
     saveFlagsSwapNewRecord();
     test.expectEq(storePartySlot(0), 4, F("redo assigns new slot"));
@@ -240,12 +240,12 @@ inline void test_save_flags(FxTest &test)
     const uint8_t savedHP = player.creatureHPs[0];
     saveFlagsRunSave();
 
-    gameState.clearFlag(flag_caught);
+    gameState.clearFlag(flag_gift);
     player.creatureHPs[0] = 1;
     player.party[0].id = 255;
     storeAssign(0, s0, 7);
     test.expectEq(SaveController::load(), true, F("saved reload"));
-    test.expectEq(gameState.getFlag(flag_caught), 1, F("saved keeps lesson"));
+    test.expectEq(gameState.getFlag(flag_gift), 1, F("saved keeps lesson"));
     test.expectEq(storePartySlot(0), 4, F("saved keeps new slot"));
     test.expectEq(player.party[0].id, 9, F("saved restores species"));
     test.expectEq(player.party[0].level, levelFromExp(300),

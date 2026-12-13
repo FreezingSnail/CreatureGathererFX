@@ -24,8 +24,9 @@
 // <avr/pgmspace.h>).  Rechecked against the regenerated headers at the
 // packet P06 cutover: EventFixture scriptSlotCount=2060,
 // scriptSlotBytes=128, globalSlotBase=2048, globalSlotCount=12, and the
-// four flags in lexical order flag_beta_complete=0, flag_caught=1,
-// flag_door=2, flag_told=3 (the wild_win teaching guard).
+// four flags in lexical order flag_beta_complete=0, flag_door=1,
+// flag_gift=2, flag_started=3 (P11: the box adds the gift/started stage
+// flags; flag_caught retired with the deposit battle).
 
 namespace {
 constexpr std::size_t kLocalSlotCount = 2048;
@@ -33,7 +34,7 @@ constexpr std::size_t kGlobalSlotBase = 2048;
 constexpr std::size_t kGlobalSlotCount = 12;
 constexpr std::size_t kSlotCount = 2060; // EventFixture::scriptSlotCount
 constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
-constexpr std::size_t kFlagCount = 4;    // beta_complete, caught, door, told; see above
+constexpr std::size_t kFlagCount = 4;    // beta_complete, door, gift, started; see above
 constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
@@ -102,6 +103,9 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::Warp: return "warp";
     case EventOpcode::Heal: return "heal";
     case EventOpcode::Picker: return "picker";
+    case EventOpcode::PickerStarter: return "picker starter";
+    case EventOpcode::PickerRegular: return "picker regular";
+    case EventOpcode::GiveLure: return "give_lure";
     case EventOpcode::Train: return "train";
     case EventOpcode::ClearLure: return "clear_lure";
     case EventOpcode::Plant: return "plant";
@@ -136,6 +140,8 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::Stop:
     case EventOpcode::Heal:
     case EventOpcode::Picker:
+    case EventOpcode::PickerStarter:
+    case EventOpcode::PickerRegular:
     case EventOpcode::ClearLure:
     case EventOpcode::Heals:
     case EventOpcode::Xp:
@@ -149,6 +155,7 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         return true;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
+    case EventOpcode::GiveLure:
     case EventOpcode::Train:
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
@@ -191,7 +198,10 @@ bool isGuard(EventOpcode opcode) {
 
 bool isTerminal(EventOpcode opcode) {
     return opcode == EventOpcode::Stop || opcode == EventOpcode::Warp ||
-           opcode == EventOpcode::Picker || opcode == EventOpcode::Train;
+           opcode == EventOpcode::Picker ||
+           opcode == EventOpcode::PickerStarter ||
+           opcode == EventOpcode::PickerRegular ||
+           opcode == EventOpcode::Train;
 }
 
 struct GuardInfo {
@@ -251,7 +261,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
         boundary[pos] = true;
         const std::size_t commandOffset = pos;
         const uint8_t raw = image[base + pos++];
-        if (raw > static_cast<uint8_t>(EventOpcode::IfStage)) {
+        if (raw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
             return failAt(error, slot, commandOffset,
                           "unsupported opcode " + std::to_string(raw));
         }
@@ -309,7 +319,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             if (nextRaw == static_cast<uint8_t>(EventOpcode::End)) {
                 return failAt(error, slot, commandOffset, "guard before End");
             }
-            if (nextRaw > static_cast<uint8_t>(EventOpcode::IfStage)) {
+            if (nextRaw > static_cast<uint8_t>(EventOpcode::PickerRegular)) {
                 return failAt(error, slot, nextPos,
                               "unsupported opcode " +
                                   std::to_string(nextRaw) + " behind guard");
@@ -493,6 +503,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             if (trigger != Trigger::WildWin) return illegal("in on wild_win");
             break;
         case EventOpcode::Picker:
+        case EventOpcode::PickerStarter:
+        case EventOpcode::PickerRegular:
+            if (trigger != Trigger::Face) return illegal("in on face");
+            break;
+        case EventOpcode::GiveLure:
             if (trigger != Trigger::Face) return illegal("in on face");
             break;
         case EventOpcode::Plant:
@@ -705,6 +720,8 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     advanced.flagValue &= ~(1ULL << op.a);
                     break;
                 case EventOpcode::Picker:
+                case EventOpcode::PickerStarter:
+                case EventOpcode::PickerRegular:
                 case EventOpcode::Train:
                     if (advanced.queue > 0) {
                         return failAt(error, slot, op.offset,
@@ -712,6 +729,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                           " after a queued message is illegal");
                     }
                     terminal = true;
+                    break;
+                case EventOpcode::GiveLure:
+                    // The grant may refuse (full stack), so a following
+                    // `if !ok` is a live path.
+                    advanced.ok = kOkUnknown;
                     break;
                 case EventOpcode::Heals:
                     if (!noteGrant(0x02)) return false;

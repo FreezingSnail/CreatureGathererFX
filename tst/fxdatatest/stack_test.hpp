@@ -9,6 +9,7 @@
 #include "src/engine/world/Chunk.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/World.hpp"
+#include "src/fxdata.h"
 #include "src/item/Inventory.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
@@ -18,7 +19,7 @@
 #include <string.h>
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
 
 namespace stack_fx_test_detail {
 extern "C" uint8_t __bss_end;
@@ -313,17 +314,18 @@ inline void test_stack(FxTest &test)
     player.basic();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    gameState.clearFlag(flag_caught);
+    gameState.clearFlag(flag_gift);
     gameState.playerLocation = To1D(12, 4);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, true, 2);
-    BattleFlow::update(0); // entry dispatch queues the two stub pages
-    test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                  F("battle text entry pages"));
-    BattleFlow::update(0); // frozen: no edge, no pop, no timer
-    BattleFlow::update(MENU_EDGE_A);
-    BattleFlow::update(MENU_EDGE_A);
+    // P11: battle_open is a stub until P12, so the entry dispatch reads and
+    // validates the slot but queues no page; the reader depth is still
+    // painted by the same FX-offset stream call.
+    ScriptVm battleTextVm;
+    test.expectEq(battleTextVm.runBattleSlot(scripts, 6),
+                  static_cast<uint8_t>(0), F("battle text entry stub"));
+    BattleFlow::update(0);
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);

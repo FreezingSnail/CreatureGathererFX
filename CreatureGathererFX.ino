@@ -181,14 +181,14 @@ void setup() {
     LureZone::showIntro();
 #elif !defined(CGFX_WILD_DEMO)
     if (!restored) {
-        // Ordinary new game: the authored first-beta party (data/beta-area.toml,
-        // generated into data/battle-presets.toml's "beta" preset) replaces the
-        // legacy species-only default load. species 0/3/6 at level 3, full HP,
-        // authored moves; the one Player bag becomes the battle inventory. A
-        // valid restore skips this branch and keeps its own party.
-        battle::applyPlayerPreset(player, BattlePresets::beta);
+        // Ordinary new game (P11 boot switch): start alone with zero records
+        // and an empty bag. The guide's compiled `give_lure` is the first
+        // lure source; the box `picker starter` then stores the chosen
+        // starter and installs party slot 1. The one Player bag becomes the
+        // battle inventory. A valid restore skips this branch and keeps its
+        // own party/store/flags.
         item::setBattleInventory(&player.inventory);
-        SaveController::seedParty();
+        SaveController::seedEmptyParty();
         // Ordinary fresh seeding only (design §4.2 start): fire the
         // authored `on start` cue once for this new campaign. A valid
         // restore skips this branch, defeat recovery and battle return

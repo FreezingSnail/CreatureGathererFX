@@ -19,7 +19,7 @@
 #include "src/vm/ScriptVM.hpp"
 #include "src/vm/opcodes.hpp"
 
-extern uint16_t flag_caught;
+extern uint16_t flag_gift;
 
 inline void testBattleText(FxTest &test);
 
@@ -138,7 +138,7 @@ void beginEligibleWild(uint8_t (*rng)(uint8_t)) {
     battle::applyPlayerPreset(player, BattlePresets::opening);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    gameState.clearFlag(flag_caught);
+    gameState.clearFlag(flag_gift);
     dialogMenu.clear();
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -174,16 +174,14 @@ void rigFaintToReply() {
 
 } // namespace battle_text_test_detail
 
-// Packet P08 (FB-1/5/10): battle text scripts at entry and after a committed
-// draw. The shipped stub bodies execute as authored: battle_open queues its
-// two instruction pages while the lesson flag is clear, draw_hit/draw_full
-// are stop-only, draw_miss queues its retry page. Custom RAM bodies below
-// prove the subset/rejection matrix the cart cannot carry without a regen;
-// P12 owns the final teaching texts.
+// Packet P08/P11: battle text scripts at entry and after a committed draw.
+// The shipped P11 bodies are stub-safe stop commands until P12 authors the
+// teaching pages, so entry and draw dispatch no page; the reader subset and
+// its rejection matrix remain proven by the custom RAM bodies below.
 inline void testBattleText(FxTest &test) {
     using namespace battle_text_test_detail;
 
-    // --- Entry text, freeze, held-A, ack, state intact (FB-1/5) ----------
+    // --- Entry dispatch (stub) builds the menu, no page, state intact ----
     beginEligibleWild(hitRng);
     {
         const battle::BattleState &state = battleSession().state();
@@ -193,54 +191,25 @@ inline void testBattleText(FxTest &test) {
         BattleFlow::update(0); // entry dispatch transition
         test.expectEq(FxReadCounter::markUpdate(), true,
                       F("entry dispatch reads are transition reads"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                      F("battle_open queues two pages"));
-        test.expectEq(modeState.battle.ui.menu.initialized(), false,
-                      F("no choice menu behind entry pages"));
-        // Frozen frames: no edge pops nothing, no timer or round advances,
-        // steady frames read nothing.
-        for (uint8_t i = 0; i < 3; ++i) {
-            FxReadCounter::resetFrame();
-            BattleFlow::update(0);
-            test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                          F("frozen battle frame reads nothing"));
-        }
-        BattleFlow::update(MENU_EDGE_B);
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                      F("B cannot skip battle pages"));
-        test.expectEq(battleSession().awaitingPlayer(), true,
-                      F("entry pages keep the fresh choice pending"));
-        BattleFlow::update(MENU_EDGE_A); // fresh A pops exactly one page
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                      F("one fresh A pops one battle page"));
-        test.expectEq(battleSession().isResultDwell(), false,
-                      F("page pop selects no action"));
-        BattleFlow::update(0); // held A (no edge) pops nothing more
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                      F("held A cannot advance battle pages"));
-        BattleFlow::update(MENU_EDGE_A);
-        test.expectEq(dialogMenu.peek(), false, F("last battle page acked"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                      F("the battle_open stub queues no page"));
+        test.expectEq(modeState.battle.ui.menu.initialized(), true,
+                      F("the choice menu builds on the entry frame"));
         test.expectEq(state.round, static_cast<uint8_t>(1),
                       F("entry text spends no turn"));
         test.expectEq(state.active[0].hp, heroHp, F("entry keeps hero HP"));
         test.expectEq(state.active[1].hp, foeHp, F("entry keeps foe HP"));
-        BattleFlow::update(0); // menu builds on the frame after the ack
-        test.expectEq(modeState.battle.ui.menu.initialized(), true,
-                      F("choice menu builds after ack"));
     }
 
-    // --- Duplicate delivery is harmless (same pages, same state) ----------
+    // --- Duplicate delivery is harmless (same state) ---------------------
     {
         ScriptVm vm;
         const uint8_t heroHp = battleSession().state().active[0].hp;
         const uint8_t foeHp = battleSession().state().active[1].hp;
-        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(2),
-                      F("battle slot dispatch queues"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                      F("duplicate dispatch 1 queues"));
-        dialogMenu.clear();
-        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(2),
-                      F("battle slot redispatch queues"));
+        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(0),
+                      F("battle_open stub queues nothing"));
+        test.expectEq(vm.runBattleSlot(scripts, 8), static_cast<uint8_t>(0),
+                      F("draw_miss stub queues nothing"));
         dialogMenu.clear();
         test.expectEq(battleSession().state().active[0].hp, heroHp,
                       F("duplicate keeps hero HP"));
@@ -248,16 +217,6 @@ inline void testBattleText(FxTest &test) {
                       F("duplicate keeps foe HP"));
         test.expectEq(battleSession().state().round, static_cast<uint8_t>(1),
                       F("duplicate keeps the round"));
-        test.expectEq(gameState.getFlag(flag_caught), false,
-                      F("duplicate sets no lesson flag"));
-        // The battle_open lesson guard through the reader itself.
-        test.expectEq(vm.runBattleSlot(scripts, 8), static_cast<uint8_t>(1),
-                      F("draw_miss slot dispatch"));
-        dialogMenu.clear();
-        gameState.setFlag(flag_caught);
-        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(0),
-                      F("taught lesson battle_open queues none"));
-        gameState.clearFlag(flag_caught);
     }
 
     // --- Custom RAM bodies: subset executes, everything else rejects -----
@@ -348,8 +307,8 @@ inline void testBattleText(FxTest &test) {
         ScriptVm vm;
         for (uint8_t i = 0; i < sizeof(worldState().script); ++i)
             worldState().script[i] = static_cast<uint8_t>(0xA5 ^ i);
-        test.expectEq(vm.runBattleSlot(scripts, 8), static_cast<uint8_t>(1),
-                      F("draw_miss dispatch in world mode"));
+        test.expectEq(vm.runBattleSlot(scripts, 8), static_cast<uint8_t>(0),
+                      F("draw_miss stub dispatch in world mode"));
         dialogMenu.clear();
         bool slotSafe = true;
         for (uint8_t i = 0; i < sizeof(worldState().script); ++i)
@@ -377,7 +336,7 @@ inline void testBattleText(FxTest &test) {
         test.expectEq(dialogMenu.peek(), false, F("hit+KO leaks no pages"));
     }
 
-    // --- Miss followed by KO: draw_miss page acked before terminal -------
+    // --- Miss followed by KO: draw_miss stub queues no page --------------
     beginEligibleWild(missRng);
     rigFaintToReply();
     {
@@ -388,29 +347,11 @@ inline void testBattleText(FxTest &test) {
         BattleFlow::update(MENU_EDGE_A); // committed GATHER, bound-1 misses
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
                       lureBefore, F("miss grants nothing"));
-        bool showed = false;
-        for (uint16_t frame = 0; frame < 600; ++frame) {
-            BattleFlow::update(0);
-            if (dialogMenu.peek()) {
-                showed = true;
-                break;
-            }
-            if (gameState.state != GameState_t::BATTLE) break;
-        }
-        test.expectEq(showed, true, F("draw_miss page shows"));
-        test.expectEq(gameState.state, GameState_t::BATTLE,
-                      F("terminal waits for draw text"));
-        BattleFlow::update(0);
-        BattleFlow::update(MENU_EDGE_B);
-        test.expectEq(gameState.state, GameState_t::BATTLE,
-                      F("held/no-edge keeps terminal frozen"));
-        test.expectEq(dialogMenu.peek(), true, F("draw_miss page held"));
-        BattleFlow::update(MENU_EDGE_A); // acknowledge the only page
-        test.expectEq(gameState.state, GameState_t::BATTLE,
-                      F("ack frame does not finish the battle"));
-        BattleFlow::update(0);
+        test.expectEq(dialogMenu.peek(), false,
+                      F("the draw_miss stub shows no page"));
+        finishByLoop();
         test.expectEq(gameState.state, GameState_t::WORLD,
-                      F("terminal returns after ack"));
+                      F("miss+KO returns without a page"));
         test.expectEq(dialogMenu.peek(), false, F("miss+KO leaks no pages"));
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
                       lureBefore, F("miss+KO grants nothing"));
@@ -436,7 +377,7 @@ inline void testBattleText(FxTest &test) {
     battle::applyPlayerPreset(player, BattlePresets::opening);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    gameState.clearFlag(flag_caught);
+    gameState.clearFlag(flag_gift);
     dialogMenu.clear();
     enterBattle();
     gameState.state = GameState_t::BATTLE;

@@ -17,6 +17,8 @@ ScriptVm vm;
 
 // Generated flag id (defined once by World.cpp's flags mirror include).
 extern uint16_t flag_beta_complete;
+extern uint16_t flag_gift;
+extern uint16_t flag_started;
 
 // The host world/interaction/step/duel suites own the full logic matrix. This
 // device suite keeps the world/player/plot/box checks that are not host-proven:
@@ -204,6 +206,8 @@ void setup() {
 
         plants = PlantGameState{};
         item::inventoryClear(LureZone::inventory());
+        gameState.setFlag(flag_gift);
+        gameState.setFlag(flag_started);
         facePlant();
         pressPlant();
         test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1,
@@ -248,6 +252,8 @@ void setup() {
         };
 
         gameState.clearFlag(flag_beta_complete);
+        gameState.setFlag(flag_gift);
+        gameState.setFlag(flag_started);
         player.basic();
         gameState.state = GameState_t::WORLD;
         faceBoss();
@@ -288,6 +294,8 @@ void setup() {
                            item::lureId(1, 0), 1);
         LureZone::closePicker();
         LureZone::clear();
+        gameState.setFlag(flag_gift);
+        gameState.setFlag(flag_started);
         gameState.state = GameState_t::WORLD;
         gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 12u);
         WorldEngine::init(worldState());
@@ -329,21 +337,15 @@ void setup() {
         test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
                       static_cast<uint8_t>(LureZone::BoxResult::Stored),
                       F("P10 fresh confirm stores once"));
+        dialogMenu.clear(); // the chosen page is script-owned
         for (uint8_t i = 0; i < 2; ++i) holdFrame();
-        test.expectEq(LureZone::pickerOpen(), true,
-                      F("P10 held A keeps the result"));
+        test.expectEq(LureZone::pickerOpen(), false,
+                      F("P11 commit closes the box"));
         test.expectEq(item::inventoryCount(LureZone::inventory(),
                                            item::ItemKind::Lure,
                                            item::lureId(1, 0)),
                       static_cast<uint8_t>(0),
                       F("P10 held A never double-spends"));
-        arduboy.currentButtonState = B_BUTTON;
-        arduboy.previousButtonState = 0;
-        WorldEngine::runMap(worldState());
-        arduboy.currentButtonState = 0;
-        arduboy.previousButtonState = 0;
-        test.expectEq(LureZone::pickerOpen(), false,
-                      F("P10 fresh B dismisses flash"));
         test.expectEq(gameState.state, GameState_t::WORLD,
                       F("P10 dismissal returns to world"));
         LureZone::closePicker();

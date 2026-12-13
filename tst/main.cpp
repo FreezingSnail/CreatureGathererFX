@@ -210,6 +210,9 @@ int main() {
     std::cout << "FirstBetaAreaFlowSuite" << std::endl;
     FirstBetaAreaFlowSuite(tests);
     std::cout << "FirstBetaAreaFlowSuite finished" << std::endl;
+    std::cout << "P11RouteSuite" << std::endl;
+    P11RouteSuite(tests);
+    std::cout << "P11RouteSuite finished" << std::endl;
 #ifdef CGFX_DUEL_BATTLE
     std::cout << "DuelKernelSuite" << std::endl;
     DuelKernelSuite(tests);

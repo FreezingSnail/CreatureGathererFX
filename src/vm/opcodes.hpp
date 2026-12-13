@@ -23,4 +23,7 @@ enum class EventOpcode : uint8_t {
     IfNotOk = 17,
     IfTrainer = 18,
     IfStage = 19,
+    GiveLure = 20,
+    PickerStarter = 21,
+    PickerRegular = 22,
 };

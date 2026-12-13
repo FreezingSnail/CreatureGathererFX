@@ -1532,8 +1532,6 @@ void duelDrawQueuesDefeatOnce(Test &test) {
                     "the defeat facts carry the foe species by value");
         test.assert(pending->level, static_cast<uint8_t>(1),
                     "the defeat facts carry the foe level by value");
-        test.assert(pending->cue, static_cast<uint8_t>(0),
-                    "an ordinary wild defeat carries no gather cue");
     }
     drainBattleResultFrame();
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
@@ -2017,7 +2015,7 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
         WorldEngine::pendingBattleResultForTest();
     test.assert(pending != nullptr, true,
                 "an ordinary wild win queues the wild_win result");
-    BattleResultFacts facts = {BATTLE_RESULT_NONE, 0, 0, 0};
+    BattleResultFacts facts = {BATTLE_RESULT_NONE, 0, 0};
     if (pending != nullptr) {
         facts = *pending;
         test.assert(facts.globalSlot, static_cast<uint8_t>(GLOBAL_WILD_WIN),
@@ -2026,8 +2024,6 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
                     "the wild_win facts carry the foe species");
         test.assert(facts.level, static_cast<uint8_t>(4),
                     "the wild_win facts carry the foe level");
-        test.assert(facts.cue, static_cast<uint8_t>(0),
-                    "an ordinary wild win carries no gather cue");
     }
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                 static_cast<uint8_t>(0),
