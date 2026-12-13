@@ -262,6 +262,12 @@ uint8_t render() {
                                   mode.ui.menu.duelCursor());
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
+#if CGFX_DIALOG_QUEUE_ENABLED
+        // Packet P08: battle-owned script pages (dialogMenu is global, never
+        // the overlaid world slot) paint over the duel footer while showing;
+        // raster transfer only, no metadata read on this frame.
+        if (dialogMenu.peek()) dialogMenu.drawPopMenu();
+#endif
         return 0;
     }
     case GameState_t::WORLD:

@@ -3,6 +3,7 @@
 
 #include "opcodes.hpp"
 #include "../GameState.hpp"
+#include "../lib/uint24.h"
 
 #define MAP_WIDTH 256
 #define MAP_HEIGHT 256
@@ -120,4 +121,18 @@ class ScriptVm {
     // Run one bounded body: at most `length` bytes are read.
     EventRequest runBody(const uint8_t *body, uint8_t length,
                          EventFacts facts) const;
+    // Battle text subset (packet P08): execute one text-only body under the
+    // world-visible battle contract (battle_open/draw_hit/draw_miss/
+    // draw_full). Only Say, SetFlag, ClearFlag, Stop and End ordinary ops
+    // and IfFlag/IfNotFlag guards are legal; every other effect or guard,
+    // a guard before a guard/End, a bad say span/index or insufficient
+    // queue room rejects the WHOLE body in a validation pass before any
+    // page enqueues or any flag writes, so a rejected body has no partial
+    // effect. Pages enqueue by value into dialogMenu (never a borrowed
+    // world.script slot); returns the page count queued (0 on rejection).
+    // runBattleBody is the RAM-body form used by host/device fixtures;
+    // runBattleSlot streams one 128-byte global slot by FX offset. Neither
+    // keeps a slot pointer after returning.
+    uint8_t runBattleBody(const uint8_t *body, uint8_t length) const;
+    uint8_t runBattleSlot(uint24_t scriptsBase, uint8_t globalIndex) const;
 };

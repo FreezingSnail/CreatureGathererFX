@@ -226,6 +226,7 @@ TEST_SOURCES = src/lib/Blit.cpp \
 	src/engine/world/Encounter.cpp \
 	src/engine/world/LureZone.cpp \
 	src/engine/world/StepEvent.cpp \
+	src/vm/ScriptVM.cpp \
 	src/GameState.cpp \
 	src/flags/flag_bit_array.cpp \
 	tst/main.cpp
@@ -788,7 +789,7 @@ fxtest-build: fxtest-selection
 		case "$$ino" in \
 			test_battle_compact) profile=compact ;; \
 			test_battle_facts) profile=facts ;; \
-			test_battle_duel|test_beta_area|test_duel_session|test_duel_resources|test_duel_ui|test_stack|test_win_exp) profile=duel ;; \
+			test_battle_duel|test_beta_area|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp) profile=duel ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \

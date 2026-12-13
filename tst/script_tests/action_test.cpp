@@ -973,6 +973,168 @@ void pagedSayGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
+// Packet P08 battle text subset: only Say/SetFlag/ClearFlag/Stop/End and
+// IfFlag/IfNotFlag guards execute. The validation pass rejects the whole
+// body — no partial enqueue, no flag write, no world effect — for any
+// movement/item/mode op, any other guard, a bad span/index/room or a
+// missing terminator. Duplicate delivery of a valid body is harmless.
+void battleTextGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+
+    // Valid subset in authored order: a two-page say, the lesson flag set,
+    // then a same-body guard on that flag gates one more page.
+    const uint8_t valid[] = {op(EventOpcode::Say),    2, 0, 2, 0, 3,
+                             op(EventOpcode::SetFlag), 0,
+                             op(EventOpcode::IfFlag),  0, 4,
+                             op(EventOpcode::Say),    1, 0, 4};
+    loadBody(slot, valid, sizeof(valid));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(valid) + 1),
+                static_cast<uint8_t>(3), "valid battle body queues 3 pages");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                "valid battle body dialog count");
+    test.assert(dialogText(0), static_cast<uint16_t>(2), "battle page 1");
+    test.assert(dialogText(1), static_cast<uint16_t>(3), "battle page 2");
+    test.assert(dialogText(2), static_cast<uint16_t>(4),
+                "same-body flag guard queues its page");
+    test.assert(gameState.getFlag(0), true, "battle body sets lesson flag");
+    // Duplicate delivery: clear the queue, deliver again, same outcome.
+    dialogMenu.clear();
+    test.assert(vm.runBattleBody(slot, sizeof(valid) + 1),
+                static_cast<uint8_t>(3), "duplicate battle delivery queues");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                "duplicate delivery count");
+    dialogMenu.clear();
+
+    // Lesson pattern (the battle_open stub shape): guarded stop, say, set.
+    const uint8_t lesson[] = {op(EventOpcode::IfFlag), 1, 2,
+                              op(EventOpcode::Stop),
+                              op(EventOpcode::Say), 1, 0, 5,
+                              op(EventOpcode::SetFlag), 1};
+    loadBody(slot, lesson, sizeof(lesson));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(lesson) + 1),
+                static_cast<uint8_t>(1), "lesson shows once");
+    test.assert(gameState.getFlag(1), true, "lesson flag recorded");
+    dialogMenu.clear();
+    test.assert(vm.runBattleBody(slot, sizeof(lesson) + 1),
+                static_cast<uint8_t>(0), "taught lesson stops silently");
+    test.assert(dialogMenu.peek(), false, "taught lesson queues none");
+
+    // Rejected ops behind a valid say and a flag write: nothing at all
+    // happens — no page, no flag, and none of the world-effect stubs fire.
+    const uint8_t badOps[] = {op(EventOpcode::Warp), op(EventOpcode::Heal),
+                              op(EventOpcode::Picker), op(EventOpcode::Train),
+                              op(EventOpcode::ClearLure), op(EventOpcode::Plant),
+                              op(EventOpcode::Harvest), op(EventOpcode::Heals),
+                              op(EventOpcode::Xp)};
+    for (uint8_t bad : badOps) {
+        const uint8_t body[] = {op(EventOpcode::SetFlag), 3,
+                                op(EventOpcode::Say), 1, 0, 1,
+                                bad, 0, 0};
+        loadBody(slot, body, sizeof(body));
+        resetState();
+        test.assert(vm.runBattleBody(slot, sizeof(body) + 1),
+                    static_cast<uint8_t>(0), "non-text battle op rejected");
+        test.assert(dialogMenu.peek(), false,
+                    "rejected battle body enqueues nothing");
+        test.assert(gameState.getFlag(3), false,
+                    "rejected battle body writes no flag");
+        test.assert(stubClearLureCalls, static_cast<uint8_t>(0),
+                    "rejected op never clears a lure");
+        test.assert(stubHealsCalls, static_cast<uint8_t>(0),
+                    "rejected op never grants heals");
+        test.assert(stubXpCalls, static_cast<uint8_t>(0),
+                    "rejected op never grants xp");
+    }
+
+    // Illegal guards and shapes reject whole.
+    const uint8_t badGuards[][8] = {
+        {op(EventOpcode::IfOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
+        {op(EventOpcode::IfNotOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
+        {op(EventOpcode::IfTrainer), 0, 4, op(EventOpcode::Say), 1, 0, 0, 0},
+        {op(EventOpcode::IfStage), 0, 0, 5, op(EventOpcode::Say), 1, 0, 0},
+        {op(EventOpcode::IfFlag), 0, 3, op(EventOpcode::IfFlag), 0, 4, 0, 0},
+        {op(EventOpcode::IfFlag), 0, 1, op(EventOpcode::End), 0, 0, 0, 0},
+        {25, op(EventOpcode::Say), 1, 0, 1, 0, 0, 0},
+    };
+    for (const auto &body : badGuards) {
+        loadBody(slot, body, sizeof(body));
+        resetState();
+        test.assert(vm.runBattleBody(slot, sizeof(body) + 1),
+                    static_cast<uint8_t>(0), "illegal battle guard rejected");
+        test.assert(dialogMenu.peek(), false, "illegal guard queues none");
+    }
+
+    // Say span validation is whole-body: a bad second span rejects the
+    // first span too; zero/seven counts and overruns queue nothing.
+    const uint8_t badSecond[] = {op(EventOpcode::Say), 1, 0, 1,
+                                 op(EventOpcode::Say), 1, 0, 99};
+    loadBody(slot, badSecond, sizeof(badSecond));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(badSecond) + 1),
+                static_cast<uint8_t>(0), "bad index rejects whole body");
+    test.assert(dialogMenu.peek(), false, "bad index queues no earlier page");
+
+    const uint8_t zeroPages[] = {op(EventOpcode::Say), 0};
+    loadBody(slot, zeroPages, sizeof(zeroPages));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(zeroPages) + 1),
+                static_cast<uint8_t>(0), "zero-page battle say rejected");
+
+    const uint8_t sevenPages[] = {op(EventOpcode::Say), 7, 0, 0, 0, 0, 0, 0,
+                                  0, 0, 0, 0, 0, 0, 0, 0};
+    loadBody(slot, sevenPages, sizeof(sevenPages));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(sevenPages) + 1),
+                static_cast<uint8_t>(0), "seven-page battle say rejected");
+
+    const uint8_t overrun[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2, 0, 3};
+    loadBody(slot, overrun, sizeof(overrun));
+    resetState();
+    test.assert(vm.runBattleBody(slot, 6), static_cast<uint8_t>(0),
+                "overrunning battle span rejected");
+    test.assert(dialogMenu.peek(), false, "overrun queues nothing");
+
+    // Insufficient room rejects whole; a fitting span still queues.
+    const uint8_t twoPages[] = {op(EventOpcode::Say), 2, 0, 6, 0, 7};
+    loadBody(slot, twoPages, sizeof(twoPages));
+    resetState();
+    for (uint8_t i = 0; i < 5; ++i) {
+        PopUpDialog filler{0, 43, 128, 24, static_cast<uint24_t>(i), TEXT};
+        dialogMenu.push(filler);
+    }
+    test.assert(vm.runBattleBody(slot, sizeof(twoPages) + 1),
+                static_cast<uint8_t>(0), "roomless battle say rejected");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(5),
+                "roomless rejection preserves the queue");
+    dialogMenu.popMenu();
+    test.assert(vm.runBattleBody(slot, sizeof(twoPages) + 1),
+                static_cast<uint8_t>(2), "fitting battle say queues");
+    dialogMenu.clear();
+
+    // Truncated flag operand rejects whole with no write.
+    const uint8_t truncated[] = {op(EventOpcode::SetFlag)};
+    loadBody(slot, truncated, sizeof(truncated));
+    resetState();
+    test.assert(vm.runBattleBody(slot, 1), static_cast<uint8_t>(0),
+                "truncated battle body rejected");
+    test.assert(gameState.getFlag(0), false, "truncation writes no flag");
+
+    // False guard suppresses only its gated set; the body continues.
+    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 2, 3,
+                                  op(EventOpcode::SetFlag), 3,
+                                  op(EventOpcode::Say), 1, 0, 4};
+    loadBody(slot, guardedSet, sizeof(guardedSet));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(guardedSet) + 1),
+                static_cast<uint8_t>(1), "false guard still reaches the say");
+    test.assert(gameState.getFlag(3), false, "false guard suppresses its set");
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -985,6 +1147,7 @@ void ScriptVmTest(TestRunner &r) {
     wildWinRewardsGoldenTest(t);
     guidedClearLureGoldenTest(t);
     pagedSayGoldenTest(t);
+    battleTextGoldenTest(t);
     localRecordSelectionGoldenTest(t);
     boundsGoldenTest(t);
     callerStateIsolationTest(t);

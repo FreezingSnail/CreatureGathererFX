@@ -1,6 +1,8 @@
 #include "ScriptVM.hpp"
 #include "../engine/battle/BattleFlow.hpp"
 #include "../engine/world/LureZone.hpp"
+#include "../engine/world/Chunk.hpp"
+#include "../lib/FxRead.hpp"
 #include "../lib/FxReadCounter.hpp"
 #include "../globals.hpp"
 #include "../flags/flag_bit_array.hpp"
@@ -358,4 +360,184 @@ EventRequest ScriptVm::runLocal(const uint8_t *slot, uint16_t current,
 EventRequest ScriptVm::runGlobal(const uint8_t *slot, EventFacts facts) const {
     if (slot == nullptr) return makeRequest(EventRequestKind::None);
     return runBody(slot, 128, facts);
+}
+
+namespace {
+
+// Packet P08 battle text reader. One decode pass serves both the RAM-body
+// fixture form and the FX-offset slot form through a byte source, so the
+// shipped cart path never copies a 128-byte slot into mode memory (the
+// world script slot is overlaid by the battle session) and never retains a
+// slot pointer: pages enqueue by value at the transition dispatch only.
+// Templated byte sources: shipping instantiates only the FX source (direct
+// bounded reads at the slot offset), test builds additionally instantiate
+// the RAM source for custom-body fixtures.
+struct BattleFxSource {
+    uint24_t base;
+    uint8_t operator()(uint8_t offset) const {
+        uint8_t byte = 0;
+        FxRead::bytes(base + offset, &byte, 1);
+        return byte;
+    }
+    void readBytes(uint8_t offset, uint8_t *dst, uint8_t length) const {
+        FxRead::bytes(base + offset, dst, length);
+    }
+};
+
+struct BattleRamSource {
+    const uint8_t *body;
+    uint8_t operator()(uint8_t offset) const { return body[offset]; }
+    void readBytes(uint8_t offset, uint8_t *dst, uint8_t length) const {
+        for (uint8_t i = 0; i < length; ++i) dst[i] = body[offset + i];
+    }
+};
+
+// One decode pass over a battle body. The validation pass (execute=false)
+// simulates flag writes in a local shadow so guard outcomes — and therefore
+// the exact page count and queue room — match the execution pass, but writes
+// nothing: any illegal opcode/guard, guard-before-guard/End, truncated or
+// over-maximum say span, out-of-range text index, insufficient room or a
+// missing terminator rejects the whole body. The execution pass repeats the
+// identical decode and only then enqueues pages and mutates flags.
+template <typename Source>
+bool decodeBattleBody(const Source &source, uint8_t length, bool execute,
+                      uint16_t textCount, uint8_t &pagesDone) {
+    pagesDone = 0;
+    const uint8_t roomBase = dialogMenu.dialogCount;
+    uint8_t shadow[sizeof(FLAG_BIT_ARRAY)];
+    for (uint8_t i = 0; i < sizeof(shadow); ++i)
+        shadow[i] = FLAG_BIT_ARRAY[i];
+    // Validation writes the shadow; execution writes the live flag array
+    // GameState points at — one bit-access path for both passes.
+    uint8_t *const flagBits = execute ? FLAG_BIT_ARRAY : shadow;
+    const auto flagIsSetLocal = [&](uint8_t index) {
+        return index < sizeof(FLAG_BIT_ARRAY) * 8 &&
+               ((flagBits[index / 8] >> (index % 8)) & 1u) != 0;
+    };
+    const auto writeFlagLocal = [&](uint8_t index, bool set) {
+        if (index >= sizeof(FLAG_BIT_ARRAY) * 8) return;
+        if (set)
+            flagBits[index / 8] =
+                static_cast<uint8_t>(flagBits[index / 8] | (1u << (index % 8)));
+        else
+            flagBits[index / 8] =
+                static_cast<uint8_t>(flagBits[index / 8] & ~(1u << (index % 8)));
+    };
+    bool hasGuard = false;
+    bool guardPasses = false;
+    uint8_t offset = 0;
+    while (offset < length) {
+        const uint8_t raw = source(offset++);
+        if (raw == static_cast<uint8_t>(EventOpcode::IfFlag) ||
+            raw == static_cast<uint8_t>(EventOpcode::IfNotFlag)) {
+            if (hasGuard) return false; // guard before a guard
+            if (offset + 2 > length) return false;
+            const bool set = flagIsSetLocal(source(offset));
+            guardPasses =
+                raw == static_cast<uint8_t>(EventOpcode::IfFlag) ? set : !set;
+            offset += 2; // flag operand + skip byte
+            hasGuard = true;
+            continue;
+        }
+        // IfOk/IfNotOk/IfTrainer/IfStage are not battle guards (the profile
+        // checker rejects them in battle hooks: ok has no harvest fact and
+        // trainer/stage facts do not exist in battle), and anything above
+        // the guard range is not a compiled opcode at all.
+        if (raw >= static_cast<uint8_t>(EventOpcode::IfOk) ||
+            raw > static_cast<uint8_t>(EventOpcode::IfStage))
+            return false;
+        const EventOpcode opcode = static_cast<EventOpcode>(raw);
+        switch (opcode) {
+        case EventOpcode::End:
+            return !hasGuard; // guard before End is rejected, as profiled
+        case EventOpcode::Stop:
+            if (hasGuard && !guardPasses) {
+                hasGuard = false;
+                break;
+            }
+            return true;
+        case EventOpcode::Say: {
+            if (offset >= length) return false;
+            const uint8_t pages = source(offset);
+            if (pages < 1 || pages > 6) return false;
+            const uint16_t width = static_cast<uint16_t>(1 + 2 * pages);
+            if (offset + width > length) return false;
+            uint16_t pageIndex[6];
+            uint8_t pageBytes[12];
+            source.readBytes(offset + 1, pageBytes,
+                             static_cast<uint8_t>(2 * pages));
+            for (uint8_t page = 0; page < pages; ++page) {
+                pageIndex[page] =
+                    (static_cast<uint16_t>(pageBytes[2 * page]) << 8) |
+                    pageBytes[2 * page + 1];
+                if (pageIndex[page] >= textCount) return false;
+            }
+            if (!hasGuard || guardPasses) {
+                if (roomBase + pagesDone + pages > 6) return false;
+                if (execute) {
+                    // Declare the stream reads so far (the world VM's
+                    // text-count read does the same) so the first push's
+                    // prepareHead exact transition sees only its own reads.
+                    FxReadCounter::transitionCurrent();
+                    for (uint8_t page = 0; page < pages; ++page)
+                        dialogMenu.pushScriptPage(pageIndex[page],
+                                                  page + 1 < pages);
+                }
+                pagesDone = static_cast<uint8_t>(pagesDone + pages);
+            }
+            offset = static_cast<uint8_t>(offset + width);
+            hasGuard = false;
+            break;
+        }
+        case EventOpcode::SetFlag:
+        case EventOpcode::ClearFlag: {
+            if (offset + 1 > length) return false;
+            const uint8_t flag = source(offset++);
+            if (!hasGuard || guardPasses)
+                writeFlagLocal(flag, opcode == EventOpcode::SetFlag);
+            hasGuard = false;
+            break;
+        }
+        default:
+            // Warp/Heal/Picker/Train/ClearLure/Plant/Harvest/Heals/Xp:
+            // movement, item-effect and mode-change ops in a battle body
+            // reject the whole body, even behind a false guard.
+            return false;
+        }
+    }
+    return false; // reached the bound with no End/Stop terminator
+}
+
+} // namespace
+
+#if defined(TEST) || defined(FX_READ_COUNTER)
+uint8_t ScriptVm::runBattleBody(const uint8_t *body, uint8_t length) const {
+    if (body == nullptr || length == 0) return 0;
+    const uint16_t count = scriptTextCount();
+    const BattleRamSource source{body};
+    uint8_t done = 0;
+    if (!decodeBattleBody(source, length, false, count, done)) return 0;
+    done = 0;
+    return decodeBattleBody(source, length, true, count, done) ? done : 0;
+}
+#endif
+
+uint8_t ScriptVm::runBattleSlot(uint24_t scriptsBase,
+                                uint8_t globalIndex) const {
+    // Stream the 128-byte global slot by FX offset at this transition only.
+    // The world script slot belongs to the union arm the battle session
+    // destroyed, so no RAM copy of the slot ever exists in battle mode.
+    const BattleFxSource source{
+        Chunk::globalScriptSlotAddr(scriptsBase, globalIndex)};
+    const uint16_t count = scriptTextCount();
+    uint8_t done = 0;
+    if (!decodeBattleBody(source, Chunk::SCRIPT_SLOT_BYTES, false, count, done)) {
+        FxReadCounter::transitionCurrent();
+        return 0;
+    }
+    done = 0;
+    const bool ok =
+        decodeBattleBody(source, Chunk::SCRIPT_SLOT_BYTES, true, count, done);
+    FxReadCounter::transitionCurrent();
+    return ok ? done : 0;
 }

@@ -15,6 +15,7 @@
 #include "../../lib/FxRead.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../fxdata.h"
+#include "../../vm/ScriptVM.hpp"
 #include "../world/World.hpp"
 
 namespace BattleFlow {
@@ -34,6 +35,54 @@ bool allowGather(const battle::BattleState &state) {
     if (state.guided) return state.gatherable != 0;
     return state.gatherable != 0 && state.gather.drawItem != 255 &&
            state.gather.drawChance != 0;
+}
+
+// Packet P08 battle text (FB-1/5/10): the compiled text-only subset runs at
+// battle entry and after a committed draw. Eligibility is the copied battle
+// fact (plan SS2): world-owned ordinary battles only — never callback-owned
+// arena battles, trainer fights (GATHER is withheld and IfTrainer cannot
+// exist in a battle body, so no guidance there) or the interim guided
+// lesson (its teaching rides the world dialogs before entry) — and entry
+// text only where the foe rule actually offers GATHER.
+constexpr uint8_t kBattleOpenGlobal = 6;
+constexpr uint8_t kDrawHitGlobal = 7;
+constexpr uint8_t kDrawMissGlobal = 8;
+constexpr uint8_t kDrawFullGlobal = 9;
+
+bool battleTextEligible(const battle::BattleState &state,
+                        bool callbackOwned) {
+    return !callbackOwned && !state.trainer && !state.guided;
+}
+
+bool battleEntryEligible(const battle::BattleState &state,
+                         bool callbackOwned) {
+    return battleTextEligible(state, callbackOwned) && allowGather(state);
+}
+
+// Entry text for the next battle is pending from boot and re-armed by every
+// terminal finish (and by observing the session inactive), so the first
+// BattleFlow update of a battle is the dispatch transition. While battle
+// owned pages show, update() is frozen and only a fresh A edge pops one:
+// held A, timers and menu input can neither select an action nor advance
+// the duel, and the acknowledging frame is consumed before the next choice
+// or terminal return.
+bool battleEntryPending = true;
+bool battleTextShowing = false;
+
+// Run one battle global through the VM battle reader at this transition.
+// Stale world pages are dropped first: the dialog queue is battle-owned
+// while a battle runs, and the world overlay that produced them is gone.
+uint8_t dispatchBattleText(uint8_t globalIndex) {
+#if CGFX_DIALOG_QUEUE_ENABLED
+    dialogMenu.clear();
+    ScriptVm vm;
+    const uint8_t pages = vm.runBattleSlot(scripts, globalIndex);
+    battleTextShowing = pages != 0 && dialogMenu.peek();
+    return pages;
+#else
+    (void)globalIndex;
+    return 0;
+#endif
 }
 
 // Construct the correct UI union arm in the SAME update the session enters the
@@ -185,6 +234,11 @@ void awardWildXp(uint8_t foeLevel) {
 namespace {
 
 void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
+    // Terminal return happens only after any battle text was acknowledged
+    // (the freeze branch owns those frames), so the queue is already empty;
+    // re-arm entry text for the next battle here, before any world dispatch.
+    battleEntryPending = true;
+    battleTextShowing = false;
     const battle::Outcome outcome = session.result().outcome;
     const battle::BattleState &state = session.state();
     const battle::Combatant &foe =
@@ -310,17 +364,49 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     battle::BattleMode &mode = modeState.battle;
     battle::BattleSession &session = mode;
 
-    if (!session.isActive()) return false;
+    if (!session.isActive()) {
+        battleEntryPending = true;
+        battleTextShowing = false;
+        return false;
+    }
+#if CGFX_DIALOG_QUEUE_ENABLED
+    // Battle text freeze (packet P08): while battle-owned pages show, no
+    // menu input, concealed/result timer or terminal return advances. One
+    // fresh A edge pops exactly one page (held A carries no edge and pops
+    // nothing); the frame that pops the last page is consumed here, so no
+    // dismissal edge can select an action or finish the battle.
+    if (battleTextShowing) {
+        if (!dialogMenu.peek()) {
+            battleTextShowing = false;
+        } else {
+            if (edgeButtons & MENU_EDGE_A) dialogMenu.popMenu();
+            if (!dialogMenu.peek()) battleTextShowing = false;
+            return false;
+        }
+    }
+#endif
     // A finished duel result dwell is terminal (the duel never enters the
-    // Presenting phase).
+    // Presenting phase). Reached only with no battle text showing.
     if (session.exitReady()) {
         finishBattle(session, onFinished);
         return true;
+    }
+    // Battle entry text (packet P08): dispatch battle_open on the first
+    // update of an eligible battle, before the Choice menu is built. A
+    // dispatch that queues no page (lesson flag already seen) falls through
+    // and builds the menu this same frame, exactly as before this packet.
+    if (battleEntryPending) {
+        battleEntryPending = false;
+        if (battleEntryEligible(session.state(), onFinished != nullptr) &&
+            dispatchBattleText(kBattleOpenGlobal) != 0)
+            return false;
     }
     // Construct any pending duel UI arm (result feedback or a fresh Choice
     // menu) in this same update; consume no edge on a freshly built arm.
     if (duelSyncUi(mode, session)) return false;
 #if CGFX_DIALOG_QUEUE_ENABLED
+    // Stale world pages (none are battle-owned here: those froze above) are
+    // dropped once at the battle-owned queue, as before packet P08.
     if (dialogMenu.peek()) dialogMenu.clear();
 #endif
 
@@ -336,7 +422,19 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
         // The party page caches its living rows on the CHANGE transition.
         if (mode.ui.menu.partyPending())
             mode.ui.menu.beginParty(session.view());
-        if (intent.kind != MenuIntentKind::None && session.submitIntent(intent)) {
+        const bool submitted =
+            intent.kind != MenuIntentKind::None && session.submitIntent(intent);
+        if (!submitted && intent.kind == MenuIntentKind::Gather &&
+            battleTextEligible(session.state(), onFinished != nullptr) &&
+            session.result().kind == battle::ResultKind::Gather &&
+            session.result().gatherAttempt == battle::GatherAttempt::Full &&
+            dispatchBattleText(kDrawFullGlobal) != 0) {
+            // Packet P08: a full-stack refusal shows draw_full before the
+            // next choice; the refusal cost no turn and no item, and the
+            // freeze above owns input until the pages are acknowledged.
+            return false;
+        }
+        if (submitted) {
             // Resolving starts on the next frame; this edge belongs only to the
             // accepted selection and is never replayed into another phase.
             // An immediate Escape enters the result dwell on this frame, so
@@ -349,7 +447,22 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     // Drive the duel timing phases (concealed interval / result dwell). In the
     // duel this never returns true: the dwell's terminal exit is detected by
     // exitReady() above on the following frame.
+    // Packet P08: capture the committed draw attempt before advance(); the
+    // frame the result dwell settles (next Choice or Terminal), dispatch
+    // draw_hit/draw_miss before any menu build or terminal return above can
+    // consume it. A zero-page body (the draw_hit stub) falls through
+    // unchanged; queued pages freeze until acknowledged.
+    const bool wasResultDwell = session.isResultDwell();
+    const battle::GatherAttempt drawAttempt = session.result().gatherAttempt;
     session.advance();
+    if (wasResultDwell && !session.isResultDwell() &&
+        battleTextEligible(session.state(), onFinished != nullptr) &&
+        (drawAttempt == battle::GatherAttempt::Hit ||
+         drawAttempt == battle::GatherAttempt::Miss) &&
+        dispatchBattleText(drawAttempt == battle::GatherAttempt::Hit
+                               ? kDrawHitGlobal
+                               : kDrawMissGlobal) != 0)
+        return false;
     // advance() may have entered the result dwell this frame; build its arm now
     // (unless the dwell already finalized to terminal, whose feedback arm is
     // still the active one).

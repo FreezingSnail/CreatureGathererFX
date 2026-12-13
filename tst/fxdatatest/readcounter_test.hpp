@@ -266,25 +266,18 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after wild_win dispatch reads nothing"));
 
-    // Packet .13/P06: the packed battle_open body (slot read declared
-    // exactly as readInteractionScript declares it; the two instruction
-    // says' text-count reads declare inside dispatch) queues its pages
-    // as transition work only and returns no request; the packed
-    // draw_miss body executes its say the same way. Steady frames after
-    // either dispatch read nothing. Indices are the P06 slot order
+    // Packet .13/P06, packet P08: the packed battle_open body queues its
+    // pages through the VM battle reader (FX-offset stream, transition
+    // reads declared inside the dispatch, no world-slot borrow); the
+    // packed draw_miss body executes its say the same way. Steady frames
+    // after either dispatch read nothing. Indices are the P06 slot order
     // (battle_open = 6, draw_miss = 8).
     FxReadCounter::resetFrame();
     dialogMenu.clear(); // drop the wild_win block's teaching say
     {
-        uint8_t script[128];
-        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 6), script,
-                      sizeof(script));
-        FxReadCounter::transitionExact(1); // mirrors readInteractionScript
         ScriptVm vm;
-        const EventRequest request = vm.runGlobal(script, EventFacts());
-        test.expectEq(request.kind,
-                      static_cast<uint8_t>(EventRequestKind::None),
-                      F("battle_open body returns no request"));
+        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(2),
+                      F("battle_open body queues two pages"));
         test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
                       F("battle_open queues two instruction pages"));
         dialogMenu.clear();
@@ -297,14 +290,9 @@ inline void test_readcounter(FxTest &test) {
                   F("battle_open dispatch leaves the render budget"));
     FxReadCounter::resetFrame();
     {
-        uint8_t script[128];
-        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 8),
-                      script, sizeof(script));
-        FxReadCounter::transitionExact(1); // mirrors readInteractionScript
-        EventFacts facts;
-        facts.guided = 1; // retained fact; no guard reads it after P06
         ScriptVm vm;
-        vm.runGlobal(script, facts);
+        test.expectEq(vm.runBattleSlot(scripts, 8), static_cast<uint8_t>(1),
+                      F("draw_miss body queues one page"));
         test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                       F("draw_miss queues its retry say"));
         dialogMenu.clear();
