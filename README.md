@@ -285,7 +285,8 @@ make doctor
 ```
 
 `make` invokes `cgfx-tools` directly. A missing or incompatible executable is an error, not a
-fallback to an old converter. CI downloads the locked release and adds it to `PATH` before generation.
+fallback to an old converter. CI builds `cgfx-tools` from the CreatureGathererTools source and
+adds it to `PATH` before generation.
 
 ### Native generation and pack pipeline
 
@@ -457,6 +458,7 @@ The harness compiles every `tst/fxdatatest/*.ino` suite, runs each through
 failure. This applies to existing and future suites, including save tests.
 
 The CI workflow builds the pinned Ardens source with SDL/player/flashcart disabled, verifies the
-resulting headless binary, runs `make gen` with its pinned `cgfx-tools` installed on `PATH`, then
+resulting headless binary, runs `make gen` with `cgfx-tools` built from the CreatureGathererTools
+source and installed on `PATH`, then
 gates the job on `make fxtest-headless`. Use that headless serial runner for device-suite execution;
 do not substitute a graphical/manual Ardens path.

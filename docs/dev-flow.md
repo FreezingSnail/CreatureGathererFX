@@ -43,11 +43,13 @@ agent. `AGENTS.md` carries the short list.
 
 ## Release engineering and shared test fixtures
 
-- Keep release engineering separate from a playable-slice bead and timebox it. `make release-check`
-  is the pin checkpoint: doctor, clean generation, verify-generated, manifest, generated-libs,
-  packing layout equivalence, and spec sync. If the release is blocked by a runner,
-  provenance or clean-generation mismatch, finish the slice on its local gate and keep a separate
-  release bead; do not let release work consume the slice budget. See `docs/release-checklist.md`.
+- Keep release engineering separate from a playable-slice bead and timebox it. Generation uses
+  whatever working `cgfx-tools` is first on `PATH` (presence, version and capabilities are what
+  `make doctor` checks). Before tagging, validate a clean selected source revision with doctor,
+  clean generation, verify-generated, manifest, generated-libs, packing layout equivalence, and
+  spec sync. If generation is blocked by a runner or clean-generation mismatch, finish the slice
+  on its local gate and keep a separate release bead; do not let release work consume the slice
+  budget.
 - After editing a shared `tst/fxdatatest/*.hpp` header or a packed fixture, run
   `make fxtest-compile-all` before closing. It compiles every `test_*.ino` suite without Ardens.
   Focused spikes do not prove the other suites still compile; a shared-header trim once broke
@@ -179,7 +181,7 @@ Selected candidate toolchain for the one-area demo candidate: `cgfx-tools
 (built from Tools `7366a632` + the mmgg.4 diff; committed core since in
 `0013b3e`, editor in `6d495cf`). FX candidate base is committed `fdd59c7` plus
 the mmgg.5-.16 candidate delta (see `build/reports/mmgg/17/` in the main
-checkout). This is NOT the release pin: the next release pin must rebuild
-`cgfx-tools` from the committed Tools tree (after the pre-existing core
-`world` WIP hunks are decided), re-record its SHA, rerun fixture determinism
-and candidate `make gen` hash checks, and update `tools/toolchain.lock`.
+checkout). Builds use the `cgfx-tools` on `PATH`; there is no pinned release.
+After Tools changes settle, rebuild `cgfx-tools` from the committed Tools tree
+(after the pre-existing core `world` WIP hunks are decided), rerun fixture
+determinism and candidate `make gen` hash checks.

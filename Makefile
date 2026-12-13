@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate release-check verify-generated test-manifest test-music test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest test-music test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -144,7 +144,6 @@ help:
 		'  lure-demo  generate FX data, build the opt-in lure-wedge firmware, then launch Ardens' \
 		'  test-avr-build-budget exercise the fail-closed shipping flash/RAM parser' \
 		'  final-gate  run the full check then the shipping RAM report; requires ARDENS' \
-		'  release-check  doctor/gen/verify/manifest/generated-libs/parity/spec for a release pin' \
 		'  suite-report  summarize authoritative suite count and latest gate margins' \
 		'  run      launch Ardens with the sketch, FX data, and FX save images; prerequisite: ARDENS' \
 		'  dev      regenerate FX data, rebuild with CGFX_DEV (8-step plant growth), then launch Ardens' \
@@ -585,19 +584,6 @@ final-gate:
 	} >>"$$run/run.env"; \
 	echo "final-gate: $$final_status; run $$run_id (check $${check_seconds}s, ram $${ram_seconds}s)"; \
 	test "$$check_ok" = 1 && test "$$ram_ok" = 1
-
-# Release-pin checkpoint. Use a clean, selected cgfx-tools on PATH (the lock
-# release), not a stale local build. This regenerates artifacts, so run it only
-# for a release pin, not in the inner loop.
-release-check:
-	@command -v cgfx-tools >/dev/null || { echo "release-check: cgfx-tools is not on PATH" >&2; exit 1; }
-	@$(MAKE) --no-print-directory -j1 doctor
-	@$(MAKE) --no-print-directory -j1 gen
-	@$(MAKE) --no-print-directory -j1 verify-generated
-	@$(MAKE) --no-print-directory -j1 test-manifest
-	@$(MAKE) --no-print-directory -j1 test-generated-libs
-	@$(MAKE) --no-print-directory -j1 test-pack-parity
-	@$(MAKE) --no-print-directory -j1 test-spec
 
 # Compile every device suite without launching Ardens. Use after editing a
 # shared tst/fxdatatest/*.hpp or a packed fixture; focused spikes do not prove

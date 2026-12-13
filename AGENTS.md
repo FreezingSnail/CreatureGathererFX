@@ -309,9 +309,9 @@ not duplicate build caches, metadata or old experiments.
   at the batch/release boundary after the batch's edits settle, then commits. A focused check does
   not replace that boundary gate; the full gate is not rerun for every child bead.
 - **Release engineering is separate and timeboxed.** Validate a clean selected source revision with
-  `make gen` before tagging, use `make release-check` for the pin, and keep release work in its own
-  bead. If release reproducibility is blocked, finish the playable slice on its local gate and leave
-  the release bead open with the exact blockage.
+  `make gen` before tagging, with the selected `cgfx-tools` first on `PATH`, and keep release work
+  in its own bead. If generation reproducibility is blocked, finish the playable slice on its local
+  gate and leave the release bead open with the exact blockage.
 - **Shared test fixtures need compile-all.** After editing a shared `tst/fxdatatest/*.hpp` or packed
   fixture, run `make fxtest-compile-all` before closing; focused spikes do not prove other suites
   compile. Use `make suite-report` for authoritative suite counts and margins.

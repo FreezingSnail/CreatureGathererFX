@@ -19,13 +19,13 @@ images/*.png, text ───────┘        │
 - Sprites/fonts regenerate natively from `fxsprites.toml`; the string table renders into a packed glyph sheet.
 - `make verify-generated` checks the manifest (inputs, outputs, hashes) without mutating. `make test-pack-parity` checks layout equivalence with current generated inputs. `make test-generated-libs` checks that generated data and published addresses agree.
 - Generated files are never hand-edited; change the JSON/CSV/TOML/PNG source and regenerate, staging the generated set as one commit.
-- The generator itself is pinned: `tools/toolchain.lock` names the `cgfx-tools` release tag plus the macOS-arm64 and Linux-x64 SHA-256 values; CI downloads that exact binary, verifies the checksum, then generates. The accepted beta artifacts were produced by `cgfx-tools 0.3.0+gfe328be2`.
+- The generator is whatever working `cgfx-tools` is on `PATH` (built from [CreatureGathererTools] source; CI builds it from source before generating). Its version is recorded in the generated manifest. The current demo artifacts were produced by `cgfx-tools 0.3.0+g7366a632`.
 
 ## CI coverage
 
 | Workflow | Trigger | Coverage |
 |---|---|---|
-| `build.yml` | every push | Installs the pinned `cgfx-tools` release from `tools/toolchain.lock` (SHA-256 verified), runs `make gen` from authored inputs, then `verify-generated`, `test-manifest`, `test-generated-libs`, `test-pack-parity` and `make ram` for the whole-image flash/static-RAM report |
+| `build.yml` | every push | Builds `cgfx-tools` from the CreatureGathererTools source and installs it on `PATH`, runs `make gen` from authored inputs, then `verify-generated`, `test-manifest`, `test-generated-libs`, `test-pack-parity` and `make ram` for the whole-image flash/static-RAM report |
 | `uint_tests.yml` | every push | Host C++ suites (`make test`), ScriptVM suites (`make testvm`), runner contracts (`make test-contracts`), and duel parity (`make sim-test`) |
 | `fxtest.yml` | manual dispatch | Builds headless Ardens from the pinned source revision, then runs every device suite through `make fxtest-headless` |
 
