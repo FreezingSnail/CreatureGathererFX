@@ -12,22 +12,26 @@ const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
     { 512, { 0x00, 0x00, 0x01 } },
     { 2047, { 0x80, 0xFF, 0x03 } },
-    { 2055, { 0x80, 0x03, 0x04 } },
+    { 2059, { 0x80, 0x05, 0x04 } },
 };
 constexpr uint8_t scriptAddressFixtureCount = 4;
 namespace EventFixture {
-constexpr uint16_t scriptSlotCount = 2056;
+constexpr uint16_t scriptSlotCount = 2060;
 constexpr uint16_t scriptSlotBytes = 128;
 constexpr uint16_t globalSlotBase = 2048;
-constexpr uint16_t globalSlotCount = 8;
+constexpr uint16_t globalSlotCount = 12;
 constexpr uint16_t slotStart = 2048;
-constexpr uint16_t slotDeposit = 2049;
-constexpr uint16_t slotWildWin = 2050;
-constexpr uint16_t slotStored = 2051;
-constexpr uint16_t slotRefused = 2052;
-constexpr uint16_t slotMissed = 2053;
-constexpr uint16_t slotDefeat = 2054;
-constexpr uint16_t slotTrainerWin = 2055;
+constexpr uint16_t slotWildWin = 2049;
+constexpr uint16_t slotDefeat = 2050;
+constexpr uint16_t slotTrainerWin = 2051;
+constexpr uint16_t slotChosen = 2052;
+constexpr uint16_t slotRefused = 2053;
+constexpr uint16_t slotBattleOpen = 2054;
+constexpr uint16_t slotDrawHit = 2055;
+constexpr uint16_t slotDrawMiss = 2056;
+constexpr uint16_t slotDrawFull = 2057;
+constexpr uint16_t slotMoved = 2058;
+constexpr uint16_t slotBlocked = 2059;
 constexpr uint8_t flag_beta_complete = 0;
 constexpr uint8_t flag_caught = 1;
 constexpr uint8_t flag_door = 2;
