@@ -938,8 +938,10 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
     'generated flag_door is index 1 in lexical order');
   assert.match(flagsHeader, /uint16_t flag_gift = 2;/,
     'generated flag_gift is index 2 in lexical order');
-  assert.match(flagsHeader, /uint16_t flag_started = 3;/,
-    'generated flag_started is index 3 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_lesson = 3;/,
+    'generated flag_lesson is index 3 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_started = 4;/,
+    'generated flag_started is index 4 in lexical order');
 
   // The authored area is sealed by walking: the start's whole reachable set
   // lies inside the authored bounds.

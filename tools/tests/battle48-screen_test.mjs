@@ -222,10 +222,11 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
-  // LureZoneView and InventoryMenu decode the same lure/consumable charset.
-  const lureView = read('src/engine/world/LureZoneView.cpp');
-  const lureTiers = lureView.match(/static const uint8_t tierChars\[\] = \{([^}]*)\};/);
-  const lureTypes = lureView.match(/static const uint8_t typeChars\[\] = \{([^}]*)\};/);
+  // DuelView's lurePartWidth (used by LureZoneView) and InventoryMenu decode
+  // the same lure/consumable charset.
+  const lureView = read('src/engine/battle/DuelView.hpp');
+  const lureTiers = lureView.match(/tierChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
+  const lureTypes = lureView.match(/typeChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
   assert.ok(lureTiers && lureTypes, 'lure picker charset tables present');
   assert.deepEqual(lureTiers[1].split(',').map(Number),
     [0, 1, 2].map((tier) => authored(`LureTierNames.lureTier${tier}`).length));
