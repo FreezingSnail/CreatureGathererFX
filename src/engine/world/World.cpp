@@ -58,18 +58,6 @@ constexpr uint8_t WALK_SHIFT = 3;
 // result queued for a previous construction, and BattleFlow queues only
 // after exitBattle, never before.
 BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0, 0};
-// Packet .13: one latched deposit `wild` request, four bytes by value
-// OUTSIDE the borrowed script slot and outside the ModeState union
-// (the battle entry destroys both). Set only by dispatchDeposit when
-// the VM returns the Wild request; consumed only by runMap after the
-// queued instruction dialogs are dismissed with fresh A edges, and
-// cleared BEFORE the lesson battle is entered. WorldEngine::init()
-// abandons it like a pending battle result: the request is transient
-// (design §5.4) and never checkpointed, so a reload before a manual
-// SAVE simply replays from the last published bag and the player
-// deposits again -- never a free battle.
-EventRequest pendingWildRequest = {static_cast<uint8_t>(EventRequestKind::None),
-                                   0, 0, 0};
 #endif
 
 enum WalkMaskIndex : uint8_t {
@@ -210,34 +198,6 @@ uint24_t interactionScriptsBase() {
 #endif
 }
 
-// Packet .10 deposit dispatch (design §4.2): a picker spend has already
-// decremented the bag exactly once, activated the lure zone and closed
-// the picker exactly once; only then is the deposit global (slot index
-// 1 after start) dispatched. Packet .13: when the body (not caught yet)
-// queues its two instruction says and returns `wild 9 3 gather`, the
-// four-byte request is latched outside the borrowed slot above; runMap
-// waits for the final fresh dismissal before clearing it and entering
-// the lesson battle. After flag_caught the body stops instead, no
-// request latches, and the zone simply stays normally active for
-// ordinary step encounters. Motion is preserved across the overlay
-// slot exactly as in fireStart/interact.
-void dispatchDeposit(WorldTransient &world) {
-    const WorldMotion savedMotion = world.motion;
-    readInteractionScript(
-        Chunk::globalScriptSlotAddr(interactionScriptsBase(), 1), world.script,
-        Chunk::SCRIPT_SLOT_BYTES);
-    const EventRequest request = runInteractionGlobal(world.script, EventFacts());
-    world.motion = savedMotion;
-    if (request.kind == static_cast<uint8_t>(EventRequestKind::Heal)) {
-        player.healParty();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Wild)) {
-#ifndef WORLD_TEST
-        pendingWildRequest = request;
-#endif
-    }
-    // None/Stop (the post-caught deposit) leaves the zone untouched.
-}
-
 #ifndef WORLD_TEST
 // Packet .11 battle-result dispatch (design §§4.2, 4.4): the pending facts
 // were copied by value before exitBattle and queued after the world was
@@ -345,7 +305,6 @@ uint8_t pickerButtons() {
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0, 0};
-    pendingWildRequest = {static_cast<uint8_t>(EventRequestKind::None), 0, 0, 0};
 #endif
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
@@ -456,57 +415,13 @@ void WorldEngine::runMap(WorldTransient &world) {
     }
 #endif
     syncFromLocation(world);
-#ifndef WORLD_TEST
-    // Packet .13: a latched deposit wild request owns the frame until
-    // its queued instruction dialogs are dismissed. While any dialog
-    // remains, only a FRESH A edge pops one (the deposit spend edge and
-    // a held A never dismiss, so deposit-then-held-A cannot skip the
-    // lesson), and steps, the root menu (hence SAVE), the picker and
-    // interactions are all blocked above their branches. The frame
-    // that pops the last dialog still returns here, so that dismissal
-    // edge is consumed in WORLD; on the next frame, with no dialog
-    // left, the request is cleared BEFORE the real gatherable wild is
-    // entered -- no random step roll, no second spend, no forced
-    // input. The battle's own choice-entry frame consumes the next
-    // edge, so the dismissal press can never select an action.
-    if (pendingWildRequest.kind ==
-        static_cast<uint8_t>(EventRequestKind::Wild)) {
-        if (interactionDialogActive()) {
-            if (interactionJustPressedA()) popInteractionDialog();
-            return;
-        }
-        const EventRequest wild = pendingWildRequest;
-        pendingWildRequest = {static_cast<uint8_t>(EventRequestKind::None),
-                              0, 0, 0};
-        const bool gatherCue = wild.c != 0;
-        // The active tier rate is read once here, at entry (the same
-        // snapshot StepEvent takes for a step encounter), never per
-        // frame. Movement and steps were blocked while latched, so
-        // the deposited charge has not decayed in the meantime.
-        const uint8_t tierRate =
-            gatherCue && LureZone::active()
-                ? item::lureRateOf(LureZone::lureTier(LureZone::id()))
-                : 0;
-        // Scripted battle entry guard: an empty or all-fainted party never
-        // starts the lesson battle (the request is already consumed).
-        if (!player.canFight()) return;
-        enterBattle();
-        battleSession().beginWild(wild.a, wild.b, gatherCue, tierRate,
-                                  gatherCue);
-        gameState.state = GameState_t::BATTLE;
-        return;
-    }
-#endif
-    // The boot intro card freezes the world; any fresh button edge dismisses it.
-    if (LureZone::introActive()) {
-        LureZone::introInput(pickerButtons());
-        return;
-    }
-    // A deposited material picker freezes world movement while it is open.
-    // Only a real spend (pickerInput returns true) dispatches deposit;
-    // B/cancel and a refused A never decrement and never dispatch.
+    // (The boot intro card retired at P10; no world-freeze branch remains.)
+    // The modal box flow (P10) freezes world movement while it is open.
+    // pickerInput owns every edge: preview spends nothing, a fresh confirm
+    // A commits exactly once inside LureZone, and there is no deposit
+    // dispatch (the replaced picker-spend path is deleted).
     if (LureZone::pickerOpen()) {
-        if (LureZone::pickerInput(pickerButtons())) dispatchDeposit(world);
+        LureZone::pickerInput(pickerButtons());
         return;
     }
 #ifndef WORLD_TEST
@@ -613,12 +528,6 @@ const BattleResultFacts *WorldEngine::pendingBattleResultForTest() {
                ? nullptr
                : &pendingBattleResult;
 }
-const EventRequest *WorldEngine::pendingWildForTest() {
-    return pendingWildRequest.kind ==
-                   static_cast<uint8_t>(EventRequestKind::None)
-               ? nullptr
-               : &pendingWildRequest;
-}
 #endif
 #endif
 
@@ -689,9 +598,9 @@ void WorldEngine::interact() {
     // the returned request below is their only effect, so each compiled
     // record executes exactly once per fresh A with no dual execution.
     // Guide and door records likewise fall through to the VM. Of the
-    // globals, start (fireStart, packet .9), deposit (dispatchDeposit
-    // after a picker spend, packet .10; its Wild request latches for
-    // the packet .13 lesson) and the battle results refused + defeat
+    // globals, start (fireStart, packet .9), the P10 modal box flow
+    // (pickerInput commits in LureZone; no deposit dispatch remains)
+    // and the battle results refused + defeat
     // (dispatchBattleResult at the top of runMap, packet .11) are
     // dispatched; stored/missed joined them at packet .13 and
     // trainer_win joined at packet .16, each queued exactly once from

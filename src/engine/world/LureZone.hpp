@@ -67,15 +67,35 @@ constexpr uint8_t PICKER_BTN_B = 1u << 3;
 bool pickerOpen();
 void openPicker();
 void closePicker();
-// Freeze-world input while open: edges move the cursor, A deposits one unit
-// (a successful spend closes the picker once and returns true so World
-// dispatches the deposit global), B closes. A refused A (empty list or
-// failed take) spends nothing, stays open, and returns false.
+// Freeze-world input while the modal box flow is open (P10). Page order is
+// picker -> offers -> confirm. A on the picker sets the cursor lure for
+// preview (no spend); A on offers opens confirmation; a fresh A on confirm
+// calls boxCommit exactly once and returns to the picker with a one-shot
+// result word in its header (resultFlash()). Any fresh button edge on the
+// picker clears the flash (a stored flash also resets the box session for
+// the next preview); B on the picker closes to the world. Preview,
+// scrolling, cancellation and held buttons spend nothing. There is no
+// deposit dispatch: the old picker-spend path is replaced (P10).
 bool pickerInput(uint8_t buttons);
-// Spend the cursor lure and activate its zone. On success the picker
-// closes once; on refusal nothing is spent and it stays open.
-bool pickerDeposit();
 bool pickerFeedback();
+
+// --- Modal box preview pages (P10) ----------------------------------------
+enum class BoxResult : uint8_t;
+enum class BoxPage : uint8_t { Picker, Offers, Confirm };
+BoxPage boxPage();
+// The lure chosen for preview, its derived offer group (lure type + 1),
+// and the cached offer identity. Row data is false outside the three
+// offer rows (0..2). Species/level/name addresses are cached on offer
+// entry; steady frames and views read no FX metadata.
+bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width);
+// Lean view form used by the renderer (width resolved from species).
+bool boxOfferName(uint8_t row, uint8_t &species, uint24_t &name);
+uint8_t boxOfferCursor();
+uint8_t boxOfferLure();
+uint8_t boxOfferGroup();
+BoxResult boxResult();
+// True while the picker's header shows the last commit's result word.
+bool resultFlash();
 uint8_t pickerCount();
 uint8_t pickerCursor();
 uint8_t pickerWindow();
@@ -135,16 +155,9 @@ void boxReset();
 // owns the chosen dispatch).
 BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut);
 
-// --- Short world message --------------------------------------------------
-// Non-blocking confirmation text drawn from the world render path.
-void showMessage(uint24_t text, uint8_t width, uint8_t steps);
-bool messageActive();
-uint24_t messageAddr();
-uint8_t messageWidth();
-
-// --- Boot intro card ------------------------------------------------------
-// Six-line explanation shown once at wedge boot. The world is frozen while the
-// card is up; any fresh picker button edge dismisses it.
+// --- Boot intro card (retired at P10, inert stubs) --------------------------
+// Formerly a six-line card frozen over the world at wedge boot; retired to
+// reclaim flash for the wired box flow. P11 owns the scripted opening.
 void showIntro();
 void dismissIntro();
 bool introActive();

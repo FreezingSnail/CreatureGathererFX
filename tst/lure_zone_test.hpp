@@ -77,15 +77,13 @@ void LureZoneStateTest(TestSuite &suite) {
     LureZone::deposit(LureZone::LURE_NONE);
     test.assert(LureZone::active(), false, "none deposit clears the zone");
 
-    // Boot intro card: show -> active -> any fresh edge dismisses -> inactive.
+    // Boot intro card retired at P10 (flash reclaim): the seam is inert.
     LureZone::dismissIntro();
     test.assert(LureZone::introActive(), false, "intro starts dismissed");
     LureZone::showIntro();
-    test.assert(LureZone::introActive(), true, "show activates the intro");
-    LureZone::introInput(0);
-    test.assert(LureZone::introActive(), true, "no button leaves the intro up");
+    test.assert(LureZone::introActive(), false, "show no longer activates an intro");
     LureZone::introInput(LureZone::PICKER_BTN_B);
-    test.assert(LureZone::introActive(), false, "a fresh button edge dismisses the intro");
+    test.assert(LureZone::introActive(), false, "intro input is a no-op");
 
     suite.addTest(test);
 }
@@ -104,10 +102,13 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::pickerOpen(), true, "open sets the picker");
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(0),
                 "empty inventory lists nothing");
-    test.assert(LureZone::pickerDeposit(), false, "empty picker refuses a deposit");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                "empty picker A opens no preview");
+    test.assert(LureZone::boxPage(), static_cast<uint8_t>(LureZone::BoxPage::Picker),
+                "empty bag stays on the picker page");
     test.assert(LureZone::pickerOpen(), true,
-                "a refused deposit leaves the picker open");
-    test.assert(LureZone::active(), false, "a refused deposit activates no zone");
+                "empty preview refusal leaves the picker open");
+    test.assert(LureZone::active(), false, "a refused preview activates no zone");
 
     item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(1, 1), 2);
     item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(2, 2), 1);
@@ -125,28 +126,42 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(parts, static_cast<uint8_t>(2), "lure name has tier then type");
     test.assert(name0 != name1, true, "tier and type addresses differ");
 
-    test.assert(LureZone::pickerDeposit(), true, "A consumes the cursor lure");
+    // P10: A sets the cursor lure for preview only - no quantity changes,
+    // no zone deposit, and B steps back one screen at a time.
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                "A opens the preview without spending");
+    test.assert(LureZone::boxPage(), static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                "preview shows the offer page");
+    test.assert(LureZone::boxOfferLure(), item::lureId(1, 1),
+                "preview names the cursor lure");
+    test.assert(LureZone::boxOfferGroup(), static_cast<uint8_t>(2),
+                "preview derives group type+1 for water");
     test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(1, 1)),
-                static_cast<uint8_t>(1), "deposit takes exactly one unit");
-    test.assert(LureZone::active(), true, "deposit activates the zone");
-    test.assert(LureZone::id(), LureZone::lureId(1, 1),
-                "zone keeps the deposited type and tier");
-    test.assert(LureZone::charge(), static_cast<uint8_t>(32),
-                "tier-one picker spend sets the 32-step charge");
-    // Packet .10 close-on-success: the spend closes the picker once (no
-    // stay-open feedback state); B on the closed picker is a no-op and a
-    // second A cannot spend again.
-    test.assert(LureZone::pickerOpen(), false, "a successful spend closes the picker");
-    test.assert(LureZone::pickerFeedback(), false,
-                "close-on-success leaves no feedback state");
-    test.assert(LureZone::pickerCount(), static_cast<uint8_t>(2),
-                "consumed lure remains while a unit is left");
+                static_cast<uint8_t>(2), "preview spends nothing");
+    test.assert(LureZone::active(), false, "preview deposit activates no zone");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                "A on offers opens confirmation");
+    test.assert(LureZone::boxPage(), static_cast<uint8_t>(LureZone::BoxPage::Confirm),
+                "confirmation names the chosen offer");
+    test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(1, 1)),
+                static_cast<uint8_t>(2), "confirmation spends nothing");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
+                "B returns one screen from confirmation");
+    test.assert(LureZone::boxPage(), static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                "B confirm returns to offers");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
+                "B returns one screen from offers");
+    test.assert(LureZone::boxPage(), static_cast<uint8_t>(LureZone::BoxPage::Picker),
+                "B offers returns to the picker");
+    test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(1, 1)),
+                static_cast<uint8_t>(2), "every B edge spends nothing");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
+                "B closes the picker");
+    test.assert(LureZone::pickerOpen(), false, "B picker closes to the world");
     test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
                 "A on the closed picker spends nothing");
     test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(1, 1)),
-                static_cast<uint8_t>(1), "second A on the closed picker is inert");
-    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
-                "B/cancel spends nothing and dispatches nothing");
+                static_cast<uint8_t>(2), "second A on the closed picker is inert");
 
     // Reopen for cursor movement; B then closes without spending.
     LureZone::openPicker();
@@ -160,23 +175,23 @@ void LurePickerTest(TestSuite &suite) {
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     test.assert(LureZone::pickerOpen(), false, "B closes the picker");
 
-    // Type/tier translation through the picker: a tier-2 lure deposits
-    // as zone type 2 with the 64-step charge, spending exactly one.
+    // Type/tier translation through the preview: a tier-2 wind lure
+    // derives group 3 and spends nothing until a later confirmed commit
+    // (the commit matrix is BoxPreviewTest below).
     item::inventoryClear(inv);
     LureZone::clear();
     item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(2, 2), 2);
     LureZone::openPicker();
-    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), true,
-                "A spends the tier-two lure");
-    test.assert(LureZone::pickerOpen(), false, "tier-two spend closes the picker");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                "A previews the tier-two lure");
+    test.assert(LureZone::boxOfferGroup(), static_cast<uint8_t>(3),
+                "tier-two preview derives the wind group");
     test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(2, 2)),
-                static_cast<uint8_t>(1), "tier-two spend takes exactly one unit");
-    test.assert(LureZone::id(), LureZone::lureId(2, 2),
-                "zone keeps the tier-two type and tier");
-    test.assert(LureZone::tableOffset(), static_cast<uint8_t>(2),
-                "tier-two spend targets the type-2 table");
-    test.assert(LureZone::charge(), static_cast<uint8_t>(64),
-                "tier-two picker spend sets the 64-step charge");
+                static_cast<uint8_t>(2), "tier-two preview spends nothing");
+    test.assert(LureZone::active(), false, "tier-two preview activates no zone");
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    test.assert(LureZone::pickerOpen(), false, "tier-two preview cancels clean");
     LureZone::clear();
 
     // The picker also exposes up to five rows of a larger list.
@@ -200,18 +215,13 @@ void LurePickerTest(TestSuite &suite) {
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     item::inventoryClear(inv);
 
-    // Expiry toast: the message window decays and expiry announces itself.
-    LureZone::showMessage(0x12345, 10, 1);
-    test.assert(LureZone::messageActive(), true, "message is active after show");
-    LureZone::onStep();
-    test.assert(LureZone::messageActive(), false, "message expires after its steps");
-
+    // Expiry: steps decay the charge and expiry clears the zone (the
+    // short-message toast retired with the intro at P10).
     LureZone::clear();
     LureZone::deposit(LureZone::lureId(0, 0));
     const uint8_t charge = LureZone::charge();
     for (uint8_t step = 0; step < charge; ++step) LureZone::onStep();
     test.assert(LureZone::active(), false, "lure expires through the step hook");
-    test.assert(LureZone::messageActive(), true, "expiry raises a message");
 
     suite.addTest(test);
 }
@@ -497,10 +507,282 @@ void BoxCommitTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+// P10 modal preview (host matrix): picker -> offers -> confirm -> result.
+// Preview/scroll/B edges spend nothing; a fresh confirm A commits exactly
+// once through boxCommit; refusals show a result, keep every quantity and
+// allow a retry from the offers page.
+void BoxPreviewTest(TestSuite &suite) {
+    Test test(__func__);
+    const uint24_t savedBase = fxDataFake::dataBase;
+    uint8_t savedBytes[sizeof(fxDataFake::dataBytes)];
+    memcpy(savedBytes, fxDataFake::dataBytes, sizeof(savedBytes));
+    fxDataFake::dataBase = Rewards::offerSpecies;
+    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+    const uint8_t triples[15] = {0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9};
+    memcpy(fxDataFake::dataBytes, triples, sizeof(triples));
+    fxDataFake::dataBytes[15] = 3;
+
+    auto freshStore = []() {
+        flashFakeReset();
+        storeFresh();
+        player = Player();
+        for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
+        item::inventoryClear(player.inventory);
+        LureZone::boxReset();
+        LureZone::clear();
+        LureZone::closePicker();
+    };
+    auto bareSave = []() {
+        SaveFile state = {};
+        state.playerLocation = 0x1234;
+        memset(state.partySlots, 255, 3);
+        saveBegin();
+        for (uint16_t i = 0; i < 256 && saveInProgress(); ++i)
+            saveStepAdvance(state);
+    };
+    auto lureCount = [](uint8_t id) {
+        return item::inventoryCount(player.inventory, item::ItemKind::Lure, id);
+    };
+    auto page = []() { return static_cast<uint8_t>(LureZone::boxPage()); };
+    auto offersPage = static_cast<uint8_t>(LureZone::BoxPage::Offers);
+    auto confirmPage = static_cast<uint8_t>(LureZone::BoxPage::Confirm);
+    auto pickerPage = static_cast<uint8_t>(LureZone::BoxPage::Picker);
+    auto asU8 = [](LureZone::BoxResult r) { return static_cast<uint8_t>(r); };
+    const uint8_t A = LureZone::PICKER_BTN_A;
+    const uint8_t B = LureZone::PICKER_BTN_B;
+    const uint8_t U = LureZone::PICKER_BTN_UP;
+    const uint8_t D = LureZone::PICKER_BTN_DOWN;
+    const uint8_t water = item::lureId(1, 0);
+    const uint8_t wind = item::lureId(2, 0);
+
+    // Empty bag: A opens no offers, B is the only exit.
+    freshStore();
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    test.assert(page(), pickerPage, "empty preview stays on picker");
+    test.assert(LureZone::pickerOpen(), true, "empty preview stays open");
+    LureZone::pickerInput(B);
+    test.assert(LureZone::pickerOpen(), false, "empty picker B closes");
+
+    // Multiple stacks: cursor scroll, group derivation per selected lure,
+    // offer cursor clamps, every B edge spends nothing.
+    freshStore();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 3);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, wind, 2);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                       item::lureId(4, 0), 1);
+    LureZone::openPicker();
+    test.assert(LureZone::pickerCount(), static_cast<uint8_t>(3),
+                "preview lists every stack");
+    LureZone::pickerInput(D);
+    LureZone::pickerInput(A); // wind -> group 3 {0,13,9}
+    test.assert(page(), offersPage, "wind preview opens offers");
+    test.assert(LureZone::boxOfferLure(), wind, "wind lure selected");
+    test.assert(LureZone::boxOfferGroup(), static_cast<uint8_t>(3),
+                "wind group derived from lure type");
+    const uint8_t windSpecies[3] = {0, 13, 9};
+    for (uint8_t row = 0; row < 3; ++row) {
+        uint8_t species;
+        uint24_t name;
+        uint8_t width;
+        test.assert(LureZone::boxOfferRow(row, species, name, width), true,
+                    "offer row resolves");
+        test.assert(species, windSpecies[row], "offer species in group order");
+        test.assert(width <= 80, true, "offer name width capped at 80px");
+        test.assert(name, static_cast<uint24_t>(0x10000u + species),
+                    "offer name address cached");
+    }
+    LureZone::pickerInput(D);
+    LureZone::pickerInput(D);
+    LureZone::pickerInput(D);
+    test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(2),
+                "offer cursor clamps at the last row");
+    test.assert(lureCount(wind), static_cast<uint8_t>(2),
+                "offer scrolling spends nothing");
+    LureZone::pickerInput(U);
+    test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(1),
+                "offer cursor moves up");
+    LureZone::pickerInput(0);
+    LureZone::pickerInput(0);
+    test.assert(page(), offersPage, "held buttons (no edge) stay on offers");
+    LureZone::pickerInput(A);
+    test.assert(page(), confirmPage, "A opens confirmation");
+    LureZone::pickerInput(0);
+    test.assert(page(), confirmPage, "held A does not auto-confirm");
+    test.assert(lureCount(wind), static_cast<uint8_t>(2),
+                "held A spends nothing");
+    LureZone::pickerInput(B);
+    test.assert(page(), offersPage, "B confirm returns to offers");
+    LureZone::pickerInput(B);
+    test.assert(page(), pickerPage, "B offers returns to picker");
+    test.assert(lureCount(water), static_cast<uint8_t>(3), "B edges keep water");
+    test.assert(lureCount(wind), static_cast<uint8_t>(2), "B edges keep wind");
+
+    // A lure type with no offer group refuses as a result, back to picker.
+    LureZone::pickerInput(D); // cursor 1 -> 2 (type-4 stack)
+    LureZone::pickerInput(A);
+    test.assert(page(), pickerPage, "groupless lure flashes on the picker");
+    test.assert(LureZone::resultFlash(), true, "groupless result flash shown");
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::InvalidOffer), "groupless lure result");
+    test.assert(lureCount(item::lureId(4, 0)), static_cast<uint8_t>(1),
+                "groupless lure unspent");
+    LureZone::pickerInput(B);
+    test.assert(LureZone::pickerOpen(), false, "picker B closes after invalid");
+
+    // Success: exactly one spend + store, one result; a new session can
+    // commit the second unit as a distinct instance.
+    freshStore();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 2);
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(D); // choice 1 -> species 3 (water group {6,3,9})
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(page(), pickerPage, "confirm flashes the single result");
+    test.assert(LureZone::resultFlash(), true, "stored result flash shown");
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::Stored), "confirm stores once");
+    test.assert(lureCount(water), static_cast<uint8_t>(1),
+                "confirm spends exactly one unit");
+    {
+        StoreRecord rec = {};
+        test.assert(storeRead(0, rec), true, "stored record reads");
+        test.assert(rec.id, static_cast<uint8_t>(3), "stored species is the choice");
+        test.assert(rec.exp, levelExpThreshold(3), "stored at authored level");
+    }
+    LureZone::pickerInput(B);
+    test.assert(LureZone::pickerOpen(), false, "flash B closes to the world");
+    test.assert(lureCount(water), static_cast<uint8_t>(1),
+                "result dismissal spends nothing more");
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A); // choice 0 -> species 6, second unit
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::Stored), "new session stores again");
+    {
+        StoreRecord rec = {};
+        test.assert(storeRead(1, rec), true, "second instance distinct slot");
+        test.assert(rec.id, static_cast<uint8_t>(6), "second instance species");
+    }
+    test.assert(lureCount(water), static_cast<uint8_t>(0),
+                "second session spends the second unit");
+    LureZone::pickerInput(B);
+    test.assert(LureZone::pickerOpen(), false, "stored result B closes");
+
+    // NoLure refusal: previewed lure removed before confirm; quantities
+    // unchanged, B returns to offers and the retry stores.
+    freshStore();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 1);
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    item::inventoryClear(player.inventory);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::NoLure), "missing lure result shown");
+    test.assert(lureCount(water), static_cast<uint8_t>(0), "NoLure spends nothing");
+    test.assert(journalCount(), static_cast<uint16_t>(0), "NoLure writes nothing");
+    LureZone::pickerInput(A);
+    test.assert(page(), offersPage, "NoLure A re-enters offers for retry");
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 1);
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::BoxResult::Stored),
+                static_cast<uint8_t>(LureZone::boxResult()), "NoLure retry stores");
+    test.assert(lureCount(water), static_cast<uint8_t>(0), "retry spends one");
+
+    // StaleOffer refusal: the generated offer changes after preview.
+    freshStore();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 1);
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    fxDataFake::dataBytes[6] = 9; // water group choice 0 was 6
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::StaleOffer), "stale result shown");
+    test.assert(lureCount(water), static_cast<uint8_t>(1),
+                "stale preview spends nothing");
+    test.assert(journalCount(), static_cast<uint16_t>(0), "stale writes nothing");
+    fxDataFake::dataBytes[6] = 6;
+    LureZone::pickerInput(A);
+    test.assert(page(), offersPage, "stale A re-enters offers");
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::Stored), "stale retry stores actual");
+    {
+        StoreRecord rec = {};
+        test.assert(storeRead(0, rec), true, "stale retry reads");
+        test.assert(rec.id, static_cast<uint8_t>(6), "stale retry stores actual species");
+    }
+
+    // JournalBlocked refusal: SAVE, return to offers, retry the same offer.
+    freshStore();
+    {
+        StoreRecord filler = {};
+        filler.id = 0; filler.exp = 27; filler.attackMask = 2;
+        for (uint8_t i = 0; i < 16; ++i)
+            test.assert(storeWrite(i, filler), true, "pending filler write");
+    }
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 1);
+    const uint16_t pendingCount = journalCount();
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::JournalBlocked), "journal result shown");
+    test.assert(lureCount(water), static_cast<uint8_t>(1),
+                "journal refusal restores the lure");
+    test.assert(journalCount(), pendingCount, "journal unchanged when blocked");
+    LureZone::pickerInput(A);
+    test.assert(page(), offersPage, "journal A re-enters offers");
+    bareSave();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::Stored), "journal retry after SAVE stores");
+    test.assert(lureCount(water), static_cast<uint8_t>(0), "journal retry spends");
+
+    // CollectionFull refusal: all 128 slots occupied, lure restored.
+    freshStore();
+    {
+        StoreRecord filler = {};
+        filler.id = 0; filler.exp = 27; filler.attackMask = 2;
+        uint8_t s = 255;
+        for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
+            test.assert(storeAdd(filler, s), true, "fill collection slot");
+            if (i % 16 == 15) bareSave();
+        }
+    }
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, water, 1);
+    LureZone::openPicker();
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    LureZone::pickerInput(A);
+    test.assert(asU8(LureZone::boxResult()),
+                asU8(LureZone::BoxResult::CollectionFull), "full result shown");
+    test.assert(lureCount(water), static_cast<uint8_t>(1),
+                "full refusal restores the lure");
+    test.assert(journalCount(), static_cast<uint16_t>(0),
+                "full refusal writes nothing");
+    LureZone::pickerInput(B);
+    test.assert(LureZone::pickerOpen(), false, "full flash B closes");
+    LureZone::closePicker();
+
+    fxDataFake::dataBase = savedBase;
+    memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
+    suite.addTest(test);
+}
+
 void LureZoneSuite(TestRunner &runner) {
     TestSuite suite("Lure zone state");
     LureZoneStateTest(suite);
     LurePickerTest(suite);
     BoxCommitTest(suite);
+    BoxPreviewTest(suite);
     runner.addTestSuite(suite);
 }

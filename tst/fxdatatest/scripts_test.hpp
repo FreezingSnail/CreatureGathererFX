@@ -13,6 +13,7 @@
 #include "src/item/ItemIds.hpp"
 #include "src/item/KeyItems.hpp"
 #include "src/lib/FxReadCounter.hpp"
+#include "src/save/Compaction.hpp"
 #include "src/engine/menu/DialogMenu.hpp"
 #include "src/flags/flag_bit_array.hpp"
 #include "src/plants/PlantGamestate.hpp"
@@ -638,7 +639,10 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     releaseButtons();
     dialogMenu.clear();
 
-    // Tier-2 picker spend through the real box record and runMap branch.
+    // Tier-2 modal box exchange through the real box record and runMap
+    // branch (P10: preview spends nothing; a fresh confirm A commits
+    // exactly once through boxCommit and flashes the result on the picker).
+    storeFresh();
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(0, 2), 1);
@@ -657,45 +661,52 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(LureZone::active(), false, F("held A spends nothing"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("held A reads nothing"));
-    // Fresh A spends exactly one, closes once, and dispatches global
-    // index 1 (wild_win since the P06 slot reorder; the deposit lesson
-    // wiring itself is World-owned and lands at P11). The dispatch
-    // reads are all declared transition work -- see test_readcounter.
+    // Fresh A previews, fresh A confirms, fresh A commits once and
+    // flashes on the picker (P10 modal; no deposit dispatch, no zone).
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     FxReadCounter::resetFrame();
     WorldEngine::runMap(worldState());
     releaseButtons();
-    test.expectEq(LureZone::pickerOpen(), false, F("spend closes picker"));
-    test.expectEq(LureZone::id(), LureZone::lureId(0, 2), F("tier2 zone id"));
-    test.expectEq(LureZone::charge(), static_cast<uint8_t>(64),
-                  F("tier2 charge is 64"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                  F("offers"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
-                  static_cast<uint8_t>(0), F("exactly one lure spent"));
-    // Slot read + heals/xp grant reads + say text-count validation +
-    // dialog prepare lookups, all on this transition frame.
-    test.expectEq(FxReadCounter::count() > 0, true,
-                  F("picker spend dispatch transition reads"));
-    // P05: the dispatched wild_win body (heals+xp) queues no say.
-    test.expectEq(dialogMenu.peek(), 0,
-                  F("picker spend dispatch queues no say (P05)"));
-    // Held A after the spend cannot reopen or spend a second time.
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = A_BUTTON;
-    WorldEngine::runMap(worldState());
-    releaseButtons();
-    test.expectEq(LureZone::pickerOpen(), false, F("held A after spend inert"));
-    test.expectEq(LureZone::charge(), static_cast<uint8_t>(64),
-                  F("zone unchanged by held A"));
-    // Cleanup: one fresh A through runMap (no dialog to dismiss now);
-    // the picker close/clear below leaves the fixture inert.
+                  static_cast<uint8_t>(1), F("no spend"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                  F("entry reads"));
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
     releaseButtons();
-    test.expectEq(dialogMenu.peek(), false,
-                  F("no dialog after the spend dispatch (P05)"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Confirm),
+                  F("confirm"));
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    FxReadCounter::resetFrame();
+    WorldEngine::runMap(worldState());
+    releaseButtons();
+    test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                  F("stores"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                       item::lureId(0, 2)),
+                  static_cast<uint8_t>(0), F("spent one"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("commit reads"));
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = A_BUTTON;
+    WorldEngine::runMap(worldState());
+    releaseButtons();
+    test.expectEq(LureZone::pickerOpen(), true, F("held keeps flash"));
+    arduboy.currentButtonState = B_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::runMap(worldState());
+    releaseButtons();
+    test.expectEq(LureZone::pickerOpen(), false, F("B closes"));
+    test.expectEq(dialogMenu.peek(), false, F("no dialog"));
     dialogMenu.clear();
     LureZone::closePicker();
     LureZone::clear();

@@ -80,7 +80,7 @@ void rollEncounterOnStep(uint16_t tile) {
     // always selects, whether or not a deposit charge is resident.
     Encounter::Decision decision = {};
     if (!Encounter::select(world.zoneTableCache, player.party, encounterRng(),
-                           Encounter::INERT_OFFSET, decision)) {
+                           decision)) {
         return;
     }
 

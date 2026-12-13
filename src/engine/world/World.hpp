@@ -79,9 +79,6 @@ class WorldEngine {
     // Host proof of the by-value capture: the pending facts, or nullptr once
     // dispatched/consumed.
     static const BattleResultFacts *pendingBattleResultForTest();
-    // Packet .13: the latched deposit wild request, or nullptr once it
-    // has started the lesson battle (or was abandoned by init()).
-    static const EventRequest *pendingWildForTest();
 #endif
     // Fire the authored `on start` global exactly once for an ordinary
     // fresh campaign (design §4.2): the shipping setup calls this only

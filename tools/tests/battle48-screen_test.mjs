@@ -250,9 +250,9 @@ test('pinned label widths match authored text and source constants', () => {
   const collection = read('src/engine/menu/CollectionMenu.cpp');
   assert.match(collection, /constexpr uint8_t kRowY\[kVisibleRows\] = \{12, 24, 36, 48\};/);
   assert.match(collection, /constexpr uint8_t kNameMaxWidth = 80;/);
-  assert.match(collection, /fillRect\(8, y, kNameMaxWidth, 8, WHITE\)/);
-  assert.match(collection, /FRAME\(selected \? 1 : 0\)/);
-  assert.match(collection, /PpGlyph::number\(92, static_cast<uint8_t>\(y \+ 1\), m\.rowLevel\[row\]\);/);
+  assert.match(collection, /fillRect\(nameX, y, kNameMaxWidth, 8, WHITE\)/);
+  assert.match(collection, /FRAME\(invert \? 1 : 0\)/);
+  assert.match(collection, /PpGlyph::number\(levelX, static_cast<uint8_t>\(y \+ 1\), m\.rowLevel\[row\]\);/);
   assert.match(collection, /drawGlyph\(122, y, 'P', Blit::OVERWRITE\);/);
   const pstr = new Map([...collection.matchAll(/const char (\w+)\[\] PROGMEM = "([^"]*)";/g)]
     .map((m) => [m[1], m[2]]));
@@ -294,33 +294,29 @@ test('pinned label widths match authored text and source constants', () => {
   assert.doesNotMatch(read('src/engine/world/World.cpp'),
     /lureTextGathered|lureTextFull/);
   assert.equal(textWidth(authored('LureText.lureTextBetaComplete')), 125);
-  assert.match(read('src/engine/world/LureZone.cpp'),
-    /showMessage\(lureTextExpired, 50, 40\);/);
+  // P10: the short-message toast retired with the flash reclaim; the
+  // StaleOffer result word carries the expired lure text instead.
+  assert.doesNotMatch(read('src/engine/world/LureZone.cpp'), /showMessage\(/);
+  assert.match(read('src/engine/world/LureZoneView.cpp'),
+    /\{lureTextExpired, 50\}/);
   assert.equal(textWidth(authored('LureText.lureTextExpired')), 50);
 
-  // Lure picker/intro literals: every hard-coded width is its authored width.
+  // Lure picker literals: every hard-coded width is its authored width.
   const pickerPins = [
     /drawText\(0, 0, LureZone::pickerFeedback\(\) \? lureTextSet : lureTextPrompt, 45, 0\);/,
     /drawText\(0, 24, lureTextEmpty, 45, 0\);/,
     /drawText\(0, 56, lureTextFooter, 65, 0\);/,
-    /drawText\(4, 4, lureTextIntroTitle, 50, 0\);/,
-    /drawText\(4, 14, lureTextIntroSet, 95, 0\);/,
-    /drawText\(4, 24, lureTextIntroBias, 90, 0\);/,
-    /drawText\(4, 34, lureTextIntroSteps, 60, 0\);/,
-    /drawText\(4, 44, lureTextIntroGather, 95, 0\);/,
-    /drawText\(4, 54, lureTextIntroNoSave, 65, 0\);/,
   ];
   for (const pin of pickerPins) assert.match(lureView, pin);
   assert.equal(textWidth(authored('LureText.lureTextSet')), 45);
   assert.equal(textWidth(authored('LureText.lureTextPrompt')), 45);
   assert.equal(textWidth(authored('LureText.lureTextEmpty')), 45);
   assert.equal(textWidth(authored('LureText.lureTextFooter')), 65);
-  assert.equal(textWidth(authored('LureText.lureTextIntroTitle')), 50);
-  assert.equal(textWidth(authored('LureText.lureTextIntroSet')), 95);
-  assert.equal(textWidth(authored('LureText.lureTextIntroBias')), 90);
-  assert.equal(textWidth(authored('LureText.lureTextIntroSteps')), 60);
-  assert.equal(textWidth(authored('LureText.lureTextIntroGather')), 95);
-  assert.equal(textWidth(authored('LureText.lureTextIntroNoSave')), 65);
+  // P10: the boot intro card retired (flash reclaim for the wired box
+  // flow); no intro literals remain in the view and the seam is inert.
+  assert.doesNotMatch(lureView, /lureTextIntro/);
+  assert.match(read('src/engine/world/LureZone.cpp'),
+    /bool introActive\(\) \{ return false; \}/);
 
   // Duel captions and centre/pick labels.
   const scene = read('src/engine/battle/BattleScene.cpp');

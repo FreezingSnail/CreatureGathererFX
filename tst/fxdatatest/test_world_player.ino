@@ -4,6 +4,7 @@
 #include "src/engine/world/TileProps.hpp"
 #include "src/engine/world/TilePropertyWindow.hpp"
 #include "src/lib/FxReadCounter.hpp"
+#include "src/save/Compaction.hpp"
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "fxtest.hpp"
@@ -273,6 +274,80 @@ void setup() {
         test.expectEq(dialogMenu.peek(), true,
                       F("device completed boss shows the ending"));
         dialogMenu.clear();
+    }
+
+    // P10 held A through the real justPressed path: a fresh A edge walks
+    // picker -> offers -> confirm -> commit/result -> world exactly once
+    // per transition; holding A (previous == current) across runMap
+    // frames neither advances, spends, dismisses nor double-commits.
+    {
+        storeFresh();
+        player = Player();
+        item::inventoryClear(LureZone::inventory());
+        item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
+                           item::lureId(1, 0), 1);
+        LureZone::closePicker();
+        LureZone::clear();
+        gameState.state = GameState_t::WORLD;
+        gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 12u);
+        WorldEngine::init(worldState());
+        WorldEngine::loadMap(worldState(), 0, 0);
+        LureZone::openPicker();
+        auto freshFrame = []() {
+            arduboy.currentButtonState = A_BUTTON;
+            arduboy.previousButtonState = 0;
+            WorldEngine::runMap(worldState());
+            arduboy.currentButtonState = 0;
+            arduboy.previousButtonState = 0;
+        };
+        auto holdFrame = []() {
+            arduboy.currentButtonState = A_BUTTON;
+            arduboy.previousButtonState = A_BUTTON;
+            WorldEngine::runMap(worldState());
+            arduboy.currentButtonState = 0;
+            arduboy.previousButtonState = 0;
+        };
+        const uint8_t offersPage =
+            static_cast<uint8_t>(LureZone::BoxPage::Offers);
+        const uint8_t confirmPage =
+            static_cast<uint8_t>(LureZone::BoxPage::Confirm);
+        freshFrame();
+        test.expectEq(static_cast<uint8_t>(LureZone::boxPage()), offersPage,
+                      F("P10 fresh A opens offers"));
+        for (uint8_t i = 0; i < 3; ++i) holdFrame();
+        test.expectEq(static_cast<uint8_t>(LureZone::boxPage()), offersPage,
+                      F("P10 held A stays on offers"));
+        freshFrame();
+        test.expectEq(static_cast<uint8_t>(LureZone::boxPage()), confirmPage,
+                      F("P10 fresh A opens confirm"));
+        for (uint8_t i = 0; i < 2; ++i) holdFrame();
+        test.expectEq(item::inventoryCount(LureZone::inventory(),
+                                           item::ItemKind::Lure,
+                                           item::lureId(1, 0)),
+                      static_cast<uint8_t>(1), F("P10 held A spends nothing"));
+        freshFrame();
+        test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                      static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                      F("P10 fresh confirm stores once"));
+        for (uint8_t i = 0; i < 2; ++i) holdFrame();
+        test.expectEq(LureZone::pickerOpen(), true,
+                      F("P10 held A keeps the result"));
+        test.expectEq(item::inventoryCount(LureZone::inventory(),
+                                           item::ItemKind::Lure,
+                                           item::lureId(1, 0)),
+                      static_cast<uint8_t>(0),
+                      F("P10 held A never double-spends"));
+        arduboy.currentButtonState = B_BUTTON;
+        arduboy.previousButtonState = 0;
+        WorldEngine::runMap(worldState());
+        arduboy.currentButtonState = 0;
+        arduboy.previousButtonState = 0;
+        test.expectEq(LureZone::pickerOpen(), false,
+                      F("P10 fresh B dismisses flash"));
+        test.expectEq(gameState.state, GameState_t::WORLD,
+                      F("P10 dismissal returns to world"));
+        LureZone::closePicker();
+        item::inventoryClear(LureZone::inventory());
     }
 
     test.report(F("test_world_player"));

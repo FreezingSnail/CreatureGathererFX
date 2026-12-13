@@ -108,9 +108,10 @@ void menuRunDialogs(FxTest &test) {
 
 // --- Lure picker -----------------------------------------------------------
 // Five visible rows, two name parts each. Open and a window scroll resolve
-// the window; in-window cursor moves, steady frames, the B close and the
-// packet-.10 close-on-success spend do not. The one-lure deposit is the
-// real exhaustion edge.
+// the window; in-window cursor moves and steady frames do not. The P10
+// modal flow reads lure names on open/scroll, offer names+options on offer
+// entry, and the commit reads its two transition lookups on confirm; every
+// other frame reads nothing.
 void menuRunPicker(FxTest &test) {
     item::inventoryClear(LureZone::inventory());
     for (uint8_t id = 0; id < 6; ++id)
@@ -174,32 +175,75 @@ void menuRunPicker(FxTest &test) {
                   F("picker close reads nothing"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("picker close stays steady"));
 
-    // Deposit spends exactly one lure and closes the picker once
-    // (packet .10): the closing picker resolves no further rows, so the
-    // spend frame is a zero-read steady update at this seam (World adds
-    // the single deposit-slot transition read around it).
+    // P10 modal flow: A previews (offer bytes + three species names),
+    // A confirms (no reads), a fresh A commits (the transaction's two
+    // transition reads), and the stored result dismisses with A.
     FxReadCounter::resetFrame();
     LureZone::openPicker();
     FxReadCounter::resetFrame();
-    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_A), true,
-                  F("A reports the spend"));
-    test.expectEq(LureZone::pickerOpen(), false, F("spend closes the picker"));
-    test.expectEq(LureZone::pickerFeedback(), false,
-                  F("close-on-success has no feedback state"));
-    test.expectEq(LureZone::active(), true, F("deposit arms the zone"));
-    test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(5),
-                  F("deposit spends exactly one lure"));
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                  F("A opens the preview without spending"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                  F("preview shows offers"));
+    test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
+                                       item::lureId(0, 0)),
+                  static_cast<uint8_t>(1), F("preview spends nothing"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                  F("offer entry reads options plus three names"));
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("offer entry is a transition"));
+    FxReadCounter::resetFrame();
+    for (uint8_t frame = 0; frame < 3; ++frame) {
+        LureZone::pickerInput(0);
+        LureZone::drawOverlay();
+    }
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("steady offer frames read nothing"));
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_DOWN), false,
+                  F("offer scroll spends nothing"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("offer scroll reads no names"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_UP);
+    FxReadCounter::resetFrame();
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                  F("A opens confirmation"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Confirm),
+                  F("confirmation shows the choice"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("confirmation entry reads nothing"));
+    FxReadCounter::resetFrame();
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                  F("confirm A shows the result"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                  F("confirm stores exactly once"));
+    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
+                  static_cast<uint8_t>(LureZone::BoxPage::Picker),
+                  F("single result flashes on the picker"));
+    test.expectEq(LureZone::pickerOpen(), true,
+                  F("the result stays until dismissed"));
+    test.expectEq(LureZone::active(), false,
+                  F("the exchange activates no zone"));
     test.expectEq(static_cast<uint8_t>(item::inventoryCount(
                       LureZone::inventory(), item::ItemKind::Lure,
                       item::lureId(0, 0))),
                   static_cast<uint8_t>(0), F("cursor lure taken from the bag"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("closing picker resolves no rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("commit reads offers plus mask"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("spend seam reads nothing"));
+                  F("commit is a declared transition"));
+    FxReadCounter::resetFrame();
     LureZone::drawOverlay();
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("post-deposit draw reads nothing"));
+                  F("result draw reads nothing"));
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
+                  F("flash B dismisses"));
+    test.expectEq(LureZone::pickerOpen(), false,
+                  F("result dismissal closes the picker"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("result dismissal reads nothing"));
     LureZone::clear();
 
     // Empty bag: open, A refusal and draw are all zero-read steady states.
@@ -220,8 +264,9 @@ void menuRunPicker(FxTest &test) {
                   F("empty picker refusal and draw read nothing"));
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
 
-    // The last lure: depositing empties the list without a name lookup
-    // and closes the picker.
+    // The last lure: the modal commit empties the stack (two transition
+    // reads), the result dismisses to a closed picker, and fresh edges on
+    // the closed picker are inert zero-read states.
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
                        item::lureId(1, 0), 1);
     FxReadCounter::resetFrame();
@@ -230,19 +275,35 @@ void menuRunPicker(FxTest &test) {
                   F("single-lure open resolves one row"));
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.expectEq(LureZone::pickerOpen(), false,
-                  F("depositing the last lure closes the picker"));
-    test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(0),
-                  F("depositing the last lure empties the picker"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("emptied picker reads nothing"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("last-lure deposit is a transition"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                  F("last-lure preview reads offers plus names"));
+    FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(0),
-                  F("an emptied picker refuses A"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("emptied refusal reads nothing"));
+                  F("last-lure confirmation reads nothing"));
+    FxReadCounter::resetFrame();
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                  F("last-lure confirm stores"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("last-lure commit reads offers plus mask"));
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("last-lure commit is a transition"));
+    test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
+                                       item::lureId(1, 0)),
+                  static_cast<uint8_t>(0),
+                  F("committing the last lure empties its stack"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    test.expectEq(LureZone::pickerOpen(), false,
+                  F("result dismissal closes the emptied picker"));
+    FxReadCounter::resetFrame();
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
+                                       item::lureId(1, 0)),
+                  static_cast<uint8_t>(0), F("a closed picker ignores A"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("closed-picker refusal reads nothing"));
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     LureZone::clear();
     item::inventoryClear(LureZone::inventory());
@@ -362,8 +423,8 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // confirm slot 2
     test.expectEq(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(2),
                   F("confirmation carries party slot 2"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("party page navigation reads nothing"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("party confirm rebuilds the two list rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("party page navigation is steady"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag); // list
@@ -429,8 +490,8 @@ void menuRunWorld(FxTest &test) {
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                   static_cast<uint8_t>(CollectionFeedback::InParty),
                   F("already-assigned refusal is reported"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("already-assigned refusal reads nothing"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                  F("party open plus confirm rebuild reads"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("already-assigned refusal stays steady"));
 
@@ -440,8 +501,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("box-to-party swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("swap resolves its member read"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                  F("swap resolves its member plus three rebuilt rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(6),
@@ -457,8 +518,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("full-HP swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("full-HP swap resolves one extra max-HP read"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
+                  F("full-HP swap adds max-HP plus rebuilt rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("full-HP swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(9),

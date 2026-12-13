@@ -10,7 +10,7 @@
 // reads the real cart through Encounter::load/select and proves the runtime
 // assumptions the authored/packed validator establishes: an authored zone
 // caches its base table in one transition, the inert step path stays RAM-only,
-// each live lure type fetches exactly one biased table at battle entry, and a
+// (the lure-biased fetch branch was deleted at P10-repair; selection is RAM-only), and a
 // missing zone or a wholly empty party refuses without rolling.
 namespace encounterDeviceTest {
 uint8_t rngCalls = 0;
@@ -64,7 +64,7 @@ inline void test_encounter(FxTest &test) {
     // Inert lure: the cached base table answers with no further FX read.
     rngCalls = 0;
     const bool selected = Encounter::select(cache, party, chooseFirstSlot,
-                                            Encounter::INERT_OFFSET, decision);
+                                            decision);
     test.expectEq(selected, true, F("cached base table selects an encounter"));
     test.expectEq(decision.slot, static_cast<uint8_t>(0),
                   F("injected roll selects slot zero"));
@@ -82,29 +82,6 @@ inline void test_encounter(FxTest &test) {
                   F("inert selection reads only the RAM cache"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("inert step stays within the transition budget"));
-
-    // Live lure types fetch their authored mapping at battle entry; a mapping
-    // back to the base table remains RAM-only.
-    for (uint8_t lure = 0; lure < Encounter::NIBBLE_COUNT; ++lure) {
-        FX::readDataBytes(EncounterFXData::tables +
-            static_cast<uint24_t>(zone[2] + zone[5 + lure]) * Encounter::TABLE_BYTES,
-            expected, sizeof(expected));
-        const uint8_t expectedReads = zone[5 + lure] == 0 ? 0 : 1;
-        FxReadCounter::resetFrame();
-        rngCalls = 0;
-        const bool live = Encounter::select(cache, party, chooseFirstSlot, lure,
-                                            decision);
-        test.expectEq(live, true, F("active lure selects its biased table"));
-        test.expectEq(decision.creatureId, expected[0],
-                      F("lure type maps through its packed nibble"));
-        test.expectEq(rngCalls, static_cast<uint8_t>(1), F("live lure rolls once"));
-        test.expectEq(FxReadCounter::count(), expectedReads,
-                      F("only the mapped lure table is read at battle entry"));
-        test.expectEq(FxReadCounter::transitionExact(expectedReads), true,
-                      F("lure table read belongs to the transition"));
-        test.expectEq(FxReadCounter::markUpdate(), true,
-                      F("lure entry leaves no per-frame reads"));
-    }
 
     // Find a valid map chunk with no authored zone through the published table.
     uint16_t missingChunk = 0;
@@ -138,7 +115,7 @@ inline void test_encounter(FxTest &test) {
                   F("missed zone scan fits the transition contract"));
     rngCalls = 0;
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
-                                    Encounter::INERT_OFFSET, decision),
+                                    decision),
                   false, F("invalidated cache skips selection"));
     test.expectEq(rngCalls, static_cast<uint8_t>(0),
                   F("invalid cache does not roll"));
@@ -149,7 +126,7 @@ inline void test_encounter(FxTest &test) {
     for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) party[slot].level = 0;
     rngCalls = 0;
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
-                                    Encounter::INERT_OFFSET, decision),
+                                    decision),
                   false, F("empty party has no encounter"));
     test.expectEq(rngCalls, static_cast<uint8_t>(0), F("empty party has no roll"));
 }

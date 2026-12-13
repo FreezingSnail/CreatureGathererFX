@@ -492,88 +492,80 @@ void openPickerAtBox() {
         static_cast<uint8_t>(EventRequestKind::None);
 }
 
-// Spend one lure from the open picker with the fake deposit preset
-// returning the real body's Wild request, stand in the two queued
-// instruction dialogs, prove held input cannot dismiss or cancel the
-// latch (no step, no menu, no save, no battle), dismiss with fresh
-// edges, and enter the lesson battle on the following frame.
-void startGuidedLesson(Test &test) {
+// P10 box exchange from the open picker: A previews the cursor lure, A
+// opens confirmation, a fresh A commits exactly once (one lure spent, one
+// creature stored), and a final A dismisses the single stored result.
+// There is no deposit dispatch and no lesson-battle latch any more.
+void boxCommitFromPicker(Test &test) {
     const uint8_t luresBefore = item::inventoryCount(
         player.inventory, item::ItemKind::Lure, LURE_TIER1_TYPE0);
-    const uint16_t gatesBefore = gateCount;
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Wild);
-    worldInteractionFake::requestA = 9;
-    worldInteractionFake::requestB = 3;
-    worldInteractionFake::requestC = 1;
+    // Host FX fake offers: serve the generated triples at the Rewards
+    // base for the preview/commit reads, then restore the prior fake.
+    const uint24_t savedBase = fxDataFake::dataBase;
+    uint8_t savedBytes[sizeof(fxDataFake::dataBytes)];
+    memcpy(savedBytes, fxDataFake::dataBytes, sizeof(savedBytes));
+    fxDataFake::dataBase = Rewards::offerSpecies;
+    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+    const uint8_t triples[15] = {0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9};
+    memcpy(fxDataFake::dataBytes, triples, sizeof(triples));
+    fxDataFake::dataBytes[15] = 3;
     menuFrame(LureZone::PICKER_BTN_A);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    worldInteractionFake::requestA = 0;
-    worldInteractionFake::requestB = 0;
-    worldInteractionFake::requestC = 0;
-    test.assert(LureZone::pickerOpen(), false,
-                "lesson spend closes the picker once");
+    test.assert(LureZone::boxPage(),
+                static_cast<uint8_t>(LureZone::BoxPage::Offers),
+                "A previews the cursor lure");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                     LURE_TIER1_TYPE0),
+                luresBefore, "preview spends nothing");
+    menuFrame(LureZone::PICKER_BTN_A);
+    test.assert(LureZone::boxPage(),
+                static_cast<uint8_t>(LureZone::BoxPage::Confirm),
+                "A opens confirmation");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                     LURE_TIER1_TYPE0),
+                luresBefore, "confirmation spends nothing");
+    menuFrame(LureZone::PICKER_BTN_A);
+    test.assert(LureZone::boxPage(),
+                static_cast<uint8_t>(LureZone::BoxPage::Picker),
+                "confirm flashes the single result");
+    test.assert(LureZone::resultFlash(), true, "result flash shown");
+    test.assert(static_cast<uint8_t>(LureZone::boxResult()),
+                static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                "confirm stores exactly once");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
                 static_cast<uint8_t>(luresBefore - 1),
-                "lesson spend takes exactly one lure");
+                "confirm spends exactly one lure");
     test.assert(gameState.state, GameState_t::WORLD,
-                "no battle starts on the spend frame");
-    const EventRequest *latched = WorldEngine::pendingWildForTest();
-    test.assert(latched != nullptr, true,
-                "the wild request latches after the spend");
-    if (latched != nullptr) {
-        test.assert(latched->a, static_cast<uint8_t>(9),
-                    "latched request carries authored species 9");
-        test.assert(latched->b, static_cast<uint8_t>(3),
-                    "latched request carries authored level 3");
-        test.assert(latched->c, static_cast<uint8_t>(1),
-                    "latched request carries the gather cue");
-    }
-    // Stand in the two instruction says the real VM queued in dispatch.
-    pushScriptDialogs(2);
-    // Held/no input: nothing dismisses, starts, rolls or decays.
-    worldFrame(0, false);
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                "held input does not dismiss the instructions");
-    test.assert(WorldEngine::pendingWildForTest() != nullptr, true,
-                "held input keeps the request latched");
-    test.assert(gameState.state, GameState_t::WORLD,
-                "held input starts no battle");
-    test.assert(LureZone::charge(), static_cast<uint8_t>(32),
-                "no step decays the charge while latched");
-    // B while latched: no menu (hence no SAVE), no cancel, no dismiss.
-    menuFrame(INVENTORY_MENU_B);
-    test.assert(collectionMenuWorldOpen(), false,
-                "B while latched opens no root menu");
-    test.assert(gameState.state, GameState_t::WORLD,
-                "B while latched starts no save");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                "B does not dismiss the instructions");
-    test.assert(WorldEngine::pendingWildForTest() != nullptr, true,
-                "B cannot cancel the latched request");
-    // Fresh A pops exactly one dialog per frame.
-    worldFrame(0, true);
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "first fresh dismissal pops one instruction");
-    test.assert(gameState.state, GameState_t::WORLD,
-                "still waiting after the first dismissal");
-    worldFrame(0, true);
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "final fresh dismissal empties the queue");
-    test.assert(gameState.state, GameState_t::WORLD,
-                "the dismissal frame itself starts no battle");
-    test.assert(collectionMenuWorldOpen(), false,
-                "no menu frame intervenes before the battle");
-    // The next frame consumes the cleared request and enters battle.
-    worldFrame(0, false);
-    test.assert(gameState.state, GameState_t::BATTLE,
-                "dismissal complete: the lesson battle starts");
-    test.assert(WorldEngine::pendingWildForTest() == nullptr, true,
-                "the request cleared before battle entry");
+                "the box result starts no battle by itself");
+    fxDataFake::dataBase = savedBase;
+    memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
+    menuFrame(LureZone::PICKER_BTN_B);
+    test.assert(LureZone::pickerOpen(), false,
+                "flash B dismissal closes the picker");
+}
+
+// The guided lesson battle rounds below exercise BattleFlow's guided
+// gather directly. The old deposit-latch entry was deleted at P10 (the
+// box exchange above now owns the spend), so enter the authored guided
+// wild (species 9, level 3, tier-1 rate) at this seam. No step roll, no
+// zone deposit: the encounter gate count is untouched.
+void startGuidedBattle(Test &test);
+void startGuidedLesson(Test &test) {
+    const uint16_t gatesBefore = gateCount;
+    boxCommitFromPicker(test);
     test.assert(gateCount, gatesBefore,
-                "lesson entry rolls no random step encounter");
+                "box exchange rolls no random step encounter");
+    startGuidedBattle(test);
+}
+
+void startGuidedBattle(Test &test) {
+    enterBattle();
+    battleSession().beginWild(9, 3, true,
+                              item::lureRateOf(item::lureTierOf(LURE_TIER1_TYPE0)),
+                              true);
+    gameState.state = GameState_t::BATTLE;
+    test.assert(gameState.state, GameState_t::BATTLE,
+                "the lesson battle starts");
     const battle::BattleState &wild = battleSession().state();
     test.assert(wild.gatherable, true, "the lesson foe is gatherable");
     test.assert(wild.guided, true, "the lesson foe carries the guided bit");
@@ -583,13 +575,13 @@ void startGuidedLesson(Test &test) {
     test.assert(wild.active[1].level, static_cast<uint8_t>(3),
                 "the lesson foe is authored level 3");
     test.assert(wild.gather.tierRate, static_cast<uint8_t>(2),
-                "the lesson uses the active tier-1 rate");
+                "the lesson uses the tier-1 rate");
     test.assert(wild.gather.need, NEED_LEVEL3,
                 "the level-3 gather need is 9");
     // The native host RNG stub returns out of range for the opponent's
     // concealed first pick, committed at entry; replay the same authored
     // encounter with the deterministic session RNG before any round
-    // resolves (the pre-.13 main-flow seam), preserving the guided bit.
+    // resolves, preserving the guided bit.
     battleSession().setRng({flexibleBattleRng});
     battleSession().beginWild(wild.active[1].id, wild.active[1].level, true,
                               wild.gather.tierRate, true);
@@ -788,16 +780,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
                 static_cast<uint8_t>(0), "the deposit consumes exactly one lure");
-    flow.assert(LureZone::id(), static_cast<uint8_t>(4),
-                "the zone encodes type 0 / tier 1 as id 4");
-    flow.assert(worldInteractionFake::readCount,
-                static_cast<uint16_t>(readsBeforeSpend + 1),
-                "the spend dispatches deposit with exactly one slot read");
-    flow.assert(worldInteractionFake::lastAddress,
-                worldInteractionFake::scriptsBase +
-                    Chunk::scriptSlotOffset(
-                        Chunk::GLOBAL_SCRIPT_SLOT_BASE + 1),
-                "the spend reads the deposit global slot");
+    flow.assert(LureZone::id(), LureZone::LURE_NONE,
+                "the box exchange activates no lure zone");
+    flow.assert(worldInteractionFake::readCount, readsBeforeSpend,
+                "the exchange dispatches no deposit global");
     // --- guided lesson gather: real damage, then the stored capture -------
     ++hud.encounters;
     flow.assert(battleSession().state().gather.fleeTurns,
@@ -823,14 +809,14 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the acquired foe's turns cost 35 HP");
     ++hud.captures;
     StoreRecord gathered = {};
-    flow.assert(storeRead(3, gathered), true, "the capture owns the next box slot");
+    flow.assert(storeRead(4, gathered), true, "the capture owns the next box slot");
     flow.assert(gathered.id, static_cast<uint8_t>(9), "the captured species is stored");
     flow.assert(levelFromExp(gathered.exp), static_cast<uint8_t>(3),
                 "a captured instance keeps its level");
     flow.assert(storeInstanceHP(gathered), static_cast<uint8_t>(45),
                 "a full-HP capture reads back at its derived maximum");
-    flow.assert(occupiedSlots(), static_cast<uint8_t>(4),
-                "one capture leaves four occupied instances (three party + one box)");
+    flow.assert(occupiedSlots(), static_cast<uint8_t>(5),
+                "the exchange plus one capture leave five occupied instances");
     // Packet .13: the confirmed store queued the stored result with the
     // guided cue copied by value; flag_caught is set only by consuming
     // it (mirror of the VM set leg), and success retains the zone at
@@ -853,10 +839,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     consumePendingMirror();
     flow.assert(gameState.getFlag(flag_caught), true,
                 "the stored dispatch sets flag_caught after a real store");
-    flow.assert(LureZone::active(), true,
-                "a successful lesson retains the active zone");
-    flow.assert(LureZone::charge(), static_cast<uint8_t>(32),
-                "success retains the full remaining charge");
+    flow.assert(LureZone::active(), false,
+                "a successful lesson activates no zone (P10 exchange)");
+    flow.assert(LureZone::charge(), static_cast<uint8_t>(0),
+                "success leaves no lure charge");
 
     // The lesson battle started at the box approach (9,3); step east to
     // (10,3) so the rest face below targets the authored rest tile
@@ -1579,10 +1565,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         consumePendingMirror();
         lesson.assert(gameState.getFlag(flag_caught), true,
                       "the retry store completes the lesson");
-        lesson.assert(LureZone::active(), true,
-                      "the successful retry retains the zone");
-        lesson.assert(LureZone::charge(), static_cast<uint8_t>(32),
-                      "the successful retry retains the full charge");
+        lesson.assert(LureZone::active(), false,
+                      "the successful retry activates no zone");
+        lesson.assert(LureZone::charge(), static_cast<uint8_t>(0),
+                      "the successful retry leaves no charge");
 
         // Checkpoint round-trip: flag_caught and the captured record
         // persist; the transient zone/request do not (by design).
@@ -1605,21 +1591,18 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                       "loading replays no dialog or event");
         WorldEngine::init(worldState());
 
-        // Later deposit is ordinary: spend (caught body stops, no latch,
-        // no battle), then an encounter still needs the regular roll.
+        // Later exchange is ordinary: the modal commit spends one lure
+        // and stores one creature, starts no battle, and a following
+        // encounter still needs the regular step roll.
         earnLureByHarvest();
         openPickerAtBox();
-        menuFrame(LureZone::PICKER_BTN_A);
-        lesson.assert(LureZone::pickerOpen(), false,
-                      "the ordinary spend closes the picker");
-        lesson.assert(WorldEngine::pendingWildForTest() == nullptr, true,
-                      "a post-lesson deposit latches no wild request");
-        lesson.assert(LureZone::active(), true,
-                      "the ordinary deposit activates the zone");
+        boxCommitFromPicker(lesson);
+        lesson.assert(LureZone::active(), false,
+                      "the box exchange activates no zone");
         worldFrame(0, false);
         worldFrame(0, false);
         lesson.assert(gameState.state, GameState_t::WORLD,
-                      "an ordinary deposit starts no battle by itself");
+                      "the box exchange starts no battle by itself");
         gateCount = 0;
         forcedGateAt = 0;
         lesson.assert(walk(Direction::RIGHT, 1), true,
@@ -1648,8 +1631,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                       "the ordinary escape returns to the world");
         lesson.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                       "an ordinary escape queues no result (P05)");
-        lesson.assert(LureZone::active(), true,
-                      "an ordinary escape leaves the (inert) zone resident");
+        lesson.assert(LureZone::active(), false,
+                      "an ordinary escape leaves no zone resident");
         lesson.assert(gameState.getFlag(flag_caught), true,
                       "an ordinary missed keeps the lesson complete");
     }
@@ -1675,7 +1658,9 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         }
         earnLureByHarvest();
         openPickerAtBox();
-        startGuidedLesson(lesson);
+        // The collection is full, so no box commit can precede the
+        // battle: enter the guided battle directly at this seam.
+        startGuidedBattle(lesson);
         battleSession().stateForTest().gather.need = 1;
         gatherRound();
         lesson.assert(gameState.state, GameState_t::WORLD,
@@ -1859,31 +1844,16 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                       static_cast<uint8_t>(1), "the cancel spends nothing");
         lesson.assert(worldInteractionFake::readCount, readsBeforeCancel,
                       "the cancel dispatches no deposit");
-        lesson.assert(WorldEngine::pendingWildForTest() == nullptr, true,
-                      "the cancel latches nothing");
         lesson.assert(LureZone::active(), false,
                       "the cancel activates no zone");
-        // Reopen and spend into the latch, then "reboot" to checkpoint.
+        // Reopen and commit the exchange (still unsaved), then "reboot"
+        // to the pre-exchange checkpoint.
         openPickerAtBox();
-        worldInteractionFake::requestKind =
-            static_cast<uint8_t>(EventRequestKind::Wild);
-        worldInteractionFake::requestA = 9;
-        worldInteractionFake::requestB = 3;
-        worldInteractionFake::requestC = 1;
-        menuFrame(LureZone::PICKER_BTN_A);
-        worldInteractionFake::requestKind =
-            static_cast<uint8_t>(EventRequestKind::None);
-        worldInteractionFake::requestA = 0;
-        worldInteractionFake::requestB = 0;
-        worldInteractionFake::requestC = 0;
-        pushScriptDialogs(2);
-        lesson.assert(WorldEngine::pendingWildForTest() != nullptr, true,
-                      "the spend latches before the reload");
-        menuFrame(INVENTORY_MENU_B);
-        lesson.assert(collectionMenuWorldOpen(), false,
-                      "no menu opens while latched");
+        boxCommitFromPicker(lesson);
+        lesson.assert(LureZone::pickerOpen(), false,
+                      "the unsaved exchange closed the picker");
         lesson.assert(gameState.state, GameState_t::WORLD,
-                      "no save starts while latched");
+                      "no save starts during the exchange");
         // Power-cycle substitution: RAM transients reset as a real
         // reboot resets them, then the checkpoint loads and the world
         // initializes fresh (init abandons any latched request).
@@ -1892,8 +1862,6 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         lesson.assert(SaveController::load(), true,
                       "the pre-spend checkpoint reloads");
         WorldEngine::init(worldState());
-        lesson.assert(WorldEngine::pendingWildForTest() == nullptr, true,
-                      "the latch does not survive a reload");
         lesson.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                            LURE_TIER1_TYPE0),
                       static_cast<uint8_t>(1),
@@ -2127,23 +2095,19 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         swapSave.assert(dialogMenu.peek(), false,
                         "the reload replays no dialog or event");
 
-        // The next deposit is ordinary: spend activates the zone with no
-        // guided latch and no battle by itself.
+        // The next exchange is ordinary: the modal commit spends one
+        // lure, stores one creature, and starts no battle by itself.
         earnLureByHarvest();
         openPickerAtBox();
-        menuFrame(LureZone::PICKER_BTN_A);
-        swapSave.assert(LureZone::pickerOpen(), false,
-                        "the ordinary spend closes the picker");
-        swapSave.assert(WorldEngine::pendingWildForTest() == nullptr, true,
-                        "the post-lesson deposit latches no wild request");
-        swapSave.assert(LureZone::active(), true,
-                        "the ordinary deposit activates the zone");
+        boxCommitFromPicker(swapSave);
+        swapSave.assert(LureZone::active(), false,
+                        "the box exchange activates no zone");
         worldFrame(0, false);
         worldFrame(0, false);
         swapSave.assert(gameState.state, GameState_t::WORLD,
-                        "an ordinary deposit starts no battle by itself");
+                        "the box exchange starts no battle by itself");
         swapSave.assert(gameState.getFlag(flag_caught), true,
-                        "the lesson stays complete after the deposit");
+                        "the lesson stays complete after the exchange");
     }
     suite.addTest(swapSave);
 

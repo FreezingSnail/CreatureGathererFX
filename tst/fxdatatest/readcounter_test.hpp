@@ -9,7 +9,11 @@
 #include "src/engine/battle/DuelView.hpp"
 #include "src/engine/ModeState.hpp"
 #include "src/engine/world/Chunk.hpp"
+#include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/World.hpp"
+#include "src/item/Inventory.hpp"
+#include "src/item/ItemIds.hpp"
+#include "src/save/Compaction.hpp"
 #include "src/fxdata.h"
 #include "src/engine/draw.h"
 #include "src/vm/ScriptVM.hpp"
@@ -306,6 +310,51 @@ inline void test_readcounter(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after lesson dispatches reads nothing"));
+
+    // P10 box preview reads: lure names on open, offer options+names on
+    // entry, commit lookups on confirm; moves, B edges, steady frames
+    // read nothing (draw-side zero is proven in test_world_bag).
+    {
+        storeFresh();
+        item::inventoryClear(LureZone::inventory());
+        item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
+                           item::lureId(1, 0), 2);
+        FxReadCounter::resetFrame();
+        LureZone::openPicker();
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                      F("box open row reads"));
+        FxReadCounter::resetFrame();
+        LureZone::pickerInput(LureZone::PICKER_BTN_A);
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
+                      F("offer entry reads"));
+        FxReadCounter::resetFrame();
+        for (uint8_t frame = 0; frame < 3; ++frame) LureZone::pickerInput(0);
+        LureZone::pickerInput(LureZone::PICKER_BTN_DOWN);
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                      F("steady offer zero"));
+        FxReadCounter::resetFrame();
+        LureZone::pickerInput(LureZone::PICKER_BTN_B);
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                      F("offer B zero"));
+        LureZone::pickerInput(LureZone::PICKER_BTN_A);
+        FxReadCounter::resetFrame();
+        LureZone::pickerInput(LureZone::PICKER_BTN_A); // -> Confirm
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                      F("confirm entry zero"));
+        FxReadCounter::resetFrame();
+        LureZone::pickerInput(LureZone::PICKER_BTN_A); // commit
+        test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                      static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                      F("preview commit stores"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                      F("commit reads"));
+        test.expectEq(FxReadCounter::markUpdate(), true,
+                      F("commit declared"));
+        LureZone::pickerInput(LureZone::PICKER_BTN_B);
+        test.expectEq(LureZone::pickerOpen(), false, F("flash dismissed"));
+        item::inventoryClear(LureZone::inventory());
+        LureZone::closePicker();
+    }
 
     readcounter_battle_detail::run(test);
     readcounter_audio_detail::run(test);

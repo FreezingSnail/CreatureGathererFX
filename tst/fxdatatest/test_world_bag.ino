@@ -10,11 +10,11 @@
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
 
-// The single Player-owned bag is the v3 snapshot authority and the world deposit
-// source (CreatureGathererFX-5j1n split out of test_world_player so that suite
-// keeps its flash headroom). A picker deposit spends that bag; the remaining
-// counts and the runtime key byte round-trip while the key extension bytes stay
-// zero.
+// The single Player-owned bag is the v3 snapshot authority and the box
+// exchange source (CreatureGathererFX-5j1n split out of test_world_player so
+// that suite keeps its flash headroom). The P10 modal confirm spends exactly
+// one lure from that bag; the remaining counts and the runtime key byte
+// round-trip while the key extension bytes stay zero.
 void setup() {
     fxTestSetup();
     FxTest test;
@@ -25,12 +25,22 @@ void setup() {
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Consumable, 4, 9);
     item::keyItemUnlock(player.keyItems, 5);
     LureZone::clear();
+    storeFresh(); // empty journal: the modal commit below must not block
     LureZone::openPicker();
-    test.expectEq(LureZone::pickerDeposit(), true,
-                  F("world deposit spends the shared bag"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_A); // offers
+    LureZone::pickerInput(LureZone::PICKER_BTN_A); // confirm
+    test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
+                                       item::lureId(0, 0)), 5,
+                  F("preview and confirmation spend nothing"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_A); // commit
+    test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
+                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                  F("confirm stores through the box exchange"));
     test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                        item::lureId(0, 0)), 4,
-                  F("deposit consumed exactly one lure"));
+                  F("confirm consumed exactly one lure"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_B); // dismiss flash
+    test.expectEq(LureZone::pickerOpen(), false, F("flash dismissal closes"));
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
         SaveController::advance();

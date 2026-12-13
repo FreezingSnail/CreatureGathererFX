@@ -163,7 +163,7 @@ void EncounterDecisionTest(TestSuite &suite) {
     rngCalls = 0;
     for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
         forcedRoll = slot;
-        test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), true,
+        test.assert(Encounter::select(cache, party, forcedRng, decision), true,
                     "injected roll selects a valid table slot");
         test.assert(decision.slot, slot, "injected roll reaches its table slot");
         test.assert(decision.creatureId, slot, "selected slot supplies creature ID");
@@ -176,24 +176,24 @@ void EncounterDecisionTest(TestSuite &suite) {
 
     seedCache(cache, -20, 2, 8);
     forcedRoll = 0;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), true,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), true,
                 "negative offset clamps safely");
     test.assert(decision.level, static_cast<uint8_t>(2), "lower inclusive clamp");
     seedCache(cache, 20, 2, 8);
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), true,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), true,
                 "positive offset clamps safely");
     test.assert(decision.level, static_cast<uint8_t>(8), "upper inclusive clamp");
 
     cache[Encounter::CACHE_VALID_OFFSET] = 0;
     rngCalls = 0;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), false,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), false,
                 "invalid cache skips without RNG");
     test.assert(rngCalls, static_cast<uint8_t>(0), "invalid cache has no roll");
 
     seedCache(cache, 0, 1, 31);
     cache[4] = 32;
     forcedRoll = 4;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), false,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), false,
                 "invalid creature ID skips safely");
 
     // Authored/packed validation rejects malformed spans and bounds before
@@ -201,7 +201,7 @@ void EncounterDecisionTest(TestSuite &suite) {
     seedCache(cache, 0, 1, 31);
     for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) party[slot].level = 0;
     rngCalls = 0;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), false,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), false,
                 "empty party has no encounter");
     test.assert(rngCalls, static_cast<uint8_t>(0), "empty party has no roll");
 
@@ -215,7 +215,7 @@ void EncounterDecisionTest(TestSuite &suite) {
                 "lone species 0 level 3 averages 3");
     seedCache(cache, 0, 1, 31);
     forcedRoll = 0;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET, decision), true,
+    test.assert(Encounter::select(cache, party, forcedRng, decision), true,
                 "lone species 0 can encounter");
     test.assert(decision.level, static_cast<uint8_t>(3),
                 "lone species 0 encounters at level 3");
@@ -352,23 +352,13 @@ void EncounterLureSelectionTest(TestSuite &suite) {
     const uint16_t chunk = Chunk::chunkOfLocation(0x0203);
     prepareFx(chunk);
     uint8_t cache[Encounter::CACHE_BYTES];
-    test.assert(Encounter::load(cache, chunk), true, "lure zone table loads");
+    test.assert(Encounter::load(cache, chunk), true, "zone table loads");
 
     Encounter::Decision decision = {};
     forcedRoll = 4;
-    test.assert(Encounter::select(cache, party, forcedRng, Encounter::INERT_OFFSET,
-                                  decision), true,
-                "inert lure selects the base table");
-    test.assert(decision.creatureId, kFixtureTables[0][4], "inert lure uses table zero");
-
-    for (uint8_t lure = 0; lure < Encounter::NIBBLE_COUNT; ++lure) {
-        const uint8_t table = static_cast<uint8_t>(lure + 1);
-        forcedRoll = 0;
-        test.assert(Encounter::select(cache, party, forcedRng, lure, decision), true,
-                    "active lure selects its biased table");
-        test.assert(decision.creatureId, kFixtureTables[table][0],
-                    "lure type maps through its nibble");
-    }
+    test.assert(Encounter::select(cache, party, forcedRng,                                   decision), true,
+                "base selection selects the cached table");
+    test.assert(decision.creatureId, kFixtureTables[0][4], "base selection uses table zero");
 
     suite.addTest(test);
 }
