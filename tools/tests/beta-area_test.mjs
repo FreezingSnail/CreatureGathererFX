@@ -203,7 +203,7 @@ test('contract pins every beta area/roster/table/reward/evolution/label field', 
     assert.ok(Number.isInteger(area[key]), `area.${key} must be pinned`);
   }
   assert.deepEqual([area.min_x, area.max_x, area.min_y, area.max_y], [8, 23, 0, 11]);
-  assert.deepEqual([area.start_x, area.start_y], [11, 5]);
+  assert.deepEqual([area.start_x, area.start_y], [12, 4]);
   assert.deepEqual([area.npc_x, area.npc_y], [16, 4]);
   assert.deepEqual([area.box_x, area.box_y], [9, 2]);
   assert.deepEqual([area.plant_x, area.plant_y], [14, 2]);
@@ -335,6 +335,91 @@ test('shipping fresh-game setup literal matches the authored start', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Packet .9 opening: first-frame framing, live start/rest bodies, wiring.
+// ---------------------------------------------------------------------------
+// Camera (draw.h idle frame): window top-left = spawn-(3,2), 8x4 tiles.
+// Spawn (12,4) therefore shows x9..16/y2..5 on the first idle frame.
+test('fresh spawn framing shows guide, rest, plot and box', () => {
+  const x0 = area.start_x - 3;
+  const y0 = area.start_y - 2;
+  assert.deepEqual([x0, y0], [9, 2], 'idle window top-left at the new spawn');
+  const inside = (x, y) => x >= x0 && x < x0 + 8 && y >= y0 && y < y0 + 4;
+  for (const [name, x, y] of [
+    ['guide', area.npc_x, area.npc_y],
+    ['rest', area.rest_x, area.rest_y],
+    ['box', area.box_x, area.box_y],
+    ['plant', area.plant_x, area.plant_y],
+  ]) {
+    assert.ok(inside(x, y), `${name} (${x},${y}) is in the first idle frame`);
+  }
+  assert.equal(worldMap.tiles[area.rest_y][area.rest_x], 625,
+    'rest cell carries the G625 gravel clearing');
+  assert.equal(worldMap.tiles[area.start_y][area.start_x], 275,
+    'spawn floor is the patio tile');
+});
+
+test('start global and rest face script are the live packet .9 bodies', () => {
+  const start = worldMap.scripts.find((s) => s.script.startsWith('on start;'));
+  assert.ok(start, 'the map authors an on start global handler');
+  assert.equal(start.script, 'on start; say {A picks an attack|Win a lure};',
+    'the start body is the authored first-battle cue');
+  const rest = worldMap.scripts.find(
+    (s) => s.x === area.rest_x && s.y === area.rest_y);
+  assert.ok(rest, 'the map authors a handler at the rest cell');
+  assert.equal(rest.script, 'on face; heal; say {Party rested};',
+    'rest is the authored face script, not a native coordinate branch');
+
+  // Wiring pin: fireStart is called exactly once, in the ordinary fresh
+  // branch right after party seeding — never on load/defeat/battle return
+  // (those paths contain no second call site).
+  const ino = readText('CreatureGathererFX.ino');
+  assert.equal((ino.match(/WorldEngine::fireStart\(\)/g) || []).length, 1,
+    'shipping setup fires start from exactly one call site');
+  const seedAt = ino.indexOf('SaveController::seedParty()');
+  const fireAt = ino.indexOf('WorldEngine::fireStart()');
+  assert.ok(seedAt >= 0 && fireAt > seedAt && fireAt - seedAt < 400,
+    'fireStart follows ordinary fresh seeding in the same block');
+  const world = readText('src/engine/world/World.cpp');
+  assert.equal((world.match(/void WorldEngine::fireStart\(\)/g) || []).length, 1,
+    'World.cpp defines fireStart once and never re-fires the greeting');
+  assert.ok(!world.includes('REST_TILE'),
+    'the native rest coordinate branch is gone');
+});
+
+test('boss face and trainer_win are the live packet .16 script bodies', () => {
+  const bossFace = worldMap.scripts.find(
+    (s) => s.x === area.boss_x && s.y === area.boss_y);
+  assert.ok(bossFace, 'the map authors a handler at the boss cell');
+  assert.equal(bossFace.script,
+    'on face; if flag_beta_complete say {You won|B then SAVE}; if flag_beta_complete stop; train 24;',
+    'boss face: reminder-only once complete, otherwise train row 24');
+  const trainerWin = worldMap.scripts.find(
+    (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
+  assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
+  assert.equal(trainerWin.script,
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};',
+    'trainer_win: completion and ending only for the boss row, no loot ops');
+  assert.ok(!/\b(material|heals|xp)\b/.test(trainerWin.script),
+    'trainer_win grants no ordinary wild loot');
+  // The train row and both guards name the same authored trainer; the
+  // contract pins that row to species 31 at level 8 (asserted above).
+  const trainRow = /train (\d+);/.exec(bossFace.script)[1];
+  assert.equal(trainRow, '24', 'boss face trains the authored row 24');
+  assert.ok(trainerWin.script.includes(`if trainer ${trainRow} set flag_beta_complete`),
+    'trainer_win sets the victory flag only for the boss row');
+  // No native boss path remains: the tile/literal/flag writes moved to
+  // the scripts, and BattleFlow only queues the global by copied facts.
+  const world = readText('src/engine/world/World.cpp');
+  assert.ok(!world.includes('BOSS_TILE') && !world.includes('BOSS_TRAINER_ID'),
+    'the native boss tile intercept is gone from World.cpp');
+  const flow = readText('src/engine/battle/BattleFlow.cpp');
+  assert.ok(!flow.includes('BOSS_TRAINER_ID') && !flow.includes('setFlag(flag_beta_complete)'),
+    'BattleFlow no longer sets completion natively');
+  assert.ok(flow.includes('GLOBAL_TRAINER_WIN'),
+    'BattleFlow queues the trainer_win global for a trainer Win');
+});
+
+// ---------------------------------------------------------------------------
 // Shipping fresh-game party wiring (CreatureGathererFX-jp8.11.24).
 // ---------------------------------------------------------------------------
 // The ordinary !restored branch must apply the generated authored "beta" preset
@@ -405,9 +490,11 @@ test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge'
   assert.equal(expToEdge, 485, 'exp from level 3 to the level-8 edge is 512-27');
 
   // Ordinary-wild exp gain is 8 * foeLevel, read from the shipping source.
+  // Packet .12: the helper consumes the copied foe-level fact instead of
+  // the resident battle state (the grants run from the wild_win script).
   const battleFlow = readText('src/engine/battle/BattleFlow.cpp');
   const gainMatch = battleFlow.match(
-    /const uint16_t gain = static_cast<uint16_t>\(\s*state\.active\[[^\]]*\]\.level\) \* (\d+)u;/);
+    /const uint16_t gain = static_cast<uint16_t>\(foeLevel\) \* (\d+)u;/);
   assert.ok(gainMatch,
     'BattleFlow.cpp still computes the ordinary-wild gain as foeLevel * constant');
   const gainPerLevel = Number(gainMatch[1]);
@@ -626,11 +713,13 @@ function parseEncounterSource() {
   return { zones: array('zoneDefs'), tables: array('tables') };
 }
 
-// The `tp @from @to` source/destination pair of an authored warp script, or
-// null for any other script text (the flag-gated legacy demo is neither).
-function warpPair(scriptText) {
-  const match = scriptText.match(/^tp\s+@(\w+)\s+@(\w+);?$/);
-  return match ? { from: match[1], to: match[2] } : null;
+// The authored stand-warp door pair in event syntax: `on stand; warp @to;`
+// on a script object whose own cell is the `from` marker. Numeric warps
+// (the flag-gated dormant demo) and every non-warp handler return null here;
+// the door-pair assertions below own the reciprocal marker pair only.
+function warpPair(scriptText, scriptObj) {
+  const match = scriptText.match(/^on stand;\s+warp\s+@(\w+);$/);
+  return match ? { from: scriptObj, to: match[1] } : null;
 }
 
 function inArea(x, y) {
@@ -754,14 +843,16 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
   const guide = worldMap.npcs.find((npc) => npc.x === area.npc_x && npc.y === area.npc_y);
   assert.ok(guide, 'the authored guide NPC is present');
   assert.ok(inArea(guide.x, guide.y), 'the guide NPC stays inside the authored area');
-  assert.match(guide.script, /^msg \{.+\}$/, 'the guide NPC uses a scripted message');
+  assert.equal(guide.script,
+    'on face; if flag_caught say {Try your catch|Go southeast}; if flag_caught stop; say {Win a wild duel|Use lure at box};',
+    'the guide NPC uses the authored packet .8 face handler');
   assert.ok(!guide.script.startsWith('@'), 'the guide is executable content, not a location marker');
 
   const warps = [];
   for (const script of worldMap.scripts) {
-    const pair = warpPair(script.script);
+    const pair = warpPair(script.script, script);
     if (!pair) continue;
-    const from = locations.get(`@${pair.from}`);
+    const from = markers.find((npc) => npc.x === pair.from.x && npc.y === pair.from.y);
     const to = locations.get(`@${pair.to}`);
     assert.ok(from && to, `warp ${script.script} names authored locations`);
     warps.push({ script, from, to });
@@ -788,25 +879,31 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
     }
   }
   for (const script of worldMap.scripts) {
-    const pair = warpPair(script.script);
+    const pair = warpPair(script.script, script);
     if (!pair) continue;
     const to = locations.get(`@${pair.to}`);
-    assert.ok(inArea(to.x, to.y), `warp ${script.script} never leaves the authored area`);
+    assert.ok(to && inArea(to.x, to.y), `warp ${script.script} never leaves the authored area`);
   }
 
   // The legacy out-of-area demo warps are gone; the only remaining extra script
-  // is the flag-gated door demo, which is inert because nothing sets flag_door.
+  // is the flag-gated dormant demo, which is inert because nothing sets flag_door.
   for (const script of worldMap.scripts) {
     assert.ok(!/@test_house|@test_teleport/.test(script.script),
       'the pre-beta test warp fixtures are removed');
   }
   const flagScripts = worldMap.scripts.filter((script) => /flag_door/.test(script.script));
   assert.ok(flagScripts.length >= 1, 'the generated flag_door demo script is preserved');
-  assert.ok(!worldMap.scripts.some((script) => /\bsetflag\b/i.test(script.script)),
-    'no map script sets flag_door, so the gated demo warp cannot fire');
+  const allHandlers = [...worldMap.npcs, ...worldMap.scripts]
+    .map((obj) => obj.script).filter((text) => typeof text === 'string');
+  assert.ok(!allHandlers.some((text) => /\bset\s+flag_door\b/.test(text)),
+    'no map handler sets flag_door, so the gated dormant warp cannot fire');
   const flagsHeader = readText('src/flags/flags.hpp');
-  assert.match(flagsHeader, /uint16_t flag_door = 0;/,
-    'generated flag_door keeps its index-0 ABI');
+  assert.match(flagsHeader, /uint16_t flag_beta_complete = 0;/,
+    'generated flag_beta_complete is index 0 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_caught = 1;/,
+    'generated flag_caught is index 1 in lexical order');
+  assert.match(flagsHeader, /uint16_t flag_door = 2;/,
+    'generated flag_door is index 2 in lexical order (packet .8 cutover)');
 
   // The authored area is sealed by walking: the start's whole reachable set
   // lies inside the authored bounds.

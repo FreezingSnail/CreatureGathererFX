@@ -5,19 +5,35 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 0, { 0x05, 0x00, 0x00, 0x00 } },
-    { 33, { 0x04, 0x00, 0x0C, 0x00 } },
-    { 34, { 0x00, 0x00, 0x00, 0xFF } },
-    { 65, { 0x04, 0x00, 0x0C, 0x00 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 4;
+constexpr uint16_t scriptSlotFixtureCount = 0;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
     { 512, { 0x00, 0x00, 0x01 } },
     { 2047, { 0x80, 0xFF, 0x03 } },
+    { 2055, { 0x80, 0x03, 0x04 } },
 };
-constexpr uint8_t scriptAddressFixtureCount = 3;
-// Pinned GiveItem opcode-9 stream: GiveItem(kind=lure=0, id=23, count=99) + End.
-const uint8_t giveItemStreamFixture[] PROGMEM = { 9, 0, 23, 99, 255 };
-constexpr uint8_t giveItemStreamFixtureCount = 5;
+constexpr uint8_t scriptAddressFixtureCount = 4;
+namespace EventFixture {
+constexpr uint16_t scriptSlotCount = 2056;
+constexpr uint16_t scriptSlotBytes = 128;
+constexpr uint16_t globalSlotBase = 2048;
+constexpr uint16_t globalSlotCount = 8;
+constexpr uint16_t slotStart = 2048;
+constexpr uint16_t slotDeposit = 2049;
+constexpr uint16_t slotWildWin = 2050;
+constexpr uint16_t slotStored = 2051;
+constexpr uint16_t slotRefused = 2052;
+constexpr uint16_t slotMissed = 2053;
+constexpr uint16_t slotDefeat = 2054;
+constexpr uint16_t slotTrainerWin = 2055;
+constexpr uint8_t flag_beta_complete = 0;
+constexpr uint8_t flag_caught = 1;
+constexpr uint8_t flag_door = 2;
+constexpr uint8_t flag_told = 3;
+constexpr uint8_t guideX = 16;
+constexpr uint8_t guideY = 4;
+constexpr uint8_t spawnX = 12;
+constexpr uint8_t spawnY = 4;
+} // namespace EventFixture

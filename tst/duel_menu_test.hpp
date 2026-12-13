@@ -191,6 +191,135 @@ inline void DuelMenuSuite(TestSuite &suite)
                     "ESCAPE stays after ITEMS on the wild action page");
     }
 
+    // Packet .14 guided cue matrix (menu page/row predicates; the frame
+    // pixels are proven on device in duel_ui_test). Wrong-page leakage
+    // is the first case: B may show only on the pick page, A only on
+    // the selected GATHER row, and neither on any other row/page.
+    {
+        battle::BattleState guided = fullMaskState();
+        guided.gatherable = 1;
+        guided.guided = 1;
+        guided.gather.need = 9; // incomplete track: progress 0 < need 9
+
+        battle::BattleMenu menu;
+        menu.beginDuel(guided, true, true, true);
+        test.assert(menu.guidedCue(), true, "guided entry carries the cue mark");
+        test.assert(menu.cueB(), true, "B cue shows on the choice (pick) page");
+        test.assert(menu.cueA(), false, "no A cue on the pick page");
+        test.assert(menu.update(0).kind, MenuIntentKind::None,
+                    "a steady frame emits no intent on the guided pick page");
+        test.assert(menu.cueB(), true, "B cue survives a held/no-edge frame");
+
+        menu.update(MENU_EDGE_B); // pick -> action, GATHER selected
+        test.assert(menu.cueB(), false, "B cue hides once the action page opens");
+        test.assert(menu.cueA(), true, "A cue marks the selected GATHER row");
+        test.assert(menu.update(0).kind, MenuIntentKind::None,
+                    "a steady frame emits no intent on the guided action page");
+        test.assert(menu.cueA(), true, "A cue survives a held/no-edge frame");
+
+        menu.update(MENU_NAV_DOWN); // GATHER -> ITEMS
+        test.assert(menu.cueA(), false, "A cue hides on the ITEMS row");
+        menu.update(MENU_NAV_DOWN); // ITEMS -> ESCAPE
+        test.assert(menu.cueA(), false, "A cue hides on the ESCAPE row");
+        menu.update(MENU_NAV_DOWN); // ESCAPE wraps -> GATHER
+        test.assert(menu.cueA(), true, "A cue follows cycling back to GATHER");
+        menu.update(MENU_NAV_UP); // GATHER wraps -> ESCAPE
+        test.assert(menu.cueA(), false, "A cue hides after wrapping to ESCAPE");
+        menu.update(MENU_NAV_UP); // ESCAPE -> ITEMS
+        test.assert(menu.cueA(), false, "A cue hides on ITEMS after cycling up");
+
+        // ITEMS page: neither cue, and cancel returns to ITEMS selected.
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::None,
+                    "guided ITEMS row still just opens the bag");
+        test.assert(menu.cueA(), false, "no A cue on the bag page");
+        test.assert(menu.cueB(), false, "no B cue on the bag page");
+        menu.update(MENU_EDGE_B); // bag -> action page, ITEMS selected
+        test.assert(menu.cueA(), false, "cancel lands on ITEMS with no A cue");
+        menu.update(MENU_NAV_DOWN); // ITEMS -> ESCAPE
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::Escape,
+                    "guided ESCAPE stays a legal action");
+
+        // Back returns to the choice cue; pick-row cycling keeps it, and
+        // an attack commit is untouched by the prompts.
+        menu.update(MENU_EDGE_B); // action -> pick
+        test.assert(menu.cueB(), true, "B cue returns after backing out");
+        test.assert(menu.cueA(), false, "no A cue back on the pick page");
+        menu.update(MENU_NAV_RIGHT);
+        test.assert(menu.cueB(), true, "B cue follows pick-row cycling");
+        menu.update(MENU_NAV_LEFT);
+        const MenuIntent attack = menu.update(MENU_EDGE_A);
+        test.assert(attack.kind, MenuIntentKind::SelectMove,
+                    "guided attack commits are untouched");
+        test.assert(attack.index, static_cast<uint8_t>(0),
+                    "guided attack keeps its cell slot");
+        test.assert(menu.update(0).kind, MenuIntentKind::None,
+                    "a held frame after the guided attack emits nothing");
+
+        // Party picker page: neither cue (wrong-page leakage), and
+        // cancelling it returns to the choice cue on the SWAP cell.
+        menu.update(MENU_NAV_LEFT); // wrap to the SWAP cell
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::None,
+                    "guided SWAP opens the bench picker");
+        test.assert(menu.cueB(), false, "no B cue on the party page");
+        test.assert(menu.cueA(), false, "no A cue on the party page");
+        menu.update(MENU_EDGE_B); // cancel the picker
+        test.assert(menu.cueB(), true, "B cue returns after the party cancel");
+
+        // Gather commits from the selected row; a following steady
+        // frame (the held button) never re-sends it.
+        menu.beginDuel(guided, true, true, true);
+        menu.update(MENU_EDGE_B);
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::Gather,
+                    "guided GATHER commits from the A-marked row");
+        test.assert(menu.update(0).kind, MenuIntentKind::None,
+                    "a held frame re-sends no guided Gather");
+
+        // Re-entry without the guided mark (later captures, a new
+        // battle) resets both cues: beginDuel rewrites the flags.
+        menu.beginDuel(guided, true, true, false);
+        test.assert(menu.guidedCue(), false, "a later entry drops the cue mark");
+        test.assert(menu.cueB(), false, "no B cue on an ordinary gatherable pick page");
+        menu.update(MENU_EDGE_B);
+        test.assert(menu.cueA(), false, "no A cue on an ordinary GATHER row");
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::Gather,
+                    "ordinary GATHER controls are unchanged without prompts");
+
+        // Completed track at Choice entry (a KO-blocked gather round
+        // banked the final progress, acquisition blocked by the faint):
+        // neither leg prompts, but Gather stays a legal commit.
+        battle::BattleState complete = guided;
+        complete.gather.progress = complete.gather.need;
+        menu.beginDuel(complete, true, true, true);
+        test.assert(menu.guidedCue(), false,
+                    "a completed track drops the cue mark at entry");
+        test.assert(menu.cueB(), false,
+                    "no B cue on a completed-track choice page");
+        test.assert(menu.cueA(), false,
+                    "no A cue on a completed-track pick page");
+        menu.update(MENU_EDGE_B);
+        test.assert(menu.cueA(), false,
+                    "no A cue on the completed-track GATHER row");
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::Gather,
+                    "Gather still commits on a completed track");
+
+        // Zero-need never carries the mark either.
+        battle::BattleState zeroNeed = guided;
+        zeroNeed.gather.need = 0;
+        zeroNeed.gather.progress = 0;
+        menu.beginDuel(zeroNeed, true, true, true);
+        test.assert(menu.guidedCue(), false,
+                    "a zero-need entry carries no cue mark");
+
+        // A guided mark without a gather row (trainer shape) prompts
+        // on neither page even though the menu carries the bit.
+        battle::BattleState trainerShape = waitState();
+        trainerShape.gather.need = 9;
+        menu.beginDuel(trainerShape, false, false, true);
+        test.assert(menu.cueB(), false, "no B cue without a GATHER row");
+        menu.update(MENU_EDGE_B);
+        test.assert(menu.cueA(), false, "no A cue without a GATHER row");
+    }
+
     // The trainer ITEMS page lists only authored Heal consumables and
     // translates the visible row to its semantic consumable id.
     {

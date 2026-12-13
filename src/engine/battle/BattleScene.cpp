@@ -160,6 +160,16 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
         drawDuelLabel(48, 41, gather, 30, false);
         const uint8_t filled = duel::gatherTrackWidth(state);
         if (filled != 0) Blit::fillRect(48, 47, filled, 1, WHITE);
+        // Packet .14 lesson prompt: a B glyph in the pick row's right
+        // margin (x122..126 — every cell row ends by x122, and the
+        // centre GATHER cue at x48..77 has no free glyph slot before
+        // the player sprite at x80). It repeats here while the track
+        // is incomplete, including after a faint/promotion round
+        // banks progress, and vanishes on completion (the terminal
+        // round draws the feedback footer instead). Raster transfer
+        // only: no metadata read on this battle frame.
+        if (guidedGatherCue(state))
+            drawGlyph(122, 53, 'B', Blit::OVERWRITE);
         return;
     }
     drawDuelLabel(48, 41, duelRound, 5, false);

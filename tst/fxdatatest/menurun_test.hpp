@@ -107,9 +107,10 @@ void menuRunDialogs(FxTest &test) {
 }
 
 // --- Lure picker -----------------------------------------------------------
-// Five visible rows, two name parts each. Open, a window scroll and a deposit
-// resolve the window; in-window cursor moves, steady frames and the B close do
-// not. The one-lure deposit is the real exhaustion edge.
+// Five visible rows, two name parts each. Open and a window scroll resolve
+// the window; in-window cursor moves, steady frames, the B close and the
+// packet-.10 close-on-success spend do not. The one-lure deposit is the
+// real exhaustion edge.
 void menuRunPicker(FxTest &test) {
     item::inventoryClear(LureZone::inventory());
     for (uint8_t id = 0; id < 6; ++id)
@@ -173,23 +174,32 @@ void menuRunPicker(FxTest &test) {
                   F("picker close reads nothing"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("picker close stays steady"));
 
-    // Deposit spends one lure and rebuilds the shifted window.
+    // Deposit spends exactly one lure and closes the picker once
+    // (packet .10): the closing picker resolves no further rows, so the
+    // spend frame is a zero-read steady update at this seam (World adds
+    // the single deposit-slot transition read around it).
     FxReadCounter::resetFrame();
     LureZone::openPicker();
     FxReadCounter::resetFrame();
-    LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.expectEq(LureZone::pickerFeedback(), true, F("deposit reports feedback"));
+    test.expectEq(LureZone::pickerInput(LureZone::PICKER_BTN_A), true,
+                  F("A reports the spend"));
+    test.expectEq(LureZone::pickerOpen(), false, F("spend closes the picker"));
+    test.expectEq(LureZone::pickerFeedback(), false,
+                  F("close-on-success has no feedback state"));
     test.expectEq(LureZone::active(), true, F("deposit arms the zone"));
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(5),
                   F("deposit spends exactly one lure"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
-                  F("post-deposit window resolves five rows"));
+    test.expectEq(static_cast<uint8_t>(item::inventoryCount(
+                      LureZone::inventory(), item::ItemKind::Lure,
+                      item::lureId(0, 0))),
+                  static_cast<uint8_t>(0), F("cursor lure taken from the bag"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("closing picker resolves no rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("deposit is a transition"));
+                  F("spend seam reads nothing"));
     LureZone::drawOverlay();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("post-deposit draw reads nothing"));
-    LureZone::pickerInput(LureZone::PICKER_BTN_B);
     LureZone::clear();
 
     // Empty bag: open, A refusal and draw are all zero-read steady states.
@@ -210,7 +220,8 @@ void menuRunPicker(FxTest &test) {
                   F("empty picker refusal and draw read nothing"));
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
 
-    // The last lure: depositing empties the list without a name lookup.
+    // The last lure: depositing empties the list without a name lookup
+    // and closes the picker.
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
                        item::lureId(1, 0), 1);
     FxReadCounter::resetFrame();
@@ -219,6 +230,8 @@ void menuRunPicker(FxTest &test) {
                   F("single-lure open resolves one row"));
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    test.expectEq(LureZone::pickerOpen(), false,
+                  F("depositing the last lure closes the picker"));
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(0),
                   F("depositing the last lure empties the picker"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),

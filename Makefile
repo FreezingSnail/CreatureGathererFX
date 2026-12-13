@@ -9,16 +9,16 @@ MINI_FQBN ?= arduboy-homemade:avr:arduboy-mini
 # linking plus shared function prologues save flash without changing measured
 # static RAM or painted stack. Shipping builds add the no-USB entry separately.
 AVR_RELAX_FLAGS ?= -mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X
-# Propagate only world-profile selection to tests, preserving their USB entry.
-WORLD_VM_PROFILE_FLAGS = $(filter -DCGFX_FULL_WORLD_VM -DCGFX_FULL_WORLD_VM=%,$(AVR_SHIPPING_CPP_FLAGS))
-COMPACT_WARP_VM_FLAGS = $(filter -DCGFX_COMPACT_WARP_VM -DCGFX_COMPACT_WARP_VM=%,$(AVR_SHIPPING_CPP_FLAGS))
+# Propagate only battle-profile selection to tests, preserving their USB entry.
+# There is no world-VM profile selector anymore (packet .8): the single
+# event VM is always compiled, and the world-script guard always runs.
 BATTLE_AUTO_REPLACE_FLAGS = $(filter -DCGFX_BATTLE_AUTO_REPLACE -DCGFX_BATTLE_AUTO_REPLACE=%,$(AVR_SHIPPING_CPP_FLAGS))
 # Instrument FX test firmware with the logical read counter while preserving
 # the stock USB main used by the serial P/F harness. AUDIO=1 adds the same
 # engine defines as shipping plus the compact diagnostics so audio proofs and
 # stack measurements can read underruns/error/service gap. AUDIO=0 is
 # byte-identical to the previous profiles.
-AVR_FXTEST_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DFX_READ_COUNTER -DCGFX_DUEL_BATTLE $(WORLD_VM_PROFILE_FLAGS) $(COMPACT_WARP_VM_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS)
+AVR_FXTEST_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DFX_READ_COUNTER -DCGFX_DUEL_BATTLE $(BATTLE_AUTO_REPLACE_FLAGS)
 AUDIO ?= 0
 AVR_AUDIO_DEFINES = -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64
 AVR_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES))
@@ -45,7 +45,7 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # because the engine is C and the facade is C++.
 # Only shipping FX/Mini sketches compile their no-USB main. Device-test
 # sketches keep the stock core main so Serial P/F output remains available.
-AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_COMPACT_WARP_VM -DCGFX_DUEL_BATTLE
+AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
@@ -119,7 +119,7 @@ AVR_SIZE ?= $(shell command -v avr-size 2>/dev/null || find "$(HOME)/Library/Ard
 # The five-type duel is the sole battle engine; select it for every build.
 CPPFLAGS ?= -I. -DCGFX_DUEL_BATTLE
 CXXFLAGS ?= -std=c++17 -w -O0 -g3
-TEST_CPPFLAGS = -I tst/host $(WORLD_VM_PROFILE_FLAGS) $(COMPACT_WARP_VM_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS)
+TEST_CPPFLAGS = -I tst/host $(BATTLE_AUTO_REPLACE_FLAGS)
 TEST_FLAGS = -DTEST
 DEBUG_FLAGS = -DDEBUG
 
@@ -133,7 +133,7 @@ help:
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
 		'  sim-test run the duel kernel parity check; output: node --test tools/tests/duel-kernel-parity_test.mjs' \
 		'  testvm   run fast ScriptVM C++ tests; prerequisite: $(CXX); output: $(VM_TEST_BIN)' \
-		'  test-world-script-profile validate the compact world VM script profile' \
+		'  test-world-script-profile validate the event VM script profile guard' \
 		'  build    compile Arduboy FX sketch; prerequisite: $(ARDUINO_CLI); output: $(BUILD_DIR)' \
 		'  ram      build and report FX flash/RAM plus largest static symbols; prerequisite: $(ARDUINO_CLI), avr-size, avr-nm' \
 		'  ram-report report FX flash/RAM from the existing ELF without compiling' \
@@ -454,6 +454,7 @@ lure-demo:
 	    save="$(LURE_DEMO_CART_DIR)/fxdata-save.bin"
 
 gen: gen-data gen-sprites gen-fixtures pack
+	@$(MAKE) --no-print-directory -j1 world-script-profile-check
 	@./tools/ensure-generated.sh --record . "$(GEN_CACHE_STAMP)" \
 	    "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)" "$(FXDATA_DIST_DIR)" \
 	    "$(DIST_DIR)" "$(FXDATA_BIN)" "$(FXDATA_DATA_BIN)" "$(FXDATA_SAVE_BIN)"
@@ -508,7 +509,7 @@ pack: encounter-profile-check
 	./tools/assert-fxdata-manifest.sh "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)"; \
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
-check: gen test testvm test-beta-area test-world-script-profile test-encounter-profile test-manifest test-music test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
+check: gen test testvm test-beta-area test-world-script-profile world-script-profile-check test-encounter-profile test-manifest test-music test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
 	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
 
 # Authored first-beta contract (CreatureGathererFX-o845). The node suites pin the
@@ -647,15 +648,11 @@ $(WORLD_SCRIPT_PROFILE_BIN): tools/check-world-script-profile.cpp src/vm/opcodes
 	@mkdir -p "$(dir $@)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tools/check-world-script-profile.cpp -o "$@"
 
-# Compact world scripts may carry Msg dialog text; scripts.bin stays fixed-size
-# and text.bin is validated against its little-endian framing. Full-VM opt-in
-# skips both checks because it has its own opcode set.
+# The single event VM always validates the shipped cart: scripts.bin and
+# text.bin are re-decoded independently before any AVR build (build/gen/check
+# all depend on this; there is no profile bypass left at packet .8).
 world-script-profile-check: $(WORLD_SCRIPT_PROFILE_BIN) $(WORLD_SCRIPT_PROFILE_INPUT) $(WORLD_SCRIPT_PROFILE_TEXT)
-	@if test -n "$(WORLD_VM_PROFILE_FLAGS)"; then \
-		echo 'world-script-profile: full VM opt-in enabled'; \
-	else \
-		"$(WORLD_SCRIPT_PROFILE_BIN)" "$(WORLD_SCRIPT_PROFILE_INPUT)" "$(WORLD_SCRIPT_PROFILE_TEXT)"; \
-	fi
+	@"$(WORLD_SCRIPT_PROFILE_BIN)" "$(WORLD_SCRIPT_PROFILE_INPUT)" "$(WORLD_SCRIPT_PROFILE_TEXT)"
 
 # Encounter ABI validation. The authored check proves the encounter content
 # invariants once at generation; the packed check also proves the published

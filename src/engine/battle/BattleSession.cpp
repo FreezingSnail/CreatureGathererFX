@@ -182,9 +182,10 @@ void BattleSession::resetCursor(SessionPhase phase)
 }
 
 void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
-                              uint8_t tierRate)
+                              uint8_t tierRate, bool guided)
 {
     ::battle::beginWild(state_, id, level, gatherable, tierRate);
+    state_.guided = guided;
     resetActionResult(result_);
     duelPersona_ = duel::Persona::Random; // wild never reads a persona
     duelReadRate_ = 0;

@@ -11,5 +11,18 @@ namespace BattleScene {
 // (state.feedback != 0). duelCursor is ignored otherwise.
 void draw(const BattleState &state, int8_t duelCursor = -1);
 
+// Packet .14 lesson sequence, choice-page leg: the resident guided bit
+// (deposit lesson battle only, reset at every battle entry) on a
+// gatherable wild whose capture track is still incomplete. Ordinary
+// gatherable wilds (guided == 0), trainers, a completed track
+// (progress == need, the terminal Gathered round) and a zero-need
+// synthetic state all hide the prompt. Feedback frames never reach
+// the choice draw, so no prompt can leak onto a result footer.
+inline bool guidedGatherCue(const BattleState &state)
+{
+    return state.guided != 0 && state.gatherable != 0 &&
+           state.trainer == 0 && state.gather.progress < state.gather.need;
+}
+
 } // namespace BattleScene
 } // namespace battle

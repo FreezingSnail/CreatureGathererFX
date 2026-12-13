@@ -96,6 +96,9 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(0),
                 "empty inventory lists nothing");
     test.assert(LureZone::pickerDeposit(), false, "empty picker refuses a deposit");
+    test.assert(LureZone::pickerOpen(), true,
+                "a refused deposit leaves the picker open");
+    test.assert(LureZone::active(), false, "a refused deposit activates no zone");
 
     item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(1, 1), 2);
     item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(2, 2), 1);
@@ -119,10 +122,25 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::active(), true, "deposit activates the zone");
     test.assert(LureZone::id(), LureZone::lureId(1, 1),
                 "zone keeps the deposited type and tier");
-    test.assert(LureZone::pickerFeedback(), true, "deposit sets feedback");
+    test.assert(LureZone::charge(), static_cast<uint8_t>(32),
+                "tier-one picker spend sets the 32-step charge");
+    // Packet .10 close-on-success: the spend closes the picker once (no
+    // stay-open feedback state); B on the closed picker is a no-op and a
+    // second A cannot spend again.
+    test.assert(LureZone::pickerOpen(), false, "a successful spend closes the picker");
+    test.assert(LureZone::pickerFeedback(), false,
+                "close-on-success leaves no feedback state");
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(2),
                 "consumed lure remains while a unit is left");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), false,
+                "A on the closed picker spends nothing");
+    test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(1, 1)),
+                static_cast<uint8_t>(1), "second A on the closed picker is inert");
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_B), false,
+                "B/cancel spends nothing and dispatches nothing");
 
+    // Reopen for cursor movement; B then closes without spending.
+    LureZone::openPicker();
     LureZone::pickerInput(LureZone::PICKER_BTN_DOWN);
     test.assert(LureZone::pickerCursor(), static_cast<uint8_t>(1),
                 "down advances the cursor");
@@ -132,6 +150,25 @@ void LurePickerTest(TestSuite &suite) {
                 "up returns the cursor");
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     test.assert(LureZone::pickerOpen(), false, "B closes the picker");
+
+    // Type/tier translation through the picker: a tier-2 lure deposits
+    // as zone type 2 with the 64-step charge, spending exactly one.
+    item::inventoryClear(inv);
+    LureZone::clear();
+    item::inventoryAdd(inv, item::ItemKind::Lure, item::lureId(2, 2), 2);
+    LureZone::openPicker();
+    test.assert(LureZone::pickerInput(LureZone::PICKER_BTN_A), true,
+                "A spends the tier-two lure");
+    test.assert(LureZone::pickerOpen(), false, "tier-two spend closes the picker");
+    test.assert(item::inventoryCount(inv, item::ItemKind::Lure, item::lureId(2, 2)),
+                static_cast<uint8_t>(1), "tier-two spend takes exactly one unit");
+    test.assert(LureZone::id(), LureZone::lureId(2, 2),
+                "zone keeps the tier-two type and tier");
+    test.assert(LureZone::tableOffset(), static_cast<uint8_t>(2),
+                "tier-two spend targets the type-2 table");
+    test.assert(LureZone::charge(), static_cast<uint8_t>(64),
+                "tier-two picker spend sets the 64-step charge");
+    LureZone::clear();
 
     // The picker also exposes up to five rows of a larger list.
     item::inventoryClear(inv);

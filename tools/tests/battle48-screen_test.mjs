@@ -281,13 +281,18 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(feedback, /drawLine\(lines_\[1\], widths_\[1\], 56\);/);
 
   // Ending + lure message widths are authored widths, and the longest label
-  // ends exactly on the last screen column.
-  assert.match(read('src/engine/world/World.cpp'),
-    /LureZone::showMessage\(lureTextBetaComplete, 125, 60\);/);
-  assert.match(read('src/engine/world/World.cpp'),
-    /LureZone::showMessage\(lureTextGathered, 45, 40\);/);
-  assert.match(read('src/engine/world/World.cpp'),
-    /LureZone::showMessage\(lureTextFull, 45, 40\);/);
+  // ends exactly on the last screen column. Packet .16 forced adaptation:
+  // the ending is the trainer_win script say now, not a native
+  // showMessage(lureTextBetaComplete) call in World.cpp.
+  assert.ok(!read('src/engine/world/World.cpp').includes('lureTextBetaComplete'),
+    'native ending message is gone from World.cpp (packet .16)');
+  // Packet .10: harvest feedback is the plot record's authored say
+  // (Lure picked / Bag full in the map text table), not a native
+  // showMessage; World consumes the Harvest request with the one
+  // authored harvest item identity.
+  assert.match(read('src/engine/world/World.cpp'), /FIRST_BETA_HARVEST_ITEM/);
+  assert.doesNotMatch(read('src/engine/world/World.cpp'),
+    /lureTextGathered|lureTextFull/);
   assert.equal(textWidth(authored('LureText.lureTextBetaComplete')), 125);
   assert.match(read('src/engine/world/LureZone.cpp'),
     /showMessage\(lureTextExpired, 50, 40\);/);

@@ -28,10 +28,24 @@ class BattleMenu {
     bool initialized() const;
 
     // Duel entry: builds the pick row from resident state (cells render as type
-    // icons, so no FX name reads) and opens the pick page.
-    void beginDuel(const BattleState &state, bool allowGather, bool allowEscape);
+    // icons, so no FX name reads) and opens the pick page. Packet .14:
+    // `guidedCue` carries the resident lesson mark (BattleState::guided)
+    // into the spare flags_ bit 6, so the object stays 27 bytes; it is
+    // true only for the deposit lesson battle (cue 2), never for an
+    // ordinary gatherable wild or a trainer.
+    void beginDuel(const BattleState &state, bool allowGather, bool allowEscape,
+                   bool guidedCue = false);
     // Pick-cell cursor for the scene draw; -1 when the pick row is not shown.
     int8_t duelCursor() const;
+    // Packet .14 guided-cue page/row predicates (resident only). cueB()
+    // is the menu-side pick-page leg of the lesson sequence; the scene
+    // draws the B glyph there and suppresses it during feedback.
+    // cueA() is true only on the action page with the GATHER row
+    // selected. Both also require the gather row to exist, so a
+    // trainer or non-gatherable page can never show a prompt.
+    bool guidedCue() const;
+    bool cueB() const;
+    bool cueA() const;
 
     // CHANGE transition: caches up to two living bench rows for switching.
     void beginParty(const battle::BattleView &view);

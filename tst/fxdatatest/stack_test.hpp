@@ -2,15 +2,22 @@
 
 #include "fxtest.hpp"
 #include "src/audio/Audio.hpp"
+#include "src/creature/LevelCurve.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/menu/InventoryMenu.hpp"
+#include "src/engine/world/Chunk.hpp"
 #include "src/engine/world/LureZone.hpp"
+#include "src/engine/world/World.hpp"
 #include "src/item/Inventory.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveFile.hpp"
+#include "src/vm/ScriptVM.hpp"
 #include "src/vm/opcodes.hpp"
+#include <string.h>
+
+extern uint16_t flag_beta_complete;
 
 namespace stack_fx_test_detail {
 extern "C" uint8_t __bss_end;
@@ -221,21 +228,214 @@ inline void test_stack(FxTest &test)
     const uint16_t top = paintStack();
 
     exitBattle();
+    // Paint the .8 core path first: a synthetic face record returning a
+    // Warp request by value (runLocal record scan -> runBody).
     uint8_t *script = worldState().script;
-    script[0] = static_cast<uint8_t>(VmOpcode::Tp);
-    script[1] = 0;
-    script[2] = 4;
-    script[3] = 0;
-    script[4] = 4;
-    script[5] = static_cast<uint8_t>(VmOpcode::End);
-    vm.initVM(script, 0, 0);
-    vm.run();
+    memset(script, 0, 128);
+    script[0] = static_cast<uint8_t>(EventRecordTag::Face);
+    script[1] = 3;
+    script[2] = 5;
+    script[3] = 4;
+    script[4] = static_cast<uint8_t>(EventOpcode::Warp);
+    script[5] = 7;
+    script[6] = 9;
+    script[7] = static_cast<uint8_t>(EventOpcode::End);
+    const EventRequest painted = vm.runLocal(script, To1D(0, 0), To1D(3, 5),
+                                             EventFacts());
+    (void)painted;
 
-    script[0] = static_cast<uint8_t>(VmOpcode::TpIf);
-    memset(script + 1, 0, 8);
-    script[9] = static_cast<uint8_t>(VmOpcode::End);
-    vm.initWarpVM(script, 0, 0);
-    vm.runWarpVM();
+    // Paint the changed shipped call path itself: a fresh A west of the
+    // guide through WorldEngine::interact() on the real packed cart
+    // (slot read -> runLocal -> say -> text-count read -> request
+    // consumption). This runs before the save measurement below, so the
+    // reported save headroom covers guide interact depth, not only the
+    // standalone VM call.
+    gameState.playerLocation = To1D(15, 4);
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags =
+        static_cast<uint8_t>(Direction::RIGHT);
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::interact();
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    dialogMenu.clear();
+
+    // Paint the packet .9 paths before the save measurement too: rest
+    // interact (slot read -> runLocal heal+say -> Heal consumption ->
+    // healParty) and the start global (slot read -> runGlobal say).
+    player.basic();
+    player.creatureHPs[0] = 0;
+    gameState.playerLocation = To1D(9, 4);
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags =
+        static_cast<uint8_t>(Direction::RIGHT);
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::interact();
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    dialogMenu.clear();
+    WorldEngine::fireStart();
+    dialogMenu.clear();
+
+    // Paint the packet .10 paths too: plot harvest through interact
+    // (slot read -> runLocal stage guards + harvest probe -> Harvest
+    // consumption inventoryAdd + stage reset) and the picker spend
+    // (runMap picker branch -> pickerInput A -> deposit dispatch global
+    // slot read -> runGlobal says + wild latch, packet .13).
+    item::inventoryClear(player.inventory);
+    plants = PlantGameState{};
+    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
+    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
+    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
+    gameState.playerLocation = To1D(13, 2);
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags =
+        static_cast<uint8_t>(Direction::RIGHT);
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::interact();
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    dialogMenu.clear();
+
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                       item::lureId(0, 1), 1);
+    LureZone::openPicker();
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::runMap(worldState());
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    // Paint the packet .13 lesson-start path too, before the save
+    // measurement: the spend dispatched deposit (runGlobal says + wild
+    // latched outside the slot); a held A keeps the latch, two fresh
+    // dismissals pop the instruction dialogs, and the next runMap
+    // clears the request and enters the guided battle (beginWild).
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = A_BUTTON;
+    WorldEngine::runMap(worldState());
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    for (uint8_t i = 0; i < 2; ++i) {
+        arduboy.currentButtonState = A_BUTTON;
+        arduboy.previousButtonState = 0;
+        WorldEngine::runMap(worldState());
+        arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    }
+    WorldEngine::runMap(worldState());
+    test.expectEq(gameState.state, GameState_t::BATTLE,
+                  F("stack lesson starts"));
+    test.expectEq(battleSession().state().guided, true,
+                  F("stack lesson guided"));
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    dialogMenu.clear();
+
+    // Paint the packet .11 return path before the save measurement too: a
+    // real Lose through BattleFlow::update (by-value fact capture, queued
+    // after exitBattle) followed by the next world frame's dispatch
+    // (runMap -> defeat slot read -> runGlobal heal+say+warp ->
+    // healParty + syncFromLocation). The refused dispatch is a subset of
+    // this depth (say only, no heal/warp).
+    player.basic();
+    gameState.playerLocation = To1D(20, 9);
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    battleSession().beginWild(9, 3, false, 0);
+    {
+        battle::BattleState &state =
+            const_cast<battle::BattleState &>(battleSession().state());
+        state.active[0].types =
+            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+        state.active[0].attackMask = static_cast<uint8_t>(
+            1u << duel::foldType(static_cast<uint8_t>(Type::FIRE)));
+        state.active[0].hp = state.active[0].maxHp = 1;
+        state.partyCount[0] = 1;
+        state.active[1].hp = state.active[1].maxHp = 100;
+    }
+    for (uint16_t frame = 0;
+         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
+        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
+    }
+    test.expectEq(gameState.state, GameState_t::WORLD, F("defeat returns"));
+    WorldEngine::runMap(worldState());
+    test.expectEq(gameState.playerLocation, To1D(12, 4),
+                  F("defeat warps"));
+    dialogMenu.clear();
+
+    // Paint the packet .12 wild_win dispatch path too, before the save
+    // measurement: a real ordinary Win through BattleFlow::update
+    // (by-value foe facts queued after exitBattle) followed by the next
+    // world frame's dispatch (runMap -> wild_win slot read -> runGlobal
+    // material+heals+xp -> inventoryAdd saturation + storeRead/
+    // storeWrite journal chain). Seeded stable instances so the xp leg
+    // runs its full store path instead of refusing at an absent slot.
+    player.basic();
+    storeFresh();
+    for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
+        StoreRecord record = {};
+        record.id = player.party[i].id;
+        record.exp = levelExpThreshold(3);
+        record.attackMask =
+            static_cast<uint8_t>(player.party[i].attackMask & 0x1F);
+        record.hpEncoded = 0;
+        storeWrite(i, record);
+        storeAssign(i, i, player.creatureHPs[i]);
+    }
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    battleSession().beginWild(9, 3, false, 0);
+    {
+        battle::BattleState &state =
+            const_cast<battle::BattleState &>(battleSession().state());
+        state.active[0].types =
+            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+        state.active[0].attackMask = static_cast<uint8_t>(
+            1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
+        state.active[0].hp = state.active[0].maxHp = 100;
+        state.active[1].hp = 1;
+    }
+    for (uint16_t frame = 0;
+         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
+        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
+    }
+    test.expectEq(gameState.state, GameState_t::WORLD, F("wild returns"));
+    WorldEngine::runMap(worldState());
+    dialogMenu.clear();
+
+    // Paint the packet .16 boss paths before the save measurement too:
+    // the face record's Train request through WorldEngine::interact
+    // (slot read -> runLocal guards -> motion restore -> enterBattle ->
+    // beginTrainer 24) and the trainer_win ending dispatch on the next
+    // world frame (runMap -> trainer_win slot read -> runGlobal
+    // `if trainer 24 set flag_beta_complete; if trainer 24 say ...` ->
+    // say validation/dialog queue). The foe is rigged to 1 HP (paint
+    // fixture only) so the terminal is deterministic.
+    player.basic();
+    gameState.clearFlag(flag_beta_complete);
+    gameState.playerLocation = To1D(20, 9);
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags =
+        static_cast<uint8_t>(Direction::RIGHT);
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::interact();
+    arduboy.currentButtonState = arduboy.previousButtonState = 0;
+    {
+        battle::BattleState &state =
+            const_cast<battle::BattleState &>(battleSession().state());
+        state.active[0].types =
+            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+        state.active[0].attackMask = static_cast<uint8_t>(
+            1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
+        state.active[0].hp = state.active[0].maxHp = 100;
+        state.active[1].hp = 1;
+    }
+    for (uint16_t frame = 0;
+         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
+        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
+    }
+    WorldEngine::runMap(worldState());
+    test.expectEq(gameState.getFlag(flag_beta_complete), true,
+                  F("boss ending"));
+    dialogMenu.clear();
 
     PopUpDialog scriptDialog = {};
     scriptDialog.type = SCRIPT_TEXT;

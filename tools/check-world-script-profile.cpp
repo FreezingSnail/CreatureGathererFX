@@ -1,195 +1,976 @@
 #include "../src/vm/opcodes.hpp"
 #include "../src/flags/flag_bit_array.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <set>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
+// Host guard for the candidate event command stream (design SS5.1-5.2, 6).
+// It independently re-decodes every slot from the emitted bytes: canonical
+// local records, global bodies, guard skip lengths, operand references and
+// the contextual legality matrix.  Slot geometry and the flag count below
+// are the constants emitted in
+// tst/fxdatatest/generated/script_data.hpp (EventFixture) and
+// fxdata/generated/flags.hpp; the generated headers themselves stay
+// read-only inputs and are not included here (script_data.hpp needs
+// <avr/pgmspace.h>).  Rechecked against the regenerated headers at the
+// packet .8 cutover: EventFixture scriptSlotCount=2056,
+// scriptSlotBytes=128, globalSlotBase=2048, globalSlotCount=8, and the
+// three flags in lexical order flag_beta_complete=0, flag_caught=1,
+// flag_door=2. Packet .12 adds flag_told=3 (the wild_win teaching guard),
+// so the declared count is now 4.
+
 namespace {
-constexpr std::size_t kSlotCount = 2048;
-constexpr std::size_t kSlotSize = 128;
-constexpr char kFullVmRemedy[] =
-    "; compile with -DCGFX_FULL_WORLD_VM to allow full VM content";
+constexpr std::size_t kLocalSlotCount = 2048;
+constexpr std::size_t kGlobalSlotBase = 2048;
+constexpr std::size_t kGlobalSlotCount = 8;
+constexpr std::size_t kSlotCount = 2056; // EventFixture::scriptSlotCount
+constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
+constexpr std::size_t kFlagCount = 4;    // beta_complete, caught, door, told; see above
+constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
+constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
+constexpr uint8_t kMaxWildLevel = 31;         // design SS4.3/SS5.2 wild level
+constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
+constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
+
+static_assert(kSlotCount == kLocalSlotCount + kGlobalSlotCount,
+              "slot geometry mirrors EventFixture");
+static_assert(kFlagCount <= kMaxFlags, "flag count within saved capacity");
+static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
+              "flag count fits the emitted FLAG_BIT_ARRAY");
+
+enum class Trigger : uint8_t {
+    Stand,
+    Face,
+    Start,
+    Deposit,
+    WildWin,
+    Stored,
+    Refused,
+    Missed,
+    Defeat,
+    TrainerWin,
+};
+
+const char* triggerName(Trigger trigger) {
+    switch (trigger) {
+    case Trigger::Stand: return "stand";
+    case Trigger::Face: return "face";
+    case Trigger::Start: return "start";
+    case Trigger::Deposit: return "deposit";
+    case Trigger::WildWin: return "wild_win";
+    case Trigger::Stored: return "stored";
+    case Trigger::Refused: return "refused";
+    case Trigger::Missed: return "missed";
+    case Trigger::Defeat: return "defeat";
+    case Trigger::TrainerWin: return "trainer_win";
+    }
+    return "?";
+}
+
+Trigger globalTrigger(std::size_t index) {
+    static constexpr Trigger kOrder[kGlobalSlotCount] = {
+        Trigger::Start, Trigger::Deposit, Trigger::WildWin, Trigger::Stored,
+        Trigger::Refused, Trigger::Missed, Trigger::Defeat,
+        Trigger::TrainerWin};
+    return kOrder[index];
+}
+
+const char* opcodeName(EventOpcode opcode) {
+    switch (opcode) {
+    case EventOpcode::End: return "end";
+    case EventOpcode::Say: return "say";
+    case EventOpcode::SetFlag: return "set";
+    case EventOpcode::ClearFlag: return "clear";
+    case EventOpcode::Stop: return "stop";
+    case EventOpcode::Warp: return "warp";
+    case EventOpcode::Heal: return "heal";
+    case EventOpcode::Picker: return "picker";
+    case EventOpcode::Train: return "train";
+    case EventOpcode::Wild: return "wild";
+    case EventOpcode::ClearLure: return "clear_lure";
+    case EventOpcode::Plant: return "plant";
+    case EventOpcode::Harvest: return "harvest";
+    case EventOpcode::Material: return "material";
+    case EventOpcode::Heals: return "heals";
+    case EventOpcode::Xp: return "xp";
+    case EventOpcode::IfFlag: return "if flag";
+    case EventOpcode::IfNotFlag: return "if !flag";
+    case EventOpcode::IfOk: return "if ok";
+    case EventOpcode::IfNotOk: return "if !ok";
+    case EventOpcode::IfTrainer: return "if trainer";
+    case EventOpcode::IfStage: return "if stage";
+    case EventOpcode::IfGuided: return "if guided";
+    }
+    return "unknown";
+}
+
+bool failAt(std::string& error, std::size_t slot, std::size_t offset,
+            const std::string& message) {
+    error = "slot " + std::to_string(slot) + " offset " +
+            std::to_string(offset) + ": " + message;
+    return false;
+}
+
+std::size_t chunkOf(uint8_t x, uint8_t y) {
+    // 32 * floor(y/4) + floor(x/8); widened before any slot arithmetic.
+    return static_cast<std::size_t>(y / 4) * 32u + static_cast<std::size_t>(x / 8);
+}
+
+bool payloadWidth(EventOpcode opcode, std::size_t& width) {
+    switch (opcode) {
+    case EventOpcode::End:
+    case EventOpcode::Stop:
+    case EventOpcode::Heal:
+    case EventOpcode::Picker:
+    case EventOpcode::ClearLure:
+    case EventOpcode::Material:
+    case EventOpcode::Heals:
+    case EventOpcode::Xp:
+        width = 0;
+        return true;
+    case EventOpcode::Say:
+    case EventOpcode::IfFlag:
+    case EventOpcode::IfNotFlag:
+    case EventOpcode::IfTrainer:
+        width = 2;
+        return true;
+    case EventOpcode::SetFlag:
+    case EventOpcode::ClearFlag:
+    case EventOpcode::Train:
+    case EventOpcode::Plant:
+    case EventOpcode::Harvest:
+    case EventOpcode::IfOk:
+    case EventOpcode::IfNotOk:
+    case EventOpcode::IfGuided:
+        width = 1;
+        return true;
+    case EventOpcode::Warp:
+        width = 2;
+        return true;
+    case EventOpcode::Wild:
+    case EventOpcode::IfStage:
+        width = 3;
+        return true;
+    }
+    return false;
+}
+
+bool isGuard(EventOpcode opcode) {
+    const unsigned code = static_cast<unsigned>(opcode);
+    return code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
+           code <= static_cast<unsigned>(EventOpcode::IfGuided);
+}
+
+bool isTerminal(EventOpcode opcode) {
+    return opcode == EventOpcode::Stop || opcode == EventOpcode::Warp ||
+           opcode == EventOpcode::Picker || opcode == EventOpcode::Train ||
+           opcode == EventOpcode::Wild;
+}
+
+struct GuardInfo {
+    EventOpcode kind = EventOpcode::End;
+    uint8_t a = 0; // flag / trainer row / plot
+    uint8_t b = 0; // stage (IfStage only)
+    uint8_t skip = 0;
+    std::size_t offset = 0;
+};
+
+struct OpInfo {
+    EventOpcode kind = EventOpcode::End;
+    uint8_t a = 0;
+    uint8_t b = 0;
+    uint8_t c = 0;
+    std::size_t offset = 0;
+};
+
+struct Statement {
+    bool hasGuard = false;
+    GuardInfo guard;
+    OpInfo op;
+};
+
+bool checkFlagOperand(std::string& error, std::size_t slot, std::size_t offset,
+                      uint8_t flag, const char* what) {
+    if (flag >= kFlagCount) {
+        return failAt(error, slot, offset,
+                      std::string(what) + " flag index " +
+                          std::to_string(flag) +
+                          " exceeds declared flag count " +
+                          std::to_string(kFlagCount));
+    }
+    return true;
+}
+
+// Decode one body in [bodyStart, bodyLimit) of a slot.  Every command
+// boundary is visited, guarded or not, so an unsupported opcode behind a
+// false guard is still rejected.  A guard is accepted only when its skip
+// byte equals the exact encoded length of the single following ordinary
+// instruction; any other value addresses an operand, a guard or End.
+bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
+                std::size_t bodyStart, std::size_t bodyLimit,
+                std::size_t textCount, std::vector<Statement>& statements,
+                std::size_t& endOffset, std::string& error) {
+    const std::size_t base = slot * kSlotSize;
+    bool boundary[kSlotSize + 1] = {};
+    bool hasPending = false;
+    GuardInfo pending;
+    std::size_t pos = bodyStart;
+    statements.clear();
+    while (true) {
+        if (pos >= bodyLimit) {
+            return failAt(error, slot, pos, "missing End terminator");
+        }
+        boundary[pos] = true;
+        const std::size_t commandOffset = pos;
+        const uint8_t raw = image[base + pos++];
+        if (raw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+            return failAt(error, slot, commandOffset,
+                          "unsupported opcode " + std::to_string(raw));
+        }
+        const EventOpcode opcode = static_cast<EventOpcode>(raw);
+        if (opcode == EventOpcode::End) {
+            if (hasPending) {
+                return failAt(error, slot, pending.offset,
+                              "guard before End");
+            }
+            endOffset = commandOffset;
+            break;
+        }
+        std::size_t payload = 0;
+        payloadWidth(opcode, payload);
+        if (payload > bodyLimit - pos) {
+            return failAt(error, slot, commandOffset,
+                          std::string("truncated operands for ") +
+                              opcodeName(opcode));
+        }
+        if (isGuard(opcode)) {
+            if (hasPending) {
+                return failAt(error, slot, commandOffset,
+                              "guard before another guard");
+            }
+            GuardInfo guard;
+            guard.kind = opcode;
+            guard.offset = commandOffset;
+            guard.skip = image[base + pos + payload - 1];
+            if (opcode == EventOpcode::IfFlag ||
+                opcode == EventOpcode::IfNotFlag) {
+                guard.a = image[base + pos];
+                if (!checkFlagOperand(error, slot, commandOffset, guard.a,
+                                      opcodeName(opcode))) {
+                    return false;
+                }
+            } else if (opcode == EventOpcode::IfTrainer) {
+                guard.a = image[base + pos];
+            } else if (opcode == EventOpcode::IfStage) {
+                guard.a = image[base + pos];
+                guard.b = image[base + pos + 1];
+                if (guard.b > kMaxPlotStage) {
+                    return failAt(error, slot, commandOffset,
+                                  "if stage stage " +
+                                      std::to_string(guard.b) +
+                                      " exceeds maximum stage " +
+                                      std::to_string(kMaxPlotStage));
+                }
+            }
+            const std::size_t nextPos = pos + payload;
+            if (nextPos >= bodyLimit) {
+                return failAt(error, slot, commandOffset,
+                              "guard has no guarded instruction before End");
+            }
+            const uint8_t nextRaw = image[base + nextPos];
+            if (nextRaw == static_cast<uint8_t>(EventOpcode::End)) {
+                return failAt(error, slot, commandOffset, "guard before End");
+            }
+            if (nextRaw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+                return failAt(error, slot, nextPos,
+                              "unsupported opcode " +
+                                  std::to_string(nextRaw) + " behind guard");
+            }
+            const EventOpcode nextOpcode = static_cast<EventOpcode>(nextRaw);
+            if (isGuard(nextOpcode)) {
+                return failAt(error, slot, commandOffset,
+                              "guard before another guard");
+            }
+            std::size_t nextPayload = 0;
+            payloadWidth(nextOpcode, nextPayload);
+            const std::size_t nextLength = 1 + nextPayload;
+            if (guard.skip != nextLength) {
+                return failAt(error, slot, commandOffset,
+                              "guard skip " + std::to_string(guard.skip) +
+                                  " does not equal guarded instruction length " +
+                                  std::to_string(nextLength) +
+                                  " (guard addresses an operand or overshoots it)");
+            }
+            pending = guard;
+            hasPending = true;
+        } else {
+            OpInfo op;
+            op.kind = opcode;
+            op.offset = commandOffset;
+            switch (opcode) {
+            case EventOpcode::Say: {
+                op.a = image[base + pos];
+                op.b = image[base + pos + 1];
+                const std::size_t textIndex =
+                    (static_cast<std::size_t>(op.a) << 8) | op.b;
+                if (textIndex >= textCount) {
+                    return failAt(error, slot, commandOffset,
+                                  "Say text index " +
+                                      std::to_string(textIndex) +
+                                      " exceeds generated text count " +
+                                      std::to_string(textCount));
+                }
+                break;
+            }
+            case EventOpcode::SetFlag:
+            case EventOpcode::ClearFlag:
+                op.a = image[base + pos];
+                if (!checkFlagOperand(error, slot, commandOffset, op.a,
+                                      opcodeName(opcode))) {
+                    return false;
+                }
+                break;
+            case EventOpcode::Warp:
+                op.a = image[base + pos];
+                op.b = image[base + pos + 1];
+                break;
+            case EventOpcode::Train:
+            case EventOpcode::Plant:
+            case EventOpcode::Harvest:
+                op.a = image[base + pos];
+                break;
+            case EventOpcode::Wild:
+                op.a = image[base + pos];
+                op.b = image[base + pos + 1];
+                op.c = image[base + pos + 2];
+                if (op.b == 0 || op.b > kMaxWildLevel) {
+                    return failAt(error, slot, commandOffset,
+                                  "wild level " + std::to_string(op.b) +
+                                      " is outside 1.." +
+                                      std::to_string(kMaxWildLevel));
+                }
+                if (op.c > 1) {
+                    return failAt(error, slot, commandOffset,
+                                  "wild cue " + std::to_string(op.c) +
+                                      " is not 0 (none) or 1 (gather)");
+                }
+                break;
+            default:
+                break;
+            }
+            Statement statement;
+            statement.hasGuard = hasPending;
+            if (hasPending) statement.guard = pending;
+            statement.op = op;
+            statements.push_back(statement);
+            hasPending = false;
+        }
+        pos += payload;
+    }
+    for (const Statement& statement : statements) {
+        if (!statement.hasGuard) continue;
+        std::size_t guardPayload = 0;
+        payloadWidth(statement.guard.kind, guardPayload);
+        const std::size_t target = statement.guard.offset + 1 + guardPayload +
+                                   statement.guard.skip;
+        if (target > endOffset || target > kSlotSize || !boundary[target]) {
+            return failAt(error, slot, statement.guard.offset,
+                          "guard target is not a command boundary");
+        }
+    }
+    return true;
+}
+
+enum OkState : uint8_t { kOkUndefined = 0, kOkUnknown = 1, kOkTrue = 2, kOkFalse = 3 };
+
+struct PathState {
+    uint64_t flagKnown = 0;
+    uint64_t flagValue = 0;
+    uint64_t trainerKnown = 0;
+    uint64_t trainerValue = 0;
+    uint64_t stageKnown = 0;
+    uint64_t stageValue = 0;
+    bool guidedKnown = false;
+    bool guidedValue = false;
+    uint8_t ok = kOkUndefined;
+    uint8_t queue = 0;
+    uint8_t grants = 0; // material|heals|xp|harvest
+    bool operator<(const PathState& other) const {
+        return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
+                        stageKnown, stageValue, guidedKnown, guidedValue, ok,
+                        queue, grants) <
+               std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
+                        other.trainerValue, other.stageKnown, other.stageValue,
+                        other.guidedKnown, other.guidedValue, other.ok,
+                        other.queue, other.grants);
+    }
+};
+
+bool validateStatements(std::size_t slot, Trigger trigger,
+                        const std::vector<Statement>& statements,
+                        std::string& error) {
+    // Static pass: legality matrix through guards (design SS6) plus the
+    // unconditional-terminal rule, in source order.
+    bool afterUnconditionalTerminal = false;
+    const char* terminalName = "";
+    for (const Statement& statement : statements) {
+        const std::size_t statementOffset =
+            statement.hasGuard ? statement.guard.offset : statement.op.offset;
+        if (afterUnconditionalTerminal) {
+            return failAt(error, slot, statementOffset,
+                          std::string(opcodeName(statement.op.kind)) +
+                              " follows an unconditional " + terminalName +
+                              " terminal effect");
+        }
+        if (statement.hasGuard) {
+            const GuardInfo& guard = statement.guard;
+            if (guard.kind == EventOpcode::IfTrainer &&
+                trigger != Trigger::TrainerWin) {
+                return failAt(error, slot, guard.offset,
+                              std::string("if trainer is only legal in on trainer_win, not on ") +
+                                  triggerName(trigger));
+            }
+            if (guard.kind == EventOpcode::IfGuided &&
+                trigger != Trigger::Missed && trigger != Trigger::Refused &&
+                trigger != Trigger::Defeat) {
+                return failAt(error, slot, guard.offset,
+                              std::string("if guided is only legal in on missed, on refused or on defeat, not on ") +
+                                  triggerName(trigger));
+            }
+        }
+        const OpInfo& op = statement.op;
+        auto illegal = [&](const char* expected) {
+            return failAt(error, slot, op.offset,
+                          std::string(opcodeName(op.kind)) +
+                              " is only legal " + expected +
+                              ", not on " + triggerName(trigger));
+        };
+        switch (op.kind) {
+        case EventOpcode::Material:
+        case EventOpcode::Heals:
+        case EventOpcode::Xp:
+            if (trigger != Trigger::WildWin) return illegal("in on wild_win");
+            break;
+        case EventOpcode::Wild:
+            if (trigger != Trigger::Deposit) return illegal("in on deposit");
+            break;
+        case EventOpcode::Picker:
+            if (trigger != Trigger::Face) return illegal("in on face");
+            break;
+        case EventOpcode::Plant:
+        case EventOpcode::Harvest:
+            if (trigger != Trigger::Face) return illegal("in on face");
+            break;
+        case EventOpcode::Train:
+            if (trigger != Trigger::Face && trigger != Trigger::Stand) {
+                return illegal("in on face or on stand");
+            }
+            break;
+        case EventOpcode::Warp:
+            if (trigger != Trigger::Face && trigger != Trigger::Stand &&
+                trigger != Trigger::Defeat) {
+                return illegal("in on face, on stand or on defeat");
+            }
+            break;
+        default:
+            break;
+        }
+        if (!statement.hasGuard && isTerminal(op.kind)) {
+            afterUnconditionalTerminal = true;
+            terminalName = opcodeName(op.kind);
+        }
+    }
+
+    // Path-sensitive pass (design SS4.3): correlated guards, ok
+    // availability, the six-message queue, repeated grants and
+    // picker/train after a queued message.
+    std::vector<uint8_t> trainerRows;
+    std::vector<std::pair<uint8_t, uint8_t>> stagePairs;
+    for (const Statement& statement : statements) {
+        if (!statement.hasGuard) continue;
+        const GuardInfo& guard = statement.guard;
+        if (guard.kind == EventOpcode::IfTrainer &&
+            std::find(trainerRows.begin(), trainerRows.end(), guard.a) ==
+                trainerRows.end()) {
+            trainerRows.push_back(guard.a);
+        }
+        if (guard.kind == EventOpcode::IfStage) {
+            const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
+            if (std::find(stagePairs.begin(), stagePairs.end(), pair) ==
+                stagePairs.end()) {
+            stagePairs.push_back(pair);
+            }
+        }
+    }
+    auto atomIndex = [](const auto& values, const auto& needle) {
+        return static_cast<std::size_t>(
+            std::find(values.begin(), values.end(), needle) - values.begin());
+    };
+
+    std::set<PathState> states;
+    states.insert(PathState());
+    for (const Statement& statement : statements) {
+        std::set<PathState> next;
+        for (const PathState& state : states) {
+            std::vector<std::pair<PathState, bool>> outcomes;
+            if (!statement.hasGuard) {
+                outcomes.push_back({state, true});
+            } else {
+                const GuardInfo& guard = statement.guard;
+                const uint64_t bit = 1ULL << (guard.a < 64 ? guard.a : 63);
+                switch (guard.kind) {
+                case EventOpcode::IfFlag:
+                case EventOpcode::IfNotFlag: {
+                    const bool known =
+                        (state.flagKnown & bit) != 0;
+                    const bool value =
+                        (state.flagValue & bit) != 0;
+                    if (known) {
+                        outcomes.push_back(
+                            {state, guard.kind == EventOpcode::IfFlag ? value : !value});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.flagKnown |= bit;
+                        whenTrue.flagValue |= bit;
+                        PathState whenFalse = state;
+                        whenFalse.flagKnown |= bit;
+                        whenFalse.flagValue &= ~bit;
+                        if (guard.kind == EventOpcode::IfFlag) {
+                            outcomes.push_back({whenTrue, true});
+                            outcomes.push_back({whenFalse, false});
+                        } else {
+                            outcomes.push_back({whenTrue, false});
+                            outcomes.push_back({whenFalse, true});
+                        }
+                    }
+                    break;
+                }
+                case EventOpcode::IfOk:
+                case EventOpcode::IfNotOk: {
+                    const bool wantTrue =
+                        guard.kind == EventOpcode::IfOk;
+                    if (state.ok == kOkUndefined) {
+                        return failAt(error, slot, guard.offset,
+                                      std::string(opcodeName(guard.kind)) +
+                                          " has no result on this path: ok is only defined after a harvest or material");
+                    }
+                    if (state.ok == kOkTrue) {
+                        outcomes.push_back({state, wantTrue});
+                    } else if (state.ok == kOkFalse) {
+                        outcomes.push_back({state, !wantTrue});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.ok = kOkTrue;
+                        PathState whenFalse = state;
+                        whenFalse.ok = kOkFalse;
+                        if (wantTrue) {
+                            outcomes.push_back({whenTrue, true});
+                            outcomes.push_back({whenFalse, false});
+                        } else {
+                            outcomes.push_back({whenTrue, false});
+                            outcomes.push_back({whenFalse, true});
+                        }
+                    }
+                    break;
+                }
+                case EventOpcode::IfTrainer: {
+                    const std::size_t index = atomIndex(trainerRows, guard.a);
+                    const uint64_t rowBit = 1ULL << index;
+                    if ((state.trainerKnown & rowBit) != 0) {
+                        outcomes.push_back(
+                            {state, (state.trainerValue & rowBit) != 0});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.trainerKnown |= rowBit;
+                        whenTrue.trainerValue |= rowBit;
+                        for (std::size_t other = 0; other < trainerRows.size();
+                             ++other) {
+                            if (other == index) continue;
+                            const uint64_t otherBit = 1ULL << other;
+                            whenTrue.trainerKnown |= otherBit;
+                            whenTrue.trainerValue &= ~otherBit;
+                        }
+                        PathState whenFalse = state;
+                        whenFalse.trainerKnown |= rowBit;
+                        whenFalse.trainerValue &= ~rowBit;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
+                    }
+                    break;
+                }
+                case EventOpcode::IfStage: {
+                    const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
+                    const std::size_t index = atomIndex(stagePairs, pair);
+                    const uint64_t stageBit = 1ULL << index;
+                    if ((state.stageKnown & stageBit) != 0) {
+                        outcomes.push_back(
+                            {state, (state.stageValue & stageBit) != 0});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.stageKnown |= stageBit;
+                        whenTrue.stageValue |= stageBit;
+                        for (std::size_t other = 0; other < stagePairs.size();
+                             ++other) {
+                            if (other == index ||
+                                stagePairs[other].first != guard.a) {
+                                continue;
+                            }
+                            const uint64_t otherBit = 1ULL << other;
+                            whenTrue.stageKnown |= otherBit;
+                            whenTrue.stageValue &= ~otherBit;
+                        }
+                        PathState whenFalse = state;
+                        whenFalse.stageKnown |= stageBit;
+                        whenFalse.stageValue &= ~stageBit;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
+                    }
+                    break;
+                }
+                case EventOpcode::IfGuided:
+                    if (state.guidedKnown) {
+                        outcomes.push_back({state, state.guidedValue});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.guidedKnown = true;
+                        whenTrue.guidedValue = true;
+                        PathState whenFalse = state;
+                        whenFalse.guidedKnown = true;
+                        whenFalse.guidedValue = false;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
+                    }
+                    break;
+                default:
+                    outcomes.push_back({state, true});
+                    break;
+                }
+            }
+            for (const auto& outcome : outcomes) {
+                PathState advanced = outcome.first;
+                if (!outcome.second) {
+                    next.insert(advanced);
+                    continue;
+                }
+                const OpInfo& op = statement.op;
+                auto noteGrant = [&](uint8_t grantBit) {
+                    if (advanced.grants & grantBit) {
+                        failAt(error, slot, op.offset,
+                               std::string(opcodeName(op.kind)) +
+                                   " duplicates an earlier grant of the same kind along this path");
+                        return false;
+                    }
+                    advanced.grants |= grantBit;
+                    return true;
+                };
+                bool terminal = false;
+                switch (op.kind) {
+                case EventOpcode::Say:
+                    advanced.queue += 1;
+                    if (advanced.queue > kTextQueueCapacity) {
+                        return failAt(error, slot, op.offset,
+                                      "say queues a seventh message on this path");
+                    }
+                    break;
+                case EventOpcode::SetFlag:
+                    advanced.flagKnown |= 1ULL << op.a;
+                    advanced.flagValue |= 1ULL << op.a;
+                    break;
+                case EventOpcode::ClearFlag:
+                    advanced.flagKnown |= 1ULL << op.a;
+                    advanced.flagValue &= ~(1ULL << op.a);
+                    break;
+                case EventOpcode::Picker:
+                case EventOpcode::Train:
+                    if (advanced.queue > 0) {
+                        return failAt(error, slot, op.offset,
+                                      std::string(opcodeName(op.kind)) +
+                                          " after a queued message is illegal");
+                    }
+                    terminal = true;
+                    break;
+                case EventOpcode::Material:
+                    if (!noteGrant(0x01)) return false;
+                    advanced.ok = kOkUnknown;
+                    break;
+                case EventOpcode::Heals:
+                    if (!noteGrant(0x02)) return false;
+                    break;
+                case EventOpcode::Xp:
+                    if (!noteGrant(0x04)) return false;
+                    break;
+                case EventOpcode::Harvest:
+                    if (!noteGrant(0x08)) return false;
+                    advanced.ok = kOkUnknown;
+                    for (std::size_t i = 0; i < stagePairs.size(); ++i) {
+                        if (stagePairs[i].first == op.a) {
+                            advanced.stageKnown &= ~(1ULL << i);
+                            advanced.stageValue &= ~(1ULL << i);
+                        }
+                    }
+                    break;
+                case EventOpcode::Plant:
+                    for (std::size_t i = 0; i < stagePairs.size(); ++i) {
+                        if (stagePairs[i].first == op.a) {
+                            advanced.stageKnown &= ~(1ULL << i);
+                            advanced.stageValue &= ~(1ULL << i);
+                        }
+                    }
+                    break;
+                case EventOpcode::Stop:
+                case EventOpcode::Warp:
+                case EventOpcode::Wild:
+                    terminal = true;
+                    break;
+                default:
+                    break;
+                }
+                if (!terminal) next.insert(advanced);
+            }
+        }
+        if (next.size() > kMaxPathStates) {
+            const std::size_t offset =
+                statement.hasGuard ? statement.guard.offset : statement.op.offset;
+            return failAt(error, slot, offset,
+                          "handler path validation exceeded the state bound");
+        }
+        states = next;
+        if (states.empty()) break;
+    }
+    return true;
+}
+
+bool validateText(const std::vector<uint8_t>& text, std::size_t& textCount,
+                  std::string& error) {
+    if (text.size() < 2) {
+        error = "text.bin is missing its little-endian string count";
+        return false;
+    }
+    textCount = static_cast<std::size_t>(text[0]) |
+                (static_cast<std::size_t>(text[1]) << 8);
+    const std::size_t blobStart = 2 + textCount * 2;
+    if (text.size() < blobStart) {
+        error = "text.bin is truncated before its string offsets";
+        return false;
+    }
+    std::size_t cursor = 0;
+    for (std::size_t index = 0; index < textCount; ++index) {
+        const std::size_t at = 2 + index * 2;
+        const std::size_t offset = static_cast<std::size_t>(text[at]) |
+                                   (static_cast<std::size_t>(text[at + 1]) << 8);
+        if (offset != cursor) {
+            error = "text.bin string " + std::to_string(index) + " offset " +
+                    std::to_string(offset) +
+                    " does not follow the previous string at " +
+                    std::to_string(cursor);
+            return false;
+        }
+        const std::size_t lengthAddress = blobStart + offset;
+        if (lengthAddress + 2 > text.size()) {
+            error = "text.bin string " + std::to_string(index) +
+                    " has a truncated length";
+            return false;
+        }
+        const std::size_t length =
+            static_cast<std::size_t>(text[lengthAddress]) |
+            (static_cast<std::size_t>(text[lengthAddress + 1]) << 8);
+        if (length == 0 || length > 36) {
+            error = "text.bin string " + std::to_string(index) +
+                    " has an invalid length " + std::to_string(length) +
+                    " (must be 1..36)";
+            return false;
+        }
+        if (lengthAddress + 2 + length > text.size()) {
+            error = "text.bin string " + std::to_string(index) +
+                    " has a truncated length";
+            return false;
+        }
+        for (std::size_t i = 0; i < length; ++i) {
+            const uint8_t byte = text[lengthAddress + 2 + i];
+            if (byte < 0x20 || byte > 0x7e) {
+                error = "text.bin string " + std::to_string(index) +
+                        " has an unrenderable byte " + std::to_string(byte);
+                return false;
+            }
+        }
+        cursor += 2 + length;
+    }
+    if (blobStart + cursor != text.size()) {
+        error = "text.bin has trailing bytes after its string blob";
+        return false;
+    }
+    return true;
+}
+
+bool validateLocalSlot(const std::vector<uint8_t>& image, std::size_t slot,
+                       std::size_t textCount, std::string& error) {
+    const std::size_t base = slot * kSlotSize;
+    std::size_t pos = 0;
+    bool havePrevious = false;
+    uint8_t previousTag = 0;
+    uint8_t previousY = 0;
+    uint8_t previousX = 0;
+    while (true) {
+        if (pos >= kSlotSize) {
+            return failAt(error, slot, kSlotSize,
+                          "missing local list terminator");
+        }
+        if (image[base + pos] == 0) {
+            for (std::size_t i = pos + 1; i < kSlotSize; ++i) {
+                if (image[base + i] != 0) {
+                    return failAt(error, slot, i,
+                                  "nonzero padding after local list terminator");
+                }
+            }
+            return true;
+        }
+        const std::size_t recordOffset = pos;
+        if (recordOffset + 4 > kSlotSize) {
+            return failAt(error, slot, recordOffset,
+                          "truncated local record header");
+        }
+        const uint8_t tag = image[base + pos];
+        const uint8_t x = image[base + pos + 1];
+        const uint8_t y = image[base + pos + 2];
+        const uint8_t length = image[base + pos + 3];
+        if (tag != 1 && tag != 2) {
+            return failAt(error, slot, recordOffset,
+                          "invalid handler kind " + std::to_string(tag) +
+                              " in local record (want 1 stand or 2 face)");
+        }
+        if (havePrevious) {
+            const bool equal = previousTag == tag && previousY == y &&
+                               previousX == x;
+            const bool less = std::tie(previousTag, previousY, previousX) <
+                              std::tie(tag, y, x);
+            if (equal) {
+                return failAt(error, slot, recordOffset,
+                              "duplicate local handler record for the same kind and target");
+            }
+            if (!less) {
+                return failAt(error, slot, recordOffset,
+                              "local records are not in canonical stand, face, y, x order");
+            }
+        }
+        const Trigger trigger = tag == 1 ? Trigger::Stand : Trigger::Face;
+        if (trigger == Trigger::Stand) {
+            if (chunkOf(x, y) != slot) {
+                return failAt(error, slot, recordOffset,
+                              "stand target (" + std::to_string(x) + "," +
+                                  std::to_string(y) +
+                                  ") belongs to chunk " +
+                                  std::to_string(chunkOf(x, y)) +
+                                  ", not this slot");
+            }
+        } else {
+            bool addressable = false;
+            if (x > 0) addressable = addressable || chunkOf(x - 1, y) == slot;
+            if (x < 255) addressable = addressable || chunkOf(x + 1, y) == slot;
+            if (y > 0) addressable = addressable || chunkOf(x, y - 1) == slot;
+            if (y < 255) addressable = addressable || chunkOf(x, y + 1) == slot;
+            if (!addressable) {
+                return failAt(error, slot, recordOffset,
+                              "face target (" + std::to_string(x) + "," +
+                                  std::to_string(y) +
+                                  ") cannot be addressed from this slot");
+            }
+        }
+        if (length == 0) {
+            return failAt(error, slot, recordOffset,
+                          "local record body length 0 (mid-record length)");
+        }
+        if (length > kSlotSize - (recordOffset + 4)) {
+            return failAt(error, slot, recordOffset,
+                          "local record body length " + std::to_string(length) +
+                              " exceeds the slot (mid-record length)");
+        }
+        const std::size_t bodyStart = recordOffset + 4;
+        const std::size_t bodyEnd = bodyStart + length;
+        std::vector<Statement> statements;
+        std::size_t endOffset = 0;
+        if (!decodeBody(image, slot, bodyStart, bodyEnd, textCount, statements,
+                        endOffset, error)) {
+            return false;
+        }
+        if (endOffset != bodyEnd - 1) {
+            return failAt(error, slot, endOffset,
+                          "End does not terminate the local record body of length " +
+                              std::to_string(length));
+        }
+        if (statements.empty()) {
+            return failAt(error, slot, bodyStart,
+                          "empty handler body in local record");
+        }
+        if (!validateStatements(slot, trigger, statements, error)) return false;
+        previousTag = tag;
+        previousY = y;
+        previousX = x;
+        havePrevious = true;
+        pos = bodyEnd;
+    }
+}
+
+bool validateGlobalSlot(const std::vector<uint8_t>& image, std::size_t slot,
+                        std::size_t textCount, std::string& error) {
+    const std::size_t index = slot - kGlobalSlotBase;
+    const Trigger trigger = globalTrigger(index);
+    std::vector<Statement> statements;
+    std::size_t endOffset = 0;
+    if (!decodeBody(image, slot, 0, kSlotSize, textCount, statements,
+                    endOffset, error)) {
+        return false;
+    }
+    if (statements.empty()) {
+        return failAt(error, slot, 0,
+                      std::string("missing global handler 'on ") +
+                          triggerName(trigger) + "' in global slot");
+    }
+    const std::size_t base = slot * kSlotSize;
+    for (std::size_t i = endOffset + 1; i < kSlotSize; ++i) {
+        if (image[base + i] != 0) {
+            return failAt(error, slot, i,
+                          "nonzero padding after global End");
+        }
+    }
+    return validateStatements(slot, trigger, statements, error);
+}
 
 bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
                                 const std::vector<uint8_t>& text,
                                 std::string& error) {
     if (image.size() != kSlotCount * kSlotSize) {
-        error = "scripts.bin has " + std::to_string(image.size()) +
-                " bytes; expected exactly " +
-                std::to_string(kSlotCount * kSlotSize) + kFullVmRemedy;
-        return false;
+        if (image.size() < kSlotCount * kSlotSize) {
+            const std::size_t slot = image.size() / kSlotSize;
+            const std::size_t offset = image.size() % kSlotSize;
+            return failAt(error, slot, offset,
+                          "scripts.bin has " + std::to_string(image.size()) +
+                              " bytes; expected exactly " +
+                              std::to_string(kSlotCount * kSlotSize) +
+                              " (truncated slot)");
+        }
+        return failAt(error, kSlotCount, 0,
+                      "scripts.bin has " + std::to_string(image.size()) +
+                          " bytes; expected exactly " +
+                          std::to_string(kSlotCount * kSlotSize));
     }
-    if (text.size() < 2) {
-        error = "text.bin is missing its little-endian string count";
-        return false;
+    std::size_t textCount = 0;
+    if (!validateText(text, textCount, error)) return false;
+    for (std::size_t slot = 0; slot < kLocalSlotCount; ++slot) {
+        if (!validateLocalSlot(image, slot, textCount, error)) return false;
     }
-    const std::size_t textCount =
-        static_cast<std::size_t>(text[0]) |
-        (static_cast<std::size_t>(text[1]) << 8);
-    if (textCount > 4096) {
-        error = "text.bin string count is implausible";
-        return false;
-    }
-    const std::size_t textBlobStart = 2 + textCount * 2;
-    if (text.size() < textBlobStart) {
-        error = "text.bin is truncated before its string offsets";
-        return false;
-    }
-    std::size_t previousOffset = 0;
-    std::size_t textEnd = textBlobStart;
-    for (std::size_t index = 0; index < textCount; ++index) {
-        const std::size_t at = 2 + index * 2;
-        const std::size_t offset = static_cast<std::size_t>(text[at]) |
-                                   (static_cast<std::size_t>(text[at + 1]) << 8);
-        if (index > 0 && offset <= previousOffset) {
-            error = "text.bin string offsets do not ascend";
+    for (std::size_t index = 0; index < kGlobalSlotCount; ++index) {
+        if (!validateGlobalSlot(image, kGlobalSlotBase + index, textCount,
+                                error)) {
             return false;
-        }
-        if (textBlobStart + offset + 2 > text.size()) {
-            error = "text.bin string " + std::to_string(index) +
-                    " has a truncated length";
-            return false;
-        }
-        const std::size_t lengthAddress = textBlobStart + offset;
-        const std::size_t length =
-            static_cast<std::size_t>(text[lengthAddress]) |
-            (static_cast<std::size_t>(text[lengthAddress + 1]) << 8);
-        if (length == 0 || lengthAddress + 2 + length > text.size()) {
-            error = "text.bin string " + std::to_string(index) +
-                    " has an invalid length";
-            return false;
-        }
-        if (lengthAddress + 2 + length > textEnd) {
-            textEnd = lengthAddress + 2 + length;
-        }
-        previousOffset = offset;
-    }
-    if (textEnd != text.size()) {
-        error = "text.bin has trailing bytes after its string blob";
-        return false;
-    }
-
-    for (std::size_t slot = 0; slot < kSlotCount; ++slot) {
-        const std::size_t base = slot * kSlotSize;
-        bool populated = false;
-        for (std::size_t i = 0; i < kSlotSize; ++i) {
-            if (image[base + i] != 0) {
-                populated = true;
-                break;
-            }
-        }
-        if (!populated) continue;
-
-        std::size_t offset = 0;
-        std::size_t endOffset = kSlotSize;
-        bool boundary[kSlotSize + 1] = {};
-        std::size_t jumpTargets[kSlotSize];
-        std::size_t jumpCount = 0;
-        bool ended = false;
-        while (offset < kSlotSize) {
-            const std::size_t commandOffset = offset;
-            boundary[commandOffset] = true;
-            const VmOpcode opcode = static_cast<VmOpcode>(image[base + offset++]);
-            std::size_t operandBytes = 0;
-            switch (opcode) {
-            case VmOpcode::If:
-                operandBytes = 5;
-                break;
-            case VmOpcode::TpIf:
-                operandBytes = 8;
-                break;
-            case VmOpcode::Msg:
-                operandBytes = 2;
-                break;
-            case VmOpcode::End:
-                ended = true;
-                endOffset = commandOffset;
-                break;
-            default:
-                error = "slot " + std::to_string(slot) + " offset " +
-                        std::to_string(commandOffset) +
-                        ": unsupported opcode " +
-                        std::to_string(static_cast<unsigned>(image[base + commandOffset])) +
-                        kFullVmRemedy;
-                return false;
-            }
-            if (ended) break;
-            if (operandBytes > kSlotSize - offset) {
-                error = "slot " + std::to_string(slot) + " offset " +
-                        std::to_string(commandOffset) +
-                        ": truncated operands" + std::string(kFullVmRemedy);
-                return false;
-            }
-            if (opcode == VmOpcode::Msg) {
-                const std::size_t textIndex =
-                    (static_cast<std::size_t>(image[base + offset]) << 8) |
-                    image[base + offset + 1];
-                if (textIndex >= textCount) {
-                    error = "slot " + std::to_string(slot) + " offset " +
-                            std::to_string(commandOffset) +
-                            ": Msg text index exceeds generated text";
-                    return false;
-                }
-            } else if (opcode == VmOpcode::If) {
-                const uint8_t condition = image[base + offset];
-                const std::size_t flag =
-                    (static_cast<std::size_t>(image[base + offset + 1]) << 8) |
-                    image[base + offset + 2];
-                const uint8_t branch = image[base + offset + 3];
-                const std::size_t skip = image[base + offset + 4];
-                if (condition > 1) {
-                    error = "slot " + std::to_string(slot) + " offset " +
-                            std::to_string(commandOffset) +
-                            ": invalid If condition";
-                    return false;
-                }
-                if (flag >= sizeof(FLAG_BIT_ARRAY) * 8) {
-                    error = "slot " + std::to_string(slot) + " offset " +
-                            std::to_string(commandOffset) +
-                            ": flag index exceeds generated capacity";
-                    return false;
-                }
-                if (branch > 1 || skip == 0) {
-                    error = "slot " + std::to_string(slot) + " offset " +
-                            std::to_string(commandOffset) +
-                            ": invalid If branch encoding";
-                    return false;
-                }
-                jumpTargets[jumpCount++] = offset + operandBytes + skip;
-            } else if (opcode == VmOpcode::TpIf) {
-                for (uint8_t coordinate = 0; coordinate < 4; ++coordinate) {
-                    const std::size_t at = offset + coordinate * 2;
-                    const uint16_t value = static_cast<uint16_t>(
-                        (static_cast<uint16_t>(image[base + at]) << 8) |
-                        image[base + at + 1]);
-                    if (value >= 256) {
-                        error = "slot " + std::to_string(slot) + " offset " +
-                                std::to_string(commandOffset) +
-                                ": TpIf coordinate exceeds map bounds";
-                        return false;
-                    }
-                }
-            }
-            offset += operandBytes;
-        }
-        if (!ended) {
-            error = "slot " + std::to_string(slot) + " offset " +
-                    std::to_string(kSlotSize) + ": missing End" +
-                    kFullVmRemedy;
-            return false;
-        }
-        for (std::size_t jump = 0; jump < jumpCount; ++jump) {
-            const std::size_t target = jumpTargets[jump];
-            if (target > endOffset || !boundary[target]) {
-                error = "slot " + std::to_string(slot) +
-                        ": If jump target is not a command boundary";
-                return false;
-            }
         }
     }
     return true;
@@ -220,8 +1001,9 @@ int main(int argc, char** argv) {
         std::cerr << "world-script-profile: " << error << '\n';
         return 1;
     }
-    std::cout << "world-script-profile: " << kSlotCount
-              << " slots, compact If/TpIf/Msg/End profile valid\n";
+    std::cout << "world-script-profile: " << kSlotCount << " slots ("
+              << kLocalSlotCount << " local + " << kGlobalSlotCount
+              << " global), event profile valid\n";
     return 0;
 }
 #endif

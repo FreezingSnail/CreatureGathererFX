@@ -11,6 +11,7 @@
 // the caption classification.
 
 #include "test.hpp"
+#include "../src/engine/battle/BattleScene.hpp"
 #include "../src/engine/battle/DuelView.hpp"
 
 namespace duel_view_contract_detail {
@@ -250,6 +251,41 @@ inline void DuelViewContractSuite(TestSuite &suite)
     track.gatherable = 0;
     test.assert(duel::gatherTrackWidth(track), 0,
                 "a non-gatherable wild draws no capture track");
+
+    // --- packet .14 guided choice cue: lesson battle only, incomplete ---
+    BattleState lesson = {};
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "a plain state shows no guided cue");
+    lesson.guided = 1;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "guided without a gatherable wild shows no cue");
+    lesson.gatherable = 1;
+    lesson.gather.need = 9;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), true,
+                "guided gatherable wild at zero progress shows the cue");
+    lesson.gather.progress = 8;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), true,
+                "the cue repeats while the track is incomplete");
+    lesson.gather.progress = 9;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "completion (progress == need) hides the cue");
+    lesson.gather.progress = 1;
+    lesson.trainer = 1;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "a guided trainer shows no cue");
+    lesson.trainer = 0;
+    lesson.guided = 0;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "an ordinary gatherable wild shows no tutorial cue");
+    lesson.guided = 1;
+    lesson.gatherable = 0;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "a guided non-gatherable wild shows no cue");
+    lesson.gatherable = 1;
+    lesson.gather.need = 0;
+    lesson.gather.progress = 0;
+    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
+                "a zero-need state shows no cue");
 
     // --- caption classification ----------------------------------------------
     test.assert(duel::attackFeedback(duel::REL_WIN, duel::MOD_BONUS, duel::MOD_SAME),

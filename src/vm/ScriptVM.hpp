@@ -1,59 +1,118 @@
 #pragma once
 #include <stdint.h>
 
+#include "opcodes.hpp"
 #include "../GameState.hpp"
-
-#if defined(CGFX_COMPACT_WARP_VM) && defined(CGFX_FULL_WORLD_VM)
-#error "compact warp VM and full world VM are mutually exclusive"
-#endif
 
 #define MAP_WIDTH 256
 #define MAP_HEIGHT 256
 #define To1D(x, y) ((y) * MAP_WIDTH + (x))
 
-/*
+// Compact event interpreter (design §§4.2-4.4, 5.1-5.2; packet mmgg.6).
+//
+// Bodies are the candidate-compiler wire format:
+//  - local slot: records {tag, x, y, bodyLength, body...} terminated by a
+//    zero tag byte; tag 1 = stand, 2 = face. A body ends with End (0) and
+//    the length includes that terminator.
+//  - global slot: one bare body starting at byte zero.
+// A guard opcode (16..22) prefixes exactly one ordinary instruction; the
+// interpreter evaluates the guard against current state when reached, then
+// either executes that one instruction or skips it by its encoded width.
+//
+// The core is stateless: it borrows the caller's slot only for the call and
+// returns at most one four-byte request {kind, a, b, c} by value. No slot
+// pointer is stored or escapes, and the core never mutates
+// gameState.playerLocation — applying a Warp is the caller's job. Say queues
+// through dialogMenu and Set/ClearFlag mutate gameState flags immediately.
+// Terminal effects (Warp/Picker/Train/Wild) are returned, not entered; the
+// caller (World) consumes the returned request directly — there is no
+// staging wrapper left to discard Picker/Train/Wild. Heal is a
+// non-terminal immediate effect (packet .9): executing it only records
+// the pending heal and the body continues (a following say queues, a
+// following terminal request still returns), yielding one Heal request
+// at End/Stop for the caller to apply to the occupied party. If a
+// terminal follows a pending heal, the interpreter applies the heal
+// itself before returning so the authored order is preserved in the
+// same dispatch. Plant/Harvest are likewise non-terminal immediate
+// effects (packet .10): executing one records a pending Plant/Harvest
+// request and the body continues (a following say still queues and a
+// following if-ok reads the harvest result), yielding one Plant or
+// Harvest request at End/Stop for the caller (World) to apply to the
+// plant stages and bag. Stage guards read the stage fact this dispatch
+// maintains locally: plant moves the local stage 0->1 and a successful
+// harvest probe moves it 3->1, so guards after those operations in the
+// same body see the authored current state. A terminal following a
+// pending Plant/Harvest stops as UnhandledEffect (no labelled plot body
+// does this; the effect is never silently dropped). Material/Heals/Xp
+// (packet .12) execute immediately in authored order during dispatch,
+// consuming the copied foe facts in EventFacts; only Material writes
+// `ok`, and Heals/Xp leave it untouched so a following `if ok` /
+// `if !ok` still reads the material outcome. ClearLure (packet .13)
+// executes immediately during dispatch (LureZone::clear, authored
+// order, no item removal) so a following say/warp still runs and the
+// one returned request need not carry it. Any other effect with no
+// consumer yet returns UnhandledEffect instead of being silently
+// skipped, so a claimed execution path fails loudly until its
+// gameplay packet lands the consumer.
 
- based on https://github.com/tiberiusbrown/arduboy_grayscale_rpg/blob/master/src/script_commands.hpp
+enum class EventRequestKind : uint8_t {
+    None = 0,
+    Warp = 1,
+    Picker = 2,
+    Train = 3,
+    Wild = 4,
+    UnhandledEffect = 5,
+    Heal = 6,
+    Plant = 7,
+    Harvest = 8,
+};
 
-  Action domains:
-  - player encounters
-  - story events
-  - puzzles
+struct EventRequest {
+    uint8_t kind; // EventRequestKind
+    uint8_t a;
+    uint8_t b;
+    uint8_t c;
+};
 
+// Facts supplied by value by the caller for one dispatch (design §4.4).
+// trainer: row for IfTrainer. ok/guided: transient guard facts, 0 = false.
+// stage: stage of plot stagePlot for IfStage. The caller supplies the
+// one plot fact per dispatch (World reads the authored plot's live stage,
+// packet .10); Plant/Harvest update this local copy as they execute.
+// foeSpecies/foeLevel: defeated foe facts copied by value before battle
+// teardown (packet .12, from BattleResultFacts identity/level at the
+// world dispatch); Material reads foeSpecies and Xp reads foeLevel.
+// Only the wild_win dispatch supplies them -- every other dispatch
+// leaves them zero and its body cannot legally contain those ops.
+struct EventFacts {
+    uint8_t trainer;
+    uint8_t stagePlot;
+    uint8_t stage;
+    uint8_t ok;
+    uint8_t guided;
+    uint8_t foeSpecies;
+    uint8_t foeLevel;
+    EventFacts()
+        : trainer(0), stagePlot(0xFF), stage(0), ok(0), guided(0),
+          foeSpecies(0), foeLevel(0) {}
+};
 
-  Game manipulation:
-    teleport to tiles
-    pick up item
-    interact with lure tile?
-
-
-
-
-
-  <tile> is a 16bit number indicating the tile pos in a flat array, from left to right, top to bottom.
-
-
-
-*/
+enum class EventRecordTag : uint8_t {
+    Stand = 1,
+    Face = 2,
+};
 
 class ScriptVm {
   public:
-    uint16_t currentTile;
-    uint16_t targetTile;
-
-    // The slot remains owned by WorldTransient; the VM only borrows it.
-    uint8_t *base;
-    uint8_t *ptr;
-    uint8_t *endPtr;
-    bool valid;
-
-    void initVM(uint8_t *script, uint16_t current, uint16_t target);
-
-    void initWarpVM(uint8_t *script, uint16_t current, uint16_t target);
-    void runWarpVM();
-
-    void run();
-    void end();
-    uint16_t readUInt16();
-    uint8_t readUInt8();
+    // Run the first matching local record. A stand record matching
+    // currentTile wins over any face record matching facedTile; within a
+    // tag the first exact record wins. current and faced stay distinct:
+    // stand compares currentTile only, face compares facedTile only.
+    EventRequest runLocal(const uint8_t *slot, uint16_t currentTile,
+                          uint16_t facedTile, EventFacts facts) const;
+    // Run one bare global body (slots 2048..2055).
+    EventRequest runGlobal(const uint8_t *slot, EventFacts facts) const;
+    // Run one bounded body: at most `length` bytes are read.
+    EventRequest runBody(const uint8_t *body, uint8_t length,
+                         EventFacts facts) const;
 };

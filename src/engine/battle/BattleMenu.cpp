@@ -34,6 +34,14 @@ constexpr uint8_t ALLOW_GATHER = 1u << 2;
 constexpr uint8_t ALLOW_ESCAPE = 1u << 3;
 constexpr uint8_t PASS_SENT = 1u << 4;
 constexpr uint8_t PARTY_READY = 1u << 5;
+// Packet .14: the spare bit 6 carries the resident guided lesson mark
+// for this battle only (beginDuel rewrites flags_ at every Choice
+// entry), keeping BattleMenu at its 27-byte AVR contract. The mark is
+// set only while the capture track is incomplete (repair: a gather
+// round that banks the final progress but faints the gatherer blocks
+// acquisition and returns to Choice at progress == need, where no
+// prompt may show on either leg; need == 0 never sets it either).
+constexpr uint8_t GUIDED_CUE = 1u << 6;
 constexpr uint8_t INITIALIZED = 1u << 7;
 
 constexpr uint8_t EDGE_B = 1u << 2;
@@ -94,16 +102,33 @@ bool BattleMenu::initialized() const {
 }
 
 void BattleMenu::beginDuel(const BattleState &state, bool allowGather,
-                           bool allowEscape) {
+                           bool allowEscape, bool guidedCue) {
     payload_.options = duel::usableOptionCount(state, 0);
     for (uint8_t option = 0; option < payload_.options; ++option)
         payload_.slots[option] = option;
     payload_.swap = duel::livingBench(state, 0) ? 1 : 0;
     payload_.wait = payload_.options == 0 ? 1 : 0;
     cursor_ = 0;
-    flags_ = static_cast<uint8_t>(INITIALIZED | PAGE_DUEL_PICK |
-                                  (allowGather ? ALLOW_GATHER : 0) |
-                                  (allowEscape ? ALLOW_ESCAPE : 0));
+    flags_ = static_cast<uint8_t>(
+        INITIALIZED | PAGE_DUEL_PICK | (allowGather ? ALLOW_GATHER : 0) |
+        (allowEscape ? ALLOW_ESCAPE : 0) |
+        (guidedCue && state.gather.progress < state.gather.need
+             ? GUIDED_CUE
+             : 0));
+}
+
+bool BattleMenu::guidedCue() const {
+    return (flags_ & INITIALIZED) != 0 && (flags_ & GUIDED_CUE) != 0;
+}
+
+bool BattleMenu::cueB() const {
+    return guidedCue() && (flags_ & ALLOW_GATHER) != 0 &&
+           (flags_ & PAGE_MASK) == PAGE_DUEL_PICK;
+}
+
+bool BattleMenu::cueA() const {
+    return guidedCue() && (flags_ & ALLOW_GATHER) != 0 &&
+           (flags_ & PAGE_MASK) == PAGE_DUEL_ACTION && cursor_ == 0;
 }
 
 int8_t BattleMenu::duelCursor() const {
@@ -288,6 +313,17 @@ void BattleMenu::draw() const {
         if (flags_ & ALLOW_ESCAPE)
             drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, escape,
                           escapeWidth, cursor_ == row);
+        // Packet .14 lesson prompt: a dark A glyph on the selected
+        // (white) GATHER cell, right of its label (label ends near
+        // x39; the glyph at x42..46 stays inside the 80px column and
+        // the player sprite at x80). NEGATIVE inverts the glyph raster
+        // to black ink on the white cell. Only the guided GATHER row
+        // selected state reaches here, so ITEMS/ESCAPE rows, the bag
+        // page and ordinary gathers show no prompt. Raster transfer
+        // only: no metadata read on this battle frame.
+        if (cueA())
+            drawGlyph(42, static_cast<uint8_t>(firstY + 1), 'A',
+                      Blit::NEGATIVE);
         return;
     }
 

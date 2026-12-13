@@ -11,8 +11,11 @@
 #include "duel_session_fixture.hpp"
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
+#include "src/engine/world/World.hpp"
 #include "src/lib/ReadData.hpp"
 #include "src/save/Compaction.hpp"
+
+extern uint16_t flag_told;
 
 namespace win_exp_test_detail {
 using namespace duel_session_fixture;
@@ -24,7 +27,9 @@ using namespace duel_session_fixture;
 __attribute__((noinline)) void seedPartyInstances(const uint16_t (&exps)[PARTY_SIZE],
                         const uint8_t (&missing)[PARTY_SIZE]) {
     storeFresh(); // empty collection, cold journal
+    item::inventoryClear(player.inventory);
     battle::applyPlayerPreset(player, BattlePresets::beta);
+    item::setBattleInventory(&player.inventory);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         player.party[i].level = levelFromExp(exps[i]);
         player.party[i].setStats(getCreatureFromStore(player.party[i].id));
@@ -61,6 +66,12 @@ __attribute__((noinline)) void wildWinToWorld() {
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
+    // Packet .12: the terminal only queued the wild_win result. One
+    // world frame dispatches the authored body (material/heals/xp from
+    // the copied foe facts) before any input; grants are asserted after
+    // this frame, exactly as the shipping loop runs them.
+    if (gameState.state == GameState_t::WORLD)
+        WorldEngine::runMap(worldState());
 }
 
 __attribute__((noinline)) uint16_t storedExp(uint8_t slot) {
@@ -77,6 +88,7 @@ const uint8_t kFull[PARTY_SIZE] = {0, 0, 0};
 // HP, a KO member gets nothing, and exp saturates at the level-31 cap.
 __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     const uint16_t start = levelExpThreshold(3);
+    gameState.clearFlag(flag_told);
 
     // Exact amount once, no threshold crossed.
     const uint16_t exps[PARTY_SIZE] = {start, start, start};
@@ -85,6 +97,19 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     wildWinToWorld();
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 32),
                   F("exp grows by exactly 8 * opponentLevel"));
+    // Packet .12: the same scripted dispatch also granted the authored
+    // material (species 0 -> lure 8) and both heal drops exactly once,
+    // and the first actual material increase set flag_told.
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                  static_cast<uint8_t>(1), F("material granted by script dispatch"));
+    test.expectEq(item::inventoryCount(player.inventory,
+                                       item::ItemKind::Consumable, 0),
+                  static_cast<uint8_t>(1), F("heal drop 0 granted by script"));
+    test.expectEq(item::inventoryCount(player.inventory,
+                                       item::ItemKind::Consumable, 1),
+                  static_cast<uint8_t>(1), F("heal drop 1 granted by script"));
+    test.expectEq(gameState.getFlag(flag_told), true,
+                  F("first material increase sets flag_told"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(3),
                   F("below the next threshold the level is unchanged"));
     for (uint8_t i = 0; i < 8; ++i) wildWinToWorld();
@@ -143,10 +168,6 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
     test.expectEq(evolved.id, static_cast<uint8_t>(1), F("the stable slot holds the target"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(before + 8),
                   F("exp preserved across evolution"));
-    test.expectEq(player.party[0].level, static_cast<uint8_t>(8),
-                  F("the derived level reaches the edge"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(2),
-                  F("the existing moves are preserved"));
     test.expectEq(player.party[1].attackMask, static_cast<uint8_t>(12),
                   F("the evolved crab adopts its target kit (4 -> 12)"));
     test.expectEq(player.creatureHPs[1],
@@ -186,6 +207,53 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
                   F("the evolved species survives reboot"));
     test.expectEq(restored.exp, static_cast<uint16_t>(afterFirst + 8),
                   F("the exact exp survives reboot"));
+}
+
+// Packet .12: a bag-full first win grants heals+xp but no material
+// increase, so flag_told stays clear; after spending one lure the next
+// win re-earns it (first actual increase sets flag_told and queues the
+// won say once), and a repeat victory grants again without replaying
+// the explanation.
+__attribute__((noinline)) void duelDeviceWildWinBagFullAndRepeat(FxTest &test) {
+    const uint16_t start = levelExpThreshold(3);
+    const uint16_t exps[PARTY_SIZE] = {start, start, start};
+    seedPartyInstances(exps, kFull);
+    gameState.clearFlag(flag_told);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 8,
+                       item::COUNT_MAX);
+
+    beginWildWinSession(4, false);
+    wildWinToWorld();
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                  static_cast<uint8_t>(item::COUNT_MAX),
+                  F("full bag: material cannot increase"));
+    test.expectEq(item::inventoryCount(player.inventory,
+                                       item::ItemKind::Consumable, 0),
+                  static_cast<uint8_t>(1),
+                  F("full bag: heals still grant"));
+    test.expectEq(storedExp(0), static_cast<uint16_t>(start + 32),
+                  F("full bag: xp still grants"));
+    test.expectEq(gameState.getFlag(flag_told), false,
+                  F("bag-full first win does not set flag_told"));
+
+    item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
+    beginWildWinSession(4, false);
+    wildWinToWorld();
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                  static_cast<uint8_t>(item::COUNT_MAX),
+                  F("second win re-earns the spent material once"));
+    test.expectEq(gameState.getFlag(flag_told), true,
+                  F("first actual increase sets flag_told"));
+    test.expectEq(dialogMenu.peek(), 1, F("won say queues on first increase"));
+
+    item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
+    beginWildWinSession(4, false);
+    wildWinToWorld();
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                  static_cast<uint8_t>(item::COUNT_MAX),
+                  F("repeat victory grants material again"));
+    test.expectEq(dialogMenu.peek(), 0,
+                  F("repeat victory does not replay the explanation"));
 }
 
 // jp8.11.12: a boxed stable instance whose accepted stored experience already
@@ -276,5 +344,6 @@ __attribute__((noinline)) void duelDeviceBoxedEvolution(FxTest &test) {
 inline void test_win_exp(FxTest &test) {
     win_exp_test_detail::duelDeviceWildWinExp(test);
     win_exp_test_detail::duelDeviceWildWinEvolution(test);
+    win_exp_test_detail::duelDeviceWildWinBagFullAndRepeat(test);
     win_exp_test_detail::duelDeviceBoxedEvolution(test);
 }

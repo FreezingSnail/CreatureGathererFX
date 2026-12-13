@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include "../item/ItemIds.hpp"
 #include "PlantPair.hpp"
 #include "PlantStage.hpp"
 
@@ -8,6 +9,12 @@
 // separate GID 545. The plant state carries no per-tile metadata, so the world
 // hook addresses this plot by its packed PlantStage index.
 constexpr uint8_t FIRST_BETA_PLOT_INDEX = 0;
+// The authored harvest reward (data/beta-area.toml [plant_source]:
+// type 0 / tier 1 lure, canonical item id type*3+tier = 1). The VM probes
+// this bag count for the transient ok fact and World adds exactly this item
+// on a successful harvest request, so the reward identity lives in one
+// place beside the plot it comes from.
+constexpr uint8_t FIRST_BETA_HARVEST_ITEM = item::lureId(0, 1);
 
 class PlantGameState {
   public:

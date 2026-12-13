@@ -171,3 +171,15 @@ agent. `AGENTS.md` carries the short list.
   lands.
 - Render: 1bpp only (`BLACK`/`WHITE`); `FRAME(x)` is the logical frame, with no FX reads between
   render and `FX::display(CLEAR_BUFFER)`.
+
+## Candidate integration profile (mmgg.17, 2026-12-12)
+
+Selected candidate toolchain for the one-area demo candidate: `cgfx-tools
+0.3.0+g7366a632`, SHA256 `e4bd7f81f5b676cd10a5ed127e59c814fe740e7c3a398458f88ac88f09eb08be`
+(built from Tools `7366a632` + the mmgg.4 diff; committed core since in
+`0013b3e`, editor in `6d495cf`). FX candidate base is committed `fdd59c7` plus
+the mmgg.5-.16 candidate delta (see `build/reports/mmgg/17/` in the main
+checkout). This is NOT the release pin: the next release pin must rebuild
+`cgfx-tools` from the committed Tools tree (after the pre-existing core
+`world` WIP hunks are decided), re-record its SHA, rerun fixture determinism
+and candidate `make gen` hash checks, and update `tools/toolchain.lock`.

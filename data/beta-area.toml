@@ -21,8 +21,8 @@ min_x = 8
 max_x = 23
 min_y = 0
 max_y = 11
-start_x = 11
-start_y = 5
+start_x = 12
+start_y = 4
 # Visible guide NPC; its map NPC script supplies the compact Msg dialog.
 npc_x = 16
 npc_y = 4
@@ -115,8 +115,10 @@ species = [3, 14, 3, 14, 9, 3, 14, 6, 3, 14]
 
 # One trainer creature 31 at a fixed level, faced from (boss_x, boss_y). No
 # gathering or escape; a single victory flag gates the ending and no reward is
-# repeated. The flag does not exist yet: jp8.11.13 owns creating it via the
-# generator (do not hand-edit generated flags).
+# repeated. The authored boss face handler starts trainer row 24 (species 31,
+# level 8) with `train 24` once flag_beta_complete is clear, and the
+# trainer_win global sets that flag and shows the ending only under
+# `if trainer 24` (packet mmgg.16; generated flags are never hand-edited).
 [boss]
 species = 31
 level = 8

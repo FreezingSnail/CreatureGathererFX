@@ -17,8 +17,8 @@ int main() {
 
     // Run test suites
     ScriptVmTest(tests);
-    WarpVmTest(tests);
-    std::cout << "EffectSuite finished" << std::endl;
+    EventFixtureTest(tests);
+    std::cout << "Event VM suites finished" << std::endl;
 
     std::cout << "Tests Finished" << std::endl;
     tests.printSummary();

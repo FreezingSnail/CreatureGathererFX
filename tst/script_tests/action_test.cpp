@@ -3,442 +3,873 @@
 
 #include "../../src/vm/ScriptVM.hpp"
 #include "../../src/vm/opcodes.hpp"
+#include "../../src/engine/battle/BattleFlow.hpp"
+#include "../../src/engine/world/LureZone.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
-#include "../../src/item/Inventory.hpp"
-#include "../../src/item/KeyItems.hpp"
-#include "../../src/item/ItemIds.hpp"
 #define TEST
 #include "../../src/globals.hpp"
 
 #include <cstdint>
 
+// Golden cases for the compact event interpreter (packet mmgg.6). Bodies use
+// the candidate §5.2 encoding, hand-sized: guard (16..22) + one ordinary
+// instruction, skip byte equal to that instruction's encoded length.
+// Legacy-syntax cases (TpIf/Msg/TMsg/SMsg/If-else/GiveItem/ReadFlag) are
+// retired with the old encoding; their mechanics survive in migrated form:
+// Msg -> Say (valid index queued, out-of-range rejected), TpIf -> Warp
+// request returned by value, If -> single-instruction guards, coordinate
+// filtering -> local record selection on current vs faced tile.
+
+// Packet .13: recording stand-in counter for LureZone::clear (the
+// testvm binary does not link LureZone.cpp). Global linkage so the
+// warp fixture suite can read it; the real clear is proven by the
+// host-full beta flow and the packed-cart device suites.
+uint8_t stubClearLureCalls = 0;
+
 namespace {
-uint16_t scriptTextCount = 4;
+uint16_t scriptTextCount = 18; // candidate text.bin count; indices 0..17
 
-void clearFlags() {
-    for (int i = 0; i < sizeof(FLAG_BIT_ARRAY); i++) {
-        FLAG_BIT_ARRAY[i] = 0;
-    }
+uint8_t op(EventOpcode value) { return static_cast<uint8_t>(value); }
+
+void clearFlags() { std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY)); }
+
+// Packet .12 testvm seam: the reward helpers live in BattleFlow.cpp, which
+// the testvm binary does not link. These recording stubs stand in for them
+// here so the VM leg (authored-order dispatch, ok ownership/stability,
+// flag_told gating on the material result) is proven on the host; the real
+// helpers are proven by the host full suite (beta/duel mirrors calling the
+// real BattleFlow functions) and by the packed-cart device suites.
+uint8_t stubMaterialCalls = 0;
+uint8_t stubHealsCalls = 0;
+uint8_t stubXpCalls = 0;
+uint8_t stubLastSpecies = 0;
+uint8_t stubLastLevel = 0;
+bool stubMaterialOk = true;
+char stubOrder[8] = {};
+uint8_t stubOrderLen = 0;
+
+void stubRecord(char c) {
+    if (stubOrderLen < 7) stubOrder[stubOrderLen++] = c;
+    stubOrder[stubOrderLen] = 0;
 }
 
-void loadSlot(uint8_t (&slot)[128], const uint8_t *script, uint8_t length) {
+void stubResetRewards() {
+    stubMaterialCalls = 0;
+    stubHealsCalls = 0;
+    stubXpCalls = 0;
+    stubLastSpecies = 0;
+    stubLastLevel = 0;
+    stubClearLureCalls = 0;
+    stubMaterialOk = true;
+    stubOrderLen = 0;
+    stubOrder[0] = 0;
+}
+
+void resetState(uint16_t location = 0) {
+    gameState = GameState();
+    clearFlags();
+    dialogMenu.clear();
+    gameState.playerLocation = location;
+    stubResetRewards();
+}
+
+// Load a body (without its End) into a zeroed 128-byte slot and append End.
+void loadBody(uint8_t (&slot)[128], const uint8_t *body, uint8_t length) {
     std::memset(slot, 0, sizeof(slot));
-    std::memcpy(slot, script, length);
-    slot[length] = static_cast<uint8_t>(VmOpcode::End);
+    std::memcpy(slot, body, length);
+    slot[length] = op(EventOpcode::End);
 }
 
-void setAddress(uint8_t *slot, uint8_t &offset, uint16_t value) {
-    slot[offset++] = static_cast<uint8_t>(value >> 8);
-    slot[offset++] = static_cast<uint8_t>(value);
-}
+uint16_t dialogText(uint8_t index) {
+    return static_cast<uint16_t>(dialogMenu.popDialogStack[index].textAddress);
 }
 
-uint16_t readScriptTextCountForTest() {
-    return scriptTextCount;
+void assertRequest(Test &test, const EventRequest &request,
+                   EventRequestKind kind, uint8_t a, uint8_t b, uint8_t c,
+                   const char *message) {
+    test.assert(request.kind, static_cast<uint8_t>(kind), message);
+    test.assert(request.a, a, message);
+    test.assert(request.b, b, message);
+    test.assert(request.c, c, message);
 }
 
-void tpCommandTest(TestSuite &t) {
+void putRecord(uint8_t (&slot)[128], uint8_t &offset, uint8_t tag, uint8_t x,
+               uint8_t y, const uint8_t *body, uint8_t length) {
+    slot[offset++] = tag;
+    slot[offset++] = x;
+    slot[offset++] = y;
+    slot[offset++] = static_cast<uint8_t>(length + 1); // includes End
+    std::memcpy(slot + offset, body, length);
+    offset += length;
+    slot[offset++] = op(EventOpcode::End);
+}
+} // namespace
+
+// Recording testvm stand-ins for the real fact-based reward helpers
+// (packet .12; see the seam note at stubResetRewards above).
+namespace BattleFlow {
+bool awardWildMaterial(uint8_t species) {
+    stubLastSpecies = species;
+    ++stubMaterialCalls;
+    stubRecord('M');
+    return stubMaterialOk;
+}
+void awardWildHeals() {
+    ++stubHealsCalls;
+    stubRecord('H');
+}
+void awardWildXp(uint8_t level) {
+    stubLastLevel = level;
+    ++stubXpCalls;
+    stubRecord('X');
+}
+} // namespace BattleFlow
+
+namespace LureZone {
+void clear() { ++stubClearLureCalls; }
+} // namespace LureZone
+
+uint16_t readScriptTextCountForTest() { return scriptTextCount; }
+
+void guardPathsGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
-    gameState = GameState();
     uint8_t slot[128];
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::TpIf), 0, 0, 0, 1, 0, 0, 0, 2
-    };
-    loadSlot(slot, script, sizeof(script));
+    // if flag0 say {2}; if !flag0 say {1};
+    const uint8_t body[] = {op(EventOpcode::IfFlag),        0, 3,
+                            op(EventOpcode::Say),          0, 2,
+                            op(EventOpcode::IfNotFlag),    0, 3,
+                            op(EventOpcode::Say),          0, 1};
+    loadBody(slot, body, sizeof(body));
 
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(gameState.playerLocation, 0, "teleported off tile 0 incorrectly");
-    gameState.playerLocation = To1D(0, 1);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(0, 2), "did not teleport to tile 0,2");
+    resetState();
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "guard paths: no terminal request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "flag clear: exactly the !flag say queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(1),
+                "flag clear: text 1");
 
-    t.addTest(test);
-}
-
-void parsedBlobTest(TestSuite &t) {
-    Test test = Test(__func__);
-    ScriptVm vm = {};
-    gameState = GameState();
-    uint8_t slot[128];
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::TpIf),
-        0, 4, 0, 4,   // 4,4
-        0, 12, 0, 7   // 12,7
-    };
-    loadSlot(slot, script, sizeof(script));
-
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(gameState.playerLocation, 0, "did not teleport");
-    gameState.playerLocation = To1D(4, 4);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(12, 7), "did not teleport");
-
-    t.addTest(test);
-}
-
-void parsedBlob2ScriptsTest(TestSuite &t) {
-    Test test = Test(__func__);
-    ScriptVm vm = {};
-    gameState = GameState();
-    uint8_t slot[128];
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::TpIf),
-        0, 4, 0, 4,   // 4,4
-        0, 12, 0, 7,  // 12,7
-        static_cast<uint8_t>(VmOpcode::TpIf),
-        0, 12, 0, 8,  // 12,8
-        0, 4, 0, 4    // 4,4
-    };
-    loadSlot(slot, script, sizeof(script));
-
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(gameState.playerLocation, 0, "teleported");
-    gameState.playerLocation = To1D(4, 4);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(12, 7), "did not teleport to 12, 7");
-    gameState.playerLocation = To1D(12, 8);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(4, 4), "did not teleport to 4, 4");
-
-    t.addTest(test);
-}
-
-void ifThenTpTest(TestSuite &t) {
-    Test test = Test(__func__);
-    ScriptVm vm = {};
-    gameState = GameState();
-    uint8_t slot[128];
-
-    // if flag_door then tp 1 1 endif;
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::If),
-        0,             // flag set
-        0, 0,           // flag
-        1,              // then
-        5,              // jump length
-        static_cast<uint8_t>(VmOpcode::Tp),
-        0, 1, 0, 1      // 1,1
-    };
-    loadSlot(slot, script, sizeof(script));
-
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(gameState.playerLocation, 0, "teleported");
+    resetState();
     gameState.setFlag(0);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(1, 1), "did not teleport to 1, 1");
-
-    clearFlags();
+    request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "guard paths (set): no terminal request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "flag set: exactly the flag say queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(2), "flag set: text 2");
     t.addTest(test);
 }
 
-void ifThenelseTpTest(TestSuite &t) {
+void stopAndTextZeroGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
-    gameState = GameState();
     uint8_t slot[128];
-
-    // if flag_door then tp 1 1 else tp 0 0 endif;
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::If),
-        0,              // flag set
-        0, 0,           // flag
-        0,              // else
-        5,              // jump length
-        static_cast<uint8_t>(VmOpcode::Tp),
-        0, 1, 0, 1,      // 1,1
-        static_cast<uint8_t>(VmOpcode::Tp),
-        0, 0, 0, 0       // 0,0
-    };
-    loadSlot(slot, script, sizeof(script));
-
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 128;
-    vm.run();
-    test.assert(gameState.playerLocation, 0, "did not teleport to 0,0");
-
-    clearFlags();
+    // say {0}; stop; say {1}; set flag1;
+    const uint8_t body[] = {op(EventOpcode::Say),    0, 0,
+                            op(EventOpcode::Stop),
+                            op(EventOpcode::Say),    0, 1,
+                            op(EventOpcode::SetFlag), 1};
+    loadBody(slot, body, sizeof(body));
+    resetState(To1D(3, 3));
+    const EventRequest request =
+        vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "stop returns no request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "stop ends the body: no following dialogue");
+    test.assert(dialogText(0), static_cast<uint16_t>(0),
+                "text zero is a valid say index");
+    test.assert(gameState.getFlag(1), false,
+                "stop ends the body: no following flag mutation");
+    test.assert(gameState.playerLocation, To1D(3, 3),
+                "stop leaves caller location intact");
     t.addTest(test);
 }
 
-void flagCommandTest(TestSuite &t) {
+void flagImmediacyOrderAndFalseGuardTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128];
-    gameState = GameState();
-    clearFlags();
-    const uint8_t setFlag[] = {static_cast<uint8_t>(VmOpcode::SetFlag), 0, 1};
-    loadSlot(slot, setFlag, sizeof(setFlag));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(gameState.getFlag(1), true, "SetFlag consumes a big-endian flag id");
+    // say {2}; set flag1; if flag1 say {0}; clear flag1; if !flag1 say {1};
+    const uint8_t body[] = {op(EventOpcode::Say),     0, 2,
+                            op(EventOpcode::SetFlag), 1,
+                            op(EventOpcode::IfFlag),  1, 3,
+                            op(EventOpcode::Say),     0, 0,
+                            op(EventOpcode::ClearFlag), 1,
+                            op(EventOpcode::IfNotFlag), 1, 3,
+                            op(EventOpcode::Say),     0, 1};
+    loadBody(slot, body, sizeof(body));
+    resetState();
+    vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                "immediate flag mutations queue all three says");
+    test.assert(dialogText(0), static_cast<uint16_t>(2), "text order 1st");
+    test.assert(dialogText(1), static_cast<uint16_t>(0), "text order 2nd");
+    test.assert(dialogText(2), static_cast<uint16_t>(1), "text order 3rd");
+    test.assert(gameState.getFlag(1), false,
+                "clear applies immediately within the same body");
 
-    const uint8_t unsetFlag[] = {static_cast<uint8_t>(VmOpcode::UnsetFlag), 0, 1};
-    loadSlot(slot, unsetFlag, sizeof(unsetFlag));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(gameState.getFlag(1), false, "UnsetFlag clears its flag");
+    // False guard skips a whole set; the same set under a true guard runs.
+    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 2,
+                                  op(EventOpcode::SetFlag), 1};
+    loadBody(slot, guardedSet, sizeof(guardedSet));
+    resetState();
+    vm.runBody(slot, sizeof(guardedSet) + 1, EventFacts());
+    test.assert(gameState.getFlag(1), false,
+                "false guard: guarded set does not mutate");
+    gameState.setFlag(0);
+    vm.runBody(slot, sizeof(guardedSet) + 1, EventFacts());
+    test.assert(gameState.getFlag(1), true,
+                "true guard: guarded set mutates");
 
-    const uint8_t readFlag[] = {
-        static_cast<uint8_t>(VmOpcode::ReadFlag), 0, 1,
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 2, 0, 3
-    };
-    loadSlot(slot, readFlag, sizeof(readFlag));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(2, 3), "ReadFlag consumes its two-byte operand");
-    clearFlags();
+    // False guard skips a whole clear; !flag with the flag clear runs it.
+    const uint8_t guardedClear[] = {op(EventOpcode::IfFlag), 0, 2,
+                                    op(EventOpcode::ClearFlag), 1};
+    loadBody(slot, guardedClear, sizeof(guardedClear));
+    resetState();
+    gameState.setFlag(1);
+    vm.runBody(slot, sizeof(guardedClear) + 1, EventFacts());
+    test.assert(gameState.getFlag(1), true,
+                "false guard: guarded clear does not mutate");
+    const uint8_t guardedClearNot[] = {op(EventOpcode::IfNotFlag), 0, 2,
+                                       op(EventOpcode::ClearFlag), 1};
+    loadBody(slot, guardedClearNot, sizeof(guardedClearNot));
+    vm.runBody(slot, sizeof(guardedClearNot) + 1, EventFacts());
+    test.assert(gameState.getFlag(1), false,
+                "true !flag guard: guarded clear mutates");
     t.addTest(test);
 }
 
-void scriptBufferIsolationTest(TestSuite &t) {
+void guardedWarpTerminalGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128];
-    const uint8_t script[] = {
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 7, 0, 9
-    };
-    loadSlot(slot, script, sizeof(script));
-    std::memset(sBuffer, 0xA5, sizeof(sBuffer));
+    // if flag0 warp 1 1; say {1};
+    const uint8_t body[] = {op(EventOpcode::IfFlag), 0, 3,
+                            op(EventOpcode::Warp),   1, 1,
+                            op(EventOpcode::Say),    0, 1};
+    loadBody(slot, body, sizeof(body));
 
-    vm.initVM(slot, To1D(1, 2), To1D(1, 3));
-    test.assert(vm.base == slot, true, "VM base is the injected world slot");
-    test.assert(vm.ptr == slot, true, "VM cursor starts at slot base");
-    test.assert(vm.base != sBuffer, true, "VM does not bind to framebuffer storage");
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(7, 9), "script executed from injected slot");
-    test.assert(vm.ptr == slot, true, "end resets cursor to the slot base");
-    test.assert(sBuffer[0], static_cast<uint8_t>(0xA5), "VM leaves framebuffer bytes alone");
-    test.assert(sBuffer[511], static_cast<uint8_t>(0xA5), "VM leaves framebuffer scratch area alone");
+    resetState(To1D(5, 5));
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false guard: warp produces no request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "false guard: following say still runs");
+    test.assert(gameState.playerLocation, To1D(5, 5),
+                "false guard: caller location intact");
 
+    resetState(To1D(5, 5));
+    gameState.setFlag(0);
+    request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 1, 1, 0,
+                  "true guard: warp returns the terminal request once");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "warp is terminal: following say does not run");
+    test.assert(gameState.playerLocation, To1D(5, 5),
+                "core returns warp by value; it does not apply it");
     t.addTest(test);
 }
 
-void scriptMessageTest(TestSuite &t) {
+void terminalRequestGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128];
-    dialogMenu.clear();
 
-    const uint8_t msg[] = {
-        static_cast<uint8_t>(VmOpcode::Msg), 0x01, 0x23,
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 9, 0, 8
-    };
-    scriptTextCount = 0x0124;
-    loadSlot(slot, msg, sizeof(msg));
-    vm.initVM(slot, To1D(3, 4), To1D(3, 5));
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1), "Msg queues a dialog");
-    test.assert(dialogMenu.head().type, SCRIPT_TEXT, "Msg uses typed script-text dialog");
-    test.assert(dialogMenu.head().textAddress, static_cast<uint24_t>(0x0123),
-                "Msg text index is decoded big endian");
-    test.assert(vm.ptr == slot, true, "Msg consumes its two-byte operand then End");
-    test.assert(gameState.playerLocation, To1D(9, 8), "Msg advances to the next command");
+    const uint8_t picker[] = {op(EventOpcode::Picker), op(EventOpcode::Say),
+                              0, 1};
+    loadBody(slot, picker, sizeof(picker));
+    resetState(To1D(4, 4));
+    EventRequest request = vm.runBody(slot, sizeof(picker) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Picker, 0, 0, 0,
+                  "picker returns typed terminal request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "picker is terminal: following say does not run");
+    test.assert(gameState.playerLocation, To1D(4, 4),
+                "picker request does not move the caller");
 
-    dialogMenu.clear();
-    scriptTextCount = 4;
-    const uint8_t tmsg[] = {
-        static_cast<uint8_t>(VmOpcode::TMsg),
-        0x00, 0x03, 0x00, 0x05, // coordinate (3,5)
-        0x00, 0x02,             // text index 2
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 9, 0, 8
-    };
-    loadSlot(slot, tmsg, sizeof(tmsg));
-    vm.initVM(slot, To1D(3, 4), To1D(3, 5));
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1), "matching TMsg queues");
-    test.assert(dialogMenu.head().textAddress, static_cast<uint24_t>(2),
-                "TMsg consumes coordinates before text index");
-    test.assert(gameState.playerLocation, To1D(9, 8), "TMsg advances to the next command");
+    const uint8_t train[] = {op(EventOpcode::Train), 24};
+    loadBody(slot, train, sizeof(train));
+    resetState(To1D(4, 4));
+    request = vm.runBody(slot, sizeof(train) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Train, 24, 0, 0,
+                  "train returns typed request with its row");
 
-    dialogMenu.clear();
-    vm.initVM(slot, To1D(3, 4), To1D(4, 5));
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0), "mismatching TMsg is filtered");
-    test.assert(gameState.playerLocation, To1D(9, 8), "mismatching TMsg still consumes operands");
-
-    const uint8_t smsg[] = {
-        static_cast<uint8_t>(VmOpcode::SMsg),
-        0x00, 0x03, 0x00, 0x04, // coordinate (3,4)
-        0x00, 0x03,             // text index 3
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 9, 0, 8
-    };
-    loadSlot(slot, smsg, sizeof(smsg));
-    vm.initVM(slot, To1D(3, 4), To1D(3, 5));
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1), "matching SMsg queues");
-    test.assert(dialogMenu.head().textAddress, static_cast<uint24_t>(3),
-                "SMsg reads its big-endian text index");
-    test.assert(gameState.playerLocation, To1D(9, 8), "SMsg advances to the next command");
-    dialogMenu.clear();
-
-    // The count comes from a little-endian table header; index == count is invalid.
-    scriptTextCount = 3;
-    const uint8_t invalid[] = {static_cast<uint8_t>(VmOpcode::Msg), 0x00, 0x03};
-    loadSlot(slot, invalid, sizeof(invalid));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0), "out-of-range text index rejected");
-
-    scriptTextCount = 4;
+    const uint8_t wild[] = {op(EventOpcode::Wild), 9, 3, 1};
+    loadBody(slot, wild, sizeof(wild));
+    resetState(To1D(4, 4));
+    request = vm.runBody(slot, sizeof(wild) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Wild, 9, 3, 1,
+                  "wild returns species/level/cue without entering battle");
+    test.assert(gameState.playerLocation, To1D(4, 4),
+                "wild request leaves caller state intact");
     t.addTest(test);
 }
 
-void scriptBoundsTest(TestSuite &t) {
+void unhandledEffectFailsLoudlyTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128];
-    dialogMenu.clear();
-
-    std::memset(slot, 0, sizeof(slot));
-    vm.initVM(slot, 0, 0);
-    test.assert(vm.valid, false, "all-zero slot has no End and is invalid");
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0), "empty slot is not decoded as Msg");
-
-    const uint8_t truncated[] = {static_cast<uint8_t>(VmOpcode::Msg)};
-    loadSlot(slot, truncated, sizeof(truncated));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0), "truncated operand cannot read End");
-    test.assert(vm.ptr == slot, true, "truncated command returns to slot base safely");
-
-    const uint8_t highCoordinates[] = {
-        static_cast<uint8_t>(VmOpcode::Tp), 0x00, 0xFF, 0x00, 0xFF
-    };
-    loadSlot(slot, highCoordinates, sizeof(highCoordinates));
-    vm.initVM(slot, 0, 0);
-    test.assert(vm.valid, true, "0xFF coordinate bytes are operands, not End");
-    vm.run();
-    test.assert(gameState.playerLocation, To1D(255, 255), "high coordinate operands remain big endian");
-
-    t.addTest(test);
-}
-
-void giveItemTest(TestSuite &t) {
-    Test test = Test(__func__);
-    ScriptVm vm = {};
-    uint8_t slot[128];
-    gameState = GameState();
     player = Player();
 
-    // Generated GiveItem9 stream: opcode, kind, id, count. A lure grant adds
-    // through the one shared Player bag and continues to the next command.
-    const uint8_t lure[] = {
-        static_cast<uint8_t>(VmOpcode::GiveItem), 0, item::lureId(2, 1), 5,
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 2, 0, 3
-    };
-    loadSlot(slot, lure, sizeof(lure));
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     item::lureId(2, 1)), 5,
-                "GiveItem grants a lure stack");
-    test.assert(gameState.playerLocation, To1D(2, 3),
-                "GiveItem continues to the next command");
+    // heal; say {1};  -- packet .9: heal is a pending immediate effect.
+    // The body continues past it (the say queues) and dispatch yields one
+    // Heal request at End for the caller (World) to apply; the VM itself
+    // leaves party HP untouched on this path.
+    const uint8_t heal[] = {op(EventOpcode::Heal), op(EventOpcode::Say), 0, 1};
+    loadBody(slot, heal, sizeof(heal));
+    resetState();
+    player.party[0].id = 0;
+    player.party[0].hp = 10;
+    player.creatureHPs[0] = 3;
+    EventRequest request = vm.runBody(slot, sizeof(heal) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Heal, 0, 0, 0,
+                  "heal yields one Heal request at End");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "heal continues the body: following say queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(1),
+                "heal body say text 1");
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(3),
+                "VM leaves HP to the World Heal consumer");
 
-    // A consumable counted stack saturates deterministically at COUNT_MAX.
-    const uint8_t consumable[] = {
-        static_cast<uint8_t>(VmOpcode::GiveItem), 1, 4, 10
-    };
-    loadSlot(slot, consumable, sizeof(consumable));
-    item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 4, 95);
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Consumable, 4), 99,
-                "GiveItem partial stack saturates at 99");
+    // heal; warp 0 0; -- a terminal after a pending heal applies the heal
+    // inside dispatch (authored order) and still returns the warp.
+    const uint8_t healWarp[] = {op(EventOpcode::Heal), op(EventOpcode::Warp), 0, 0};
+    loadBody(slot, healWarp, sizeof(healWarp));
+    resetState();
+    player.party[0].id = 0;
+    player.party[0].hp = 10;
+    player.creatureHPs[0] = 3;
+    request = vm.runBody(slot, sizeof(healWarp) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 0, 0, 0,
+                  "heal then warp returns the warp request");
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(10),
+                "pending heal applies before the terminal returns");
 
-    // A key grant unlocks the key bit once and adds no inventory row.
-    const uint8_t key[] = {
-        static_cast<uint8_t>(VmOpcode::GiveItem), 2, 5, 1
-    };
-    loadSlot(slot, key, sizeof(key));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(item::keyItemUnlocked(player.keyItems, 5), true,
-                "GiveItem unlocks a key bit");
-    test.assert(item::inventoryNonZeroCount(player.inventory), 2,
-                "key grant adds no inventory row");
+    // material; -- packet .12: handled in-dispatch from the copied foe
+    // species fact; the testvm stub records the call and grants nothing
+    // itself (the real helper is proven on host-full and device suites).
+    const uint8_t material[] = {op(EventOpcode::Material)};
+    loadBody(slot, material, sizeof(material));
+    resetState();
+    {
+        EventFacts facts;
+        facts.foeSpecies = 9;
+        request = vm.runBody(slot, sizeof(material) + 1, facts);
+    }
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "material is handled (packet .12)");
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(1),
+                "material calls the reward helper once");
+    test.assert(stubLastSpecies, static_cast<uint8_t>(9),
+                "material consumes the copied foe species fact");
+    test.assert(item::inventoryNonZeroCount(player.inventory), 0,
+                "the testvm stub itself grants nothing");
 
-    // An out-of-range lure id is a no-op that still reaches End.
-    const uint8_t badLure[] = {
-        static_cast<uint8_t>(VmOpcode::GiveItem), 0, 200, 5,
-        static_cast<uint8_t>(VmOpcode::Tp), 0, 7, 0, 9
-    };
-    loadSlot(slot, badLure, sizeof(badLure));
-    vm.initVM(slot, 0, 0);
-    gameState.playerLocation = 0;
-    vm.run();
-    test.assert(item::inventoryNonZeroCount(player.inventory), 2,
-                "out-of-range lure id leaves the bag untouched");
-    test.assert(gameState.playerLocation, To1D(7, 9),
-                "out-of-range grant still reaches End");
-
-    // An out-of-range key id is a no-op.
-    const uint8_t badKey[] = {
-        static_cast<uint8_t>(VmOpcode::GiveItem), 2, item::KEY_ITEM_COUNT, 1
-    };
-    loadSlot(slot, badKey, sizeof(badKey));
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(item::keyItemUnlocked(player.keyItems, item::KEY_ITEM_COUNT), false,
-                "out-of-range key id does not unlock");
-
+    // if flag0 heal; say {1}; -- a false guard skips the effect entirely,
+    // so no unhandled report and the say runs.
+    const uint8_t guardedHeal[] = {op(EventOpcode::IfFlag), 0, 1,
+                                   op(EventOpcode::Heal),
+                                   op(EventOpcode::Say), 0, 1};
+    loadBody(slot, guardedHeal, sizeof(guardedHeal));
+    resetState();
+    request = vm.runBody(slot, sizeof(guardedHeal) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false-guarded heal is not referenced on this path");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "false-guarded heal: following say runs");
     player = Player();
     t.addTest(test);
 }
 
-void scriptCommandCapTest(TestSuite &t) {
+void localRecordSelectionGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128] = {};
-    dialogMenu.clear();
-    scriptTextCount = 2;
-
+    const uint8_t standBody[] = {op(EventOpcode::Warp), 9, 9};
+    const uint8_t faceBody[] = {op(EventOpcode::Say), 0, 1};
     uint8_t offset = 0;
-    for (uint8_t i = 0; i < 30; ++i) {
-        slot[offset++] = static_cast<uint8_t>(VmOpcode::Msg);
-        setAddress(slot, offset, 2); // invalid, so queue capacity cannot hide the cap
+    putRecord(slot, offset, 1, 3, 4, standBody, sizeof(standBody));
+    putRecord(slot, offset, 2, 3, 5, faceBody, sizeof(faceBody));
+    (void)offset;
+
+    resetState();
+    EventRequest request =
+        vm.runLocal(slot, To1D(0, 0), To1D(3, 5), EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "face match: no request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "face match on faced tile queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(1), "face text");
+
+    resetState();
+    request = vm.runLocal(slot, To1D(3, 4), To1D(0, 0), EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 9, 9, 0,
+                  "stand match on current tile returns warp");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "stand match: no face dialogue");
+
+    resetState();
+    request = vm.runLocal(slot, To1D(3, 4), To1D(3, 5), EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 9, 9, 0,
+                  "stand priority: matching stand beats matching face");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "stand priority: face dialogue does not run");
+
+    resetState();
+    request = vm.runLocal(slot, To1D(3, 5), To1D(3, 4), EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "current vs faced distinct: swapped tiles match nothing");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "current vs faced distinct: no dialogue");
+
+    resetState();
+    request = vm.runLocal(slot, To1D(0, 0), To1D(0, 1), EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "no-match: no request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "no-match: no dialogue");
+
+    // First exact record wins within a tag.
+    uint8_t dup[128] = {};
+    const uint8_t first[] = {op(EventOpcode::Say), 0, 1};
+    const uint8_t second[] = {op(EventOpcode::Say), 0, 2};
+    uint8_t dupOffset = 0;
+    putRecord(dup, dupOffset, 2, 3, 5, first, sizeof(first));
+    putRecord(dup, dupOffset, 2, 3, 5, second, sizeof(second));
+    resetState();
+    vm.runLocal(dup, To1D(0, 0), To1D(3, 5), EventFacts());
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "first exact record wins: one dialogue");
+    test.assert(dialogText(0), static_cast<uint16_t>(1),
+                "first exact record wins: first body runs");
+
+    // Stand priority also holds when a (non-canonical) face record precedes
+    // the stand record: §4.2 priority is semantic, not just slot order.
+    uint8_t reordered[128] = {};
+    uint8_t reorderedOffset = 0;
+    putRecord(reordered, reorderedOffset, 2, 3, 5, faceBody, sizeof(faceBody));
+    putRecord(reordered, reorderedOffset, 1, 3, 4, standBody,
+              sizeof(standBody));
+    resetState();
+    request = vm.runLocal(reordered, To1D(3, 4), To1D(3, 5), EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 9, 9, 0,
+                  "stand priority holds regardless of record order");
+    t.addTest(test);
+}
+
+void boundsGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+
+    resetState();
+    EventRequest request = vm.runBody(slot, 0, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "empty body: no request");
+
+    const uint8_t truncated[] = {op(EventOpcode::Say), 0};
+    loadBody(slot, truncated, sizeof(truncated));
+    resetState();
+    request = vm.runBody(slot, 1, EventFacts()); // length cuts the operand
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "truncated operand runs nothing");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "truncated say queues nothing");
+
+    const uint8_t unknown[] = {99};
+    loadBody(slot, unknown, sizeof(unknown));
+    resetState();
+    request = vm.runBody(slot, sizeof(unknown) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::UnhandledEffect, 99, 0, 0,
+                  "opcode above the generated range fails loudly");
+
+    // Out-of-range text index is rejected but the body continues.
+    const uint8_t badText[] = {op(EventOpcode::Say), 0, 18,
+                               op(EventOpcode::Say), 0, 1};
+    loadBody(slot, badText, sizeof(badText));
+    resetState();
+    vm.runBody(slot, sizeof(badText) + 1, EventFacts());
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "out-of-range text index rejected");
+    test.assert(dialogText(0), static_cast<uint16_t>(1),
+                "body continues after a rejected text index");
+
+    // High coordinate operands are single bytes, not End sentinels.
+    const uint8_t highWarp[] = {op(EventOpcode::Warp), 255, 255};
+    loadBody(slot, highWarp, sizeof(highWarp));
+    resetState(To1D(255, 255));
+    request = vm.runBody(slot, sizeof(highWarp) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 255, 255, 0,
+                  "255 coordinates survive as operands");
+    t.addTest(test);
+}
+
+void callerStateIsolationTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128] = {};
+    const uint8_t warpBody[] = {op(EventOpcode::Warp), 7, 9};
+    uint8_t offset = 0;
+    putRecord(slot, offset, 1, 1, 2, warpBody, sizeof(warpBody));
+    uint8_t before[128];
+    std::memcpy(before, slot, sizeof(slot));
+    std::memset(sBuffer, 0xA5, sizeof(sBuffer));
+
+    resetState(To1D(1, 2));
+    const EventRequest request =
+        vm.runLocal(slot, To1D(1, 2), To1D(1, 3), EventFacts());
+    assertRequest(test, request, EventRequestKind::Warp, 7, 9, 0,
+                  "warp request returned by value");
+    test.assert(std::memcmp(before, slot, sizeof(slot)), 0,
+                "core does not mutate the borrowed slot");
+    test.assert(gameState.playerLocation, To1D(1, 2),
+                "core leaves caller location for the consumer to apply");
+    test.assert(sBuffer[0], static_cast<uint8_t>(0xA5),
+                "framebuffer scratch bytes untouched");
+    test.assert(sBuffer[511], static_cast<uint8_t>(0xA5),
+                "framebuffer scratch area untouched");
+    t.addTest(test);
+}
+
+// Packet .10 plot body (design §5.3) at the VM level: stage guards read
+// the caller-supplied plot stage fact, plant/harvest record pending
+// requests for World and write the transient ok the following says read.
+// The VM never mutates stages or the bag itself.
+void plantHarvestGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    // if stage 0 0 plant 0; if stage 0 1 say {5}; if stage 0 1 stop;
+    // if stage 0 2 say {5}; if stage 0 2 stop; harvest 0;
+    // if ok say {6}; if !ok say {7};
+    const uint8_t plot[] = {
+        op(EventOpcode::IfStage), 0, 0, 2, op(EventOpcode::Plant), 0,
+        op(EventOpcode::IfStage), 0, 1, 3, op(EventOpcode::Say), 0, 5,
+        op(EventOpcode::IfStage), 0, 1, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfStage), 0, 2, 3, op(EventOpcode::Say), 0, 5,
+        op(EventOpcode::IfStage), 0, 2, 1, op(EventOpcode::Stop),
+        op(EventOpcode::Harvest), 0,
+        op(EventOpcode::IfOk), 3, op(EventOpcode::Say), 0, 6,
+        op(EventOpcode::IfNotOk), 3, op(EventOpcode::Say), 0, 7,
+    };
+    loadBody(slot, plot, sizeof(plot));
+    auto factsForStage = [](uint8_t stage) {
+        EventFacts facts;
+        facts.stagePlot = FIRST_BETA_PLOT_INDEX;
+        facts.stage = stage;
+        return facts;
+    };
+    auto harvestCount = []() {
+        return item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                    FIRST_BETA_HARVEST_ITEM);
+    };
+
+    // Empty plot: plant executes, the local stage fact moves to 1 so the
+    // stage-1 guard queues Growing and stops before harvest; one Plant
+    // request yields at Stop and the bag is untouched.
+    resetState();
+    player = Player();
+    EventRequest request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(0));
+    assertRequest(test, request, EventRequestKind::Plant, 0, 0, 0,
+                  "empty plot yields one Plant request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "just-planted plot queues Growing and stops");
+    test.assert(dialogText(0), static_cast<uint16_t>(5), "growing text");
+    test.assert(harvestCount(), static_cast<uint8_t>(0),
+                "VM plant grants no item");
+
+    // Stages 1 and 2: the matching guard queues Growing and stops; no
+    // plant, no harvest, no request.
+    for (uint8_t stage = 1; stage <= 2; ++stage) {
+        resetState();
+        player = Player();
+        request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(stage));
+        assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                      "growing plot yields no request");
+        test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                    "growing plot queues Growing");
+        test.assert(dialogText(0), static_cast<uint16_t>(5), "growing text");
+        test.assert(harvestCount(), static_cast<uint8_t>(0),
+                    "growing plot grants no item");
     }
-    slot[offset++] = static_cast<uint8_t>(VmOpcode::Msg);
-    setAddress(slot, offset, 1); // would queue if a 31st command were dispatched
-    slot[offset] = static_cast<uint8_t>(VmOpcode::End);
 
-    vm.initVM(slot, 0, 0);
-    vm.run();
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0), "run stops after 30 commands");
-    test.assert(vm.ptr == slot, true, "command cap resets cursor to slot base");
-    scriptTextCount = 4;
+    // Mature with bag room: harvest probes ok, the ok say queues, and a
+    // Harvest(0, ok) request yields; the VM itself adds nothing.
+    resetState();
+    player = Player();
+    request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 1, 0,
+                  "mature harvest with room yields Harvest ok");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "mature harvest queues the picked say");
+    test.assert(dialogText(0), static_cast<uint16_t>(6), "lure picked text");
+    test.assert(harvestCount(), static_cast<uint8_t>(0),
+                "VM harvest probe adds nothing (World adds)");
 
+    // Mature with a full bag: ok is false, the bag-full say queues, and
+    // the Harvest(0, !ok) request tells World to retain maturity.
+    resetState();
+    player = Player();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                       FIRST_BETA_HARVEST_ITEM, item::COUNT_MAX);
+    request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 0,
+                  "full-bag harvest yields Harvest not-ok");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "full-bag harvest queues the bag-full say");
+    test.assert(dialogText(0), static_cast<uint16_t>(7), "bag full text");
+    test.assert(harvestCount(), static_cast<uint8_t>(item::COUNT_MAX),
+                "full bag stays at max");
+
+    // Default facts (no plot supplied): every stage guard is false, the
+    // unguarded harvest still executes and reports not-ok.
+    resetState();
+    player = Player();
+    request = vm.runBody(slot, sizeof(plot) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 0,
+                  "unsupplied plot fact harvests not-ok");
+    test.assert(dialogText(0), static_cast<uint16_t>(7),
+                "unsupplied fact queues the bag-full say");
+
+    // A terminal after a pending plant stops loudly instead of dropping
+    // the plant effect.
+    const uint8_t plantPicker[] = {op(EventOpcode::Plant), 0,
+                                   op(EventOpcode::Picker)};
+    loadBody(slot, plantPicker, sizeof(plantPicker));
+    resetState();
+    player = Player();
+    request = vm.runBody(slot, sizeof(plantPicker) + 1, factsForStage(0));
+    assertRequest(test, request, EventRequestKind::UnhandledEffect,
+                  op(EventOpcode::Plant), 0, 0,
+                  "terminal after pending plant is unhandled");
+
+    // A false-guarded plant is skipped entirely.
+    const uint8_t guardedPlant[] = {op(EventOpcode::IfFlag), 0, 2,
+                                    op(EventOpcode::Plant), 0,
+                                    op(EventOpcode::Say), 0, 1};
+    loadBody(slot, guardedPlant, sizeof(guardedPlant));
+    resetState();
+    player = Player();
+    request = vm.runBody(slot, sizeof(guardedPlant) + 1, factsForStage(0));
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false-guarded plant yields no request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "false-guarded plant: following say runs");
+
+    player = Player();
+    t.addTest(test);
+}
+
+// Packet .12 wild_win body (design §5.3 shape, hand-sized flags/texts:
+// told = flag1, caught = flag2, bag text 7, won text 8):
+//   material; heals; xp; if flag_told stop; if flag_caught stop;
+//   if !ok say {7}; if !ok stop; say {8}; set flag_told;
+// Proves authored-order execution from copied foe facts, ok written only
+// by material and stable across heals+xp, and flag_told set only after an
+// actual material increase (stub ok). Real grant arithmetic is proven by
+// the host-full and device suites calling the real helpers.
+void wildWinRewardsGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    const uint8_t body[] = {
+        op(EventOpcode::Material), op(EventOpcode::Heals), op(EventOpcode::Xp),
+        op(EventOpcode::IfFlag),        1, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfFlag),        2, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfNotOk),       3, op(EventOpcode::Say), 0, 7,
+        op(EventOpcode::IfNotOk),       1, op(EventOpcode::Stop),
+        op(EventOpcode::Say),           0, 8,
+        op(EventOpcode::SetFlag),       1,
+    };
+    loadBody(slot, body, sizeof(body));
+    auto facts = []() {
+        EventFacts f;
+        f.foeSpecies = 9;
+        f.foeLevel = 5;
+        return f;
+    };
+
+    // Actual increase: all three ops run once in authored order, the won
+    // say queues (ok survived heals+xp), and flag_told sets.
+    resetState();
+    player = Player();
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, facts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "wild_win yields no terminal request");
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(1), "material once");
+    test.assert(stubHealsCalls, static_cast<uint8_t>(1), "heals once");
+    test.assert(stubXpCalls, static_cast<uint8_t>(1), "xp once");
+    test.assert(stubOrderLen, static_cast<uint8_t>(3), "three reward ops");
+    test.assert(stubOrder[0], 'M', "material first (authored order)");
+    test.assert(stubOrder[1], 'H', "heals second (authored order)");
+    test.assert(stubOrder[2], 'X', "xp third (authored order)");
+    test.assert(stubLastSpecies, static_cast<uint8_t>(9),
+                "material consumed the foe species fact");
+    test.assert(stubLastLevel, static_cast<uint8_t>(5),
+                "xp consumed the foe level fact");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "ok stayed true across heals+xp: only the won say queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(8), "lure won text");
+    test.assert(gameState.getFlag(1), true,
+                "flag_told sets after an actual material increase");
+
+    // No increase (full bag / no material): heals and xp still run in
+    // order, the bag-full say queues and stops the body, and flag_told
+    // stays clear so a later real increase can still teach.
+    resetState();
+    player = Player();
+    stubMaterialOk = false;
+    request = vm.runBody(slot, sizeof(body) + 1, facts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "no-increase wild_win yields no request");
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(1), "material attempted");
+    test.assert(stubHealsCalls, static_cast<uint8_t>(1),
+                "heals still run after a failed material");
+    test.assert(stubXpCalls, static_cast<uint8_t>(1),
+                "xp still runs after a failed material");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "bag-full say queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(7), "check your bag text");
+    test.assert(gameState.getFlag(1), false,
+                "flag_told NOT set without an actual increase");
+
+    // Repeat victory after flag_told: grants run again exactly once, but
+    // the explanation does not replay (stop at the told guard).
+    resetState();
+    player = Player();
+    gameState.setFlag(1);
+    request = vm.runBody(slot, sizeof(body) + 1, facts());
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(1),
+                "repeat victory grants material again");
+    test.assert(stubHealsCalls, static_cast<uint8_t>(1), "repeat heals again");
+    test.assert(stubXpCalls, static_cast<uint8_t>(1), "repeat xp again");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "repeat victory does not replay the explanation");
+    test.assert(gameState.getFlag(1), true, "flag_told stays set");
+
+    // Caught already: grants still run, body stops before teaching, and
+    // flag_told is not set by this path.
+    resetState();
+    player = Player();
+    gameState.setFlag(2);
+    vm.runBody(slot, sizeof(body) + 1, facts());
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(1),
+                "caught victory still grants material");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "caught victory queues no teaching say");
+    test.assert(gameState.getFlag(1), false,
+                "caught stop leaves flag_told clear");
+
+    // A false-guarded material is skipped entirely: no helper call, and
+    // the following heals still runs.
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1,
+                               op(EventOpcode::Material), op(EventOpcode::Heals)};
+    loadBody(slot, guarded, sizeof(guarded));
+    resetState();
+    player = Player();
+    vm.runBody(slot, sizeof(guarded) + 1, facts());
+    test.assert(stubMaterialCalls, static_cast<uint8_t>(0),
+                "false-guarded material calls nothing");
+    test.assert(stubHealsCalls, static_cast<uint8_t>(1),
+                "following heals still runs");
+
+    // Restore the stub default for the warp fixture suite that runs after
+    // this suite in the same testvm binary (its shipped wild_win body
+    // reads the material result).
+    resetState();
+    player = Player();
+    t.addTest(test);
+}
+
+// Packet .13: clear_lure executes in-dispatch in authored order -- a
+// guided guard fires it exactly once and the body continues (following
+// say queues, following terminal still returns); without guided it is
+// skipped entirely and never touches the zone. The stub records the
+// call; LureZone::clear's real state change is proven host/device-side.
+void guidedClearLureGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+
+    // if guided clear_lure; say {1};
+    const uint8_t body[] = {op(EventOpcode::IfGuided), 1,
+                            op(EventOpcode::ClearLure),
+                            op(EventOpcode::Say), 0, 1};
+    loadBody(slot, body, sizeof(body));
+
+    resetState();
+    {
+        EventFacts facts;
+        facts.guided = 1;
+        const EventRequest request = vm.runBody(slot, sizeof(body) + 1, facts);
+        assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                      "guided clear_lure is handled (packet .13)");
+    }
+    test.assert(stubClearLureCalls, static_cast<uint8_t>(1),
+                "guided clear_lure clears the zone exactly once");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "body continues after clear_lure: following say queues");
+
+    resetState();
+    {
+        const EventRequest request =
+            vm.runBody(slot, sizeof(body) + 1, EventFacts());
+        assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                      "unguarded clear_lure path returns no request");
+    }
+    test.assert(stubClearLureCalls, static_cast<uint8_t>(0),
+                "not guided: the guarded clear never fires");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "not guided: following say still queues");
+
+    // if guided clear_lure; heal; say {1}; warp 0 0; -- the defeat-body
+    // shape: clearing must not swallow the following terminal, and the
+    // pending heal still applies before the warp returns.
+    const uint8_t defeatShape[] = {op(EventOpcode::IfGuided), 1,
+                                   op(EventOpcode::ClearLure), op(EventOpcode::Heal),
+                                   op(EventOpcode::Say), 0, 1,
+                                   op(EventOpcode::Warp), 0, 0};
+    loadBody(slot, defeatShape, sizeof(defeatShape));
+    resetState();
+    player = Player();
+    player.party[0].id = 0;
+    player.party[0].hp = 10;
+    player.creatureHPs[0] = 3;
+    {
+        EventFacts facts;
+        facts.guided = 1;
+        const EventRequest request =
+            vm.runBody(slot, sizeof(defeatShape) + 1, facts);
+        assertRequest(test, request, EventRequestKind::Warp, 0, 0, 0,
+                      "clear_lure before warp still returns the warp");
+    }
+    test.assert(stubClearLureCalls, static_cast<uint8_t>(1),
+                "defeat shape clears exactly once");
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(10),
+                "defeat shape heal still applies in dispatch");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "defeat shape say queues between clear and warp");
+    player = Player();
     t.addTest(test);
 }
 
 void ScriptVmTest(TestRunner &r) {
-    TestSuite t = TestSuite("Script VM Test");
-    tpCommandTest(t);
-    parsedBlobTest(t);
-    parsedBlob2ScriptsTest(t);
-    ifThenTpTest(t);
-    ifThenelseTpTest(t);
-    flagCommandTest(t);
-    scriptBufferIsolationTest(t);
-    scriptMessageTest(t);
-    scriptBoundsTest(t);
-    giveItemTest(t);
-    scriptCommandCapTest(t);
+    TestSuite t = TestSuite("Compact event VM golden cases");
+    guardPathsGoldenTest(t);
+    stopAndTextZeroGoldenTest(t);
+    flagImmediacyOrderAndFalseGuardTest(t);
+    guardedWarpTerminalGoldenTest(t);
+    terminalRequestGoldenTest(t);
+    unhandledEffectFailsLoudlyTest(t);
+    plantHarvestGoldenTest(t);
+    wildWinRewardsGoldenTest(t);
+    guidedClearLureGoldenTest(t);
+    localRecordSelectionGoldenTest(t);
+    boundsGoldenTest(t);
+    callerStateIsolationTest(t);
     r.addTestSuite(t);
 }

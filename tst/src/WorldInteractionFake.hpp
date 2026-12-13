@@ -16,6 +16,13 @@ extern uint16_t currentTile;
 extern uint16_t targetTile;
 extern uint8_t runFirstByte;
 extern uint8_t pickerButtons;
+// Preset EventRequest returned by the fake VM run seam (kind is an
+// EventRequestKind value; a/b/c are its operands). World must consume it
+// exactly as it consumes a real runLocal result.
+extern uint8_t requestKind;
+extern uint8_t requestA;
+extern uint8_t requestB;
+extern uint8_t requestC;
 
 void reset();
 }

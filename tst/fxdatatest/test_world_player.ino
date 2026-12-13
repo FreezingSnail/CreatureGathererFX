@@ -173,21 +173,25 @@ void setup() {
         budget.expectWithinBudget(test, F("worst world frame <= 19230 us"));
     }
 
-    // jp8.11.5 device path: the real A edge on the authored plot is driven from
-    // the RAM property window. The full stage/full-bag/retry matrix is host-
-    // proven; keep the empty-plant and mature-harvest device proof plus the
-    // no-FX-read guarantee.
+    // jp8.11.5 device path: the real A edge on the authored plot, driven
+    // from its real approach cell/chunk since packet .10 replaced the
+    // native property intercept with the compiled face record (the old
+    // synthetic far-cell window fixture read no record: its chunk slot is
+    // empty). The full stage/full-bag/retry matrix is host-proven; keep
+    // the empty-plant and mature-harvest device proof. The press reads
+    // are transition reads (plot slot + say text-count), declared as
+    // such -- there is no longer a zero-read native path.
     {
         auto facePlant = []() {
-            gameState.playerLocation = static_cast<uint16_t>((64u << 8) | 7u);
+            gameState.playerLocation = static_cast<uint16_t>((2u << 8) | 13u);
             WorldEngine::init(worldState());
             worldState().motion.directionAndFlags =
                 static_cast<uint8_t>(Direction::RIGHT);
             TilePropertyWindow window(worldState().propertyWindow);
-            window.begin(7, 63);
+            window.begin(10, 0);
             uint16_t row[TilePropertyWindow::WINDOW_WIDTH] = {};
-            row[1] = TileProps::packTile(9, TileProps::PROP_PLANTABLE);
-            window.writeRow(1, row);
+            row[4] = TileProps::packTile(9, TileProps::PROP_PLANTABLE);
+            window.writeRow(2, row);
         };
         auto pressPlant = []() {
             arduboy.currentButtonState = A_BUTTON;
@@ -206,8 +210,9 @@ void setup() {
         test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                            item::lureId(0, 1)), 0,
                       F("device planting costs no lure"));
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(0),
-                      F("device plant press adds no FX read"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(6),
+                      F("device plant press transition reads"));
+        dialogMenu.clear(); // dismiss the Growing say before the harvest press
 
         plants = PlantGameState{};
         for (uint8_t i = 0; i < 3; ++i)
@@ -219,8 +224,9 @@ void setup() {
                       F("device mature harvest grants one tier-1 lure"));
         test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1,
                       F("device harvest resets the plot to planted"));
-        test.expectEq(LureZone::messageAddr(), lureTextGathered,
-                      F("device harvest shows the gathered feedback"));
+        test.expectEq(dialogMenu.peek(), true,
+                      F("device harvest queues gathered feedback"));
+        dialogMenu.clear();
     }
 
     // jp8.11.13 device path: the faced (21,9) coordinate from (20,9) starts the
@@ -261,8 +267,12 @@ void setup() {
         pressA();
         test.expectEq(gameState.state, GameState_t::WORLD,
                       F("device completed boss stays in world"));
-        test.expectEq(LureZone::messageAddr(), lureTextBetaComplete,
+        // Packet .16 forced adaptation: the ending is now the script
+        // reminder dialog from the boss face record, not the native
+        // LureZone message.
+        test.expectEq(dialogMenu.peek(), true,
                       F("device completed boss shows the ending"));
+        dialogMenu.clear();
     }
 
     test.report(F("test_world_player"));

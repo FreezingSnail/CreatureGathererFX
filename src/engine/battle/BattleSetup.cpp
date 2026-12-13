@@ -51,6 +51,7 @@ void clearState(BattleState &state)
     state.gather.fleeTurns = 0;
     state.gather.tierRate = 0;
     state.gatherable = false;
+    state.guided = false;
     state.trainer = false;
     state.over = false;
     state.switchLockMask = 0;

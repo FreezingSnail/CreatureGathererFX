@@ -1,79 +1,33 @@
 #include "ScriptVM.hpp"
-#include "opcodes.hpp"
-#include "../macros.hpp"
+#include "../engine/battle/BattleFlow.hpp"
+#include "../engine/world/LureZone.hpp"
 #include "../lib/FxReadCounter.hpp"
 #include "../globals.hpp"
 #include "../flags/flag_bit_array.hpp"
 #include "../item/Inventory.hpp"
-#include "../item/ItemIds.hpp"
-#include "../item/KeyItems.hpp"
 #include <stdint.h>
 
 #ifdef TEST
 extern uint16_t readScriptTextCountForTest();
 #else
 #include "../fxdata.h"
-// ReadFXu16 uses little endian framing for the raw map text table. Script
-// operands are decoded separately as big endian by readUInt16().
+// ReadFXu16 uses little endian framing for the raw map text table.
 uint16_t ReadFXu16(uint24_t addr);
 #endif
 
-void ScriptVm::initVM(uint8_t *script, uint16_t current, uint16_t target) {
-    this->base = script;
-    this->ptr = script;
-    this->endPtr = script;
-    this->currentTile = current;
-    this->targetTile = target;
-    this->valid = false;
+namespace {
 
-    if (script == nullptr) return;
-
-    // Find End only at command boundaries. Operand bytes may themselves be
-    // 0xFF (for example, coordinate 255), so scanning for the byte value alone
-    // would truncate a valid slot.
-    uint8_t offset = 0;
-    while (offset < 128) {
-        const uint8_t commandOffset = offset;
-        const VmOpcode opcode = static_cast<VmOpcode>(script[offset++]);
-        uint8_t operandBytes = 0;
-        switch (opcode) {
-        case VmOpcode::End:
-            this->endPtr = script + commandOffset;
-            this->valid = true;
-            return;
-        case VmOpcode::Msg:
-            operandBytes = 2;
-            break;
-        case VmOpcode::TMsg:
-        case VmOpcode::SMsg:
-            operandBytes = 6;
-            break;
-        case VmOpcode::Tp:
-            operandBytes = 4;
-            break;
-        case VmOpcode::TpIf:
-            operandBytes = 8;
-            break;
-        case VmOpcode::If:
-            operandBytes = 5;
-            break;
-        case VmOpcode::SetFlag:
-        case VmOpcode::UnsetFlag:
-        case VmOpcode::ReadFlag:
-            operandBytes = 2;
-            break;
-        case VmOpcode::GiveItem:
-            operandBytes = 3;
-            break;
-        default:
-            return;
-        }
-        if (operandBytes > 128 - offset) return;
-        offset += operandBytes;
-    }
+EventRequest makeRequest(EventRequestKind kind, uint8_t a = 0, uint8_t b = 0,
+                         uint8_t c = 0) {
+    EventRequest request;
+    request.kind = static_cast<uint8_t>(kind);
+    request.a = a;
+    request.b = b;
+    request.c = c;
+    return request;
 }
 
-static PopUpDialog scriptTextDialog(uint16_t index) {
+PopUpDialog scriptTextDialog(uint16_t index) {
     PopUpDialog dialog = {};
     dialog.x = 0;
     dialog.y = 43;
@@ -84,401 +38,316 @@ static PopUpDialog scriptTextDialog(uint16_t index) {
     return dialog;
 }
 
-static bool validScriptTextIndex(uint16_t index) {
+bool validScriptTextIndex(uint16_t index) {
 #ifdef TEST
     return index < readScriptTextCountForTest();
 #else
     const uint16_t count = ReadFXu16(raw_map_text);
-    FxReadCounter::transitionExact(1);
+    // The direct read above bypasses the counted FxRead path, so there is
+    // no counted delta to declare exact: declare the current allowance
+    // (reward reads earlier in this dispatch already declared theirs).
+    FxReadCounter::transitionCurrent();
     return index < count;
 #endif
 }
 
-static void queueScriptText(uint16_t index) {
+void queueScriptText(uint16_t index) {
     if (validScriptTextIndex(index)) {
         dialogMenu.pushMenu(scriptTextDialog(index));
     }
 }
 
-static bool validFlagIndex(uint16_t index) {
+bool validFlagIndex(uint16_t index) {
     return index < static_cast<uint16_t>(sizeof(FLAG_BIT_ARRAY) * 8);
 }
 
-void ScriptVm::run() {
-    if (!this->valid || this->base == nullptr) return;
+bool flagIsSet(uint8_t index) {
+    return validFlagIndex(index) && gameState.getFlag(index);
+}
 
-    for (uint8_t commands = 0; commands < 30; ++commands) {
-        if (this->ptr >= this->endPtr) {
-            this->end();
-            return;
-        }
-        VmOpcode byte = static_cast<VmOpcode>(*this->ptr++);
-        switch (byte) {
-        case VmOpcode::Msg: {
-            const uint16_t textIndex = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            queueScriptText(textIndex);
-            break;
-        }
-        case VmOpcode::TMsg: {
-            const uint16_t x = readUInt16();
-            const uint16_t y = readUInt16();
-            const uint16_t textIndex = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            if (x < MAP_WIDTH && y < MAP_HEIGHT && To1D(x, y) == this->targetTile) {
-                queueScriptText(textIndex);
-            }
-            break;
-        }
-        case VmOpcode::SMsg: {
-            const uint16_t x = readUInt16();
-            const uint16_t y = readUInt16();
-            const uint16_t textIndex = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            if (x < MAP_WIDTH && y < MAP_HEIGHT && To1D(x, y) == this->currentTile) {
-                queueScriptText(textIndex);
-            }
-            break;
-        }
-        case VmOpcode::Tp: {
-            uint16_t x = readUInt16();
-            uint16_t y = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            uint16_t end = To1D(x, y);
-            gameState.playerLocation = end;
-            this->end();
-            return;
-        }
-        case VmOpcode::TpIf: {
-            uint16_t x = readUInt16();
-            uint16_t y = readUInt16();
-            uint16_t start = To1D(x, y);
-            x = readUInt16();
-            y = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            uint16_t end = To1D(x, y);
+// Operand width excluding the opcode byte (design §5.2). The host profile
+// guard (.5) independently enforces the same widths plus guard skip
+// equality on every shipped cart; the interpreter derives instruction
+// advance from this one table and consumes (but does not need) skip bytes.
+uint8_t payloadWidth(EventOpcode opcode) {
+    switch (opcode) {
+    case EventOpcode::End:
+    case EventOpcode::Stop:
+    case EventOpcode::Heal:
+    case EventOpcode::Picker:
+    case EventOpcode::ClearLure:
+    case EventOpcode::Material:
+    case EventOpcode::Heals:
+    case EventOpcode::Xp:
+        return 0;
+    case EventOpcode::Say:
+    case EventOpcode::Warp:
+        return 2;
+    case EventOpcode::Wild:
+        return 3;
+    case EventOpcode::SetFlag:
+    case EventOpcode::ClearFlag:
+    case EventOpcode::Train:
+    case EventOpcode::Plant:
+    case EventOpcode::Harvest:
+        return 1;
+    default:
+        return 0;
+    }
+}
 
-            if (gameState.playerLocation == start) {
-                gameState.playerLocation = end;
-                this->end();
-                return;
-            }
-            break;
-        }
-        case VmOpcode::If: {
-            uint8_t condType = readUInt8();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            switch (condType) {
-            case 0:
-            case 1: {   // if then else
-                uint16_t flag = readUInt16();
-                uint8_t ifType = readUInt8();
-                uint8_t jump = readUInt8();
-                if (this->ptr == nullptr) {
-                    this->end();
-                    return;
-                }
-                bool set = validFlagIndex(flag) && gameState.getFlag(flag);
-                if ((condType == 0 && !set) || (condType == 1 && set)) {
-                    if (static_cast<uint16_t>(this->ptr - this->base) + jump >
-                        static_cast<uint16_t>(this->endPtr - this->base)) {
-                        this->end();
-                        return;
-                    }
-                    this->ptr += jump;
-                }
-            }
-            }
-            break;
-        }
+uint8_t guardPayloadWidth(EventOpcode opcode) {
+    switch (opcode) {
+    case EventOpcode::IfOk:
+    case EventOpcode::IfNotOk:
+    case EventOpcode::IfGuided:
+        return 1; // skip
+    case EventOpcode::IfStage:
+        return 3; // plot, stage, skip
+    default:
+        return 2; // operand, skip (flag / trainer)
+    }
+}
 
-        case VmOpcode::SetFlag: {
-            const uint16_t flag = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            if (validFlagIndex(flag)) gameState.setFlag(flag);
-            break;
-        }
+bool isGuardCode(uint8_t raw) {
+    return raw >= static_cast<uint8_t>(EventOpcode::IfFlag) &&
+           raw <= static_cast<uint8_t>(EventOpcode::IfGuided);
+}
 
-        case VmOpcode::UnsetFlag: {
-            const uint16_t flag = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            if (validFlagIndex(flag)) gameState.clearFlag(flag);
-            break;
-        }
+} // namespace
 
-        case VmOpcode::ReadFlag: {
-            // ReadFlag is a two-byte flag operand. Conditional branches use
-            // their own encoded flag check; preserve this command's operand
-            // consumption until the VM exposes a result register.
-            (void)readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
+EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
+                               EventFacts facts) const {
+    if (body == nullptr || length == 0) {
+        return makeRequest(EventRequestKind::None);
+    }
+    uint8_t offset = 0;
+    bool hasGuard = false;
+    bool guardPasses = false;
+    bool healPending = false;
+    bool plantPending = false;
+    uint8_t plantPlot = 0;
+    bool harvestPending = false;
+    uint8_t harvestPlot = 0;
+    uint8_t harvestOk = 0;
+    while (offset < length) {
+        const uint8_t raw = body[offset++];
+        if (isGuardCode(raw)) {
+            if (hasGuard) {
+                // Guard before a guard: rejected by the .5 profile guard on
+                // shipped carts; fail loudly rather than guess here.
+                return makeRequest(EventRequestKind::UnhandledEffect, raw);
             }
-            break;
-        }
-
-        case VmOpcode::GiveItem: {
-            // Three single-byte operands (kind, id, count). The full profile is
-            // only reachable under CGFX_FULL_WORLD_VM; the compact build guard
-            // rejects GiveItem before firmware, so authored kind/id/count are
-            // trusted here. Lure/consumable saturate through inventoryAdd; an
-            // out-of-range id is a no-op that still continues the script.
-            const uint8_t kind = readUInt8();
-            const uint8_t id = readUInt8();
-            const uint8_t count = readUInt8();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            switch (kind) {
-            case static_cast<uint8_t>(item::ItemKind::Lure):
-                (void)item::inventoryAdd(player.inventory, item::ItemKind::Lure, id, count);
+            const EventOpcode guard = static_cast<EventOpcode>(raw);
+            const uint8_t width = guardPayloadWidth(guard);
+            if (offset + width > length) return makeRequest(EventRequestKind::None);
+            const uint8_t first = body[offset];
+            const uint8_t second = width > 2 ? body[offset + 1] : 0;
+            switch (guard) {
+            case EventOpcode::IfFlag:
+                guardPasses = flagIsSet(first);
                 break;
-            case static_cast<uint8_t>(item::ItemKind::Consumable):
-                (void)item::inventoryAdd(player.inventory, item::ItemKind::Consumable, id, count);
+            case EventOpcode::IfNotFlag:
+                guardPasses = !flagIsSet(first);
                 break;
-            case static_cast<uint8_t>(item::ItemKind::Key):
-                item::keyItemUnlock(player.keyItems, id);
+            case EventOpcode::IfOk:
+                guardPasses = facts.ok != 0;
+                break;
+            case EventOpcode::IfNotOk:
+                guardPasses = facts.ok == 0;
+                break;
+            case EventOpcode::IfTrainer:
+                guardPasses = facts.trainer == first;
+                break;
+            case EventOpcode::IfStage:
+                guardPasses = facts.stagePlot == first && facts.stage == second;
+                break;
+            case EventOpcode::IfGuided:
+                guardPasses = facts.guided != 0;
                 break;
             default:
+                guardPasses = false;
                 break;
             }
-            break;
+            offset += width;
+            hasGuard = true;
+            continue;
         }
-
-        case VmOpcode::End: {
-            end();
-            return;
+        if (raw > static_cast<uint8_t>(EventOpcode::IfGuided)) {
+            return makeRequest(EventRequestKind::UnhandledEffect, raw);
         }
-        default:
-            this->end();
-            return;
+        const EventOpcode opcode = static_cast<EventOpcode>(raw);
+        const uint8_t width = payloadWidth(opcode);
+        if (offset + width > length) {
+            return makeRequest(EventRequestKind::None);
         }
-    }
-    this->end();
-}
-
-void ScriptVm::initWarpVM(uint8_t *script, uint16_t current, uint16_t target) {
-    this->base = script;
-    this->ptr = script;
-    this->endPtr = script;
-    this->currentTile = current;
-    this->targetTile = target;
-    this->valid = false;
-
-#ifdef CGFX_COMPACT_WARP_VM
-    // A Msg script starts with opcode 0, so an opcode-byte test would mistake
-    // it for an empty zero-filled slot. Any nonzero command/operand marks a
-    // populated slot; the build validator guarantees its terminal End.
-    if (script != nullptr) {
-        for (uint8_t offset = 0; offset < 128; ++offset) {
-            if (script[offset] != 0) {
-                this->valid = true;
-                break;
-            }
+        const uint8_t a = width > 0 ? body[offset] : 0;
+        const uint8_t b = width > 1 ? body[offset + 1] : 0;
+        const uint8_t c = width > 2 ? body[offset + 2] : 0;
+        offset += width;
+        if (hasGuard && !guardPasses) {
+            // A false guard skips exactly this one complete instruction:
+            // no dialogue, flag mutation or effect of any kind.
+            hasGuard = false;
+            continue;
         }
-    }
-    return;
-#else
-    this->valid = false;
-    if (script == nullptr) return;
-
-    // Find End only at command boundaries. Operand bytes may themselves be
-    // 0xFF (for example, coordinate 255), so scanning for the byte value alone
-    // would truncate a valid slot.
-    uint8_t offset = 0;
-    while (offset < 128) {
-        const uint8_t commandOffset = offset;
-        const VmOpcode opcode = static_cast<VmOpcode>(script[offset++]);
-        uint8_t operandBytes = 0;
+        hasGuard = false;
+        if ((plantPending || harvestPending) &&
+            (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
+             opcode == EventOpcode::Train || opcode == EventOpcode::Wild)) {
+            // A terminal after a pending plot effect: the one returned
+            // request cannot carry both, and dropping the plot effect
+            // silently would corrupt the authored outcome. Stop loudly
+            // instead (no shipped body reaches here).
+            return makeRequest(EventRequestKind::UnhandledEffect,
+                               static_cast<uint8_t>(harvestPending
+                                                        ? EventOpcode::Harvest
+                                                        : EventOpcode::Plant),
+                               harvestPending ? harvestPlot : plantPlot);
+        }
         switch (opcode) {
-        case VmOpcode::End:
-            this->endPtr = script + commandOffset;
-            this->valid = true;
-            return;
-        case VmOpcode::TpIf:
-            operandBytes = 8;
-            break;
-        case VmOpcode::If:
-            operandBytes = 5;
-            break;
-        default:
-            return;
-        }
-        if (operandBytes > 128 - offset) return;
-        offset += operandBytes;
-    }
-#endif
-}
-
-void ScriptVm::runWarpVM() {
-#ifdef CGFX_COMPACT_WARP_VM
-    // Build-time validation guarantees a forward-only If/TpIf/Msg/End slot.
-    if (!this->valid || this->base == nullptr) return;
-    uint8_t offset = 0;
-    for (;;) {
-        switch (static_cast<VmOpcode>(this->base[offset++])) {
-        case VmOpcode::Msg: {
+        case EventOpcode::End:
+        case EventOpcode::Stop:
+            // Pending non-terminal effects yield their single request for
+            // the caller (World) to apply; following say/flag effects
+            // already ran during dispatch, in authored order. A pending
+            // heal alongside a plot effect applies in-dispatch here.
+            if (plantPending || harvestPending) {
+                if (healPending) player.healParty();
+                if (harvestPending)
+                    return makeRequest(EventRequestKind::Harvest, harvestPlot,
+                                       harvestOk);
+                return makeRequest(EventRequestKind::Plant, plantPlot);
+            }
+            return healPending ? makeRequest(EventRequestKind::Heal)
+                               : makeRequest(EventRequestKind::None);
+        case EventOpcode::Say: {
             const uint16_t textIndex =
-                (static_cast<uint16_t>(this->base[offset]) << 8) |
-                this->base[offset + 1];
-            offset += 2;
+                (static_cast<uint16_t>(a) << 8) | b;
             queueScriptText(textIndex);
             break;
         }
-        case VmOpcode::TpIf: {
-            uint16_t x = (static_cast<uint16_t>(this->base[offset]) << 8) |
-                         this->base[offset + 1];
-            uint16_t y = (static_cast<uint16_t>(this->base[offset + 2]) << 8) |
-                         this->base[offset + 3];
-            offset += 4;
-            uint16_t start = To1D(x, y);
-            x = (static_cast<uint16_t>(this->base[offset]) << 8) |
-                this->base[offset + 1];
-            y = (static_cast<uint16_t>(this->base[offset + 2]) << 8) |
-                this->base[offset + 3];
-            offset += 4;
-            if (gameState.playerLocation == start) {
-                gameState.playerLocation = To1D(x, y);
-                return;
+        case EventOpcode::SetFlag:
+            if (validFlagIndex(a)) gameState.setFlag(a);
+            break;
+        case EventOpcode::ClearFlag:
+            if (validFlagIndex(a)) gameState.clearFlag(a);
+            break;
+        case EventOpcode::Warp:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Warp, a, b);
+        case EventOpcode::Picker:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Picker);
+        case EventOpcode::Train:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Train, a);
+        case EventOpcode::Wild:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Wild, a, b, c);
+        case EventOpcode::Heal:
+            // Occupied-party heal (packet .9): record and continue so a
+            // following say still queues and a following terminal still
+            // returns; the caller applies healParty() for the Heal
+            // request yielded at End/Stop above.
+            healPending = true;
+            break;
+        case EventOpcode::Plant:
+            // Start an empty plot at stage 1 (design §4.3); other stages
+            // are unchanged. The stage mutation itself is World's, on
+            // the Plant request yielded at End/Stop; this dispatch's
+            // local stage fact moves now so a following stage guard
+            // reads the planted state in the same body.
+            if (facts.stagePlot == a && facts.stage == 0) {
+                plantPending = true;
+                plantPlot = a;
+                facts.stage = 1;
             }
             break;
-        }
-        case VmOpcode::If: {
-            const uint8_t condition = this->base[offset++];
-            const uint16_t flag = (static_cast<uint16_t>(this->base[offset]) << 8) |
-                                  this->base[offset + 1];
-            offset += 2;
-            ++offset; // encoded branch kind; both kinds use the same skip length
-            const uint8_t skip = this->base[offset++];
-            const bool set = gameState.getFlag(flag);
-            if ((condition == 0 && !set) || (condition == 1 && set)) offset += skip;
+        case EventOpcode::Harvest:
+            // Try the authored harvest reward for a mature plot (design
+            // §4.3): ok is true only when the bag can actually take the
+            // item (the same saturation inventoryAdd applies). World
+            // adds the item and resets the plot on a Harvest request
+            // with ok set; a refused harvest leaves maturity in place.
+            // Only harvest (and material, packet .12) writes ok.
+            harvestOk =
+                (facts.stagePlot == a && facts.stage == 3 &&
+                 item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                                      FIRST_BETA_HARVEST_ITEM) < item::COUNT_MAX)
+                    ? 1
+                    : 0;
+            facts.ok = harvestOk;
+            harvestPending = true;
+            harvestPlot = a;
+            if (harvestOk) facts.stage = 1;
             break;
-        }
-        case VmOpcode::End:
+        case EventOpcode::Material:
+            // Packet .12: grant the defeated species' authored material
+            // from the copied foeSpecies fact. Only this op (and Harvest)
+            // writes ok, and only on an actual bag increase, so a full bag
+            // or a no-material species leaves `if !ok` live for the
+            // authored bag-full line and flag_told stays clear. Heals/Xp
+            // below never touch facts.ok, so it stays stable across them
+            // for the rest of this body.
+            facts.ok = BattleFlow::awardWildMaterial(facts.foeSpecies) ? 1 : 0;
+            break;
+        case EventOpcode::Heals:
+            // Packet .12: grant the authored heal drops with their
+            // per-entry saturation. Does not write ok.
+            BattleFlow::awardWildHeals();
+            break;
+        case EventOpcode::Xp:
+            // Packet .12: normal level-based gain to living eligible
+            // slots from the copied foeLevel fact; a refused store write
+            // for a member leaves that member exactly as accepted. Does
+            // not write ok.
+            BattleFlow::awardWildXp(facts.foeLevel);
+            break;
+        case EventOpcode::ClearLure:
+            // Packet .13: clear the active lure zone in authored order
+            // during dispatch (design §4.3: clears zone state, never
+            // removes a second item). Executing here -- like Heal before
+            // a terminal -- keeps a following say queued and a following
+            // Warp (the defeat body) still returned to the caller, so
+            // the single returned request never has to carry both.
+            LureZone::clear();
+            break;
         default:
-            return;
+            return makeRequest(EventRequestKind::UnhandledEffect, raw, a, b);
         }
     }
-#else
-    if (!this->valid || this->base == nullptr) return;
-
-    for (uint8_t commands = 0; commands < 30; ++commands) {
-        if (this->ptr >= this->endPtr) {
-            this->end();
-            return;
-        }
-        VmOpcode byte = static_cast<VmOpcode>(*this->ptr++);
-        switch (byte) {
-        case VmOpcode::TpIf: {
-            uint16_t x = readUInt16();
-            uint16_t y = readUInt16();
-            uint16_t start = To1D(x, y);
-            x = readUInt16();
-            y = readUInt16();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            uint16_t end = To1D(x, y);
-
-            if (gameState.playerLocation == start) {
-                gameState.playerLocation = end;
-                this->end();
-                return;
-            }
-            break;
-        }
-        case VmOpcode::If: {
-            uint8_t condType = readUInt8();
-            if (this->ptr == nullptr) {
-                this->end();
-                return;
-            }
-            switch (condType) {
-            case 0:
-            case 1: {   // if then else
-                uint16_t flag = readUInt16();
-                uint8_t ifType = readUInt8();
-                uint8_t jump = readUInt8();
-                if (this->ptr == nullptr) {
-                    this->end();
-                    return;
-                }
-                bool set = validFlagIndex(flag) && gameState.getFlag(flag);
-                if ((condType == 0 && !set) || (condType == 1 && set)) {
-                    if (static_cast<uint16_t>(this->ptr - this->base) + jump >
-                        static_cast<uint16_t>(this->endPtr - this->base)) {
-                        this->end();
-                        return;
-                    }
-                    this->ptr += jump;
-                }
-            }
-            }
-            break;
-        }
-
-        case VmOpcode::End: {
-            end();
-            return;
-        }
-        default:
-            this->end();
-            return;
-        }
-    }
-    this->end();
-#endif
+    return makeRequest(EventRequestKind::None);
 }
 
-uint16_t ScriptVm::readUInt16() {
-    if (this->ptr == nullptr || this->ptr > this->endPtr ||
-        static_cast<uint8_t>(this->endPtr - this->ptr) < 2) {
-        this->ptr = nullptr;
-        return 0;
+EventRequest ScriptVm::runLocal(const uint8_t *slot, uint16_t current,
+                                uint16_t faced, EventFacts facts) const {
+    if (slot == nullptr) return makeRequest(EventRequestKind::None);
+    // Pass 0: stand records against the tile the player stands on.
+    // Pass 1: face records against the faced tile. Stand therefore wins
+    // over face (design §4.2); within a pass the first exact record wins.
+    for (uint8_t pass = 0; pass < 2; ++pass) {
+        const uint8_t wantedTag =
+            pass == 0 ? static_cast<uint8_t>(EventRecordTag::Stand)
+                      : static_cast<uint8_t>(EventRecordTag::Face);
+        const uint16_t wantedTile = pass == 0 ? current : faced;
+        uint16_t offset = 0;
+        while (offset + 4 <= 128) {
+            const uint8_t tag = slot[offset];
+            if (tag == 0) break; // record-list terminator / empty slot
+            const uint8_t bodyLength = slot[offset + 3];
+            if (bodyLength == 0 || offset + 4 + bodyLength > 128) break;
+            const uint16_t tile = To1D(slot[offset + 1], slot[offset + 2]);
+            if (tag == wantedTag && tile == wantedTile) {
+                return runBody(slot + offset + 4, bodyLength, facts);
+            }
+            offset += static_cast<uint16_t>(4 + bodyLength);
+        }
     }
-    uint16_t val = (static_cast<uint16_t>(this->ptr[0]) << 8) | this->ptr[1];
-    this->ptr += 2;
-    return val;
+    return makeRequest(EventRequestKind::None);
 }
 
-uint8_t ScriptVm::readUInt8() {
-    if (this->ptr == nullptr || this->ptr > this->endPtr ||
-        static_cast<uint8_t>(this->endPtr - this->ptr) < 1) {
-        this->ptr = nullptr;
-        return 0;
-    }
-    uint8_t val = this->ptr[0];
-    this->ptr += 1;
-    return val;
-}
-
-void ScriptVm::end() {
-    this->ptr = this->base;
+EventRequest ScriptVm::runGlobal(const uint8_t *slot, EventFacts facts) const {
+    if (slot == nullptr) return makeRequest(EventRequestKind::None);
+    return runBody(slot, 128, facts);
 }

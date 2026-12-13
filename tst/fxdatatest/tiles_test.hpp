@@ -6,6 +6,7 @@
 #include "generated/map_data.hpp"
 #include "generated/script_data.hpp"
 #include "src/engine/world/Chunk.hpp"
+#include "src/vm/ScriptVM.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/world/TilePropertyWindow.hpp"
 #include "src/engine/world/World.hpp"
@@ -123,14 +124,8 @@ inline void test_chunk_slots(FxTest &test) {
                            F("map chunk address bytes"));
     }
 
-    bool sawChunk0 = false;
-    bool sawChunk33 = false;
-    bool sawChunk65 = false;
     for (uint16_t index = 0; index < scriptSlotFixtureCount; ++index) {
         const uint16_t chunk = pgm_read_word(&scriptSlotFixtures[index].chunk);
-        sawChunk0 = sawChunk0 || chunk == 0;
-        sawChunk33 = sawChunk33 || chunk == 33;
-        sawChunk65 = sawChunk65 || chunk == 65;
         const uint24_t address = Chunk::scriptSlotAddr(scripts, chunk);
         uint8_t prefix[4];
         FxRead::bytes(address, prefix, sizeof(prefix));
@@ -139,9 +134,20 @@ inline void test_chunk_slots(FxTest &test) {
                           F("real script prefix"));
         }
     }
-    test.expectEq(sawChunk0, true, F("real script blob chunk 0"));
-    test.expectEq(sawChunk33, true, F("real script blob chunk 33"));
-    test.expectEq(sawChunk65, true, F("real script blob chunk 65"));
+    // The generator emits no per-slot prefix fixtures for the event wire
+    // format (scriptSlotFixtureCount == 0), so pin the three real chunks
+    // by their leading stand-record tag on the packed cart instead.
+    {
+        const uint16_t realChunks[] = {0, 33, 65};
+        for (uint8_t index = 0; index < 3; ++index) {
+            uint8_t tag = 0;
+            FxRead::bytes(Chunk::scriptSlotAddr(scripts, realChunks[index]),
+                          &tag, 1);
+            test.expectEq(tag,
+                          static_cast<uint8_t>(EventRecordTag::Stand),
+                          F("real script blob stand tag"));
+        }
+    }
 
     for (uint8_t index = 0; index < scriptAddressFixtureCount; ++index) {
         const uint16_t chunk = pgm_read_word(&scriptAddressFixtures[index].chunk);
@@ -156,8 +162,9 @@ inline void test_chunk_slots(FxTest &test) {
                            F("synthetic script slot address bytes"));
         test.expectEq(offset, static_cast<uint32_t>(chunk) * 128u,
                       F("script slot offset math"));
-        test.expectEq(offset + 128u <= 262144u, true,
-                      F("script slot remains in script region"));
+        test.expectEq(offset + 128u <=
+                          static_cast<uint32_t>(EventFixture::scriptSlotCount) * 128u,
+                      true, F("script slot remains in script region"));
     }
 }
 
@@ -191,10 +198,10 @@ inline void test_read_budget(FxTest &test) {
 // ordinary collision samples below remain on the reachable starting path.
 inline void test_spawn_reachability(FxTest &test) {
     // First-beta clearing (data/beta-area.toml): the ordinary new-game start is
-    // (11,5) and the authored pocket must let the player walk to the lure box
+    // (12,4) and the authored pocket must let the player walk to the lure box
     // (9,2) and plant (14,2) approaches and back. Read the packed words from the
     // FX image so this pins the device bytes, not just the host source file.
-    const uint16_t spawn = rawTileWordAt(11, 5);
+    const uint16_t spawn = rawTileWordAt(12, 4);
     test.expectEq(TileProps::tileId(spawn), 275, F("beta spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE), true,
                   F("beta spawn walkable property"));
@@ -202,10 +209,10 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("beta spawn encounter property"));
 
     // Every orthogonal neighbour of the start is enterable.
-    test.expectEq(packedWalkableAt(10, 5), true, F("spawn west neighbour walkable"));
-    test.expectEq(packedWalkableAt(12, 5), true, F("spawn east neighbour walkable"));
-    test.expectEq(packedWalkableAt(11, 4), true, F("spawn north neighbour walkable"));
-    test.expectEq(packedWalkableAt(11, 6), true, F("spawn south neighbour walkable"));
+    test.expectEq(packedWalkableAt(11, 4), true, F("spawn west neighbour walkable"));
+    test.expectEq(packedWalkableAt(13, 4), true, F("spawn east neighbour walkable"));
+    test.expectEq(packedWalkableAt(12, 3), true, F("spawn north neighbour walkable"));
+    test.expectEq(packedWalkableAt(12, 5), true, F("spawn south neighbour walkable"));
 
     // The lure box and plant stay non-walkable props faced from a walkable cell.
     const uint16_t box = rawTileWordAt(9, 2);
@@ -225,7 +232,7 @@ inline void test_spawn_reachability(FxTest &test) {
     // Sealed clearing: the start reaches exactly the 93 authored walkable cells,
     // including both interaction approaches; the route is reversible.
     uint16_t seen[128];
-    const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((5u << 8) | 11u), seen, 128);
+    const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((4u << 8) | 12u), seen, 128);
     test.expectEq(fromStart, 93, F("beta clearing walkable cell count"));
     bool boxReachable = false;
     bool plantReachable = false;
@@ -239,7 +246,7 @@ inline void test_spawn_reachability(FxTest &test) {
     const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((2u << 8) | 10u), seen, 128);
     bool startReachable = false;
     for (uint8_t at = 0; at < fromBox; ++at)
-        if (seen[at] == static_cast<uint16_t>((5u << 8) | 11u)) startReachable = true;
+        if (seen[at] == static_cast<uint16_t>((4u << 8) | 12u)) startReachable = true;
     test.expectEq(fromBox, 93, F("return traversal walkable cell count"));
     test.expectEq(startReachable, true, F("return path reaches the spawn"));
 }

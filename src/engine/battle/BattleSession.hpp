@@ -35,7 +35,11 @@ class BattleSession {
   public:
     BattleSession();
 
-    void beginWild(uint8_t id, uint8_t level, bool gatherable, uint8_t tierRate);
+    // Packet .13: `guided` marks the deposit lesson battle (the script
+    // wild cue selected gather); every other entry leaves it false and
+    // clearState already reset the bit, so only the lesson entry sets it.
+    void beginWild(uint8_t id, uint8_t level, bool gatherable, uint8_t tierRate,
+                   bool guided = false);
     void beginTrainer(uint8_t id);
 
     void setRng(Rng rng);

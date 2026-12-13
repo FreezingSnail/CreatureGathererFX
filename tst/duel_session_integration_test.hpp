@@ -27,7 +27,9 @@
 #include "../src/engine/battle/BattleFlow.hpp"
 #include "../src/engine/battle/BattlePresets.hpp"
 #include "../src/engine/ModeState.hpp"
+#include "../src/engine/world/World.hpp"
 #include "../src/engine/game/Gamestate.hpp"
+#include "src/WorldInteractionFake.hpp"
 #include "../src/engine/menu/MenuV2.hpp"
 #include "../src/lib/MoveIds.hpp"
 #include "../src/lib/FxReadCounter.hpp"
@@ -40,6 +42,10 @@
 #include "../src/lib/ReadData.hpp"
 #include "../src/fxdata.h"
 #include "fxdatatest/generated/duel_data.hpp"
+
+namespace worldMovementFake {
+extern uint8_t pendingButtons;
+}
 
 namespace duel_session_test_detail {
 
@@ -857,6 +863,8 @@ void beginCommitSession() {
     state.gather.progress = 0;
 }
 
+void drainBattleResultFrame();
+
 // Drive the live flow through a wild gather to the Gathered terminal.
 void gatherToTerminal(uint16_t &frames) {
     BattleFlow::update(0);              // choice entry -> pick row
@@ -908,6 +916,20 @@ void duelGatherCommitOnce(Test &test) {
                 "the gathered instance's actual HP is preserved");
     test.assert(occupiedSlots(), static_cast<uint8_t>(1),
                 "exactly one instance is committed");
+    // Packet .13: a confirmed store queues the stored global exactly
+    // once (the authored body sets flag_caught only on this actual
+    // storeAdd success). Consume it so no stale result leaks onward.
+    {
+        const BattleResultFacts *pending =
+            WorldEngine::pendingBattleResultForTest();
+        test.assert(pending != nullptr, true,
+                    "a confirmed store queues the stored result");
+        if (pending != nullptr)
+            test.assert(pending->globalSlot,
+                        static_cast<uint8_t>(GLOBAL_STORED),
+                        "the queued result is the stored global");
+    }
+    drainBattleResultFrame();
 
     for (uint8_t i = 0; i < 8; ++i) BattleFlow::update(0);
     test.assert(occupiedSlots(), static_cast<uint8_t>(1),
@@ -1011,6 +1033,197 @@ void duelGatherCommitFullStore(Test &test) {
     test.assert(storeRead(STORE_CAPACITY - 1, last), true, "the last record is readable");
     test.assert(first.id, static_cast<uint8_t>(0), "the first record is untouched");
     test.assert(last.id, static_cast<uint8_t>(0), "the last record is untouched");
+
+    // Packet .11: the refused storeAdd routes the by-value facts (foe
+    // species 4, level 1, gather cue) to the world exactly once.
+    const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
+    test.assert(pending != nullptr, true,
+                "a full-store refusal queues the refused result");
+    if (pending != nullptr) {
+        test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_REFUSED),
+                    "the queued result is the refused global");
+        test.assert(pending->identity, static_cast<uint8_t>(4),
+                    "the refused facts carry the foe species by value");
+        test.assert(pending->level, static_cast<uint8_t>(1),
+                    "the refused facts carry the foe level by value");
+        test.assert(pending->cue, static_cast<uint8_t>(1),
+                    "the refused facts carry the gather cue by value");
+    }
+    worldInteractionFake::pressedA = false;
+    worldInteractionFake::pickerButtons = 0;
+    worldMovementFake::pendingButtons = 0;
+    worldInteractionFake::requestKind =
+        static_cast<uint8_t>(EventRequestKind::None);
+    WorldEngine::runMap(worldState());
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "the refused result dispatches exactly once");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
+                "dispatch adds no slot to the full store");
+}
+
+// One world frame with no buttons: consumes a queued battle result through
+// the fake VM seam (the runMap dispatch returns before input).
+void drainBattleResultFrame() {
+    worldInteractionFake::pressedA = false;
+    worldInteractionFake::pickerButtons = 0;
+    worldMovementFake::pendingButtons = 0;
+    worldInteractionFake::requestKind =
+        static_cast<uint8_t>(EventRequestKind::None);
+    WorldEngine::runMap(worldState());
+}
+
+// Packet .11 refused-journal seam: with sixteen distinct pending journal
+// entries, storeAdd finds an empty slot but its write is refused
+// (Compaction pending cap), so the gather commit must route refused --
+// never premature success, never a partial record.
+void duelGatherRefusedJournalWrite(Test &test) {
+    beginCommitSession();
+    StoreRecord probe = {};
+    probe.id = 9;
+    probe.exp = levelExpThreshold(1);
+    probe.attackMask = 2;
+    uint8_t slot = 255;
+    uint8_t probes = 0;
+    while (storeAdd(probe, slot)) ++probes; // fills distinct pending entries
+    test.assert(probes > 0, true, "the journal seam filled pending entries");
+    const uint8_t occupiedBefore = occupiedSlots();
+
+    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+    uint16_t frames = 0;
+    gatherToTerminal(frames);
+
+    test.assert(gameState.state, GameState_t::WORLD,
+                "a journal-refused gather still ends cleanly");
+    test.assert(occupiedSlots(), occupiedBefore,
+                "a refused journal write adds no partial record");
+    const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
+    test.assert(pending != nullptr, true,
+                "a journal refusal queues the refused result");
+    if (pending != nullptr) {
+        test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_REFUSED),
+                    "the journal refusal routes to the refused global");
+        test.assert(pending->identity, static_cast<uint8_t>(4),
+                    "the journal-refused facts carry the foe species");
+        test.assert(pending->level, static_cast<uint8_t>(1),
+                    "the journal-refused facts carry the foe level");
+        test.assert(pending->cue, static_cast<uint8_t>(1),
+                    "the journal-refused facts carry the gather cue");
+    }
+    drainBattleResultFrame();
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "the journal-refused result dispatches exactly once");
+    test.assert(occupiedSlots(), occupiedBefore,
+                "dispatch commits nothing after a journal refusal");
+}
+
+// Packet .11 terminal matrix, Draw row: a simultaneous KO through the live
+// flow queues nothing during the result dwell, then queues defeat once at
+// the terminal edge (Draw takes the defeat path, never a victory).
+void duelDrawQueuesDefeatOnce(Test &test) {
+    flashFakeReset();
+    preparePlayer();
+    player.creatureHPs[1] = 0;
+    player.creatureHPs[2] = 0;
+    menu.clear();
+    dialogMenu.clear();
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    rngDraws = 0;
+    battleSession().setRng({scriptedRng});
+    battleSession().beginWild(4, 1, false, 0);
+    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, SpiritAuthored,
+                     SpiritAuthored, 5, 5);
+
+    BattleFlow::update(0);              // choice entry -> pick row
+    BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
+    bool queuedDuringDwell = false;
+    for (uint16_t f = 0; f < 4096 && gameState.state == GameState_t::BATTLE; ++f) {
+        BattleFlow::update(0);
+        if (gameState.state == GameState_t::BATTLE &&
+            WorldEngine::pendingBattleResultForTest() != nullptr)
+            queuedDuringDwell = true;
+    }
+    test.assert(queuedDuringDwell, false,
+                "no result is queued during the terminal dwell");
+    test.assert(gameState.state, GameState_t::WORLD,
+                "the draw terminal returns to the world");
+    const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
+    test.assert(pending != nullptr, true, "a draw queues a world result");
+    if (pending != nullptr) {
+        test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_DEFEAT),
+                    "a draw routes to the defeat global");
+        test.assert(pending->identity, static_cast<uint8_t>(4),
+                    "the defeat facts carry the foe species by value");
+        test.assert(pending->level, static_cast<uint8_t>(1),
+                    "the defeat facts carry the foe level by value");
+        test.assert(pending->cue, static_cast<uint8_t>(0),
+                    "an ordinary wild defeat carries no gather cue");
+    }
+    drainBattleResultFrame();
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "the draw defeat dispatches exactly once");
+}
+
+bool callbackSeen = false;
+battle::Outcome callbackOutcome = battle::Outcome::None;
+void recordingTerminalCallback(battle::Outcome outcome) {
+    callbackSeen = true;
+    callbackOutcome = outcome;
+}
+
+// Packet .11 callback isolation: an arena-style terminal callback still
+// receives the outcome (and the gather commit still precedes it), but the
+// captured facts are discarded -- the world queues nothing.
+void duelCallbackOwnsTerminal(Test &test) {
+    beginCommitSession();
+    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+    callbackSeen = false;
+    callbackOutcome = battle::Outcome::None;
+    BattleFlow::update(0, recordingTerminalCallback);            // choice entry
+    BattleFlow::update(MENU_EDGE_B, recordingTerminalCallback);  // action page
+    BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);  // GATHER
+    for (uint16_t f = 0; f < 4096 && !callbackSeen; ++f)
+        BattleFlow::update(0, recordingTerminalCallback);
+
+    test.assert(callbackSeen, true, "the callback owns the terminal");
+    test.assert(static_cast<uint8_t>(callbackOutcome),
+                static_cast<uint8_t>(battle::Outcome::Gathered),
+                "the callback receives the gathered outcome");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(1),
+                "the gather commit still precedes the callback");
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "a callback-owned battle queues no world result");
+    exitBattle(); // harness cleanup: the callback owner transitions itself
+    gameState.state = GameState_t::WORLD;
+}
+
+// Packet .11 interruption: abandoning a battle during its result dwell (no
+// terminal finish) queues nothing and commits no partial record. The
+// abandonment itself is the substitution -- a power cut mid-battle cannot
+// be driven on the host -- but the no-finish/no-commit invariant is real.
+void duelInterruptedBattleQueuesNothing(Test &test) {
+    beginCommitSession();
+    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
+                     SpiritAuthored, 100, 100);
+    BattleFlow::update(0);              // choice entry -> pick row
+    BattleFlow::update(MENU_EDGE_B);    // wild action page (GATHER first)
+    BattleFlow::update(MENU_EDGE_A);    // submit GATHER (need 1: acquires)
+    for (uint16_t f = 0; f < 4096 && !battleSession().isResultDwell(); ++f)
+        BattleFlow::update(0);
+    test.assert(battleSession().isResultDwell(), true,
+                "the interruption lands inside the result dwell");
+
+    exitBattle(); // interruption: reconstruct without finishBattle
+    gameState.state = GameState_t::WORLD;
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "an interrupted battle queues no result");
+    test.assert(occupiedSlots(), static_cast<uint8_t>(0),
+                "an interrupted battle commits no partial record");
+    drainBattleResultFrame();
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "no result appears on the world frame after interruption");
 }
 
 // A gather that never reaches the need acquires nothing; escaping afterwards
@@ -1084,6 +1297,32 @@ void wildKoToWorld() {
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
+    // Packet .12 host mirror of the VM leg: the terminal now only queues
+    // the wild_win result (copied species/level facts); the grants execute
+    // in the authored wild_win body during the next world dispatch. The
+    // host fake returns None for that dispatch (the VM leg is proven in
+    // testvm and on the packed cart), so apply the real fact-based
+    // helpers here in authored order, then consume the pending result
+    // with one dispatch frame. Non-wild_win pendings (refused/defeat)
+    // are left for their own tests.
+    const BattleResultFacts *pending =
+        WorldEngine::pendingBattleResultForTest();
+    if (pending != nullptr &&
+        pending->globalSlot == static_cast<uint8_t>(GLOBAL_WILD_WIN)) {
+        const BattleResultFacts facts = *pending;
+        BattleFlow::awardWildMaterial(facts.identity);
+        BattleFlow::awardWildHeals();
+        BattleFlow::awardWildXp(facts.level);
+        drainBattleResultFrame();
+    } else if (pending != nullptr &&
+               pending->globalSlot ==
+                   static_cast<uint8_t>(GLOBAL_TRAINER_WIN)) {
+        // Packet .16 forced adaptation: a trainer win now queues
+        // trainer_win (the authored body guards row 24; here the row
+        // is not the boss, so the fake dispatch is a no-op). Consume
+        // it so no stale result leaks into later suites.
+        drainBattleResultFrame();
+    }
 }
 
 // An ordinary wild KO awards exactly the authored material once; later world
@@ -1127,6 +1366,21 @@ void duelGatherableKoAwardsNothing(Test &test) {
     test.assert(gameState.state, GameState_t::WORLD, "the gatherable KO still exits");
     test.assert(item::inventoryNonZeroCount(player.inventory), static_cast<uint8_t>(0),
                 "a gatherable-target KO awards no creature material");
+    // Packet .13: a gatherable KO queues the missed global (never the
+    // defeat global and never wild_win loot); unguided, its authored
+    // body is a no-op that keeps the zone. Consumed here so no stale
+    // result leaks into later tests.
+    {
+        const BattleResultFacts *pending =
+            WorldEngine::pendingBattleResultForTest();
+        test.assert(pending != nullptr, true,
+                    "a gatherable KO queues the missed result");
+        if (pending != nullptr)
+            test.assert(pending->globalSlot,
+                        static_cast<uint8_t>(GLOBAL_MISSED),
+                        "the queued result is the missed global");
+    }
+    drainBattleResultFrame();
 }
 
 // A trainer/boss victory is an explicit exclusion even for the same authored
@@ -1321,6 +1575,117 @@ void duelWildWinAwardsOnce(Test &test) {
     for (uint8_t f = 0; f < 16; ++f) BattleFlow::update(0);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
         test.assert(storedExp(i), once, "later world frames never re-award");
+}
+
+// Packet .12: the terminal itself grants nothing. An ordinary wild Win
+// queues the wild_win result exactly once (copied species/level, cue 0);
+// bag and exp are untouched until the world dispatch executes the
+// authored body. Driven raw here (no wildKoToWorld mirror) so the
+// deferred state is observable; the mirror leg then applies the real
+// helpers from the copied facts.
+void duelWildWinQueuesScriptResultOnce(Test &test) {
+    installMaterialFixture(0, 8, 1);
+    const uint16_t start = levelExpThreshold(3);
+    const uint16_t exps[PARTY_SIZE] = {start, start, start};
+    seedPartyInstances(exps, kFull);
+    item::inventoryClear(player.inventory);
+    beginWildWinSession(4, false);
+    BattleFlow::update(0);
+    BattleFlow::update(MENU_EDGE_A);
+    for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
+        BattleFlow::update(0);
+
+    test.assert(gameState.state, GameState_t::WORLD, "the wild win returns to the world");
+    const BattleResultFacts *pending =
+        WorldEngine::pendingBattleResultForTest();
+    test.assert(pending != nullptr, true,
+                "an ordinary wild win queues the wild_win result");
+    BattleResultFacts facts = {BATTLE_RESULT_NONE, 0, 0, 0};
+    if (pending != nullptr) {
+        facts = *pending;
+        test.assert(facts.globalSlot, static_cast<uint8_t>(GLOBAL_WILD_WIN),
+                    "the queued result is the wild_win global");
+        test.assert(facts.identity, static_cast<uint8_t>(0),
+                    "the wild_win facts carry the foe species");
+        test.assert(facts.level, static_cast<uint8_t>(4),
+                    "the wild_win facts carry the foe level");
+        test.assert(facts.cue, static_cast<uint8_t>(0),
+                    "an ordinary wild win carries no gather cue");
+    }
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                static_cast<uint8_t>(0),
+                "no native material grant at the terminal (packet .12)");
+    test.assert(storedExp(0), start,
+                "no native exp grant at the terminal (packet .12)");
+
+    drainBattleResultFrame();
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "the wild_win result dispatches exactly once");
+
+    // Host mirror of the VM leg (see wildKoToWorld): real helpers, copied
+    // facts, authored order.
+    test.assert(BattleFlow::awardWildMaterial(facts.identity), true,
+                "the copied species fact grants the authored material");
+    BattleFlow::awardWildHeals();
+    BattleFlow::awardWildXp(facts.level);
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                static_cast<uint8_t>(1), "material granted once from facts");
+    test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
+                "exp granted once from facts");
+
+    drainBattleResultFrame();
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                static_cast<uint8_t>(1), "a later frame grants no second material");
+    test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
+                "a later frame grants no second exp");
+}
+
+// Packet .12: a refused XP store write (journal pending cap, the .11
+// seam) leaves every member's accepted exp/level exactly as it was -- no
+// partial award -- while the earlier authored material grant still lands.
+void duelWildWinRefusedXpKeepsAcceptedState(Test &test) {
+    installMaterialFixture(0, 8, 1);
+    const uint16_t start = levelExpThreshold(3);
+    const uint16_t exps[PARTY_SIZE] = {start, start, start};
+    seedPartyInstances(exps, kFull);
+    item::inventoryClear(player.inventory);
+    // Checkpoint-compact first (the ExpSurvivesSave pattern): compaction
+    // clears the pending index, so the party slots carry no pending entry.
+    // Filling sixteen distinct probe entries afterwards then makes the xp
+    // storeWrite refuse for every party slot (a present entry would be
+    // reused and the write would land, which is the non-refused path the
+    // exact-exp tests above already prove).
+    {
+        SaveFile save = {};
+        memset(save.partySlots, 255, 3);
+        saveBegin();
+        for (uint16_t s = 0; s < 256 && saveInProgress(); ++s)
+            saveStepAdvance(save);
+        SaveFile reboot = {};
+        memset(reboot.partySlots, 255, 3);
+        test.assert(storeBoot(reboot), true, "the compaction checkpoint reboots");
+    }
+    StoreRecord probe = {};
+    probe.id = 9;
+    probe.exp = levelExpThreshold(1);
+    probe.attackMask = 2;
+    uint8_t slot = 255;
+    uint8_t probes = 0;
+    while (storeAdd(probe, slot)) ++probes; // fills distinct pending entries
+    test.assert(probes > 0, true, "the journal seam filled pending entries");
+
+    beginWildWinSession(4, false);
+    wildKoToWorld();
+
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
+                static_cast<uint8_t>(1),
+                "material still lands when the xp write refuses");
+    for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
+        test.assert(storedExp(i), start,
+                    "a refused xp write invents no awarded exp");
+        test.assert(player.party[i].level, static_cast<uint8_t>(3),
+                    "a refused xp write keeps the accepted level");
+    }
 }
 
 // Only an ordinary win grows exp: escape, gatherable-target and trainer/boss
@@ -2189,6 +2554,22 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     duelGatherCommitFullStore(commitFullStore);
     suite.addTest(commitFullStore);
 
+    Test journalRefusal(__func__);
+    duelGatherRefusedJournalWrite(journalRefusal);
+    suite.addTest(journalRefusal);
+
+    Test drawDefeat(__func__);
+    duelDrawQueuesDefeatOnce(drawDefeat);
+    suite.addTest(drawDefeat);
+
+    Test callbackOwns(__func__);
+    duelCallbackOwnsTerminal(callbackOwns);
+    suite.addTest(callbackOwns);
+
+    Test interrupted(__func__);
+    duelInterruptedBattleQueuesNothing(interrupted);
+    suite.addTest(interrupted);
+
     Test incomplete(__func__);
     duelGatherIncompleteNoCommit(incomplete);
     suite.addTest(incomplete);
@@ -2232,6 +2613,14 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     Test xpOnce(__func__);
     duelWildWinAwardsOnce(xpOnce);
     suite.addTest(xpOnce);
+
+    Test wildWinQueue(__func__);
+    duelWildWinQueuesScriptResultOnce(wildWinQueue);
+    suite.addTest(wildWinQueue);
+
+    Test wildWinRefusedXp(__func__);
+    duelWildWinRefusedXpKeepsAcceptedState(wildWinRefusedXp);
+    suite.addTest(wildWinRefusedXp);
 
     Test xpNonWin(__func__);
     duelNonWinAwardsNoExp(xpNonWin);

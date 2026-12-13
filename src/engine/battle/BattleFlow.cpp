@@ -17,17 +17,8 @@
 #include "../../fxdata.h"
 #include "../world/World.hpp"
 
-// Defined by the one generated flags mirror included in World.cpp; the boss win
-// path reads the generated flag id rather than a literal index.
-extern uint16_t flag_beta_complete;
-
 namespace BattleFlow {
 namespace {
-
-// First-beta fixed boss row (see World.cpp): the appended one-member ardu row.
-// Derived from generated addresses, never a hardcoded packed position.
-constexpr uint8_t BOSS_TRAINER_ID =
-    static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
 
 void beginMenu(battle::BattleMode &mode) {
     ::new (static_cast<void *>(&mode.ui.menu)) battle::BattleMenu();
@@ -46,7 +37,10 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     if (session.consumeChoiceEntry()) {
         beginMenu(mode);
         const battle::BattleState &state = session.state();
-        mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer);
+        // Packet .14: the resident guided bit selects the lesson cue
+        // sequence for this battle only; ordinary gathers pass false.
+        mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer,
+                               state.guided != 0);
         return true;
     }
     return false;
@@ -56,8 +50,10 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
 // read from the still-resident session before exitBattle destroys the battle
 // union; a refused add (full 128 or a journal/index/log refusal) leaves the
 // collection untouched. HP uses the pinned byte7 encoding: 0 is the legacy/full
-// interpretation, otherwise the stored value is HP - 1.
-void commitGathered(const battle::BattleSession &session) {
+// interpretation, otherwise the stored value is HP - 1. Returns the actual
+// storeAdd result (packet .11): success feedback and the stored global are
+// gated on a true return, a refusal routes to the refused global instead.
+bool commitGathered(const battle::BattleSession &session) {
     const battle::BattleState &state = session.state();
     const battle::Combatant &foe =
         state.active[static_cast<uint8_t>(battle::Side::Opponent)];
@@ -68,41 +64,53 @@ void commitGathered(const battle::BattleSession &session) {
     record.hpEncoded =
         foe.hp >= foe.maxHp ? 0 : static_cast<uint8_t>(foe.hp + 1);
     uint8_t slot = 255;
-    storeAdd(record, slot);
+    return storeAdd(record, slot);
 }
 
-// jp8.11.4: an ordinary non-gatherable, non-trainer wild KO yields the foe
-// species' authored material exactly once at the terminal edge. The item id and
-// count come from the generated Rewards mapping (0xFF item sentinel = no
-// material); Gathered/Fled/Escaped/Lose/Draw, gatherable-target KOs and
-// trainer/boss victories award nothing. A full bag saturates via inventoryAdd and
-// never corrupts state.
-void awardWildKoMaterial(const battle::BattleState &state) {
+} // namespace
+
+// jp8.11.4 / packet .12: an ordinary non-gatherable, non-trainer wild KO
+// yields the defeated species' authored material. Consumes the copied foe
+// species fact (never a resident BattleState: the battle union is gone by
+// dispatch time). The item id and count come from the generated Rewards
+// mapping (0xFF item sentinel = no material); a full bag saturates via
+// inventoryAdd. Returns true only when the count actually increased, which
+// is the script `ok` fact and the only condition under which the authored
+// wild_win body may set flag_told.
+bool awardWildMaterial(uint8_t species) {
     item::Inventory *bag = item::battleInventory();
-    if (bag == nullptr) return;
-    const uint8_t species =
-        state.active[static_cast<uint8_t>(battle::Side::Opponent)].id;
+    if (bag == nullptr) return false;
     uint8_t itemId = 0xFF;
     FxRead::bytes(Rewards::materialItem + species, &itemId, 1);
-    if (itemId == 0xFF) return; // 0xFF sentinel: no authored material
+    if (itemId == 0xFF) {
+        FxReadCounter::transitionExact(1);
+        return false; // 0xFF sentinel: no authored material
+    }
     uint8_t count = 0;
     FxRead::bytes(Rewards::materialCount + species, &count, 1);
-    if (count == 0) return;
-    item::inventoryAdd(*bag, item::ItemKind::Lure, itemId, count);
+    FxReadCounter::transitionExact(2);
+    if (count == 0) return false;
+    return item::inventoryAdd(*bag, item::ItemKind::Lure, itemId, count) > 0;
 }
 
-// rhs7: the same ordinary wild Win edge also grants every authored
-// [[reward.heal]] entry once through the live bag, so a fresh player reaches a
-// non-empty Heal page by ordinary play. The entry count is the generated packed
-// span between the two heal columns (the packer writes them back to back), never
-// a hand-copied length; the host suite pins it to RewardFixture::healRewardCount,
-// which also validates the ids/counts host-side. inventoryAdd owns the item-id
-// bound and saturates at COUNT_MAX (99).
+namespace {
+
+} // namespace
+
+// rhs7 / packet .12: the same ordinary wild-win dispatch grants every
+// authored [[reward.heal]] entry once through the live bag, so a fresh
+// player reaches a non-empty Heal page by ordinary play. The entry count
+// is the generated packed span between the two heal columns (the packer
+// writes them back to back), never a hand-copied length; the host suite
+// pins it to RewardFixture::healRewardCount, which also validates the
+// ids/counts host-side. inventoryAdd owns the item-id bound and saturates
+// at COUNT_MAX (99); packed heal drops are per-entry, so saturation of one
+// entry never blocks the other.
 constexpr uint8_t HEAL_REWARD_COUNT = static_cast<uint8_t>(
     static_cast<uint16_t>(Rewards::healCount) -
     static_cast<uint16_t>(Rewards::healItem));
 
-void awardWildKoHeal() {
+void awardWildHeals() {
     item::Inventory *bag = item::battleInventory();
     if (bag == nullptr) return;
     for (uint8_t i = 0; i < HEAL_REWARD_COUNT; ++i) {
@@ -112,28 +120,34 @@ void awardWildKoHeal() {
         FxRead::bytes(Rewards::healCount + i, &count, 1);
         item::inventoryAdd(*bag, item::ItemKind::Consumable, itemId, count);
     }
+    FxReadCounter::transitionExact(
+        static_cast<uint8_t>(2 * HEAL_REWARD_COUNT));
 }
 
-// jp8.11.10: an ordinary (non-trainer, non-gatherable) wild Win grants exactly
-// 8 * opponentLevel to every living occupied party instance, once, at the single
-// terminal edge. Gathered/Escape/Fled/Lose/Draw, trainer/boss and gatherable
-// victories grant nothing and a KO'd member never receives the reward. Each
-// member's stable store slot is read once: the stored cumulative exp is the
-// growth authority, saturates at the level-31 threshold and derives the capped
-// level. A level increase preserves the member's missing HP (the live HP grows
-// by the maximum-HP delta, capped at the new maximum). Every mutation is
-// journaled before the live creature is installed, so a refused write leaves the
-// accepted per-instance state exactly as it was and never invents awarded exp.
-// jp8.11.12: on the same terminal edge, a member whose derived level has reached
-// its authored evolution threshold replaces its species with the explicit target
-// in the same stable record, keeping exp, stable slot and attack mask (moves);
-// the target's stats/types are recomputed at the unchanged derived level and a
-// living member keeps its missing HP (a KO member never reaches this path). A
-// refused write leaves the old species in place, so the pending evolution stays
-// derivable from exp and retryable on the next eligible transition.
-void awardOrdinaryWildExp(const battle::BattleState &state) {
-    const uint16_t gain = static_cast<uint16_t>(
-        state.active[static_cast<uint8_t>(battle::Side::Opponent)].level) * 8u;
+namespace {
+
+} // namespace
+
+// jp8.11.10 / packet .12: the ordinary wild-win dispatch grants exactly
+// 8 * foeLevel (the copied level fact, never a resident BattleState) to
+// every living occupied party instance, once. A KO'd member never receives
+// the reward. Each member's stable store slot is read once: the stored
+// cumulative exp is the growth authority, saturates at the level-31
+// threshold and derives the capped level. A level increase preserves the
+// member's missing HP (the live HP grows by the maximum-HP delta, capped
+// at the new maximum). Every mutation is journaled before the live
+// creature is installed, so a refused write leaves the accepted
+// per-instance state exactly as it was and never invents awarded exp.
+// jp8.11.12: on the same dispatch, a member whose derived level has
+// reached its authored evolution threshold replaces its species with the
+// explicit target in the same stable record, keeping exp, stable slot and
+// attack mask (moves); the target's stats/types are recomputed at the
+// unchanged derived level and a living member keeps its missing HP (a KO
+// member never reaches this path). A refused write leaves the old species
+// in place, so the pending evolution stays derivable from exp and
+// retryable on the next eligible transition.
+void awardWildXp(uint8_t foeLevel) {
+    const uint16_t gain = static_cast<uint16_t>(foeLevel) * 8u;
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         if (player.creatureHPs[i] == 0) continue; // empty slot or KO: no reward
@@ -174,25 +188,89 @@ void awardOrdinaryWildExp(const battle::BattleState &state) {
             player.creatureHPs[i] = newHP;
         }
     }
+    // Variable lookup count (per-member creature/evolution reads):
+    // declare everything since the last allowance as this transition.
+    FxReadCounter::transitionCurrent();
 }
+
+namespace {
 
 void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
     const battle::Outcome outcome = session.result().outcome;
-    if (outcome == battle::Outcome::Gathered) commitGathered(session);
-    else if (outcome == battle::Outcome::Win) {
-        const battle::BattleState &state = session.state();
+    const battle::BattleState &state = session.state();
+    const battle::Combatant &foe =
+        state.active[static_cast<uint8_t>(battle::Side::Opponent)];
+    // Packet .11: copy the result facts by value BEFORE exitBattle destroys
+    // the battle union. Identity is the defeated species, or the trainer
+    // row for a trainer battle; cue is the resident gather presentation
+    // fact (packet .13: 2 when the resident guided bit marks the deposit
+    // lesson battle, else 1 for an ordinary gatherable wild, else 0, so
+    // the world dispatch can supply the script `guided` fact from the
+    // copied cue alone). Refused and defeat select their globals here
+    // (packet .11); packet .12 selects wild_win for an ordinary wild Win,
+    // whose material/heals/xp grants run only from the authored wild_win
+    // body during the world dispatch -- the native grant calls are gone,
+    // so nothing dual-fires. Packet .13 selects stored on an actual
+    // storeAdd success and missed for a gatherable battle that ends
+    // without a capture (foe KO, Fled or Escaped); the authored bodies
+    // themselves distinguish the guided lesson from an ordinary gather
+    // through the guided/caught guards. Packet .16: a trainer Win
+    // queues trainer_win with the trainer row as the identity fact;
+    // the authored body owns the boss row-24 flag/ending (below).
+    BattleResultFacts facts = {BATTLE_RESULT_NONE,
+                               static_cast<uint8_t>(state.trainer ? state.trainerId
+                                                                  : foe.id),
+                               foe.level,
+                               static_cast<uint8_t>(state.guided ? 2
+                                                   : state.gatherable ? 1 : 0)};
+    bool stored = true; // meaningful only for a Gathered outcome
+    if (outcome == battle::Outcome::Gathered) {
+        stored = commitGathered(session);
+        // Mutually exclusive (design §4.2): the stored global fires only
+        // on the actual storeAdd result, so flag_caught can never be set
+        // by a refused write; a refusal selects refused instead and
+        // keeps the plain world theme below (no premature success).
+        facts.globalSlot = stored ? GLOBAL_STORED : GLOBAL_REFUSED;
+    } else if (outcome == battle::Outcome::Win) {
         if (state.trainer) {
-            // The fixed first-beta boss records completion here, after the
-            // terminal feedback dwell and only on Win. Lose/Draw follow the
-            // existing defeat recovery, and a trainer win never awards the
-            // ordinary wild material/exp/heal.
-            if (state.trainerId == BOSS_TRAINER_ID)
-                gameState.setFlag(flag_beta_complete);
+            // Packet .16: queue trainer_win exactly once, after the
+            // terminal feedback dwell and only on Win, with the trainer
+            // row copied into the identity fact. The authored body sets
+            // flag_beta_complete and queues the ending only under
+            // `if trainer 24`, so an unrelated trainer win is a quiet
+            // no-op here. This branch is exclusive: a trainer win never
+            // enters the ordinary wild_win loot path below. Lose/Draw
+            // follow the defeat recovery instead (below). Callback-owned
+            // battles discard the facts and queue nothing.
+            facts.globalSlot = GLOBAL_TRAINER_WIN;
         } else if (!state.gatherable) {
-            awardWildKoMaterial(state);
-            awardWildKoHeal();
-            awardOrdinaryWildExp(state);
+            // Packet .12: an ordinary wild Win (non-trainer, non-gatherable;
+            // a guided lesson foe is gatherable, so its KO/capture never
+            // reaches here) queues the wild_win result exactly once. The
+            // copied species/level facts travel by value; the grants
+            // themselves execute from the authored body after exitBattle,
+            // in authored order, exactly once. Callback-owned battles
+            // discard the facts below and queue nothing.
+            facts.globalSlot = GLOBAL_WILD_WIN;
+        } else {
+            // Packet .13: a gatherable foe knocked out is a missed
+            // attempt (design §4.2), never ordinary loot. The authored
+            // missed body clears the zone and explains the retry only
+            // when the copied cue marks this battle guided; an ordinary
+            // gatherable KO keeps its active zone for later steps.
+            facts.globalSlot = GLOBAL_MISSED;
         }
+    } else if (outcome == battle::Outcome::Fled ||
+               outcome == battle::Outcome::Escaped) {
+        // Packet .13: the foe fled the gather clock or the player escaped
+        // a gatherable wild. Plain (non-gatherable) escapes and flees
+        // need no handler and queue nothing, exactly as before.
+        if (state.gatherable) facts.globalSlot = GLOBAL_MISSED;
+    } else if (outcome == battle::Outcome::Lose ||
+               outcome == battle::Outcome::Draw) {
+        // Defeat (design §4.2) takes priority over missed for every battle
+        // kind, including a gatherable foe KO and a trainer/boss loss.
+        facts.globalSlot = GLOBAL_DEFEAT;
     }
 #if defined(TEST) || defined(FX_READ_COUNTER)
     menu.clear();
@@ -201,23 +279,28 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
     dialogMenu.clear();
 #endif
     if (callback != nullptr) {
+        // Callback-owned callers (arena demo) own the transition: the
+        // captured facts are discarded, no world result is queued, and
+        // the callback path is unchanged.
         callback(outcome);
         return;
     }
-    // Terminal Lose is recoverable: the next world frame restores the occupied
-    // party and returns to the authored first-beta start. Deferring past
-    // exitBattle keeps the single return edge out of a fresh interaction and
-    // lets the world rebuild its motion/property cache first.
-    // Lose is recoverable. A Draw grants no victory either and uses the same
-    // recovery so an exhausted party never returns to the world.
-    if (outcome == battle::Outcome::Lose || outcome == battle::Outcome::Draw)
-        WorldEngine::queueDefeatRecovery();
     exitBattle();
     gameState.state = GameState_t::WORLD;
+    // Queue only after exitBattle reconstructs the world (init abandons a
+    // stale pending result). The next world frame dispatches the facts
+    // exactly once before input, keeping the single return edge out of a
+    // fresh interaction or step.
+    if (facts.globalSlot != BATTLE_RESULT_NONE)
+        WorldEngine::queueBattleResult(facts);
     // Bounded result cue after the world theme is restored: it replaces the
-    // overworld track and service() returns to it after kResultCueFrames. Other
-    // outcomes (Fled/Escaped) keep the plain world theme.
-    if (outcome == battle::Outcome::Win || outcome == battle::Outcome::Gathered)
+    // overworld track and service() returns to it after kResultCueFrames.
+    // A Gathered outcome earns the victory cue only on a confirmed store;
+    // a refusal keeps the plain world theme and the world shows the
+    // authored refusal message instead (no premature success). Fled and
+    // Escaped likewise keep the plain world theme.
+    if (outcome == battle::Outcome::Win ||
+        (outcome == battle::Outcome::Gathered && stored))
         audio::playResult(MusicTrack_Victory, kResultCueFrames);
     else if (outcome == battle::Outcome::Lose || outcome == battle::Outcome::Draw)
         audio::playResult(MusicTrack_Defeat, kResultCueFrames);
@@ -246,7 +329,8 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     if (session.awaitingPlayer()) {
         if (!mode.ui.menu.initialized()) {
             const battle::BattleState &state = session.state();
-            mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer);
+            mode.ui.menu.beginDuel(state, state.gatherable, !state.trainer,
+                                   state.guided != 0);
             return false;
         }
 

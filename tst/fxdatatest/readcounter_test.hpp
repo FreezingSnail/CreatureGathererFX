@@ -3,8 +3,16 @@
 #include "fxtest.hpp"
 #include "src/lib/FxRead.hpp"
 #include "src/lib/ReadData.hpp"
+#include "src/engine/battle/BattleFlow.hpp"
+#include "src/engine/battle/BattlePresets.hpp"
+#include "src/engine/battle/BattleScene.hpp"
+#include "src/engine/battle/DuelView.hpp"
+#include "src/engine/ModeState.hpp"
+#include "src/engine/world/Chunk.hpp"
+#include "src/engine/world/World.hpp"
 #include "src/fxdata.h"
 #include "src/engine/draw.h"
+#include "src/vm/ScriptVM.hpp"
 
 #if CGFX_AUDIO
 #include "src/audio/Audio.hpp"
@@ -96,6 +104,62 @@ inline void run(FxTest &) {}
 #endif
 } // namespace readcounter_audio_detail
 
+// Packet .14: every frame of a guided lesson battle (choice with the
+// B cue, action page with the A cue, the gather commit, the concealed
+// interval and the feedback dwell) is a zero-metadata battle frame:
+// the update budget stays at the steady zero and the render budget is
+// exactly zero, so no interpreter or FX metadata fetch runs per frame
+// (sprite/text/glyph raster transfers are outside this budget). The
+// framebuffer cue pixels themselves are proven in duel_ui_test.
+namespace readcounter_battle_detail {
+
+uint8_t rngDraws = 0;
+uint8_t scriptedRng(uint8_t bound) {
+    ++rngDraws;
+    return bound == 0 ? 0 : static_cast<uint8_t>((rngDraws - 1) % bound);
+}
+
+void renderBattle() {
+    battle::BattleScene::draw(battleSession().state(),
+                              modeState.battle.ui.menu.duelCursor());
+    if (battleSession().state().feedback == 0 &&
+        modeState.battle.ui.menu.initialized())
+        modeState.battle.ui.menu.draw();
+}
+
+bool frame(uint8_t edge) {
+    FxReadCounter::resetFrame();
+    BattleFlow::update(edge);
+    const bool updateOk = FxReadCounter::markUpdate();
+    renderBattle();
+    return updateOk && FxReadCounter::renderExact(0);
+}
+
+inline void run(FxTest &test) {
+    battle::applyPlayerPreset(player, BattlePresets::opening);
+    menu.clear();
+    dialogMenu.clear();
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    rngDraws = 0;
+    battleSession().setRng({scriptedRng});
+    battleSession().beginWild(9, 3, true, 4, true); // guided, tier-2 rate
+
+    bool ok = frame(0) && modeState.battle.ui.menu.cueB();
+    ok = frame(MENU_EDGE_B) && ok && modeState.battle.ui.menu.cueA();
+    ok = frame(MENU_EDGE_A) && ok; // gather commit
+    for (uint16_t frames = 0; frames < 400 && !battleSession().isResultDwell();
+         ++frames)
+        ok = frame(0) && ok;
+    ok = ok && battleSession().isResultDwell() &&
+         battleSession().state().feedback ==
+             static_cast<uint8_t>(duel::Feedback::Gather) &&
+         battleSession().state().gather.progress == 4;
+    test.expectEq(ok, 1, F("guided battle frames read 0"));
+}
+
+} // namespace readcounter_battle_detail
+
 inline void test_readcounter(FxTest &test) {
     uint8_t row[16];
     FxReadCounter::resetFrame();
@@ -170,5 +234,84 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("read from another translation unit counted"));
 
+    // Packet .12: executing the packed wild_win body (slot read declared
+    // exactly as readInteractionScript declares it; material/heals
+    // reward-table reads and the say text-count read inside dispatch
+    // declare their own transition shares) is transition work only -- the update and
+    // render budgets stay empty, and a following steady frame reads
+    // nothing. No battle is driven here; the full dispatch through
+    // WorldEngine::runMap is proven by the win_exp/beta_area suites.
+    FxReadCounter::resetFrame();
+    {
+        uint8_t script[128];
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, GLOBAL_WILD_WIN),
+                      script, sizeof(script));
+        FxReadCounter::transitionExact(1); // mirrors readInteractionScript
+        EventFacts facts;
+        facts.foeSpecies = 9;
+        facts.foeLevel = 3;
+        ScriptVm vm;
+        vm.runGlobal(script, facts);
+    }
+    test.expectEq(FxReadCounter::transitionCurrent(), true,
+                  F("wild_win dispatch reads are transition reads"));
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("wild_win dispatch leaves the update budget"));
+    test.expectEq(FxReadCounter::renderExact(0), true,
+                  F("wild_win dispatch leaves the render budget"));
+    FxReadCounter::resetFrame();
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("steady frame after wild_win dispatch reads nothing"));
+
+    // Packet .13: the packed deposit body (slot read declared exactly
+    // as readInteractionScript declares it; the two instruction says'
+    // text-count reads declare inside dispatch) returns the typed Wild
+    // request as transition work only; the packed missed body with the
+    // guided fact supplied executes its zone clear (no reads) and say
+    // the same way. Steady frames after either dispatch read nothing.
+    FxReadCounter::resetFrame();
+    {
+        uint8_t script[128];
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, 1), script,
+                      sizeof(script));
+        FxReadCounter::transitionExact(1); // mirrors readInteractionScript
+        ScriptVm vm;
+        const EventRequest request = vm.runGlobal(script, EventFacts());
+        test.expectEq(request.kind,
+                      static_cast<uint8_t>(EventRequestKind::Wild),
+                      F("deposit body returns wild"));
+        test.expectEq(request.a, static_cast<uint8_t>(9),
+                      F("deposit wild species"));
+        test.expectEq(request.c, static_cast<uint8_t>(1),
+                      F("deposit wild gather cue"));
+    }
+    test.expectEq(FxReadCounter::transitionCurrent(), true,
+                  F("deposit dispatch reads are transition reads"));
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("deposit dispatch leaves the update budget"));
+    test.expectEq(FxReadCounter::renderExact(0), true,
+                  F("deposit dispatch leaves the render budget"));
+    FxReadCounter::resetFrame();
+    {
+        uint8_t script[128];
+        FxRead::bytes(Chunk::globalScriptSlotAddr(scripts, GLOBAL_MISSED),
+                      script, sizeof(script));
+        FxReadCounter::transitionExact(1); // mirrors readInteractionScript
+        EventFacts facts;
+        facts.guided = 1;
+        ScriptVm vm;
+        vm.runGlobal(script, facts);
+    }
+    test.expectEq(FxReadCounter::transitionCurrent(), true,
+                  F("missed dispatch reads are transition reads"));
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("missed dispatch leaves the update budget"));
+    test.expectEq(FxReadCounter::renderExact(0), true,
+                  F("missed dispatch leaves the render budget"));
+    FxReadCounter::resetFrame();
+    test.expectEq(FxReadCounter::markUpdate(), true,
+                  F("steady frame after lesson dispatches reads nothing"));
+
+    readcounter_battle_detail::run(test);
     readcounter_audio_detail::run(test);
 }

@@ -67,9 +67,13 @@ constexpr uint8_t PICKER_BTN_B = 1u << 3;
 bool pickerOpen();
 void openPicker();
 void closePicker();
-// Freeze-world input while open: edges move the cursor, A deposits one unit,
-// B closes.
-void pickerInput(uint8_t buttons);
+// Freeze-world input while open: edges move the cursor, A deposits one unit
+// (a successful spend closes the picker once and returns true so World
+// dispatches the deposit global), B closes. A refused A (empty list or
+// failed take) spends nothing, stays open, and returns false.
+bool pickerInput(uint8_t buttons);
+// Spend the cursor lure and activate its zone. On success the picker
+// closes once; on refusal nothing is spent and it stays open.
 bool pickerDeposit();
 bool pickerFeedback();
 uint8_t pickerCount();

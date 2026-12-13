@@ -67,6 +67,10 @@ uint16_t currentTile = 0;
 uint16_t targetTile = 0;
 uint8_t runFirstByte = 0;
 uint8_t pickerButtons = 0;
+uint8_t requestKind = 0;
+uint8_t requestA = 0;
+uint8_t requestB = 0;
+uint8_t requestC = 0;
 
 void reset() {
     pressedA = false;
@@ -80,6 +84,10 @@ void reset() {
     targetTile = 0;
     runFirstByte = 0;
     pickerButtons = 0;
+    requestKind = 0;
+    requestA = 0;
+    requestB = 0;
+    requestC = 0;
 }
 }
 
@@ -124,11 +132,17 @@ void worldInteractionReadScript(uint24_t address, uint8_t *dst, uint8_t length) 
     worldInteractionFake::lastScript = dst;
     std::memcpy(dst, worldInteractionFake::slotBytes, length);
 }
-void worldInteractionRunScript(uint8_t *script, uint16_t currentTile, uint16_t targetTile) {
+EventRequest worldInteractionRunScript(uint8_t *script, uint16_t currentTile, uint16_t targetTile) {
     ++worldInteractionFake::runCount;
     worldInteractionFake::currentTile = currentTile;
     worldInteractionFake::targetTile = targetTile;
     worldInteractionFake::runFirstByte = script[0];
+    EventRequest request;
+    request.kind = worldInteractionFake::requestKind;
+    request.a = worldInteractionFake::requestA;
+    request.b = worldInteractionFake::requestB;
+    request.c = worldInteractionFake::requestC;
+    return request;
 }
 
 int main() {

@@ -144,9 +144,114 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
                 "A-pop does not read another script slot");
 
-    // Box and plant hooks resolve the faced tile from the RAM property window,
-    // so they add no FX reads on top of the single VM slot read. Other targets
-    // keep the existing single slot read.
+    // --- Packet .8: World consumes the VM EventRequest directly ------------
+    // The fake seam returns one preset request per dispatch; World must
+    // apply Warp/Picker/Train itself (after restoring motion) and treat
+    // None, Wild and UnhandledEffect as explicit no-ops. These cases prove
+    // the consumption switch, not the shipped map records: the device
+    // scripts suite proves guide/door records on the real cart, and the
+    // box/plant/rest sections below preset the requests their records
+    // yield (packet .10 migrated box/plant; the boss still intercepts
+    // natively and never reaches this switch).
+    {
+        constexpr uint8_t requestTrainerId =
+            static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
+        auto faceOpenTile = []() {
+            gameState.playerLocation = static_cast<uint16_t>((64U << 8) | 7U);
+            WorldEngine::init(worldState());
+            worldState().motion.directionAndFlags =
+                static_cast<uint8_t>(Direction::RIGHT);
+        };
+        auto dispatchRequest = []() {
+            worldInteractionFake::pressedA = true;
+            WorldEngine::interact();
+        };
+
+        // Warp: applied by World after motion restoration.
+        dialogMenu.clear();
+        LureZone::closePicker();
+        worldInteractionFake::reset();
+        faceOpenTile();
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::Warp);
+        worldInteractionFake::requestA = 3;
+        worldInteractionFake::requestB = 4;
+        dispatchRequest();
+        test.assert(gameState.playerLocation,
+                    static_cast<uint16_t>((4U << 8) | 3U),
+                    "World applies a returned warp request");
+        test.assert(worldState().motion.directionAndFlags,
+                    static_cast<uint8_t>(Direction::RIGHT),
+                    "warp restores persistent facing");
+        test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                    "warp dispatch read exactly one slot");
+
+        // Picker: opened by World from the returned request.
+        worldInteractionFake::reset();
+        faceOpenTile();
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::Picker);
+        dispatchRequest();
+        test.assert(LureZone::pickerOpen(), true,
+                    "World opens the picker from a picker request");
+        test.assert(gameState.playerLocation,
+                    static_cast<uint16_t>((64U << 8) | 7U),
+                    "picker request does not move the player");
+        LureZone::closePicker();
+
+        // Train: battle entered by World with the requested trainer row.
+        worldInteractionFake::reset();
+        gameState.state = GameState_t::WORLD;
+        player = Player();
+        player.basic();
+        faceOpenTile();
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::Train);
+        worldInteractionFake::requestA = requestTrainerId;
+        dispatchRequest();
+        test.assert(gameState.state, GameState_t::BATTLE,
+                    "World enters battle from a train request");
+        test.assert(static_cast<uint8_t>(battleSession().state().trainerId),
+                    requestTrainerId,
+                    "train request keeps the requested trainer row");
+        exitBattle();
+        gameState.state = GameState_t::WORLD;
+
+        // UnhandledEffect and Wild: explicit no-ops at .8 (no location,
+        // picker, battle or dialog change; motion restored).
+        for (uint8_t kind = 0; kind < 2; ++kind) {
+            worldInteractionFake::reset();
+            faceOpenTile();
+            worldInteractionFake::requestKind = kind == 0
+                ? static_cast<uint8_t>(EventRequestKind::UnhandledEffect)
+                : static_cast<uint8_t>(EventRequestKind::Wild);
+            worldInteractionFake::requestA = 6;
+            worldInteractionFake::requestB = 3;
+            worldInteractionFake::requestC = 1;
+            dispatchRequest();
+            test.assert(gameState.playerLocation,
+                        static_cast<uint16_t>((64U << 8) | 7U),
+                        kind == 0 ? "unhandled effect is an explicit no-op"
+                                  : "wild has no consumer at .8 and is a no-op");
+            test.assert(LureZone::pickerOpen(), false,
+                        "no-op request opens no picker");
+            test.assert(gameState.state, GameState_t::WORLD,
+                        "no-op request enters no battle");
+            test.assert(dialogMenu.peek(), false,
+                        "no-op request queues no dialog");
+            test.assert(worldState().motion.directionAndFlags,
+                        static_cast<uint8_t>(Direction::RIGHT),
+                        "no-op request restores facing");
+        }
+    }
+
+    // Packet .10: box and plot are script-owned. Their TSX props no
+    // longer intercept anything — with a None preset (the fake VM
+    // standing in for a record that yields no request) a faced
+    // PROP_SPARE/PROP_PLANTABLE tile reads its script slot once and
+    // does nothing, which pins the removal of the native hooks. The
+    // cases below preset exactly the requests the real VM yields for
+    // the shipped box/plot records (proven on device and in testvm).
     dialogMenu.clear();
     LureZone::closePicker();
     item::inventoryClear(LureZone::inventory());
@@ -157,26 +262,30 @@ void WorldInteractionSuite(TestRunner &runner) {
     seedFacedProps(worldState(), 8, 64, TileProps::PROP_SPARE);
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
-    test.assert(LureZone::pickerOpen(), true,
-                "spare-prop box opens the material picker");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "box target skips the VM script slot");
+    test.assert(LureZone::pickerOpen(), false,
+                "spare prop alone no longer opens the picker");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "box target reads its script slot exactly once");
 
-    // --- First-beta renewable plant plot (jp8.11.5) -------------------------
-    // The plant hook reads its faced tile from the RAM property window like the
-    // box, so every plant A press adds no FX read. Drive the authored plot index
-    // through plant/grow/harvest: an empty plot plants, a growing plot is inert,
-    // a mature plot yields one authored tier-1 lure (item::lureId(0,1)) and
-    // resets to planted, and a full bag holds maturity with the lureTextFull
-    // feedback so a retry can harvest once the bag has room.
+    // --- First-beta renewable plant plot (packet .10 script) ----------------
+    // The authored plot record yields Plant on an empty plot, None while
+    // growing (its say+stop runs in the VM), and Harvest(plot, ok) at
+    // maturity with ok from the actual bag outcome. World applies those
+    // requests here; the real record bytes and say texts are proven in
+    // testvm and on device. A mature success adds one authored tier-1
+    // lure (FIRST_BETA_HARVEST_ITEM) and resets to planted; a full-bag
+    // refusal adds nothing and holds maturity for a retry.
     auto facePlant = []() {
         gameState.playerLocation = static_cast<uint16_t>((64U << 8) | 7U);
         WorldEngine::init(worldState());
         worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::RIGHT);
         seedFacedProps(worldState(), 8, 64, TileProps::PROP_PLANTABLE);
     };
-    auto pressPlant = []() {
+    auto pressPlant = [](uint8_t kind, uint8_t ok) {
         worldInteractionFake::reset();
+        worldInteractionFake::requestKind = kind;
+        worldInteractionFake::requestA = FIRST_BETA_PLOT_INDEX;
+        worldInteractionFake::requestB = ok;
         worldInteractionFake::pressedA = true;
         WorldEngine::interact();
     };
@@ -185,40 +294,42 @@ void WorldInteractionSuite(TestRunner &runner) {
             plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
     };
 
-    // Empty plot: A plants stage1 at no item cost and reads no script slot.
+    // Empty plot: the Plant request plants stage1 at no item cost; the
+    // target reads its script slot exactly once (no native shortcut).
     dialogMenu.clear();
     LureZone::closePicker();
     plants = PlantGameState{};
     item::inventoryClear(LureZone::inventory());
     facePlant();
-    pressPlant();
+    pressPlant(static_cast<uint8_t>(EventRequestKind::Plant), 0);
     test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(1), "A on an empty plot plants stage1");
     test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                      item::lureId(0, 1)),
                 static_cast<uint8_t>(0), "planting costs no lure");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "empty plant target skips the VM script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "empty plot reads its script slot once");
 
     // Growing plot: A is inert (no item, stage held).
     plants = PlantGameState{};
     plantAges(2);
     facePlant();
-    pressPlant();
+    pressPlant(static_cast<uint8_t>(EventRequestKind::None), 0);
     test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(2), "A on a growing plot is inert");
     test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                      item::lureId(0, 1)),
                 static_cast<uint8_t>(0), "growing plot grants nothing");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "growing plant target skips the VM script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "growing plot reads its script slot once");
 
-    // Mature plot: A harvests one authored tier-1 lure, resets to planted, and
-    // shows the gathered feedback. The retired base lure is not granted.
+    // Mature plot: a Harvest(ok) request adds one authored tier-1 lure
+    // and resets to planted. The retired base lure is not granted. (The
+    // picked-up say itself queues in the VM; device proves its text.)
     plants = PlantGameState{};
     plantAges(3);
     facePlant();
-    pressPlant();
+    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 1);
     test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                      item::lureId(0, 1)),
                 static_cast<uint8_t>(1), "mature harvest grants one tier-1 lure");
@@ -227,41 +338,36 @@ void WorldInteractionSuite(TestRunner &runner) {
                 static_cast<uint8_t>(0), "harvest no longer grants the base lure");
     test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(1), "harvest resets the plot to planted");
-    test.assert(LureZone::messageAddr(), lureTextGathered,
-                "harvest shows the gathered feedback");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "mature harvest skips the VM script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "mature harvest reads its script slot once");
 
-    // Full bag: maturity holds for a retry and the bag-full feedback shows; the
-    // count stays at max. With room again the same mature plot harvests.
+    // Full bag: a Harvest(not-ok) request adds nothing and holds
+    // maturity for a retry; the count stays at max. With room again the
+    // same mature plot harvests.
     plants = PlantGameState{};
     plantAges(3);
     item::inventoryClear(LureZone::inventory());
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
                        item::lureId(0, 1), item::COUNT_MAX);
     facePlant();
-    pressPlant();
+    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 0);
     test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                      item::lureId(0, 1)),
                 static_cast<uint8_t>(item::COUNT_MAX), "full bag leaves the count at max");
     test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(3), "full bag holds the mature plot for retry");
-    test.assert(LureZone::messageAddr(), lureTextFull,
-                "full bag shows the bag-full feedback");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "full bag harvest skips the VM script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "full-bag harvest reads its script slot once");
 
     item::inventoryClear(LureZone::inventory());
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
                        item::lureId(0, 1), static_cast<uint8_t>(item::COUNT_MAX - 1));
-    pressPlant();
+    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 1);
     test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                      item::lureId(0, 1)),
                 static_cast<uint8_t>(item::COUNT_MAX), "retry after room harvests");
     test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(1), "retry resets the plot to planted");
-    test.assert(LureZone::messageAddr(), lureTextGathered,
-                "retry shows the gathered feedback");
     item::inventoryClear(LureZone::inventory());
 
     worldInteractionFake::reset();
@@ -274,19 +380,27 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "ordinary target keeps the VM script read");
 
     // --- First-beta free rest (faced tile 10,4) -----------------------------
-    // The rest point is a faced-tile coordinate trigger, not a tile prop or map
-    // marker: the player stands at (10,5) facing UP so the target is the
-    // authored rest_x/rest_y (10,4) from data/beta-area.toml.
+    // Packet .9: rest is the authored face script id14 (`heal; say`), not
+    // a native coordinate branch. The player stands at (10,5) facing UP so
+    // the target is (10,4). The host fake presets the Heal request the
+    // real VM yields for that record (proven on device and in testvm);
+    // World consumption here proves the occupied-party heal, boxed-HP
+    // preservation and checkpoint interplay end to end on the host seam.
     auto faceRest = []() {
         gameState.playerLocation = static_cast<uint16_t>((5U << 8) | 10U);
         WorldEngine::init(worldState());
         worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::UP);
     };
+    auto presetRestHeal = []() {
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::Heal);
+    };
 
-    // Empty party: rest is a no-op and reads no script slot.
+    // Empty party: scripted rest heals nobody and reads its slot once.
     dialogMenu.clear();
     LureZone::closePicker();
     worldInteractionFake::reset();
+    presetRestHeal();
     player = Player();
     for (uint8_t i = 0; i < 3; ++i) {
         player.party[i].id = 255;
@@ -295,14 +409,18 @@ void WorldInteractionSuite(TestRunner &runner) {
     faceRest();
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "rest target skips the VM script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "rest target reads its VM script slot once");
+    test.assert(worldInteractionFake::targetTile,
+                static_cast<uint16_t>((4U << 8) | 10U),
+                "rest dispatch faces the authored rest tile");
     for (uint8_t i = 0; i < 3; ++i)
         test.assert(player.creatureHPs[i], static_cast<uint8_t>(0),
                     "empty party slot stays empty after rest");
 
     // One occupied member: only that slot heals to its derived maxHP.
     worldInteractionFake::reset();
+    presetRestHeal();
     player = Player();
     for (uint8_t i = 0; i < 3; ++i) {
         player.party[i].id = 255;
@@ -322,6 +440,7 @@ void WorldInteractionSuite(TestRunner &runner) {
 
     // Three occupied, partial KO: all heal and transient status clears.
     worldInteractionFake::reset();
+    presetRestHeal();
     player = Player();
     player.loadCreature(0, 0);
     player.loadCreature(1, 3);
@@ -340,15 +459,16 @@ void WorldInteractionSuite(TestRunner &runner) {
                 static_cast<uint8_t>(Effect::NONE),
                 "rest clears transient status");
 
-    // Repeated rest is idempotent and still reads no script slot.
+    // Repeated rest is idempotent and still reads its slot exactly once.
     worldInteractionFake::reset();
+    presetRestHeal();
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
     for (uint8_t i = 0; i < 3; ++i)
         test.assert(player.creatureHPs[i], player.party[i].hp,
                     "repeated rest keeps full HP");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "repeated rest reads no script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "repeated rest reads its script slot once");
 
     // Explicit checkpoint mirrors rested HP; a boxed instance never heals and
     // rest itself consumes no journal capacity.
@@ -370,6 +490,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     const uint8_t journalBefore = journalCount();
     faceRest();
     worldInteractionFake::reset();
+    presetRestHeal();
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
     for (uint8_t i = 0; i < 3; ++i)
@@ -416,6 +537,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     player.creatureHPs[2] = static_cast<uint8_t>(player.party[2].hp - 1);
     faceRest();
     worldInteractionFake::reset();
+    presetRestHeal();
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
     for (uint8_t i = 0; i < 3; ++i)
@@ -436,6 +558,35 @@ void WorldInteractionSuite(TestRunner &runner) {
 
     dialogMenu.clear();
     worldInteractionFake::pressedA = false;
+
+    // --- packet .9: start global dispatch seam ----------------------------
+    // fireStart reads global slot 2048 (start) exactly once and consumes
+    // its request. A preset Heal request heals the occupied party (the
+    // World consumer), while a None result — the shape load, defeat
+    // recovery and battle return leave behind because they never call
+    // fireStart — heals nothing. The shipped say-only body and its
+    // fresh-only wiring are proven on device / by the beta-area pin.
+    player = Player();
+    player.loadCreature(0, 0);
+    player.creatureHPs[0] = 0;
+    worldInteractionFake::reset();
+    presetRestHeal();
+    WorldEngine::fireStart();
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "fireStart reads exactly one script slot");
+    test.assert(worldInteractionFake::runCount, static_cast<uint16_t>(1),
+                "fireStart runs exactly one global body");
+    test.assert(worldInteractionFake::lastAddress,
+                worldInteractionFake::scriptsBase +
+                    Chunk::scriptSlotOffset(Chunk::GLOBAL_SCRIPT_SLOT_BASE),
+                "fireStart reads the global start slot");
+    test.assert(player.creatureHPs[0], player.party[0].hp,
+                "fireStart applies a Heal request");
+    worldInteractionFake::reset();
+    player.creatureHPs[0] = 0;
+    WorldEngine::fireStart();
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(0),
+                "fireStart with no Heal request heals nothing");
 
     // --- jp8.11.23: button-driven explicit SAVE from the ordinary world menu --
     // A fresh B opens the root on an idle world, two downs reach SAVE, and A
@@ -496,6 +647,17 @@ void WorldInteractionSuite(TestRunner &runner) {
         worldInteractionFake::pressedA = true;
         WorldEngine::interact();
     };
+    // Packet .16: the authored face record owns the boss tile. The host
+    // fake stands in for its result — Train(row) while unmet, None
+    // (say+stop) once completed; the real bytes run on device.
+    auto pressBossTrain = [&]() {
+        worldInteractionFake::reset();
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::Train);
+        worldInteractionFake::requestA = bossTrainerId;
+        worldInteractionFake::pressedA = true;
+        WorldEngine::interact();
+    };
 
     dialogMenu.clear();
     LureZone::closePicker();
@@ -505,11 +667,11 @@ void WorldInteractionSuite(TestRunner &runner) {
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 1);
     faceBoss();
-    pressBoss();
+    pressBossTrain();
     test.assert(gameState.state, GameState_t::BATTLE,
                 "unmet boss starts the fixed trainer fight");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "boss trigger reads no map script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "boss face slot is read exactly once");
     {
         const battle::BattleState &boss = battleSession().state();
         test.assert(boss.trainer, true, "boss is a trainer");
@@ -579,28 +741,53 @@ void WorldInteractionSuite(TestRunner &runner) {
                     "completion flag waits for terminal feedback");
         test.assert(gameState.state, GameState_t::WORLD,
                     "boss win returns to the world");
+        // Packet .16: the win queues trainer_win; the flag is set by the
+        // authored body on the next world frame with no further A (the
+        // dispatch frame below even carries a poisoned fresh A edge).
+        // Mirror the VM leg for the fake None dispatch; real flag/say
+        // on device.
+        test.assert(gameState.getFlag(flag_beta_complete), false,
+                    "boss win flag waits for trainer_win dispatch");
+        const BattleResultFacts *pendingWin =
+            WorldEngine::pendingBattleResultForTest();
+        test.assert(pendingWin != nullptr &&
+                        pendingWin->globalSlot ==
+                            static_cast<uint8_t>(GLOBAL_TRAINER_WIN) &&
+                        pendingWin->identity == bossTrainerId,
+                    true, "boss win queues trainer_win with its row");
+        if (pendingWin != nullptr && pendingWin->identity == bossTrainerId)
+            gameState.setFlag(flag_beta_complete);
+        worldInteractionFake::reset();
+        worldInteractionFake::requestKind =
+            static_cast<uint8_t>(EventRequestKind::None);
+        worldInteractionFake::pressedA = true; // poisoned return edge
+        WorldEngine::runMap(worldState());
+        test.assert(WorldEngine::pendingBattleResultForTest() == nullptr,
+                    true, "trainer_win dispatched exactly once");
         test.assert(gameState.getFlag(flag_beta_complete), true,
                     "boss win records completion once");
+        test.assert(WorldEngine::location(),
+                    static_cast<uint16_t>((9U << 8) | 20U),
+                    "ending dispatch needs no extra A and stays put");
     }
 
-    // Completed: the same interaction shows the compact ending and never
-    // restarts the fight or repeats the reward.
+    // Completed: the same interaction shows the reminder say and never
+    // restarts the fight or repeats the reward (fake None stands for
+    // the real say+stop; the packed say runs on device).
     faceBoss();
     pressBoss();
     test.assert(gameState.state, GameState_t::WORLD,
                 "completed boss does not restart the trainer fight");
-    test.assert(LureZone::messageAddr(), lureTextBetaComplete,
-                "completed boss shows the ending line");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
-                "ending interaction reads no map script slot");
+    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
+                "reminder interaction reads the boss slot once");
     pressBoss();
     test.assert(gameState.state, GameState_t::WORLD,
                 "repeated completed interaction stays in the world");
     test.assert(gameState.getFlag(flag_beta_complete), true,
                 "completion stays set on repeat");
 
-    // Explicit SAVE persists the flag with the v3 snapshot; flag_door keeps its
-    // index-0 meaning and stays unset.
+    // Explicit SAVE persists the flag with the v3 snapshot; flag_door is a
+    // distinct generated flag (lexical order at the .8 cutover) and stays unset.
     flashFakeReset();
     storeFresh();
     player = Player();
@@ -616,7 +803,9 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(gameState.getFlag(flag_beta_complete), true,
                 "explicit save persists the completion flag");
     test.assert(gameState.getFlag(flag_door), false,
-                "flag_door keeps its index-0 meaning");
+                "flag_door stays unset after a boss-completion save");
+    test.assert(flag_door != flag_beta_complete, true,
+                "flag_door is a distinct generated flag from flag_beta_complete");
 
     // Lose: no flag, existing recovery returns to the authored start, and the
     // same interaction can retry the fight.
@@ -625,7 +814,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     player.basic();
     gameState.state = GameState_t::WORLD;
     faceBoss();
-    pressBoss();
+    pressBossTrain();
     test.assert(gameState.state, GameState_t::BATTLE,
                 "retry after a completed save starts the boss again");
     {
@@ -648,17 +837,32 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(gameState.state, GameState_t::WORLD, "boss loss returns to world");
     test.assert(gameState.getFlag(flag_beta_complete), false,
                 "loss never sets completion");
+    // Packet .11: recovery is the script defeat global dispatched once on
+    // the next world frame. The fake Warp request stands for the VM body
+    // that already applied heal in-dispatch (mirrored by healParty here;
+    // the packed-cart chain is proven on device).
+    player.healParty();
+    worldInteractionFake::requestKind =
+        static_cast<uint8_t>(EventRequestKind::Warp);
+    worldInteractionFake::requestA = 12;
+    worldInteractionFake::requestB = 4;
+    worldInteractionFake::requestC = 0;
     WorldEngine::runMap(worldState());
-    test.assert(WorldEngine::location(), static_cast<uint16_t>((5U << 8) | 11U),
+    worldInteractionFake::requestKind =
+        static_cast<uint8_t>(EventRequestKind::None);
+    test.assert(WorldEngine::location(), static_cast<uint16_t>((4U << 8) | 12U),
                 "boss loss reuses the authored defeat recovery");
     test.assert(player.creatureHPs[0], player.party[0].hp,
                 "boss loss recovery heals the occupied party");
     faceBoss();
-    pressBoss();
+    pressBossTrain();
     test.assert(gameState.state, GameState_t::BATTLE,
                 "the recovered player can retry the same boss");
     exitBattle();
     gameState.state = GameState_t::WORLD;
+    // Hygiene: the Train preset + pressed A above must not leak into
+    // the next suite's first runMap interact (it would enter a battle).
+    worldInteractionFake::reset();
 
     suite.addTest(test);
     runner.addTestSuite(suite);

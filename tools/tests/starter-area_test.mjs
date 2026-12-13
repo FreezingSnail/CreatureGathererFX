@@ -42,7 +42,7 @@ test('manifest pins the authored area, six chunks and 93 walkable cells', () => 
   assert.deepEqual(manifest.directions, ['rounded', 'noir', 'etched']);
   assert.equal(manifest.walkableCells, 93);
   assert.deepEqual(manifest.zones, [1, 2, 33, 34, 65, 66]);
-  assert.deepEqual(manifest.pinnedGids, { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261 });
+  assert.deepEqual(manifest.pinnedGids, { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 });
 });
 
 test('shipping map cells use the generated combos and preserve pinned fixtures', () => {
@@ -62,7 +62,7 @@ test('shipping map cells use the generated combos and preserve pinned fixtures',
   assert.equal(map.tiles[7][12], 275, 'pinned floor');
   assert.equal(map.tiles[7][11], 262, 'west wall pin');
   assert.equal(map.tiles[7][13], 261, 'east wall pin');
-  assert.equal(map.tiles[5][11], 275, 'spawn floor');
+  assert.equal(map.tiles[4][12], 275, 'spawn floor');
   // Unrelated authored fixtures outside the starter area are preserved.
   assert.equal(map.tiles[2][3], 8, 'west-room demo cell preserved');
   assert.equal(map.tiles[255][252], 530, 'sealed border fixture preserved');

@@ -666,7 +666,7 @@ inline void FreshBetaStartTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     const uint8_t betaSpecies[3]={0,3,6};
     const uint8_t betaMasks[3]={2,4,2};
-    const uint16_t betaLocation=static_cast<uint16_t>((5u<<8)|11u); // (11,5)
+    const uint16_t betaLocation=static_cast<uint16_t>((4u<<8)|12u); // (12,4)
 
     fresh();
     player=Player();

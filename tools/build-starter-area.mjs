@@ -2,7 +2,7 @@
 // Build the first-beta starter town/route/collection area from the light-shadow
 // fresh atlases. The shipping sheet is Soft blocks; noir and etched sheets use
 // the same layout and GID mapping for comparison. Pinned first-beta GIDs
-// (275/545/551/261/262) stay stable so the device and host fixtures keep
+// (275/545/551/261/262/625) stay stable so the device and host fixtures keep
 // meaning. Review-only unless the generated manifest is copied over the
 // shipping cells; the shipping write is the final step of this script.
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ const AREA = { x: 8, y: 0, width: 16, height: 12 };
 const COLUMNS = 16;
 const SHEET_ROWS = 48;
 const SHEET_CELLS = COLUMNS * SHEET_ROWS;
-const PINNED = { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261 };
+const PINNED = { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 };
 const VOID_CELL = { x: 5, y: 8 }; // local; device fixture requires GID 0 at world (13,8)
 const start = { x: 3, y: 5 }; // local; world (11,5)
 
@@ -62,6 +62,7 @@ groundRect(6, 6, 2, 4, 191); // clearing connector
 groundRect(1, 2, 2, 1, 3);   // box apron
 groundRect(5, 2, 1, 1, 3);   // plant approach
 groundRect(6, 2, 1, 1, 1);   // plant plot
+ground[4][2] = 191;          // rest clearing (world 10,4): gravel combo, pinned GID 625
 
 const object = Array.from({ length: AREA.height }, () => Array(AREA.width).fill(null));
 function putObject(x, y, rows) {
@@ -243,6 +244,7 @@ for (let v = 0; v < AREA.height; v += 1) {
 const comboKey = (v, u) => `${ground[v][u]}:${object[v][u] ?? -1}:${walk[v][u] ? 1 : 0}`;
 const reservedByKey = new Map([
   [comboKey(pinned.start[1], pinned.start[0]), PINNED.floor],
+  [comboKey(pinned.rest[1], pinned.rest[0]), PINNED.rest],
   [comboKey(2, 1), PINNED.box],
   [comboKey(2, 6), PINNED.plant],
   [comboKey(7, 3), PINNED.westWall],

@@ -50,6 +50,12 @@ struct BattleState {
     uint8_t moveUsesSpent[2][PARTY_SIZE] = {};
     GatherState gather;
     uint8_t gatherable : 1;
+    // Packet .13: the deposit `wild ... gather` lesson battle. Resident
+    // for this battle only (clearState resets it at every entry); copied
+    // by value into the result facts at finish so the world dispatch can
+    // supply the script `guided` fact. Uses a spare bit of the existing
+    // flag byte, so the 46-byte AVR contract is unchanged.
+    uint8_t guided : 1;
     uint8_t trainer : 1;
     uint8_t over : 1;
     // Opponent-only guard: set when the AI switches, cleared when it acts.

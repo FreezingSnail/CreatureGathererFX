@@ -88,7 +88,7 @@ if printf '%s\n' "$gate" | grep -Fq 'fixture full diagnostics'; then
     echo 'gate leaked full success log into summary' >&2
     exit 1
 fi
-grep -Fq 'fixture full diagnostics' "$gate_dir/logs/check.log"
+grep -Fq 'fixture full diagnostics' "$success_run/check.log"
 for stage in check ram-report; do
     : >"$GATE_CALL_LOG"
     if GATE_FAIL_STAGE="$stage" make --no-print-directory final-gate MAKE="$fixture_make" \
@@ -163,7 +163,15 @@ printf '%s\n' "$build" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 printf '%s\n' "$build" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$build" | grep -Fq -- '--build-path "build/contract/arduino-build/fx"'
 printf '%s\n' "$build" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_COMPACT_WARP_VM -DCGFX_DUEL_BATTLE'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_COMPACT_WARP_VM'; then
+    printf 'shipping build retains the retired compact-warp VM selector\n' >&2
+    exit 1
+fi
+if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_FULL_WORLD_VM'; then
+    printf 'shipping build retains the retired full-world VM selector\n' >&2
+    exit 1
+fi
 for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
     printf '%s\n' "$build" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
 done
@@ -182,7 +190,7 @@ mini=$(make --no-print-directory -n mini \
 printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_COMPACT_WARP_VM -DCGFX_DUEL_BATTLE'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
 for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
     printf '%s\n' "$mini" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
 done
@@ -293,6 +301,7 @@ fi
 
 host=$(make --no-print-directory -n test BUILD_DIR=build/contract)
 gen=$(make --no-print-directory -n gen BUILD_DIR=build/contract DIST_DIR=dist/contract)
+printf '%s\n' "$gen" | grep -Fq 'world-script-profile-check'
 if printf '%s\n' "$gen" | grep -Fq 'python3 '; then
     printf 'gen retains Python dependency\n' >&2
     exit 1

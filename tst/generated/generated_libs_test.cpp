@@ -985,13 +985,13 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
 }
 
 // First-beta clearing reachability (data/beta-area.toml). The ordinary new-game
-// start is (11,5); the authored pocket must let the player walk to the lure box
+// start is (12,4); the authored pocket must let the player walk to the lure box
 // (9,2) and plant (14,2) approaches and back. Decode collision straight from the
 // packed image with the firmware's own TileProps predicate, then breadth-first
 // search the orthogonal graph, so a generator regression that drops a walkable
 // bit or seals the pocket fails here instead of only on hardware.
 void checkSpawnReachability(Report &report, const std::string &image, uint32_t address) {
-    constexpr int START_X = 11, START_Y = 5;
+    constexpr int START_X = 12, START_Y = 4;
     constexpr int BOX_X = 9, BOX_Y = 2;
     constexpr int PLANT_X = 14, PLANT_Y = 2;
     constexpr int WIDTH = 256, HEIGHT = 256;
@@ -1017,7 +1017,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER))
         report.pass();
     else
-        report.fail("beta spawn", "(11,5) must be the walkable encounter floor");
+        report.fail("beta spawn", "(12,4) must be the walkable encounter floor");
 
     int openNeighbours = 0;
     for (const auto &n : neighbours)
@@ -1025,7 +1025,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     if (openNeighbours > 0)
         report.pass();
     else
-        report.fail("beta spawn neighbour", "(11,5) has no walkable neighbour");
+        report.fail("beta spawn neighbour", "(12,4) has no walkable neighbour");
 
     const uint16_t box = wordAt(BOX_X, BOX_Y);
     if (TileProps::tileId(box) == 545 &&
@@ -1076,18 +1076,18 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         report.pass();
     else
         report.fail("beta clearing cell count",
-                    "reachable cells from (11,5) = " + std::to_string(fromStart.size()) +
+                    "reachable cells from (12,4) = " + std::to_string(fromStart.size()) +
                     " expected " + std::to_string(CLEARING_CELLS));
     if (reached(fromStart, 10, 2) && reached(fromStart, 13, 2))
         report.pass();
     else
-        report.fail("beta approaches reachable", "box (10,2) and plant (13,2) must be reachable from (11,5)");
+        report.fail("beta approaches reachable", "box (10,2) and plant (13,2) must be reachable from (12,4)");
 
     const std::vector<uint16_t> fromBox = search(10, 2);
     if (reached(fromBox, START_X, START_Y))
         report.pass();
     else
-        report.fail("beta return path", "(10,2) cannot reach the (11,5) spawn");
+        report.fail("beta return path", "(10,2) cannot reach the (12,4) spawn");
 
     // Map word ABI: GID 0 stays the empty sentinel and GID 255 stays a real id.
     const uint16_t emptyWord = TileProps::packTile(0, TileProps::PROP_WALKABLE);

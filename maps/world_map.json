@@ -1051,7 +1051,7 @@
       30,
       623,
       620,
-      275,
+      625,
       275,
       275,
       620,
@@ -66077,27 +66077,112 @@
       "x": 16,
       "y": 4,
       "sprite_id": 0,
-      "script": "msg {Plant a lure. The pocket answers.}"
+      "script": "on face; if flag_caught say {Try your catch|Go southeast}; if flag_caught stop; say {Win a wild duel|Use lure at box};"
+    },
+    {
+      "id": 12,
+      "x": 12,
+      "y": 4,
+      "sprite_id": 0,
+      "script": "@start"
     }
   ],
   "scripts": [
     {
+      "id": 13,
+      "x": 1,
+      "y": 1,
+      "script": "on stand; if flag_door warp 0 0;"
+    },
+    {
       "id": 11,
       "x": 2,
       "y": 2,
-      "script": "if flag_door then tp 1 1 0 0 endif; if flag_beta_complete then tp 2 2 2 2 endif;"
+      "script": "on stand; if flag_beta_complete warp 2 2;"
     },
     {
       "id": 5,
       "x": 12,
       "y": 7,
-      "script": "tp @beta_door @beta_gate;"
+      "script": "on stand; warp @beta_gate;"
     },
     {
       "id": 6,
       "x": 12,
       "y": 9,
-      "script": "tp @beta_gate @beta_door;"
+      "script": "on stand; warp @beta_door;"
+    },
+    {
+      "id": 14,
+      "x": 10,
+      "y": 4,
+      "script": "on face; heal; say {Party rested};"
+    },
+    {
+      "id": 15,
+      "x": 9,
+      "y": 2,
+      "script": "on face; picker;"
+    },
+    {
+      "id": 16,
+      "x": 14,
+      "y": 2,
+      "script": "on face; if stage 0 0 plant 0; if stage 0 1 say {Growing}; if stage 0 1 stop; if stage 0 2 say {Growing}; if stage 0 2 stop; harvest 0; if ok say {Lure picked}; if !ok say {Bag full};"
+    },
+    {
+      "id": 17,
+      "x": 21,
+      "y": 9,
+      "script": "on face; if flag_beta_complete say {You won|B then SAVE}; if flag_beta_complete stop; train 24;"
+    },
+    {
+      "id": 20,
+      "x": 0,
+      "y": 0,
+      "script": "on start; say {A picks an attack|Win a lure};"
+    },
+    {
+      "id": 21,
+      "x": 0,
+      "y": 1,
+      "script": "on deposit; if flag_caught stop; say {B opens actions|A picks GATHER}; say {Repeat to fill|the gauge}; wild 9 3 gather;"
+    },
+    {
+      "id": 22,
+      "x": 0,
+      "y": 2,
+      "script": "on wild_win; material; heals; xp; if flag_told stop; if flag_caught stop; if !ok say {Check your bag}; if !ok stop; say {Lure won|Use A at the box}; set flag_told;"
+    },
+    {
+      "id": 23,
+      "x": 0,
+      "y": 3,
+      "script": "on stored; if flag_caught stop; set flag_caught; say {Caught  Press B|Open COLLECTION}; say {Swap in your catch|and try a duel};"
+    },
+    {
+      "id": 24,
+      "x": 0,
+      "y": 4,
+      "script": "on refused; if guided clear_lure; say {Catch not stored|Check space  SAVE};"
+    },
+    {
+      "id": 25,
+      "x": 0,
+      "y": 5,
+      "script": "on missed; if guided clear_lure; if guided say {Rest  Win a lure|Try the box again};"
+    },
+    {
+      "id": 26,
+      "x": 0,
+      "y": 6,
+      "script": "on defeat; if guided clear_lure; heal; say {Party recovered|Try again}; warp start;"
+    },
+    {
+      "id": 27,
+      "x": 0,
+      "y": 7,
+      "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};"
     }
   ],
   "collision": [

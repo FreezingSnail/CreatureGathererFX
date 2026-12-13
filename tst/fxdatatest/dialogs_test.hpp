@@ -75,8 +75,9 @@ inline void test_dialogs(FxTest &test) {
     test.expectEq(dialogMenu.head().width, 0,
                   F("invalid script text resolves to empty"));
 
-    // scripts_test exercises the real authored guide Msg dispatch; this suite
-    // keeps the renderer and queue behavior independent of map content.
+    // scripts_test exercises the real authored guide say dispatch through
+    // World::interact; this suite keeps the renderer and queue behavior
+    // independent of map content.
     dialogMenu.drawPopMenu();
     test.expectEq(dialogMenu.peek(), true,
                   F("drawing leaves queued dialog in place"));

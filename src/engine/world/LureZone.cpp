@@ -158,22 +158,23 @@ bool pickerDeposit() {
     if (!item::inventoryTake(player.inventory, item::ItemKind::Lure, itemId, 1)) return false;
     // Convert the inventory lure id (type * 3 + tier) into the zone encoding.
     deposit(lureId(item::lureTypeOf(itemId), item::lureTierOf(itemId)));
-    gPickerFeedback = true;
+    // Close-on-success (design §4.2): the spend ends picker input before
+    // World dispatches the deposit global, so the closing picker resolves
+    // no further rows (the next open refreshes them). The count is RAM
+    // only and stays accurate for callers reading it after the close.
     gPickerCount = lureCount(player.inventory);
-    clampPicker();
-    FxReadCounter::transitionExact(refreshPickerRows());
+    closePicker();
     return true;
 }
 
-void pickerInput(uint8_t buttons) {
-    if (!gPickerOpen) return;
+bool pickerInput(uint8_t buttons) {
+    if (!gPickerOpen) return false;
     if (buttons & PICKER_BTN_B) {
         closePicker();
-        return;
+        return false;
     }
     if (buttons & PICKER_BTN_A) {
-        pickerDeposit();
-        return;
+        return pickerDeposit();
     }
     if (buttons & PICKER_BTN_UP) {
         if (gPickerCursor > 0) --gPickerCursor;
@@ -192,6 +193,7 @@ void pickerInput(uint8_t buttons) {
         if (before != gPickerWindow)
             FxReadCounter::transitionExact(refreshPickerRows());
     }
+    return false;
 }
 
 bool pickerFeedback() { return gPickerFeedback; }

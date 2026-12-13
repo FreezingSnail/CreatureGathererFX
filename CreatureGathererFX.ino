@@ -166,16 +166,16 @@ void setup() {
         // First-beta authored start (data/beta-area.toml start_x/start_y). A
         // restored save keeps its own playerLocation; only a fresh ordinary
         // game enters at the pocket clearing. Byte order stays x low, y high.
-        gameState.playerLocation = static_cast<uint16_t>(11) |
-                                   (static_cast<uint16_t>(5) << 8);
+        gameState.playerLocation = static_cast<uint16_t>(12) |
+                                   (static_cast<uint16_t>(4) << 8);
     }
     enterBattle();
     exitBattle();
 
     gameState.state = GameState_t::WORLD;
 #ifdef CGFX_LURE_WEDGE
-    gameState.playerLocation = static_cast<uint16_t>(11) |
-                               (static_cast<uint16_t>(5) << 8);
+    gameState.playerLocation = static_cast<uint16_t>(12) |
+                               (static_cast<uint16_t>(4) << 8);
     player.basic();
     seedLureWedge();
     LureZone::showIntro();
@@ -189,6 +189,11 @@ void setup() {
         battle::applyPlayerPreset(player, BattlePresets::beta);
         item::setBattleInventory(&player.inventory);
         SaveController::seedParty();
+        // Ordinary fresh seeding only (design §4.2 start): fire the
+        // authored `on start` cue once for this new campaign. A valid
+        // restore skips this branch, defeat recovery and battle return
+        // never call it, so the cue cannot replay on load or return.
+        WorldEngine::fireStart();
     }
 #endif
 #endif
