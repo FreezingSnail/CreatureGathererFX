@@ -12,7 +12,6 @@ class GameState {
     // tile index on 1d flattened map
     uint16_t playerLocation;
     uint8_t *flags;
-    uint8_t debug;
     uint8_t gameControlFlags;
     GameState();
     // Saved flags are addressed by the compiler-emitted (byte, mask) pair:
