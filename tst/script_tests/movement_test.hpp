@@ -1,5 +1,6 @@
 #pragma once
 #include <cstring>
+#include "../fxdatatest/flag_operand.hpp"
 
 #include "../test.hpp"
 #include "../../src/GameState.hpp"
@@ -78,13 +79,13 @@ inline void ScriptMoveTest(TestRunner &runner) {
     // A guard skips the whole 3-byte instruction: the false path produces no
     // request and no effect; the true path returns the copied walk.
     {
-        const uint8_t body[7] = {static_cast<uint8_t>(EventOpcode::IfFlag), 0,
-                                 3, kMove, 2, 7, 0};
+        const uint8_t body[8] = {static_cast<uint8_t>(EventOpcode::IfFlag), 0,
+                                 1, 3, kMove, 2, 7, 0};
         writeBody(slot, body, sizeof(body));
         resetState();
         assertNone(test, vm.runGlobal(slot, EventFacts()),
                    "false guard skips the whole move");
-        gameState.setFlag(0);
+        setFlagById(gameState, 0);
         const EventRequest request = vm.runGlobal(slot, EventFacts());
         test.assert(request.kind,
                     static_cast<uint8_t>(EventRequestKind::Move),

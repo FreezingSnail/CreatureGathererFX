@@ -1,6 +1,7 @@
 #pragma once
 
 #include "test.hpp"
+#include "fxdatatest/flag_operand.hpp"
 #include "tile_props_test.hpp"
 #include "../src/engine/world/World.hpp"
 #include "../src/engine/world/TileProps.hpp"
@@ -201,7 +202,7 @@ inline void resetWorld(WorldTransient &world,
     movementButtons = 0;
     stepsAtRead = 0xFF;
     movingAtRead = 0xFF;
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     gameState.state = GameState_t::WORLD;
 }
 
@@ -419,8 +420,8 @@ void WorldScriptMoveTest(TestSuite &suite) {
         frames(world, 16, cells);
         test.assert(scriptReads, static_cast<uint8_t>(2),
                     "no-handler result still dispatches once");
-        test.assert(gameState.getFlag(0), true, "walk keeps unrelated flags");
-        test.assert(gameState.getFlag(1), false, "walk sets no flag itself");
+        test.assert(getFlagById(gameState, 0), true, "walk keeps unrelated flags");
+        test.assert(getFlagById(gameState, 1), false, "walk sets no flag itself");
         test.assert(WorldEngine::scriptMoveStepsForTest(),
                     static_cast<uint8_t>(0), "control restored with no handler");
         // Manual movement works again immediately.
