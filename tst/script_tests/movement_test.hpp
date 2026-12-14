@@ -12,8 +12,9 @@
 // terminal ({Move, dir, steps}) whose operands are copied out by value into
 // the single returned request. World owns the walk; this suite proves the
 // decode, both round-trip bounds, the guard skip over the whole instruction,
-// authored order after queued text, the terminal cut and the out-of-range
-// refusal (no partial walk, nothing queued).
+// authored order after queued text, the terminal cut and the encoded false
+// guard skip over the whole instruction. Out-of-range operands are rejected
+// before packing by the compiler and the packed-profile guard.
 namespace movement_test_detail {
 
 constexpr uint8_t kMove = static_cast<uint8_t>(EventOpcode::Move);
@@ -69,21 +70,10 @@ inline void ScriptMoveTest(TestRunner &runner) {
         }
     }
 
-    // Out-of-range operands are refused without a partial walk and without
-    // touching the dialog queue (the compiler cannot emit them).
-    for (const uint8_t (&payload)[2] :
-         std::initializer_list<const uint8_t[2]>{{4, 1}, {0, 0}, {0, 9}, {3, 9}}) {
-        const uint8_t body[4] = {kMove, payload[0], payload[1], 0};
-        writeBody(slot, body, sizeof(body));
-        resetState();
-        const uint16_t before = gameState.playerLocation;
-        const EventRequest request = vm.runGlobal(slot, EventFacts());
-        assertNone(test, request, "out-of-range move is refused");
-        test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                    "out-of-range move queues nothing");
-        test.assert(gameState.playerLocation, before,
-                    "out-of-range move moves nothing");
-    }
+    // Out-of-range operands (dir 4, steps 0 or 9) are a packed-cart input
+    // error: the compiler bounds them at parse time and the independent
+    // packed-profile guard re-decodes dir 0..3 / steps 1..8 before packing,
+    // so the interpreter copies complete generated operands as-is.
 
     // A guard skips the whole 3-byte instruction: the false path produces no
     // request and no effect; the true path returns the copied walk.

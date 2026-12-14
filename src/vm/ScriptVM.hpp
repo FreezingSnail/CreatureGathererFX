@@ -19,9 +19,13 @@
 // A paged Say (packet P07) is [Say, page_count, page_count x BE-u16 text
 // index]: one guarded instruction whose pages enqueue in order, one page
 // per fresh A dismissal. A guard opcode (14..19) prefixes exactly one
-// ordinary instruction; the
-// interpreter evaluates the guard against current state when reached, then
-// either executes that one instruction or skips it by its encoded width.
+// ordinary instruction and carries the guarded instruction's encoded byte
+// length as its skip operand; the interpreter evaluates the guard against
+// current state when reached, then either executes that one instruction or
+// advances by the encoded skip directly (no width recomputation). The
+// compiler emits the skip and the host profile re-decodes every shipped cart
+// against it, so truncation, nested guards and a skip that does not land on
+// the next instruction are rejected before packing.
 //
 // The core is stateless: it borrows the caller's slot only for the call and
 // returns at most one four-byte request {kind, a, b, c} by value. No slot

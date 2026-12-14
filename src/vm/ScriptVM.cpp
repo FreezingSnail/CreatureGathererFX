@@ -42,20 +42,12 @@ uint16_t scriptTextCount() {
 #endif
 }
 
-bool validFlagIndex(uint16_t index) {
-    return index < static_cast<uint16_t>(sizeof(FLAG_BIT_ARRAY) * 8);
-}
-
-bool flagIsSet(uint8_t index) {
-    return validFlagIndex(index) && gameState.getFlag(index);
-}
-
 // Operand width excluding the opcode byte (design §5.2). The host profile
 // guard independently enforces the same widths plus guard skip equality on
-// every shipped cart; the interpreter derives instruction advance from
-// this table and consumes (but does not need) skip bytes. Say is the one
-// variable-width ordinary instruction (packet P07): payload byte 0 is the
-// page count and the width is 1 + 2*pages, derived at its decode site.
+// every shipped cart. Only a true guard or an unguarded instruction reaches
+// this table; a false guard advances by its encoded skip instead. Say is the
+// one variable-width ordinary instruction (packet P07): payload byte 0 is
+// the page count and the width is 1 + 2*pages, derived at its decode site.
 // Move (P13) is answered before the switch on purpose: adding it to the
 // switch range made the compiler place a 22-byte lookup table in RAM.
 uint8_t payloadWidth(EventOpcode opcode) {
@@ -112,8 +104,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         return makeRequest(EventRequestKind::None);
     }
     uint8_t offset = 0;
-    bool hasGuard = false;
-    bool guardPasses = false;
     bool healPending = false;
     bool plantPending = false;
     uint8_t plantPlot = 0;
@@ -123,78 +113,62 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
     while (offset < length) {
         const uint8_t raw = body[offset++];
         if (isGuardCode(raw)) {
-            if (hasGuard) {
-                // Guard before a guard: rejected by the .5 profile guard on
-                // shipped carts; fail loudly rather than guess here.
-                return makeRequest(EventRequestKind::UnhandledEffect, raw);
-            }
+            // A guard is [opcode, operands..., skip]. The compiler emits skip
+            // as the exact encoded length of the single guarded instruction
+            // (opcode + operands), and the host profile re-decodes every
+            // shipped cart against that equality. A false guard therefore
+            // advances by the encoded skip directly: the guarded instruction
+            // is never decoded as an opcode, its width or operands are never
+            // recomputed, and no part of it can run. A true guard advances
+            // past the guard operands and the loop decodes the guarded
+            // instruction exactly once below.
             const EventOpcode guard = static_cast<EventOpcode>(raw);
             const uint8_t width = guardPayloadWidth(guard);
-            if (offset + width > length) return makeRequest(EventRequestKind::None);
-            const uint8_t first = body[offset];
-            const uint8_t second = width > 2 ? body[offset + 1] : 0;
+            const uint8_t skip = body[offset + width - 1];
+            bool passes = false;
             switch (guard) {
             case EventOpcode::IfFlag:
-                guardPasses = flagIsSet(first);
+                passes = gameState.getFlag(body[offset]);
                 break;
             case EventOpcode::IfNotFlag:
-                guardPasses = !flagIsSet(first);
+                passes = !gameState.getFlag(body[offset]);
                 break;
             case EventOpcode::IfOk:
-                guardPasses = facts.ok != 0;
+                passes = facts.ok != 0;
                 break;
             case EventOpcode::IfNotOk:
-                guardPasses = facts.ok == 0;
+                passes = facts.ok == 0;
                 break;
             case EventOpcode::IfTrainer:
-                guardPasses = facts.trainer == first;
+                passes = facts.trainer == body[offset];
                 break;
             case EventOpcode::IfStage:
-                guardPasses = facts.stagePlot == first && facts.stage == second;
+                passes = facts.stagePlot == body[offset] &&
+                         facts.stage == body[offset + 1];
                 break;
             default:
-                guardPasses = false;
                 break;
             }
-            offset += width;
-            hasGuard = true;
+            if (!passes) {
+                offset = static_cast<uint8_t>(offset + width + skip);
+                continue;
+            }
+            offset = static_cast<uint8_t>(offset + width);
             continue;
-        }
-        if (raw > static_cast<uint8_t>(EventOpcode::Move)) {
-            return makeRequest(EventRequestKind::UnhandledEffect, raw);
         }
         const EventOpcode opcode = static_cast<EventOpcode>(raw);
         uint8_t width = payloadWidth(opcode);
         if (opcode == EventOpcode::Say) {
             // Paged say (packet P07): [Say, page_count, page_count x BE-u16
-            // text index]. The count byte fixes the whole instruction
-            // width here, before any guard skip or enqueue, so a false
-            // guard skips every page atomically and a span that overruns
-            // the body stops instead of being read as opcodes.
-            if (offset >= length) {
-                return makeRequest(EventRequestKind::None);
-            }
-            const uint16_t sayWidth =
-                static_cast<uint16_t>(1 + 2 * body[offset]);
-            if (offset + sayWidth > length) {
-                return makeRequest(EventRequestKind::None);
-            }
-            width = static_cast<uint8_t>(sayWidth);
-        } else if (offset + width > length) {
-            return makeRequest(EventRequestKind::None);
+            // text index]. The count byte fixes the whole instruction width,
+            // so a true guard advances over every page at once.
+            width = static_cast<uint8_t>(1 + 2 * body[offset]);
         }
         const uint8_t operands = offset;
         const uint8_t a = width > 0 ? body[offset] : 0;
         const uint8_t b = width > 1 ? body[offset + 1] : 0;
         const uint8_t c = width > 2 ? body[offset + 2] : 0;
         offset += width;
-        if (hasGuard && !guardPasses) {
-            // A false guard skips exactly this one complete instruction:
-            // no dialogue, flag mutation or effect of any kind.
-            hasGuard = false;
-            continue;
-        }
-        hasGuard = false;
         if ((plantPending || harvestPending) &&
             (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
              opcode == EventOpcode::PickerStarter ||
@@ -260,10 +234,10 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             break;
         }
         case EventOpcode::SetFlag:
-            if (validFlagIndex(a)) gameState.setFlag(a);
+            gameState.setFlag(a);
             break;
         case EventOpcode::ClearFlag:
-            if (validFlagIndex(a)) gameState.clearFlag(a);
+            gameState.clearFlag(a);
             break;
         case EventOpcode::Warp:
             if (healPending) player.healParty();
@@ -293,11 +267,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             // P13: one cardinal direction and 1..8 steps copied out by value
             // into the single returned request (dir 0..3 = n,e,s,w). The
             // walk itself belongs to World; no slot pointer survives the
-            // dispatch. The compiler bounds both operands, so an out-of-range
-            // byte is unreachable in a shipped cart and is refused here with
-            // no partial walk instead of guessing.
-            if (a > 3 || static_cast<uint8_t>(b - 1) > 7)
-                return makeRequest(EventRequestKind::None);
+            // dispatch. The compiler and the packed-profile guard bound both
+            // operands before packing, so the interpreter copies them as-is.
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Move, a, b);
         case EventOpcode::Train:

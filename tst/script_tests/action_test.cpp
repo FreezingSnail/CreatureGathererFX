@@ -464,15 +464,10 @@ void boundsGoldenTest(TestSuite &t) {
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "empty body: no request");
 
-    const uint8_t truncated[] = {op(EventOpcode::Say), 1};
-    loadBody(slot, truncated, sizeof(truncated));
-    resetState();
-    request = vm.runBody(slot, 1, EventFacts()); // length cuts the operand
-    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
-                  "truncated operand runs nothing");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "truncated say queues nothing");
-
+    // Truncated operand spans are a packed-cart input error, not a live
+    // state: the compiler and the independent packed-profile guard reject
+    // them before packing (world-script-profile_test "truncated operands"),
+    // so the interpreter decodes only complete generated instructions.
     const uint8_t unknown[] = {99};
     loadBody(slot, unknown, sizeof(unknown));
     resetState();
