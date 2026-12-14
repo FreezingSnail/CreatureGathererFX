@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xf37c;
-constexpr uint24_t FX_DATA_BYTES = 787395;
+constexpr uint16_t FX_DATA_PAGE  = 0xf356;
+constexpr uint24_t FX_DATA_BYTES = 796995;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -610,3 +610,4 @@ constexpr uint16_t npcSpritesHeight = 16;
 constexpr uint8_t  npcSpritesFrames = 1;
 
 constexpr uint24_t encounter_rows = 0x0B83C3;
+constexpr uint24_t dialogPanels = 0x0C03C3;

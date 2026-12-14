@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstring>
+#include "../fxdatatest/flag_operand.hpp"
 #include <fstream>
 #include <string>
 #include <vector>
@@ -80,7 +81,7 @@ inline std::string textString(uint16_t index) {
 }
 
 inline uint16_t dialogText(uint8_t index) {
-    return static_cast<uint16_t>(dialogMenu.popDialogStack[index].textAddress);
+    return dialogMenu.pageIndex[index];
 }
 
 inline void assertRequest(Test &test, const EventRequest &request,
@@ -143,7 +144,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                                   item::ItemKind::Lure, 1),
                              static_cast<uint8_t>(beforeLures + 1),
                              "the fresh guide grants exactly one lure");
-                guide.assert(gameState.getFlag(kFlagGift), true,
+                guide.assert(getFlagById(gameState, kFlagGift), true,
                              "the fresh guide sets the gift flag");
                 guide.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(2),
@@ -193,7 +194,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             guide.assert(item::inventoryCount(player.inventory,
                                               item::ItemKind::Lure, 1),
                          fullBefore, "refused gift adds nothing");
-            guide.assert(gameState.getFlag(kFlagGift), false,
+            guide.assert(getFlagById(gameState, kFlagGift), false,
                          "refused gift sets no gift flag");
             guide.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                          "refused gift queues one page");
@@ -329,7 +330,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogText(0), static_cast<uint16_t>(6),
                              "box without gift text 6");
             resetState(To1D(8, 2));
-            gameState.setFlag(kFlagGift);
+            setFlagById(gameState, kFlagGift);
             request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
             assertClaimed(terminals, request,
                           "box starter picker consumed as typed request");
@@ -341,8 +342,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(gameState.playerLocation, To1D(8, 2),
                              "picker leaves caller intact");
             resetState(To1D(8, 2));
-            gameState.setFlag(kFlagGift);
-            gameState.setFlag(kFlagStarted);
+            setFlagById(gameState, kFlagGift);
+            setFlagById(gameState, kFlagStarted);
             request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
             assertRequest(terminals, request,
                           EventRequestKind::PickerRegular, 0,
@@ -350,8 +351,8 @@ inline void EventFixtureTest(TestRunner &runner) {
         }
         if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(21, 9)), slot)) {
             resetState(To1D(20, 9));
-            gameState.setFlag(kFlagGift);
-            gameState.setFlag(kFlagStarted);
+            setFlagById(gameState, kFlagGift);
+            setFlagById(gameState, kFlagStarted);
             EventRequest request =
                 vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
             assertClaimed(terminals, request,
@@ -362,9 +363,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                              "incomplete boss queues no dialogue");
 
             resetState(To1D(20, 9));
-            gameState.setFlag(kFlagGift);
-            gameState.setFlag(kFlagStarted);
-            gameState.setFlag(kFlagBetaComplete);
+            setFlagById(gameState, kFlagGift);
+            setFlagById(gameState, kFlagStarted);
+            setFlagById(gameState, kFlagBetaComplete);
             request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9),
                                   EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
@@ -446,9 +447,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(0),
                                "shipped wild_win queues no say (P05)");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped wild_win sets no beta flag");
-                globals.assert(gameState.getFlag(kFlagGift), false,
+                globals.assert(getFlagById(gameState, kFlagGift), false,
                                "shipped wild_win sets no caught flag");
                 continue;
             }
@@ -468,9 +469,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped defeat sets no beta flag");
-                globals.assert(gameState.getFlag(kFlagGift), false,
+                globals.assert(getFlagById(gameState, kFlagGift), false,
                                "shipped defeat sets no caught flag");
                 continue;
             }
@@ -487,7 +488,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped trainer_win guards the boss row");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped trainer_win ungated returns none");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "other trainer: guarded set skipped");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(0),
@@ -497,7 +498,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 const EventRequest bossRequest = vm.runGlobal(slot, bossFacts);
                 assertRequest(globals, bossRequest, EventRequestKind::None, 0,
                               0, 0, "shipped trainer_win returns no request");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), true,
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), true,
                                "boss trainer_win sets flag_beta_complete");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
@@ -518,7 +519,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped chosen starts with started guard");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped chosen returns no request");
-                globals.assert(gameState.getFlag(kFlagStarted), true,
+                globals.assert(getFlagById(gameState, kFlagStarted), true,
                                "shipped chosen sets flag_started");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
@@ -551,9 +552,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped refused queues its message");
                 globals.assert(dialogText(0), static_cast<uint16_t>(19),
                                "shipped refused text");
-                globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
-                globals.assert(gameState.getFlag(kFlagGift), false,
+                globals.assert(getFlagById(gameState, kFlagGift), false,
                                "shipped refused sets no gift flag");
                 continue;
             }
@@ -564,15 +565,17 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::IfFlag),
                                "shipped battle_open starts with lesson guard");
-                globals.assert(slot[1], kFlagLesson,
-                               "shipped battle_open guards flag_lesson");
+                globals.assert(slot[1], static_cast<uint8_t>(0),
+                               "shipped battle_open guard saved byte");
+                globals.assert(slot[2], static_cast<uint8_t>(1u << kFlagLesson),
+                               "shipped battle_open guards flag_lesson mask");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped battle_open returns no request");
                 globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                                "shipped battle_open queues its lesson pages");
                 globals.assert(dialogText(0), static_cast<uint16_t>(14),
                                "shipped battle_open first lesson text");
-                globals.assert(gameState.getFlag(kFlagLesson), true,
+                globals.assert(getFlagById(gameState, kFlagLesson), true,
                                "shipped battle_open records the lesson");
                 dialogMenu.clear();
                 vm.runGlobal(slot, EventFacts());
@@ -608,16 +611,17 @@ inline void EventFixtureTest(TestRunner &runner) {
                           "shipped global stub returns no request");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                            "shipped global stub queues no dialogue");
-            globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+            globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                            "shipped global stub sets no beta flag");
-            globals.assert(gameState.getFlag(kFlagGift), false,
+            globals.assert(getFlagById(gameState, kFlagGift), false,
                            "shipped global stub sets no caught flag");
         }
         // Synthetic trainer_win-shaped body: `if trainer 24 set
         // flag_beta_complete; if trainer 24 say {0};` (IfTrainer=18,
         // SetFlag=2, Say=1; the say skip is its 1-page length 4).
         {
-            const uint8_t body[] = {18, 24, 2, 2, kFlagBetaComplete,
+            const uint8_t body[] = {18, 24, 3, 2, 0,
+                                    static_cast<uint8_t>(1u << kFlagBetaComplete),
                                     18, 24, 4, 1, 1, 0, 0, 0};
             std::memcpy(slot, body, sizeof(body));
             EventFacts facts;
@@ -626,7 +630,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             EventRequest request = vm.runGlobal(slot, facts);
             assertClaimed(globals, request,
                           "trainer_win (matching) fully consumed");
-            globals.assert(gameState.getFlag(kFlagBetaComplete), true,
+            globals.assert(getFlagById(gameState, kFlagBetaComplete), true,
                            "matching trainer sets flag_beta_complete");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                            "matching trainer queues ending text");
@@ -638,7 +642,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             request = vm.runGlobal(slot, facts);
             assertRequest(globals, request, EventRequestKind::None, 0, 0, 0,
                           "other trainer: no request");
-            globals.assert(gameState.getFlag(kFlagBetaComplete), false,
+            globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                            "other trainer: guarded set skipped");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                            "other trainer: guarded say skipped");
@@ -646,17 +650,18 @@ inline void EventFixtureTest(TestRunner &runner) {
         // Synthetic chosen-shaped body: `if flag_gift stop;
         // set flag_gift; say {0}; say {1};` (IfFlag=14, Stop=4).
         {
-            const uint8_t body[] = {14, kFlagGift, 1, 4,
-                                    2,  kFlagGift, 1, 1,
-                                    0,  0,           1, 1,
-                                    0,  1,           0};
+            const uint8_t body[] = {14, 0,
+                                    static_cast<uint8_t>(1u << kFlagGift), 1, 4,
+                                    2,  0,
+                                    static_cast<uint8_t>(1u << kFlagGift),
+                                    1,  1, 0, 0, 1, 1, 0, 1, 0};
             std::memset(slot, 0, sizeof(slot));
             std::memcpy(slot, body, sizeof(body));
             resetState(To1D(11, 5));
             const EventRequest request =
                 vm.runGlobal(slot, EventFacts());
             assertClaimed(globals, request, "chosen path fully consumed");
-            globals.assert(gameState.getFlag(kFlagGift), true,
+            globals.assert(getFlagById(gameState, kFlagGift), true,
                            "chosen sets flag_gift");
             globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
                            "chosen queues two dialogues");
@@ -696,7 +701,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         // set, clear_lure executes in dispatch (stub count) and the say
         // still queues. (IfFlag=14, ClearLure=9.)
         {
-            const uint8_t body[] = {14, 0, 1, 9, 1, 1, 0, 0, 0};
+            const uint8_t body[] = {14, 0, 1, 1, 9, 1, 1, 0, 0, 0};
             std::memset(slot, 0, sizeof(slot));
             std::memcpy(slot, body, sizeof(body));
             resetState(To1D(11, 5));
@@ -710,7 +715,7 @@ inline void EventFixtureTest(TestRunner &runner) {
 
             resetState(To1D(11, 5));
             stubClearLureCalls = 0;
-            gameState.setFlag(0);
+            setFlagById(gameState, 0);
             request = vm.runGlobal(slot, EventFacts());
             assertRequest(globals, request, EventRequestKind::None, 0, 0, 0,
                           "guarded refused clear_lure handled");

@@ -83,7 +83,7 @@ void loadBody(uint8_t (&slot)[128], const uint8_t *body, uint8_t length) {
 }
 
 uint16_t dialogText(uint8_t index) {
-    return static_cast<uint16_t>(dialogMenu.popDialogStack[index].textAddress);
+    return dialogMenu.pageIndex[index];
 }
 
 void assertRequest(Test &test, const EventRequest &request,
@@ -839,9 +839,9 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(2), "page 1 text");
     test.assert(dialogText(1), static_cast<uint16_t>(3), "page 2 text");
     test.assert(dialogText(2), static_cast<uint16_t>(4), "page 3 text");
-    test.assert(dialogMenu.pageMore[0], true, "page 1 continues");
-    test.assert(dialogMenu.pageMore[1], true, "page 2 continues");
-    test.assert(dialogMenu.pageMore[2], false, "page 3 is last");
+    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), true, "page 1 continues");
+    test.assert(((dialogMenu.moreMask & (1u << 1)) != 0), true, "page 2 continues");
+    test.assert(((dialogMenu.moreMask & (1u << 2)) != 0), false, "page 3 is last");
     test.assert(getFlagById(gameState, 1), true,
                 "instruction after the span executes at its boundary");
     // One pop per fresh A: each pop reveals exactly the next page, and
@@ -849,11 +849,11 @@ void pagedSayGoldenTest(TestSuite &t) {
     dialogMenu.popMenu();
     test.assert(dialogText(0), static_cast<uint16_t>(3),
                 "one dismissal reveals page 2 only");
-    test.assert(dialogMenu.pageMore[0], true, "page 2 still continues");
+    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), true, "page 2 still continues");
     dialogMenu.popMenu();
     test.assert(dialogText(0), static_cast<uint16_t>(4),
                 "second dismissal reveals page 3 only");
-    test.assert(dialogMenu.pageMore[0], false, "last page has no marker");
+    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), false, "last page has no marker");
     dialogMenu.popMenu();
     test.assert(dialogMenu.peek(), false, "final dismissal empties the queue");
 
@@ -932,8 +932,7 @@ void pagedSayGoldenTest(TestSuite &t) {
     loadBody(slot, three, sizeof(three));
     resetState();
     for (uint8_t i = 0; i < 4; ++i) {
-        PopUpDialog filler{0, 43, 128, 24, static_cast<uint24_t>(i), TEXT};
-        dialogMenu.push(filler);
+        dialogMenu.pushScriptPage(static_cast<uint16_t>(i), false);
     }
     vm.runBody(slot, sizeof(three) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(4),
@@ -1099,8 +1098,7 @@ void battleTextGoldenTest(TestSuite &t) {
     loadBody(slot, twoPages, sizeof(twoPages));
     resetState();
     for (uint8_t i = 0; i < 5; ++i) {
-        PopUpDialog filler{0, 43, 128, 24, static_cast<uint24_t>(i), TEXT};
-        dialogMenu.push(filler);
+        dialogMenu.pushScriptPage(static_cast<uint16_t>(i), false);
     }
     test.assert(vm.runBattleBody(slot, sizeof(twoPages) + 1),
                 static_cast<uint8_t>(0), "roomless battle say rejected");

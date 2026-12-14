@@ -217,3 +217,10 @@ offset = 28672
 [[entry]]
 name = "encounter_rows"
 source = { raw = "fxdata/generated/encounterRows.bin" }
+
+# A13 static dialog panels: one 128x24 3-page raster per authored text page,
+# baked from the production popup/font by cgfx-tools. Append-only so every
+# earlier address stays fixed; index i corresponds to text page i.
+[[entry]]
+name = "dialogPanels"
+source = { raw = "fxdata/generated/dialogPanels.bin" }

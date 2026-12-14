@@ -83,10 +83,7 @@ inline void expectDialogText(FxTest &test, uint16_t textIndex,
                              const __FlashStringHelper *label) {
     test.expectEq(dialogMenu.peek(), true, label);
     if (dialogMenu.peek()) {
-        test.expectEq(dialogMenu.head().type, SCRIPT_TEXT,
-                      F("script dialog is script text"));
-        test.expectEq(dialogMenu.head().textAddress ==
-                          static_cast<uint24_t>(textIndex),
+        test.expectEq(dialogMenu.pageIndex[0] == textIndex,
                       true, F("script dialog text index"));
     }
 }
@@ -510,7 +507,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                          F("global dialog count"), index);
         if (kExpect[index].dialogs > 0) {
             test.expectEqIdx(
-                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
                 kExpect[index].headText, F("global head text"), index);
         }
         if (index == 2) {
@@ -525,7 +522,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                           F("chosen sets started"));
             dialogMenu.popMenu();
             test.expectEq(
-                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
                 static_cast<uint8_t>(0), F("chosen second prompt"));
         }
         if (index == 6) {
@@ -548,7 +545,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             test.expectEq(getFlagById(gameState, flag_beta_complete), true,
                           F("tw sets"));
             test.expectEq(
-                static_cast<uint8_t>(dialogMenu.head().textAddress),
+                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
                 static_cast<uint8_t>(11), F("tw ending text"));
         }
         dialogMenu.clear();
@@ -558,18 +555,15 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
 // The popup renderer path retained from the legacy suite: an active
 // script-text popup blocks a fresh A in runMap (dismissal, no slot read).
 inline void testPopupBlocksScript(FxTest &test) {
-    PopUpDialog dialog = {};
-    dialog.type = SCRIPT_TEXT;
-    dialogMenu.pushMenu(dialog);
-    arduboy.clear();
-    dialogMenu.drawPopMenu();
-
     clearFlags();
     gameState.playerLocation = To1D(12, 7);
     WorldEngine::init(worldState());
     worldState().motion.directionAndFlags =
         static_cast<uint8_t>(Direction::DOWN);
-    dialogMenu.pushMenu(dialog);
+    dialogMenu.clear();
+    dialogMenu.pushScriptPage(0, false);
+    arduboy.clear();
+    dialogMenu.drawPopMenu();
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     FxReadCounter::resetFrame();
@@ -679,11 +673,11 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
                   static_cast<uint8_t>(0), F("spent one"));
-    // This frame prepares one script page. A page costs two metadata reads:
-    // the page count and one fixed-stride 36-byte page read. The superseded
-    // offset+length resolver cost four (count, offset, length, bytes), so the
-    // same frame measured 8 before the fixed-stride reader and 6 after.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(6),
+    // This frame prepares one script page. The A13 panel path costs one
+    // metadata read per prepared page (the authored page-count bound); the
+    // fixed-stride raster transfer is a render-time raster read outside this
+    // budget. The same frame measured 6 with A14's count+page reader.
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
                   F("commit+chosen reads"));
     test.expectEq(LureZone::pickerOpen(), false,
                   F("the confirmed transition closes the picker"));

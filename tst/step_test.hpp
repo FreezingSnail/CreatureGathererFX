@@ -256,10 +256,7 @@ void StepSuite(TestRunner &runner) {
     fillStepWindow(worldState(), 3, 2);
     worldMovementFake::reset();
     worldMovementFake::request(Direction::RIGHT);
-    PopUpDialog active = {};
-    active.type = SCRIPT_TEXT;
-    active.textAddress = 1;
-    dialogMenu.pushMenu(active);
+    dialogMenu.pushScriptPage(1, false);
     WorldEngine::runMap(worldState());
     test.assert(worldMovementFake::inputCalls(), static_cast<uint16_t>(0),
                 "dialog-gated input does not reach the movement input handler");

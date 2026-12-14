@@ -60,7 +60,7 @@ void closeWorldMenu() {
 void menuRunDialogs(FxTest &test) {
     dialogMenu.clear();
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.push(PopUpDialog{0, 34, 120, 30, creature21, TEXT}),
+    test.expectEq(dialogMenu.pushScriptPage(0, false),
                   true, F("world dialog push accepted"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("dialog push resolves one head"));
@@ -73,7 +73,7 @@ void menuRunDialogs(FxTest &test) {
                   F("dialog render reads no metadata"));
 
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.push(PopUpDialog{0, 34, 120, 30, creature21, TEXT}),
+    test.expectEq(dialogMenu.pushScriptPage(1, false),
                   true, F("queued dialog accepted"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("queued push resolves nothing"));
@@ -91,11 +91,10 @@ void menuRunDialogs(FxTest &test) {
                   F("empty dialog close stays steady"));
 
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.push(
-                      PopUpDialog{0, 40, 128, 24, 0xFFFF, SCRIPT_TEXT}),
+    test.expectEq(dialogMenu.pushScriptPage(0xFFFF, false),
                   true, F("empty script dialog accepted"));
-    test.expectEq(dialogMenu.head().width, static_cast<uint8_t>(0),
-                  F("empty script index has no text"));
+    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(0xFFFF),
+                  F("empty script index has no panel"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("script bound resolves once"));
     test.expectEq(FxReadCounter::markUpdate(), true,

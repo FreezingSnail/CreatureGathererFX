@@ -4,44 +4,28 @@ bool DialogMenu::peek() {
     return dialogCount != 0;
 }
 
-PopUpDialog &DialogMenu::head() {
-    return popDialogStack[0];
-}
-
-bool DialogMenu::push(PopUpDialog info) {
+bool DialogMenu::pushScriptPage(uint16_t index, bool morePages) {
     if (dialogCount >= 6) {
         return false;
     }
-    pageMore[dialogCount] = false;
-    popDialogStack[dialogCount++] = info;
-    if (dialogCount == 1) prepareHead();
-    return true;
-}
-
-bool DialogMenu::pushScriptPage(uint16_t index, bool morePages) {
-    PopUpDialog info{0, 43, 128, 24, index, SCRIPT_TEXT};
-    if (!push(info)) {
-        return false;
+    pageIndex[dialogCount] = index;
+    if (morePages) {
+        moreMask = static_cast<uint8_t>(moreMask | (1u << dialogCount));
+    } else {
+        moreMask = static_cast<uint8_t>(moreMask & ~(1u << dialogCount));
     }
-    pageMore[dialogCount - 1] = morePages;
+    ++dialogCount;
+    if (dialogCount == 1) prepareHead();
     return true;
 }
 
 void DialogMenu::clear() {
     for (uint8_t i = 0; i < 6; ++i) {
-        popDialogStack[i] = PopUpDialog{0, 0, 0, 0, 0, TEXT};
-        pageMore[i] = false;
+        pageIndex[i] = 0;
     }
+    moreMask = 0;
     dialogCount = 0;
-}
-
-void DialogMenu::pushMenu(PopUpDialog info) {
-    push(info);
-}
-
-void DialogMenu::pushEvent(Event event) {
-    PopUpDialog info{0, 34, 120, 30, event.textAddress, TEXT};
-    push(info);
+    headValid = false;
 }
 
 void DialogMenu::popMenu() {
@@ -49,11 +33,14 @@ void DialogMenu::popMenu() {
         return;
     }
     for (uint8_t i = 0; i + 1 < dialogCount; ++i) {
-        popDialogStack[i] = popDialogStack[i + 1];
-        pageMore[i] = pageMore[i + 1];
+        pageIndex[i] = pageIndex[i + 1];
     }
+    pageIndex[dialogCount - 1] = 0;
+    moreMask = static_cast<uint8_t>(moreMask >> 1);
     --dialogCount;
-    popDialogStack[dialogCount] = PopUpDialog{0, 0, 0, 0, 0, TEXT};
-    pageMore[dialogCount] = false;
-    if (peek()) prepareHead();
+    if (peek()) {
+        prepareHead();
+    } else {
+        headValid = false;
+    }
 }

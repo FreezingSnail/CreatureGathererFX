@@ -319,7 +319,7 @@ inline void testBattleText(FxTest &test) {
         dialogMenu.clear();
         test.expectEq(vm.runBattleBody(guarded, sizeof(guarded)),
                       static_cast<uint8_t>(1), F("false guard skips one say"));
-        test.expectEq(static_cast<uint16_t>(dialogMenu.head().textAddress),
+        test.expectEq(dialogMenu.pageIndex[0],
                       static_cast<uint16_t>(2), F("unguarded say queues"));
         dialogMenu.clear();
     }

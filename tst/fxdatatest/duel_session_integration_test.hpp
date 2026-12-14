@@ -77,7 +77,7 @@ void pressAFrame() {
 // never a literal text index.
 bool dialogTextHasPrefix(const char *prefix) {
     if (!dialogMenu.peek()) return false;
-    const uint16_t index = static_cast<uint16_t>(dialogMenu.head().textAddress);
+    const uint16_t index = dialogMenu.pageIndex[0];
     uint8_t bytes[2];
     FX::readDataBytes(raw_map_text, bytes, 2);
     const uint16_t count = static_cast<uint16_t>(bytes[0]) |

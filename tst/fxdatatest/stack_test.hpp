@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fxtest.hpp"
+#include "flag_operand.hpp"
 #include "src/audio/Audio.hpp"
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
@@ -314,8 +315,8 @@ inline void test_stack(FxTest &test)
     player.basic();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    gameState.clearFlag(flag_gift);
-    gameState.clearFlag(flag_lesson);
+    clearFlagById(gameState, flag_gift);
+    clearFlagById(gameState, flag_lesson);
     gameState.playerLocation = To1D(12, 4);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -336,10 +337,7 @@ inline void test_stack(FxTest &test)
     test.expectEq(dialogMenu.peek(), false, F("no dialog leak"));
     dialogMenu.clear();
 
-    PopUpDialog scriptDialog = {};
-    scriptDialog.type = SCRIPT_TEXT;
-    scriptDialog.textAddress = 0;
-    dialogMenu.pushMenu(scriptDialog);
+    dialogMenu.pushScriptPage(0, false);
     dialogMenu.drawPopMenu();
     dialogMenu.clear();
 
