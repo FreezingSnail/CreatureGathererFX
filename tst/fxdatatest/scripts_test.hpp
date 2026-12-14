@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string.h>
+#include "flag_operand.hpp"
 
 #include "fxtest.hpp"
 #include "src/fxdata.h"
@@ -46,7 +47,7 @@ inline uint16_t readScriptTextCount() {
 }
 
 inline void clearFlags() {
-    for (uint8_t flag = 0; flag < 8; ++flag) gameState.clearFlag(flag);
+    for (uint8_t flag = 0; flag < 8; ++flag) clearFlagById(gameState, flag);
     dialogMenu.clear();
 }
 
@@ -94,11 +95,18 @@ inline void expectDialogText(FxTest &test, uint16_t textIndex,
 // (1,1) warp (0,0) under flag_door, then (2,2) warp (2,2) under
 // flag_beta_complete (stand order, first exact record wins).
 inline void expectRealScriptSlot(FxTest &test, uint8_t *slot) {
+    // Guard operands are the compiler-emitted (saved byte, bit mask) pair:
+    // flag_door is bit 1 of byte 0, flag_beta_complete bit 0 of byte 0. The
+    // warp guard skip stays the three-byte warp instruction.
     const uint8_t expected[] = {
-        1, 1, 1, 7, static_cast<uint8_t>(EventOpcode::IfFlag),
-        static_cast<uint8_t>(flag_door), 3, 5, 0, 0, 0,
-        1, 2, 2, 7, static_cast<uint8_t>(EventOpcode::IfFlag),
-        static_cast<uint8_t>(flag_beta_complete), 3, 5, 2, 2, 0,
+        1, 1, 1, 8, static_cast<uint8_t>(EventOpcode::IfFlag), 0,
+        static_cast<uint8_t>(1u << flag_door), 3,
+        static_cast<uint8_t>(EventOpcode::Warp), 0, 0,
+        static_cast<uint8_t>(EventOpcode::End),
+        1, 2, 2, 8, static_cast<uint8_t>(EventOpcode::IfFlag), 0,
+        static_cast<uint8_t>(1u << flag_beta_complete), 3,
+        static_cast<uint8_t>(EventOpcode::Warp), 2, 2,
+        static_cast<uint8_t>(EventOpcode::End),
         0,
     };
     const uint24_t address = Chunk::scriptSlotAddr(scripts, 0);
@@ -129,7 +137,7 @@ inline void testDormantRunLocal(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                   F("dormant warp skips while its flag is clear"));
 
-    gameState.setFlag(flag_door);
+    setFlagById(gameState, flag_door);
     request = vm.runLocal(slot, To1D(1, 1), To1D(1, 2), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::Warp),
                   F("flag_door dormant record returns a warp"));
@@ -138,8 +146,8 @@ inline void testDormantRunLocal(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     test.expectEq(gameState.playerLocation, To1D(1, 1),
                   F("core warp leaves caller location intact"));
 
-    gameState.clearFlag(flag_door);
-    gameState.setFlag(flag_beta_complete);
+    clearFlagById(gameState, flag_door);
+    setFlagById(gameState, flag_beta_complete);
     request = vm.runLocal(slot, To1D(2, 2), To1D(2, 3), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::Warp),
                   F("beta-complete dormant record returns a warp"));
@@ -251,7 +259,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // through World and the picker opens from the returned request.
     clearFlags();
     LureZone::closePicker();
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
     facePlayer(9, 3, Direction::UP);
     seedFacedProps(9, 2, TileProps::PROP_SPARE);
     pressInteract();
@@ -266,7 +274,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // Plot (packet .10): the face record plants stage 1 through the
     // Plant request and queues Growing in the same dispatch.
     plants = PlantGameState{};
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_started);
     facePlayer(14, 3, Direction::UP);
     seedFacedProps(14, 2, TileProps::PROP_PLANTABLE);
     pressInteract();
@@ -299,7 +307,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // battle starts — no native ending message remains.
     player.basic();
     clearFlags();
-    gameState.setFlag(flag_beta_complete);
+    setFlagById(gameState, flag_beta_complete);
     gameState.state = GameState_t::WORLD;
     facePlayer(20, 9, Direction::RIGHT);
     pressInteract();
@@ -311,8 +319,8 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     // Boss unmet: the face record returns Train 24 and World enters the
     // trainer battle from it at normal (unmutated) HP on both sides.
     clearFlags();
-    gameState.setFlag(flag_gift);
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_gift);
+    setFlagById(gameState, flag_started);
     facePlayer(20, 9, Direction::RIGHT);
     pressInteract();
     test.expectEq(gameState.state, GameState_t::BATTLE, F("boss starts"));
@@ -338,14 +346,14 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     test.expectEq(request.kind,
                   static_cast<uint8_t>(EventRequestKind::None),
                   F("box without the gift points at the guide"));
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
     request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
     test.expectEq(request.kind,
                   static_cast<uint8_t>(EventRequestKind::PickerStarter),
                   F("gifted box returns the starter picker request"));
 
     clearFlags();
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
     player.basic();
     player.creatureHPs[0] = 0;
     request = vm.runLocal(slot, To1D(9, 4), To1D(10, 4), EventFacts());
@@ -364,7 +372,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     // Default facts supply no plot stage: every stage guard is false,
     // the unguarded harvest executes, probes not-ok, queues Bag full,
     // and yields Harvest(0, not-ok) for the World consumer.
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_started);
     item::inventoryClear(player.inventory);
     request = vm.runLocal(slot, To1D(13, 2), To1D(14, 2), EventFacts());
     test.expectEq(request.kind,
@@ -430,15 +438,15 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     const uint16_t chunk66 = Chunk::chunkOfLocation(To1D(20, 9));
     FX::readDataBytes(Chunk::scriptSlotAddr(scripts, chunk66), slot, 128);
     clearFlags();
-    gameState.setFlag(flag_gift);
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_gift);
+    setFlagById(gameState, flag_started);
     request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
     test.expectEq(request.kind,
                   static_cast<uint8_t>(EventRequestKind::Train),
                   F("boss train"));
     test.expectEq(request.a, static_cast<uint8_t>(24), F("boss row"));
 
-    gameState.setFlag(flag_beta_complete);
+    setFlagById(gameState, flag_beta_complete);
     request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                   F("boss stops"));
@@ -513,7 +521,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             test.expectEq(request.b, static_cast<uint8_t>(4), F("defeat wy"));
         }
         if (index == 4) {
-            test.expectEq(gameState.getFlag(flag_started), true,
+            test.expectEq(getFlagById(gameState, flag_started), true,
                           F("chosen sets started"));
             dialogMenu.popMenu();
             test.expectEq(
@@ -523,7 +531,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         if (index == 6) {
             // P12: the lesson body records flag_lesson on its first run;
             // a second run (the taught state) queues no page.
-            test.expectEq(gameState.getFlag(flag_lesson), true,
+            test.expectEq(getFlagById(gameState, flag_lesson), true,
                           F("battle_open sets lesson"));
             dialogMenu.clear();
             vm.runGlobal(slot, EventFacts());
@@ -532,12 +540,12 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         }
         if (index == 3) {
             test.expectEq(slot[1], static_cast<uint8_t>(24), F("tw row"));
-            test.expectEq(gameState.getFlag(flag_beta_complete), false,
+            test.expectEq(getFlagById(gameState, flag_beta_complete), false,
                           F("tw other"));
             EventFacts bossFacts;
             bossFacts.trainer = 24;
             vm.runGlobal(slot, bossFacts);
-            test.expectEq(gameState.getFlag(flag_beta_complete), true,
+            test.expectEq(getFlagById(gameState, flag_beta_complete), true,
                           F("tw sets"));
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.head().textAddress),
@@ -580,8 +588,8 @@ inline void testPopupBlocksScript(FxTest &test) {
 // World; a tier-2 picker spend closes once, charges 64, reads exactly
 // the deposit slot, and held A never spends twice.
 inline void testPlotAndPickerWorld(FxTest &test) {
-    gameState.setFlag(flag_gift);
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_gift);
+    setFlagById(gameState, flag_started);
     plants = PlantGameState{};
     plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
     plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
@@ -675,7 +683,7 @@ inline void testPlotAndPickerWorld(FxTest &test) {
                   F("commit+chosen reads"));
     test.expectEq(LureZone::pickerOpen(), false,
                   F("the confirmed transition closes the picker"));
-    test.expectEq(gameState.getFlag(flag_started), true,
+    test.expectEq(getFlagById(gameState, flag_started), true,
                   F("chosen keeps started"));
     test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                   F("the later chosen page queues"));
