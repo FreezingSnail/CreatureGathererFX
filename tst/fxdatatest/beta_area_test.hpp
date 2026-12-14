@@ -23,6 +23,7 @@
 // tst/fxdatatest/test_beta_area.ino.
 
 #include "beta_area_fixture.hpp"
+#include "flag_operand.hpp"
 
 inline void test_beta_area(FxTest &test) {
     using namespace beta_area_fx_test_detail;
@@ -51,7 +52,7 @@ inline void test_beta_area(FxTest &test) {
     pressT(test);
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
-    test.expectEq(gameState.getFlag(flag_gift), 1, F("gift flag"));
+    test.expectEq(getFlagById(gameState, flag_gift), 1, F("gift flag"));
     test.expectEq(dialogMenu.peek(), true, F("gift page"));
     pressT(test);
     test.expectEq(dialogMenu.peek(), true, F("gift page 2"));
@@ -77,7 +78,7 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 0, F("spend one"));
     test.expectEq(LureZone::pickerOpen(), 0, F("box closes"));
-    test.expectEq(gameState.getFlag(flag_started), 1, F("started flag"));
+    test.expectEq(getFlagById(gameState, flag_started), 1, F("started flag"));
     test.expectEq(player.party[0].occupied(), true, F("starter installed"));
     test.expectEq(static_cast<uint8_t>(player.party[0].id), 0, F("starter 0"));
     test.expectEq(dialogMenu.peek(), true, F("chosen page"));
@@ -138,7 +139,7 @@ inline void test_beta_area(FxTest &test) {
     // a poisoned fresh A edge, which must neither dismiss the ending nor
     // act as an interact) dispatches it: flag set + ending say queued.
     worldFrame(0, A_BUTTON);
-    test.expectEq(gameState.getFlag(flag_beta_complete), 1, F("flag"));
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 1, F("flag"));
     pressA(); // fresh A dismisses the ending dialog
     // P08 trim: this sketch exceeded the flashable image by 66 B once the
     // battle-text reader linked; the first post-boss save/reload pair (no

@@ -1,4 +1,5 @@
 #include "harness/fx_globals.hpp"
+#include "flag_operand.hpp"
 #include "save_test.hpp"
 #include "src/flags/flag_bit_array.hpp"
 
@@ -49,7 +50,7 @@ void test_save_cuts_lesson(FxTest &test)
     test.expectEq(storeAssign(0, olderSlot, 7), true, F("torn seed assigned"));
     player.party[0].load(older);
     player.creatureHPs[0] = 7;
-    gameState.clearFlag(flag_gift);
+    clearFlagById(gameState, flag_gift);
     runLessonSave(); // checkpoint A
 
     StoreRecord freshRecord = lessonRecord(300, 18, 0x08); // 17 HP
@@ -61,16 +62,16 @@ void test_save_cuts_lesson(FxTest &test)
     test.expectEq(storeAssign(0, newSlot, 17), true, F("torn swap assigned"));
     player.party[0].load(freshRecord);
     player.creatureHPs[0] = 17;
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
 
     cutBegin(5231);
     runLessonSave();
     cutEnd();
     test.expectEq(SaveController::load(), true, F("torn cut reboots"));
-    const bool cutA = gameState.getFlag(flag_gift) == 0 &&
+    const bool cutA = getFlagById(gameState, flag_gift) == 0 &&
                       storePartySlot(0) == olderSlot &&
                       player.creatureHPs[0] == 7;
-    const bool cutB = gameState.getFlag(flag_gift) == 1 &&
+    const bool cutB = getFlagById(gameState, flag_gift) == 1 &&
                       storePartySlot(0) == newSlot &&
                       player.creatureHPs[0] == 17;
     test.expectEq(cutA || cutB, true, F("torn save is one whole checkpoint"));
@@ -88,13 +89,13 @@ void test_save_cuts_lesson(FxTest &test)
         test.expectEq(storeAssign(0, newSlot, 17), true, F("torn swap 2"));
         player.party[0].load(freshRecord);
         player.creatureHPs[0] = 17;
-        gameState.setFlag(flag_gift);
+        setFlagById(gameState, flag_gift);
     }
-    cutBegin(5232);
+    cutBegin(SAVE_COMMIT_CUT);
     runLessonSave();
     cutEnd();
     test.expectEq(SaveController::load(), true, F("committed cut reboots"));
-    test.expectEq(gameState.getFlag(flag_gift), 1, F("committed keeps lesson"));
+    test.expectEq(getFlagById(gameState, flag_gift), 1, F("committed keeps lesson"));
     test.expectEq(storePartySlot(0), newSlot, F("committed keeps new slot"));
     test.expectEq(player.creatureHPs[0], 17, F("committed keeps exact HP"));
     test.expectEq(player.party[0].attackMask, 0x08,

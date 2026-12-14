@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fxtest.hpp"
+#include "flag_operand.hpp"
 #include "src/lib/FxRead.hpp"
 #include "src/lib/ReadData.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
@@ -282,7 +283,7 @@ inline void test_readcounter(FxTest &test) {
     // path regardless of earlier suite state.
     FxReadCounter::resetFrame();
     dialogMenu.clear(); // drop the wild_win block's teaching say
-    gameState.clearFlag(flag_lesson);
+    clearFlagById(gameState, flag_lesson);
     {
         ScriptVm vm;
         test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(3),

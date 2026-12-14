@@ -12,6 +12,7 @@
 // Wired by tst/fxdatatest/test_beta_area_refusals.ino.
 
 #include "beta_area_fixture.hpp"
+#include "flag_operand.hpp"
 
 inline void test_beta_area_refusals(FxTest &test) {
     using namespace beta_area_fx_test_detail;
@@ -63,7 +64,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     // directly (a fixture substitution) so the replay branch is the only path
     // under test. This leaves the same post-completion state the route's
     // independent wild-win case ran in.
-    gameState.setFlag(flag_beta_complete);
+    setFlagById(gameState, flag_beta_complete);
     gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
