@@ -61,8 +61,9 @@ uint8_t refreshRows(InventoryMenu &m, const item::Inventory &inv) {
     return reads;
 }
 
-// The world overlay lives here, outside the 193-byte ModeState union.
-InventoryMenu bagMenu;
+// The world bag page lives outside the 193-byte ModeState union but shares
+// its 41 bytes with the mutually exclusive box lure picker rows (A16). The
+// open flag stays outside the reused rows.
 bool bagOpen = false;
 
 uint8_t buildHealMask(const item::Inventory &inv, uint8_t &reads,
@@ -192,7 +193,7 @@ void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv) {
 bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventory &inv) {
     if (!bagOpen) {
         if ((edges & INVENTORY_MENU_B) == 0 || !worldIdle) return false;
-        inventoryMenuOpen(bagMenu, inv);
+        inventoryMenuOpen(worldOverlayRows.bag, inv);
         bagOpen = true;
         return true;
     }
@@ -201,9 +202,9 @@ bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventor
         return true;
     }
     if (edges & INVENTORY_MENU_UP) {
-        inventoryMenuMove(bagMenu, inv, -1);
+        inventoryMenuMove(worldOverlayRows.bag, inv, -1);
     } else if (edges & INVENTORY_MENU_DOWN) {
-        inventoryMenuMove(bagMenu, inv, 1);
+        inventoryMenuMove(worldOverlayRows.bag, inv, 1);
     }
     // A only marks a selection through inventoryMenuSelect(); the overlay
     // never takes an item.
@@ -213,5 +214,5 @@ bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventor
 bool inventoryMenuWorldOpen() { return bagOpen; }
 
 void inventoryMenuWorldDraw(const item::Inventory &inv) {
-    if (bagOpen) drawInventoryMenu(bagMenu, inv);
+    if (bagOpen) drawInventoryMenu(worldOverlayRows.bag, inv);
 }

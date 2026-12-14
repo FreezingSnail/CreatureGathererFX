@@ -279,6 +279,35 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(inventoryMenuWorldOpen(), false, "bag page closes");
     test.assert(collectionMenuWorldPage(), CollectionPage::Root,
                 "B from the bag returns to the root menu");
+
+    // A16: the BAG page and the box lure picker share one 41-byte row page.
+    // World::runMap dispatches an open picker and returns before the root menu
+    // accepts edges, and the open root menu owns every edge, so the two can
+    // never be live together. Overwrite the page with picker rows and prove
+    // the bag rebuilds instead of showing stale entries.
+    test.assert(static_cast<void *>(&worldOverlayRows.bag) ==
+                    static_cast<void *>(&worldOverlayRows.lure),
+                true, "bag page and picker rows share one storage page");
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.assert(inventoryMenuWorldOpen(), true, "BAG page reopens from the root");
+    collectionMenuWorldDraw(LureZone::inventory());
+    const uint32_t bagFrame = frameSum();
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
+    test.assert(collectionMenuWorldOpen(), false, "menu closes before the picker");
+    LureZone::openPicker();
+    test.assert(LureZone::pickerOpen(), true, "box picker opens over the shared rows");
+    test.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
+                "picker reads the same one-lure bag");
+    LureZone::closePicker();
+    // Reopen root -> BAG: every cached row must come back from the inventory.
+    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.assert(inventoryMenuWorldOpen(), true, "BAG reopens after picker reuse");
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.assert(frameSum(), bagFrame,
+                "bag page rebuilds after the picker reused its rows");
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
                 true, "down moves the root cursor");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),

@@ -1,5 +1,7 @@
 #include "LureZone.hpp"
 
+#include "../menu/InventoryMenu.hpp"
+
 #include "Chunk.hpp"
 #include "../../GameState.hpp"
 #include "../../player/Player.hpp"
@@ -13,6 +15,13 @@
 extern GameState gameState;
 extern Player player;
 
+// One shared world-overlay row page (A16). Defined here because the host
+// world-test binary links this unit but not the menu renderer; the root
+// menu's BAG page overlays the same 41 bytes. See InventoryMenu.hpp.
+WorldOverlayRows worldOverlayRows;
+static_assert(LureZone::PICKER_ROWS == 5,
+              "lure picker row cache is sized for five visible rows");
+
 namespace {
 uint8_t gLureId = LureZone::LURE_NONE;
 uint8_t gLureCharge = 0;
@@ -24,9 +33,8 @@ bool gPickerOpen = false;
 uint8_t gPickerCount = 0;
 uint8_t gPickerCursor = 0;
 uint8_t gPickerWindow = 0;
-uint8_t gPickerRowId[LureZone::PICKER_ROWS];
-uint8_t gPickerRowParts[LureZone::PICKER_ROWS];
-uint24_t gPickerRowName[LureZone::PICKER_ROWS][2];
+// Visible picker rows live in the shared world-overlay page; the picker's
+// cursor/window/count stay here so closing another overlay cannot move them.
 
 // P10 modal preview state. Offer rows (species, name address, capped width)
 // and the level/lure-name snapshot are cached on offer entry only.
@@ -88,20 +96,20 @@ bool lureNth(const item::Inventory &inv, uint8_t n, uint8_t &idOut) {
 uint8_t refreshPickerRows() {
     uint8_t reads = 0;
     for (uint8_t row = 0; row < LureZone::PICKER_ROWS; ++row) {
-        gPickerRowId[row] = 0;
-        gPickerRowParts[row] = 0;
-        gPickerRowName[row][0] = 0;
-        gPickerRowName[row][1] = 0;
+        worldOverlayRows.lure.id[row] = 0;
+        worldOverlayRows.lure.parts[row] = 0;
+        worldOverlayRows.lure.name[row][0] = 0;
+        worldOverlayRows.lure.name[row][1] = 0;
         const uint8_t nth = static_cast<uint8_t>(gPickerWindow + row);
         if (nth >= gPickerCount) continue;
         uint8_t id;
         if (!lureNth(player.inventory, nth, id)) continue;
         const item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, id);
         reads = static_cast<uint8_t>(reads + name.parts);
-        gPickerRowId[row] = id;
-        gPickerRowParts[row] = name.parts;
-        gPickerRowName[row][0] = name.part[0];
-        gPickerRowName[row][1] = name.part[1];
+        worldOverlayRows.lure.id[row] = id;
+        worldOverlayRows.lure.parts[row] = name.parts;
+        worldOverlayRows.lure.name[row][0] = name.part[0];
+        worldOverlayRows.lure.name[row][1] = name.part[1];
     }
     return reads;
 }
@@ -267,7 +275,7 @@ void enterOffers() {
     if (gPickerCount == 0) return;
     const uint8_t row =
         static_cast<uint8_t>(gPickerCursor - gPickerWindow);
-    const uint8_t itemId = gPickerRowId[row];
+    const uint8_t itemId = worldOverlayRows.lure.id[row];
     // One box session per preview entry (refusals never set the guard, so
     // a refusal retry re-entering here starts clean).
     boxReset();
@@ -393,11 +401,12 @@ uint8_t pickerWindow() { return gPickerWindow; }
 
 bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
                uint24_t &name1) {
-    if (row >= PICKER_ROWS || gPickerRowParts[row] == 0) return false;
-    id = gPickerRowId[row];
-    parts = gPickerRowParts[row];
-    name0 = gPickerRowName[row][0];
-    name1 = gPickerRowName[row][1];
+    if (row >= PICKER_ROWS || worldOverlayRows.lure.parts[row] == 0)
+        return false;
+    id = worldOverlayRows.lure.id[row];
+    parts = worldOverlayRows.lure.parts[row];
+    name0 = worldOverlayRows.lure.name[row][0];
+    name1 = worldOverlayRows.lure.name[row][1];
     return true;
 }
 

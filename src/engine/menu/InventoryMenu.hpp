@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "../../item/Inventory.hpp"
@@ -26,6 +27,45 @@ static_assert(sizeof(InventoryMenu) == 41, "inventory menu cache must remain 41 
 #else
 static_assert(sizeof(InventoryMenu) == 52, "host uint24_t padding must remain understood");
 #endif
+
+// The box lure picker's five-row name cache (40 B on AVR). It is declared
+// here, beside the four-row bag page, so both owners share one row page.
+struct LurePickerRowCache {
+    uint8_t id[5];
+    uint8_t parts[5];
+    uint24_t name[5][2];
+};
+
+// Mutually exclusive world overlays share one page: the root menu's BAG page
+// (InventoryMenu) and the box lure picker rows. WorldEngine dispatches the
+// picker first and returns before the root menu accepts edges, and the root
+// menu owns every edge while its BAG page is up, so interaction can never
+// open the picker over an open bag. Both owners rebuild their whole page on
+// open (inventoryMenuOpen / openPicker), so inactive bytes are never shown.
+// The picker cursor/window/count and the bag/root/page flags stay outside.
+union WorldOverlayRows {
+    InventoryMenu bag;
+    LurePickerRowCache lure;
+};
+#ifdef __AVR__
+static_assert(sizeof(LurePickerRowCache) == 40,
+              "lure picker rows must fit the 41-byte shared page");
+static_assert(sizeof(WorldOverlayRows) == 41,
+              "shared world overlay page must remain the 41-byte bag page");
+#else
+static_assert(sizeof(LurePickerRowCache) == 52,
+              "host uint24_t padding must remain understood");
+static_assert(sizeof(WorldOverlayRows) == 52,
+              "host shared overlay page tracks InventoryMenu");
+#endif
+static_assert(offsetof(WorldOverlayRows, bag) == 0,
+              "bag page must start the shared row storage");
+static_assert(offsetof(WorldOverlayRows, lure) == 0,
+              "lure rows must overlay the bag page");
+
+// Defined in LureZone.cpp: the host world-test binary links that unit but not
+// the menu renderer, so the shared page lives beside the lure picker state.
+extern WorldOverlayRows worldOverlayRows;
 
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
