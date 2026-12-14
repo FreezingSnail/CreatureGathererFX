@@ -57,8 +57,6 @@ bool applyPlayerTeam(uint8_t team, Player &target)
         creature.loadTypes(seed);
         creature.setStats(seed);
         creature.attackMask = member.attackMask;
-        creature.status.clearEffects();
-        creature.statMods.clearModifiers();
         target.creatureHPs[slot] = creature.hp;
 
         // The member reader owns its three-byte FX read. Approve the canonical

@@ -52,7 +52,6 @@ bool Player::healParty() {
         const uint8_t maxHP = this->party[index].hp;
         if (this->creatureHPs[index] != maxHP) changed = true;
         this->creatureHPs[index] = maxHP;
-        this->party[index].status.clearEffects();
     }
     return changed;
 }

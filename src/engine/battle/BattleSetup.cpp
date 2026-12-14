@@ -66,8 +66,6 @@ void loadSpecies(Creature &creature, uint8_t id, uint8_t level)
     creature.loadTypes(seed);
     creature.setStats(seed);
     creature.attackMask = seed.attackMask;
-    creature.status.clearEffects();
-    creature.statMods.clearModifiers();
 }
 
 uint8_t trainerSpeciesForSlot(uint8_t slot, uint8_t sourceSpecies)
@@ -99,8 +97,6 @@ void loadTrainerCreature(Creature &creature, const CreatureSeed &seed,
 #else
     creature.loadFromOpponentSeed(seed);
 #endif
-    creature.status.clearEffects();
-    creature.statMods.clearModifiers();
 }
 
 const CreatureSeed &trainerSeed(const OpponentSeed &seed, uint8_t index)

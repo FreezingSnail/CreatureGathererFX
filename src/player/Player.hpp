@@ -26,9 +26,9 @@ class Player {
     void basic();
     void loadCreature(uint8_t index, uint8_t creatureIndex);
     void setCreature(uint8_t index, CreatureData_t seed);
-    // Restore every occupied party member to its derived maximum HP and clear
-    // transient status. Empty slots stay empty and boxed instances are never
-    // touched. Returns whether any live HP changed.
+    // Restore every occupied party member to its derived maximum HP. Empty
+    // slots stay empty and boxed instances are never touched. Returns whether
+    // any live HP changed.
     bool healParty();
     // Make one party slot a canonical vacancy (see Creature::clearVacancy)
     // and zero its live HP.

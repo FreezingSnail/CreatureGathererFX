@@ -32,7 +32,7 @@ Creature::Creature() {
 
 void Creature::clearVacancy() {
     // The vacancy invariant: identity, level, moves and HP zeroed (id 255).
-    // Types/status are never read for a vacant slot (occupancy gates every
+    // Types are never read for a vacant slot (occupancy gates every
     // consumer), so they are not part of the invariant.
     this->id = 255;
     this->level = 0;

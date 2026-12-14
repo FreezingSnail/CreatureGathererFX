@@ -55,8 +55,6 @@ inline void ArenaLifecycleSuite(TestRunner &runner)
     // The host RNG stub returns 1 for every draw, so boot deterministically
     // rolls player team 1 (bulwark) and opponent trainer 1. Load bulwark's
     // members first so the reconstructed party comes from a known record set.
-    player.party[0].status.applyEffect(Effect::CONCUSED);
-    player.party[0].statMods.setModifier(StatType::ATTACK_M, 2);
     player.creatureHPs[0] = 1;
     setPlayerMembers(ArenaDemoIds::player_bulwark);
 
@@ -84,7 +82,7 @@ inline void ArenaLifecycleSuite(TestRunner &runner)
                 "boot ends on the rolled trainer's authored rate read");
 
     // The rolled team reconstructs every slot from the canonical creature data,
-    // clearing the deliberately dirty status/modifiers/HP.
+    // replacing the deliberately dirty HP.
     for (uint8_t slot = 0; slot < 3; ++slot) {
         const uint8_t offset = static_cast<uint8_t>(slot * ArenaDemoIds::MemberBytes);
         const uint8_t *member = ArenaDemoFixture::player_bulwark + offset;
@@ -105,10 +103,6 @@ inline void ArenaLifecycleSuite(TestRunner &runner)
                     "new party HP starts at the canonical maximum");
         test.assert(player.party[slot].attackMask, member[2],
                     "party attack mask matches the rolled FX member");
-        test.assert(player.party[slot].status.effects[0], Effect::NONE,
-                    "party status clears during the roll's reconstruction");
-        test.assert(player.party[slot].statMods.modifiers, static_cast<uint16_t>(0),
-                    "party modifiers clear during the roll's reconstruction");
     }
 
     // The applyPlayerTeam seam still loads any in-range team directly.

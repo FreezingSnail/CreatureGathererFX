@@ -30,8 +30,6 @@ void applyPlayerPreset(Player &player, const BattlePresets::Preset &stored)
 #ifdef CGFX_TRAINER_DEMO_EXPANSION
         creature.attackMask = seed.attackMask;
 #endif
-        creature.status.clearEffects();
-        creature.statMods.clearModifiers();
         player.creatureHPs[slot] = creature.hp;
     }
     FxReadCounter::transitionExact(reads);

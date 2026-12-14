@@ -461,7 +461,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(player.creatureHPs[2], player.party[2].hp,
                 "gap rest heals the member after the vacancy");
 
-    // Three occupied, partial KO: all heal and transient status clears.
+    // Three occupied, partial KO: all heal.
     worldInteractionFake::reset();
     presetRestHeal();
     player = Player();
@@ -471,16 +471,12 @@ void WorldInteractionSuite(TestRunner &runner) {
     player.creatureHPs[0] = 0;
     player.creatureHPs[1] = 1;
     player.creatureHPs[2] = static_cast<uint8_t>(player.party[2].hp - 1);
-    player.party[1].status.applyEffect(Effect::SAPPD);
     faceRest();
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
     for (uint8_t i = 0; i < 3; ++i)
         test.assert(player.creatureHPs[i], player.party[i].hp,
                     "every occupied member rests to full HP");
-    test.assert(static_cast<uint8_t>(player.party[1].status.effects[0]),
-                static_cast<uint8_t>(Effect::NONE),
-                "rest clears transient status");
 
     // Repeated rest is idempotent and still reads its slot exactly once.
     worldInteractionFake::reset();
