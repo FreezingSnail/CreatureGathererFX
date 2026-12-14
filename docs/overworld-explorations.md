@@ -1,9 +1,26 @@
 # Overworld visual explorations
 
-[Open the combined viewer](overworld-explorations.html) to compare both
-rounds on one page.
+## Approved direction · 2026-12-14
 
-The newest [fresh pass](overworld-explorations.html#fresh-round) appears
+Use [Six habitats](overworld-habitats.html) and its [80-tile sheet](assets/habitat-tiles/atlas.png)
+as the visual reference for new overworld art. The approved studies cover
+Huskfield Village, Dewcap Grove, Shellstone Bay, Market City, Crystal Cavern
+and Fossil Grotto.
+
+Draw on a 16×16 grid and judge each composition at 128×64 in 1 bit.
+Keep paths quiet, use solid shadows and echo local creatures in the scenery.
+The spiral shells on the beach reappear as a large fossil underground.
+In caves, keep the floor black, pick out rock edges and water in white,
+and preserve the player's normal colors.
+
+The approval covers the art direction. The review layouts use local tile
+IDs. The shipping sheet, maps and encounter tables are unchanged.
+
+## Earlier explorations
+
+[Open the combined viewer](overworld-explorations.html) to compare the earlier rounds.
+
+The [fresh pass](overworld-explorations.html#fresh-round) appears
 first: a 295-tile kit with mountain pass, marsh, ancient ruins, snowy
 highlands and volcanic badlands, followed by modern towers, coast,
 islands, desert, oasis and the original four areas. Fifteen camera studies

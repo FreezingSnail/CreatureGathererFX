@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { decodePng } from '../creature-sprite-export.mjs';
 
@@ -143,6 +144,85 @@ test('native previews exist for all three directions and are 128x64', () => {
     for (const view of manifest.views) {
       const preview = image(`${OUT}/${direction}/views/${view.name}.png`);
       assert.deepEqual([preview.width, preview.height], [128, 64], `${direction}/${view.name}`);
+    }
+  }
+});
+
+// Six Habitats shipping art contract: the approved atlas is the shipping source,
+// every GID the shipping map draws has one explicit mapping, and the sheet cell
+// matches that source so art and mapping cannot drift apart silently.
+const HABITAT_SHA256 = '13260319ae81310fc5065888350dee8d5a3ac6e89f0f7dda8de6d20ef2935137';
+// The only allowed hand-drawn gap: the 1x2 border pod tree pair (the approved
+// sheet has crown/husk cells but no ready 1x2 pair). Any other drawn:* source
+// fails these tests.
+const DRAWN_GAP_ALLOWLIST = new Set(['pod-crown', 'pod-trunk']);
+
+test('shipping sheet uses the approved Six Habitats atlas', () => {
+  assert.equal(manifest.artSource, 'docs/assets/habitat-tiles/atlas.png');
+  assert.equal(manifest.artSha256, HABITAT_SHA256);
+  const bytes = fs.readFileSync(path.join(ROOT, manifest.artSource));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), HABITAT_SHA256, 'approved atlas SHA-256');
+  const atlas = decodePng(bytes);
+  assert.deepEqual([atlas.width, atlas.height], [256, 80], '80 cells of 16x16');
+});
+
+test('every shipping map GID is mapped to one atlas cell or allowlisted drawn gap', () => {
+  const used = new Set();
+  for (const row of map.tiles) for (const gid of row) if (gid) used.add(gid);
+  const mapping = new Map(manifest.habitatMapping.map((entry) => [entry.gid, entry]));
+  assert.equal(mapping.size, manifest.habitatMapping.length, 'one mapping row per GID');
+  assert.deepEqual([...mapping.keys()].sort((a, b) => a - b), [...used].sort((a, b) => a - b));
+  const drawnNames = new Set();
+  for (const [gid, entry] of mapping) {
+    assert.ok(entry.role && entry.role.length > 0, `GID ${gid} has a role`);
+    if (entry.source.startsWith('atlas:')) {
+      const id = Number(entry.source.slice(6));
+      assert.ok(Number.isInteger(id) && id >= 0 && id < 80, `GID ${gid} atlas cell ${id}`);
+      assert.ok(entry.name && entry.name.length > 0, `GID ${gid} carries its atlas name`);
+    } else {
+      assert.ok(entry.source.startsWith('drawn:'), `GID ${gid} source ${entry.source}`);
+      const name = entry.source.slice(6);
+      assert.equal(entry.name, name);
+      assert.ok(DRAWN_GAP_ALLOWLIST.has(name), `GID ${gid} drawn source ${name} is not an allowlisted gap`);
+      drawnNames.add(name);
+    }
+  }
+  assert.deepEqual([...drawnNames].sort(), [...DRAWN_GAP_ALLOWLIST].sort(),
+    'drawn gaps are exactly the allowlisted pod-tree pair');
+  assert.deepEqual(manifest.drawnGaps, [
+    { name: 'pod-crown', gids: [619] },
+    { name: 'pod-trunk', gids: [623] },
+  ]);
+  for (const pinned of Object.values(manifest.pinnedGids)) {
+    assert.ok(mapping.has(pinned), `pinned GID ${pinned} is mapped`);
+  }
+});
+
+test('shipping sheet cells carry the mapped Six Habitats art', () => {
+  const shipping = image('images/tiles.png');
+  const atlas = decodePng(fs.readFileSync(path.join(ROOT, manifest.artSource)));
+  for (let i = 0; i < shipping.pixels.length; i += 4) {
+    const [r, g, b, a] = shipping.pixels.subarray(i, i + 4);
+    assert.ok(a === 255 && r === g && g === b && (r === 0 || r === 255), `sheet pixel ${i / 4} is binary opaque`);
+  }
+  for (const entry of manifest.habitatMapping) {
+    const { x, y } = cellPixels(shipping, entry.gid);
+    let black = 0;
+    for (let ty = 0; ty < tile; ty += 1) {
+      for (let tx = 0; tx < tile; tx += 1) {
+        const value = shipping.pixels[((y + ty) * shipping.width + x + tx) * 4];
+        if (value === 0) black += 1;
+        if (entry.source.startsWith('atlas:')) {
+          const id = Number(entry.source.slice(6));
+          const ax = (id % 16) * tile + tx, ay = Math.floor(id / 16) * tile + ty;
+          assert.equal(value, atlas.pixels[(ay * atlas.width + ax) * 4],
+            `GID ${entry.gid} matches atlas cell ${id} at (${tx},${ty})`);
+        }
+      }
+    }
+    if (entry.source.startsWith('drawn:')) {
+      assert.ok(DRAWN_GAP_ALLOWLIST.has(entry.name), `drawn GID ${entry.gid} is an allowlisted gap`);
+      assert.ok(black > 0 && black < tile * tile, `drawn GID ${entry.gid} is 1-bit ink, not blank or solid`);
     }
   }
 });

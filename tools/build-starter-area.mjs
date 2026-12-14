@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Build the first-beta starter town/route/collection area from the light-shadow
-// fresh atlases. The shipping sheet is Soft blocks; noir and etched sheets use
-// the same layout and GID mapping for comparison. Pinned first-beta GIDs
-// (275/545/551/261/262/625) stay stable so the device and host fixtures keep
-// meaning. Review-only unless the generated manifest is copied over the
+// Build the first-beta starter town/route/collection area. The shipping sheet is
+// the owner-approved Six Habitats art (2026-12-14); the light-shadow fresh
+// atlases still supply the noir and etched comparison sheets. Pinned first-beta
+// GIDs (275/545/551/261/262/625) stay stable so the device and host fixtures
+// keep meaning. Review-only unless the generated manifest is copied over the
 // shipping cells; the shipping write is the final step of this script.
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { decodePng, encodePng } from './creature-sprite-export.mjs';
 
@@ -24,6 +25,15 @@ const SHEET_CELLS = COLUMNS * SHEET_ROWS;
 const PINNED = { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 };
 const VOID_CELL = { x: 5, y: 8 }; // local; device fixture requires GID 0 at world (13,8)
 const start = { x: 3, y: 5 }; // local; world (11,5)
+
+// Owner-approved Six Habitats environment art. The atlas is a 16x5 cell,
+// 1-bit grayscale sheet; the TSX names are checked so the mapping below cannot
+// silently drift from the approved sheet.
+const HABITAT = path.join(ROOT, 'docs/assets/habitat-tiles');
+const HABITAT_ATLAS = path.join(HABITAT, 'atlas.png');
+const HABITAT_TSX = path.join(HABITAT, 'world.tsx');
+const HABITAT_SHA256 = '13260319ae81310fc5065888350dee8d5a3ac6e89f0f7dda8de6d20ef2935137';
+const HABITAT_ROWS = 5;
 
 // ---------------------------------------------------------------------------
 // Authored layout. Rows run v0..v11; columns u0..u15; world x = 8 + u.
@@ -222,6 +232,185 @@ function composeCell(direction, groundId, objectId) {
 }
 
 // ---------------------------------------------------------------------------
+// Six Habitats shipping art. Every GID the shipping map draws is mapped here to
+// exactly one 16x16 source: an approved atlas cell or a drawn tile that keeps
+// the same 1-bit, 16x16, black-and-white grammar. Surface cells stay white with
+// black ink; cave cells stay black with white detail.
+// ---------------------------------------------------------------------------
+const habitatBytes = fs.readFileSync(HABITAT_ATLAS);
+const habitatSha = createHash('sha256').update(habitatBytes).digest('hex');
+if (habitatSha !== HABITAT_SHA256) {
+  throw Error(`Six Habitats atlas SHA-256 changed: ${habitatSha}`);
+}
+const habitatAtlas = decodePng(habitatBytes);
+if (habitatAtlas.width !== COLUMNS * TILE || habitatAtlas.height !== HABITAT_ROWS * TILE) {
+  throw Error(`Six Habitats atlas must stay ${COLUMNS * TILE}x${HABITAT_ROWS * TILE}`);
+}
+const habitatNames = [...fs.readFileSync(HABITAT_TSX, 'utf8').matchAll(
+  /<tile id="(\d+)"><properties><property name="name" value="([^"]+)"/g,
+)].map((match) => ({ id: Number(match[1]), name: match[2] }));
+if (habitatNames.length !== COLUMNS * HABITAT_ROWS) {
+  throw Error(`Six Habitats TSX must name all ${COLUMNS * HABITAT_ROWS} cells`);
+}
+const habitatName = (id) => {
+  const entry = habitatNames[id];
+  if (!entry || entry.id !== id) throw Error(`Six Habitats tile ${id} is not named`);
+  return entry.name;
+};
+
+function habitatTile(id) {
+  const col = id % COLUMNS, row = Math.floor(id / COLUMNS);
+  if (row >= HABITAT_ROWS) throw Error(`Six Habitats tile ${id} is outside the atlas`);
+  const out = { width: TILE, height: TILE, pixels: new Uint8Array(TILE * TILE * 4) };
+  for (let y = 0; y < TILE; y += 1) {
+    for (let x = 0; x < TILE; x += 1) {
+      const value = habitatAtlas.pixels[((row * TILE + y) * habitatAtlas.width + col * TILE + x) * 4];
+      if (value !== 0 && value !== 255) throw Error(`Six Habitats tile ${id} is not binary`);
+      const i = (y * TILE + x) * 4;
+      out.pixels[i] = out.pixels[i + 1] = out.pixels[i + 2] = value;
+      out.pixels[i + 3] = 255;
+    }
+  }
+  return out;
+}
+
+// Drawn tiles fill the single form the approved sheet does not carry: the 1x2
+// pod tree for the border columns (crown/trunk pair). Every other GID maps to
+// an approved atlas cell. `#` is black ink, `.` is white, 16 rows of 16 columns.
+const DRAWN_GAPS = new Set(['pod-crown', 'pod-trunk']);
+const DRAWN = {
+  'pod-crown': [
+    '.....######.....',
+    '...##......##...',
+    '..#...#..#...#..',
+    '.#..#........#.#',
+    '.#........#....#',
+    '#....#.........#',
+    '#.........#....#',
+    '#..#...........#',
+    '.#.....#......#.',
+    '.#.........#..#.',
+    '..#.........#..#',
+    '..#..#.....#...#',
+    '...##......##...',
+    '.....######.....',
+    '.......##.......',
+    '.......##.......',
+  ],
+  'pod-trunk': [
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '.......##.......',
+    '......####......',
+    '......####......',
+    '......####......',
+    '.....######.....',
+    '....#..##..#....',
+    '...#...##...#...',
+    '..###..##..###..',
+  ],
+};
+
+function drawnTile(name) {
+  if (!DRAWN_GAPS.has(name)) throw Error(`drawn tile ${name} is not on the approved gap allowlist`);
+  const rows = DRAWN[name];
+  if (!rows || rows.length !== TILE) throw Error(`drawn tile ${name} needs ${TILE} rows`);
+  const out = { width: TILE, height: TILE, pixels: new Uint8Array(TILE * TILE * 4) };
+  rows.forEach((row, y) => {
+    if (row.length !== TILE) throw Error(`drawn tile ${name} row ${y} has ${row.length} cells`);
+    for (let x = 0; x < TILE; x += 1) {
+      const value = row[x] === '#' ? 0 : 255;
+      const i = (y * TILE + x) * 4;
+      out.pixels[i] = out.pixels[i + 1] = out.pixels[i + 2] = value;
+      out.pixels[i + 3] = 255;
+    }
+  });
+  return out;
+}
+
+// Shipping GID -> approved source. The role text is carried into the manifest so
+// the map, TSX properties and art can be reviewed together. GID N is drawn from
+// sheet frame N-1; these cells live in the existing 48-row sheet.
+const SHIPPING_ART = {
+  // Dormant west room (outside the first-beta bounds); kept habitat-styled so
+  // the shipping sheet has no leftover second-style cells.
+  1: { atlas: 1, role: 'west room solid wall' },
+  7: { atlas: 2, role: 'west room tuft / wall ends' },
+  8: { atlas: 0, role: 'west room floor' },
+  15: { atlas: 60, role: 'west room bottom lip' },
+  23: { atlas: 3, role: 'west room seed detail' },
+  24: { atlas: 24, role: 'west room fern detail' },
+  30: { atlas: 63, role: 'west room east wall' },
+  32: { atlas: 63, role: 'west room west wall' },
+  38: { atlas: 69, role: 'west room geode' },
+  47: { atlas: 59, role: 'west room ledge' },
+  63: { atlas: 68, role: 'west room short ledge' },
+  // Sealed south-border device fixtures.
+  527: { atlas: 30, role: 'fixture water' },
+  528: { atlas: 25, role: 'fixture walkable water' },
+  529: { atlas: 33, role: 'fixture walkable encounter' },
+  530: { atlas: 27, role: 'fixture bank' },
+  // Pinned first-beta GIDs.
+  261: { atlas: 69, role: 'gate east jamb geode' },
+  262: { atlas: 61, role: 'crystal outcrop top-right' },
+  275: { atlas: 56, role: 'plaza pavers (walkable floor pin)' },
+  545: { atlas: 56, role: 'lure box cell; pocket box sprite draws over it' },
+  551: { atlas: 3, role: 'plant cell; pocket plot sprite draws over it' },
+  // Huskfield Village: town block.
+  600: { atlas: 18, role: 'canopy hedge border' },
+  601: { atlas: 10, role: 'husk-house roof left' },
+  602: { atlas: 11, role: 'husk-house gable' },
+  603: { atlas: 12, role: 'husk-house roof right' },
+  604: { atlas: 40, role: 'sprout-shop upper left' },
+  605: { atlas: 41, role: 'sprout-shop awning' },
+  606: { atlas: 42, role: 'sprout-shop upper right' },
+  607: { atlas: 54, role: 'lamp top' },
+  608: { atlas: 13, role: 'husk-house wall left' },
+  609: { atlas: 14, role: 'husk-house door' },
+  610: { atlas: 15, role: 'husk-house wall right' },
+  611: { atlas: 0, role: 'quiet grove ground' },
+  612: { atlas: 43, role: 'sprout-shop lower left' },
+  613: { atlas: 44, role: 'sprout-shop door' },
+  614: { atlas: 45, role: 'sprout-shop lower right' },
+  615: { atlas: 55, role: 'lamp base' },
+  616: { atlas: 56, role: 'sprout-shop pavement base' },
+  617: { atlas: 56, role: 'sprout-shop pavement base' },
+  618: { atlas: 56, role: 'sprout-shop pavement base' },
+  619: { drawn: 'pod-crown', role: 'border pod tree crown' },
+  620: { atlas: 8, role: 'village trail' },
+  621: { atlas: 2, role: 'trail tuft' },
+  622: { atlas: 19, role: 'grove cap' },
+  623: { drawn: 'pod-trunk', role: 'border pod tree trunk' },
+  624: { atlas: 3, role: 'crop patch sprouts' },
+  625: { atlas: 38, role: 'sand route and rest clearing' },
+  626: { atlas: 75, role: 'crystal outcrop spire' },
+  627: { atlas: 63, role: 'cave grit floor' },
+  628: { atlas: 63, role: 'crystal outcrop base-left' },
+  629: { atlas: 63, role: 'crystal outcrop base-right' },
+  630: { atlas: 37, role: 'route tracks' },
+  631: { atlas: 35, role: 'collection spiral landmark' },
+};
+
+function shippingTile(gid) {
+  const entry = SHIPPING_ART[gid];
+  if (!entry) throw Error(`shipping GID ${gid} has no Six Habitats source`);
+  return entry.atlas !== undefined ? habitatTile(entry.atlas) : drawnTile(entry.drawn);
+}
+
+function shippingSource(entry) {
+  if (entry.atlas !== undefined) {
+    return { source: `atlas:${entry.atlas}`, name: habitatName(entry.atlas) };
+  }
+  return { source: `drawn:${entry.drawn}`, name: entry.drawn };
+}
+
+// ---------------------------------------------------------------------------
 // Flatten every authored ground/object combination to one GID.
 // Reserved pins are assigned by meaning; all other combos take fresh IDs.
 // ---------------------------------------------------------------------------
@@ -271,31 +460,51 @@ for (const cell of cells) {
 const byGid = new Map([...combos.values()].map((combo) => [combo.gid, combo]));
 
 // ---------------------------------------------------------------------------
-// Shipping sheet mutations: copy the base sheet, then install the fresh cells.
+// Shipping sheet mutations: copy the base sheet, then install the approved
+// Six Habitats cells for every GID the shipping map draws. Comparison sheets
+// keep the light-shadow fresh composition for the authored area.
 // ---------------------------------------------------------------------------
+const mapPath = path.join(ROOT, 'maps/world_map.json');
+const world = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
 const baseSheet = decodePng(fs.readFileSync(path.join(ROOT, 'images/tiles.png')));
 if (baseSheet.width !== COLUMNS * TILE || baseSheet.height !== SHEET_ROWS * TILE) {
   throw Error(`images/tiles.png must stay ${COLUMNS * TILE}x${SHEET_ROWS * TILE}`);
 }
-const sheetCache = new Map();
+const mapGids = new Set();
+for (const row of world.tiles) {
+  for (const gid of row) if (gid) mapGids.add(gid);
+}
+for (const gid of mapGids) {
+  if (!SHIPPING_ART[gid]) throw Error(`shipping map GID ${gid} has no Six Habitats mapping`);
+}
+for (const gid of Object.keys(SHIPPING_ART).map(Number)) {
+  if (!mapGids.has(gid)) throw Error(`Six Habitats mapping GID ${gid} is unused by the shipping map`);
+}
 
-function sheetFor(direction) {
-  if (sheetCache.has(direction)) return sheetCache.get(direction);
-  const sheet = { width: baseSheet.width, height: baseSheet.height, pixels: baseSheet.pixels.slice() };
-  for (const [gid, combo] of byGid) {
-    const cell = composeCell(direction, combo.ground, combo.object);
-    const index = gid - 1;
-    const cx = (index % COLUMNS) * TILE, cy = Math.floor(index / COLUMNS) * TILE;
-    for (let y = 0; y < TILE; y += 1) {
-      for (let x = 0; x < TILE; x += 1) {
-        const si = (y * TILE + x) * 4;
-        const di = ((cy + y) * sheet.width + cx + x) * 4;
-        sheet.pixels.set(cell.pixels.subarray(si, si + 4), di);
-      }
+function blitTile(sheet, gid, cell) {
+  const index = gid - 1;
+  const cx = (index % COLUMNS) * TILE, cy = Math.floor(index / COLUMNS) * TILE;
+  for (let y = 0; y < TILE; y += 1) {
+    for (let x = 0; x < TILE; x += 1) {
+      const si = (y * TILE + x) * 4;
+      const di = ((cy + y) * sheet.width + cx + x) * 4;
+      sheet.pixels.set(cell.pixels.subarray(si, si + 4), di);
     }
   }
-  // The Tiled source sheet stays binary 0/255 RGB with opaque cells for
-  // authored combos; every other cell copies the existing binary base.
+}
+
+const shippingSheet = (() => {
+  const sheet = { width: baseSheet.width, height: baseSheet.height, pixels: baseSheet.pixels.slice() };
+  for (const gid of mapGids) blitTile(sheet, gid, shippingTile(gid));
+  return sheet;
+})();
+
+const sheetCache = new Map();
+function candidateSheet(direction) {
+  if (sheetCache.has(direction)) return sheetCache.get(direction);
+  const sheet = { width: baseSheet.width, height: baseSheet.height, pixels: baseSheet.pixels.slice() };
+  for (const [gid, combo] of byGid) blitTile(sheet, gid, composeCell(direction, combo.ground, combo.object));
+  // Every other cell copies the existing binary base.
   sheetCache.set(direction, sheet);
   return sheet;
 }
@@ -333,15 +542,14 @@ fs.writeFileSync(path.join(ROOT, 'maps/tiles.tsx'), tsx);
 // World map: replace only the 16x12 authored area; preserve every other cell,
 // NPC, script and metadata field.
 // ---------------------------------------------------------------------------
-const mapPath = path.join(ROOT, 'maps/world_map.json');
-const world = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
 for (const cell of cells) {
   world.tiles[AREA.y + cell.v][AREA.x + cell.u] = cell.gid;
 }
 fs.writeFileSync(mapPath, `${JSON.stringify(world, null, 2)}\n`);
 
 // ---------------------------------------------------------------------------
-// Review exports: one sheet per direction plus native crops.
+// Review exports: one sheet per direction plus native crops. Views blit the
+// generated sheet so the previews show the cells the firmware actually draws.
 // ---------------------------------------------------------------------------
 fs.mkdirSync(OUT, { recursive: true });
 const player = decodePng(fs.readFileSync(path.join(ROOT, 'images/Playerchibi_16x16.png')));
@@ -351,19 +559,17 @@ for (let y = 0; y < 16; y += 1) {
   downFrame.pixels.set(player.pixels.subarray(si, si + 16 * 4), y * 16 * 4);
 }
 
-function worldImage(direction) {
-  const atlas = atlases.get(direction);
+function worldImage(sheet) {
   const image = { width: AREA.width * TILE, height: AREA.height * TILE, pixels: new Uint8Array(AREA.width * TILE * AREA.height * TILE * 4).fill(255) };
-  for (let v = 0; v < AREA.height; v += 1) {
-    for (let u = 0; u < AREA.width; u += 1) {
-      if (u === VOID_CELL.x && v === VOID_CELL.y) continue;
-      const tile = composeCell(direction, ground[v][u], object[v][u]);
-      for (let y = 0; y < TILE; y += 1) {
-        for (let x = 0; x < TILE; x += 1) {
-          const si = (y * TILE + x) * 4;
-          const di = ((v * TILE + y) * image.width + u * TILE + x) * 4;
-          image.pixels.set(tile.pixels.subarray(si, si + 4), di);
-        }
+  for (const cell of cells) {
+    if (!cell.gid) continue;
+    const index = cell.gid - 1;
+    const sx0 = (index % COLUMNS) * TILE, sy0 = Math.floor(index / COLUMNS) * TILE;
+    for (let y = 0; y < TILE; y += 1) {
+      for (let x = 0; x < TILE; x += 1) {
+        const si = ((sy0 + y) * sheet.width + sx0 + x) * 4;
+        const di = ((cell.v * TILE + y) * image.width + cell.u * TILE + x) * 4;
+        image.pixels.set(sheet.pixels.subarray(si, si + 4), di);
       }
     }
   }
@@ -401,7 +607,9 @@ const views = [
 ];
 const manifest = {
   reviewOnly: false,
-  description: 'First-beta starter town, first route and collection area rebuilt from the light-shadow fresh atlases.',
+  description: 'First-beta starter town, first route and collection area on the owner-approved Six Habitats art; noir and etched sheets keep the light-shadow fresh composition for comparison.',
+  artSource: 'docs/assets/habitat-tiles/atlas.png',
+  artSha256: HABITAT_SHA256,
   area: { x: AREA.x, y: AREA.y, width: AREA.width, height: AREA.height },
   treatment: TREATMENT,
   shippingDirection: SHIPPING_DIRECTION,
@@ -419,14 +627,24 @@ const manifest = {
   combos: [...byGid.entries()].sort((a, b) => a[0] - b[0]).map(([gid, combo]) => ({
     gid, ground: combo.ground, object: combo.object, walkable: combo.walkable, cells: combo.cells,
   })),
+  habitatMapping: [...mapGids].sort((a, b) => a - b).map((gid) => ({
+    gid, role: SHIPPING_ART[gid].role, ...shippingSource(SHIPPING_ART[gid]),
+  })),
+  // The only allowed hand-drawn gap: the 1x2 pod tree pair for the border
+  // columns (atlas has crown/husk cells but no ready 1x2 pair). Every other
+  // shipping GID maps to an approved Six Habitats atlas cell.
+  drawnGaps: [...DRAWN_GAPS].sort().map((name) => ({
+    name,
+    gids: [...mapGids].filter((gid) => SHIPPING_ART[gid].drawn === name).sort((a, b) => a - b),
+  })),
   views,
 };
 for (const direction of DIRECTIONS) {
   const dirOut = path.join(OUT, direction);
   fs.mkdirSync(dirOut, { recursive: true });
-  const sheet = sheetFor(direction);
+  const sheet = direction === SHIPPING_DIRECTION ? shippingSheet : candidateSheet(direction);
   fs.writeFileSync(path.join(dirOut, 'tiles.png'), encodePng(sheet));
-  const image = worldImage(direction);
+  const image = worldImage(sheet);
   fs.writeFileSync(path.join(dirOut, 'world.png'), encodePng(image));
   const viewDir = path.join(dirOut, 'views');
   fs.mkdirSync(viewDir, { recursive: true });
@@ -434,7 +652,7 @@ for (const direction of DIRECTIONS) {
     fs.writeFileSync(path.join(viewDir, `${view.name}.png`), encodePng(cropView(image, view.x, view.y)));
   }
 }
-const shipping = sheetFor(SHIPPING_DIRECTION);
+const shipping = shippingSheet;
 fs.writeFileSync(path.join(ROOT, 'images/tiles.png'), encodePng(shipping));
 fs.writeFileSync(path.join(ROOT, 'images/tiles_16x16.png'), encodePng(shipping));
 
@@ -467,4 +685,4 @@ fs.writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`);
 manifest.editorSheet = 'images/tiles-editor.png';
 manifest.editorIndexing = 'editor index N displays and writes shipping GID N art; frame 0 is blank';
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`PASS: ${walkable.size} walkable cells, ${byGid.size} combos; shipping ${SHIPPING_DIRECTION}; sheets ${DIRECTIONS.join('/')} + editor`);
+console.log(`PASS: ${walkable.size} walkable cells, ${byGid.size} combos, ${mapGids.size} mapped GIDs; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);

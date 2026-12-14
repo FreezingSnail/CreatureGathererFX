@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six habitats · Creature Gatherer</title>
+<style>
+  :root { color-scheme: dark; background: #151915; color: #f5f1df; font: 16px/1.5 system-ui, sans-serif; }
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 1120px; padding: 24px; }
+  a { color: #d7ef9e; text-underline-offset: 4px }
+  a:hover { color: white }
+  img { image-rendering: pixelated; display: block; }
+  nav, .controls, aside, footer, .links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap }
+  nav, aside, footer { justify-content: space-between }
+  nav, .links, .controls, small, footer { font: 13px/1.5 ui-monospace, monospace }
+  nav { border-bottom: 1px solid #50574b; padding-bottom: 16px; }
+  h1, h2, p { margin: 0 }
+  h1 { font-size: clamp(36px, 6vw, 60px); letter-spacing: -.05em; margin: 22px 0 2px; line-height: 1.1 }
+  h2 { font-size: 22px; letter-spacing: -.025em; line-height: 1.3 }
+  p { color: #c2c9bc; max-width: 68ch; margin-top: 8px }
+  .controls { position: sticky; top: 0; z-index: 2; background: #151915; border-bottom: 1px solid #50574b; padding: 14px 0; margin: 10px 0 24px; gap: 8px 24px }
+  label { cursor: pointer; display: flex; align-items: center; gap: 6px; min-height: 30px }
+  input { accent-color: #d7ef9e; width: 17px; height: 17px; margin: 0 }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 40px 32px }
+  .links { gap: 12px; margin: 4px 0 10px }
+  .links small { margin-right: auto; color: #adb6a5 }
+  .screen, .atlas { position: relative; width: fit-content; max-width: 100%; margin: auto }
+  .screen img, .atlas img { max-width: 100%; height: auto }
+  .screen img { width: 512px }
+  .atlas img { width: 1024px }
+  .terrain, body:has(#hide:checked) .hero { display: none }
+  body:has(#hide:checked) .terrain { display: block }
+  body:has(#native:checked) .screen img { width: 128px }
+  body:has(#native:checked) .atlas img { width: 256px }
+  body:has(#grid:checked) :is(.screen,.atlas)::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(to right,#e6754ab3 1px,transparent 1px),linear-gradient(to bottom,#e6754ab3 1px,transparent 1px);
+    background-size: 12.5% 25%; box-shadow: inset -1px -1px #e6754ab3;
+  }
+  body:has(#grid:checked) .atlas::after { background-size: 6.25% 20% }
+  .residents { display: flex; align-items: flex-start; gap: 12px; margin: 12px 0; }
+  figure { margin: 0; min-width: 0; text-align: center; }
+  figure img { margin: 0 auto 3px; width: 48px; height: 48px }
+  figcaption { font-size: 12px; color: #d7ef9e; overflow-wrap: anywhere }
+  body:has(#hideRefs:checked) .residents { display: none }
+  section, footer { margin-top: 32px; padding: 20px 0; border-top: 1px solid #50574b }
+  aside { margin-bottom: 12px }
+  @media (max-width: 920px) {
+    body { max-width: 552px; padding: 16px }
+    main { grid-template-columns: minmax(0,1fr); gap: 24px }
+    .controls { gap: 0 14px }
+  }
+</style>
+</head>
+<body>
+<nav><a href="overworld-explorations.html">← Overworld explorations</a><a href="#sheet">16×16 tile sheet ↓</a></nav>
+<header>
+  <h1>Six habitats</h1>
+  <p>Follow the spiral from the tidal flats to the underground lake. Each scene uses eight by four tiles and the same player at (48, 32).</p>
+</header>
+<div class="controls">
+  <label><input type="checkbox" id="native">Native size</label>
+  <label><input type="checkbox" id="grid">Tile grid</label>
+  <label><input type="checkbox" id="hide">Hide player</label>
+  <label><input type="checkbox" id="hideRefs">Hide creatures</label>
+  <a href="assets/habitat-tiles/comparison.png">All six PNG previews</a>
+</div>
+<main></main>
+<section id="sheet">
+  <aside>
+    <h2>80 tiles · 16×16</h2>
+    <div class="links"><a href="assets/habitat-tiles/atlas.png" download>Atlas PNG</a><a href="assets/habitat-tiles/world.tsx" download>Tileset TSX</a></div>
+  </aside>
+  <div class="atlas"><img src="assets/habitat-tiles/atlas.png" width="256" height="80" alt="Five rows of 16 terrain and structure tiles in black and white"></div>
+  <p>These are visual studies. Creature pairings suggest possible habitats. The Tiled layouts use local tile IDs and omit movement, encounters and scripts. Keep each TMJ beside world.tsx and atlas.png.</p>
+</section>
+<footer><span>Art direction approved · 14 December 2026</span><a href="world-environment-32-spike.html#simple-examples">Earlier environment studies ↗</a></footer>
+<script>
+const studies = [
+  ['huskfield', 'Huskfield Village', 'Ribbed seedpods echo the weevils’ backs. The dark roof frames a pale gable and a single tile of road leads to the door.', [0,32,53]],
+  ['dewcap', 'Dewcap Grove', 'A giant spotted cap marks the pond. Smaller caps repeat the pattern beside a gap in the canopy.', [37,35,39]],
+  ['shellstone', 'Shellstone Bay', 'Paired tracks cross the sand by the jetty. The tide has exposed two spiral fossils.', [3,6,42]],
+  ['market', 'Market City', 'Look for the sprout above the striped awning. The crossing lines up with the shop door, between the flats and a glass tower.', [32,23,55]],
+  ['crystal', 'Crystal Cavern', 'A lantern picks out the timber entrance. White facets and a split geode flank the dark path.', [15,51,52]],
+  ['fossil', 'Fossil Grotto', 'The shell from the shore returns as a four-tile ammonite. White water separates the lake from the black cave floor.', [40,41,47]]
+];
+const creatures = {
+  0:'SquibbleSnail', 3:'SkitterCrab', 6:'Squid', 15:'Wiggleworm', 23:'Zip', 32:'NibWeevil',
+  35:'DewBud', 37:'Sporeling', 39:'MossMole', 40:'Conelet', 41:'SpireSquid', 42:'Horseshoe',
+  47:'AncientJaw', 51:'Flintling', 52:'GeodeGuard', 53:'Tuftling', 55:'StaticMite'
+};
+function reference(id) {
+  const name = creatures[id];
+  const path = `assets/battle-sprites48/48x48/${id}-${name.toLowerCase()}-front_48x48.png`;
+  return `<figure><img src="${path}" alt="" width="48" height="48"><figcaption>${name}</figcaption></figure>`;
+}
+for (const [key, title, note, ids] of studies) {
+  const path = 'assets/habitat-tiles/' + key;
+  document.querySelector('main').insertAdjacentHTML('beforeend', `
+    <article id="${key}">
+      <h2>${title}</h2>
+      <div class="links"><small>128×64 · 1 bit</small>
+        <a href="${path}.png" download>Scene</a><a href="${path}-terrain.png" download>Terrain</a><a href="${path}.tmj" download>TMJ</a>
+      </div>
+      <div class="screen">
+        <img class="hero" src="${path}.png" alt="${title} with the player" width="128" height="64">
+        <img class="terrain" src="${path}-terrain.png" alt="${title} without the player" width="128" height="64">
+      </div>
+      <p>${note}</p>
+      <div class="residents">${ids.map(reference).join('')}</div>
+    </article>`);
+}
+</script>
+</body>
+</html>

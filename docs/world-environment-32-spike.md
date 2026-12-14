@@ -245,9 +245,11 @@ Built-in imagegen produced the legacy redraw and urban concept with the approved
 
 This remains an authoring/review catalogue. Current gameplay map words reserve10bits for IDs (maximum1023); gameplay adoption requires a selected/remapped subset. Packed gameplay data and firmware are unchanged.
 
+The simple shipping install is retired: `tools/join-simple-environments16.mjs` rebuilds the review catalogue above and then refuses to overwrite `images/tiles*.png` because `tools/build-starter-area.mjs` owns those sheets; its exit status 1 is expected. Use `tools/build-starter-area.mjs` for shipping art changes.
+
 ```sh
 node tools/author-simple-urban.mjs
-node tools/join-simple-environments16.mjs
+node tools/join-simple-environments16.mjs # review catalogue rebuild; exits 1 after refusing the retired shipping install
 node tools/arrange-simple-urban.mjs
 node --test tools/tests/join-simple-environments16_test.mjs tools/tests/simple-urban_test.mjs tools/tests/environment32-viewer_test.mjs
 ```

@@ -1,6 +1,8 @@
 {
   "reviewOnly": false,
-  "description": "First-beta starter town, first route and collection area rebuilt from the light-shadow fresh atlases.",
+  "description": "First-beta starter town, first route and collection area on the owner-approved Six Habitats art; noir and etched sheets keep the light-shadow fresh composition for comparison.",
+  "artSource": "docs/assets/habitat-tiles/atlas.png",
+  "artSha256": "13260319ae81310fc5065888350dee8d5a3ac6e89f0f7dda8de6d20ef2935137",
   "area": {
     "x": 8,
     "y": 0,
@@ -1751,6 +1753,334 @@
           13,
           9
         ]
+      ]
+    }
+  ],
+  "habitatMapping": [
+    {
+      "gid": 1,
+      "role": "west room solid wall",
+      "source": "atlas:1",
+      "name": "shade"
+    },
+    {
+      "gid": 7,
+      "role": "west room tuft / wall ends",
+      "source": "atlas:2",
+      "name": "tuft"
+    },
+    {
+      "gid": 8,
+      "role": "west room floor",
+      "source": "atlas:0",
+      "name": "chalk"
+    },
+    {
+      "gid": 15,
+      "role": "west room bottom lip",
+      "source": "atlas:60",
+      "name": "lip"
+    },
+    {
+      "gid": 23,
+      "role": "west room seed detail",
+      "source": "atlas:3",
+      "name": "seed"
+    },
+    {
+      "gid": 24,
+      "role": "west room fern detail",
+      "source": "atlas:24",
+      "name": "fern"
+    },
+    {
+      "gid": 30,
+      "role": "west room east wall",
+      "source": "atlas:63",
+      "name": "grit"
+    },
+    {
+      "gid": 32,
+      "role": "west room west wall",
+      "source": "atlas:63",
+      "name": "grit"
+    },
+    {
+      "gid": 38,
+      "role": "west room geode",
+      "source": "atlas:69",
+      "name": "geode"
+    },
+    {
+      "gid": 47,
+      "role": "west room ledge",
+      "source": "atlas:59",
+      "name": "ledge"
+    },
+    {
+      "gid": 63,
+      "role": "west room short ledge",
+      "source": "atlas:68",
+      "name": "short-ledge"
+    },
+    {
+      "gid": 261,
+      "role": "gate east jamb geode",
+      "source": "atlas:69",
+      "name": "geode"
+    },
+    {
+      "gid": 262,
+      "role": "crystal outcrop top-right",
+      "source": "atlas:61",
+      "name": "quartz"
+    },
+    {
+      "gid": 275,
+      "role": "plaza pavers (walkable floor pin)",
+      "source": "atlas:56",
+      "name": "pavers"
+    },
+    {
+      "gid": 527,
+      "role": "fixture water",
+      "source": "atlas:30",
+      "name": "sea"
+    },
+    {
+      "gid": 528,
+      "role": "fixture walkable water",
+      "source": "atlas:25",
+      "name": "ripples"
+    },
+    {
+      "gid": 529,
+      "role": "fixture walkable encounter",
+      "source": "atlas:33",
+      "name": "surf"
+    },
+    {
+      "gid": 530,
+      "role": "fixture bank",
+      "source": "atlas:27",
+      "name": "bank"
+    },
+    {
+      "gid": 545,
+      "role": "lure box cell; pocket box sprite draws over it",
+      "source": "atlas:56",
+      "name": "pavers"
+    },
+    {
+      "gid": 551,
+      "role": "plant cell; pocket plot sprite draws over it",
+      "source": "atlas:3",
+      "name": "seed"
+    },
+    {
+      "gid": 600,
+      "role": "canopy hedge border",
+      "source": "atlas:18",
+      "name": "canopy"
+    },
+    {
+      "gid": 601,
+      "role": "husk-house roof left",
+      "source": "atlas:10",
+      "name": "husk-house-0-0"
+    },
+    {
+      "gid": 602,
+      "role": "husk-house gable",
+      "source": "atlas:11",
+      "name": "husk-house-1-0"
+    },
+    {
+      "gid": 603,
+      "role": "husk-house roof right",
+      "source": "atlas:12",
+      "name": "husk-house-2-0"
+    },
+    {
+      "gid": 604,
+      "role": "sprout-shop upper left",
+      "source": "atlas:40",
+      "name": "sprout-shop-0-0"
+    },
+    {
+      "gid": 605,
+      "role": "sprout-shop awning",
+      "source": "atlas:41",
+      "name": "sprout-shop-1-0"
+    },
+    {
+      "gid": 606,
+      "role": "sprout-shop upper right",
+      "source": "atlas:42",
+      "name": "sprout-shop-2-0"
+    },
+    {
+      "gid": 607,
+      "role": "lamp top",
+      "source": "atlas:54",
+      "name": "lamp-0-0"
+    },
+    {
+      "gid": 608,
+      "role": "husk-house wall left",
+      "source": "atlas:13",
+      "name": "husk-house-0-1"
+    },
+    {
+      "gid": 609,
+      "role": "husk-house door",
+      "source": "atlas:14",
+      "name": "husk-house-1-1"
+    },
+    {
+      "gid": 610,
+      "role": "husk-house wall right",
+      "source": "atlas:15",
+      "name": "husk-house-2-1"
+    },
+    {
+      "gid": 611,
+      "role": "quiet grove ground",
+      "source": "atlas:0",
+      "name": "chalk"
+    },
+    {
+      "gid": 612,
+      "role": "sprout-shop lower left",
+      "source": "atlas:43",
+      "name": "sprout-shop-0-1"
+    },
+    {
+      "gid": 613,
+      "role": "sprout-shop door",
+      "source": "atlas:44",
+      "name": "sprout-shop-1-1"
+    },
+    {
+      "gid": 614,
+      "role": "sprout-shop lower right",
+      "source": "atlas:45",
+      "name": "sprout-shop-2-1"
+    },
+    {
+      "gid": 615,
+      "role": "lamp base",
+      "source": "atlas:55",
+      "name": "lamp-0-1"
+    },
+    {
+      "gid": 616,
+      "role": "sprout-shop pavement base",
+      "source": "atlas:56",
+      "name": "pavers"
+    },
+    {
+      "gid": 617,
+      "role": "sprout-shop pavement base",
+      "source": "atlas:56",
+      "name": "pavers"
+    },
+    {
+      "gid": 618,
+      "role": "sprout-shop pavement base",
+      "source": "atlas:56",
+      "name": "pavers"
+    },
+    {
+      "gid": 619,
+      "role": "border pod tree crown",
+      "source": "drawn:pod-crown",
+      "name": "pod-crown"
+    },
+    {
+      "gid": 620,
+      "role": "village trail",
+      "source": "atlas:8",
+      "name": "trail"
+    },
+    {
+      "gid": 621,
+      "role": "trail tuft",
+      "source": "atlas:2",
+      "name": "tuft"
+    },
+    {
+      "gid": 622,
+      "role": "grove cap",
+      "source": "atlas:19",
+      "name": "cap"
+    },
+    {
+      "gid": 623,
+      "role": "border pod tree trunk",
+      "source": "drawn:pod-trunk",
+      "name": "pod-trunk"
+    },
+    {
+      "gid": 624,
+      "role": "crop patch sprouts",
+      "source": "atlas:3",
+      "name": "seed"
+    },
+    {
+      "gid": 625,
+      "role": "sand route and rest clearing",
+      "source": "atlas:38",
+      "name": "sand"
+    },
+    {
+      "gid": 626,
+      "role": "crystal outcrop spire",
+      "source": "atlas:75",
+      "name": "spire"
+    },
+    {
+      "gid": 627,
+      "role": "cave grit floor",
+      "source": "atlas:63",
+      "name": "grit"
+    },
+    {
+      "gid": 628,
+      "role": "crystal outcrop base-left",
+      "source": "atlas:63",
+      "name": "grit"
+    },
+    {
+      "gid": 629,
+      "role": "crystal outcrop base-right",
+      "source": "atlas:63",
+      "name": "grit"
+    },
+    {
+      "gid": 630,
+      "role": "route tracks",
+      "source": "atlas:37",
+      "name": "tracks"
+    },
+    {
+      "gid": 631,
+      "role": "collection spiral landmark",
+      "source": "atlas:35",
+      "name": "spiral"
+    }
+  ],
+  "drawnGaps": [
+    {
+      "name": "pod-crown",
+      "gids": [
+        619
+      ]
+    },
+    {
+      "name": "pod-trunk",
+      "gids": [
+        623
       ]
     }
   ],

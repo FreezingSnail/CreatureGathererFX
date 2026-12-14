@@ -78,20 +78,35 @@ node tools/generate-overworld-fresh.mjs
 
 ## Shipping starter area
 
-The first-beta area now uses the light-shadow (25%) fresh atlases for a
-16×12 starter town, first route and collection clearing. `tools/build-starter-area.mjs`
-owns that content: it flattens ground/object combinations into opaque 16×16
-cells, keeps the pinned first-beta GIDs (`275` spawn floor, `545` lure box,
-`551` plant, `261`/`262` door jambs), writes the shipping sheets and TSX
-properties, and replaces only the authored map cells. Every walkable cell is
-an encounter tile; the six reachable chunks (`1, 2, 33, 34, 65, 66`) each carry
+The first-beta area uses the owner-approved Six Habitats art (2026-12-14) for
+its 16×12 starter town, first route and collection clearing.
+`tools/build-starter-area.mjs` owns that content: it copies the approved
+`docs/assets/habitat-tiles/atlas.png` cells (verified by SHA-256) into the
+shipping sheet by explicit GID mapping, keeps the pinned first-beta GIDs (`275`
+spawn floor, `545` lure box, `551` plant, `261`/`262` door jambs, `625`
+rest/route sand), writes the shipping sheets, TSX properties and manifest
+mapping, and replaces only the authored map cells. Every walkable cell is an
+encounter tile; the six reachable chunks (`1, 2, 33, 34, 65, 66`) each carry
 the same authored zone in `fxdata/data/encounters.txt`.
 
-Soft blocks (`rounded`) is the shipping sheet. Ink silhouettes (`noir`) and
-Stepped etching (`etched`) use the same GID mapping and are exported for
-comparison under `assets/overworld-fresh/starter-area/<direction>/`, with a
-native 128×64 town/route/collection view each. The map, NPC and script
-fixtures outside the starter area are untouched.
+The mapping applies the six families to matching scenery: Huskfield Village
+(husk-house, trail, pod trees, sprout plot), Dewcap Grove (quiet ground, caps,
+tufts, canopy borders), Shellstone Bay (sand route, tracks, spiral landmark,
+water fixtures), Market City (sprout-shop, lamps, pavers), Crystal Cavern
+(quartz/spire outcrops, geode jamb, grit cave floor) and the fossil spiral
+echo at the end of the route (`spiral`, atlas cell 35). Cave cells stay black
+with white detail; the map, NPC, script and interaction cells are unchanged.
+
+The only hand-drawn gap is the 1×2 border pod tree pair (`619` pod-crown and
+`623` pod-trunk; the approved sheet has the crown and husk cells but no ready
+1×2 pair). It is the sole `drawnGaps` allowlist entry in the manifest, and
+`tools/tests/starter-area_test.mjs` rejects any other `drawn:*` source. Every
+other shipping GID maps to an approved atlas cell.
+
+The light-shadow fresh atlases still export the `noir` and `etched` comparison
+sheets under `assets/overworld-fresh/starter-area/<direction>/`, each with a
+native 128×64 town/route/collection view. The shipping `rounded` sheet and
+views come from the mapping above.
 
 ```sh
 node tools/build-starter-area.mjs

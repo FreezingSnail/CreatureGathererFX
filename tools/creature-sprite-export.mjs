@@ -38,6 +38,11 @@ export function decodePng(bytes) {
         // Indexed PNGs (as authored for images/tiles.png) expand to RGBA8.
         if (![1, 2, 4, 8].includes(bitDepth)) throw Error('Unsupported palette bit depth');
         channels = 1;
+      } else if (colorType === 0) {
+        // Grayscale PNGs (the approved Six Habitats atlas is 1-bit) expand to
+        // opaque RGBA8 using the raw sample scaled to 0 or 255.
+        if (![1, 2, 4, 8].includes(bitDepth)) throw Error('Unsupported grayscale bit depth');
+        channels = 1;
       } else {
         if (bitDepth !== 8 || ![2, 6].includes(colorType)) {
           throw Error('Expected non-interlaced RGB8 or RGBA8 PNG');
@@ -52,8 +57,9 @@ export function decodePng(bytes) {
   }
   if (!width || !height || !channels) throw Error('Missing PNG header');
   if (colorType === 3 && !palette) throw Error('Indexed PNG is missing its palette');
-  const bytesPerPixel = colorType === 3 ? 1 : channels;
-  const row = Math.ceil(width * (colorType === 3 ? bitDepth : channels * 8) / 8);
+  const packed = colorType === 3 || colorType === 0;
+  const bytesPerPixel = packed ? 1 : channels;
+  const row = Math.ceil(width * (packed ? bitDepth : channels * 8) / 8);
   const raw = zlib.inflateSync(Buffer.concat(parts));
   if (raw.length !== (row + 1) * height) throw Error('Unexpected scanline size');
   const scan = Buffer.alloc(row * height), pixels = new Uint8Array(width * height * 4);
@@ -84,6 +90,21 @@ export function decodePng(bytes) {
       const p = index * 3, i = (y * width + x) * 4;
       pixels[i] = palette[p]; pixels[i + 1] = palette[p + 1]; pixels[i + 2] = palette[p + 2];
       pixels[i + 3] = transparency && index < transparency.length ? transparency[index] : 255;
+    }
+  } else if (colorType === 0) {
+    if (bitDepth === 8) {
+      for (let i = 0; i < width * height; i++) {
+        const v = scan[i];
+        pixels[i * 4] = v; pixels[i * 4 + 1] = v; pixels[i * 4 + 2] = v; pixels[i * 4 + 3] = 255;
+      }
+    } else {
+      const perByte = 8 / bitDepth, mask = (1 << bitDepth) - 1, scale = 255 / mask;
+      for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+        const byte = scan[y * row + Math.floor(x / perByte)];
+        const value = Math.round(((byte >> (8 - bitDepth * (x % perByte + 1))) & mask) * scale);
+        const i = (y * width + x) * 4;
+        pixels[i] = value; pixels[i + 1] = value; pixels[i + 2] = value; pixels[i + 3] = 255;
+      }
     }
   } else {
     for (let i = 0; i < width * height; i++) {
