@@ -371,8 +371,11 @@ void setup() {
     // the whole walk path.
     {
         // VM decode on device: all four directions at the 8-step bound
-        // round-trip into one by-value request; out-of-range operands are
-        // refused with no request (the compiler also rejects them).
+        // round-trip into one by-value request. Out-of-range dir/steps are
+        // not a live state: the compiler bounds them at parse time and the
+        // packed-profile checker re-decodes dir 0..3 / steps 1..8 before
+        // packing, so the shipping VM copies authored operands as-is and the
+        // suite asserts no runtime refusal.
         for (uint8_t dir = 0; dir < 4; ++dir) {
             const uint8_t body[4] = {
                 static_cast<uint8_t>(EventOpcode::Move), dir, 8,
@@ -386,12 +389,6 @@ void setup() {
             test.expectEq(request.b, static_cast<uint8_t>(8),
                           F("move steps"));
         }
-        const uint8_t badMove[4] = {static_cast<uint8_t>(EventOpcode::Move),
-                                    4, 0,
-                                    static_cast<uint8_t>(EventOpcode::End)};
-        test.expectEq(vm.runBody(badMove, sizeof(badMove), EventFacts()).kind,
-                      static_cast<uint8_t>(EventRequestKind::None),
-                      F("move reject"));
         auto beginWalk = [](uint8_t x, uint8_t y, uint8_t direction,
                             uint8_t steps) {
             gameState.state = GameState_t::WORLD;
