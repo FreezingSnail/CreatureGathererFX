@@ -214,6 +214,14 @@ compact_override=$(make --no-print-directory -n fxtest-build \
     FXTEST_INOS=tst/fxdatatest/test_battle_compact.ino \
     AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES='--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"')
 printf '%s\n' "$compact_override" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"'
+# The split first-beta device suites (route + independent refusal/replay cases)
+# must share the duel profile; a default-profile build would link a different
+# game and silently void the shared beta_area_fixture gate.
+beta_area_pair=$(make --no-print-directory -n fxtest-build \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
+    FXTEST_INOS='tst/fxdatatest/test_beta_area.ino tst/fxdatatest/test_beta_area_refusals.ino')
+printf '%s\n' "$beta_area_pair" | grep -Fq 'test_beta_area test_beta_area_refusals'
+printf '%s\n' "$beta_area_pair" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
 printf '%s\n' "$mini" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" Mini'
 
 override=$(make --no-print-directory -n build \
