@@ -93,13 +93,16 @@ The mapping applies the six families to matching scenery: Huskfield Village
 (husk-house, trail, pod trees, sprout plot), Dewcap Grove (quiet ground, caps,
 tufts, canopy borders), Shellstone Bay (sand route, tracks, spiral landmark,
 water fixtures), Market City (sprout-shop, lamps, pavers), Crystal Cavern
-(quartz/spire outcrops, geode jamb, grit cave floor) and the fossil spiral
-echo at the end of the route (`spiral`, atlas cell 35). Cave cells stay black
-with white detail; the map, NPC, script and interaction cells are unchanged.
+(quartz/spire outcrops, geode jamb, solid ledge/short-ledge/lip cave edges)
+and the fossil spiral echo at the end of the route (`spiral`, atlas cell 35).
+The sprout-shop solid base under `(18-20,2)` uses the approved `shade` cell so it
+never matches walkable pavers. Cave cells stay black with white detail; the map,
+NPC, script and interaction cells are unchanged.
 
-The only hand-drawn gap is the 1×2 border pod tree pair (`619` pod-crown and
+The only hand-drawn gap remains the 1×2 border pod tree pair (`619` pod-crown and
 `623` pod-trunk; the approved sheet has the crown and husk cells but no ready
-1×2 pair). It is the sole `drawnGaps` allowlist entry in the manifest, and
+1×2 pair). The manifest publishes the live authored world start `(12,4)` and
+the town preview anchors on it. It is the sole `drawnGaps` allowlist entry in the manifest, and
 `tools/tests/starter-area_test.mjs` rejects any other `drawn:*` source. Every
 other shipping GID maps to an approved atlas cell.
 

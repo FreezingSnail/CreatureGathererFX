@@ -226,3 +226,195 @@ test('shipping sheet cells carry the mapped Six Habitats art', () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// Movement cue audit (ygud.1). Collision encoding is verified independently in
+// beta-area_test; these cases keep final pixels (tile + draw.h pocket overlay)
+// honest about the compiled movement they represent, and keep the builder's
+// preview metadata anchored on the live authored start.
+// ---------------------------------------------------------------------------
+function cellSignature(source, x0, y0) {
+  let out = '';
+  for (let y = 0; y < tile; y += 1) {
+    for (let x = 0; x < tile; x += 1) {
+      const i = ((y0 + y) * source.width + x0 + x) * 4;
+      out += source.pixels[i] === 0 ? '#' : '.';
+    }
+  }
+  return out;
+}
+
+test('blocked tiles never share final pixels with walkable tiles in the authored area', () => {
+  const shipping = image('images/tiles.png');
+  const pocket = image('images/pocketProps_16x16.png');
+  const finalCell = (gid) => {
+    if (gid === 551) return cellSignature(pocket, 0, 0); // empty plot stage 0
+    if (gid === 545) return cellSignature(pocket, 4 * tile, 0); // lure box
+    const { x, y } = cellPixels(shipping, gid);
+    return cellSignature(shipping, x, y);
+  };
+  const used = new Set();
+  for (let y = manifest.area.y; y < manifest.area.y + manifest.area.height; y += 1) {
+    for (let x = manifest.area.x; x < manifest.area.x + manifest.area.width; x += 1) {
+      if (map.tiles[y][x]) used.add(map.tiles[y][x]);
+    }
+  }
+  const walkable = new Map();
+  const blocked = new Map();
+  for (const gid of used) {
+    const sig = finalCell(gid);
+    const bucket = tsxProps(gid)?.walkable === 'true' ? walkable : blocked;
+    if (!bucket.has(sig)) bucket.set(sig, []);
+    bucket.get(sig).push(gid);
+  }
+  const collisions = [];
+  for (const [sig, blockedGids] of blocked) {
+    if (!walkable.has(sig)) continue;
+    collisions.push({ blocked: blockedGids.sort((a, b) => a - b), walkable: walkable.get(sig).sort((a, b) => a - b) });
+  }
+  assert.deepEqual(collisions, [],
+    'blocked GIDs must not render identical to walkable GIDs (including prop overlays)');
+});
+
+test('shop base (18-20,2) and cave edges 627-629 read solid in approved Six Habitats art', () => {
+  const shipping = image('images/tiles.png');
+  const mapping = new Map(manifest.habitatMapping.map((entry) => [entry.gid, entry]));
+  for (const gid of [616, 617, 618]) {
+    assert.equal(tsxProps(gid)?.walkable, 'false', `shop base GID ${gid} stays blocked`);
+    assert.equal(mapping.get(gid).source, 'atlas:1', `shop base GID ${gid} uses approved solid shade`);
+    const { x, y } = cellPixels(shipping, gid);
+    const sig = cellSignature(shipping, x, y);
+    assert.ok((sig.match(/#/g) ?? []).length / (tile * tile) >= 0.75,
+      `shop base GID ${gid} is clearly solid ink`);
+  }
+  const caveEdges = [[627, 'ledge'], [628, 'short-ledge'], [629, 'lip']];
+  for (const [gid, name] of caveEdges) {
+    assert.equal(tsxProps(gid)?.walkable, 'false', `cave edge GID ${gid} stays blocked`);
+    assert.equal(mapping.get(gid).name, name, `cave edge GID ${gid} uses approved ${name} cell`);
+  }
+  const signatures = caveEdges.map(([gid]) => {
+    const { x, y } = cellPixels(shipping, gid);
+    return cellSignature(shipping, x, y);
+  });
+  assert.equal(new Set(signatures).size, 3, '627-629 are distinct solid cave edge pieces');
+});
+
+test('builder preview metadata uses the authored live start (12,4)', () => {
+  assert.deepEqual(manifest.start, { x: 12, y: 4 }, 'manifest publishes the live world start');
+  const localX = manifest.start.x - manifest.area.x;
+  const localY = manifest.start.y - manifest.area.y;
+  assert.deepEqual([localX, localY], [4, 4], 'start resolves inside the 16x12 area');
+  assert.deepEqual(manifest.views.find((view) => view.name === 'town'), { name: 'town', x: 4, y: 4 },
+    'town preview camera is anchored on the live start, not the old (11,5) preview');
+});
+
+test('compiled map keeps 93 authored walkable cells and blocks the review barriers from adjacent cells', () => {
+  const file = path.join(ROOT, 'fxdata/generated/raw_map.bin');
+  assert.ok(fs.existsSync(file), 'run make gen before the compiled movement audit');
+  const raw = fs.readFileSync(file);
+  assert.equal(raw.length, 256 * 256 * 2);
+  const wordAt = (x, y) => raw.readUInt16LE((y * 256 + x) * 2);
+  const tileAt = (x, y) => wordAt(x, y) & 0x3ff;
+  const propAt = (x, y) => (wordAt(x, y) >> 10) & 0x3f;
+  // WorldCollision::canEnter: occupied nonzero GID AND walkable property bit.
+  const canEnter = (x, y) => tileAt(x, y) !== 0 && (propAt(x, y) & 1) !== 0;
+  const area = manifest.area;
+  const authored = new Set();
+  for (let y = area.y; y < area.y + area.height; y += 1) {
+    for (let x = area.x; x < area.x + area.width; x += 1) {
+      if (canEnter(x, y)) authored.add(`${x},${y}`);
+    }
+  }
+  assert.equal(authored.size, 93, '93 authored walkable cells');
+  assert.equal(manifest.walkableCells, 93);
+  const reachable = new Set(['12,4']);
+  const queue = [[12, 4]];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+      if (reachable.has(key) || !canEnter(nx, ny)) continue;
+      reachable.add(key);
+      queue.push([nx, ny]);
+    }
+  }
+  assert.deepEqual([...reachable].sort(), [...authored].sort(),
+    'start reaches every authored walkable cell and no fixture/void/west-room cell');
+  // Sealed fixtures stay outside normal movement.
+  assert.equal(tileAt(252, 255), 530);
+  assert.equal(tileAt(253, 255), 527);
+  assert.equal(tileAt(254, 255), 528);
+  assert.equal(tileAt(255, 255), 529);
+  assert.equal(propAt(254, 255) & 1, 1, 'fixture 528 walkable bit');
+  assert.equal(propAt(255, 255) & 1, 1, 'fixture 529 walkable bit');
+  for (const [x, y] of [[254, 255], [255, 255]]) assert.ok(!reachable.has(`${x},${y}`), 'sealed fixture unreachable');
+  // West room stays dormant (blocked art, unreachable cells).
+  for (const [x, y] of [[2, 2], [2, 3], [4, 4], [1, 6]]) assert.equal(canEnter(x, y), false, 'west room dormant');
+  // Shop base (616-618): blocked, but every one has a walkable adjacent approach.
+  const shopCells = [];
+  for (let y = area.y; y < area.y + area.height; y += 1) {
+    for (let x = area.x; x < area.x + area.width; x += 1) {
+      if ([616, 617, 618].includes(tileAt(x, y))) shopCells.push([x, y, tileAt(x, y)]);
+    }
+  }
+  assert.equal(shopCells.length, 3);
+  for (const [x, y] of shopCells) {
+    assert.equal(canEnter(x, y), false, 'shop base blocks entry');
+    const approaches = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+      .map(([dx, dy]) => [x + dx, y + dy])
+      .filter(([nx, ny]) => canEnter(nx, ny));
+    assert.ok(approaches.length > 0, `shop base (${x},${y}) is approached from walkable neighbours`);
+  }
+  // Void (13,8) stays GID 0, blocked from both walkable sides.
+  assert.equal(tileAt(13, 8), 0);
+  assert.equal(canEnter(13, 8), false, 'void blocks movement even between floor cells');
+  assert.equal(canEnter(12, 8), true);
+  assert.equal(canEnter(14, 8), true);
+  // Cave edges 627-629 stay blocked; 627 is directly beside route sand (20,8).
+  assert.equal(tileAt(21, 8), 627);
+  assert.equal(canEnter(20, 8), true);
+  assert.equal(canEnter(21, 8), false);
+  for (const [x, y] of [[22, 8], [23, 8]]) assert.equal(canEnter(x, y), false, 'solid cave border blocks');
+  // Props, rest, doorway jambs, warp triggers, crossing and boss.
+  assert.equal(tileAt(9, 2), 545);
+  assert.equal(canEnter(9, 2), false);
+  assert.equal(propAt(9, 2) & (1 << 5), 1 << 5, 'compiled box spare property');
+  assert.equal(canEnter(9, 3), true, 'box approach walkable');
+  assert.equal(tileAt(14, 2), 551);
+  assert.equal(canEnter(14, 2), false);
+  assert.equal(propAt(14, 2) & (1 << 2), 1 << 2, 'compiled plant plantable property');
+  assert.equal(canEnter(13, 2), true, 'plant approach walkable');
+  assert.equal(tileAt(10, 4), 625);
+  assert.equal(canEnter(10, 4), true, 'rest cell walkable');
+  assert.equal(tileAt(11, 7), 262);
+  assert.equal(tileAt(13, 7), 261);
+  assert.equal(canEnter(11, 7), false);
+  assert.equal(canEnter(13, 7), false);
+  assert.equal(tileAt(12, 7), 275);
+  assert.equal(tileAt(12, 9), 625);
+  assert.equal(canEnter(12, 7), true, 'door/gate warp trigger cell 1 walkable');
+  assert.equal(canEnter(12, 9), true, 'door/gate warp trigger cell 2 walkable');
+  assert.equal(tileAt(21, 9), 631);
+  assert.equal(canEnter(21, 9), false, 'boss landmark cell stays blocked interaction');
+  assert.equal(canEnter(20, 9), true, 'boss approach walkable');
+  assert.equal(canEnter(21, 8), false);
+  // Adjacent movement across all three internal chunk seams.
+  const chunkOf = (x, y) => Math.floor(y / 4) * 32 + Math.floor(x / 8);
+  const seamPairs = [[15, 6, 16, 6], [12, 3, 12, 4], [15, 7, 15, 8]];
+  for (const [x, y, nx, ny] of seamPairs) {
+    assert.notEqual(chunkOf(x, y), chunkOf(nx, ny), `seam pair (${x},${y})-(${nx},${ny})`);
+    assert.ok(canEnter(x, y) && canEnter(nx, ny), 'both sides of the chunk seam are walkable');
+  }
+  // Guide override: cell (16,4) is authored walkable GID 624 but WorldEngine
+  // keeps the guide cell closed; all four neighbours are walkable approaches.
+  assert.equal(tileAt(16, 4), 624);
+  assert.equal(canEnter(16, 4), true, 'guide cell carries walkable authored terrain');
+  const worldCpp = readText('src/engine/world/World.cpp');
+  const worldHpp = readText('src/engine/world/World.hpp');
+  assert.match(worldCpp, /if \(x == FIRST_BETA_NPC_X && y == FIRST_BETA_NPC_Y\) return false;/);
+  assert.match(worldHpp, /FIRST_BETA_NPC_X = 16;/);
+  assert.match(worldHpp, /FIRST_BETA_NPC_Y = 4;/);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    assert.equal(canEnter(16 + dx, 4 + dy), true, 'guide approach walkable');
+  }
+});

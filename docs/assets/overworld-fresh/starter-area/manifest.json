@@ -30,6 +30,10 @@
     "rest": 625
   },
   "walkableCells": 93,
+  "start": {
+    "x": 12,
+    "y": 4
+  },
   "zones": [
     1,
     2,
@@ -1975,21 +1979,21 @@
     },
     {
       "gid": 616,
-      "role": "sprout-shop pavement base",
-      "source": "atlas:56",
-      "name": "pavers"
+      "role": "sprout-shop solid base",
+      "source": "atlas:1",
+      "name": "shade"
     },
     {
       "gid": 617,
-      "role": "sprout-shop pavement base",
-      "source": "atlas:56",
-      "name": "pavers"
+      "role": "sprout-shop solid base",
+      "source": "atlas:1",
+      "name": "shade"
     },
     {
       "gid": 618,
-      "role": "sprout-shop pavement base",
-      "source": "atlas:56",
-      "name": "pavers"
+      "role": "sprout-shop solid base",
+      "source": "atlas:1",
+      "name": "shade"
     },
     {
       "gid": 619,
@@ -2041,21 +2045,21 @@
     },
     {
       "gid": 627,
-      "role": "cave grit floor",
-      "source": "atlas:63",
-      "name": "grit"
+      "role": "solid cave edge wall",
+      "source": "atlas:59",
+      "name": "ledge"
     },
     {
       "gid": 628,
-      "role": "crystal outcrop base-left",
-      "source": "atlas:63",
-      "name": "grit"
+      "role": "solid cave edge base-left",
+      "source": "atlas:68",
+      "name": "short-ledge"
     },
     {
       "gid": 629,
-      "role": "crystal outcrop base-right",
-      "source": "atlas:63",
-      "name": "grit"
+      "role": "solid cave edge base-right",
+      "source": "atlas:60",
+      "name": "lip"
     },
     {
       "gid": 630,
@@ -2087,8 +2091,8 @@
   "views": [
     {
       "name": "town",
-      "x": 3,
-      "y": 5
+      "x": 4,
+      "y": 4
     },
     {
       "name": "route",

@@ -24,7 +24,7 @@ const SHEET_ROWS = 48;
 const SHEET_CELLS = COLUMNS * SHEET_ROWS;
 const PINNED = { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 };
 const VOID_CELL = { x: 5, y: 8 }; // local; device fixture requires GID 0 at world (13,8)
-const start = { x: 3, y: 5 }; // local; world (11,5)
+const start = { x: 4, y: 4 }; // local; world (12,4), live authored start
 
 // Owner-approved Six Habitats environment art. The atlas is a 16x5 cell,
 // 1-bit grayscale sheet; the TSX names are checked so the mapping below cannot
@@ -153,7 +153,7 @@ for (const key of walkable) {
   if (u < 0 || v < 0 || u >= AREA.width || v >= AREA.height) throw Error(`walk escapes bounds at ${key}`);
 }
 const pinned = {
-  start: [3, 5], box: [1, 2], plant: [6, 2], rest: [2, 4],
+  start: [4, 4], box: [1, 2], plant: [6, 2], rest: [2, 4],
   floorNorth: [4, 6], floor: [4, 7], floorSouth: [4, 8],
   westWall: [3, 7], eastWall: [5, 7], empty: [5, 8], boss: [13, 9],
 };
@@ -379,9 +379,9 @@ const SHIPPING_ART = {
   613: { atlas: 44, role: 'sprout-shop door' },
   614: { atlas: 45, role: 'sprout-shop lower right' },
   615: { atlas: 55, role: 'lamp base' },
-  616: { atlas: 56, role: 'sprout-shop pavement base' },
-  617: { atlas: 56, role: 'sprout-shop pavement base' },
-  618: { atlas: 56, role: 'sprout-shop pavement base' },
+  616: { atlas: 1, role: 'sprout-shop solid base' },
+  617: { atlas: 1, role: 'sprout-shop solid base' },
+  618: { atlas: 1, role: 'sprout-shop solid base' },
   619: { drawn: 'pod-crown', role: 'border pod tree crown' },
   620: { atlas: 8, role: 'village trail' },
   621: { atlas: 2, role: 'trail tuft' },
@@ -390,9 +390,9 @@ const SHIPPING_ART = {
   624: { atlas: 3, role: 'crop patch sprouts' },
   625: { atlas: 38, role: 'sand route and rest clearing' },
   626: { atlas: 75, role: 'crystal outcrop spire' },
-  627: { atlas: 63, role: 'cave grit floor' },
-  628: { atlas: 63, role: 'crystal outcrop base-left' },
-  629: { atlas: 63, role: 'crystal outcrop base-right' },
+  627: { atlas: 59, role: 'solid cave edge wall' },
+  628: { atlas: 68, role: 'solid cave edge base-left' },
+  629: { atlas: 60, role: 'solid cave edge base-right' },
   630: { atlas: 37, role: 'route tracks' },
   631: { atlas: 35, role: 'collection spiral landmark' },
 };
@@ -618,6 +618,7 @@ const manifest = {
   sheet: [COLUMNS * TILE, SHEET_ROWS * TILE],
   pinnedGids: PINNED,
   walkableCells: walkable.size,
+  start: { x: AREA.x + start.x, y: AREA.y + start.y },
   zones: [1, 2, 33, 34, 65, 66],
   layout: {
     walk: walkRows.map((row) => [...row].map((c) => (c === '1' ? 1 : 0))),
