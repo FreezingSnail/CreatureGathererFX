@@ -1,4 +1,5 @@
 #include "harness/fx_globals.hpp"
+#include "flag_operand.hpp"
 #include "src/engine/draw.h"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/StepEvent.hpp"
@@ -218,8 +219,8 @@ void setup() {
 
         plants = PlantGameState{};
         item::inventoryClear(LureZone::inventory());
-        gameState.setFlag(flag_gift);
-        gameState.setFlag(flag_started);
+        setFlagById(gameState, flag_gift);
+        setFlagById(gameState, flag_started);
         facePlant();
         pressPlant();
         test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1,
@@ -227,7 +228,9 @@ void setup() {
         test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                            item::lureId(0, 1)), 0,
                       F("device planting costs no lure"));
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(6),
+        // A13 bakes each dialog page as one 384 B panel, so a prepared page
+        // costs one metadata read instead of two (3 pages -> 3 reads).
+        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(3),
                       F("device plant press transition reads"));
         dialogMenu.clear(); // dismiss the Growing say before the harvest press
 
@@ -263,9 +266,9 @@ void setup() {
             arduboy.currentButtonState = arduboy.previousButtonState = 0;
         };
 
-        gameState.clearFlag(flag_beta_complete);
-        gameState.setFlag(flag_gift);
-        gameState.setFlag(flag_started);
+        clearFlagById(gameState, flag_beta_complete);
+        setFlagById(gameState, flag_gift);
+        setFlagById(gameState, flag_started);
         player.basic();
         gameState.state = GameState_t::WORLD;
         faceBoss();
@@ -281,7 +284,7 @@ void setup() {
         exitBattle();
         gameState.state = GameState_t::WORLD;
 
-        gameState.setFlag(flag_beta_complete);
+        setFlagById(gameState, flag_beta_complete);
         faceBoss();
         pressA();
         test.expectEq(gameState.state, GameState_t::WORLD,
@@ -306,8 +309,8 @@ void setup() {
                            item::lureId(1, 0), 1);
         LureZone::closePicker();
         LureZone::clear();
-        gameState.setFlag(flag_gift);
-        gameState.setFlag(flag_started);
+        setFlagById(gameState, flag_gift);
+        setFlagById(gameState, flag_started);
         gameState.state = GameState_t::WORLD;
         gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 12u);
         WorldEngine::init(worldState());
