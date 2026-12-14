@@ -4,22 +4,6 @@
 #include "../lib/ReadData.hpp"
 #include "LevelCurve.hpp"
 
-// The one linked level table. `extern` overrides the internal linkage that a
-// namespace-scope const would otherwise get; AVR places it in PROGMEM.
-#ifdef __AVR__
-#define LEVEL_EXP_TABLE PROGMEM
-#else
-#define LEVEL_EXP_TABLE
-#endif
-extern constexpr uint16_t LEVEL_EXP[LEVEL_COUNT] LEVEL_EXP_TABLE = {
-    0, 1, 8, 27, 64, 125, 216, 343,
-    512, 729, 1000, 1331, 1728, 2197, 2744, 3375,
-    4096, 4913, 5832, 6859, 8000, 9261, 10648, 12167,
-    13824, 15625, 17576, 19683, 21952, 24389, 27000, 29791,
-};
-#undef LEVEL_EXP_TABLE
-static_assert(LEVEL_EXP[31] < 65535, "Maximum cumulative experience must fit in two bytes");
-
 // This will need to load the creature seed from the progmemstore
 Creature::Creature() {
     // Deterministic empty state: a default Creature is an empty party slot

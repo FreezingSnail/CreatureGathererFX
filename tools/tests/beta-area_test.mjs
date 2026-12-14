@@ -475,18 +475,18 @@ test('draw chances pin one valid percent per allowed species and no renewable ma
 // the shipping sources so a future rebalance (curve, gain constant or encounter
 // level range) fails loudly instead of the numbers silently drifting.
 test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge', () => {
-  // LEVEL_EXP[n] = n^3 from the shipping level curve. The header declares the
-  // table extern; the single PROGMEM definition lives in Creature.cpp (A03).
-  const levelCurve = readText('src/creature/LevelCurve.hpp') + '\n' +
-    readText('src/creature/Creature.cpp');
-  const tableMatch = levelCurve.match(/LEVEL_EXP\[LEVEL_COUNT\][^=]*=\s*\{([^}]*)\}/);
-  assert.ok(tableMatch, 'LevelCurve.hpp declares the LEVEL_EXP table');
-  const LEVEL_EXP = tableMatch[1]
-    .split(',').map((v) => v.trim()).filter((v) => v !== '').map(Number);
+  // LEVEL_EXP[n] = n^3 from the shipping level curve. A04 removed the linked
+  // PROGMEM table; LevelCurve.hpp now computes the cumulative threshold with
+  // bounded 16-bit cubic arithmetic, so the contract is the level^3 identity
+  // this test already pins. Keep reading the shipping header so a curve change
+  // still fails loudly.
+  const levelCurve = readText('src/creature/LevelCurve.hpp');
+  assert.ok(/uint16_t levelExpThreshold\(uint8_t level\)/.test(levelCurve),
+    'LevelCurve.hpp defines the cumulative threshold function');
+  assert.ok(/squared\s*\*\s*level/.test(levelCurve),
+    'the threshold is the cubic level*squared product');
+  const LEVEL_EXP = Array.from({ length: 32 }, (_, n) => n * n * n);
   assert.equal(LEVEL_EXP.length, 32, 'the level curve carries 32 cumulative thresholds');
-  for (let n = 0; n < LEVEL_EXP.length; n += 1) {
-    assert.equal(LEVEL_EXP[n], n * n * n, `LEVEL_EXP[${n}] must equal n^3`);
-  }
   assert.equal(LEVEL_EXP[3], 27, 'level-3 threshold is 27');
   assert.equal(LEVEL_EXP[8], 512, 'level-8 threshold is 512');
 

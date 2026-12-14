@@ -2,30 +2,18 @@
 
 #include <stdint.h>
 
-#ifdef __AVR__
-#include <avr/pgmspace.h>
-#define LEVEL_CURVE_STORAGE PROGMEM
-#else
-#define LEVEL_CURVE_STORAGE
-#endif
-
 constexpr uint8_t LEVEL_COUNT = 32;
 
-// Cumulative experience required for each level. Level one is the minimum;
-// entries zero and one both map to level one. Defined once in Creature.cpp so
-// every firmware consumer links the same 64-byte PROGMEM table.
-extern const uint16_t LEVEL_EXP[LEVEL_COUNT] LEVEL_CURVE_STORAGE;
-
-#undef LEVEL_CURVE_STORAGE
-
-static_assert(sizeof(LEVEL_EXP) == 64, "The level curve must use 64 bytes");
+// Cumulative experience thresholds are level cubed, computed with bounded
+// 16-bit arithmetic instead of a linked PROGMEM table (A04). 31*31=961 and
+// 961*31=29791 both fit in uint16_t, and the search never asks for a level
+// above LEVEL_COUNT-1. Level search and XP rules are unchanged.
+static_assert(((LEVEL_COUNT - 1) * (LEVEL_COUNT - 1) * (LEVEL_COUNT - 1)) < 65535,
+              "The cumulative level curve must fit in two bytes");
 
 inline uint16_t levelExpThreshold(uint8_t level) {
-#ifdef __AVR__
-    return pgm_read_word(&LEVEL_EXP[level]);
-#else
-    return LEVEL_EXP[level];
-#endif
+    const uint16_t squared = static_cast<uint16_t>(level) * level;
+    return static_cast<uint16_t>(squared * level);
 }
 
 inline uint8_t levelFromExp(uint16_t exp) {

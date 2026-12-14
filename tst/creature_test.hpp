@@ -98,6 +98,67 @@ void CreatureLevelCurveTest(TestSuite &t) {
     t.addTest(test);
 }
 
+// A04: exhaustive level derivation. The reference is a literal copy of the
+// accepted cumulative-XP contract plus a linear scan, so it is independent of
+// whichever production representation supplies levelFromExp (the linked
+// PROGMEM table or bounded 16-bit cubic arithmetic). Every experience value a
+// StoreRecord can carry (uint16_t) must derive the same level as the contract.
+constexpr uint16_t kReferenceLevelExp[LEVEL_COUNT] = {
+    0, 1, 8, 27, 64, 125, 216, 343,
+    512, 729, 1000, 1331, 1728, 2197, 2744, 3375,
+    4096, 4913, 5832, 6859, 8000, 9261, 10648, 12167,
+    13824, 15625, 17576, 19683, 21952, 24389, 27000, 29791,
+};
+constexpr bool referenceTableIsCubic() {
+    for (uint8_t level = 0; level < LEVEL_COUNT; ++level) {
+        const uint16_t cube = static_cast<uint16_t>(
+            static_cast<uint16_t>(level) * level * level);
+        if (kReferenceLevelExp[level] != cube) {
+            return false;
+        }
+    }
+    return true;
+}
+static_assert(referenceTableIsCubic(), "The reference thresholds are level cubed");
+
+// Linear scan over the reference table: the highest level whose threshold is
+// satisfied, never below level one.
+constexpr uint8_t referenceLevelFromExp(uint16_t exp) {
+    uint8_t level = 1;
+    for (uint8_t candidate = 2; candidate < LEVEL_COUNT; ++candidate) {
+        if (exp >= kReferenceLevelExp[candidate]) {
+            level = candidate;
+        }
+    }
+    return level;
+}
+
+void CreatureLevelCurveExhaustiveTest(TestSuite &t) {
+    Test test = Test(__func__);
+    uint32_t mismatches = 0;
+    uint16_t firstExp = 0;
+    uint8_t firstGot = 0;
+    uint8_t firstWant = 0;
+    for (uint32_t exp = 0; exp <= 0xFFFFu; ++exp) {
+        const uint8_t want = referenceLevelFromExp(static_cast<uint16_t>(exp));
+        const uint8_t got = levelFromExp(static_cast<uint16_t>(exp));
+        if (got != want) {
+            if (mismatches == 0) {
+                firstExp = static_cast<uint16_t>(exp);
+                firstGot = got;
+                firstWant = want;
+            }
+            ++mismatches;
+        }
+    }
+    test.assert(static_cast<int>(mismatches), 0,
+                "every exp 0..65535 derives the reference level");
+    test.assert(static_cast<int>(firstExp), 0, "first mismatch experience");
+    test.assert(static_cast<int>(firstGot), static_cast<int>(firstWant),
+                "first mismatch value");
+    t.addTest(test);
+}
+
 // jp8.11.12 / rhs7.4: the packed first-beta evolution mapping resolves only the
 // authored chain edges at their authored threshold; species id adjacency is never
 // inferred and no terminal or unrelated species ever matches. The packed arrays
@@ -170,6 +231,7 @@ void CreatureSuite(TestRunner &r) {
     CreatureLoadFromOpponnetSeed(t);
     CreatureStoredRecordTest(t);
     CreatureLevelCurveTest(t);
+    CreatureLevelCurveExhaustiveTest(t);
     CreatureEvolutionEdgeTest(t);
     r.addTestSuite(t);
 }
