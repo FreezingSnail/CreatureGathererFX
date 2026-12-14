@@ -5,13 +5,70 @@
 
 #include "fxtest.hpp"
 #include "generated/creature_data.hpp"
+#include "generated/creature_boundary.hpp"
 #include "generated/evolution_data.hpp"
 #include "duel_test_pair.hpp"
 #include "src/fxdata.h"
 #include "src/lib/ReadData.hpp"
+#include "src/engine/battle/BattleLayout.hpp"
 #include "src/engine/battle/BattleSetup.hpp"
 
 static_assert(sizeof(Effect) == sizeof(uint8_t), "Effect must be one byte on AVR");
+static_assert(creatureFixtureCount == 64,
+              "model fixture covers 32 original and 32 expansion species");
+static_assert(CreatureBoundaryFixture::totalSpecies == creatureFixtureCount,
+              "boundary fixture count matches the model fixture");
+static_assert(battleSprites48Frames == creatureFixtureCount * 2,
+              "packed 48px catalogue holds front/back frames for every species");
+static_assert(battle_layout::species48 == creatureFixtureCount,
+              "shipping 48px species count matches the generated roster");
+
+namespace creatures_detail {
+
+uint8_t flashStringLength(const char *text) {
+    uint8_t length = 0;
+    while (pgm_read_byte(text + length) != 0) ++length;
+    return length;
+}
+
+bool hasNonZeroBytes(uint24_t address, uint8_t count) {
+    uint8_t bytes[16];
+    if (count > sizeof(bytes)) count = sizeof(bytes);
+    FX::readDataBytes(address, bytes, count);
+    for (uint8_t index = 0; index < count; ++index)
+        if (bytes[index] != 0) return true;
+    return false;
+}
+
+// Inspect one packed 48x48 masked frame in small chunks so the check never
+// needs a full-frame stack buffer. A valid frame has opaque mask bits, white
+// (ink) pixels inside the mask, and a content hash distinct from its mate.
+void inspectBattleFrame(uint16_t frame, bool &hasMask, bool &hasInk, uint16_t &hash) {
+    const uint16_t stride =
+        static_cast<uint16_t>(battleSprites48Width) *
+        static_cast<uint16_t>((battleSprites48Height + 7) / 8) * 2u;
+    uint24_t address = battleSprites48 + 4u +
+                       static_cast<uint24_t>(frame) * stride;
+    hasMask = false;
+    hasInk = false;
+    hash = 0;
+    uint8_t bytes[16];
+    for (uint16_t offset = 0; offset < stride; offset += sizeof(bytes)) {
+        const uint8_t count = static_cast<uint8_t>(
+            stride - offset < sizeof(bytes) ? stride - offset : sizeof(bytes));
+        FX::readDataBytes(address + offset, bytes, count);
+        for (uint8_t index = 0; index + 1 < count; index += 2) {
+            const uint8_t pixels = bytes[index];
+            const uint8_t mask = bytes[index + 1];
+            if (mask != 0) hasMask = true;
+            if ((pixels & mask) != 0) hasInk = true;
+            hash = static_cast<uint16_t>((hash * 33u) ^ pixels ^
+                                         (static_cast<uint16_t>(mask) << 8));
+        }
+    }
+}
+
+} // namespace creatures_detail
 
 // A06: record byte 1 packs the authored types (high nibble type1, low nibble
 // type2, 15 = none); byte 2 is the Tools-precomputed folded duel pair. The
@@ -65,14 +122,107 @@ void test_evolution_edges(FxTest &test) {
     }
 }
 
+// Expansion boundary proof (CreatureGathererFX-ed7.1): ids 31 (last original),
+// 32 (first expansion) and 63 (last expansion) carry the authored names, move
+// masks and 48px front/back sprites in the packed cart, and all 64 records
+// stay indexed by their original ids. Values come from the generated model
+// fixture and symbolic FX symbols, never literal packed offsets.
+void test_expansion_boundaries(FxTest &test) {
+    test.expectEq(CreatureBoundaryFixture::totalSpecies, 64,
+                  F("boundary roster count"));
+    test.expectEq(CreatureBoundaryFixture::originalSpecies, 32,
+                  F("original species count"));
+    test.expectEq(CreatureBoundaryFixture::firstExpansionId, 32,
+                  F("first expansion id"));
+    test.expectEq(battleSprites48Width, 48, F("48px sprite width"));
+    test.expectEq(battleSprites48Height, 48, F("48px sprite height"));
+    test.expectEq(battleSprites48Frames, creatureFixtureCount * 2u,
+                  F("48px frame count matches species count"));
+
+    uint8_t header[4];
+    FX::readDataBytes(battleSprites48, header, sizeof(header));
+    test.expectEq(header[0], 0, F("48px header width high"));
+    test.expectEq(header[1], 48, F("48px header width low"));
+    test.expectEq(header[2], 0, F("48px header height high"));
+    test.expectEq(header[3], 48, F("48px header height low"));
+
+    const uint8_t ids[] = {31, 32, 63};
+    const char *const names[] = {
+        CreatureBoundaryFixture::name31,
+        CreatureBoundaryFixture::name32,
+        CreatureBoundaryFixture::name63,
+    };
+    for (uint8_t slot = 0; slot < sizeof(ids); ++slot) {
+        const uint8_t id = ids[slot];
+        CreatureData_t expected;
+        memcpy_P(&expected, creatureFixtures + id, sizeof(expected));
+        const CreatureData_t actual = getCreatureFromStore(id);
+
+        test.expectEqIdx(expected.id, id, F("boundary.fixtureId"), id);
+        test.expectEqIdx(actual.id, id, F("boundary.packedId"), id);
+        test.expectEqIdx(actual.types, expected.types, F("boundary.types"), id);
+        test.expectEqIdx(actual.duelTypes, expected.duelTypes,
+                         F("boundary.duelTypes"), id);
+        test.expectEqIdx(actual.evoLevel, expected.evoLevel,
+                         F("boundary.evoLevel"), id);
+        test.expectEqIdx(actual.hpSeed, expected.hpSeed, F("boundary.hpSeed"), id);
+        test.expectEqIdx(actual.attackMask, expected.attackMask,
+                         F("boundary.attackMask"), id);
+        test.expectEqIdx(readCreatureMask(id), expected.attackMask,
+                         F("boundary.packedMoveMask"), id);
+        test.expectEqIdx(expected.attackMask != 0, true,
+                         F("boundary.movesPresent"), id);
+
+        const uint8_t nameLength = creatures_detail::flashStringLength(names[slot]);
+        test.expectEqIdx(nameLength > 0, true, F("boundary.nameAuthored"), id);
+#ifdef CGFX_TRAINER_DEMO_EXPANSION
+        test.expectEqIdx(readCreatureNameWidth(id),
+                         static_cast<uint8_t>(5 * (nameLength + 1)),
+                         F("boundary.nameWidth"), id);
+#else
+        // The shipping name-width table intentionally covers the original 32
+        // ids until ed7.2; boundary 31 still proves the symbolic label width.
+        if (id < 32) {
+            test.expectEqIdx(readCreatureNameWidth(id),
+                             static_cast<uint8_t>(5 * (nameLength + 1)),
+                             F("boundary.nameWidth"), id);
+        }
+#endif
+        const uint24_t expectedName =
+            id == 31 ? creature31 : (id == 32 ? creature32 : creature63);
+        test.expectEqIdx(readCreatureNameAddress(id) == expectedName, true,
+                         F("boundary.nameSymbol"), id);
+        test.expectEqIdx(
+            creatures_detail::hasNonZeroBytes(readCreatureNameAddress(id), 16),
+            true, F("boundary.nameRaster"), id);
+
+        bool frontMask = false;
+        bool frontInk = false;
+        uint16_t frontHash = 0;
+        creatures_detail::inspectBattleFrame(static_cast<uint16_t>(id) * 2u,
+                                             frontMask, frontInk, frontHash);
+        bool backMask = false;
+        bool backInk = false;
+        uint16_t backHash = 0;
+        creatures_detail::inspectBattleFrame(static_cast<uint16_t>(id) * 2u + 1u,
+                                             backMask, backInk, backHash);
+        test.expectEqIdx(frontMask && frontInk, true, F("boundary.front48"), id);
+        test.expectEqIdx(backMask && backInk, true, F("boundary.back48"), id);
+        test.expectEqIdx(frontHash != backHash, true, F("boundary.frontBackDistinct"), id);
+    }
+}
+
 void test_creatures(FxTest &test) {
     // Keep one fixture and one FX record on the stack while traversing all records.
     for (uint8_t index = 0; index < creatureFixtureCount; ++index) {
         CreatureData_t expected;
         memcpy_P(&expected, creatureFixtures + index, sizeof(expected));
         const CreatureData_t actual = getCreatureFromStore(index);
+        test.expectEqIdx(actual.id, index, F("creature.id.index"), index);
         test_creatureData(test, actual, expected, index);
     }
+
+    test_expansion_boundaries(test);
 
     constexpr uint8_t encounterLevel = 5;
     // The shipped encounter table remains limited to the original roster;
