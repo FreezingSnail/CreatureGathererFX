@@ -25,7 +25,7 @@ constexpr AttackTreatment attackTreatment(bool physical) {
 
 // The 32px wave/beam box is anchored on the target side of the detailed
 // layout: opponent target x=16, player target x=80.
-constexpr uint8_t attackAnimationX(const ActionResult &result) {
+inline uint8_t attackAnimationX(const ActionResult &result) {
     const uint8_t target = (result.flags & SELF_HIT)
         ? static_cast<uint8_t>(result.actor)
         : static_cast<uint8_t>(result.actor) ^ 1u;
