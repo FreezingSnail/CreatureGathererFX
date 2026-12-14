@@ -83,7 +83,8 @@ void rejectsAt(const Bytes& image, const Bytes& text, std::size_t slot,
 } // namespace
 
 int main() {
-    const Bytes oneText = {1, 0, 0, 0, 2, 0, 'H', 'i'};
+    Bytes oneText = {1, 0, 0, 0, 2, 0, 'H', 'i'};
+    oneText.insert(oneText.end(), 34, ' ');
     const Bytes healEnd = {oc(EventOpcode::Heal), oc(EventOpcode::End)};
 
     // Genuine-profile shapes: the design SS5.2 golden vectors.
@@ -113,7 +114,7 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, oc(EventOpcode::Stop),
+                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::Stop),
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
         require(accepts(image), "guarded-stop golden vector rejected");
     }
@@ -123,22 +124,22 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 2, oc(EventOpcode::Say), 1, 0, 0,
-                 oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 2, oc(EventOpcode::Say), 1, 0,
+                 0, oc(EventOpcode::End)});
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 6, oc(EventOpcode::Say), 1, 0, 0,
-                 oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 6, oc(EventOpcode::Say), 1, 0,
+                 0, oc(EventOpcode::End)});
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, oc(EventOpcode::IfStage), 0, 1,
-                 3, oc(EventOpcode::Heal), oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::IfStage), 0,
+                 1, 3, oc(EventOpcode::Heal), oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 0, "guard before another guard");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 0, "guard before End");
     }
 
@@ -146,9 +147,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 2, 24, 0, oc(EventOpcode::Heal),
-                 oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 3, "unsupported opcode 24");
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 24, 0,
+                 oc(EventOpcode::Heal), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 24");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -219,15 +220,28 @@ int main() {
         rejectsAt(image, oneText, 2048, 0, "Say text index 256");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::SetFlag), static_cast<uint8_t>(kFlagCount),
+                {oc(EventOpcode::SetFlag), static_cast<uint8_t>(kFlagBytes), 1,
                  oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 0,
-                  "declared flag count " + std::to_string(kFlagCount));
+                  "flag byte " + std::to_string(kFlagBytes));
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 99, 1, oc(EventOpcode::Stop),
+                {oc(EventOpcode::SetFlag), 0, 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "is not a single-bit saved mask");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::SetFlag), 0, 3, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "is not a single-bit saved mask");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::SetFlag), 0, 0x20, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0,
+                  "flag bit " + std::to_string(kFlagCount));
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::IfFlag), 99, 1, 1, oc(EventOpcode::Stop),
                  oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 0, "flag index 99");
+        rejectsAt(image, {0, 0}, 2048, 0, "flag byte 99");
     }
 
     // Global truncation and high-offset arithmetic: the image size names
@@ -265,9 +279,9 @@ int main() {
         Bytes image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::IfFlag), 0, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 1,
                               oc(EventOpcode::Heals), oc(EventOpcode::End)})});
-        rejectsAt(image, {0, 0}, 5, 7, "heals is only legal");
+        rejectsAt(image, {0, 0}, 5, 8, "heals is only legal");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(1, 41, 1,
@@ -288,8 +302,8 @@ int main() {
         rejectsAt(image, oneText, 2054, 0, "not legal in battle text");
         image = templateImage();
         putBody(image, 2049,
-                {oc(EventOpcode::IfTrainer), 24, 2, oc(EventOpcode::SetFlag),
-                 0, oc(EventOpcode::End)});
+                {oc(EventOpcode::IfTrainer), 24, 3, oc(EventOpcode::SetFlag),
+                 0, 1, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2049, 0, "if trainer is only legal");
         image = templateImage();
         putBody(image, 2054,
@@ -314,8 +328,9 @@ int main() {
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::IfFlag), 0, 4, oc(EventOpcode::Say),
-                              1, 0, 0, oc(EventOpcode::IfFlag), 0, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 4,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::IfFlag), 0, 1, 1,
                               oc(EventOpcode::Stop), oc(EventOpcode::Train), 24,
                               oc(EventOpcode::End)})});
         require(accepts(image, oneText),
@@ -328,11 +343,11 @@ int main() {
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::IfFlag), 0, 2,
+                             {oc(EventOpcode::IfFlag), 0, 1, 2,
                               oc(EventOpcode::Harvest), 0, oc(EventOpcode::IfOk),
                               4, oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::End)})});
-        rejectsAt(image, oneText, 5, 9, "has no result on this path");
+        rejectsAt(image, oneText, 5, 10, "has no result on this path");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
@@ -395,14 +410,14 @@ int main() {
         require(accepts(image, oneText), "odd page count rejected");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 8, oc(EventOpcode::Say), 3, 0, 0,
-                 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 8, oc(EventOpcode::Say), 3, 0,
+                 0, 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
         require(accepts(image, oneText),
                 "false-guard skip over three pages rejected");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 7, oc(EventOpcode::Say), 3, 0, 0,
-                 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
+                {oc(EventOpcode::IfFlag), 0, 1, 7, oc(EventOpcode::Say), 3, 0,
+                 0, 0, 0, 0, 0, oc(EventOpcode::Heal), oc(EventOpcode::End)});
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         Bytes adjacent = {oc(EventOpcode::Say), 3};
@@ -420,7 +435,7 @@ int main() {
         image = templateImage();
         putBody(image, 2054,
                 {oc(EventOpcode::Say), 1, 0, 0, oc(EventOpcode::SetFlag), 0,
-                 oc(EventOpcode::Stop), oc(EventOpcode::End)});
+                 1, oc(EventOpcode::Stop), oc(EventOpcode::End)});
         require(accepts(image, oneText),
                 "battle_open say/set/stop body rejected");
         image = templateImage();
@@ -471,7 +486,10 @@ int main() {
         std::string diagnostic;
         Bytes longText = {1, 0, 0, 0, 37, 0};
         longText.insert(longText.end(), 37, 'A');
-        Bytes gapText = {2, 0, 0, 0, 9, 0, 2, 0, 'H', 'i', 2, 0, 'B', 'y', 'e'};
+        // Fixed-stride records: the second offset must be the 38-byte record
+        // size, so 37 is a gap.
+        Bytes gapText = {2, 0, 0, 0, 37, 0};
+        gapText.insert(gapText.end(), 76, ' ');
         for (const Bytes& text : {Bytes{}, Bytes{0}, Bytes{0, 0, 0}, longText,
                                   Bytes{1, 0, 0, 0, 1, 0, 0x01}, gapText}) {
             require(!accepts(image, text, &diagnostic),
@@ -497,7 +515,7 @@ int main() {
         require(accepts(image, oneText), "move after text rejected");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 3, oc(EventOpcode::Move), 0, 2,
+                {oc(EventOpcode::IfFlag), 0, 1, 3, oc(EventOpcode::Move), 0, 2,
                  oc(EventOpcode::End)});
         require(accepts(image), "guarded move rejected");
         image = templateImage();

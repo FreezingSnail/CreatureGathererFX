@@ -679,7 +679,11 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
                   static_cast<uint8_t>(0), F("spent one"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(8),
+    // This frame prepares one script page. A page costs two metadata reads:
+    // the page count and one fixed-stride 36-byte page read. The superseded
+    // offset+length resolver cost four (count, offset, length, bytes), so the
+    // same frame measured 8 before the fixed-stride reader and 6 after.
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(6),
                   F("commit+chosen reads"));
     test.expectEq(LureZone::pickerOpen(), false,
                   F("the confirmed transition closes the picker"));

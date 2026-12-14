@@ -17,12 +17,12 @@ inline uint16_t textSignature() {
 }
 
 inline void drawRawReference(const uint8_t *text, uint8_t length,
-                             uint8_t mode) {
+                             uint8_t mode, int16_t originY = 42) {
     for (uint8_t index = 0; index < length; ++index) {
         const uint8_t character = text[index];
         if (character == ' ') continue;
         if (character >= '0' && character <= 'z')
-            Blit::draw(8 + (index % 18) * 6, 42 + (index / 18) * 8, 5, 6,
+            Blit::draw(8 + (index % 18) * 6, originY + (index / 18) * 8, 5, 6,
                        ArduFontTrimmed, FRAME(character - '0'), mode);
     }
 }
@@ -33,8 +33,11 @@ inline void expectScriptTextMatches(FxTest &test, const uint8_t *text,
     dialogMenu.clear();
     const PopUpDialog scriptText{0, 40, 128, 24, 0, SCRIPT_TEXT};
     dialogMenu.pushMenu(scriptText);
-    if (length) memcpy(dialogMenu.scriptText, text, length);
-    dialogMenu.head().width = length;
+    uint8_t page[36];
+    memset(page, ' ', sizeof(page));
+    if (length) memcpy(page, text, length);
+    memcpy(dialogMenu.scriptText, page, sizeof(page));
+    dialogMenu.head().width = length ? sizeof(page) : 0;
 
     arduboy.clear();
     dialogMenu.drawPopMenu();
@@ -45,7 +48,7 @@ inline void expectScriptTextMatches(FxTest &test, const uint8_t *text,
     // fontTrimmed packed bits are white ink (1) on a black cell, so the
     // intended white-on-black dialog glyphs are drawn OVERWRITE, not
     // NEGATIVE (which inverted ink/background and made glyphs unreadable).
-    drawRawReference(text, length, Blit::OVERWRITE);
+    drawRawReference(page, length ? sizeof(page) : 0, Blit::OVERWRITE);
     test.expectEq(actual, textSignature(), label);
 }
 } // namespace dialogs_test_detail
@@ -82,6 +85,9 @@ inline void test_dialogs(FxTest &test) {
     // so overwrite both pages with one fixed two-glyph page.
     {
         static const uint8_t pageText[] = "AB";
+        uint8_t page[36];
+        memset(page, ' ', sizeof(page));
+        memcpy(page, pageText, sizeof(pageText) - 1);
         const auto markerRectBytes = [&]() {
             uint16_t nonzero = 0;
             for (uint8_t page = 6; page < 8; ++page) {
@@ -96,16 +102,16 @@ inline void test_dialogs(FxTest &test) {
                       F("paged page 1 queued"));
         test.expectEq(dialogMenu.pushScriptPage(1, false), true,
                       F("paged page 2 queued"));
-        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
-        dialogMenu.head().width = sizeof(pageText) - 1;
+        memcpy(dialogMenu.scriptText, page, sizeof(page));
+        dialogMenu.head().width = sizeof(page);
         arduboy.clear();
         dialogMenu.drawPopMenu();
         const uint16_t withMarker = dialogs_test_detail::textSignature();
         const uint16_t markerBytes = markerRectBytes();
 
         dialogMenu.popMenu();
-        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
-        dialogMenu.head().width = sizeof(pageText) - 1;
+        memcpy(dialogMenu.scriptText, page, sizeof(page));
+        dialogMenu.head().width = sizeof(page);
         arduboy.clear();
         dialogMenu.drawPopMenu();
         const uint16_t lastPage = dialogs_test_detail::textSignature();
@@ -116,8 +122,8 @@ inline void test_dialogs(FxTest &test) {
 
         dialogMenu.clear();
         dialogMenu.pushScriptPage(1, false);
-        memcpy(dialogMenu.scriptText, pageText, sizeof(pageText) - 1);
-        dialogMenu.head().width = sizeof(pageText) - 1;
+        memcpy(dialogMenu.scriptText, page, sizeof(page));
+        dialogMenu.head().width = sizeof(page);
         arduboy.clear();
         dialogMenu.drawPopMenu();
         test.expectEq(lastPage, dialogs_test_detail::textSignature(),
@@ -142,14 +148,61 @@ inline void test_dialogs(FxTest &test) {
         dialogMenu.clear();
         const PopUpDialog glyphDialog{0, 40, 128, 24, 0, SCRIPT_TEXT};
         dialogMenu.pushMenu(glyphDialog);
-        memcpy(dialogMenu.scriptText, glyphText, sizeof(glyphText) - 1);
-        dialogMenu.head().width = sizeof(glyphText) - 1;
+        uint8_t glyphPage[36];
+        memset(glyphPage, ' ', sizeof(glyphPage));
+        memcpy(glyphPage, glyphText, sizeof(glyphText) - 1);
+        memcpy(dialogMenu.scriptText, glyphPage, sizeof(glyphPage));
+        dialogMenu.head().width = sizeof(glyphPage);
         arduboy.clear();
         dialogMenu.drawPopMenu();
         for (uint8_t i = 0; i < sizeof(expectedColumns); ++i) {
             test.expectEqIdx(arduboy.getBuffer()[5 * 128 + 8 + i],
                              expectedColumns[i],
                              F("script glyph column page5"), i);
+        }
+        dialogMenu.clear();
+    }
+
+    // Authored-cart fixture: the first and last authored pages render through
+    // the fixed-stride reader exactly like the independent raw glyph path,
+    // including their first and last glyph columns. The page bytes are read
+    // again through FX for the reference, so this does not compare the
+    // renderer against its own staging buffer.
+    {
+        uint8_t countBytes[2];
+        FX::readDataBytes(raw_map_text, countBytes, sizeof(countBytes));
+        const uint16_t count = static_cast<uint16_t>(countBytes[0]) |
+                               (static_cast<uint16_t>(countBytes[1]) << 8);
+        test.expectEq(count > 0, true, F("authored text pages exist"));
+        const uint16_t indices[2] = {0, static_cast<uint16_t>(count - 1)};
+        for (uint8_t k = 0; k < 2; ++k) {
+            const uint16_t index = indices[k];
+            uint8_t page[36];
+            const uint24_t pageAddress =
+                raw_map_text + 2 + static_cast<uint24_t>(2) * count +
+                static_cast<uint24_t>(38) * index + 2;
+            FX::readDataBytes(pageAddress, page, sizeof(page));
+
+            dialogMenu.clear();
+            test.expectEq(dialogMenu.pushScriptPage(index, false), true,
+                          F("authored page queued"));
+            test.expectEq(dialogMenu.head().width, 36,
+                          F("authored page resolves fixed width"));
+
+            arduboy.clear();
+            dialogMenu.drawPopMenu();
+            const uint16_t actual = dialogs_test_detail::textSignature();
+
+            arduboy.clear();
+            Blit::draw(0, 40, 128, 24, battleMenu, FRAME(0),
+                       Blit::NEGATIVE);
+            // The queued page sits at the production script geometry
+            // (y = 43), so its first glyph row starts at y + 2.
+            dialogs_test_detail::drawRawReference(page, sizeof(page),
+                                                  Blit::OVERWRITE,
+                                                  dialogMenu.head().y + 2);
+            test.expectEq(actual, dialogs_test_detail::textSignature(),
+                          F("authored page matches raw font"));
         }
         dialogMenu.clear();
     }

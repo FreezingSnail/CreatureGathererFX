@@ -13,42 +13,37 @@ namespace {
 // Static widths include spaces retained by the legacy strings parser in
 // data/text/strings.txt; generated bitmaps have no dimension prefix.
 
-uint8_t loadScriptText(uint16_t index, uint8_t *text, uint8_t capacity,
-                       uint8_t &lookups) {
+// A dialog page is two rows of eighteen 5-pixel glyphs. Every authored page
+// is space-padded to this fixed size (cgfx-tools build_text_bin), so the
+// renderer reads one page with a single fixed-stride lookup instead of
+// resolving an offset and a length per page.
+constexpr uint8_t kScriptPageBytes = 36;
+// Fixed text.bin record: u16 LE authored length followed by the padded page.
+constexpr uint8_t kScriptRecordBytes = 2 + kScriptPageBytes;
+
+uint8_t loadScriptText(uint16_t index, uint8_t *text, uint8_t &lookups) {
     const uint16_t count = ReadFXu16(raw_map_text);
     ++lookups;
     if (index >= count) return 0;
 
-    const uint24_t offsetAddress = raw_map_text + 2 +
-                                  static_cast<uint24_t>(2) * index;
-    const uint16_t textOffset = ReadFXu16(offsetAddress);
+    const uint24_t pageBase = raw_map_text + 2 +
+                              static_cast<uint24_t>(2) * count;
+    const uint24_t pageStart =
+        pageBase + static_cast<uint24_t>(kScriptRecordBytes) * index + 2;
+    FxRead::bytes(pageStart, text, kScriptPageBytes);
     ++lookups;
-    const uint24_t textStart = raw_map_text + 2 +
-                               static_cast<uint24_t>(2) * count;
-    const uint24_t lengthAddress = textStart + textOffset;
-    const uint16_t textLength = ReadFXu16(lengthAddress);
-    ++lookups;
-
-    // The dialog has room for two lines of eighteen 5-pixel glyphs plus one
-    // pixel of spacing. Keep text in a small local buffer; sBuffer remains the
-    // display framebuffer and is touched only by the normal sprite renderer.
-    const uint8_t renderedLength = textLength < capacity
-        ? static_cast<uint8_t>(textLength)
-        : capacity;
-    if (renderedLength == 0) return 0;
-    FxRead::bytes(lengthAddress + 2, text, renderedLength);
-    ++lookups;
-    return renderedLength;
+    return kScriptPageBytes;
 }
 
-void drawScriptText(const uint8_t *text, uint8_t renderedLength, int16_t x,
-                    int16_t y, uint8_t mode) {
-
-    for (uint8_t i = 0; i < renderedLength; ++i) {
-        const uint8_t line = i / 18;
-        const uint8_t column = i % 18;
-        const uint8_t character = text[i];
-        drawGlyph(x + column * 6, y + line * 8, character, mode);
+void drawScriptText(const uint8_t *text, int16_t x, int16_t y, uint8_t mode) {
+    uint8_t column = 0;
+    int16_t glyphY = y;
+    for (uint8_t i = 0; i < kScriptPageBytes; ++i) {
+        drawGlyph(x + column * 6, glyphY, text[i], mode);
+        if (++column == 18) {
+            column = 0;
+            glyphY += 8;
+        }
     }
 }
 } // namespace
@@ -58,7 +53,7 @@ void DialogMenu::prepareHead() {
     if (head().type == SCRIPT_TEXT) {
         uint8_t lookups = 0;
         head().width = loadScriptText(static_cast<uint16_t>(head().textAddress),
-                                      scriptText, sizeof(scriptText), lookups);
+                                      scriptText, lookups);
         FxReadCounter::transitionExact(lookups);
     } else if (head().type == TEXT) {
         const FxRead::SpriteHeader header = FxRead::spriteHeader(head().textAddress);
@@ -87,8 +82,12 @@ void DialogMenu::drawPopMenu() {
         // them OVERWRITE on the black popup: white strokes on black.
         // NEGATIVE inverted ink/background, rendering glyphs as unreadable
         // inverted blobs (the mirrored-text playtest defect).
-        drawScriptText(scriptText, curMenu.width, curMenu.x + 8,
-                       curMenu.y + 2, Blit::OVERWRITE);
+        // A rejected/empty page leaves the resident buffer untouched, so the
+        // prepared width gates the glyph pass instead of drawing stale text.
+        if (curMenu.width) {
+            drawScriptText(scriptText, curMenu.x + 8, curMenu.y + 2,
+                           Blit::OVERWRITE);
+        }
         // Continuation marker (packet P07): a further page of this say
         // span is queued behind the head, so one fresh A reveals it. The
         // column right of the eighteenth glyph column never holds a glyph
