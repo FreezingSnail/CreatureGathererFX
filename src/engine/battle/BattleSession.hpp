@@ -42,7 +42,10 @@ class BattleSession {
                    bool guided = false);
     void beginTrainer(uint8_t id);
 
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    // Instrumented builds only; shipping calls the production formula directly.
     void setRng(Rng rng);
+#endif
     bool submitIntent(MenuIntent intent);
     bool advance();
     const ActionResult &result() const;

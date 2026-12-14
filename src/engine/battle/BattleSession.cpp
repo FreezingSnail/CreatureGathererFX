@@ -139,7 +139,7 @@ uint8_t duelBenchCounter(const BattleState &state, uint8_t side, uint8_t guessed
 } // namespace
 
 BattleSession::BattleSession()
-    : state_{}, result_{}, cursor_{}, rng_{nullptr}, duelItemHeal_{0},
+    : state_{}, result_{}, cursor_{}, rng_{}, duelItemHeal_{0},
       duelGatherAttempt_{0}, duelPersona_{duel::Persona::Random},
       duelReadRate_{0}
 {
@@ -150,10 +150,12 @@ BattleSession::BattleSession()
     resetCursor(SessionPhase::Inactive);
 }
 
+#if defined(TEST) || defined(FX_READ_COUNTER)
 void BattleSession::setRng(Rng rng)
 {
     rng_ = rng;
 }
+#endif
 
 void BattleSession::resetCursor(SessionPhase phase)
 {
