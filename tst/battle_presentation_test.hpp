@@ -95,6 +95,18 @@ inline void BattlePresentationSuite(TestRunner &runner) {
                 "special moves select the distinct beam treatment");
     test.assert(attackTreatment(true), AttackTreatment::PhysicalWave,
                 "physical moves select the distinct wave treatment");
+    ActionResult placement = presentationHostResult();
+    test.assert(attackAnimationX(placement), 16,
+                "player attack animation renders on the opponent side");
+    placement.actor = Side::Opponent;
+    test.assert(attackAnimationX(placement), 80,
+                "opponent attack animation renders on the player side");
+    placement.flags = SELF_HIT;
+    test.assert(attackAnimationX(placement), 16,
+                "opponent self-hit animation renders on the opponent side");
+    placement.actor = Side::Player;
+    test.assert(attackAnimationX(placement), 80,
+                "player self-hit animation renders on the player side");
     test.assert(generatedTextWidth(16), attackTextWidth,
                 "player attack announcement matches generated raster width");
     test.assert(attackTextWidth, 85, "player attack announcement has no trailing overread");

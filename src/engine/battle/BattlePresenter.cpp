@@ -671,7 +671,7 @@ void BattlePresenter::draw() const {
     if (item_.animation != 0 && item_.frames != 0 && stage_ == PresenterStage::Announce) {
         const uint8_t frame = static_cast<uint8_t>(
             static_cast<uint16_t>(elapsed_) * (item_.frames - 1) / (ANNOUNCE_TICKS - 1));
-        Blit::draw(result_->actor == Side::Player ? 16 : 80, 0,
+        Blit::draw(attackAnimationX(*result_), 0,
                                 item_.animationWidth, item_.animationHeight,
                                 item_.animation, FRAME(frame), Blit::PLUSMASK);
     }

@@ -23,6 +23,15 @@ constexpr AttackTreatment attackTreatment(bool physical) {
     return physical ? AttackTreatment::PhysicalWave : AttackTreatment::Projectile;
 }
 
+// The 32px wave/beam box is anchored on the target side of the detailed
+// layout: opponent target x=16, player target x=80.
+constexpr uint8_t attackAnimationX(const ActionResult &result) {
+    const uint8_t target = (result.flags & SELF_HIT)
+        ? static_cast<uint8_t>(result.actor)
+        : static_cast<uint8_t>(result.actor) ^ 1u;
+    return target == static_cast<uint8_t>(Side::Player) ? 80 : 16;
+}
+
 // Generated string rasters retain one leading blank glyph slot. Keep their
 // pixel widths tied to authored character counts so blits stop at the asset.
 constexpr uint8_t generatedTextWidth(uint8_t characters) {
