@@ -195,3 +195,25 @@ reboots. `make final-gate` with the pinned generator passed 36/36 Ardens suites 
 25,818 B, static 1,863 B, menu/swap painted headroom 301 B. Combined gate took 122 s for
 check; paired evidence is in `build/reports/1e47/integration-gate/20261118T005541Z-27429/`.
 No commit from this session.
+
+## gbda — trim unreachable FOE glyphs from BattleScene drawHp (net win, ready-for-review)
+
+Source `src/engine/battle/BattleScene.cpp`: `drawHp` keeps only the reachable
+YOU glyph words `{9389,31599,31597}` at x=50+i*4,y=20 and drops the removed
+FOE entries, offset/`y==0` ternary, `showFoeNumbers`, and always-true
+`showValues` branch. Only callers are foe (y=0, no labels) and player (y=20,
+YOU label); pixels unchanged by construction. `cgfx-tools` 0.3.0+g78457294 sha256
+d00348d7aa558c5689b5f72ffb7d8af5c7ee346f0de147423c97639d4ff1c60f.
+
+Fresh whole-image A/B (BUILD_DIR=build/reports/mmgg/lane, same flags/profile,
+fresh FX compile each): control HEAD b41efcd ELF sha a3bf9c81… flash 28,038 /
+static 1,708 B (`control.elf`); candidate sha 55d4b670… flash **28,026**
+(−12 B) / static 1,708 B (`candidate.elf`). Free RAM 852 unchanged.
+
+Tests: `make test` 346/346 PASS. Device `test_duel_ui` 48/48, painted
+`test_battlepresentation` 102/102 (painted chain 815/746, caption 866/797),
+`test_stack` 12/12 (stack headroom 590, low 2669, menu chain 517) — identical
+outputs control and candidate; `make fxtest-spike` ran candidate and control
+both (logs in `build/reports/vxr9/gbda/`). Patch `candidate.patch`, logs and
+ELFs under `build/reports/vxr9/gbda/`. Not closed/committed. Storage: ~42 GiB
+free, lane 123 MiB, evidence 712 KiB. Elapsed wall time ~4 min (14:48–14:52).
