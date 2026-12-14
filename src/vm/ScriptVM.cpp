@@ -69,6 +69,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
         return 2; // dir, steps (P13)
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
+        return 2; // saved byte, bit mask
     case EventOpcode::GiveLure:
     case EventOpcode::Train:
     case EventOpcode::Plant:
@@ -86,8 +87,11 @@ uint8_t guardPayloadWidth(EventOpcode opcode) {
         return 1; // skip
     case EventOpcode::IfStage:
         return 3; // plot, stage, skip
+    case EventOpcode::IfFlag:
+    case EventOpcode::IfNotFlag:
+        return 3; // saved byte, bit mask, skip
     default:
-        return 2; // operand, skip (flag / trainer)
+        return 2; // operand, skip (trainer)
     }
 }
 
@@ -128,10 +132,10 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             bool passes = false;
             switch (guard) {
             case EventOpcode::IfFlag:
-                passes = gameState.getFlag(body[offset]);
+                passes = gameState.getFlag(body[offset], body[offset + 1]);
                 break;
             case EventOpcode::IfNotFlag:
-                passes = !gameState.getFlag(body[offset]);
+                passes = !gameState.getFlag(body[offset], body[offset + 1]);
                 break;
             case EventOpcode::IfOk:
                 passes = facts.ok != 0;
@@ -234,10 +238,10 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             break;
         }
         case EventOpcode::SetFlag:
-            gameState.setFlag(a);
+            gameState.setFlag(a, b);
             break;
         case EventOpcode::ClearFlag:
-            gameState.clearFlag(a);
+            gameState.clearFlag(a, b);
             break;
         case EventOpcode::Warp:
             if (healPending) player.healParty();
@@ -419,18 +423,17 @@ bool decodeBattleBody(const Source &source, uint8_t length, bool execute,
     // Validation writes the shadow; execution writes the live flag array
     // GameState points at — one bit-access path for both passes.
     uint8_t *const flagBits = execute ? FLAG_BIT_ARRAY : shadow;
-    const auto flagIsSetLocal = [&](uint8_t index) {
-        return index < sizeof(FLAG_BIT_ARRAY) * 8 &&
-               ((flagBits[index / 8] >> (index % 8)) & 1u) != 0;
+    const auto flagIsSetLocal = [&](uint8_t byteIndex, uint8_t mask) {
+        return byteIndex < sizeof(FLAG_BIT_ARRAY) &&
+               (flagBits[byteIndex] & mask) != 0;
     };
-    const auto writeFlagLocal = [&](uint8_t index, bool set) {
-        if (index >= sizeof(FLAG_BIT_ARRAY) * 8) return;
+    const auto writeFlagLocal = [&](uint8_t byteIndex, uint8_t mask, bool set) {
+        if (byteIndex >= sizeof(FLAG_BIT_ARRAY)) return;
         if (set)
-            flagBits[index / 8] =
-                static_cast<uint8_t>(flagBits[index / 8] | (1u << (index % 8)));
+            flagBits[byteIndex] = static_cast<uint8_t>(flagBits[byteIndex] | mask);
         else
-            flagBits[index / 8] =
-                static_cast<uint8_t>(flagBits[index / 8] & ~(1u << (index % 8)));
+            flagBits[byteIndex] =
+                static_cast<uint8_t>(flagBits[byteIndex] & ~mask);
     };
     bool hasGuard = false;
     bool guardPasses = false;
@@ -440,11 +443,11 @@ bool decodeBattleBody(const Source &source, uint8_t length, bool execute,
         if (raw == static_cast<uint8_t>(EventOpcode::IfFlag) ||
             raw == static_cast<uint8_t>(EventOpcode::IfNotFlag)) {
             if (hasGuard) return false; // guard before a guard
-            if (offset + 2 > length) return false;
-            const bool set = flagIsSetLocal(source(offset));
+            if (offset + 3 > length) return false;
+            const bool set = flagIsSetLocal(source(offset), source(offset + 1));
             guardPasses =
                 raw == static_cast<uint8_t>(EventOpcode::IfFlag) ? set : !set;
-            offset += 2; // flag operand + skip byte
+            offset += 3; // saved byte + bit mask + skip byte
             hasGuard = true;
             continue;
         }
@@ -500,10 +503,12 @@ bool decodeBattleBody(const Source &source, uint8_t length, bool execute,
         }
         case EventOpcode::SetFlag:
         case EventOpcode::ClearFlag: {
-            if (offset + 1 > length) return false;
-            const uint8_t flag = source(offset++);
+            if (offset + 2 > length) return false;
+            const uint8_t byteIndex = source(offset++);
+            const uint8_t mask = source(offset++);
             if (!hasGuard || guardPasses)
-                writeFlagLocal(flag, opcode == EventOpcode::SetFlag);
+                writeFlagLocal(byteIndex, mask,
+                               opcode == EventOpcode::SetFlag);
             hasGuard = false;
             break;
         }

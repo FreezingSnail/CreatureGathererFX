@@ -15,7 +15,11 @@ class GameState {
     uint8_t debug;
     uint8_t gameControlFlags;
     GameState();
-    void setFlag(uint16_t index);
-    bool getFlag(uint16_t index);
-    void clearFlag(uint16_t index);
+    // Saved flags are addressed by the compiler-emitted (byte, mask) pair:
+    // the event compiler resolves a logical flag id to its saved byte and bit
+    // mask, so the shipped bodies never derive an index at runtime. The saved
+    // layout is unchanged (flag n = bit n%8 of byte n/8).
+    void setFlag(uint8_t byteIndex, uint8_t mask);
+    bool getFlag(uint8_t byteIndex, uint8_t mask);
+    void clearFlag(uint8_t byteIndex, uint8_t mask);
 };

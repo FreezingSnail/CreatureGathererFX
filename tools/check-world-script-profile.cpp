@@ -36,8 +36,13 @@ constexpr std::size_t kGlobalSlotBase = 2048;
 constexpr std::size_t kGlobalSlotCount = 12;
 constexpr std::size_t kSlotCount = 2060; // EventFixture::scriptSlotCount
 constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
+// Dialog pages are two 18-glyph rows. text.bin stores every page padded to
+// this fixed size so the AVR reads one page at a fixed stride (in-flight
+// text-padding change from the A14/A16/A17 work; kept in both arms).
+constexpr std::size_t kTextPageBytes = 36;
 constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
 constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
+constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
@@ -153,11 +158,15 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         return true;
     case EventOpcode::IfFlag:
     case EventOpcode::IfNotFlag:
+        width = 3; // saved byte, bit mask, skip
+        return true;
     case EventOpcode::IfTrainer:
         width = 2;
         return true;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
+        width = 2; // saved byte, bit mask
+        return true;
     case EventOpcode::GiveLure:
     case EventOpcode::Train:
     case EventOpcode::Plant:
@@ -237,12 +246,42 @@ bool checkFlagOperand(std::string& error, std::size_t slot, std::size_t offset,
                       uint8_t flag, const char* what) {
     if (flag >= kFlagCount) {
         return failAt(error, slot, offset,
-                      std::string(what) + " flag index " +
+                      std::string(what) + " flag bit " +
                           std::to_string(flag) +
                           " exceeds declared flag count " +
                           std::to_string(kFlagCount));
     }
     return true;
+}
+
+// Decode one compiler-emitted (saved byte, bit mask) flag operand into the
+// logical flag index the profile reasons about. The mask must select exactly
+// one saved bit and the byte must stay inside the saved flag capacity, so a
+// cart can never address a bit the allocation does not own; the index is then
+// range-checked against the declared flag count like any other operand.
+bool readFlagOperand(const std::vector<uint8_t>& image, std::size_t base,
+                     std::size_t pos, std::size_t slot, std::size_t offset,
+                     const char* what, uint8_t& index, std::string& error) {
+    const uint8_t byteIndex = image[base + pos];
+    const uint8_t mask = image[base + pos + 1];
+    if (mask == 0 || (mask & static_cast<uint8_t>(mask - 1)) != 0) {
+        return failAt(error, slot, offset,
+                      std::string(what) + " flag mask " +
+                          std::to_string(mask) +
+                          " is not a single-bit saved mask");
+    }
+    unsigned bit = 0;
+    while ((mask & (1u << bit)) == 0) ++bit;
+    const unsigned decoded = static_cast<unsigned>(byteIndex) * 8u + bit;
+    if (decoded >= kMaxFlags) {
+        return failAt(error, slot, offset,
+                      std::string(what) + " flag byte " +
+                          std::to_string(byteIndex) + " exceeds the " +
+                          std::to_string(kFlagBytes) +
+                          "-byte saved flag capacity");
+    }
+    index = static_cast<uint8_t>(decoded);
+    return checkFlagOperand(error, slot, offset, index, what);
 }
 
 // Decode one body in [bodyStart, bodyLimit) of a slot.  Every command
@@ -298,9 +337,8 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             guard.skip = image[base + pos + payload - 1];
             if (opcode == EventOpcode::IfFlag ||
                 opcode == EventOpcode::IfNotFlag) {
-                guard.a = image[base + pos];
-                if (!checkFlagOperand(error, slot, commandOffset, guard.a,
-                                      opcodeName(opcode))) {
+                if (!readFlagOperand(image, base, pos, slot, commandOffset,
+                                     opcodeName(opcode), guard.a, error)) {
                     return false;
                 }
             } else if (opcode == EventOpcode::IfTrainer) {
@@ -387,9 +425,8 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             }
             case EventOpcode::SetFlag:
             case EventOpcode::ClearFlag:
-                op.a = image[base + pos];
-                if (!checkFlagOperand(error, slot, commandOffset, op.a,
-                                      opcodeName(opcode))) {
+                if (!readFlagOperand(image, base, pos, slot, commandOffset,
+                                     opcodeName(opcode), op.a, error)) {
                     return false;
                 }
                 break;
@@ -840,15 +877,15 @@ bool validateText(const std::vector<uint8_t>& text, std::size_t& textCount,
         const std::size_t length =
             static_cast<std::size_t>(text[lengthAddress]) |
             (static_cast<std::size_t>(text[lengthAddress + 1]) << 8);
-        if (length == 0 || length > 36) {
+        if (length == 0 || length > kTextPageBytes) {
             error = "text.bin string " + std::to_string(index) +
                     " has an invalid length " + std::to_string(length) +
-                    " (must be 1..36)";
+                    " (must be 1.." + std::to_string(kTextPageBytes) + ")";
             return false;
         }
-        if (lengthAddress + 2 + length > text.size()) {
+        if (lengthAddress + 2 + kTextPageBytes > text.size()) {
             error = "text.bin string " + std::to_string(index) +
-                    " has a truncated length";
+                    " has a truncated page";
             return false;
         }
         for (std::size_t i = 0; i < length; ++i) {
@@ -859,7 +896,17 @@ bool validateText(const std::vector<uint8_t>& text, std::size_t& textCount,
                 return false;
             }
         }
-        cursor += 2 + length;
+        // Unused page bytes are space padding so a fixed-stride read renders
+        // blank glyph cells exactly like the variable-length page did.
+        for (std::size_t i = length; i < kTextPageBytes; ++i) {
+            if (text[lengthAddress + 2 + i] != ' ') {
+                error = "text.bin string " + std::to_string(index) +
+                        " has non-space page padding at byte " +
+                        std::to_string(i);
+                return false;
+            }
+        }
+        cursor += 2 + kTextPageBytes;
     }
     if (blobStart + cursor != text.size()) {
         error = "text.bin has trailing bytes after its string blob";

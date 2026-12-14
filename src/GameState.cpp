@@ -8,24 +8,17 @@ GameState::GameState() {
     flags = FLAG_BIT_ARRAY;
 }
 
-void GameState::setFlag(uint16_t index) {
-    // the index is the bit index of the byte array
-    uint8_t byteIdx = index / 8;
-    uint8_t bitIdx = index % 8;
-    uint8_t &byte = flags[byteIdx];
-    byte |= (1 << bitIdx);
+void GameState::setFlag(uint8_t byteIndex, uint8_t mask) {
+    uint8_t &byte = flags[byteIndex];
+    byte |= mask;
 }
 
-void GameState::clearFlag(uint16_t index) {
-    uint8_t byteIdx = index / 8;
-    uint8_t bitIdx = index % 8;
-    uint8_t &byte = flags[byteIdx];
-    byte &= ~(1 << bitIdx);
+void GameState::clearFlag(uint8_t byteIndex, uint8_t mask) {
+    uint8_t &byte = flags[byteIndex];
+    byte &= static_cast<uint8_t>(~mask);
 }
 
-bool GameState::getFlag(uint16_t index) {
-    uint8_t byteIdx = index / 8;
-    uint8_t bitIdx = index % 8;
-    uint8_t &byte = flags[byteIdx];
-    return (byte & (1 << bitIdx)) != 0;
+bool GameState::getFlag(uint8_t byteIndex, uint8_t mask) {
+    uint8_t &byte = flags[byteIndex];
+    return (byte & mask) != 0;
 }

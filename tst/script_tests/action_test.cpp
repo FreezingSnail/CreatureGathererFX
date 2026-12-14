@@ -1,4 +1,5 @@
 #include "action_test.hpp"
+#include "../fxdatatest/flag_operand.hpp"
 #include <cstring>
 
 #include "../../src/vm/ScriptVM.hpp"
@@ -137,9 +138,9 @@ void guardPathsGoldenTest(TestSuite &t) {
     ScriptVm vm = {};
     uint8_t slot[128];
     // if flag0 say {2}; if !flag0 say {1};
-    const uint8_t body[] = {op(EventOpcode::IfFlag),        0, 4,
+    const uint8_t body[] = {op(EventOpcode::IfFlag),        0,        1, 4,
                             op(EventOpcode::Say),          1, 0, 2,
-                            op(EventOpcode::IfNotFlag),    0, 4,
+                            op(EventOpcode::IfNotFlag),    0,    1, 4,
                             op(EventOpcode::Say),          1, 0, 1};
     loadBody(slot, body, sizeof(body));
 
@@ -153,7 +154,7 @@ void guardPathsGoldenTest(TestSuite &t) {
                 "flag clear: text 1");
 
     resetState();
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "guard paths (set): no terminal request");
@@ -171,7 +172,7 @@ void stopAndTextZeroGoldenTest(TestSuite &t) {
     const uint8_t body[] = {op(EventOpcode::Say),    1, 0, 0,
                             op(EventOpcode::Stop),
                             op(EventOpcode::Say),    1, 0, 1,
-                            op(EventOpcode::SetFlag), 1};
+                            op(EventOpcode::SetFlag), 0, 2};
     loadBody(slot, body, sizeof(body));
     resetState(To1D(3, 3));
     const EventRequest request =
@@ -182,7 +183,7 @@ void stopAndTextZeroGoldenTest(TestSuite &t) {
                 "stop ends the body: no following dialogue");
     test.assert(dialogText(0), static_cast<uint16_t>(0),
                 "text zero is a valid say index");
-    test.assert(gameState.getFlag(1), false,
+    test.assert(getFlagById(gameState, 1), false,
                 "stop ends the body: no following flag mutation");
     test.assert(gameState.playerLocation, To1D(3, 3),
                 "stop leaves caller location intact");
@@ -195,11 +196,11 @@ void flagImmediacyOrderAndFalseGuardTest(TestSuite &t) {
     uint8_t slot[128];
     // say {2}; set flag1; if flag1 say {0}; clear flag1; if !flag1 say {1};
     const uint8_t body[] = {op(EventOpcode::Say),     1, 0, 2,
-                            op(EventOpcode::SetFlag), 1,
-                            op(EventOpcode::IfFlag),  1, 4,
+                            op(EventOpcode::SetFlag), 0, 2,
+                            op(EventOpcode::IfFlag),  0,  2, 4,
                             op(EventOpcode::Say),     1, 0, 0,
-                            op(EventOpcode::ClearFlag), 1,
-                            op(EventOpcode::IfNotFlag), 1, 4,
+                            op(EventOpcode::ClearFlag), 0, 2,
+                            op(EventOpcode::IfNotFlag), 0, 2, 4,
                             op(EventOpcode::Say),     1, 0, 1};
     loadBody(slot, body, sizeof(body));
     resetState();
@@ -209,36 +210,36 @@ void flagImmediacyOrderAndFalseGuardTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(2), "text order 1st");
     test.assert(dialogText(1), static_cast<uint16_t>(0), "text order 2nd");
     test.assert(dialogText(2), static_cast<uint16_t>(1), "text order 3rd");
-    test.assert(gameState.getFlag(1), false,
+    test.assert(getFlagById(gameState, 1), false,
                 "clear applies immediately within the same body");
 
     // False guard skips a whole set; the same set under a true guard runs.
-    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 2,
-                                  op(EventOpcode::SetFlag), 1};
+    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 1, 3,
+                                  op(EventOpcode::SetFlag), 0, 2};
     loadBody(slot, guardedSet, sizeof(guardedSet));
     resetState();
     vm.runBody(slot, sizeof(guardedSet) + 1, EventFacts());
-    test.assert(gameState.getFlag(1), false,
+    test.assert(getFlagById(gameState, 1), false,
                 "false guard: guarded set does not mutate");
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     vm.runBody(slot, sizeof(guardedSet) + 1, EventFacts());
-    test.assert(gameState.getFlag(1), true,
+    test.assert(getFlagById(gameState, 1), true,
                 "true guard: guarded set mutates");
 
     // False guard skips a whole clear; !flag with the flag clear runs it.
-    const uint8_t guardedClear[] = {op(EventOpcode::IfFlag), 0, 2,
-                                    op(EventOpcode::ClearFlag), 1};
+    const uint8_t guardedClear[] = {op(EventOpcode::IfFlag), 0, 1, 3,
+                                    op(EventOpcode::ClearFlag), 0, 2};
     loadBody(slot, guardedClear, sizeof(guardedClear));
     resetState();
-    gameState.setFlag(1);
+    setFlagById(gameState, 1);
     vm.runBody(slot, sizeof(guardedClear) + 1, EventFacts());
-    test.assert(gameState.getFlag(1), true,
+    test.assert(getFlagById(gameState, 1), true,
                 "false guard: guarded clear does not mutate");
-    const uint8_t guardedClearNot[] = {op(EventOpcode::IfNotFlag), 0, 2,
-                                       op(EventOpcode::ClearFlag), 1};
+    const uint8_t guardedClearNot[] = {op(EventOpcode::IfNotFlag), 0, 1, 3,
+                                       op(EventOpcode::ClearFlag), 0, 2};
     loadBody(slot, guardedClearNot, sizeof(guardedClearNot));
     vm.runBody(slot, sizeof(guardedClearNot) + 1, EventFacts());
-    test.assert(gameState.getFlag(1), false,
+    test.assert(getFlagById(gameState, 1), false,
                 "true !flag guard: guarded clear mutates");
     t.addTest(test);
 }
@@ -248,7 +249,7 @@ void guardedWarpTerminalGoldenTest(TestSuite &t) {
     ScriptVm vm = {};
     uint8_t slot[128];
     // if flag0 warp 1 1; say {1};
-    const uint8_t body[] = {op(EventOpcode::IfFlag), 0, 3,
+    const uint8_t body[] = {op(EventOpcode::IfFlag), 0, 1, 3,
                             op(EventOpcode::Warp),   1, 1,
                             op(EventOpcode::Say),    1, 0, 1};
     loadBody(slot, body, sizeof(body));
@@ -263,7 +264,7 @@ void guardedWarpTerminalGoldenTest(TestSuite &t) {
                 "false guard: caller location intact");
 
     resetState(To1D(5, 5));
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::Warp, 1, 1, 0,
                   "true guard: warp returns the terminal request once");
@@ -364,7 +365,7 @@ void unhandledEffectFailsLoudlyTest(TestSuite &t) {
 
     // if flag0 heal; say {1}; -- a false guard skips the effect entirely,
     // so no unhandled report and the say runs.
-    const uint8_t guardedHeal[] = {op(EventOpcode::IfFlag), 0, 1,
+    const uint8_t guardedHeal[] = {op(EventOpcode::IfFlag), 0, 1, 1,
                                    op(EventOpcode::Heal),
                                    op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, guardedHeal, sizeof(guardedHeal));
@@ -637,7 +638,7 @@ void plantHarvestGoldenTest(TestSuite &t) {
                   "terminal after pending plant is unhandled");
 
     // A false-guarded plant is skipped entirely.
-    const uint8_t guardedPlant[] = {op(EventOpcode::IfFlag), 0, 2,
+    const uint8_t guardedPlant[] = {op(EventOpcode::IfFlag), 0, 1, 2,
                                     op(EventOpcode::Plant), 0,
                                     op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, guardedPlant, sizeof(guardedPlant));
@@ -666,10 +667,10 @@ void wildWinRewardsGoldenTest(TestSuite &t) {
     uint8_t slot[128];
     const uint8_t body[] = {
         op(EventOpcode::Heals), op(EventOpcode::Xp),
-        op(EventOpcode::IfFlag),        1, 1, op(EventOpcode::Stop),
-        op(EventOpcode::IfFlag),        2, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfFlag),        0,        2, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfFlag),        0,        4, 1, op(EventOpcode::Stop),
         op(EventOpcode::Say),           1, 0, 8,
-        op(EventOpcode::SetFlag),       1,
+        op(EventOpcode::SetFlag),       0,       2,
     };
     loadBody(slot, body, sizeof(body));
     auto facts = []() {
@@ -696,36 +697,36 @@ void wildWinRewardsGoldenTest(TestSuite &t) {
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                 "fresh victory queues the won say");
     test.assert(dialogText(0), static_cast<uint16_t>(8), "won text");
-    test.assert(gameState.getFlag(1), true, "flag_told sets");
+    test.assert(getFlagById(gameState, 1), true, "flag_told sets");
 
     // Repeat victory after flag_told: grants run again exactly once, but
     // the explanation does not replay (stop at the told guard).
     resetState();
     player = Player();
-    gameState.setFlag(1);
+    setFlagById(gameState, 1);
     request = vm.runBody(slot, sizeof(body) + 1, facts());
     test.assert(stubHealsCalls, static_cast<uint8_t>(1), "repeat heals again");
     test.assert(stubXpCalls, static_cast<uint8_t>(1), "repeat xp again");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "repeat victory does not replay the explanation");
-    test.assert(gameState.getFlag(1), true, "flag_told stays set");
+    test.assert(getFlagById(gameState, 1), true, "flag_told stays set");
 
     // Gifted already: grants still run, body stops before teaching, and
     // flag_told is not set by this path.
     resetState();
     player = Player();
-    gameState.setFlag(2);
+    setFlagById(gameState, 2);
     vm.runBody(slot, sizeof(body) + 1, facts());
     test.assert(stubHealsCalls, static_cast<uint8_t>(1),
                 "gifted victory still grants heals");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "gifted victory queues no teaching say");
-    test.assert(gameState.getFlag(1), false,
+    test.assert(getFlagById(gameState, 1), false,
                 "gift stop leaves flag_told clear");
 
     // A false-guarded heals is skipped entirely: no helper call, and
     // the following xp still runs.
-    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1,
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1, 1,
                                op(EventOpcode::Heals), op(EventOpcode::Xp)};
     loadBody(slot, guarded, sizeof(guarded));
     resetState();
@@ -753,13 +754,13 @@ void guidedClearLureGoldenTest(TestSuite &t) {
     uint8_t slot[128];
 
     // if flag0 clear_lure; say {1};
-    const uint8_t body[] = {op(EventOpcode::IfFlag), 0, 1,
+    const uint8_t body[] = {op(EventOpcode::IfFlag), 0, 1, 1,
                             op(EventOpcode::ClearLure),
                             op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, body, sizeof(body));
 
     resetState();
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     {
         const EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
         assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
@@ -785,13 +786,13 @@ void guidedClearLureGoldenTest(TestSuite &t) {
     // if flag0 clear_lure; heal; say {1}; warp 0 0; -- the defeat-body
     // shape: clearing must not swallow the following terminal, and the
     // pending heal still applies before the warp returns.
-    const uint8_t defeatShape[] = {op(EventOpcode::IfFlag), 0, 1,
+    const uint8_t defeatShape[] = {op(EventOpcode::IfFlag), 0, 1, 1,
                                    op(EventOpcode::ClearLure), op(EventOpcode::Heal),
                                    op(EventOpcode::Say), 1, 0, 1,
                                    op(EventOpcode::Warp), 0, 0};
     loadBody(slot, defeatShape, sizeof(defeatShape));
     resetState();
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     player = Player();
     player.party[0].id = 0;
     player.party[0].level = 1;
@@ -827,7 +828,7 @@ void pagedSayGoldenTest(TestSuite &t) {
     // say {2|3|4} (odd: three pages), then set flag1: the following
     // instruction proves the interpreter lands on the next boundary.
     const uint8_t threePages[] = {op(EventOpcode::Say), 3, 0, 2, 0, 3, 0, 4,
-                                  op(EventOpcode::SetFlag), 1};
+                                  op(EventOpcode::SetFlag), 0, 2};
     loadBody(slot, threePages, sizeof(threePages));
     resetState();
     EventRequest request = vm.runBody(slot, sizeof(threePages) + 1, EventFacts());
@@ -841,7 +842,7 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogMenu.pageMore[0], true, "page 1 continues");
     test.assert(dialogMenu.pageMore[1], true, "page 2 continues");
     test.assert(dialogMenu.pageMore[2], false, "page 3 is last");
-    test.assert(gameState.getFlag(1), true,
+    test.assert(getFlagById(gameState, 1), true,
                 "instruction after the span executes at its boundary");
     // One pop per fresh A: each pop reveals exactly the next page, and
     // the final pop empties the queue without anything reopening.
@@ -879,42 +880,42 @@ void pagedSayGoldenTest(TestSuite &t) {
     // Bad index on page 3: nothing from the span queues (atomic), and
     // the following instruction still executes at the span boundary.
     const uint8_t badSpan[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2, 0, 99,
-                               op(EventOpcode::SetFlag), 2};
+                               op(EventOpcode::SetFlag), 0, 4};
     loadBody(slot, badSpan, sizeof(badSpan));
     resetState();
     vm.runBody(slot, sizeof(badSpan) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "bad index on page 3 queues no page of the span");
-    test.assert(gameState.getFlag(2), true,
+    test.assert(getFlagById(gameState, 2), true,
                 "body continues at the boundary after a rejected span");
 
     // Zero page count: nothing queues, boundary intact.
     const uint8_t zeroPages[] = {op(EventOpcode::Say), 0,
-                                 op(EventOpcode::SetFlag), 3};
+                                 op(EventOpcode::SetFlag), 0, 8};
     loadBody(slot, zeroPages, sizeof(zeroPages));
     resetState();
     vm.runBody(slot, sizeof(zeroPages) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "zero page count queues nothing");
-    test.assert(gameState.getFlag(3), true,
+    test.assert(getFlagById(gameState, 3), true,
                 "zero-count span is skipped whole");
 
     // Over-maximum count (7) with the bytes present: nothing queues.
     const uint8_t sevenPages[] = {op(EventOpcode::Say), 7, 0, 0, 0, 0, 0, 0,
                                   0, 0, 0, 0, 0, 0, 0, 0,
-                                  op(EventOpcode::SetFlag), 4};
+                                  op(EventOpcode::SetFlag), 0, 16};
     loadBody(slot, sevenPages, sizeof(sevenPages));
     resetState();
     vm.runBody(slot, sizeof(sevenPages) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "seven pages queue nothing");
-    test.assert(gameState.getFlag(4), true,
+    test.assert(getFlagById(gameState, 4), true,
                 "over-maximum span is skipped whole");
 
     // Span overrun: the declared pages run past the body length, so the
     // dispatch stops with nothing queued and nothing past it executed.
     const uint8_t overrun[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2,
-                               op(EventOpcode::SetFlag), 5};
+                               op(EventOpcode::SetFlag), 0, 32};
     loadBody(slot, overrun, sizeof(overrun));
     resetState();
     request = vm.runBody(slot, 6, EventFacts()); // cuts inside the span
@@ -922,7 +923,7 @@ void pagedSayGoldenTest(TestSuite &t) {
                   "overrunning span returns no request");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                 "overrunning span queues nothing");
-    test.assert(gameState.getFlag(5), false,
+    test.assert(getFlagById(gameState, 5), false,
                 "overrunning span executes nothing past it");
 
     // Insufficient room: four entries already queued, a three-page span
@@ -949,7 +950,7 @@ void pagedSayGoldenTest(TestSuite &t) {
 
     // False guard skips all pages of a span atomically (skip = 2 + 2*3);
     // the following unguarded say still queues its single page.
-    const uint8_t guarded[] = {op(EventOpcode::IfFlag),    0, 8,
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag),    0,    1, 8,
                                op(EventOpcode::Say),      3, 0, 1, 0, 2, 0, 3,
                                op(EventOpcode::Say),      1, 0, 4};
     loadBody(slot, guarded, sizeof(guarded));
@@ -959,9 +960,9 @@ void pagedSayGoldenTest(TestSuite &t) {
                 "false guard queues no page of the span");
     test.assert(dialogText(0), static_cast<uint16_t>(4),
                 "following say queues after the skipped span");
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     resetState();
-    gameState.setFlag(0);
+    setFlagById(gameState, 0);
     vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(4),
                 "true guard queues all pages plus the following say");
@@ -981,8 +982,8 @@ void battleTextGoldenTest(TestSuite &t) {
     // Valid subset in authored order: a two-page say, the lesson flag set,
     // then a same-body guard on that flag gates one more page.
     const uint8_t valid[] = {op(EventOpcode::Say),    2, 0, 2, 0, 3,
-                             op(EventOpcode::SetFlag), 0,
-                             op(EventOpcode::IfFlag),  0, 4,
+                             op(EventOpcode::SetFlag), 0, 1,
+                             op(EventOpcode::IfFlag),  0,  1, 4,
                              op(EventOpcode::Say),    1, 0, 4};
     loadBody(slot, valid, sizeof(valid));
     resetState();
@@ -994,7 +995,7 @@ void battleTextGoldenTest(TestSuite &t) {
     test.assert(dialogText(1), static_cast<uint16_t>(3), "battle page 2");
     test.assert(dialogText(2), static_cast<uint16_t>(4),
                 "same-body flag guard queues its page");
-    test.assert(gameState.getFlag(0), true, "battle body sets lesson flag");
+    test.assert(getFlagById(gameState, 0), true, "battle body sets lesson flag");
     // Duplicate delivery: clear the queue, deliver again, same outcome.
     dialogMenu.clear();
     test.assert(vm.runBattleBody(slot, sizeof(valid) + 1),
@@ -1004,15 +1005,15 @@ void battleTextGoldenTest(TestSuite &t) {
     dialogMenu.clear();
 
     // Lesson pattern (the battle_open stub shape): guarded stop, say, set.
-    const uint8_t lesson[] = {op(EventOpcode::IfFlag), 1, 2,
+    const uint8_t lesson[] = {op(EventOpcode::IfFlag), 0, 2, 2,
                               op(EventOpcode::Stop),
                               op(EventOpcode::Say), 1, 0, 5,
-                              op(EventOpcode::SetFlag), 1};
+                              op(EventOpcode::SetFlag), 0, 2};
     loadBody(slot, lesson, sizeof(lesson));
     resetState();
     test.assert(vm.runBattleBody(slot, sizeof(lesson) + 1),
                 static_cast<uint8_t>(1), "lesson shows once");
-    test.assert(gameState.getFlag(1), true, "lesson flag recorded");
+    test.assert(getFlagById(gameState, 1), true, "lesson flag recorded");
     dialogMenu.clear();
     test.assert(vm.runBattleBody(slot, sizeof(lesson) + 1),
                 static_cast<uint8_t>(0), "taught lesson stops silently");
@@ -1026,7 +1027,7 @@ void battleTextGoldenTest(TestSuite &t) {
                               op(EventOpcode::Harvest), op(EventOpcode::Heals),
                               op(EventOpcode::Xp)};
     for (uint8_t bad : badOps) {
-        const uint8_t body[] = {op(EventOpcode::SetFlag), 3,
+        const uint8_t body[] = {op(EventOpcode::SetFlag), 0, 8,
                                 op(EventOpcode::Say), 1, 0, 1,
                                 bad, 0, 0};
         loadBody(slot, body, sizeof(body));
@@ -1035,7 +1036,7 @@ void battleTextGoldenTest(TestSuite &t) {
                     static_cast<uint8_t>(0), "non-text battle op rejected");
         test.assert(dialogMenu.peek(), false,
                     "rejected battle body enqueues nothing");
-        test.assert(gameState.getFlag(3), false,
+        test.assert(getFlagById(gameState, 3), false,
                     "rejected battle body writes no flag");
         test.assert(stubClearLureCalls, static_cast<uint8_t>(0),
                     "rejected op never clears a lure");
@@ -1046,13 +1047,13 @@ void battleTextGoldenTest(TestSuite &t) {
     }
 
     // Illegal guards and shapes reject whole.
-    const uint8_t badGuards[][8] = {
+    const uint8_t badGuards[][10] = {
         {op(EventOpcode::IfOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
         {op(EventOpcode::IfNotOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
         {op(EventOpcode::IfTrainer), 0, 4, op(EventOpcode::Say), 1, 0, 0, 0},
         {op(EventOpcode::IfStage), 0, 0, 5, op(EventOpcode::Say), 1, 0, 0},
-        {op(EventOpcode::IfFlag), 0, 3, op(EventOpcode::IfFlag), 0, 4, 0, 0},
-        {op(EventOpcode::IfFlag), 0, 1, op(EventOpcode::End), 0, 0, 0, 0},
+        {op(EventOpcode::IfFlag), 0, 1, 3, op(EventOpcode::IfFlag), 0, 1, 4, 0, 0},
+        {op(EventOpcode::IfFlag), 0, 1, 1, op(EventOpcode::End), 0, 0, 0, 0},
         {25, op(EventOpcode::Say), 1, 0, 1, 0, 0, 0},
     };
     for (const auto &body : badGuards) {
@@ -1116,17 +1117,65 @@ void battleTextGoldenTest(TestSuite &t) {
     resetState();
     test.assert(vm.runBattleBody(slot, 1), static_cast<uint8_t>(0),
                 "truncated battle body rejected");
-    test.assert(gameState.getFlag(0), false, "truncation writes no flag");
+    test.assert(getFlagById(gameState, 0), false, "truncation writes no flag");
 
     // False guard suppresses only its gated set; the body continues.
-    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 2, 3,
-                                  op(EventOpcode::SetFlag), 3,
+    // The guard skips its own operands (skip 4 addresses the SetFlag mask
+    // byte, not the next opcode); the whole body is rejected with no write.
+    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 4, 4,
+                                  op(EventOpcode::SetFlag), 0, 8,
                                   op(EventOpcode::Say), 1, 0, 4};
     loadBody(slot, guardedSet, sizeof(guardedSet));
     resetState();
     test.assert(vm.runBattleBody(slot, sizeof(guardedSet) + 1),
                 static_cast<uint8_t>(1), "false guard still reaches the say");
-    test.assert(gameState.getFlag(3), false, "false guard suppresses its set");
+    test.assert(getFlagById(gameState, 3), false, "false guard suppresses its set");
+    t.addTest(test);
+}
+
+// Exhaustive sweep over every addressable saved flag bit: set, clear, a true
+// guard and a false guard, each driven by the compiler-emitted (byte, mask)
+// operand pair. The generated allocation currently fills five bits of byte 0;
+// the sweep walks all eight bits so a byte crossing is covered by the same
+// form the generator emits.
+void everyFlagBitOperandSweepTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128] = {};
+    const uint8_t bits = static_cast<uint8_t>(sizeof(FLAG_BIT_ARRAY) * 8);
+    for (uint8_t id = 0; id < bits; ++id) {
+        const uint8_t byteIndex = flagByte(id);
+        const uint8_t mask = flagMask(id);
+        // say {0}; set id; if id say {1}; clear id; if !id say {2};
+        const uint8_t body[] = {
+            op(EventOpcode::Say),          1, 0, 0,
+            op(EventOpcode::SetFlag),      byteIndex, mask,
+            op(EventOpcode::IfFlag),       byteIndex, mask, 4,
+            op(EventOpcode::Say),          1, 0, 1,
+            op(EventOpcode::ClearFlag),    byteIndex, mask,
+            op(EventOpcode::IfNotFlag),    byteIndex, mask, 4,
+            op(EventOpcode::Say),          1, 0, 2,
+        };
+        loadBody(slot, body, sizeof(body));
+        resetState();
+        vm.runBody(slot, sizeof(body), EventFacts());
+        test.assert(getFlagById(gameState, id), false,
+                    "set then clear leaves the flag clear");
+        test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                    "every say on the path queues");
+        test.assert(dialogText(0), static_cast<uint16_t>(0), "top-level say");
+        test.assert(dialogText(1), static_cast<uint16_t>(1),
+                    "true guard runs its say");
+        test.assert(dialogText(2), static_cast<uint16_t>(2),
+                    "false guard on the cleared flag runs its say");
+        // The neighbouring bits of the same byte are untouched by the pair.
+        for (uint8_t other = 0; other < 8; ++other) {
+            if (other == id % 8 || flagByte(other) != byteIndex) continue;
+            test.assert(gameState.getFlag(byteIndex,
+                                          static_cast<uint8_t>(1u << other)),
+                        false, "the operand selects exactly one saved bit");
+        }
+    }
     t.addTest(test);
 }
 
@@ -1135,6 +1184,7 @@ void ScriptVmTest(TestRunner &r) {
     guardPathsGoldenTest(t);
     stopAndTextZeroGoldenTest(t);
     flagImmediacyOrderAndFalseGuardTest(t);
+    everyFlagBitOperandSweepTest(t);
     guardedWarpTerminalGoldenTest(t);
     terminalRequestGoldenTest(t);
     unhandledEffectFailsLoudlyTest(t);

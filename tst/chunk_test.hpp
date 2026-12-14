@@ -53,8 +53,13 @@ void ChunkTest(TestSuite &suite) {
     // two guarded dormant stand records, blob33 is door stand + rest/guide
     // face records, blob65 is the return-door stand record. Each begins
     // with a stand record tag (event format, not a legacy opcode).
-    test.assert(sizeof(blob0), static_cast<size_t>(22), "generated blob0 prefix size");
-    test.assert(sizeof(blob33), static_cast<size_t>(66), "generated blob33 prefix size");
+    // A12: every flag guard/set/clear carries a two-byte (saved byte, bit
+    // mask) operand pair instead of one bit index, so each blob grows by
+    // exactly its flag operand count: blob0 22 + 2 = 24, blob33 66 + 5 = 71,
+    // blob65 8 + 0 = 8. The saved allocation (flag n = bit n%8 of byte n/8)
+    // and therefore the save encoding is unchanged.
+    test.assert(sizeof(blob0), static_cast<size_t>(24), "generated blob0 prefix size");
+    test.assert(sizeof(blob33), static_cast<size_t>(71), "generated blob33 prefix size");
     test.assert(sizeof(blob65), static_cast<size_t>(8), "generated blob65 prefix size");
     test.assert(blob0[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "generated blob0 first record tag");
