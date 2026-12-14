@@ -8,6 +8,11 @@
 #include "src/item/Inventory.hpp"
 #include "src/lib/FxReadCounter.hpp"
 
+// The battle bag page cache lives in the battle arm of ModeState (A15), so any
+// sketch that links BattleMenu::update/draw needs the union instance. This
+// minimal-globals sketch defines only what the linked code references.
+ModeState modeState;
+
 // jp8.4.10: the four-row bag page (world and duel Heal filter) resolves item
 // names and the authored Heal kinds only on open/scroll. Drawing, in-window
 // moves, an empty bag and an all-refused Heal page are steady: zero lookups.

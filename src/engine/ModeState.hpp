@@ -17,6 +17,7 @@ inline void operator delete(void *, void *) noexcept {}
 #include "battle/BattleMenu.hpp"
 #include "battle/BattleFeedback.hpp"
 #include "battle/BattleSession.hpp"
+#include "menu/InventoryMenu.hpp"
 #include "world/TilePropertyWindow.hpp"
 #if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
 #include "arena/ArenaTypes.hpp"
@@ -56,6 +57,13 @@ union BattleUi {
 
 struct BattleMode : BattleSession {
     BattleUi ui;
+    // The battle-only Heal bag page cache (41 B) lives in the battle arm: the
+    // page exists only while a duel does, and the 193-byte world arm owns the
+    // same bytes while the world is live. inventoryMenuOpenHeal rebuilds every
+    // cached row, so entering a battle does not clear it and stale world bytes
+    // can never be shown. Battle text is queued in the separate dialogMenu
+    // global, so this placement cannot alias live battle text.
+    InventoryMenu itemPicker;
 
     BattleMode() : BattleSession(), ui() {}
 };
@@ -63,6 +71,12 @@ struct BattleMode : BattleSession {
 #ifdef __AVR__
 static_assert(sizeof(BattleMode) <= 191, "battle playback must fit the world overlay");
 static_assert(sizeof(BattleUi) == 27, "battle UI union must remain 27 bytes");
+// No padding may creep between the session, the UI union and the bag cache;
+// with the 41-byte picker the measured arm is 148 bytes inside the 191-byte
+// cap (A15: 80-byte session + 27-byte UI + 41-byte cache after A05).
+static_assert(sizeof(BattleMode) ==
+                  sizeof(BattleSession) + sizeof(BattleUi) + sizeof(InventoryMenu),
+              "battle arm is session + 27-byte UI union + 41-byte bag cache");
 #endif
 } // namespace battle
 

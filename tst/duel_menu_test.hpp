@@ -454,6 +454,43 @@ inline void DuelMenuSuite(TestSuite &suite)
         item::setBattleInventory(nullptr);
     }
 
+    // A15: the bag cache lives in the battle arm of ModeState, whose bytes the
+    // world arm owns while the world is live. Stale world bytes must never
+    // surface: opening the page rebuilds every visible row from the bag.
+    {
+        static const uint8_t kinds[8] = {1, 1, 1, 1, 1, 1, 1, 1};
+        installItemKinds(kinds);
+        memset(&modeState, 0xA5, sizeof(modeState)); // clobbered world overlay
+        item::Inventory inv;
+        item::inventoryClear(inv);
+        item::setBattleInventory(&inv);
+
+        battle::BattleMenu menu;
+        menu.beginDuel(waitState(), false, false);
+        menu.update(MENU_EDGE_B); // trainer action page (ITEMS only)
+        FxReadCounter::resetFrame();
+        menu.update(MENU_EDGE_A); // open the empty bag over stale bytes
+        test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::None,
+                    "an empty bag selects nothing after a world clobber");
+        test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                    "an empty rebuilt bag resolves no names");
+        test.assert(FxReadCounter::markUpdate(), true,
+                    "the stale-overlay empty open stays steady");
+        menu.draw(); // the rebuilt empty cache draws without reads
+        test.assert(FxReadCounter::renderExact(0), true,
+                    "the empty rebuilt bag draws from the cache");
+
+        item::inventoryAdd(inv, item::ItemKind::Consumable, 0, 2);
+        menu.update(MENU_EDGE_B); // cancel to the action page
+        menu.update(MENU_EDGE_A); // reopen: rebuilds rows from the bag
+        const MenuIntent healed = menu.update(MENU_EDGE_A);
+        test.assert(healed.kind, MenuIntentKind::SelectItem,
+                    "reopening after a clobber selects the rebuilt row");
+        test.assert(healed.index, static_cast<uint8_t>(0),
+                    "the rebuilt row keeps its semantic consumable id");
+        item::setBattleInventory(nullptr);
+    }
+
     suite.addTest(test);
 }
 

@@ -21,7 +21,8 @@ namespace battle {
 // cells + SWAP + WAIT) whose geometry the duel scene draws from resident state,
 // a two-row living-bench picker, a B action page (GATHER for a gatherable wild,
 // ITEMS in every duel, ESCAPE for a wild), and a Heal-only four-row bag page
-// cached in a file static (the page storage is mutually exclusive with ModeState).
+// cached in the battle arm of ModeState (the page storage is mutually
+// exclusive with the live world overlay).
 class BattleMenu {
   public:
     BattleMenu();

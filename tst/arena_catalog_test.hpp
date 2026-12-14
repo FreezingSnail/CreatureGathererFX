@@ -10,8 +10,10 @@ void ArenaCatalogSuite(TestRunner &runner)
 {
     Test test("Arena catalog readers");
     fxDataFake::dataBase = ArenaDemoData::playerMembers;
-    for (uint8_t i = 0; i < sizeof(fxDataFake::dataBytes); ++i)
-        fxDataFake::dataBytes[i] = i;
+    // The A10 fixture window is 32800 bytes; a byte induction variable wraps
+    // before the size_t bound and never terminates.
+    for (size_t i = 0; i < sizeof(fxDataFake::dataBytes); ++i)
+        fxDataFake::dataBytes[i] = static_cast<uint8_t>(i);
     fxDataFake::readCount = 0;
     FxReadCounter::resetFrame();
 

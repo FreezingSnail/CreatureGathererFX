@@ -29,6 +29,15 @@ inline void test_mode_state(FxTest &test)
     test.expectEq(sizeof(WorldTransient), 193, F("world payload size"));
     test.expectEq(sizeof(ModeState), sizeof(WorldTransient), F("AVR mode union size"));
     test.expectEq(alignof(WorldTransient), 1, F("world payload alignment"));
+    // A15: the battle-only bag page cache lives in the battle arm, not in
+    // standalone static SRAM, and the world-sized union is unchanged.
+    test.expectEq(sizeof(battle::BattleUi), 27, F("battle UI union stays 27 bytes"));
+    test.expectEq(sizeof(battle::BattleMode),
+                  sizeof(battle::BattleSession) + sizeof(battle::BattleUi) +
+                      sizeof(InventoryMenu),
+                  F("battle arm owns the 41-byte bag cache"));
+    test.expectEq(sizeof(battle::BattleMode) <= 191, true,
+                  F("battle arm stays inside the 191-byte cap"));
     test.expectEq(sizeof(battle::Combatant), 6, F("AVR duel combatant size"));
     test.expectEq(sizeof(battle::BattleState), 46, F("AVR duel battle state size"));
 #ifdef CGFX_BATTLE_COMPACT_RESULT

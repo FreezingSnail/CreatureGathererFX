@@ -12,7 +12,9 @@ inline void BlitSuite(TestRunner &runner) {
     const int16_t ys[] = {-32768,-16,-7,-1,0,3,57,60,61,64,32767};
     const uint8_t heights[] = {1,6,8,13,16};
     uint8_t expected[1024];
-    for (uint8_t i = 0; i < sizeof(fxDataFake::dataBytes); ++i)
+    // The A10 fixture window is 32800 bytes; a byte induction variable wraps
+    // before the size_t bound and never terminates.
+    for (size_t i = 0; i < sizeof(fxDataFake::dataBytes); ++i)
         fxDataFake::dataBytes[i] = static_cast<uint8_t>(i * 37 + 0xD3);
     for (uint8_t mode = 0; mode < 3; ++mode) {
         for (uint8_t h : heights) {

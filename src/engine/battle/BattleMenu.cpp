@@ -7,14 +7,8 @@
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/Text.hpp"
 #include "../menu/InventoryMenu.hpp"
+#include "../ModeState.hpp"
 #include <Arduboy2.h>
-#ifdef __AVR__
-// Keep this identical to the AVR placement-new shim in ModeState.hpp.
-inline void *operator new(__SIZE_TYPE__, void *storage) noexcept { return storage; }
-inline void operator delete(void *, void *) noexcept {}
-#else
-#include <new>
-#endif
 #include "../../fxdata.h"
 
 namespace battle {
@@ -73,10 +67,10 @@ uint8_t actionItemRow(uint8_t flags) {
     return (flags & ALLOW_GATHER) ? 1 : 0;
 }
 
-// The battle bag page reuses the world four-row cache but lives in a file
-// static: page storage is mutually exclusive with ModeState and never aliases
-// the save buffer. Names are cached on open/scroll only.
-InventoryMenu itemPicker;
+// The battle bag page reuses the world four-row cache layout and lives in the
+// battle arm of ModeState (see ModeState.hpp): the page storage is mutually
+// exclusive with the live world overlay and never aliases the save buffer.
+// Names are cached on open/scroll only.
 
 // Caption widths for the re-homed action labels (5x6 glyphs with a retained
 // leading blank cell). ITEMS is its own authored plural: the bag row opens a
@@ -224,7 +218,8 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
             return intent(MenuIntentKind::Gather);
         if (cursor_ == actionItemRow(flags_)) {
             // Opening the bag spends nothing; a refusal keeps this choice.
-            inventoryMenuOpenHeal(itemPicker, *item::battleInventory());
+            inventoryMenuOpenHeal(modeState.battle.itemPicker,
+                                  *item::battleInventory());
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) |
                                           PAGE_DUEL_ITEMS);
             cursor_ = 0;
@@ -243,12 +238,13 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
             return noIntent();
         }
         const item::Inventory &bag = *item::battleInventory();
+        InventoryMenu &picker = modeState.battle.itemPicker;
         if (buttons & (NAV_UP | NAV_LEFT))
-            inventoryMenuMoveHeal(itemPicker, bag, -1);
+            inventoryMenuMoveHeal(picker, bag, -1);
         else if (buttons & (NAV_DOWN | NAV_RIGHT))
-            inventoryMenuMoveHeal(itemPicker, bag, 1);
+            inventoryMenuMoveHeal(picker, bag, 1);
         if (!(buttons & EDGE_A)) return noIntent();
-        const MenuIntent selected = inventoryMenuSelectHeal(itemPicker);
+        const MenuIntent selected = inventoryMenuSelectHeal(picker);
         if (selected.kind != MenuIntentKind::None) {
             // An accepted item leaves the page before the concealed interval;
             // a refused use keeps the pick row visible like an attack refusal.
@@ -289,7 +285,7 @@ void BattleMenu::draw() const {
     if (page == PAGE_DUEL_PICK) return;
 
     if (page == PAGE_DUEL_ITEMS) {
-        drawInventoryMenu(itemPicker, *item::battleInventory());
+        drawInventoryMenu(modeState.battle.itemPicker, *item::battleInventory());
         return;
     }
 
