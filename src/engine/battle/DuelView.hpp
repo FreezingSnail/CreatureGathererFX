@@ -2,7 +2,8 @@
 // Compact duel view helpers (CreatureGathererFX-d73i.2). Pure, stateless reads
 // of the resident BattleState used by both the session resolver and the duel
 // renderer, so the pick row, centre, badges and feedback all derive from one
-// source. No FX reads and no allocation; header-only under the duel flag.
+// source. No FX reads and no allocation; inline under the duel flag except the
+// shared active-type fold, which is defined once in BattleSession.cpp.
 #ifdef CGFX_DUEL_BATTLE
 
 #include <stdint.h>
@@ -54,21 +55,10 @@ struct Cells {
 };
 
 // Folded active creature types for one side (1 or 2 distinct after folding).
-inline uint8_t activeTypes(const battle::BattleState &state, uint8_t side,
-                           uint8_t *out)
-{
-    const DualType types = state.active[side].types;
-    const uint8_t first = static_cast<uint8_t>(types.getType1());
-    const uint8_t second = static_cast<uint8_t>(types.getType2());
-    out[0] = foldType(first);
-    const uint8_t foldedSecond =
-        second == static_cast<uint8_t>(Type::NONE) ? NO_TYPE : foldType(second);
-    if (foldedSecond != NO_TYPE && foldedSecond != out[0]) {
-        out[1] = foldedSecond;
-        return 2;
-    }
-    return 1;
-}
+// Defined once in BattleSession.cpp so the resolver and this view share one
+// fold body: type1 stays primary in out[0], wind+water and elder+spirit
+// collapse before the distinctness check, and NONE yields NO_TYPE.
+uint8_t activeTypes(DualType types, uint8_t *out);
 
 inline uint8_t usableOptionCount(const battle::BattleState &state, uint8_t side)
 {
@@ -117,7 +107,8 @@ inline void buildCells(const battle::BattleState &state, uint8_t side, Cells &ou
     if (out.count == 0) out.count = 1;
 
     uint8_t defenderTypes[2];
-    const uint8_t defenderCount = activeTypes(state, side == 0 ? 1 : 0, defenderTypes);
+    const uint8_t defenderCount =
+        activeTypes(state.active[side == 0 ? 1 : 0].types, defenderTypes);
     for (uint8_t option = 0; option < out.options; ++option) {
         const uint8_t type = optionType(state, side, option);
         out.types[option] = type;

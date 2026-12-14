@@ -19,6 +19,26 @@ namespace duel {
 uint8_t duelChart[TYPE_COUNT * TYPE_COUNT];
 }
 #endif
+
+// One folded-active-type calculation for play and display (declared in
+// DuelView.hpp). Authored 8-type ids fold to the 5 duel types, then a duplicate
+// is removed: wind+water collapse to water and elder+spirit to spirit, so those
+// dual types report one active type. Type1 keeps primary order in out[0].
+namespace duel {
+uint8_t activeTypes(DualType types, uint8_t *out)
+{
+    const uint8_t first = static_cast<uint8_t>(types.getType1());
+    const uint8_t second = static_cast<uint8_t>(types.getType2());
+    out[0] = foldType(first);
+    const uint8_t foldedSecond =
+        second == static_cast<uint8_t>(Type::NONE) ? NO_TYPE : foldType(second);
+    if (foldedSecond != NO_TYPE && foldedSecond != out[0]) {
+        out[1] = foldedSecond;
+        return 2;
+    }
+    return 1;
+}
+} // namespace duel
 #endif
 
 #ifndef CGFX_BATTLE_AUTO_REPLACE
@@ -86,32 +106,6 @@ uint8_t duelTrainerReadRate(uint8_t trainerId)
 // ticks = 1307.7 ms for the result dwell (the mock's 550 ms / 1300 ms).
 constexpr uint8_t DUEL_CONCEAL_TICKS = 29;
 constexpr uint8_t DUEL_RESULT_TICKS = 68;
-
-// Spike-inc.1 adapter (CreatureGathererFX-d73i.1). The authored 8->5 fold runs
-// at runtime only because step 4 has not emitted a build-time fold table yet;
-// the final authoring fold stays build-time.
-uint8_t duelFoldAuthored(uint8_t authored)
-{
-    return duel::foldType(authored);
-}
-
-// Folded active creature types (1 or 2 distinct) for the matchup modifier.
-// Distinctness is checked AFTER folding: wind+water collapse to water and
-// elder+spirit collapse to spirit, so those dual types dedupe to one.
-uint8_t duelActiveTypes(const BattleState &state, uint8_t side, uint8_t *out)
-{
-    const DualType types = state.active[side].types;
-    const uint8_t first = static_cast<uint8_t>(types.getType1());
-    const uint8_t second = static_cast<uint8_t>(types.getType2());
-    out[0] = duelFoldAuthored(first);
-    const uint8_t foldedSecond = second == static_cast<uint8_t>(Type::NONE)
-        ? duel::NO_TYPE : duelFoldAuthored(second);
-    if (foldedSecond != duel::NO_TYPE && foldedSecond != out[0]) {
-        out[1] = foldedSecond;
-        return 2;
-    }
-    return 1;
-}
 
 // Options are the active member's set mask bits in ascending type order.
 uint8_t duelUsableOptionCount(const BattleState &state, uint8_t side)
@@ -534,7 +528,8 @@ void BattleSession::duelCommitOpponent()
 
     // No read: prefer the best creature-matchup tier, then uniform.
     uint8_t playerTypes[2];
-    const uint8_t playerTypeCount = duelActiveTypes(state_, 0, playerTypes);
+    const uint8_t playerTypeCount =
+        duel::activeTypes(state_.active[0].types, playerTypes);
     uint8_t bestTier = 0;
     for (uint8_t o = 0; o < options; ++o) {
         const uint8_t tier = duel::creatureModifier(
@@ -652,9 +647,10 @@ bool BattleSession::duelResolveRound()
             duelOptionType(state_, opponentSide, opponentDuel.index);
 
     uint8_t playerTypes[2], opponentTypes[2];
-    const uint8_t playerTypeCount = duelActiveTypes(state_, playerSide, playerTypes);
+    const uint8_t playerTypeCount =
+        duel::activeTypes(state_.active[playerSide].types, playerTypes);
     const uint8_t opponentTypeCount =
-        duelActiveTypes(state_, opponentSide, opponentTypes);
+        duel::activeTypes(state_.active[opponentSide].types, opponentTypes);
 
     uint8_t damage[2] = {0, 0};
     const bool playerAttacks = attackType[playerSide] != duel::NO_TYPE;

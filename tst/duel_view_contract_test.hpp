@@ -90,23 +90,23 @@ inline void DuelViewContractSuite(TestSuite &suite)
     // --- folded active types: dedup and distinct duals -----------------------
     uint8_t out[2] = {255, 255};
     s.active[1].types = DualType(Type::SPIRIT);
-    test.assert(duel::activeTypes(s, 1, out), 1, "single spirit type");
+    test.assert(duel::activeTypes(s.active[1].types, out), 1, "single spirit type");
     test.assert(out[0], 0, "spirit stays spirit");
     s.active[1].types = DualType(Type::WIND, Type::WATER);
-    test.assert(duel::activeTypes(s, 1, out), 1, "wind+water dedup to one");
+    test.assert(duel::activeTypes(s.active[1].types, out), 1, "wind+water dedup to one");
     test.assert(out[0], 1, "wind+water folds to water");
     s.active[1].types = DualType(Type::ELDER, Type::SPIRIT);
-    test.assert(duel::activeTypes(s, 1, out), 1, "elder+spirit dedup to one");
+    test.assert(duel::activeTypes(s.active[1].types, out), 1, "elder+spirit dedup to one");
     test.assert(out[0], 0, "elder+spirit folds to spirit");
     s.active[1].types = DualType(Type::FIRE, Type::LIGHTNING);
-    test.assert(duel::activeTypes(s, 1, out), 1, "fire+lightning dedup to one");
+    test.assert(duel::activeTypes(s.active[1].types, out), 1, "fire+lightning dedup to one");
     test.assert(out[0], 3, "fire+lightning folds to fire");
     s.active[1].types = DualType(Type::SPIRIT, Type::WATER);
-    test.assert(duel::activeTypes(s, 1, out), 2, "spirit+water stays distinct");
+    test.assert(duel::activeTypes(s.active[1].types, out), 2, "spirit+water stays distinct");
     test.assert(out[0], 0, "distinct dual first type spirit");
     test.assert(out[1], 1, "distinct dual second type water");
     s.active[1].types = DualType(Type::EARTH, Type::WIND);
-    test.assert(duel::activeTypes(s, 1, out), 2, "earth+wind stays distinct");
+    test.assert(duel::activeTypes(s.active[1].types, out), 2, "earth+wind stays distinct");
     test.assert(out[0], 2, "earth folds to earth");
     test.assert(out[1], 1, "wind folds to water");
 
@@ -317,6 +317,115 @@ inline void DuelViewContractSuite(TestSuite &suite)
                 Feedback::RpsLose, "rps lose");
     test.assert(duel::attackFeedback(duel::REL_TRADE, duel::MOD_HALF, duel::MOD_BONUS),
                 Feedback::Trade, "trade");
+
+    // --- A05 one shared fold: every authored pair, display vs resolution ----
+    // The play resolver (BattleSession) and the display (DuelView/buildCells)
+    // now share one folded-active-type body. Pin it and the matchup it produces
+    // for all 72 authored pairs (8 first types x 8 second types + absent
+    // secondary), against the retired session reference fold and the explicit
+    // 5-type chart.
+    {
+        // Bit b of entry t is set when duel type t beats type b (10 edges).
+        const uint8_t expectedWinMask[duel::TYPE_COUNT] = {0x08, 0x0D, 0x19, 0x10,
+                                                          0x03};
+        // Authored order: spirit, water, wind, earth, fire, lightning, plant,
+        // elder. Type::NONE as type2 packs to 15.
+        uint8_t pairs = 0, foldMismatch = 0, modMismatch = 0, markerMismatch = 0;
+        for (uint8_t first = 0; first < 8; ++first) {
+            for (uint8_t slot = 0; slot < 9; ++slot) {
+                const Type second = slot == 8 ? Type::NONE
+                                              : static_cast<Type>(slot);
+                BattleState pair = {};
+                pair.active[1].types =
+                    DualType(static_cast<Type>(first), second);
+                uint8_t got[2] = {duel::NO_TYPE, duel::NO_TYPE};
+                const uint8_t count =
+                    duel::activeTypes(pair.active[1].types, got);
+
+                // Retired session fold, kept verbatim as the reference.
+                uint8_t ref[2] = {duel::NO_TYPE, duel::NO_TYPE};
+                const uint8_t refFirst = duel::foldType(first);
+                const uint8_t foldedSecond =
+                    second == Type::NONE
+                        ? duel::NO_TYPE
+                        : duel::foldType(static_cast<uint8_t>(second));
+                ref[0] = refFirst;
+                uint8_t refCount = 1;
+                if (foldedSecond != duel::NO_TYPE && foldedSecond != ref[0]) {
+                    ref[1] = foldedSecond;
+                    refCount = 2;
+                }
+                ++pairs;
+                if (count != refCount || got[0] != ref[0] ||
+                    (count == 2 && got[1] != ref[1]))
+                    ++foldMismatch;
+
+                // Expected modifier from the explicit chart: a win on any
+                // defender type is a bonus, else a loss on one is half.
+                for (uint8_t move = 0; move < duel::TYPE_COUNT; ++move) {
+                    bool bonus = false, lose = false;
+                    for (uint8_t i = 0; i < refCount; ++i) {
+                        if ((expectedWinMask[move] >> ref[i]) & 1u) bonus = true;
+                        else if ((expectedWinMask[ref[i]] >> move) & 1u)
+                            lose = true;
+                    }
+                    const uint8_t expected =
+                        bonus ? duel::MOD_BONUS
+                              : lose ? duel::MOD_HALF : duel::MOD_SAME;
+                    const uint8_t expectedMarker =
+                        bonus ? 1 : lose ? 2 : 0;
+                    if (duel::creatureModifier(move, got, count) != expected)
+                        ++modMismatch;
+                    if (duel::markerFor(move, got, count) != expectedMarker)
+                        ++markerMismatch;
+                }
+            }
+        }
+        test.assert(pairs, 72, "all authored type pairs exercised");
+        test.assert(foldMismatch, 0, "shared fold matches the retired session fold");
+        test.assert(modMismatch, 0, "resolved modifier matches the 5-type chart");
+        test.assert(markerMismatch, 0, "displayed marker matches the resolved side");
+
+        // Named authored pairs: fold collapse, primary order and absent second.
+        BattleState named = {};
+        uint8_t folded[2] = {duel::NO_TYPE, duel::NO_TYPE};
+        named.active[1].types = DualType(Type::WIND, Type::WATER);
+        test.assert(duel::activeTypes(named.active[1].types, folded), 1,
+                    "wind+water collapse after folding");
+        test.assert(folded[0], 1, "wind+water keeps the folded type1 (water)");
+        named.active[1].types = DualType(Type::ELDER, Type::SPIRIT);
+        test.assert(duel::activeTypes(named.active[1].types, folded), 1,
+                    "elder+spirit collapse after folding");
+        test.assert(folded[0], 0, "elder+spirit keeps the folded type1 (spirit)");
+        named.active[1].types = DualType(Type::WATER, Type::NONE);
+        test.assert(duel::activeTypes(named.active[1].types, folded), 1,
+                    "an absent secondary type leaves one active type");
+        test.assert(folded[0], 1, "the primary type survives an absent second");
+        named.active[1].types = DualType(Type::WATER, Type::FIRE);
+        test.assert(duel::activeTypes(named.active[1].types, folded), 2,
+                    "distinct folded types both stay");
+        test.assert(folded[0], 1, "primary order keeps water first");
+        test.assert(folded[1], 3, "fire follows as the secondary type");
+        named.active[1].types = DualType(Type::FIRE, Type::WATER);
+        duel::activeTypes(named.active[1].types, folded);
+        test.assert(folded[0], 3, "reversed pair keeps its own primary first");
+
+        // Display-level spot check through buildCells: marker for the same
+        // collapsed defenders matches the resolved matchup.
+        BattleState cellsPair = {};
+        cellsPair.partyCount[0] = 1;
+        cellsPair.active[0].attackMask = static_cast<uint8_t>(spiritBit);
+        cellsPair.active[1].types = DualType(Type::WIND, Type::WATER);
+        duel::buildCells(cellsPair, 0, view);
+        test.assert(view.count, 1, "one attack cell for the fold check");
+        test.assert(view.markers[0], 2,
+                    "spirit is weak into the collapsed wind+water defender");
+        cellsPair.active[0].attackMask = waterBit;
+        cellsPair.active[1].types = DualType(Type::ELDER, Type::SPIRIT);
+        duel::buildCells(cellsPair, 0, view);
+        test.assert(view.markers[0], 1,
+                    "water is a bonus into the collapsed elder+spirit defender");
+    }
 
     suite.addTest(test);
 }
