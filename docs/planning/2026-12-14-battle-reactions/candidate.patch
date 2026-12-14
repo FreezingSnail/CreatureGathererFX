@@ -1,0 +1,265 @@
+diff --git a/CreatureGathererFX.ino b/CreatureGathererFX.ino
+index 15aed3f..b22b75b 100755
+--- a/CreatureGathererFX.ino
++++ b/CreatureGathererFX.ino
+@@ -259,7 +259,9 @@ uint8_t render() {
+         // The duel scene owns the pick row, centre and result footer, all drawn
+         // from resident state; the menu paints only its picker/action pages.
+         battle::BattleScene::draw(battleSession().state(),
+-                                  mode.ui.menu.duelCursor());
++                                  mode.ui.menu.duelCursor(),
++                                  battleSession().duelResultTick(),
++                                  battleSession().result().flags);
+         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
+             mode.ui.menu.draw();
+ #if CGFX_DIALOG_QUEUE_ENABLED
+diff --git a/src/engine/battle/BattleScene.cpp b/src/engine/battle/BattleScene.cpp
+index 3e8cae9..ae19f40 100644
+--- a/src/engine/battle/BattleScene.cpp
++++ b/src/engine/battle/BattleScene.cpp
+@@ -249,10 +249,14 @@ void drawDuelFeedback(const BattleState &state) {
+     drawDamage(66, 56, state.damage[0]);
+ }
+ 
+-void drawCreature(const Combatant &creature, uint8_t side) {
+-    const uint8_t x = side == static_cast<uint8_t>(Side::Player)
+-        ? battle_layout::playerX : 0;
+-    Blit::fillRect(x, 0, battle_layout::spriteSize, battle_layout::spriteSize, BLACK);
++void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
++    const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
++    const uint8_t base = isPlayer ? battle_layout::playerX : 0;
++    // A target reaction shifts the sprite inward by at most 2px; clear the
++    // 50px union of the resting and inset positions so no stale column stays.
++    const uint8_t clearX = static_cast<uint8_t>(base + (isPlayer ? -2 : 0));
++    Blit::fillRect(clearX, 0, battle_layout::spriteSize + 2,
++                   battle_layout::spriteSize, BLACK);
+     // level 0 is the empty-active sentinel (empty or exhausted party). Draw no
+     // sprite, so a drained slot never renders species 0 as an occupied creature.
+     // Species 0 at a real level is a normal creature and still draws.
+@@ -260,20 +264,31 @@ void drawCreature(const Combatant &creature, uint8_t side) {
+     if (creature.id >= SPECIES_COUNT) return;
+ 
+     const uint16_t frame = static_cast<uint16_t>(creature.id) * 2u +
+-        (side == static_cast<uint8_t>(Side::Player) ? 1u : 0u);
++        (isPlayer ? 1u : 0u);
++    const int16_t x = static_cast<int16_t>(base) +
++        (isPlayer ? -static_cast<int16_t>(inset) : static_cast<int16_t>(inset));
+     Blit::draw(x, 0, battle_layout::spriteSize, battle_layout::spriteSize,
+                battleSprites48 + 4, frame, Blit::PLUSMASK);
+ }
+ 
+ } // namespace
+ 
+-void draw(const BattleState &state, int8_t duelCursor) {
++void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
++          uint8_t resultFlags) {
+     // Index only the two active slots. This renderer does not construct a
+     // BattleView or scan the party and move tables.
+-    drawCreature(state.active[static_cast<uint8_t>(Side::Opponent)],
+-                 static_cast<uint8_t>(Side::Opponent));
+-    drawCreature(state.active[static_cast<uint8_t>(Side::Player)],
+-                 static_cast<uint8_t>(Side::Player));
++    // Optional target-only recoil: for the first four Result frames each side
++    // that took damage this round (and did not faint) shifts 2px then 1px
++    // inward, away from the screen edge. Fainted sides auto-promote and stay
++    // put; zero-damage/switch/escape rounds never shift.
++    const uint8_t reactTick = resultTick < 4 ? resultTick : 4;
++    for (uint8_t side = 0; side < 2; ++side) {
++        uint8_t inset = 0;
++        if (state.damage[side] != 0 &&
++            !(resultFlags & (1u << (3 + side))))
++            inset = reactTick < 2 ? 2 : (reactTick < 4 ? 1 : 0);
++        drawCreature(state.active[side], side, inset);
++    }
+     // The canonical duel HUD shows numeric HP and a bar on both sides.
+     drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0);
+     drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20);
+diff --git a/src/engine/battle/BattleScene.hpp b/src/engine/battle/BattleScene.hpp
+index e9af54a..09f7c55 100644
+--- a/src/engine/battle/BattleScene.hpp
++++ b/src/engine/battle/BattleScene.hpp
+@@ -9,7 +9,8 @@ namespace BattleScene {
+ // This also draws the type badges, team pips and either the compact pick row +
+ // centre (duelCursor >= 0, no result) or the result feedback footer
+ // (state.feedback != 0). duelCursor is ignored otherwise.
+-void draw(const BattleState &state, int8_t duelCursor = -1);
++void draw(const BattleState &state, int8_t duelCursor = -1,
++          uint8_t resultTick = 255, uint8_t resultFlags = 0);
+ 
+ // Packet .14 lesson sequence, choice-page leg: the resident guided bit
+ // (deposit lesson battle only, reset at every battle entry) on a
+diff --git a/src/engine/battle/BattleSession.hpp b/src/engine/battle/BattleSession.hpp
+index b4a154a..fcb6651 100644
+--- a/src/engine/battle/BattleSession.hpp
++++ b/src/engine/battle/BattleSession.hpp
+@@ -120,6 +120,12 @@ class BattleSession {
+     // feedback captions on the transition rather than per frame.
+     bool consumeResultEntry();
+     bool isResultDwell() const { return cursor_.phase == SessionPhase::Result; }
++    // Elapsed Result-dwell frames (0..67), or 255 outside the dwell, for the
++    // optional compact target-reaction render treatment. Resident only.
++    uint8_t duelResultTick() const {
++        return cursor_.phase == SessionPhase::Result
++            ? static_cast<uint8_t>(68u - cursor_.next) : 255u;
++    }
+     // Encounter persona/rate the Choice commit uses (pinned by the session
+     // suites; inline so unused shipping calls cost nothing).
+     duel::Persona duelPersona() const { return duelPersona_; }
+diff --git a/tst/fxdatatest/duel_resource_test.hpp b/tst/fxdatatest/duel_resource_test.hpp
+index 24be31d..01d4b13 100644
+--- a/tst/fxdatatest/duel_resource_test.hpp
++++ b/tst/fxdatatest/duel_resource_test.hpp
+@@ -78,7 +78,9 @@ inline void record(uint8_t phase, uint32_t dt)
+ // menu arm.
+ inline void renderFrame()
+ {
+-    battle::BattleScene::draw(battleSession().state());
++    battle::BattleScene::draw(battleSession().state(), -1,
++                              battleSession().duelResultTick(),
++                              battleSession().result().flags);
+     if (battleSession().duelFeedbackActive())
+         modeState.battle.ui.feedback.draw();
+     else if (modeState.battle.ui.menu.initialized())
+diff --git a/tst/fxdatatest/duel_ui_test.hpp b/tst/fxdatatest/duel_ui_test.hpp
+index 7f600f8..5e25f7d 100644
+--- a/tst/fxdatatest/duel_ui_test.hpp
++++ b/tst/fxdatatest/duel_ui_test.hpp
+@@ -97,7 +97,9 @@ bool runToResult(battle::BattleSession &session, uint16_t &ticks) {
+ // centre and footer; the menu paints only its own pages.
+ __attribute__((noinline)) void renderBattle() {
+     battle::BattleScene::draw(battleSession().state(),
+-                              modeState.battle.ui.menu.duelCursor());
++                              modeState.battle.ui.menu.duelCursor(),
++                              battleSession().duelResultTick(),
++                              battleSession().result().flags);
+     if (battleSession().state().feedback == 0 &&
+         modeState.battle.ui.menu.initialized())
+         modeState.battle.ui.menu.draw();
+@@ -378,6 +380,119 @@ void duelDeviceFeedback(FxTest &test) {
+     test.expectEq(duelAnyPixel(72, 80, 56, 60), 1, F("second figure is the two-digit foe hit"));
+ }
+ 
++
++// Optional compact target reaction: in the first four Result frames each side
++// that took damage this round (and did not faint) insets 2px then 1px toward
++// center; the reaction settles and leaves the rest of the 68-tick dwell and
++// every footer/HUD pixel unchanged. Fainted sides (KO auto-promotion), zero
++// damage and switch/escape rounds behave without shifting the wrong actor.
++uint16_t duelRegionHash(uint8_t x0, uint8_t x1, uint8_t y0, uint8_t y1) {
++    uint16_t h = 0;
++    for (uint8_t page = y0 >> 3; page <= (y1 >> 3); ++page)
++        for (uint8_t x = x0; x <= x1; ++x)
++            h = static_cast<uint16_t>((h << 1) ^ (h >> 15) ^
++                arduboy.getBuffer()[page * 128u + x]);
++    return h;
++}
++
++__attribute__((noinline)) void duelReactionHashes(uint16_t &foe,
++                                                  uint16_t &player) {
++    duelClearBuffer();
++    renderBattle();
++    foe = duelRegionHash(0, 47, 0, 35);
++    player = duelRegionHash(80, 127, 0, 35);
++}
++
++__attribute__((noinline)) void duelReactionSettle(uint16_t &foe,
++                                                  uint16_t &player) {
++    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
++    duelReactionHashes(foe, player);
++}
++
++void duelDeviceTargetReaction(FxTest &test) {
++    uint16_t foe0, player0, foe4, player4;
++
++    // Zero-damage escape: neither sprite shifts; dwell remains active.
++    preparePlayer();
++    beginWildDuel(true, 0);
++    test.expectEq(battleSession().submitIntent({MenuIntentKind::Escape, 0}), 1,
++                  F("escape submits"));
++    test.expectEq(battleSession().duelResultTick(), 0, F("escape enters result tick 0"));
++    test.expectEq(battleSession().state().damage[0] |
++                  battleSession().state().damage[1], 0, F("escape deals zero damage"));
++    duelReactionHashes(foe0, player0);
++    duelReactionSettle(foe4, player4);
++    test.expectEq(foe0, foe4, F("zero-damage round leaves foe sprite put"));
++    test.expectEq(player0, player4, F("zero-damage round leaves player sprite put"));
++    test.expectEq(battleSession().isResultDwell(), 1, F("reaction keeps result dwell"));
++
++    // Player-only damage (WAIT vs foe attack): only the player target shifts.
++    preparePlayer();
++    beginWildDuel(false, 0);
++    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
++                     SpiritAuthored, 100, 100);
++    const_cast<battle::BattleState &>(battleSession().state())
++        .active[static_cast<uint8_t>(battle::Side::Player)].attackMask = 0;
++    test.expectEq(battleSession().submitIntent({MenuIntentKind::Pass, 0}), 1,
++                  F("wait submits"));
++    uint16_t ticks = 0;
++    test.expectEq(runToResult(battleSession(), ticks), 1, F("wait round reveals"));
++    test.expectEq(battleSession().state().damage[0] > 0, 1,
++                  F("foe hits the waiting player"));
++    test.expectEq(battleSession().state().damage[1], 0, F("waiting player deals no damage"));
++    test.expectEq(battleSession().duelResultTick(), 0, F("result dwell starts at tick 0"));
++    duelReactionHashes(foe0, player0);
++    duelReactionSettle(foe4, player4);
++    test.expectEq(foe0, foe4, F("undamaged foe sprite does not react"));
++    test.expectEq(player0 != player4, 1, F("damaged player sprite reacts then settles"));
++    test.expectEq(battleSession().duelResultTick(), 4, F("reaction settles at tick 4"));
++    test.expectEq(battleSession().isResultDwell(), 1, F("dwell continues after reaction"));
++
++    // KO (no living bench): fainted target suppresses the reaction.
++    preparePlayer();
++    beginWildDuel(false, 0);
++    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
++                     SpiritAuthored, 1, 100);
++    battle::BattleState &ko =
++        const_cast<battle::BattleState &>(battleSession().state());
++    ko.partyCount[static_cast<uint8_t>(battle::Side::Player)] = 1;
++    ko.activeSlot[static_cast<uint8_t>(battle::Side::Player)] = 0;
++    ko.active[static_cast<uint8_t>(battle::Side::Player)].attackMask = 0;
++    test.expectEq(battleSession().submitIntent({MenuIntentKind::Pass, 0}), 1,
++                  F("KO wait submits"));
++    test.expectEq(runToResult(battleSession(), ticks), 1, F("KO round reveals"));
++    test.expectEq((battleSession().result().flags & battle::PLAYER_FAINTED) != 0, 1,
++                  F("player faint flag is set"));
++    test.expectEq(ko.damage[0] > 0, 1, F("KO round dealt damage to the player"));
++    test.expectEq(ko.damage[1], 0, F("KO round left the foe undamaged"));
++    duelReactionHashes(foe0, player0);
++    duelReactionSettle(foe4, player4);
++    test.expectEq(foe0, foe4, F("KO round leaves foe sprite put"));
++    test.expectEq(player0, player4, F("fainted target does not react"));
++
++    // Switch-in takes the foe hit: the incoming player target reacts.
++    preparePlayer();
++    beginWildDuel(false, 0);
++    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
++                     SpiritAuthored, 100, 100);
++    battle::BattleState &sw =
++        const_cast<battle::BattleState &>(battleSession().state());
++    sw.partyCount[static_cast<uint8_t>(battle::Side::Player)] = 2;
++    sw.activeSlot[static_cast<uint8_t>(battle::Side::Player)] = 0;
++    sw.bench[0][0].id = 4;
++    sw.bench[0][0].level = 1;
++    sw.bench[0][0].hp = 50;
++    test.expectEq(battleSession().submitIntent({MenuIntentKind::SelectParty, 1}), 1,
++                  F("switch submits"));
++    test.expectEq(runToResult(battleSession(), ticks), 1, F("switch round reveals"));
++    test.expectEq(sw.damage[0] > 0, 1, F("incoming member takes the foe hit"));
++    test.expectEq(sw.damage[1], 0, F("switching member deals no damage"));
++    duelReactionHashes(foe0, player0);
++    duelReactionSettle(foe4, player4);
++    test.expectEq(foe0, foe4, F("switch round leaves foe sprite put"));
++    test.expectEq(player0 != player4, 1, F("incoming damaged player reacts"));
++}
++
+ // Dual-type badges: spirit+water draws two chips; wind+water folds to water and
+ // deduplicates to a single chip. Player chips read bottom-right at x=113 (i=0)
+ // and x=101 (i=1), so pixel(100,36) distinguishes two chips from one.
+@@ -994,6 +1109,7 @@ inline void test_duel_ui(FxTest &test) {
+     duelDeviceThreeDigitHp(test);
+     duelDevicePickRowGeometry(test);
+     duelDeviceGatherCue(test);
++    duelDeviceTargetReaction(test);
+ }
+ 
+ inline void test_duel_ui_part2(FxTest &test) {
