@@ -17,8 +17,13 @@ struct OpponentSeed {
 
 typedef struct CreatureD {
     uint8_t id;
-    uint8_t type1;
-    uint8_t type2;
+    // Authored types packed into one byte for the lure/world mapping: high
+    // nibble type1, low nibble type2 (0..7 authored order, 15 = none).
+    uint8_t types;
+    // Precomputed folded duel pair (A06): low nibble primary duel type, high
+    // nibble secondary duel type (0..4, 15 = absent or collapsed duplicate).
+    // Tools emits it so the firmware never folds at runtime.
+    uint8_t duelTypes;
     uint8_t evoLevel;
     // Authored HP seed; max HP = 2*level + hpSeed*(level/3) + 30. The five
     // dead stat seeds were retired (CreatureGathererFX-rhs7.3): the duel reads

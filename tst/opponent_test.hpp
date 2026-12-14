@@ -31,7 +31,7 @@ void OpponentTest(TestSuite &t) {
     CreatureData_t encounterSeed = getCreatureFromStore(encounterCreature);
     encounter.id = encounterSeed.id;
     encounter.level = encounterLevel;
-    encounter.loadTypes(encounterSeed);
+    encounter.loadDuelTypes(encounterSeed);
     encounter.setStats(encounterSeed);
     encounter.attackMask = encounterSeed.attackMask;
     test.assert(encounter.id, encounterCreature, "Encounter Creature ID");

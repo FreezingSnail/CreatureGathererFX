@@ -19,6 +19,7 @@
 
 #ifdef CGFX_DUEL_BATTLE
 
+#include "fxdatatest/duel_test_pair.hpp"
 #include <string.h>
 #include "test.hpp"
 #include "src/FXDataFake.hpp"
@@ -119,13 +120,13 @@ void configureMatchup(battle::BattleSession &session, uint8_t playerType,
                       uint8_t playerHp, uint8_t opponentHp) {
     battle::BattleState &state = session.stateForTest();
     battle::Combatant &hero = state.active[static_cast<uint8_t>(battle::Side::Player)];
-    hero.types = DualType(static_cast<Type>(playerType));
+    hero.duelTypes = duelPairFromAuthored(static_cast<Type>(playerType));
     hero.hp = hero.maxHp = playerHp;
     // One attack option: its folded type is option 0 (the lowest set bit).
     hero.attackMask = static_cast<uint8_t>(1u << duel::foldType(playerMove));
 
     battle::Combatant &foe = state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.types = DualType(static_cast<Type>(opponentType));
+    foe.duelTypes = duelPairFromAuthored(static_cast<Type>(opponentType));
     foe.hp = foe.maxHp = opponentHp;
     // Collapse the foe's authored kit to one type so whichever option the
     // Choice-entry commit picked maps here; an unusable kit stays WAIT.
@@ -408,9 +409,9 @@ void duelWaitReceivesDefaultWin(Test &test) {
 
     battle::BattleState &state = session.stateForTest();
     state.active[0].attackMask = 0;
-    state.active[0].types = DualType(static_cast<Type>(FireAuthored));
+    state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
     state.active[0].hp = state.active[0].maxHp = 100;
-    state.active[1].types = DualType(static_cast<Type>(FireAuthored));
+    state.active[1].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
     state.active[1].hp = state.active[1].maxHp = 100;
     state.active[1].attackMask = static_cast<uint8_t>(1u << duel::foldType(SpiritAuthored));
 
@@ -449,13 +450,13 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
     // retyped (demo retype fixture).
     const uint8_t slot0Id = player.party[0].id;
     const uint8_t slot0Level = player.party[0].level;
-    player.party[0].types = DualType(static_cast<Type>(FireAuthored));
+    player.party[0].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
 
     state.partyCount[0] = 3;
     state.activeSlot[0] = 2;
     state.active[0].id = player.party[2].id;
     state.active[0].level = player.party[2].level;
-    state.active[0].types = DualType(static_cast<Type>(SpiritAuthored));
+    state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(SpiritAuthored));
     state.active[0].hp = state.active[0].maxHp = 50;
 
     state.bench[0][0].id = slot0Id;
@@ -466,7 +467,7 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
     state.bench[0][1].hp = 50; // living first-live slot that must NOT be chosen
 
     state.activeSlot[1] = 0;
-    state.active[1].types = DualType(static_cast<Type>(SpiritAuthored));
+    state.active[1].duelTypes = duelPairFromAuthored(static_cast<Type>(SpiritAuthored));
     state.active[1].hp = state.active[1].maxHp = 100;
     state.active[1].attackMask = static_cast<uint8_t>(1u << duel::foldType(SpiritAuthored));
 

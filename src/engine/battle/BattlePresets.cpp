@@ -24,7 +24,7 @@ void applyPlayerPreset(Player &player, const BattlePresets::Preset &stored)
         Creature &creature = player.party[slot];
         creature.id = seed.id;
         creature.level = member.level;
-        creature.loadTypes(seed);
+        creature.loadDuelTypes(seed);
         creature.setStats(seed);
         creature.attackMask = member.attackMask;
 #ifdef CGFX_TRAINER_DEMO_EXPANSION

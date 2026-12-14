@@ -12,6 +12,7 @@
 #error "duel_session_fixture requires the duel compact profile: CGFX_DUEL_BATTLE, CGFX_BATTLE_COMPACT_RESULT, CGFX_BATTLE_NO_FACTS"
 #endif
 
+#include "duel_test_pair.hpp"
 #include <stdint.h>
 
 #include "src/engine/ModeState.hpp"
@@ -63,13 +64,13 @@ __attribute__((noinline)) void configureMatchup(
         const_cast<battle::BattleState &>(battleSession().state());
     battle::Combatant &hero =
         state.active[static_cast<uint8_t>(battle::Side::Player)];
-    hero.types = DualType(static_cast<Type>(playerType));
+    hero.duelTypes = duelPairFromAuthored(static_cast<Type>(playerType));
     hero.hp = hero.maxHp = playerHp;
     hero.attackMask = static_cast<uint8_t>(1u << duel::foldType(playerMove));
 
     battle::Combatant &foe =
         state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.types = DualType(static_cast<Type>(opponentType));
+    foe.duelTypes = duelPairFromAuthored(static_cast<Type>(opponentType));
     foe.hp = foe.maxHp = opponentHp;
     if (foe.attackMask != 0)
         foe.attackMask = static_cast<uint8_t>(1u << duel::foldType(opponentMove));

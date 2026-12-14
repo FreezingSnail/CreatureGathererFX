@@ -90,7 +90,7 @@ inline void ArenaLifecycleSuite(TestRunner &runner)
         Creature expected;
         expected.id = seed.id;
         expected.level = member[1];
-        expected.loadTypes(seed);
+        expected.loadDuelTypes(seed);
         expected.setStats(seed);
 
         test.assert(player.party[slot].id, member[0],

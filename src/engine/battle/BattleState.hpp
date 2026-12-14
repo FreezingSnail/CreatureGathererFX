@@ -23,10 +23,11 @@ struct TurnPlan {
 
 // Active combatant. The duel keeps only the fields it reads: the creature's
 // folded 5-type attack mask (bit i = duel type i; 0 = no usable attack), built
-// from the authored kit at the setup transition.
+// from the authored kit at the setup transition, and the precomputed folded
+// duel type pair (A06; low nibble primary, high nibble secondary, 15 = absent).
 struct Combatant {
     uint8_t id;
-    DualType types;
+    uint8_t duelTypes;
     uint8_t level, hp, maxHp;
     uint8_t attackMask;
 };

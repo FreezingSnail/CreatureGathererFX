@@ -28,7 +28,7 @@ uint8_t duelAttackMask(const Creature &creature)
 void clearCombatant(Combatant &combatant)
 {
     combatant.id = 0;
-    combatant.types = DualType();
+    combatant.duelTypes = 0xFF; // folded none/none, the clear-state default
     combatant.level = 0;
     combatant.hp = 0;
     combatant.maxHp = 0;
@@ -63,7 +63,7 @@ void loadSpecies(Creature &creature, uint8_t id, uint8_t level)
     const CreatureData_t seed = getCreatureFromStore(id);
     creature.id = seed.id;
     creature.level = level;
-    creature.loadTypes(seed);
+    creature.loadDuelTypes(seed);
     creature.setStats(seed);
     creature.attackMask = seed.attackMask;
 }
@@ -88,7 +88,7 @@ void loadTrainerCreature(Creature &creature, const CreatureSeed &seed,
         const CreatureData_t data = getCreatureFromStore(species);
         creature.id = data.id;
         creature.level = seed.lvl;
-        creature.loadTypes(data);
+        creature.loadDuelTypes(data);
         creature.setStats(data);
         creature.attackMask = data.attackMask;
     } else {
@@ -319,7 +319,7 @@ void copyCreature(Combatant &destination, const Creature &source, uint8_t hp)
 {
     clearCombatant(destination);
     destination.id = source.id;
-    destination.types = source.types;
+    destination.duelTypes = source.duelTypes;
     destination.level = source.level;
     destination.hp = hp;
     destination.maxHp = source.hp;

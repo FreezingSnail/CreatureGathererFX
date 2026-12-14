@@ -20,23 +20,20 @@ uint8_t duelChart[TYPE_COUNT * TYPE_COUNT];
 }
 #endif
 
-// One folded-active-type calculation for play and display (declared in
-// DuelView.hpp). Authored 8-type ids fold to the 5 duel types, then a duplicate
-// is removed: wind+water collapse to water and elder+spirit to spirit, so those
-// dual types report one active type. Type1 keeps primary order in out[0].
+// One folded-active-type accessor for play and display (declared in
+// DuelView.hpp). The packed pair is precomputed by Tools (A06), so this only
+// unpacks it: type1 keeps primary order in out[0], the secondary nibble is
+// already collapsed/absent when 15, and NONE yields NO_TYPE.
 namespace duel {
-uint8_t activeTypes(DualType types, uint8_t *out)
+uint8_t activeTypes(uint8_t pair, uint8_t *out)
 {
-    const uint8_t first = static_cast<uint8_t>(types.getType1());
-    const uint8_t second = static_cast<uint8_t>(types.getType2());
-    out[0] = foldType(first);
-    const uint8_t foldedSecond =
-        second == static_cast<uint8_t>(Type::NONE) ? NO_TYPE : foldType(second);
-    if (foldedSecond != NO_TYPE && foldedSecond != out[0]) {
-        out[1] = foldedSecond;
-        return 2;
-    }
-    return 1;
+    const uint8_t first = pair & 0x0F;
+    const uint8_t second = pair >> 4;
+    out[0] = first;
+    // Tools already collapsed a duplicate secondary into 15.
+    if (second == 0x0F) return 1;
+    out[1] = second;
+    return 2;
 }
 } // namespace duel
 #endif
@@ -529,7 +526,7 @@ void BattleSession::duelCommitOpponent()
     // No read: prefer the best creature-matchup tier, then uniform.
     uint8_t playerTypes[2];
     const uint8_t playerTypeCount =
-        duel::activeTypes(state_.active[0].types, playerTypes);
+        duel::activeTypes(state_.active[0].duelTypes, playerTypes);
     uint8_t bestTier = 0;
     for (uint8_t o = 0; o < options; ++o) {
         const uint8_t tier = duel::creatureModifier(
@@ -648,9 +645,9 @@ bool BattleSession::duelResolveRound()
 
     uint8_t playerTypes[2], opponentTypes[2];
     const uint8_t playerTypeCount =
-        duel::activeTypes(state_.active[playerSide].types, playerTypes);
+        duel::activeTypes(state_.active[playerSide].duelTypes, playerTypes);
     const uint8_t opponentTypeCount =
-        duel::activeTypes(state_.active[opponentSide].types, opponentTypes);
+        duel::activeTypes(state_.active[opponentSide].duelTypes, opponentTypes);
 
     uint8_t damage[2] = {0, 0};
     const bool playerAttacks = attackType[playerSide] != duel::NO_TYPE;

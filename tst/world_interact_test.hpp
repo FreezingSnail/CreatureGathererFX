@@ -1,5 +1,7 @@
 #pragma once
 
+#include "fxdatatest/duel_test_pair.hpp"
+#include "fxdatatest/flag_operand.hpp"
 #include "test.hpp"
 #include "src/WorldInteractionFake.hpp"
 #include "../src/engine/world/World.hpp"
@@ -681,7 +683,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     dialogMenu.clear();
     LureZone::closePicker();
     gameState.state = GameState_t::WORLD;
-    gameState.clearFlag(flag_beta_complete);
+    clearFlagById(gameState, flag_beta_complete);
     player = Player();
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 1);
@@ -714,7 +716,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     // Win: terminal feedback completes before the one-shot flag is recorded.
     {
         battle::BattleState &boss = battleSession().stateForTest();
-        boss.active[0].types = DualType(static_cast<Type>(Type::FIRE));
+        boss.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(Type::FIRE));
         boss.active[0].attackMask = static_cast<uint8_t>(
             1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
         boss.active[0].hp = boss.active[0].maxHp = 100;
@@ -728,7 +730,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         BattleFlow::update(MENU_EDGE_B); // back to the pick row
         test.assert(modeState.battle.ui.menu.duelCursor(), static_cast<int8_t>(0),
                     "B returns the trainer to the pick row");
-        test.assert(gameState.getFlag(flag_beta_complete), false,
+        test.assert(getFlagById(gameState, flag_beta_complete), false,
                     "entry and choice do not set completion");
         // The living bench offers SWAP; opening and cancelling the party page
         // must return to the pick row without starting a round.
@@ -753,7 +755,7 @@ void WorldInteractionSuite(TestRunner &runner) {
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
             BattleFlow::update(0);
             if (gameState.state == GameState_t::BATTLE &&
-                gameState.getFlag(flag_beta_complete))
+                getFlagById(gameState, flag_beta_complete))
                 flagBeforeTerminal = true;
         }
         test.assert(flagBeforeTerminal, false,
@@ -765,7 +767,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         // dispatch frame below even carries a poisoned fresh A edge).
         // Mirror the VM leg for the fake None dispatch; real flag/say
         // on device.
-        test.assert(gameState.getFlag(flag_beta_complete), false,
+        test.assert(getFlagById(gameState, flag_beta_complete), false,
                     "boss win flag waits for trainer_win dispatch");
         const BattleResultFacts *pendingWin =
             WorldEngine::pendingBattleResultForTest();
@@ -775,7 +777,7 @@ void WorldInteractionSuite(TestRunner &runner) {
                         pendingWin->identity == bossTrainerId,
                     true, "boss win queues trainer_win with its row");
         if (pendingWin != nullptr && pendingWin->identity == bossTrainerId)
-            gameState.setFlag(flag_beta_complete);
+            setFlagById(gameState, flag_beta_complete);
         worldInteractionFake::reset();
         worldInteractionFake::requestKind =
             static_cast<uint8_t>(EventRequestKind::None);
@@ -783,7 +785,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         WorldEngine::runMap(worldState());
         test.assert(WorldEngine::pendingBattleResultForTest() == nullptr,
                     true, "trainer_win dispatched exactly once");
-        test.assert(gameState.getFlag(flag_beta_complete), true,
+        test.assert(getFlagById(gameState, flag_beta_complete), true,
                     "boss win records completion once");
         test.assert(WorldEngine::location(),
                     static_cast<uint16_t>((9U << 8) | 20U),
@@ -802,7 +804,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     pressBoss();
     test.assert(gameState.state, GameState_t::WORLD,
                 "repeated completed interaction stays in the world");
-    test.assert(gameState.getFlag(flag_beta_complete), true,
+    test.assert(getFlagById(gameState, flag_beta_complete), true,
                 "completion stays set on repeat");
 
     // Explicit SAVE persists the flag with the v3 snapshot; flag_door is a
@@ -812,23 +814,23 @@ void WorldInteractionSuite(TestRunner &runner) {
     player = Player();
     player.basic();
     SaveController::seedParty();
-    gameState.setFlag(flag_beta_complete);
+    setFlagById(gameState, flag_beta_complete);
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i)
         SaveController::advance();
     test.assert(saveInProgress(), false, "completion checkpoint completes");
-    gameState.clearFlag(flag_beta_complete);
+    clearFlagById(gameState, flag_beta_complete);
     test.assert(SaveController::load(), true, "completion checkpoint reloads");
-    test.assert(gameState.getFlag(flag_beta_complete), true,
+    test.assert(getFlagById(gameState, flag_beta_complete), true,
                 "explicit save persists the completion flag");
-    test.assert(gameState.getFlag(flag_door), false,
+    test.assert(getFlagById(gameState, flag_door), false,
                 "flag_door stays unset after a boss-completion save");
     test.assert(flag_door != flag_beta_complete, true,
                 "flag_door is a distinct generated flag from flag_beta_complete");
 
     // Lose: no flag, existing recovery returns to the authored start, and the
     // same interaction can retry the fight.
-    gameState.clearFlag(flag_beta_complete);
+    clearFlagById(gameState, flag_beta_complete);
     player = Player();
     player.basic();
     gameState.state = GameState_t::WORLD;
@@ -838,7 +840,7 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "retry after a completed save starts the boss again");
     {
         battle::BattleState &boss = battleSession().stateForTest();
-        boss.active[0].types = DualType(static_cast<Type>(Type::FIRE));
+        boss.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(Type::FIRE));
         boss.active[0].attackMask = static_cast<uint8_t>(
             1u << duel::foldType(static_cast<uint8_t>(Type::FIRE)));
         boss.active[0].hp = boss.active[0].maxHp = 1;
@@ -854,7 +856,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         }
     }
     test.assert(gameState.state, GameState_t::WORLD, "boss loss returns to world");
-    test.assert(gameState.getFlag(flag_beta_complete), false,
+    test.assert(getFlagById(gameState, flag_beta_complete), false,
                 "loss never sets completion");
     // Packet .11: recovery is the script defeat global dispatched once on
     // the next world frame. The fake Warp request stands for the VM body

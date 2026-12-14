@@ -4,6 +4,7 @@
 #include "../src/creature/LevelCurve.hpp"
 #include "../src/creature/Evolution.hpp"
 #include "../src/lib/ReadData.hpp"
+#include "fxdatatest/duel_test_pair.hpp"
 #include "src/FXDataFake.hpp"
 #include <string.h>
 static_assert(sizeof(Effect) == sizeof(uint8_t), "Effect must use one byte");
@@ -14,8 +15,9 @@ void CreatureLoadTest(TestSuite &t) {
     creature.load(getCreatureFromStore(0));
     test.assert(creature.id, 0, "Creature ID");
     test.assert(creature.level, 31, "Creature Level");
-    test.assert(creature.types.getType1(), static_cast<int>(Type::WIND), "Creature Type 1");
-    test.assert(creature.types.getType2(), static_cast<int>(Type::NONE), "Creature Type 2");
+    // A06: wind folds to water (primary nibble), the absent secondary is 15.
+    test.assert(duelPairPrimary(creature.duelTypes), 1, "Creature folded primary (wind->water)");
+    test.assert(duelPairSecondary(creature.duelTypes), 15, "Creature has one folded type");
     test.assert(creature.attackMask, 2, "Creature attack mask (water)");
     test.assert(creature.hp, creature.seedToStat(3) + 30, "Creature HP");
 
@@ -28,8 +30,9 @@ void CreatureLoadFromOpponnetSeed(TestSuite &t) {
     creature.loadFromOpponentSeed({0, 31, 2});
     test.assert(creature.id, 0, "Creature ID");
     test.assert(creature.level, 31, "Creature Level");
-    test.assert(creature.types.getType1(), static_cast<int>(Type::WIND), "Creature Type 1");
-    test.assert(creature.types.getType2(), static_cast<int>(Type::NONE), "Creature Type 2");
+    // A06: wind folds to water (primary nibble), the absent secondary is 15.
+    test.assert(duelPairPrimary(creature.duelTypes), 1, "Creature folded primary (wind->water)");
+    test.assert(duelPairSecondary(creature.duelTypes), 15, "Creature has one folded type");
     test.assert(creature.attackMask, 2, "Opponent seed attack mask");
 
     creature.loadFromOpponentSeed({0, 17, 4});

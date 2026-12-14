@@ -54,11 +54,11 @@ struct Cells {
     uint8_t slots[5];   // ascending option index per attack cell
 };
 
-// Folded active creature types for one side (1 or 2 distinct after folding).
-// Defined once in BattleSession.cpp so the resolver and this view share one
-// fold body: type1 stays primary in out[0], wind+water and elder+spirit
-// collapse before the distinctness check, and NONE yields NO_TYPE.
-uint8_t activeTypes(DualType types, uint8_t *out);
+// Folded active creature types for one side (1 or 2 distinct), unpacked from
+// the Tools-precomputed pair (A06): low nibble primary in out[0], high nibble
+// secondary (15 = absent or collapsed duplicate). Defined once in
+// BattleSession.cpp so the resolver and this view share one body.
+uint8_t activeTypes(uint8_t pair, uint8_t *out);
 
 inline uint8_t usableOptionCount(const battle::BattleState &state, uint8_t side)
 {
@@ -108,7 +108,7 @@ inline void buildCells(const battle::BattleState &state, uint8_t side, Cells &ou
 
     uint8_t defenderTypes[2];
     const uint8_t defenderCount =
-        activeTypes(state.active[side == 0 ? 1 : 0].types, defenderTypes);
+        activeTypes(state.active[side == 0 ? 1 : 0].duelTypes, defenderTypes);
     for (uint8_t option = 0; option < out.options; ++option) {
         const uint8_t type = optionType(state, side, option);
         out.types[option] = type;

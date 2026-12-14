@@ -9,7 +9,10 @@ class Creature {
 
   public:
     uint8_t id;
-    DualType types;
+    // Precomputed folded duel pair from the species record (low nibble
+    // primary, high nibble secondary; 15 = absent). Authored types stay in the
+    // packed record for lure and world mappings.
+    uint8_t duelTypes;
     uint8_t level;
 
     // Folded 5-bit duel attack set; bit i = duel type i, 0 = WAIT.
@@ -31,7 +34,9 @@ class Creature {
 
     void setStats(CreatureData_t seed);
     // void loadSprite(CreatureData_t seed);
-    void loadTypes(CreatureData_t seed);
+    // Cache the record's precomputed folded duel pair (A06). The authored
+    // types remain packed in the species record; no runtime fold happens.
+    void loadDuelTypes(CreatureData_t seed);
 
     uint8_t getAdvantage(DualType opponent);   // finds best advantage
 

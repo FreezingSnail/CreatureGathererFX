@@ -17,6 +17,8 @@
 // machine and FX save flash; the authored map walk itself is covered by the
 // existing test_world_player/jp8.11.25 map suites.
 
+#include "fxdatatest/duel_test_pair.hpp"
+#include "fxdatatest/flag_operand.hpp"
 #include <string.h>
 
 #include "test.hpp"
@@ -544,8 +546,8 @@ void freshGame() {
     battle::applyPlayerPreset(player, BattlePresets::beta);
     item::setBattleInventory(&player.inventory);
     SaveController::seedParty();
-    gameState.setFlag(flag_gift);
-    gameState.setFlag(flag_started);
+    setFlagById(gameState, flag_gift);
+    setFlagById(gameState, flag_started);
     // Packet .9: ordinary fresh seeding fires the start global once,
     // mirroring CreatureGathererFX.ino. The host fake returns None for
     // the say-only body (the real cue text is proven on device); the
@@ -637,7 +639,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 static_cast<uint8_t>(0), "fresh bag is empty");
     flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                 static_cast<uint8_t>(0), "fresh plot is empty");
-    flow.assert(gameState.getFlag(flag_beta_complete), false,
+    flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "fresh game has no completion flag");
     flow.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
                 "fresh seeding fires the start global exactly once");
@@ -994,7 +996,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the fixed boss is species 31");
     flow.assert(battleSession().state().active[1].level, static_cast<uint8_t>(8),
                 "the fixed boss is level 8");
-    flow.assert(gameState.getFlag(flag_beta_complete), false,
+    flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "entering the boss does not complete the area");
 
     {
@@ -1002,14 +1004,13 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         // boss's FIRE option beats. The real terminal/recovery path still runs.
         battle::BattleState &state = battleSession().stateForTest();
         state.partyCount[0] = 1;
-        state.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
+        state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
         state.active[0].hp = state.active[0].maxHp = 1;
     }
     attackRound();
     drainFrames(4096);
     flow.assert(gameState.state, GameState_t::WORLD, "a boss loss returns to the world");
-    flow.assert(gameState.getFlag(flag_beta_complete), false,
+    flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "a boss loss never records completion");
     // The first world frame after the terminal dispatches the captured
     // defeat result exactly once, before any input (packet .11: the script
@@ -1086,7 +1087,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // frame, with no further A. The host fake returns None for that
     // dispatch, so mirroring its VM leg (set flag under `if trainer 24`)
     // is the named seam; the real flag/say run on device.
-    flow.assert(gameState.getFlag(flag_beta_complete), false,
+    flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "the boss win flag waits for trainer_win dispatch");
     const BattleResultFacts *pendingWin =
         WorldEngine::pendingBattleResultForTest();
@@ -1096,7 +1097,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                     pendingWin->identity == 24,
                 true, "the boss win queues trainer_win for row 24");
     if (pendingWin != nullptr && pendingWin->identity == 24)
-        gameState.setFlag(flag_beta_complete);
+        setFlagById(gameState, flag_beta_complete);
     const uint16_t winReadsBefore = worldInteractionFake::readCount;
     worldFrame();
     flow.assert(worldInteractionFake::readCount,
@@ -1108,7 +1109,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "trainer_win reads the high global slot 2048+7");
     flow.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "trainer_win dispatch consumes the result once");
-    flow.assert(gameState.getFlag(flag_beta_complete), true,
+    flow.assert(getFlagById(gameState, flag_beta_complete), true,
                 "the boss win records the completion flag");
     flow.assert(gameState.playerLocation,
                 static_cast<uint16_t>((BOSS_Y << 8) | 20),
@@ -1121,7 +1122,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     pressA(BOSS_X, BOSS_Y, 0);
     flow.assert(gameState.state, GameState_t::WORLD,
                 "a completed boss never restarts the fight");
-    flow.assert(gameState.getFlag(flag_beta_complete), true,
+    flow.assert(getFlagById(gameState, flag_beta_complete), true,
                 "the completed boss reminder keeps completion, no refight");
 
     // --- final damage battle for a non-default saved HP ---------------------
@@ -1188,7 +1189,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(storeRead(3, restored), true, "the captured instance survives reload");
     flow.assert(restored.id, static_cast<uint8_t>(9),
                 "the captured species survives reload");
-    flow.assert(gameState.getFlag(flag_beta_complete), true,
+    flow.assert(getFlagById(gameState, flag_beta_complete), true,
                 "the reload restores the completion flag");
 
     // --- interrupted save never half-publishes ------------------------------
@@ -1239,7 +1240,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 static_cast<uint8_t>(7), "the retry publishes the live bag");
     flow.assert(gameState.playerLocation, START_TILE,
                 "the retry publishes the live location");
-    flow.assert(gameState.getFlag(flag_beta_complete), true,
+    flow.assert(getFlagById(gameState, flag_beta_complete), true,
                 "the retry keeps the completed area");
 
     // Measured ordinary-control trace (recorded, not an accepted target).
@@ -1367,8 +1368,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     {
         battle::BattleState &state = battleSession().stateForTest();
         state.partyCount[0] = 1;
-        state.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
+        state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
         state.active[0].hp = state.active[0].maxHp = 1;
     }
     attackRound();
@@ -1402,7 +1402,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                         "the reload restores the defeat start position");
     defeatReload.assert(player.creatureHPs[0], player.party[0].hp,
                         "the reload restores the healed party HP");
-    defeatReload.assert(gameState.getFlag(flag_beta_complete), false,
+    defeatReload.assert(getFlagById(gameState, flag_beta_complete), false,
                         "the reload keeps the boss unbeaten");
     suite.addTest(defeatReload);
 
@@ -1433,13 +1433,13 @@ inline void P11RouteSuite(TestRunner &runner) {
     // Gift checkpoint before the choice: gift retained, no starter stored.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        LURE_TIER1_TYPE0, 1);
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
     uint16_t bootFrames = 0;
     boot.assert(runControllerSave(bootFrames), SaveStep::Done, "gift checkpoint");
     item::inventoryClear(player.inventory);
     memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
     boot.assert(SaveController::load(), true, "gift reload");
-    boot.assert(gameState.getFlag(flag_gift), 1, "reload keeps the gift flag");
+    boot.assert(getFlagById(gameState, flag_gift), 1, "reload keeps the gift flag");
     boot.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
                 static_cast<uint8_t>(1), "reload keeps exactly one lure");
@@ -1536,16 +1536,16 @@ inline void P11RouteSuite(TestRunner &runner) {
     memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
 
     // Checkpoint after the choice: starter, HP and flags persist together.
-    gameState.setFlag(flag_started); // mirror the authored chosen body
+    setFlagById(gameState, flag_started); // mirror the authored chosen body
     uint16_t afterFrames = 0;
     boot.assert(runControllerSave(afterFrames), SaveStep::Done,
                 "post-choice checkpoint");
     player.creatureHPs[0] = 0;
     player.party[0].id = 255;
-    gameState.clearFlag(flag_started);
+    clearFlagById(gameState, flag_started);
     boot.assert(SaveController::load(), true, "post-choice reload");
-    boot.assert(gameState.getFlag(flag_started), 1, "reload keeps started");
-    boot.assert(gameState.getFlag(flag_gift), 1, "reload keeps the gift");
+    boot.assert(getFlagById(gameState, flag_started), 1, "reload keeps started");
+    boot.assert(getFlagById(gameState, flag_gift), 1, "reload keeps the gift");
     boot.assert(player.party[0].occupied(), true, "reload keeps the starter");
     boot.assert(static_cast<uint8_t>(player.party[0].id), 0,
                 "reload keeps the starter species");
@@ -1560,7 +1560,7 @@ inline void P11RouteSuite(TestRunner &runner) {
     freshEmptyGame();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        LURE_TIER1_TYPE0, 1);
-    gameState.setFlag(flag_gift);
+    setFlagById(gameState, flag_gift);
     openBoxRequest(EventRequestKind::PickerStarter);
     fxDataFake::dataBase = Rewards::offerSpecies;
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
@@ -1603,7 +1603,7 @@ inline void P11RouteSuite(TestRunner &runner) {
 
     // Box regular with the drawn lure: stores a distinct slot, no battle.
     installZoneFixture();
-    gameState.setFlag(flag_started); // mirror the authored chosen body
+    setFlagById(gameState, flag_started); // mirror the authored chosen body
     openBoxRequest(EventRequestKind::PickerRegular);
     recruit.assert(LureZone::pickerOpen(), true, "regular picker opens");
     fxDataFake::dataBase = Rewards::offerSpecies;
@@ -1647,7 +1647,7 @@ inline void P11RouteSuite(TestRunner &runner) {
         freshEmptyGame();
         item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                            LURE_TIER1_TYPE0, 1);
-        gameState.setFlag(flag_gift);
+        setFlagById(gameState, flag_gift);
         openBoxRequest(EventRequestKind::PickerStarter);
         fxDataFake::dataBase = Rewards::offerSpecies;
         memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
@@ -1664,7 +1664,7 @@ inline void P11RouteSuite(TestRunner &runner) {
         starters.assert(static_cast<uint8_t>(player.party[0].id),
                         starterIds[choice], "the chosen starter is installed");
         // The authored chosen body sets the stage flag; mirror it here.
-        gameState.setFlag(flag_started);
+        setFlagById(gameState, flag_started);
         // Boss face: the real record gates gift->starter and returns Train
         // 24 (testvm proves the bytes; the fake supplies the request).
         gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);

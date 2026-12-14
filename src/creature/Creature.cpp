@@ -9,6 +9,7 @@ Creature::Creature() {
     // Deterministic empty state: a default Creature is an empty party slot
     // (BattleSetup derives slot occupancy from level), so reset identity too.
     this->id = 0;
+    this->duelTypes = 0xFF; // folded none/none
     this->level = 0;
     this->hp = 0;
     this->attackMask = 0;
@@ -29,7 +30,7 @@ void Creature::load(CreatureData_t seed) {
     // Legacy species-only callers have no experience. Keep their current
     // maximum-level setup until they load a StoreRecord.
     level = levelFromExp(levelExpThreshold(LEVEL_COUNT - 1));
-    loadTypes(seed);
+    loadDuelTypes(seed);
     setStats(seed);
     attackMask = seed.attackMask;
     // loadSprite(seed);
@@ -45,7 +46,7 @@ void Creature::load(const StoreRecord &record) {
     id = record.id;
     level = levelFromExp(record.exp);
     CreatureData_t seed = getCreatureFromStore(id);
-    loadTypes(seed);
+    loadDuelTypes(seed);
     setStats(seed);
     attackMask = record.attackMask;
 }
@@ -53,7 +54,7 @@ void Creature::load(const StoreRecord &record) {
 void Creature::loadFromOpponentSeed(CreatureSeed seed) {
     id = seed.id;
     CreatureData_t cSeed = getCreatureFromStore(id);
-    loadTypes(cSeed);
+    loadDuelTypes(cSeed);
     level = seed.lvl;
     setStats(cSeed);
     attackMask = seed.attackMask;
@@ -64,8 +65,9 @@ void Creature::loadFromOpponentSeed(CreatureSeed seed) {
 //   this->sprite = creatureSprites[static_cast<uint8_t>((seed.id))];
 // }
 
-void Creature::loadTypes(CreatureData_t seed) {
-    this->types = DualType((Type) static_cast<uint8_t>((seed.type1)), (Type) static_cast<uint8_t>((seed.type2)));
+void Creature::loadDuelTypes(CreatureData_t seed) {
+    // Precomputed at build time (A06); the record keeps the authored pair.
+    this->duelTypes = seed.duelTypes;
 }
 
 void Creature::setStats(CreatureData_t seed) {

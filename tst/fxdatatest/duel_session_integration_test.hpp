@@ -19,6 +19,8 @@
 #error "duel_session_integration_test requires FX_READ_COUNTER so metadata-read assertions cannot pass as no-ops"
 #endif
 
+#include "duel_test_pair.hpp"
+#include "flag_operand.hpp"
 #include "fxtest.hpp"
 #include "src/fxdata.h"
 #include "src/engine/battle/BattleFlow.hpp"
@@ -47,7 +49,7 @@ uint8_t bossId() {
 
 void beginBoss(uint8_t id) {
     player.basic();
-    gameState.clearFlag(flag_beta_complete);
+    clearFlagById(gameState, flag_beta_complete);
     gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -100,8 +102,7 @@ bool dialogTextHasPrefix(const char *prefix) {
 void rigWin() {
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
-    state.active[0].types =
-        DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+    state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
     state.active[0].attackMask = static_cast<uint8_t>(
         1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
     state.active[0].hp = state.active[0].maxHp = 100;
@@ -111,8 +112,7 @@ void rigWin() {
 void rigLose() {
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
-    state.active[0].types =
-        DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+    state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
     state.active[0].attackMask = static_cast<uint8_t>(
         1u << duel::foldType(static_cast<uint8_t>(Type::FIRE)));
     state.active[0].hp = state.active[0].maxHp = 1;
@@ -138,7 +138,7 @@ inline void test_duel_session(FxTest &test) {
                   F("boss authored persona"));
     test.expectEq(battleSession().duelReadRate(), 25,
                   F("boss authored read rate"));
-    test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                   F("entry does not set completion"));
 
     rigWin();
@@ -159,7 +159,7 @@ inline void test_duel_session(FxTest &test) {
         BattleFlow::update(0);
         if (gameState.state == GameState_t::BATTLE) {
             if (FxReadCounter::count() != 0) cleanFrames = false;
-            if (gameState.getFlag(flag_beta_complete)) earlyFlag = true;
+            if (getFlagById(gameState, flag_beta_complete)) earlyFlag = true;
         }
     }
     test.expectEq(cleanFrames, 1, F("steady fight frames read nothing"));
@@ -170,14 +170,14 @@ inline void test_duel_session(FxTest &test) {
     // frame dispatches it — with no further A interaction — and that
     // same dispatch queues the ending say. A held A across the dispatch
     // frame neither dismisses the ending nor acts as an interaction.
-    test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                   F("win waits for dispatch"));
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
     WorldEngine::runMap(worldState());
     arduboy.currentButtonState = 0;
     arduboy.previousButtonState = 0;
-    test.expectEq(gameState.getFlag(flag_beta_complete), 1,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 1,
                   F("win records completion"));
     test.expectEq(gameState.playerLocation,
                   static_cast<uint16_t>((9 << 8) | 20), F("boss win stays put"));
@@ -205,7 +205,7 @@ inline void test_duel_session(FxTest &test) {
         test.expectEq(gameState.state, GameState_t::WORLD,
                       F("unrelated trainer win exits"));
         worldFrame();
-        test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+        test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                       F("unrelated win sets no completion"));
         test.expectEq(dialogMenu.peek(), 0, F("unrelated win is quiet"));
         test.expectEq(item::inventoryCount(player.inventory,
@@ -224,7 +224,7 @@ inline void test_duel_session(FxTest &test) {
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
     }
     test.expectEq(gameState.state, GameState_t::WORLD, F("loss returns to world"));
-    test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                   F("loss never records completion"));
     // Packet .11 defeat: the terminal frame queues the captured result;
     // the next world frame dispatches the scripted defeat exactly once
@@ -252,8 +252,7 @@ inline void test_duel_session(FxTest &test) {
     {
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
-        state.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+        state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
         state.active[0].attackMask = static_cast<uint8_t>(
             1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
         state.active[0].hp = 1;
@@ -265,7 +264,7 @@ inline void test_duel_session(FxTest &test) {
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
     }
     test.expectEq(gameState.state, GameState_t::WORLD, F("draw returns to world"));
-    test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                   F("draw never records completion"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
@@ -287,7 +286,7 @@ inline void test_duel_session(FxTest &test) {
                       F("full-HP boss enters full"));
         test.expectEq(full.active[0].hp, full.active[0].maxHp,
                       F("full-HP starter enters full"));
-        test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+        test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                       F("full-HP entry sets no completion"));
     }
     BattleFlow::update(0); // choice entry owns the pick row
@@ -297,10 +296,10 @@ inline void test_duel_session(FxTest &test) {
     }
     test.expectEq(gameState.state, GameState_t::WORLD,
                   F("full-HP fight terminates"));
-    test.expectEq(gameState.getFlag(flag_beta_complete), 0,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                   F("full-HP win waits for dispatch"));
     worldFrame();
-    test.expectEq(gameState.getFlag(flag_beta_complete), 1,
+    test.expectEq(getFlagById(gameState, flag_beta_complete), 1,
                   F("full-HP win completes the area"));
     test.expectEq(dialogTextHasPrefix("You won the area"), 1,
                   F("full-HP ending immediately"));
@@ -323,8 +322,7 @@ inline void test_duel_session(FxTest &test) {
         battleSession().beginWild(9, 3, true, 2);
         battle::BattleState &koState =
             const_cast<battle::BattleState &>(battleSession().state());
-        koState.active[0].types =
-            DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+        koState.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
         koState.active[0].attackMask = static_cast<uint8_t>(
             1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
         koState.active[0].hp = koState.active[0].maxHp = 100;

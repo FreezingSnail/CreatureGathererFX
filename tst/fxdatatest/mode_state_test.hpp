@@ -1,5 +1,7 @@
 #pragma once
 
+#include "duel_test_pair.hpp"
+#include "flag_operand.hpp"
 #include <string.h>
 
 #include "fxtest.hpp"
@@ -123,7 +125,7 @@ void beginEligibleWild(uint8_t (*rng)(uint8_t), bool clearLesson = true) {
     battle::applyPlayerPreset(player, BattlePresets::opening);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    if (clearLesson) gameState.clearFlag(flag_lesson);
+    if (clearLesson) clearFlagById(gameState, flag_lesson);
     dialogMenu.clear();
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -153,8 +155,7 @@ void finishByLoop() {
 void rigFaintToReply() {
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
-    state.active[0].types =
-        DualType(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
+    state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::FIRE)));
     state.active[0].attackMask = static_cast<uint8_t>(
         1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
     state.active[0].hp = 1;
@@ -182,7 +183,7 @@ inline void testBattleText(FxTest &test) {
                       F("entry dispatch reads are transition reads"));
         test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                       F("battle_open queues its three lesson pages"));
-        test.expectEq(gameState.getFlag(flag_lesson), true,
+        test.expectEq(getFlagById(gameState, flag_lesson), true,
                       F("battle_open records the lesson flag"));
         test.expectEq(modeState.battle.ui.menu.initialized(), false,
                       F("no choice menu behind lesson pages"));
@@ -249,20 +250,20 @@ inline void testBattleText(FxTest &test) {
         const uint8_t stop = static_cast<uint8_t>(EventOpcode::Stop);
         const uint8_t end = static_cast<uint8_t>(EventOpcode::End);
         // Valid text-only body: say {text0}, set flag 2, stop.
-        const uint8_t valid[] = {say, 1, 0, 0, setF, 2, stop, end};
-        gameState.clearFlag(2);
+        const uint8_t valid[] = {say, 1, 0, 0, setF, 0, 4, stop, end};
+        clearFlagById(gameState, 2);
         dialogMenu.clear();
         test.expectEq(vm.runBattleBody(valid, sizeof(valid)),
                       static_cast<uint8_t>(1), F("valid battle body queues"));
         test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                       F("valid battle body page"));
-        test.expectEq(gameState.getFlag(2), true, F("lesson flag set"));
+        test.expectEq(getFlagById(gameState, 2), true, F("lesson flag set"));
         dialogMenu.clear();
         // Duplicate RAM delivery: same result, flag already set.
         test.expectEq(vm.runBattleBody(valid, sizeof(valid)),
                       static_cast<uint8_t>(1), F("duplicate RAM body queues"));
         dialogMenu.clear();
-        gameState.clearFlag(2);
+        clearFlagById(gameState, 2);
 
         // Every rejected op behind a valid say: no partial enqueue and no
         // flag write before it (validate-first), however it is reached.
@@ -278,15 +279,15 @@ inline void testBattleText(FxTest &test) {
         const uint8_t rejected[] = {warp, heal, picker, train, clearLure,
                                     plant, harvest, heals, xp};
         for (uint8_t i = 0; i < sizeof(rejected); ++i) {
-            // [set flag2][say {0}][op, operand padding][end]
-            uint8_t body[16] = {setF, 2, say, 1, 0, 0, rejected[i],
-                                0,    0,   0,   0, end};
+            // [set flag2 = byte 0 mask 4][say {0}][op, operand padding][end]
+            uint8_t body[17] = {setF, 0, 4, say, 1, 0, 0, rejected[i],
+                                0,    0, 0, 0, 0, end};
             dialogMenu.clear();
             test.expectEq(vm.runBattleBody(body, sizeof(body)),
                           static_cast<uint8_t>(0), F("battle op rejected"));
             test.expectEq(dialogMenu.peek(), false,
                           F("rejected battle body enqueues nothing"));
-            test.expectEq(gameState.getFlag(2), false,
+            test.expectEq(getFlagById(gameState, 2), false,
                           F("rejected battle body writes no flag"));
         }
         // Illegal guards reject the whole body too.
@@ -312,8 +313,8 @@ inline void testBattleText(FxTest &test) {
         // False flag guard skips its say; the following say still queues.
         // Flag 3 is flag_lesson, set by the entry leg above; clear it so
         // the guard deterministically starts false.
-        gameState.clearFlag(flag_lesson);
-        const uint8_t guarded[] = {ifFlag, 3, 4, say, 1, 0, 1,
+        clearFlagById(gameState, flag_lesson);
+        const uint8_t guarded[] = {ifFlag, 0, 8, 4, say, 1, 0, 1,
                                    say,    1, 0, 2, end};
         dialogMenu.clear();
         test.expectEq(vm.runBattleBody(guarded, sizeof(guarded)),
@@ -330,7 +331,7 @@ inline void testBattleText(FxTest &test) {
         // (the reload state; the guarded-body leg above cleared it, so it
         // is restored here exactly as a SAVE reload would) queues no
         // lesson and builds the menu at entry.
-        gameState.setFlag(flag_lesson);
+        setFlagById(gameState, flag_lesson);
         beginEligibleWild(hitRng, false);
         BattleFlow::update(0);
         test.expectEq(dialogMenu.peek(), false,
@@ -447,7 +448,7 @@ inline void testBattleText(FxTest &test) {
     battle::applyPlayerPreset(player, BattlePresets::opening);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    gameState.clearFlag(flag_lesson);
+    clearFlagById(gameState, flag_lesson);
     dialogMenu.clear();
     enterBattle();
     gameState.state = GameState_t::BATTLE;

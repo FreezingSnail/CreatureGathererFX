@@ -18,6 +18,7 @@
 #error "test_duel_resources requires -DFX_READ_COUNTER so metadata-read assertions are non-vacuous"
 #endif
 
+#include "duel_test_pair.hpp"
 #include "fxtest.hpp"
 #include "frame_budget_test.hpp"
 #include "stack_test.hpp"
@@ -207,12 +208,12 @@ inline void duel_resource_test(FxTest &test)
             const_cast<battle::BattleState &>(battleSession().state());
         // Player active plant with a plant attack; history must read plant, so
         // round 1 attacks with plant.
-        state.active[0].types = DualType(static_cast<Type>(PlantAuthored));
+        state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(PlantAuthored));
         state.active[0].hp = state.active[0].maxHp = 100;
         state.active[0].attackMask =
             static_cast<uint8_t>(1u << duel::foldType(PlantAuthored));
         // Foe active water, water-only kit (no plant counter).
-        state.active[1].types = DualType(static_cast<Type>(WaterAuthored));
+        state.active[1].duelTypes = duelPairFromAuthored(static_cast<Type>(WaterAuthored));
         state.active[1].hp = state.active[1].maxHp = 100;
         if (state.active[1].attackMask != 0)
             state.active[1].attackMask =
@@ -261,11 +262,11 @@ inline void duel_resource_test(FxTest &test)
         battleSession().beginTrainer(BattlePresets::opening.trainerId);
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
-        state.active[0].types = DualType(static_cast<Type>(PlantAuthored));
+        state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(PlantAuthored));
         state.active[0].attackMask =
             static_cast<uint8_t>(1u << duel::foldType(PlantAuthored)); // fire KO on hp1
         state.active[0].hp = state.active[0].maxHp = 100;
-        state.active[1].types = DualType(static_cast<Type>(FireAuthored));
+        state.active[1].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
         state.active[1].hp = state.active[1].maxHp = 1;
         // beginTrainer gave the foe real bench members (living).
         battleSession().submitIntent({MenuIntentKind::SelectMove, 0});

@@ -6,20 +6,32 @@
 #include "fxtest.hpp"
 #include "generated/creature_data.hpp"
 #include "generated/evolution_data.hpp"
+#include "duel_test_pair.hpp"
 #include "src/fxdata.h"
 #include "src/lib/ReadData.hpp"
 #include "src/engine/battle/BattleSetup.hpp"
 
 static_assert(sizeof(Effect) == sizeof(uint8_t), "Effect must be one byte on AVR");
 
+// A06: record byte 1 packs the authored types (high nibble type1, low nibble
+// type2, 15 = none); byte 2 is the Tools-precomputed folded duel pair. The
+// reference fold below is the runtime body A06 retired, kept here so the
+// shipped roster is still compared against the original fold semantics.
 void test_creatureData(FxTest &test, const CreatureData_t &actual,
                        const CreatureData_t &expected, uint8_t index) {
     test.expectEqIdx(actual.id, expected.id, F("creature.id"), index);
-    test.expectEqIdx(actual.type1, expected.type1, F("creature.type1"), index);
-    test.expectEqIdx(actual.type2, expected.type2, F("creature.type2"), index);
+    test.expectEqIdx(actual.types, expected.types, F("creature.types"), index);
+    test.expectEqIdx(actual.duelTypes, expected.duelTypes, F("creature.duelTypes"), index);
     test.expectEqIdx(actual.evoLevel, expected.evoLevel, F("creature.evoLevel"), index);
     test.expectEqIdx(actual.hpSeed, expected.hpSeed, F("creature.hpSeed"), index);
     test.expectEqIdx(actual.attackMask, expected.attackMask, F("creature.attackMask"), index);
+
+    const Type first = static_cast<Type>(expected.types >> 4);
+    const uint8_t secondByte = static_cast<uint8_t>(expected.types & 0x0F);
+    const Type second =
+        secondByte == 15 ? Type::NONE : static_cast<Type>(secondByte);
+    test.expectEqIdx(actual.duelTypes, duelPairFromAuthored(first, second),
+                     F("creature.duelPairFold"), index);
 }
 
 // First-stage evolution edges (jp8.11.11). The packed Evolution mapping must
@@ -83,10 +95,8 @@ void test_creatures(FxTest &test) {
         const battle::Combatant &active = encounter.active[side];
 
         test.expectEqIdx(active.id, expected.id, F("encounter.id"), id);
-        test.expectEqIdx(static_cast<uint8_t>(active.types.getType1()), expected.type1,
-                         F("encounter.type1"), id);
-        test.expectEqIdx(static_cast<uint8_t>(active.types.getType2()), expected.type2,
-                         F("encounter.type2"), id);
+        test.expectEqIdx(static_cast<uint8_t>(active.duelTypes), expected.duelTypes,
+                         F("encounter.duelTypes"), id);
         test.expectEqIdx(active.attackMask, expected.attackMask,
                          F("encounter.attackMask"), id);
 

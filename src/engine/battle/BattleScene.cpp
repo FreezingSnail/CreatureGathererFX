@@ -91,7 +91,7 @@ void drawBadges(const BattleState &state) {
         if (state.active[side].level == 0) continue;
         const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
         uint8_t types[2];
-        const uint8_t count = duel::activeTypes(state.active[side].types, types);
+        const uint8_t count = duel::activeTypes(state.active[side].duelTypes, types);
         for (uint8_t i = 0; i < count && i < 2; ++i) {
             const uint8_t x = isPlayer ? static_cast<uint8_t>(113 - i * 12)
                                        : static_cast<uint8_t>(1 + i * 12);

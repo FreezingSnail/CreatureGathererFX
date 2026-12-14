@@ -54,7 +54,7 @@ bool applyPlayerTeam(uint8_t team, Player &target)
         Creature &creature = target.party[slot];
         creature.id = seed.id;
         creature.level = member.level;
-        creature.loadTypes(seed);
+        creature.loadDuelTypes(seed);
         creature.setStats(seed);
         creature.attackMask = member.attackMask;
         target.creatureHPs[slot] = creature.hp;

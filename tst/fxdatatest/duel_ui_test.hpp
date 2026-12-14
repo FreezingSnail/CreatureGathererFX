@@ -7,6 +7,8 @@
 // FX_READ_COUNTER). Shares the fixture helpers in duel_session_integration_test.
 #ifdef CGFX_DUEL_BATTLE
 
+#include "duel_test_pair.hpp"
+#include "flag_operand.hpp"
 #include "fxtest.hpp"
 #include "src/engine/battle/DuelView.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
@@ -53,8 +55,8 @@ void preparePlayer() {
 // beta_area suite.
 void beginWildDuel(bool gatherable, uint8_t tierRate, bool guided = false,
                    uint8_t species = 4, uint8_t level = 1) {
-    gameState.setFlag(flag_gift);
-    gameState.setFlag(flag_lesson); // lesson already seen: no entry pages
+    setFlagById(gameState, flag_gift);
+    setFlagById(gameState, flag_lesson); // lesson already seen: no entry pages
     menu.clear();
     dialogMenu.clear();
     enterBattle();
@@ -72,12 +74,12 @@ __attribute__((noinline)) void configureMatchup(uint8_t playerType, uint8_t play
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
     battle::Combatant &hero = state.active[static_cast<uint8_t>(battle::Side::Player)];
-    hero.types = DualType(static_cast<Type>(playerType));
+    hero.duelTypes = duelPairFromAuthored(static_cast<Type>(playerType));
     hero.hp = hero.maxHp = playerHp;
     hero.attackMask = static_cast<uint8_t>(1u << duel::foldType(playerMove));
 
     battle::Combatant &foe = state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    foe.types = DualType(static_cast<Type>(opponentType));
+    foe.duelTypes = duelPairFromAuthored(static_cast<Type>(opponentType));
     foe.hp = foe.maxHp = opponentHp;
     if (foe.attackMask != 0)
         foe.attackMask = static_cast<uint8_t>(1u << duel::foldType(opponentMove));
@@ -387,13 +389,13 @@ void duelDeviceDualBadges(FxTest &test) {
     // Clear the player sprite art so the badge region is a black background a
     // chip frame alone can light up (the sprite mask would otherwise set pixels).
     state.active[0].id = 255;
-    state.active[0].types = DualType(Type::SPIRIT, Type::WATER);
+    state.active[0].duelTypes = duelPairFromAuthored(Type::SPIRIT, Type::WATER);
     BattleFlow::update(0);
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelPixel(100, 36), 1, F("dual type draws a second player chip"));
 
-    state.active[0].types = DualType(Type::WIND, Type::WATER);
+    state.active[0].duelTypes = duelPairFromAuthored(Type::WIND, Type::WATER);
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelPixel(100, 36), 0, F("wind+water deduplicates to one chip"));
