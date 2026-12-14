@@ -26,27 +26,22 @@ uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
     return width;
 }
 
-void drawHp(const Combatant &creature, uint8_t y, bool showValues) {
+void drawHp(const Combatant &creature, uint8_t y) {
     Blit::fillRect(48, y, 32, 20, BLACK);
     static const uint16_t labels[] PROGMEM = {
-        4815, 31599, 29391, 9389, 31599, 31597
+        9389, 31599, 31597
     };
     // The duel HUD shows numerals on both sides; the foe panel drops the FOE
     // label and hugs its numerals to the top so they stay disjoint from the
     // y=10 bar.
-    const bool showFoeNumbers = showValues && y == 0;
-    if (!showFoeNumbers) {
-        const uint8_t labelY = y == 0 ? 2 : y;
-        const uint8_t offset = y == 0 ? 0 : 3;
+    if (y != 0) {
         for (uint8_t i = 0; i < 3; ++i)
-            PpGlyph::draw(50 + i * 4, labelY, pgm_read_word(labels + offset + i));
+            PpGlyph::draw(50 + i * 4, y, pgm_read_word(labels + i));
     }
-    if (showValues) {
-        const uint8_t numberY = y == 0 ? 1 : y + 7;
-        const uint8_t end = PpGlyph::number(50, numberY, creature.hp);
-        PpGlyph::draw(end, numberY, 0b001001010100100);
-        PpGlyph::number(end + 4, numberY, creature.maxHp);
-    }
+    const uint8_t numberY = y == 0 ? 1 : y + 7;
+    const uint8_t end = PpGlyph::number(50, numberY, creature.hp);
+    PpGlyph::draw(end, numberY, 0b001001010100100);
+    PpGlyph::number(end + 4, numberY, creature.maxHp);
 
     const uint8_t barY = y == 0 ? 10 : 35;
     Blit::fillRect(49, barY, 30, 3, WHITE);
@@ -280,8 +275,8 @@ void draw(const BattleState &state, int8_t duelCursor) {
     drawCreature(state.active[static_cast<uint8_t>(Side::Player)],
                  static_cast<uint8_t>(Side::Player));
     // The canonical duel HUD shows numeric HP and a bar on both sides.
-    drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0, true);
-    drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20, true);
+    drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0);
+    drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20);
     drawBadges(state);
     // The native HUD keeps three-digit HP numerals (up to x77) and the pips both
     // visible: the pips move below the foe numerals (y13) and above the player
