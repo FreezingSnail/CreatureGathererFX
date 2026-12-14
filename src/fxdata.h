@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xf356;
-constexpr uint24_t FX_DATA_BYTES = 796995;
+constexpr uint24_t FX_DATA_BYTES = 797165;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -602,12 +602,26 @@ constexpr uint24_t music_exploration = 0x0B7B53;
 constexpr uint24_t pocketProps = 0x0B82DB;
 constexpr uint16_t pocketPropsWidth  = 16;
 constexpr uint16_t pocketPropsHeight = 16;
-constexpr uint8_t  pocketPropsFrames = 5;
+constexpr uint8_t  pocketPropsFrames = 10;
 
-constexpr uint24_t npcSprites = 0x0B837F;
+constexpr uint24_t npcSprites = 0x0B841F;
 constexpr uint16_t npcSpritesWidth  = 16;
 constexpr uint16_t npcSpritesHeight = 16;
 constexpr uint8_t  npcSpritesFrames = 1;
 
-constexpr uint24_t encounter_rows = 0x0B83C3;
-constexpr uint24_t dialogPanels = 0x0C03C3;
+constexpr uint24_t encounter_rows = 0x0B8463;
+constexpr uint24_t dialogPanels = 0x0C0463;
+namespace Stations
+{
+  constexpr uint24_t count = 0x0C29E3;
+  constexpr uint24_t siteId = 0x0C29E4;
+  constexpr uint24_t siteX = 0x0C29E5;
+  constexpr uint24_t siteY = 0x0C29E6;
+  constexpr uint24_t tracks = 0x0C29E7;
+  constexpr uint24_t ready = 0x0C29E8;
+  constexpr uint24_t frameBase = 0x0C29E9;
+  constexpr uint24_t reveal = 0x0C29EA;
+  constexpr uint24_t groupMask = 0x0C29EB;
+  constexpr uint24_t groupSpecies = 0x0C29EC;
+}
+

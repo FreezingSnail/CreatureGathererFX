@@ -33,11 +33,12 @@ function inkBounds(frame) {
   return {minX, maxX, minY, maxY};
 }
 
-// Frozen frame order: 0..3 plant stages, then the lure box. Frame 4 is optional: if the
-// producer rejects the box the sheet ships 64x16 with frames 0..3 and no reordering.
-test('pocket props source is the frozen 80x16 five-frame strip', () => {
-  assert.deepEqual([image.width, image.height], [80, 16]);
-  assert.equal(frames, 5);
+// Frozen frame order: 0..3 plant stages, 4 lure box / station empty state,
+// 5 visible lure, 6 tracks, 7 peeking visitor, 8 reveal cue, 9 joining cue.
+// Existing frames 0..4 keep their order and pixels (LS4 station four-frame base 4).
+test('pocket props source is the frozen 160x16 ten-frame strip', () => {
+  assert.deepEqual([image.width, image.height], [160, 16]);
+  assert.equal(frames, 10);
 });
 
 test('every pixel is opaque and strictly black or white', () => {
@@ -81,4 +82,47 @@ test('lure box frame 4 is distinct from every plot stage', () => {
   assert.ok(inkBounds(4).minY <= 6, 'box lid should start above the plot bed row');
   assert.equal(ink(4, 0, 5), 0, 'box frame has no stalk growth');
   assert.ok(ink(4) >= 30, 'box reads as a filled container, not a sparse outline');
+});
+
+test('station frames 4..7 keep the frame-4 box body and differ only in the 5 state rows above it', () => {
+  for (let f = 5; f <= 7; f++) {
+    for (let y = 5; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      assert.equal(value(f, x, y), value(4, x, y), `frame ${f} changed box pixel (${x},${y})`);
+    }
+  }
+  for (let f = 5; f <= 7; f++) {
+    let differing = 0;
+    for (let y = 0; y < 5; y++) for (let x = 0; x < CELL; x++) if (value(f, x, y) !== value(4, x, y)) differing++;
+    assert.ok(differing >= 12, `station frame ${f} differs from empty in only ${differing} pixels`);
+    assert.ok(ink(f, 0, 5) >= 8, `station frame ${f} needs a readable state cue above the box`);
+  }
+  for (let a = 4; a <= 7; a++) for (let b = a + 1; b <= 7; b++) {
+    let differing = 0;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (value(a, x, y) !== value(b, x, y)) differing++;
+    assert.ok(differing >= 12, `station frames ${a} and ${b} differ in only ${differing} pixels`);
+  }
+  // Peeking visitor carries white 2x2 eye holes inside the dark head.
+  let whiteEyes = 0;
+  for (let y = 3; y <= 4; y++) for (let x = 5; x <= 10; x++) if (value(7, x, y) === 255) whiteEyes++;
+  assert.equal(whiteEyes, 8, 'visitor frame needs two 2x2 white eyes');
+});
+
+test('cue frames 8..9 are distinct white-on-black 16x16 marks', () => {
+  const white = (f) => {
+    let total = 0;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (value(f, x, y) === 255) total++;
+    return total;
+  };
+  for (const f of [8, 9]) {
+    assert.equal(value(f, 0, 0), 0, `cue frame ${f} has a black background corner`);
+    assert.ok(white(f) >= 60 && white(f) <= 180, `cue frame ${f} white ink ${white(f)}`);
+  }
+  for (let f = 0; f <= 7; f++) {
+    let differing = 0;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (value(f, x, y) !== value(8, x, y)) differing++;
+    assert.ok(differing >= 64, `reveal cue differs from frame ${f} in only ${differing} pixels`);
+  }
+  let cueDiff = 0;
+  for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (value(8, x, y) !== value(9, x, y)) cueDiff++;
+  assert.ok(cueDiff >= 32, `reveal and joining cues differ in only ${cueDiff} pixels`);
 });

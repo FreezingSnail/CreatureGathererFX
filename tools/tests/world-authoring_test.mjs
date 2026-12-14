@@ -480,7 +480,7 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.ok(npcMask.binary && npcMask.transparent > 0 && npcMask.opaque > 0,
     'guide NPC sheet is binary masked (PLUSMASK)');
   const pocketPng = decodePng(fs.readFileSync(path.join(ROOT, 'images/pocketProps_16x16.png')));
-  assert.deepEqual([pocketPng.width, pocketPng.height], [80, 16], '5 blind pocket prop frames');
+  assert.deepEqual([pocketPng.width, pocketPng.height], [160, 16], '10 blind pocket prop frames');
   assert.ok(opaqueBinary(pocketPng), 'pocket props sheet is unmasked binary');
 });
 

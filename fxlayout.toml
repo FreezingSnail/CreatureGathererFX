@@ -165,7 +165,10 @@ name = "music_exploration"
 source = { raw = "data/music/exploration.bin" }
 
 # jp8.11.30 first-beta pocket props: frames 0..3 are the plant growth stages and
-# frame 4 is the lure deposit box. Append-only: every earlier address is fixed.
+# frame 4 is the lure deposit box (LS4 station four-frame base 4: 4 empty box,
+# 5 visible lure, 6 tracks, 7 peeking visitor; frames 8..9 are the 16x16
+# white-on-black reveal sparkle and joining heart cues). Append-only: every
+# earlier address is fixed.
 [[entry]]
 name = "pocketProps"
 source = { image = { path = "images/pocketProps_16x16.png", width = 16, height = 16, shades = 2, spacing = 0 } }
@@ -224,3 +227,8 @@ source = { raw = "fxdata/generated/encounterRows.bin" }
 [[entry]]
 name = "dialogPanels"
 source = { raw = "fxdata/generated/dialogPanels.bin" }
+
+# LS1/LS2 lure-station rows: bounded site/group mapping emitted by cgfx-tools
+# from the area contract. Append-only: every earlier address stays fixed.
+[[entry]]
+source = { expand = { path = "fxdata/generated/stations.txt" } }

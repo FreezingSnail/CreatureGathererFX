@@ -112,7 +112,7 @@ void setup() {
     // the box.
     test.expectEq(pocketPropsWidth, 16, F("pocket props width"));
     test.expectEq(pocketPropsHeight, 16, F("pocket props height"));
-    test.expectEq(pocketPropsFrames, 5, F("four plot stages then the lure box"));
+    test.expectEq(pocketPropsFrames, 10, F("four plot stages, four station states, two cues"));
     {
         uint8_t stageBytes[8] = {};
         stageBytes[0] = 3;
