@@ -17,12 +17,23 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v3 save suite. It proves the 96-byte snapshot plus
+// Device mirror of the host v3 save suite. It proves the 64-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
 // host suite cuts can also be exercised here.
 namespace save_fx_test_detail {
+
+// One save's byte-write budget, derived from the published layout so a snapshot
+// or capacity change moves the cut boundaries with it: erase 4096 + snapshot +
+// 128 records + 14-byte header + 2-byte commit, then the journal erase.
+constexpr int32_t SAVE_ERASE_CUT = 4096;
+constexpr int32_t SAVE_SNAPSHOT_END_CUT = SAVE_ERASE_CUT + SAVE_SNAPSHOT_BYTES;
+constexpr int32_t SAVE_MID_RECORD_CUT = SAVE_SNAPSHOT_END_CUT + 64;
+constexpr int32_t SAVE_RECORDS_END_CUT = SAVE_SNAPSHOT_END_CUT + STORE_CAPACITY * STORE_RECORD_BYTES;
+constexpr int32_t SAVE_HEADER_END_CUT = SAVE_RECORDS_END_CUT + 14;
+constexpr int32_t SAVE_COMMIT_CUT = SAVE_HEADER_END_CUT + 2;
+constexpr int32_t SAVE_SEQUENCE_END_CUT = SAVE_COMMIT_CUT + 4096;
 
 int32_t writeLimit = -1;
 void (*baseErase)(uint16_t) = nullptr;
@@ -94,11 +105,11 @@ void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t g
     }
 }
 
-// Compare a recovered 96-byte snapshot field-by-field through the production
+// Compare a recovered 64-byte snapshot field-by-field through the production
 // wire encoder, in bounded chunks so no second snapshot lives on the stack.
 void expectSnapshot(FxTest &test, const SaveFile &want, const SaveFile &got)
 {
-    for (uint8_t at = 0; at < 96; at += 32) {
+    for (uint8_t at = 0; at < SAVE_SNAPSHOT_BYTES; at += 32) {
         uint8_t a[32], b[32];
         saveFileEncode(want, at, a, 32);
         saveFileEncode(got, at, b, 32);
@@ -305,7 +316,9 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
 inline void test_saveBoxedHPPublicationCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {0, 4096, 4608, 5230, 5231, 5232, 5242, 9328, 9329};
+    const int32_t cuts[] = {0, SAVE_ERASE_CUT, SAVE_MID_RECORD_CUT, SAVE_HEADER_END_CUT - 8,
+                            SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT, SAVE_COMMIT_CUT + 10,
+                            SAVE_SEQUENCE_END_CUT, SAVE_SEQUENCE_END_CUT + 1};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -320,7 +333,7 @@ inline void test_saveBoxedHPPublicationCuts(FxTest &test)
         cutBegin(cuts[c]); save(state); cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("HP cut reboots"));
-        const uint8_t committed = cuts[c] >= 5232 ? 7 : 12;
+        const uint8_t committed = cuts[c] >= SAVE_COMMIT_CUT ? 7 : 12;
         test.expectEq(loaded.partyHP[0], committed, F("party HP follows checkpoint authority"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("cut record readable"));
@@ -353,7 +366,7 @@ inline void test_saveBoxedHPPublicationCuts(FxTest &test)
 inline void test_saveControllerCaptureHPCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {5231, 5232};
+    const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -388,15 +401,15 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("full-log capture cut reboots"));
-        const uint8_t expected = cuts[c] >= 5232 ? 7 : 12;
+        const uint8_t expected = cuts[c] >= SAVE_COMMIT_CUT ? 7 : 12;
         test.expectEq(loaded.partyHP[0], expected, F("capture HP follows checkpoint commit"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("full-log record readable"));
-        if (cuts[c] >= 5232)
+        if (cuts[c] >= SAVE_COMMIT_CUT)
             test.expectEq(restored.hpEncoded, 8, F("committed capture mirrors record HP"));
     }
 
-    const int32_t dirtyCuts[] = {5231, 5232};
+    const int32_t dirtyCuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
     for (uint8_t c = 0; c < sizeof(dirtyCuts) / sizeof(dirtyCuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot();
@@ -422,11 +435,11 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("dirty-tail capture cut reboots"));
-        const uint8_t expected = dirtyCuts[c] >= 5232 ? 7 : 12;
+        const uint8_t expected = dirtyCuts[c] >= SAVE_COMMIT_CUT ? 7 : 12;
         test.expectEq(loaded.partyHP[0], expected, F("dirty-tail capture follows commit"));
         StoreRecord restored = {};
         test.expectEq(storeRead(slot, restored), true, F("dirty-tail record readable"));
-        if (dirtyCuts[c] >= 5232)
+        if (dirtyCuts[c] >= SAVE_COMMIT_CUT)
             test.expectEq(restored.hpEncoded, 8, F("dirty-tail commit mirrors captured HP"));
     }
 }
@@ -566,7 +579,7 @@ inline void test_saveEndurance(FxTest &test)
 inline void test_saveEvolutionPublicationCut(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {5231, 5232};
+    const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot(0x2020);
@@ -586,7 +599,7 @@ inline void test_saveEvolutionPublicationCut(FxTest &test)
         test.expectEq(storeBoot(loaded), true, F("evolution cut reboots"));
         StoreRecord got = {};
         test.expectEq(storeRead(slot, got), true, F("evolved record readable"));
-        test.expectEq(got.id, cuts[c] >= 5232 ? 1 : 0, F("evolution follows checkpoint authority"));
+        test.expectEq(got.id, cuts[c] >= SAVE_COMMIT_CUT ? 1 : 0, F("evolution follows checkpoint authority"));
         test.expectEq(storeInstanceHP(got), 0, F("growth does not heal a KO instance"));
         test.expectEq(got.exp, levelExpThreshold(8), F("growth keeps exact experience"));
         test.expectEq(storeBootFailed(), false, F("evolution cut stays recoverable"));
@@ -625,24 +638,28 @@ inline void test_saveCheckpointCuts(FxTest &test)
     // observable publication phase:
     //   0    before the inactive erase; nothing written
     //   4096 inactive erase complete; no snapshot yet
-    //   4144 snapshot half written (48 of the first 64-byte chunk)
-    //   4192 snapshot complete; no records yet
-    //   4608 mid record streaming; no header yet
-    //   5216 records complete; no header yet
-    //   5222 header half written (6 of 14 bytes)
-    //   5230 header complete, commit bytes absent
-    //   5231 one of two commit bytes present
-    //   5232 commit complete -> new checkpoint authoritative
-    //   5242 journal erase budget region; commit stays authoritative
-    //   9328 journal erased; sequence complete
-    //   9329 one byte beyond the complete budget
-    // (The 4608 below is the separate FIRST-save case, not prior-checkpoint 4608.)
-    const int32_t cuts[] = {0, 4096, 4144, 4192, 4608, 5216, 5222, 5230,
-                            5231, 5232, 5242, 9328, 9329};
+    //   4128 snapshot half written (32 of the 64-byte transfer)
+    //   4160 snapshot complete; no records yet
+    //   4224 mid record streaming; no header yet
+    //   5184 records complete; no header yet
+    //   5190 header half written (6 of 14 bytes)
+    //   5198 header complete, commit bytes absent
+    //   5199 one of two commit bytes present
+    //   5200 commit complete -> new checkpoint authoritative
+    //   5210 journal erase budget region; commit stays authoritative
+    //   9296 journal erased; sequence complete
+    //   9297 one byte beyond the complete budget
+    // (The 4224 below is the separate FIRST-save case, not prior-checkpoint 4224.)
+    const int32_t cuts[] = {0, SAVE_ERASE_CUT, SAVE_ERASE_CUT + SAVE_SNAPSHOT_BYTES / 2,
+                            SAVE_SNAPSHOT_END_CUT, SAVE_MID_RECORD_CUT, SAVE_RECORDS_END_CUT,
+                            SAVE_HEADER_END_CUT - 8, SAVE_HEADER_END_CUT,
+                            SAVE_HEADER_END_CUT + 1, SAVE_COMMIT_CUT,
+                            SAVE_COMMIT_CUT + 10, SAVE_SEQUENCE_END_CUT,
+                            SAVE_SEQUENCE_END_CUT + 1};
     const StoreRecord expected = creature();
     const uint8_t emptyMask = 0;
-    uint8_t expectedSnapshot[96];
-    saveFileEncode(snapshot(0), 0, expectedSnapshot, 96);
+    uint8_t expectedSnapshot[SAVE_SNAPSHOT_BYTES];
+    saveFileEncode(snapshot(0), 0, expectedSnapshot, SAVE_SNAPSHOT_BYTES);
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot(11);
@@ -657,19 +674,19 @@ inline void test_saveCheckpointCuts(FxTest &test)
         cutEnd();
         SaveFile loaded = snapshot();
         test.expectEq(storeBoot(loaded), true, F("cut reboots into valid state"));
-        const uint16_t expectedLocation = cuts[c] >= 5232 ? 22 : 11;
+        const uint16_t expectedLocation = cuts[c] >= SAVE_COMMIT_CUT ? 22 : 11;
         test.expectEq(loaded.playerLocation, expectedLocation,
                       F("commit markers define snapshot authority"));
         expectedSnapshot[0] = static_cast<uint8_t>(expectedLocation);
         expectedSnapshot[1] = static_cast<uint8_t>(expectedLocation >> 8);
-        uint8_t loadedSnapshot[96];
-        saveFileEncode(loaded, 0, loadedSnapshot, 96);
-        test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, 96), 0,
-                      F("complete 96-byte snapshot matches authority"));
+        uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];
+        saveFileEncode(loaded, 0, loadedSnapshot, SAVE_SNAPSHOT_BYTES);
+        test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, SAVE_SNAPSHOT_BYTES), 0,
+                      F("complete 64-byte snapshot matches authority"));
         for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
             StoreRecord got = {};
             test.expectEq(storeRead(i, got), true, F("cut slot readable"));
-            const bool added = cuts[c] >= 5232 && i == slot;
+            const bool added = cuts[c] >= SAVE_COMMIT_CUT && i == slot;
             test.expectEq(got.id, added ? expected.id : static_cast<uint8_t>(255),
                           F("cut record id"));
             test.expectEq(got.exp, added ? expected.exp : static_cast<uint16_t>(0),
@@ -681,7 +698,7 @@ inline void test_saveCheckpointCuts(FxTest &test)
     }
     fresh();
     SaveFile state = snapshot();
-    cutBegin(4608);
+    cutBegin(SAVE_MID_RECORD_CUT);
     save(state);
     cutEnd();
     test.expectEq(storeBoot(state), false, F("interrupted first save resets safely"));
@@ -781,7 +798,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
-    // Reuse the one 96-byte checkpoint buffer: this suite's painted stack has
+    // Reuse the one 64-byte checkpoint buffer: this suite's painted stack has
     // little room for a second SaveFile under the save call chain.
     test.expectEq(storeBoot(initialCheckpoint), true, F("player/store checkpoint boots"));
     test.expectEq(initialCheckpoint.partySlots[0], slot0, F("party slot restored"));
@@ -796,13 +813,13 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(player.creatureHPs[2], 0, F("empty entry restores HP zero"));
 }
 
-// jp8.2.7 integration: the one bag and the party share the 96-byte snapshot, so
+// jp8.2.7 integration: the one bag and the party share the 64-byte snapshot, so
 // a cut before the commit recovers the previous bag AND party HP together, and
 // a committed cut recovers both new values together. No mixed pair.
 inline void test_saveInventoryParty(FxTest &test)
 {
     using namespace save_fx_test_detail;
-    const int32_t cuts[] = {5231, 5232};
+    const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         player = Player();
@@ -842,7 +859,7 @@ inline void test_saveInventoryParty(FxTest &test)
         cutEnd();
         player = Player();
         test.expectEq(SaveController::load(), true, F("pair checkpoint reloads after the cut"));
-        const bool committed = cuts[c] >= 5232;
+        const bool committed = cuts[c] >= SAVE_COMMIT_CUT;
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                            item::lureId(committed ? 1 : 0, committed ? 2 : 1)),
                       static_cast<uint8_t>(committed ? 7 : 2),
@@ -964,7 +981,7 @@ inline void test_saveResumesOnIdleFlash(FxTest &test)
 // every cut either commits (commit marker written) or leaves the previous
 // checkpoint authoritative. Input cannot restart or cancel an in-flight save.
 // One reusable snapshot keeps this frame small; test_save's painted stack has
-// little room for several 96-byte locals on top of the save call chain.
+// little room for several 64-byte locals on top of the save call chain.
 inline void test_saveFailureRecovery(FxTest &test)
 {
     using namespace save_fx_test_detail;
@@ -1016,7 +1033,7 @@ inline void test_saveFailureRecovery(FxTest &test)
                   F("post-publication baseline checkpoint"));
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0x5555;
-    cutSave(5242);
+    cutSave(SAVE_COMMIT_CUT + 10);
     test.expectEq(gameState.state, GameState_t::WORLD,
                   F("post-publication cut returns"));
     test.expectEq(SaveController::load(), true,
@@ -1283,7 +1300,7 @@ inline void test_saveBoxCommit(FxTest &test)
 
     // SAVE cut after a committed exchange: pre-commit recovers the old
     // whole checkpoint, post-commit recovers the new whole checkpoint.
-    const int32_t cuts[] = {5231, 5232};
+    const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
     for (uint8_t c = 0; c < 2; ++c) {
         freshPlayer();
         item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
@@ -1296,7 +1313,7 @@ inline void test_saveBoxCommit(FxTest &test)
         cutEnd();
         player = Player();
         test.expectEq(SaveController::load(), true, F("cut checkpoint reloads"));
-        const bool committed = cuts[c] >= 5232;
+        const bool committed = cuts[c] >= SAVE_COMMIT_CUT;
         test.expectEq(lureCount(giftLure), committed ? 0 : 1,
                       F("bag follows checkpoint commit"));
         test.expectEq(player.party[0].occupied(), committed, F("party follows commit"));

@@ -14,7 +14,7 @@ void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t co
 void saveFileDecode(const uint8_t *in, SaveFile &out)
 {
     out.playerLocation = static_cast<uint16_t>(in[0]) | (static_cast<uint16_t>(in[1]) << 8);
-    memcpy(out.flags, in + 2, 94);
+    memcpy(out.flags, in + 2, SAVE_SNAPSHOT_BYTES - 2);
 }
 bool saveFileLoad(SaveFile &out) { return storeBoot(out); }
 
@@ -38,7 +38,7 @@ bool saveFileValid(const SaveFile &in)
 {
     if (!savePartySlotsValid(in.partySlots)) return false;
     const uint8_t *bytes = reinterpret_cast<const uint8_t *>(in.flags);
-    for (uint8_t i = 2; i < 96; ++i)
+    for (uint8_t i = 2; i < SAVE_SNAPSHOT_BYTES; ++i)
         if (!saveSnapshotByteValid(i, bytes[i - 2])) return false;
     return true;
 }

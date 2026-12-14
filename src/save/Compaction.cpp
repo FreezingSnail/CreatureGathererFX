@@ -86,9 +86,8 @@ bool storeBoot(SaveFile &state) {
     // before serving reads, so a boot can never mix pre-save mutations with
     // the committed state.
     journalErase();while(flash.busy()) {}
-    flash.readBytes(active+16,scratch,64);
-    state.playerLocation=word(scratch);memcpy(state.flags,scratch+2,62);
-    flash.readBytes(active+80,scratch,32);memcpy(state.future+1,scratch,32);
+    flash.readBytes(active+16,scratch,SAVE_SNAPSHOT_BYTES);
+    state.playerLocation=word(scratch);memcpy(state.flags,scratch+2,SAVE_SNAPSHOT_BYTES-2);
     memcpy(partySlots,state.partySlots,3);memcpy(partyHP,state.partyHP,3);
     return true;
 }
@@ -175,10 +174,9 @@ SaveStep saveStepAdvance(SaveFile &state) {
         memcpy(state.partySlots,partySlots,3);memcpy(state.partyHP,partyHP,3);
         flash.eraseSector(destination>>8);offset=0;step=SaveStep::CopySnapshot;break;
     case SaveStep::CopySnapshot: {
-        const uint8_t n=offset==0 ? 64 : 32;
-        saveFileEncode(state,offset,scratch,n);
-        flash.writeBytes(destination+16+offset,scratch,n);offset+=n;
-        if(offset==96) {offset=0;step=SaveStep::CopyStore;}break;
+        saveFileEncode(state,0,scratch,SAVE_SNAPSHOT_BYTES);
+        flash.writeBytes(destination+16,scratch,SAVE_SNAPSHOT_BYTES);offset=0;
+        step=SaveStep::CopyStore;break;
     }
     case SaveStep::CopyStore: {
         StoreRecord record;
@@ -195,7 +193,7 @@ SaveStep saveStepAdvance(SaveFile &state) {
     }
     case SaveStep::StoreHeader: {
         scratch[0]=0x43;scratch[1]=0x47;scratch[2]=3;scratch[3]=16;
-        putWord(scratch+4,generation+1);scratch[6]=STORE_CAPACITY;scratch[7]=96;scratch[8]=0;scratch[9]=0;
+        putWord(scratch+4,generation+1);scratch[6]=STORE_CAPACITY;scratch[7]=SAVE_SNAPSHOT_BYTES;scratch[8]=0;scratch[9]=0;
         scratch[10]=0;scratch[11]=0;scratch[12]=0;scratch[13]=0;
         flash.writeBytes(destination,scratch,14);step=SaveStep::Commit;break;
     }

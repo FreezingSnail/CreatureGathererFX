@@ -29,15 +29,25 @@ inline SaveStep save(SaveFile &state) {
 }
 inline StoreRecord creature(uint16_t exp=27) { return {0,exp,2,{0,0,0},0}; }
 inline void fresh() { flashFakeReset();storeFresh(); }
+// One save's byte-write budget, derived from the published layout so a snapshot
+// or capacity change moves the cut boundaries with it: erase 4096 + snapshot +
+// 128 records + 14-byte header + 2-byte commit, then the journal erase.
+constexpr int32_t SAVE_ERASE_CUT = 4096;
+constexpr int32_t SAVE_SNAPSHOT_END_CUT = SAVE_ERASE_CUT + SAVE_SNAPSHOT_BYTES;
+constexpr int32_t SAVE_MID_RECORD_CUT = SAVE_SNAPSHOT_END_CUT + 64;
+constexpr int32_t SAVE_RECORDS_END_CUT = SAVE_SNAPSHOT_END_CUT + STORE_CAPACITY * STORE_RECORD_BYTES;
+constexpr int32_t SAVE_HEADER_END_CUT = SAVE_RECORDS_END_CUT + 14;
+constexpr int32_t SAVE_COMMIT_CUT = SAVE_HEADER_END_CUT + 2;
+constexpr int32_t SAVE_SEQUENCE_END_CUT = SAVE_COMMIT_CUT + 4096;
 // Compare one recovered checkpoint against an expected snapshot and all 128
 // records through the production wire encoder, so every published byte is
 // covered rather than only generation/count.
 inline void expectCheckpoint(Test &test,const SaveFile &expected,const StoreRecord records[STORE_CAPACITY]) {
     SaveFile loaded=snapshot();
     test.assert(storeBoot(loaded),true,"checkpoint boots after the cut");
-    uint8_t want[96],got[96];
-    saveFileEncode(expected,0,want,96);saveFileEncode(loaded,0,got,96);
-    for(uint8_t i=0;i<96;++i) test.assert(got[i],want[i],"snapshot byte is the published authority");
+    uint8_t want[SAVE_SNAPSHOT_BYTES],got[SAVE_SNAPSHOT_BYTES];
+    saveFileEncode(expected,0,want,SAVE_SNAPSHOT_BYTES);saveFileEncode(loaded,0,got,SAVE_SNAPSHOT_BYTES);
+    for(uint8_t i=0;i<SAVE_SNAPSHOT_BYTES;++i) test.assert(got[i],want[i],"snapshot byte is the published authority");
     for(uint8_t i=0;i<STORE_CAPACITY;++i) {
         StoreRecord have={};
         test.assert(storeRead(i,have),true,"record slot readable");
@@ -162,7 +172,9 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
 }
 inline void BoxedHPPublicationCutsTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={0,4096,4608,5230,5231,5232,5242,9328,9329};
+    const int32_t cuts[]={0,SAVE_ERASE_CUT,SAVE_MID_RECORD_CUT,SAVE_HEADER_END_CUT-8,
+                          SAVE_COMMIT_CUT-1,SAVE_COMMIT_CUT,SAVE_COMMIT_CUT+10,
+                          SAVE_SEQUENCE_END_CUT,SAVE_SEQUENCE_END_CUT+1};
     for(int32_t cut:cuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();
         member.hpEncoded=13;uint8_t slot=255;
@@ -173,7 +185,7 @@ inline void BoxedHPPublicationCutsTest(TestSuite &suite) {
         test.assert(storeWrite(slot,member),true,"publish newer instance HP to journal");
         flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"HP cut reboots");
-        const uint8_t committed=cut>=5232?7:12;
+        const uint8_t committed=cut>=SAVE_COMMIT_CUT?7:12;
         test.assert(loaded.partyHP[0],committed,"party HP follows checkpoint authority");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"cut record readable");
         test.assert(storeInstanceHP(restored),committed,"record HP follows checkpoint authority");
@@ -197,7 +209,7 @@ inline void BoxedHPPublicationCutsTest(TestSuite &suite) {
 }
 inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={5231,5232};
+    const int32_t cuts[]={SAVE_COMMIT_CUT-1,SAVE_COMMIT_CUT};
     for(int32_t cut:cuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();member.hpEncoded=13;
         uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed full-log party instance");
@@ -220,14 +232,14 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
         for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
         flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"full-log capture cut reboots");
-        const uint8_t expected=cut>=5232?7:12;
+        const uint8_t expected=cut>=SAVE_COMMIT_CUT?7:12;
         test.assert(loaded.partyHP[0],expected,"capture HP publishes with checkpoint commit");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"full-log record readable");
-        if(cut>=5232) test.assert(restored.hpEncoded,8,"committed capture mirrors record HP");
+        if(cut>=SAVE_COMMIT_CUT) test.assert(restored.hpEncoded,8,"committed capture mirrors record HP");
     }
     // A valid prefix plus dirty tail blocks SaveController's HP append. The
     // compacted snapshot/record pair still publishes atomically.
-    const int32_t dirtyCuts[]={5231,5232};
+    const int32_t dirtyCuts[]={SAVE_COMMIT_CUT-1,SAVE_COMMIT_CUT};
     for(int32_t cut:dirtyCuts) {
         fresh();SaveFile state=snapshot();StoreRecord member=creature();member.hpEncoded=13;
         uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed dirty-tail party instance");
@@ -243,10 +255,10 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
         for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
         flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"dirty-tail capture cut reboots");
-        const uint8_t expected=cut>=5232?7:12;
+        const uint8_t expected=cut>=SAVE_COMMIT_CUT?7:12;
         test.assert(loaded.partyHP[0],expected,"dirty-tail capture obeys checkpoint authority");
         StoreRecord restored={};test.assert(storeRead(slot,restored),true,"dirty-tail capture record readable");
-        if(cut>=5232) test.assert(restored.hpEncoded,8,"dirty-tail candidate mirrors live HP");
+        if(cut>=SAVE_COMMIT_CUT) test.assert(restored.hpEncoded,8,"dirty-tail candidate mirrors live HP");
     }
     suite.addTest(test);
 }
@@ -254,7 +266,7 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
 // one explicit checkpoint without appending anything. Party HP is folded into
 // the matching spare-sector record from the captured snapshot, and a refused
 // dirty tail is cleared by the next explicit save. Every recovered byte of the
-// 96-byte snapshot and all 128 records is compared.
+// 64-byte snapshot and all 128 records is compared.
 inline void FullJournalSaveTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     StoreRecord expectedRecords[STORE_CAPACITY];
@@ -323,36 +335,49 @@ inline void CollectionCapacityTest(TestSuite &suite) {
 inline void CheckpointCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     // Byte-write-budget boundaries of one save, one per observable publication
-    // phase (erase 4096 + snapshot 96 + records 1024 + header 14 + commit 2 +
-    // journal-erase 4096 = 9328). The bare sequence has no blank or read-back
+    // phase (erase 4096 + snapshot 64 + records 1024 + header 14 + commit 2 +
+    // journal-erase 4096 = 9296). The bare sequence has no blank or read-back
     // verification steps, so the write budget is identical.
-    const int32_t cuts[]={0,4096,4144,4192,4608,5216,5222,5230,5231,5232,5242,9328,9329};
+    const int32_t cuts[]={0,SAVE_ERASE_CUT,SAVE_ERASE_CUT+SAVE_SNAPSHOT_BYTES/2,
+                          SAVE_SNAPSHOT_END_CUT,SAVE_MID_RECORD_CUT,SAVE_RECORDS_END_CUT,
+                          SAVE_HEADER_END_CUT-8,SAVE_HEADER_END_CUT,SAVE_HEADER_END_CUT+1,
+                          SAVE_COMMIT_CUT,SAVE_COMMIT_CUT+10,SAVE_SEQUENCE_END_CUT,
+                          SAVE_SEQUENCE_END_CUT+1};
     const uint8_t emptyMask=0;
-    uint8_t expectedSnapshot[96];
-    saveFileEncode(snapshot(0),0,expectedSnapshot,96);
+    uint8_t expectedSnapshot[SAVE_SNAPSHOT_BYTES];
+    saveFileEncode(snapshot(0),0,expectedSnapshot,SAVE_SNAPSHOT_BYTES);
     for(int32_t cut:cuts) {
         fresh();SaveFile state=snapshot(11);test.assert(save(state),SaveStep::Done,"baseline checkpoint");
         StoreRecord record=creature();uint8_t slot;test.assert(storeAdd(record,slot),true,"postcheckpoint mutation");
         state.playerLocation=22;flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"cut reboots into valid state");
-        const uint16_t expectedLocation=cut>=5232 ? 22 : 11;
+        const uint16_t expectedLocation=cut>=SAVE_COMMIT_CUT ? 22 : 11;
         test.assert(loaded.playerLocation,expectedLocation,"commit markers define snapshot authority");
         expectedSnapshot[0]=static_cast<uint8_t>(expectedLocation);
         expectedSnapshot[1]=static_cast<uint8_t>(expectedLocation>>8);
-        uint8_t loadedSnapshot[96];saveFileEncode(loaded,0,loadedSnapshot,96);
-        test.assert(memcmp(loadedSnapshot,expectedSnapshot,96),0,"complete 96-byte snapshot matches authority");
+        uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];saveFileEncode(loaded,0,loadedSnapshot,SAVE_SNAPSHOT_BYTES);
+        test.assert(memcmp(loadedSnapshot,expectedSnapshot,SAVE_SNAPSHOT_BYTES),0,"complete 64-byte snapshot matches authority");
         for(uint8_t i=0;i<STORE_CAPACITY;++i) {
             StoreRecord got;test.assert(storeRead(i,got),true,"cut slot readable");
-            const bool added=cut>=5232 && i==slot;
+            const bool added=cut>=SAVE_COMMIT_CUT && i==slot;
             test.assert(got.id,added?record.id:static_cast<uint8_t>(255),"cut record id");
             test.assert(got.exp,added?record.exp:static_cast<uint16_t>(0),"cut record exp");
             test.assert(got.attackMask,added?record.attackMask:emptyMask,"cut record mask");
         }
         test.assert(storeBootFailed(),false,"cut cleanup completed");
     }
-    fresh();SaveFile state=snapshot();flashFakeSetWriteLimit(4608);save(state);flashFakeSetWriteLimit(-1);
+    fresh();SaveFile state=snapshot();flashFakeSetWriteLimit(SAVE_MID_RECORD_CUT);save(state);flashFakeSetWriteLimit(-1);
     test.assert(storeBoot(state),false,"interrupted first save resets safely");test.assert(storeBootFailed(),false,"no committed save existed");
     test.assert(save(state),SaveStep::Done,"first save retried after reset");
+    // Boot spends three backend reads: two 16-byte page headers and one 64-byte
+    // snapshot transfer. The retired second 32-byte tail transfer is gone.
+    fresh();SaveFile oneShot=snapshot();
+    test.assert(save(oneShot),SaveStep::Done,"read accounting baseline");
+    SaveFile recovered=snapshot();
+    const uint32_t calls=flashFakeReadCount(),bytes=flashFakeReadBytes();
+    test.assert(storeBoot(recovered),true,"read accounting boots");
+    test.assert(flashFakeReadCount()-calls,3,"boot issues two header reads and one snapshot read");
+    test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 64-byte snapshot");
     // The bare page test is magic + commit only: a corrupt magic is fresh, a
     // corrupt version byte is ignored.
     uint8_t bad=0x42;flashFakeSetBytes(8192+0,&bad,1);
@@ -664,15 +689,22 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
     suite.addTest(test);
 }
 // The one Player-owned bag is the v3 snapshot authority. Proves nonzero lure,
-// consumable and key byte 0 round-trip while the version, 96-byte size and every
+// consumable and key byte 0 round-trip while the version, 64-byte size and every
 // wire offset stay unchanged, the key extension bytes stay zero, and an
 // empty-reserve v3 snapshot still loads through the controller. Snapshot
 // validation lives in the test-only helpers, not in the shipping image.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
-    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(96), "snapshot size unchanged");
-    test.assert(sizeof(SaveFile), static_cast<size_t>(96), "SaveFile stays 96 bytes");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(64), "snapshot size is 64");
+    test.assert(sizeof(SaveFile), static_cast<size_t>(64), "SaveFile is 64 bytes");
+    test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
+    test.assert(offsetof(SaveFile,flags), static_cast<size_t>(2), "flags wire offset");
+    test.assert(offsetof(SaveFile,partySlots), static_cast<size_t>(10), "party slot wire offset");
+    test.assert(offsetof(SaveFile,partyHP), static_cast<size_t>(13), "party HP wire offset");
+    test.assert(offsetof(SaveFile,plantStages), static_cast<size_t>(16), "plant stage wire offset");
+    test.assert(offsetof(SaveFile,plantPairs), static_cast<size_t>(24), "plant pair wire offset");
+    test.assert(offsetof(SaveFile,plantTicker), static_cast<size_t>(26), "plant ticker wire offset");
     test.assert(offsetof(SaveFile,lures), static_cast<size_t>(27), "lures wire offset");
     test.assert(offsetof(SaveFile,consumables), static_cast<size_t>(51), "consumables wire offset");
     test.assert(offsetof(SaveFile,keyItems), static_cast<size_t>(59), "keyItems wire offset");
@@ -938,7 +970,7 @@ inline void SaveAlwaysCompletesTest(TestSuite &suite) {
     SaveFile baseCut=snapshot(0x4444);test.assert(save(baseCut),SaveStep::Done,"post-publication baseline checkpoint");
     gameState.state=GameState_t::WORLD;
     gameState.playerLocation=0x5555;
-    cutSave(5242);
+    cutSave(SAVE_COMMIT_CUT+10);
     test.assert(gameState.state,GameState_t::WORLD,"post-publication cut returns");
     test.assert(SaveController::load(),true,"post-publication checkpoint loads");
     test.assert(gameState.playerLocation,static_cast<uint16_t>(0x5555),
@@ -972,7 +1004,7 @@ inline void EvolutionPublicationCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     const uint32_t targetOffset = static_cast<uint32_t>(Evolution::evolutionTarget - Evolution::evolutionSource);
     const uint32_t levelOffset = static_cast<uint32_t>(Evolution::evolutionLevel - Evolution::evolutionSource);
-    const int32_t cuts[]={5231,5232};
+    const int32_t cuts[]={SAVE_COMMIT_CUT-1,SAVE_COMMIT_CUT};
     for(int32_t cut:cuts) {
         fxDataFake::dataBase = Evolution::evolutionSource;
         memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
@@ -988,19 +1020,19 @@ inline void EvolutionPublicationCutTest(TestSuite &suite) {
         flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"evolution cut reboots");
         StoreRecord got={};test.assert(storeRead(slot,got),true,"evolved record readable");
-        test.assert(got.id,cut>=5232?1:0,"evolution follows checkpoint authority");
+        test.assert(got.id,cut>=SAVE_COMMIT_CUT?1:0,"evolution follows checkpoint authority");
         test.assert(storeInstanceHP(got),0,"growth/evolution does not heal a KO instance");
         test.assert(got.exp,levelExpThreshold(8),"growth keeps the exact stored experience");
         test.assert(storeBootFailed(),false,"evolution cut stays recoverable");
     }
     suite.addTest(test);
 }
-// The one bag and the party share the 96-byte snapshot, so a cut before the
+// The one bag and the party share the 64-byte snapshot, so a cut before the
 // commit must recover the previous bag AND party HP together, while a committed
 // cut recovers both new values together. No mixed pair.
 inline void InventoryPartyCheckpointTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    const int32_t cuts[]={5231,5232};
+    const int32_t cuts[]={SAVE_COMMIT_CUT-1,SAVE_COMMIT_CUT};
     for(int32_t cut:cuts) {
         fresh();
         player=Player();player.basic();SaveController::seedParty();
@@ -1028,7 +1060,7 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
         flashFakeSetWriteLimit(-1);
         player=Player();
         test.assert(SaveController::load(),true,"pair checkpoint reloads after the cut");
-        const bool committed=cut>=5232;
+        const bool committed=cut>=SAVE_COMMIT_CUT;
         test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(committed?1:0,committed?2:1)),
                     static_cast<uint8_t>(committed?7:2),"bag follows the same publication authority");
         test.assert(item::inventoryCount(player.inventory,item::ItemKind::Consumable,committed?5:3),
