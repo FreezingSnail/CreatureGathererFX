@@ -28,8 +28,8 @@ extern "C" uint8_t __bss_end;
 constexpr uint8_t PAINT_BYTE = 0xC5;
 constexpr uint8_t PAINT_MARGIN = 64;
 // Preserve the project's 150 B minimum reserve after budgeting 69 B for the
-// USB ISR. This suite now measures 359 B for the save chain (290 B after the
-// ISR) and 271 B for the menu chain (202 B after the ISR).
+// USB ISR. Painted figures at A01 (AUDIO=0, no audio timer live): mode
+// transition 461 B, save chain 380 B, menu chain 316 B.
 // rhs7: the menu chain is measured with the same paint after the save chain.
 // Linking the real world/collection/heal menu paths also links their file
 // statics, so __bss_end (the base of every headroom number here) moves up; the
@@ -61,14 +61,13 @@ inline uint16_t lowWater(uint16_t base, uint16_t top)
     return top;
 }
 
+// Decimal only: the hex form duplicated every number and pulled the AVR hex
+// formatter into the sketch for no measurement value (A01 label trim).
 inline void printAddress(const __FlashStringHelper *name, uint16_t value)
 {
     Serial.print(name);
-    Serial.print(F("=0x"));
-    Serial.print(value, HEX);
-    Serial.print(F(" ("));
-    Serial.print(value);
-    Serial.println(F(")"));
+    Serial.print('=');
+    Serial.println(value);
 }
 
 // Keep the large save snapshot off test_stack's entry frame so the paint starts
@@ -178,9 +177,9 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
     // measured chain.
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                   static_cast<uint8_t>(CollectionFeedback::None),
-                  F("party swap consumes the choice"));
+                  F("swap consumes choice"));
     test.expectEq(storePartySlot(0), incomingSlot,
-                  F("party swap installs the incoming slot"));
+                  F("swap installs incoming slot"));
 
     // List -> root -> closed so a battle entry never runs behind the overlay.
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
@@ -196,8 +195,8 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
                       LureZone::BoxOffer{item::lureId(1, 0), 2, 0, 6},
                       boxSlot)),
                   static_cast<uint8_t>(LureZone::BoxResult::Stored),
-                  F("box commit stores in menu chain"));
-    test.expectEq(boxSlot, 2, F("box commit stable slot"));
+                  F("box stores creature"));
+    test.expectEq(boxSlot, 2, F("box slot 2"));
 }
 
 // rhs7: the duel B action page and its cached Heal picker run through
@@ -232,7 +231,7 @@ __attribute__((noinline)) inline void measureModeTransition(FxTest &test)
     const uint16_t headroom = low - base;
     printAddress(F("mode transition headroom"), headroom);
     test.expectEq(headroom >= 150, true,
-                  F("mode transition preserves 150 B stack reserve"));
+                  F("mode transition >= 150 B"));
 }
 } // namespace stack_fx_test_detail
 
@@ -326,7 +325,7 @@ inline void test_stack(FxTest &test)
     // state. The reader depth is painted by the same FX-offset stream.
     ScriptVm battleTextVm;
     test.expectEq(battleTextVm.runBattleSlot(scripts, 6),
-                  static_cast<uint8_t>(3), F("battle text entry lesson"));
+                  static_cast<uint8_t>(3), F("battle text entry"));
     dialogMenu.clear();
     BattleFlow::update(0);
     for (uint16_t frame = 0;
@@ -334,7 +333,7 @@ inline void test_stack(FxTest &test)
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
     }
     test.expectEq(gameState.state, GameState_t::WORLD, F("battle text exits"));
-    test.expectEq(dialogMenu.peek(), false, F("battle text no leak"));
+    test.expectEq(dialogMenu.peek(), false, F("no dialog leak"));
     dialogMenu.clear();
 
     PopUpDialog scriptDialog = {};
@@ -366,8 +365,8 @@ inline void test_stack(FxTest &test)
     printAddress(F("stack low"), saveLow);
     printAddress(F("stack headroom"), saveHeadroom);
     test.expectEq(static_cast<uint8_t>(step), static_cast<uint8_t>(SaveStep::Done),
-                  F("save compaction completes"));
-    test.expectEq(saveLow > base, true, F("stack does not collide with globals"));
+                  F("save completes"));
+    test.expectEq(saveLow > base, true, F("stack above globals"));
     test.expectEq(saveHeadroom >= MIN_HEADROOM, true, F("stack headroom >= 219 B"));
 
     // rhs7: paint the world root/bag/list/party/swap chain and the duel
