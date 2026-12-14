@@ -1,0 +1,1698 @@
+diff -ruN control/CreatureGathererFX/CreatureGathererFX.ino candidate/CreatureGathererFX/CreatureGathererFX.ino
+--- a/CreatureGathererFX.ino	2026-12-14 17:29:35
++++ b/CreatureGathererFX.ino	2026-12-14 17:40:16
+@@ -12,6 +12,7 @@
+ #include "src/engine/world/Event.hpp"
+ #include "src/engine/world/World.hpp"
+ #include "src/engine/world/LureZone.hpp"
++#include "src/engine/world/LureStation.hpp"
+ #include "src/item/Inventory.hpp"
+ #include "src/item/ItemIds.hpp"
+ #include "src/fxdata.h"
+@@ -281,6 +282,7 @@
+         const uint8_t rowsRead = drawMapFast(worldState());
+         drawPlayer(worldState());
+         LureZone::drawOverlay();
++        LureStation::drawOverlay();
+ #if CGFX_DIALOG_QUEUE_ENABLED
+         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
+ #endif
+diff -ruN control/CreatureGathererFX/Makefile candidate/CreatureGathererFX/Makefile
+--- a/Makefile	2026-12-14 17:29:35
++++ b/Makefile	2026-12-14 17:40:16
+@@ -225,6 +225,7 @@
+ 	src/engine/world/World.cpp \
+ 	src/engine/world/Encounter.cpp \
+ 	src/engine/world/LureZone.cpp \
++	src/engine/world/LureStation.cpp \
+ 	src/engine/world/StepEvent.cpp \
+ 	src/vm/ScriptVM.cpp \
+ 	src/GameState.cpp \
+@@ -714,7 +715,7 @@
+ 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TEST_SOURCES),$(HOST_TEST_BIN))
+ 	$(call run_test,-DWORLD_TEST,$(TEST_FLAGS),$(WORLD_TEST_SOURCES),$(WORLD_TEST_BIN))
+ 
+-WORLD_TEST_SOURCES = src/GameState.cpp src/engine/world/World.cpp src/engine/world/Encounter.cpp src/engine/world/LureZone.cpp src/engine/world/StepEvent.cpp src/plants/PlantGamestate.cpp src/plants/PlantStage.cpp src/plants/PlantPair.cpp src/item/Inventory.cpp src/item/KeyItems.cpp src/item/ItemNames.cpp src/creature/Creature.cpp src/player/Player.cpp src/lib/Type.cpp src/lib/ListView.cpp src/flags/flag_bit_array.cpp src/save/Compaction.cpp src/save/Journal.cpp src/save/SaveFile.cpp tst/src/FlashBackendFake.cpp tst/src/ReadData.cpp tst/src/random.cpp tst/world_test_main.cpp
++WORLD_TEST_SOURCES = src/GameState.cpp src/engine/world/World.cpp src/engine/world/Encounter.cpp src/engine/world/LureZone.cpp src/engine/world/LureStation.cpp src/engine/world/StepEvent.cpp src/plants/PlantGamestate.cpp src/plants/PlantStage.cpp src/plants/PlantPair.cpp src/item/Inventory.cpp src/item/KeyItems.cpp src/item/ItemNames.cpp src/creature/Creature.cpp src/player/Player.cpp src/lib/Type.cpp src/lib/ListView.cpp src/flags/flag_bit_array.cpp src/save/Compaction.cpp src/save/Journal.cpp src/save/SaveFile.cpp tst/src/FlashBackendFake.cpp tst/src/ReadData.cpp tst/src/random.cpp tst/world_test_main.cpp
+ 
+ testvm:
+ 	$(call run_test,,$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
+@@ -789,7 +790,7 @@
+ 		case "$$ino" in \
+ 			test_battle_compact) profile=compact ;; \
+ 			test_battle_facts) profile=facts ;; \
+-			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp) profile=duel ;; \
++			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station) profile=duel ;; \
+ 			*) profile=default ;; \
+ 		esac; \
+ 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \
+diff -ruN control/CreatureGathererFX/src/engine/battle/BattleFlow.cpp candidate/CreatureGathererFX/src/engine/battle/BattleFlow.cpp
+--- a/src/engine/battle/BattleFlow.cpp	2026-12-14 17:29:35
++++ b/src/engine/battle/BattleFlow.cpp	2026-12-14 17:58:56
+@@ -111,8 +111,9 @@
+                 cache.addr[1] = name.part[1];
+                 cache.width[0] = duel::lurePartWidth(result.index, 0);
+                 cache.width[1] = duel::lurePartWidth(result.index, 1);
+-                // The id was bounded above; the lure array is the stack.
+-                cache.count = bag->lures[result.index];
++                // The id was bounded above; the held lure stays reserved.
++                cache.count = item::inventorySpendableCount(
++                    *bag, item::ItemKind::Lure, result.index);
+                 cache.itemId = result.index;
+                 FxReadCounter::transitionExact(2);
+             }
+diff -ruN control/CreatureGathererFX/src/engine/menu/InventoryMenu.cpp candidate/CreatureGathererFX/src/engine/menu/InventoryMenu.cpp
+--- a/src/engine/menu/InventoryMenu.cpp	2026-12-14 17:29:35
++++ b/src/engine/menu/InventoryMenu.cpp	2026-12-14 17:58:56
+@@ -175,7 +175,8 @@
+     for (uint8_t row = 0; row < kVisibleRows; ++row) {
+         if (!listViewVisible(m.view, row) || m.rowParts[row] == 0) continue;
+         const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
+-        PpGlyph::number(1, kRowY[row] + 1, item::inventoryCount(inv, kind, m.rowId[row]));
++        PpGlyph::number(1, kRowY[row] + 1,
++                        item::inventorySpendableCount(inv, kind, m.rowId[row]));
+         // Black page with white text; the selected row is a white name cell
+         // carrying the inverted (dark) glyph frame, like the battle action
+         // rows. The count stays in the black left gutter beside the cell.
+diff -ruN control/CreatureGathererFX/src/engine/world/LureStation.cpp candidate/CreatureGathererFX/src/engine/world/LureStation.cpp
+--- a/src/engine/world/LureStation.cpp	1969-12-31 19:00:00
++++ b/src/engine/world/LureStation.cpp	2026-12-14 17:40:16
+@@ -0,0 +1,194 @@
++#include "LureStation.hpp"
++
++#include "LureZone.hpp"
++#include "../../engine/menu/InventoryMenu.hpp"
++#include "../../item/ItemIds.hpp"
++#include "../../item/ItemNames.hpp"
++#include "../../lib/FxReadCounter.hpp"
++#include "../../player/Player.hpp"
++#include "../../save/SaveFile.hpp"
++
++extern Player player;
++
++namespace LureStation {
++namespace {
++
++uint8_t sSite = NO_SITE;
++uint8_t sLure = LURE_NONE;
++uint8_t sSteps = 0;
++uint8_t sTracks = 0;
++uint8_t sReady = 0;
++uint8_t sBoxFrame = 4; // stock pocketProps frame; 0/1/2 for stages 1/2/3
++Page sPage = Page::Closed;
++uint8_t sOpenSite = 0;
++uint8_t sPendingResult = LureZone::BOX_RESULT_NONE;
++
++void clearActive() {
++    sSite = NO_SITE;
++    sLure = LURE_NONE;
++    sSteps = 0;
++    sTracks = 0;
++    sReady = 0;
++    item::setHeldLure(LURE_NONE);
++    sBoxFrame = 4;
++}
++
++void applySnapshot(uint8_t identity, uint8_t steps) {
++    if (identity == 0) {
++        clearActive();
++        return;
++    }
++    sSite = static_cast<uint8_t>(identity >> 5);
++    sLure = static_cast<uint8_t>((identity & 0x1F) - 1);
++    sTracks = TRACKS_STEPS;
++    sReady = READY_STEPS;
++    sSteps = steps > sReady ? sReady : steps;
++    item::setHeldLure(sLure);
++    sBoxFrame = sSteps >= sReady ? 2 : (sSteps >= sTracks ? 1 : 0);
++}
++
++void place(uint8_t site, uint8_t lureId) {
++    sSite = site;
++    sLure = lureId;
++    sSteps = 0;
++    sTracks = TRACKS_STEPS;
++    sReady = READY_STEPS;
++    item::setHeldLure(lureId);
++    sBoxFrame = 0;
++    sPage = Page::Closed;
++}
++
++void commitChoice() {
++    uint8_t species = 0;
++    uint24_t name = 0;
++    const uint8_t group = static_cast<uint8_t>(item::lureTypeOf(sLure) + 1);
++    uint8_t result;
++    if (!LureZone::boxOfferName(LureZone::boxOfferCursor(), species, name) ||
++        LureZone::boxOfferLure() != sLure ||
++        LureZone::boxOfferGroup() != group) {
++        result = static_cast<uint8_t>(LureZone::BoxResult::StaleOffer);
++    } else {
++        const LureZone::BoxOffer offer{sLure, group, LureZone::boxOfferCursor(), species};
++        uint8_t slot = 255;
++        // The station's own commit is the one permitted spender of its held
++        // unit; any refusal restores the hold with the visit preserved.
++        item::setHeldLure(LURE_NONE);
++        result = static_cast<uint8_t>(LureZone::boxCommit(offer, slot));
++        if (result != static_cast<uint8_t>(LureZone::BoxResult::Stored))
++            item::setHeldLure(sLure);
++    }
++    FxReadCounter::transitionCurrent();
++    sPendingResult = result;
++    if (result == static_cast<uint8_t>(LureZone::BoxResult::Stored)) clearActive();
++    sPage = Page::Closed;
++}
++
++} // namespace
++
++void reset() { applySnapshot(0, 0); }
++
++void capture(uint8_t &identity, uint8_t &steps) {
++    identity = sSite == NO_SITE ? 0 : static_cast<uint8_t>((sSite << 5) | (sLure + 1));
++    steps = sSite == NO_SITE ? 0 : sSteps;
++}
++
++void restore(uint8_t identity, uint8_t steps) { applySnapshot(identity, steps); }
++
++uint8_t phase(uint8_t siteId) {
++    if (siteId >= SITE_COUNT) return static_cast<uint8_t>(Phase::Invalid);
++    if (sSite == NO_SITE) return static_cast<uint8_t>(Phase::Empty);
++    if (siteId != sSite) return static_cast<uint8_t>(Phase::Busy);
++    if (sSteps >= sReady) return static_cast<uint8_t>(Phase::Ready);
++    if (sSteps >= sTracks) return static_cast<uint8_t>(Phase::Tracks);
++    return static_cast<uint8_t>(Phase::Baited);
++}
++
++uint8_t activeSite() { return sSite; }
++uint8_t activeLure() { return sLure; }
++uint8_t activeSteps() { return sSteps; }
++bool active() { return sSite != NO_SITE; }
++uint8_t stage() { return sBoxFrame == 4 ? 0 : static_cast<uint8_t>(sBoxFrame + 1); }
++uint8_t boxFrame() { return sBoxFrame; }
++
++void onManualStep() {
++    if (sSite == NO_SITE || sSteps >= sReady) return;
++    ++sSteps;
++    if (sSteps == sTracks || sSteps == sReady)
++        sBoxFrame = sSteps >= sReady ? 2 : 1;
++}
++
++void open(uint8_t siteId) {
++    sPendingResult = LureZone::BOX_RESULT_NONE;
++    if (siteId >= SITE_COUNT) return;
++    sOpenSite = siteId;
++    if (sSite != NO_SITE && sSite != siteId) return;
++    if (sSite != NO_SITE) {
++        if (sSteps < sReady || !LureZone::openStationOffers(sLure)) return;
++        LureZone::setBoxOfferCursor(0);
++        sPage = Page::Reveal;
++        return;
++    }
++    // LS1 reduced fixture path: choose the first compatible lure stack and
++    // show its cached name/count on the placement page. LS6 owns full picker.
++    uint8_t id = 0;
++    for (; id < STATION_LURE_MAX; ++id)
++        if (player.inventory.lures[id] != 0) break;
++    if (id == STATION_LURE_MAX) return;
++    const item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, id);
++    worldOverlayRows.lure.id[0] = id;
++    worldOverlayRows.lure.parts[0] = name.parts;
++    worldOverlayRows.lure.name[0][0] = name.part[0];
++    worldOverlayRows.lure.name[0][1] = name.part[1];
++    FxReadCounter::transitionExact(name.parts);
++    sPage = Page::Place;
++}
++
++bool openOverlay() { return sPage != Page::Closed; }
++
++void close() { sPage = Page::Closed; }
++
++void withdraw() {
++    clearActive();
++    close();
++}
++
++void input(uint8_t buttons) {
++    if (sPage == Page::Closed) return;
++    const uint8_t a = LureZone::PICKER_BTN_A;
++    const uint8_t b = LureZone::PICKER_BTN_B;
++    if (sPage == Page::Place) {
++        if (buttons & b) close();
++        else if (buttons & a) place(sOpenSite, worldOverlayRows.lure.id[0]);
++    } else if (sPage == Page::Reveal) {
++        if (buttons & b) close();
++        else if (buttons & a) {
++            sPage = Page::Choice;
++            LureZone::setBoxOfferCursor(0);
++        }
++    } else if (sPage == Page::Choice) {
++        if (buttons & b) close();
++        else if (buttons & LureZone::PICKER_BTN_UP) {
++            if (LureZone::boxOfferCursor() > 0)
++                LureZone::setBoxOfferCursor(static_cast<uint8_t>(LureZone::boxOfferCursor() - 1));
++        } else if (buttons & LureZone::PICKER_BTN_DOWN) {
++            if (LureZone::boxOfferCursor() < 2)
++                LureZone::setBoxOfferCursor(static_cast<uint8_t>(LureZone::boxOfferCursor() + 1));
++        } else if (buttons & a) {
++            sPage = Page::Confirm;
++        }
++    } else if (sPage == Page::Confirm) {
++        if (buttons & b) sPage = Page::Choice;
++        else if (buttons & a) commitChoice();
++    }
++}
++
++uint8_t takePendingResult() {
++    const uint8_t result = sPendingResult;
++    sPendingResult = LureZone::BOX_RESULT_NONE;
++    return result;
++}
++
++Page page() { return sPage; }
++uint8_t cursor() { return LureZone::boxOfferCursor(); }
++
++} // namespace LureStation
+diff -ruN control/CreatureGathererFX/src/engine/world/LureStation.hpp candidate/CreatureGathererFX/src/engine/world/LureStation.hpp
+--- a/src/engine/world/LureStation.hpp	1969-12-31 19:00:00
++++ b/src/engine/world/LureStation.hpp	2026-12-14 17:40:16
+@@ -0,0 +1,60 @@
++#pragma once
++
++#include <stdint.h>
++
++#include "../../item/Inventory.hpp"
++
++// LS1 experimental lure-station contract. One active site at a time (fixture
++// sites 0..1), two saved bytes (SaveFile offsets 8/9), manual-step progress
++// cached on transitions, one reserved lure held out of spendable counts, and a
++// compact ready reveal/choice flow reusing the existing box offer cache.
++namespace LureStation {
++
++constexpr uint8_t OP_STATION = 27;      // [27, site_id]
++constexpr uint8_t OP_IF_STATION = 28;   // [28, site_id, phase, skip]
++constexpr uint8_t SITE_COUNT = 2;
++constexpr uint8_t NO_SITE = 0xFF;
++constexpr uint8_t LURE_NONE = 0xFF;
++constexpr uint8_t TRACKS_STEPS = 6;
++constexpr uint8_t READY_STEPS = 12;
++
++enum class Phase : uint8_t {
++    Empty = 0,
++    Baited = 1,
++    Tracks = 2,
++    Ready = 3,
++    Busy = 4,
++    Invalid = 0xFF,
++};
++
++enum class Page : uint8_t {
++    Closed = 0,
++    Place,
++    Reveal,
++    Choice,
++    Confirm,
++};
++
++void reset();
++void capture(uint8_t &identity, uint8_t &steps);
++void restore(uint8_t identity, uint8_t steps);
++uint8_t phase(uint8_t siteId);
++uint8_t activeSite();
++uint8_t activeLure();
++uint8_t activeSteps();
++bool active();
++uint8_t stage();
++uint8_t boxFrame();
++void onManualStep();
++
++void open(uint8_t siteId);
++bool openOverlay();
++void input(uint8_t buttons);
++uint8_t takePendingResult();
++void close();
++void withdraw();
++Page page();
++uint8_t cursor();
++void drawOverlay();
++
++} // namespace LureStation
+diff -ruN control/CreatureGathererFX/src/engine/world/LureZone.cpp candidate/CreatureGathererFX/src/engine/world/LureZone.cpp
+--- a/src/engine/world/LureZone.cpp	2026-12-14 17:29:35
++++ b/src/engine/world/LureZone.cpp	2026-12-14 17:58:56
+@@ -207,7 +207,9 @@
+     // restore that exact unit on refusal. Nothing else runs in between.
+     // The lure id was bounds-checked above, so the bag byte is direct.
+     uint8_t &lureCount = player.inventory.lures[lure];
+-    if (lureCount == 0) return BoxResult::NoLure;
++    if (item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
++                                      lure) == 0)
++        return BoxResult::NoLure;
+     --lureCount;
+     const StoreAddResult added = storeAddDetailed(record, slotOut);
+     if (added != StoreAddResult::Stored) {
+@@ -254,6 +256,8 @@
+     FxReadCounter::transitionExact(refreshPickerRows());
+ }
+ 
++void setBoxOfferCursor(uint8_t cursor) { gOfferCursor = cursor; }
++
+ void closePicker() {
+     gPickerOpen = false;
+     gPickerStarter = false;
+@@ -269,6 +273,17 @@
+ // of the indexed24 lookup into pickerInput (measured 468B for enterOffers).
+ namespace {
+ 
++void loadOffers(uint8_t group) {
++    readBytes(Rewards::offerSpecies +
++                  static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
++              gOfferSpecies, BOX_OFFER_CHOICES);
++    uint8_t *species = gOfferSpecies;
++    uint24_t *name = gOfferName;
++    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
++        *name++ = readCreatureNameAddress(*species++);
++    FxReadCounter::transitionExact(4);
++}
++
+ void enterOffers() {
+     // Cursor is clamped inside the count by clampPicker/openPicker, so
+     // only the empty bag needs its own guard here.
+@@ -290,18 +305,7 @@
+         gResultFlash = true;
+         return;
+     }
+-    readBytes(Rewards::offerSpecies +
+-                  static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
+-              gOfferSpecies, BOX_OFFER_CHOICES);
+-    {
+-        // Cache the three name addresses (widths are PROGMEM reads the
+-        // view resolves per draw; authored names fit the 80px cell).
+-        uint8_t *species = gOfferSpecies;
+-        uint24_t *name = gOfferName;
+-        for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
+-            *name++ = readCreatureNameAddress(*species++);
+-    }
+-    FxReadCounter::transitionExact(4);
++    loadOffers(group);
+     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
+ }
+ 
+@@ -319,6 +323,19 @@
+ }
+ 
+ } // namespace
++
++bool openStationOffers(uint8_t lureId) {
++    if (lureId >= item::LURE_COUNT) return false;
++    const uint8_t type = item::lureTypeOf(lureId);
++    if (type >= 4) return false;
++    boxReset();
++    gPickerStarter = false;
++    gOfferLure = lureId;
++    gOfferCursor = 0;
++    loadOffers(static_cast<uint8_t>(type + 1));
++    gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
++    return true;
++}
+ 
+ bool pickerInput(uint8_t buttons) {
+     if (!gPickerOpen) return false;
+diff -ruN control/CreatureGathererFX/src/engine/world/LureZone.hpp candidate/CreatureGathererFX/src/engine/world/LureZone.hpp
+--- a/src/engine/world/LureZone.hpp	2026-12-14 17:29:35
++++ b/src/engine/world/LureZone.hpp	2026-12-14 17:40:16
+@@ -71,6 +71,11 @@
+ // selected lure's type + 1. Confirm still spends exactly one unit of the
+ // previewed lure through the P09 boxCommit; a starter installs party slot 1.
+ void openPickerStarter();
++// LS1 station-ready offer cache: populate the existing three-row offer cache
++// (species + cached name addresses) for the held lure's group exactly once at
++// the ready-entry transition. Reuses the picker's cache and boxCommit path.
++bool openStationOffers(uint8_t lureId);
++void setBoxOfferCursor(uint8_t cursor);
+ void closePicker();
+ // Freeze-world input while the modal box flow is open (P10). Page order is
+ // picker -> offers -> confirm. A on the picker sets the cursor lure for
+diff -ruN control/CreatureGathererFX/src/engine/world/LureZoneView.cpp candidate/CreatureGathererFX/src/engine/world/LureZoneView.cpp
+--- a/src/engine/world/LureZoneView.cpp	2026-12-14 17:29:35
++++ b/src/engine/world/LureZoneView.cpp	2026-12-14 17:40:16
+@@ -1,4 +1,10 @@
+ #include "LureZone.hpp"
++#include "../../common.hpp"
++#include "../../player/Player.hpp"
++#include "LureStation.hpp"
++#include "../../item/Inventory.hpp"
++#include "../../engine/menu/InventoryMenu.hpp"
++#include "../../player/Player.hpp"
+ 
+ #include <avr/pgmspace.h>
+ 
+@@ -9,6 +15,7 @@
+ #include "../../fxdata.h"
+ #include "../battle/DuelView.hpp"
+ 
++extern Player player;
+ namespace {
+ 
+ // Lure name-part widths live in duel::lurePartWidth (DuelView.hpp) since
+@@ -42,8 +49,8 @@
+                  uint8_t y, uint8_t frame) {
+     // Bag counts are <=99 by the inventory contract: a tens+ones digit
+     // pair (inside PpGlyph::digit) replaces the general number loop.
+-    const uint8_t count = item::inventoryCount(LureZone::inventory(),
+-                                               item::ItemKind::Lure, id);
++    const uint8_t count = item::inventorySpendableCount(
++        LureZone::inventory(), item::ItemKind::Lure, id);
+     if (count >= 10) PpGlyph::digit(1, static_cast<uint8_t>(y + 1),
+                                     static_cast<uint8_t>(count / 10));
+     PpGlyph::digit(static_cast<uint8_t>(count >= 10 ? 5 : 1),
+@@ -141,3 +148,19 @@
+ }
+ 
+ } // namespace LureZone
++
++namespace LureStation {
++
++void drawOverlay() {
++    if (!openOverlay()) return;
++    if (page() != Page::Place) {
++        drawOffers(page() == Page::Confirm);
++        return;
++    }
++    Blit::fillRect(0, 0, 128, 64, BLACK);
++    const uint8_t id = worldOverlayRows.lure.id[0];
++    drawText(4, 24, worldOverlayRows.lure.name[0][0],
++             duel::lurePartWidth(id, 0), FRAME(0));
++}
++
++} // namespace LureStation
+diff -ruN control/CreatureGathererFX/src/engine/world/StepEvent.cpp candidate/CreatureGathererFX/src/engine/world/StepEvent.cpp
+--- a/src/engine/world/StepEvent.cpp	2026-12-14 17:29:35
++++ b/src/engine/world/StepEvent.cpp	2026-12-14 17:40:16
+@@ -1,6 +1,7 @@
+ #include "StepEvent.hpp"
+ 
+ #include "TilePropertyWindow.hpp"
++#include "LureStation.hpp"
+ #include "../ModeState.hpp"
+ #include "../../GameState.hpp"
+ #include "../../engine/game/Gamestate.hpp"
+@@ -100,6 +101,9 @@
+ }
+ 
+ void onStep(uint16_t tile) {
++    // Completed manual steps advance the active station before any battle
++    // entry from this same step, so the battle-starting step counts.
++    LureStation::onManualStep();
+     plants.tick();
+     // P05: no lure-zone decay on steps in ordinary play (a resident charge
+     // no longer gates availability, gathers or table selection).
+diff -ruN control/CreatureGathererFX/src/engine/world/World.cpp candidate/CreatureGathererFX/src/engine/world/World.cpp
+--- a/src/engine/world/World.cpp	2026-12-14 17:29:35
++++ b/src/engine/world/World.cpp	2026-12-14 17:59:31
+@@ -3,6 +3,8 @@
+ #include "StepEvent.hpp"
+ #include "Encounter.hpp"
+ #include "LureZone.hpp"
++#include "LureStation.hpp"
++#include <string.h>
+ #include "../menu/CollectionMenu.hpp"
+ #include "TileProps.hpp"
+ #include "../../item/Inventory.hpp"
+@@ -70,6 +72,9 @@
+ // Default dispatch facts (no guard operand set): one shared object so the
+ // opening and scripted-move result dispatches need no per-call construction.
+ const EventFacts kNoFacts;
++#if defined(TEST) || defined(FX_READ_COUNTER)
++const uint8_t *testInteractionScript = nullptr;
++#endif
+ 
+ enum WalkMaskIndex : uint8_t {
+     WALK_NONE = 0,
+@@ -168,6 +173,14 @@
+ void readInteractionScript(uint24_t address, uint8_t *script, uint8_t length) {
+ #ifdef TEST
+     worldInteractionReadScript(address, script, length);
++#elif defined(FX_READ_COUNTER)
++    if (testInteractionScript != nullptr) {
++        memcpy(script, testInteractionScript, length);
++        testInteractionScript = nullptr;
++        return;
++    }
++    FxRead::bytes(address, script, length);
++    FxReadCounter::transitionExact(1);
+ #else
+     FxRead::bytes(address, script, length);
+     FxReadCounter::transitionExact(1);
+@@ -373,6 +386,15 @@
+ // dispatched in interact() below, not property-window hooks.
+ }
+ 
++#if defined(TEST) || defined(FX_READ_COUNTER)
++void WorldEngine::setInteractionScriptForTest(const uint8_t *slot) {
++    testInteractionScript = slot;
++}
++void WorldEngine::clearInteractionScriptForTest() {
++    testInteractionScript = nullptr;
++}
++#endif
++
+ void WorldEngine::init(WorldTransient &world) {
+ #ifndef WORLD_TEST
+     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
+@@ -501,6 +523,16 @@
+     // one-shot P09 result: success dispatches the authored chosen global
+     // (starter flag/teaching), every refusal the refused global, then closes
+     // the picker before any input can reach the world.
++    if (LureStation::openOverlay()) {
++        LureStation::input(pickerButtons());
++        const uint8_t stationResult = LureStation::takePendingResult();
++        if (stationResult != LureZone::BOX_RESULT_NONE) {
++#ifndef WORLD_TEST
++            dispatchBoxEvent(world, stationResult);
++#endif
++        }
++        return;
++    }
+     if (LureZone::pickerOpen()) {
+         LureZone::pickerInput(pickerButtons());
+         const uint8_t boxResult = LureZone::takePendingResult();
+@@ -542,13 +574,12 @@
+         // storage now belongs to the battle, so no input/step may touch it.
+         if (gameState.state != GameState_t::WORLD) return;
+         if (gameState.playerLocation != beforeInteract) syncFromLocation(world);
+-        if (!interactionDialogActive() && !LureZone::pickerOpen()) input(world);
++        const bool modal = interactionDialogActive() || LureZone::pickerOpen() ||
++                           LureStation::openOverlay();
++        if (!modal) input(world);
+         // Match the previous sketch path: the first animation pixel is applied
+         // on the same frame that accepts the direction, for 16 ticks per tile.
+-        if (!interactionDialogActive() && !LureZone::pickerOpen() &&
+-            moving(world.motion) && moveable(world)) {
+-            moveChar(world);
+-        }
++        if (!modal && moving(world.motion) && moveable(world)) moveChar(world);
+     }
+ }
+ 
+@@ -719,6 +750,8 @@
+         // Open the box on the selected lure's authored offer group; the P11
+         // starter mode below picks the starter triple instead.
+         LureZone::openPicker();
++    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Station)) {
++        LureStation::open(request.a);
+     } else if (request.kind ==
+                static_cast<uint8_t>(EventRequestKind::PickerStarter)) {
+         // P11: the box face record selects the starter triple when the
+diff -ruN control/CreatureGathererFX/src/engine/world/World.hpp candidate/CreatureGathererFX/src/engine/world/World.hpp
+--- a/src/engine/world/World.hpp	2026-12-14 17:29:35
++++ b/src/engine/world/World.hpp	2026-12-14 17:40:16
+@@ -75,6 +75,10 @@
+     static void queueScriptMove(WorldTransient &world, Direction direction,
+                                 uint8_t steps);
+ #if defined(TEST) || defined(FX_READ_COUNTER)
++    // LS1 fixture seam: a test-only local slot replaces the packed cart read
++    // for the station journey; shipping builds compile it out.
++    static void setInteractionScriptForTest(const uint8_t *slot);
++    static void clearInteractionScriptForTest();
+     // Host/device proof of the global request consumer (P13): apply one
+     // by-value request exactly as a global body's result would, so the
+     // global-hook walk path is exercised without a scripted shipping cart.
+diff -ruN control/CreatureGathererFX/src/item/Inventory.cpp candidate/CreatureGathererFX/src/item/Inventory.cpp
+--- a/src/item/Inventory.cpp	2026-12-14 17:29:35
++++ b/src/item/Inventory.cpp	2026-12-14 17:58:56
+@@ -4,6 +4,8 @@
+ namespace {
+ 
+ Inventory *activeBattleInventory = nullptr;
++constexpr uint8_t NO_HELD_LURE = 0xFF;
++uint8_t heldLureId = NO_HELD_LURE;
+ 
+ uint8_t *countFor(Inventory &inv, ItemKind kind, uint8_t id) {
+     switch (kind) {
+@@ -49,7 +51,17 @@
+     return count ? *count : 0;
+ }
+ 
+-// Saturates at COUNT_MAX and reports the amount actually stored.
++void setHeldLure(uint8_t lureId) { heldLureId = lureId; }
++uint8_t heldLure() { return heldLureId; }
++
++uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id) {
++    uint8_t count = inventoryCount(inv, kind, id);
++    if (kind == ItemKind::Lure && id == heldLureId && count != 0) --count;
++    return count;
++}
++
++// Saturates at COUNT_MAX and reports the amount actually stored. The raw total
++// includes the held lure, so pickups still stop at the same stack cap.
+ uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n) {
+     uint8_t *count = countFor(inv, kind, id);
+     if (!count) return 0;
+@@ -61,22 +73,29 @@
+ 
+ bool inventoryTake(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n) {
+     uint8_t *count = countFor(inv, kind, id);
+-    if (!count || *count < n) return false;
++    if (!count || inventorySpendableCount(inv, kind, id) < n) return false;
+     *count -= n;
+     return true;
+ }
+ 
+ uint8_t inventoryNonZeroCount(const Inventory &inv) {
+     uint8_t total = 0;
+-    for (uint8_t i = 0; i < LURE_COUNT; ++i) total += inv.lures[i] != 0;
++    for (uint8_t i = 0; i < LURE_COUNT; ++i) {
++        uint8_t count = inv.lures[i];
++        if (i == heldLureId && count != 0) --count;
++        total += count != 0;
++    }
+     for (uint8_t i = 0; i < CONSUMABLE_COUNT; ++i) total += inv.consumables[i] != 0;
+     return total;
+ }
+ 
+ bool inventoryNthNonZero(const Inventory &inv, uint8_t n, ItemKind &kindOut, uint8_t &idOut) {
+-    // Screen list order: nonzero lures by ascending id, then consumables by ascending id.
++    // Screen list order: nonzero spendable lures by ascending id, then
++    // consumables by ascending id. A held-only stack is omitted everywhere.
+     for (uint8_t i = 0; i < LURE_COUNT; ++i) {
+-        if (inv.lures[i] && n-- == 0) {
++        uint8_t count = inv.lures[i];
++        if (i == heldLureId && count != 0) --count;
++        if (count != 0 && n-- == 0) {
+             kindOut = ItemKind::Lure;
+             idOut = i;
+             return true;
+diff -ruN control/CreatureGathererFX/src/item/Inventory.hpp candidate/CreatureGathererFX/src/item/Inventory.hpp
+--- a/src/item/Inventory.hpp	2026-12-14 17:29:35
++++ b/src/item/Inventory.hpp	2026-12-14 17:40:16
+@@ -15,6 +15,11 @@
+ 
+ void inventoryClear(Inventory &inv);
+ uint8_t inventoryCount(const Inventory &inv, ItemKind kind, uint8_t id);
++// One lure reserved by an active lure station stays in the saved total but is
++// not spendable anywhere (picker rows, box commit, future fishing take paths).
++void setHeldLure(uint8_t lureId);
++uint8_t heldLure();
++uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id);
+ uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
+ bool inventoryTake(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
+ // Battle resolution consumes the currently wired inventory. Player inventory
+diff -ruN control/CreatureGathererFX/src/plants/PlantGamestate.hpp candidate/CreatureGathererFX/src/plants/PlantGamestate.hpp
+--- a/src/plants/PlantGamestate.hpp	2026-12-14 17:29:35
++++ b/src/plants/PlantGamestate.hpp	2026-12-14 17:40:16
+@@ -40,7 +40,8 @@
+ // uses its RAM stage (0 empty .. 3 mature) and the deposit box (GID 545) uses
+ // the appended lure-box frame. Any other tile keeps the shared tile sheet.
+ constexpr uint8_t POCKET_PROPS_NONE = 0xFF;
++namespace LureStation { uint8_t boxFrame(); }
+ constexpr uint8_t pocketPropsFrame(uint16_t tileId, uint8_t plotStage) {
+     return tileId == 551 ? plotStage
+-                         : (tileId == 545 ? 4 : POCKET_PROPS_NONE);
++                         : (tileId == 545 ? LureStation::boxFrame() : POCKET_PROPS_NONE);
+ }
+\ No newline at end of file
+diff -ruN control/CreatureGathererFX/src/save/SaveController.cpp candidate/CreatureGathererFX/src/save/SaveController.cpp
+--- a/src/save/SaveController.cpp	2026-12-14 17:29:35
++++ b/src/save/SaveController.cpp	2026-12-14 17:40:16
+@@ -12,6 +12,7 @@
+ #include "SaveFile.hpp"
+ #include "../creature/LevelCurve.hpp"
+ #include "../flags/flag_bit_array.hpp"
++#include "../engine/world/LureStation.hpp"
+ 
+ namespace SaveController {
+ namespace {
+@@ -41,6 +42,7 @@
+     memset(&saveState, 0, sizeof(saveState));
+     saveState.playerLocation = gameState.playerLocation;
+     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
++    LureStation::capture(saveState.stationIdentity, saveState.stationProgress);
+     for (uint8_t i = 0; i < 3; ++i) {
+         // A live vacancy publishes as an empty slot even if a stale store
+         // mapping survived; never rewrite a record under species 255.
+@@ -151,6 +153,7 @@
+     if (!saveFileLoad(saveState)) return false;
+     gameState.playerLocation = saveState.playerLocation;
+     memcpy(gameState.flags, saveState.flags, sizeof(FLAG_BIT_ARRAY));
++    LureStation::restore(saveState.stationIdentity, saveState.stationProgress);
+     for (uint8_t i = 0; i < 3; ++i) {
+         StoreRecord record;
+         const uint8_t slot = saveState.partySlots[i];
+diff -ruN control/CreatureGathererFX/src/save/SaveFile.cpp candidate/CreatureGathererFX/src/save/SaveFile.cpp
+--- a/src/save/SaveFile.cpp	2026-12-14 17:29:35
++++ b/src/save/SaveFile.cpp	2026-12-14 17:40:16
+@@ -2,6 +2,7 @@
+ #include <string.h>
+ #include "Compaction.hpp"
+ #include "../item/ItemIds.hpp"
++#include "../item/Inventory.hpp"
+ 
+ void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count)
+ {
+@@ -14,7 +15,7 @@
+ void saveFileDecode(const uint8_t *in, SaveFile &out)
+ {
+     out.playerLocation = static_cast<uint16_t>(in[0]) | (static_cast<uint16_t>(in[1]) << 8);
+-    memcpy(out.flags, in + 2, SAVE_SNAPSHOT_BYTES - 2);
++    memcpy(reinterpret_cast<uint8_t *>(&out) + 2, in + 2, SAVE_SNAPSHOT_BYTES - 2);
+ }
+ bool saveFileLoad(SaveFile &out) { return storeBoot(out); }
+ 
+@@ -22,8 +23,16 @@
+ bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
+ {
+     if (offset >= 27 && offset < 59) return byte <= item::COUNT_MAX;
+-    if ((offset >= 3 && offset < 10) || offset >= 60) return byte == 0;
+-    return true;
++    if (offset == 8) {
++        if (byte == 0) return true;
++        const uint8_t site = byte >> 5;
++        const uint8_t lurePlusOne = byte & 0x1F;
++        return site < STATION_MAX_SITES && lurePlusOne >= 1 &&
++               lurePlusOne <= STATION_LURE_MAX;
++    }
++    if (offset == 9) return byte <= STATION_READY_STEPS;
++    if (offset >= 60 && offset < 63) return byte == 0;
++    return true; // offsets 2..7 story flags; offset 63 reserved wallet
+ }
+ bool savePartySlotsValid(const uint8_t slots[3])
+ {
+@@ -40,6 +49,13 @@
+     const uint8_t *bytes = reinterpret_cast<const uint8_t *>(in.flags);
+     for (uint8_t i = 2; i < SAVE_SNAPSHOT_BYTES; ++i)
+         if (!saveSnapshotByteValid(i, bytes[i - 2])) return false;
++    if (in.stationIdentity == 0 && in.stationProgress != 0) return false;
+     return true;
++}
++bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv)
++{
++    if (in.stationIdentity == 0) return true;
++    const uint8_t lure = static_cast<uint8_t>((in.stationIdentity & 0x1F) - 1);
++    return item::inventoryCount(inv, item::ItemKind::Lure, lure) != 0;
+ }
+ #endif
+diff -ruN control/CreatureGathererFX/src/save/SaveFile.hpp candidate/CreatureGathererFX/src/save/SaveFile.hpp
+--- a/src/save/SaveFile.hpp	2026-12-14 17:29:35
++++ b/src/save/SaveFile.hpp	2026-12-14 17:40:16
+@@ -9,11 +9,20 @@
+ // reserve bytes are gone; no old-save migration is required because bytes
+ // 0..63 of the v3 wire format are unchanged.
+ constexpr uint8_t SAVE_SNAPSHOT_BYTES = 64;
++// LS1 proof contract: story flags occupy offsets 2..7 (48 bits), the active
++// station identity/progress occupy offsets 8/9, and offset 63 stays reserved
++// for the proposed wallet byte. All later v3 offsets are unchanged.
++constexpr uint8_t STORY_FLAG_BYTES = 6;
++constexpr uint8_t STATION_MAX_SITES = 2;   // LS1 fixture sites 0..1
++constexpr uint8_t STATION_LURE_MAX = 12;   // supported lure groups: types 0..3
++constexpr uint8_t STATION_READY_STEPS = 12;
+ 
+ // Byte arrays have explicit wire offsets; location is encoded little-endian.
+ struct SaveFile {
+     uint16_t playerLocation;
+-    uint8_t flags[8];
++    uint8_t flags[STORY_FLAG_BYTES];
++    uint8_t stationIdentity;
++    uint8_t stationProgress;
+     uint8_t partySlots[3];
+     uint8_t partyHP[3];
+     uint8_t plantStages[8];
+@@ -27,7 +36,8 @@
+ static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
+ // Bytes 0..63 keep the v3 wire offsets, so a development save written before
+ // the trailing reserve was dropped still reads back with identical live fields.
+-static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, partySlots) == 10 &&
++static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdentity) == 8 &&
++              offsetof(SaveFile, stationProgress) == 9 && offsetof(SaveFile, partySlots) == 10 &&
+               offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, plantStages) == 16 &&
+               offsetof(SaveFile, plantPairs) == 24 && offsetof(SaveFile, plantTicker) == 26 &&
+               offsetof(SaveFile, lures) == 27 && offsetof(SaveFile, consumables) == 51 &&
+@@ -42,4 +52,6 @@
+ bool saveFileValid(const SaveFile &in);
+ bool saveSnapshotByteValid(uint8_t offset, uint8_t byte);
+ bool savePartySlotsValid(const uint8_t slots[3]);
++namespace item { struct Inventory; }
++bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv);
+ #endif
+diff -ruN control/CreatureGathererFX/src/vm/ScriptVM.cpp candidate/CreatureGathererFX/src/vm/ScriptVM.cpp
+--- a/src/vm/ScriptVM.cpp	2026-12-14 17:29:35
++++ b/src/vm/ScriptVM.cpp	2026-12-14 17:40:16
+@@ -2,6 +2,7 @@
+ #include "../engine/battle/BattleFlow.hpp"
+ #include "../engine/world/LureZone.hpp"
+ #include "../engine/world/Chunk.hpp"
++#include "../engine/world/LureStation.hpp"
+ #include "../lib/FxRead.hpp"
+ #include "../lib/FxReadCounter.hpp"
+ #include "../globals.hpp"
+@@ -116,6 +117,24 @@
+     uint8_t harvestOk = 0;
+     while (offset < length) {
+         const uint8_t raw = body[offset++];
++        if (raw == LureStation::OP_IF_STATION) {
++            const uint8_t site = body[offset];
++            const uint8_t wanted = body[offset + 1];
++            const uint8_t skip = body[offset + 2];
++            const bool passes = LureStation::phase(site) == wanted;
++            offset = static_cast<uint8_t>(offset + 3);
++            if (!passes) offset = static_cast<uint8_t>(offset + skip);
++            continue;
++        }
++        if (raw == LureStation::OP_STATION) {
++            const uint8_t site = body[offset];
++            offset = static_cast<uint8_t>(offset + 1);
++            if (plantPending || harvestPending) {
++                return makeRequest(EventRequestKind::UnhandledEffect, raw, site);
++            }
++            if (healPending) player.healParty();
++            return makeRequest(EventRequestKind::Station, site);
++        }
+         if (isGuardCode(raw)) {
+             // A guard is [opcode, operands..., skip]. The compiler emits skip
+             // as the exact encoded length of the single guarded instruction
+diff -ruN control/CreatureGathererFX/src/vm/ScriptVM.hpp candidate/CreatureGathererFX/src/vm/ScriptVM.hpp
+--- a/src/vm/ScriptVM.hpp	2026-12-14 17:29:35
++++ b/src/vm/ScriptVM.hpp	2026-12-14 17:40:16
+@@ -76,6 +76,7 @@
+     PickerStarter = 9, // stored offer group 0 (starter triple)
+     PickerRegular = 10, // lure-derived group (type + 1)
+     Move = 11, // P13: a = dir 0..3 (n,e,s,w), b = steps 1..8
++    Station = 12, // LS1: a = station site id, World owns the modal loop
+ };
+ 
+ struct EventRequest {
+diff -ruN control/CreatureGathererFX/tools/check-world-script-profile.cpp candidate/CreatureGathererFX/tools/check-world-script-profile.cpp
+--- a/tools/check-world-script-profile.cpp	2026-12-14 17:29:35
++++ b/tools/check-world-script-profile.cpp	2026-12-14 17:40:16
+@@ -41,7 +41,7 @@
+ // text-padding change from the A14/A16/A17 work; kept in both arms).
+ constexpr std::size_t kTextPageBytes = 36;
+ constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
+-constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
++constexpr std::size_t kMaxFlags = 48;    // LS1 profile limit: bits 0..47 (bytes 2..7)
+ constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
+ constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
+ constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
+diff -ruN control/CreatureGathererFX/tst/fxdatatest/lure_station_test.hpp candidate/CreatureGathererFX/tst/fxdatatest/lure_station_test.hpp
+--- a/tst/fxdatatest/lure_station_test.hpp	1969-12-31 19:00:00
++++ b/tst/fxdatatest/lure_station_test.hpp	2026-12-14 17:58:56
+@@ -0,0 +1,308 @@
++#pragma once
++
++#include "beta_area_fixture.hpp"
++#include "flag_operand.hpp"
++#include "src/engine/world/LureStation.hpp"
++#include "src/lib/FxReadCounter.hpp"
++
++namespace lure_station_fx_test_detail {
++using namespace beta_area_fx_test_detail;
++
++// Fixture local face record at the box (9,2): `if station 0 busy stop;
++// station 0;` -> body [IfStation(0,phase4,skip1), Stop, Station(0), End] = 8
++// bytes. The seam substitutes only this local slot; global hooks still read
++// the real packed cart.
++const uint8_t kStationSlot[128] = {
++    2, 9, 2, 8,
++    28, 0, 4, 1, 4,
++    27, 0,
++    0,
++};
++
++void faceBox() {
++    gameState.playerLocation = To1D(BOX_X, BOX_Y + 1);
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    face(Direction::UP);
++    seedWindow();
++}
++
++void stationPress(FxTest &test, const __FlashStringHelper *label) {
++    WorldEngine::setInteractionScriptForTest(kStationSlot);
++    test.expectEq(pressA(), true, label);
++}
++
++uint8_t countRecords() {
++    uint8_t count = 0;
++    for (uint8_t slot = 0; slot < 4; ++slot) {
++        StoreRecord record = {};
++        if (storeRead(slot, record) && record.id != 255) ++count;
++    }
++    return count;
++}
++
++void test_lure_station(FxTest &test) {
++    freshGame();
++    LureStation::reset();
++
++    // --- immediate starter path (real cart scripts) -------------------------
++    pressT(test); // dismiss start cue
++    gameState.playerLocation = To1D(16, 5);
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    seedWindow();
++    face(Direction::UP);
++    pressT(test); // guide gift
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 1, F("gift lure"));
++    pressT(test);
++    pressT(test);
++    gameState.playerLocation = To1D(9, 3);
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    face(Direction::UP);
++    seedWindow();
++    pressT(test); // starter picker
++    menuEdge(A_BUTTON);
++    menuEdge(A_BUTTON);
++    menuEdge(A_BUTTON);
++    test.expectEq(player.party[0].occupied(), true, F("starter immediate"));
++    pressT(test);
++    pressT(test);
++
++    // --- regular lure from the real plant -----------------------------------
++    gameState.playerLocation = To1D(PLOT_X, PLOT_Y + 1);
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    seedWindow();
++    face(Direction::UP);
++    pressT(test); // plant
++    pressT(test); // dismiss growing
++    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
++        plants.tick();
++    face(Direction::UP);
++    pressT(test); // harvest
++    pressT(test); // dismiss lure picked
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 1, F("harvest regular lure"));
++
++    // --- place regular lure at isolated fixture station ---------------------
++    faceBox();
++    WorldEngine::setInteractionScriptForTest(kStationSlot);
++    FxReadCounter::resetFrame();
++    setButtons(RIGHT_BUTTON | A_BUTTON, RIGHT_BUTTON);
++    WorldEngine::runMap(worldState());
++    setButtons(0, 0);
++    if (gameState.state == GameState_t::WORLD) seedWindow();
++    test.expectEq(gameState.state, GameState_t::WORLD, F("station place world"));
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Place), F("place page"));
++    test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
++                  F("opening frame holds direction without moving"));
++    test.expectEq(WorldEngine::location(), static_cast<uint16_t>(To1D(BOX_X, BOX_Y + 1)),
++                  F("opening frame stays on face"));
++    test.expectEq(FxReadCounter::markUpdate(), true, F("place open transition reads"));
++    {
++        const uint32_t t = micros();
++        LureStation::drawOverlay();
++        const uint32_t us = static_cast<uint32_t>(micros() - t);
++        Serial.print(F("place render us="));
++        Serial.println(static_cast<unsigned int>(us));
++        test.expectEq(us <= 19230u, true, F("place render within 52 fps"));
++    }
++    menuEdge(A_BUTTON); // A confirms placement (single valid lure type)
++    test.expectEq(LureStation::openOverlay(), false, F("place closes"));
++    test.expectEq(LureStation::activeSite(), 0, F("site 0 active"));
++    test.expectEq(LureStation::activeLure(), LURE_ITEM, F("regular lure held"));
++    test.expectEq(LureStation::boxFrame(), 0, F("baited frame differs"));
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 1, F("held stays in total"));
++    test.expectEq(item::inventorySpendableCount(player.inventory,
++                                                item::ItemKind::Lure,
++                                                LURE_ITEM), 0, F("held not spendable"));
++
++    // --- walk, blocked and scripted moves -----------------------------------
++    walkT(test, Direction::RIGHT, 2);
++    walkT(test, Direction::LEFT, 2);
++    test.expectEq(LureStation::activeSteps(), 4, F("four manual steps"));
++    face(Direction::UP);
++    test.expectEq(walk(Direction::UP, 1), false, F("box blocks movement"));
++    test.expectEq(LureStation::activeSteps(), 4, F("blocked step no advance"));
++    WorldEngine::queueScriptMove(worldState(), Direction::RIGHT, 1);
++    for (uint16_t frame = 0; frame < 64 && WorldEngine::scriptMoveStepsForTest() != 0; ++frame) {
++        seedWindow();
++        worldFrame(0, 0);
++    }
++    test.expectEq(WorldEngine::scriptMoveStepsForTest(), 0, F("scripted move done"));
++    test.expectEq(LureStation::activeSteps(), 4, F("scripted move no advance"));
++
++    // --- save during visit, inspect bytes and reload ------------------------
++    test.expectEq(runSave(), true, F("save during visit"));
++    SaveFile snap = {};
++    test.expectEq(saveFileLoad(snap), true, F("snapshot loads"));
++    test.expectEq(snap.stationIdentity, 2, F("offset 8 station identity"));
++    test.expectEq(snap.stationProgress, 4, F("offset 9 progress"));
++    uint8_t wire[SAVE_SNAPSHOT_BYTES];
++    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
++    test.expectEq(wire[8], 2, F("wire byte 8"));
++    test.expectEq(wire[9], 4, F("wire byte 9"));
++    LureStation::reset();
++    player.inventory.lures[LURE_ITEM] = 0;
++    test.expectEq(SaveController::load(), true, F("load visit"));
++    test.expectEq(LureStation::activeSite(), 0, F("site restored"));
++    test.expectEq(LureStation::activeLure(), LURE_ITEM, F("lure restored"));
++    test.expectEq(LureStation::activeSteps(), 4, F("progress restored"));
++    test.expectEq(LureStation::boxFrame(), 0, F("baited restored"));
++    test.expectEq(item::heldLure(), LURE_ITEM, F("hold cache rebuilt"));
++    test.expectEq(item::inventorySpendableCount(player.inventory,
++                                                item::ItemKind::Lure,
++                                                LURE_ITEM), 0, F("restored hold spendable"));
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    seedWindow();
++
++    // --- walk to tracks (6) and ready (12) ----------------------------------
++    walkT(test, Direction::RIGHT, 1); // steps 5
++    test.expectEq(LureStation::activeSteps(), 5, F("step 5"));
++    test.expectEq(LureStation::boxFrame(), 0, F("5 still baited"));
++    walkT(test, Direction::LEFT, 1); // 6
++    test.expectEq(LureStation::activeSteps(), 6, F("step 6"));
++    test.expectEq(LureStation::boxFrame(), 1, F("tracks frame"));
++    walkT(test, Direction::LEFT, 2); // 8
++    walkT(test, Direction::RIGHT, 3); // 11
++    test.expectEq(LureStation::activeSteps(), 11, F("step 11"));
++    test.expectEq(LureStation::boxFrame(), 1, F("tracks frame held"));
++    walkT(test, Direction::LEFT, 1); // 12
++    test.expectEq(LureStation::activeSteps(), 12, F("step 12"));
++    test.expectEq(LureStation::boxFrame(), 2, F("ready changed frame"));
++    test.expectEq(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready),
++                  F("ready phase"));
++    test.expectEq(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Busy),
++                  F("second site busy"));
++
++    // --- return to changed box: reveal, skip, offer cache, recruit ----------
++    faceBox();
++    WorldEngine::setInteractionScriptForTest(kStationSlot);
++    FxReadCounter::resetFrame();
++    setButtons(LEFT_BUTTON | A_BUTTON, LEFT_BUTTON);
++    WorldEngine::runMap(worldState());
++    setButtons(0, 0);
++    if (gameState.state == GameState_t::WORLD) seedWindow();
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Reveal), F("reveal page"));
++    test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
++                  F("ready opening frame holds direction without moving"));
++    test.expectEq(WorldEngine::location(), static_cast<uint16_t>(To1D(BOX_X, BOX_Y + 1)),
++                  F("ready opening frame stays on face"));
++    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
++                  F("offer cache transition reads"));
++    test.expectEq(FxReadCounter::markUpdate(), true, F("offer cache transition declared"));
++    uint8_t species0 = 0, species1 = 0, species2 = 0;
++    uint24_t name0 = 0, name1 = 0, name2 = 0;
++    LureZone::boxOfferName(0, species0, name0);
++    LureZone::boxOfferName(1, species1, name1);
++    LureZone::boxOfferName(2, species2, name2);
++    test.expectEq(species0, 9, F("spirit offer 0"));
++    test.expectEq(species1, 0, F("spirit offer 1"));
++    test.expectEq(species2, 6, F("spirit offer 2"));
++    test.expectEq(name0 != 0 && name1 != 0 && name2 != 0, true, F("names cached"));
++    test.expectEq(LureZone::boxOfferLure(), LURE_ITEM, F("cache lure identity"));
++    test.expectEq(LureZone::boxOfferGroup(), 1, F("cache group"));
++    {
++        const uint32_t t = micros();
++        LureStation::drawOverlay();
++        const uint32_t us = static_cast<uint32_t>(micros() - t);
++        Serial.print(F("reveal render us="));
++        Serial.println(static_cast<unsigned int>(us));
++        test.expectEq(us <= 19230u, true, F("reveal render within 52 fps"));
++    }
++    FxReadCounter::resetFrame();
++    worldFrame(0, 0);
++    test.expectEq(FxReadCounter::count(), 0, F("reveal frame zero metadata"));
++    test.expectEq(FxReadCounter::markUpdate(), true, F("reveal steady update"));
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Reveal), F("still reveal"));
++    {
++        const uint32_t t = micros();
++        LureStation::drawOverlay();
++        const uint32_t us = static_cast<uint32_t>(micros() - t);
++        Serial.print(F("reveal second render us="));
++        Serial.println(static_cast<unsigned int>(us));
++        test.expectEq(us <= 19230u, true, F("reveal second render within 52 fps"));
++    }
++    menuEdge(A_BUTTON); // skip animation and consume the edge
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Choice), F("skip to choice"));
++    {
++        const uint32_t t = micros();
++        LureStation::drawOverlay();
++        const uint32_t us = static_cast<uint32_t>(micros() - t);
++        Serial.print(F("choice render us="));
++        Serial.println(static_cast<unsigned int>(us));
++        test.expectEq(us <= 19230u, true, F("choice render within 52 fps"));
++    }
++    test.expectEq(FxReadCounter::count(), 0, F("skip zero metadata"));
++    test.expectEq(countRecords(), 1, F("skip spends nothing"));
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 1, F("held during choice"));
++    menuEdge(A_BUTTON); // fresh A selects first offer
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Confirm), F("select needs fresh A"));
++    test.expectEq(static_cast<uint8_t>(LureStation::page()) != 0xFF, true, F("confirm open"));
++    menuEdge(B_BUTTON); // B backs out to choice, no spend
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Choice), F("B backs to choice"));
++    test.expectEq(countRecords(), 1, F("cancel stores nothing"));
++    menuEdge(A_BUTTON);
++    test.expectEq(static_cast<uint8_t>(LureStation::page()),
++                  static_cast<uint8_t>(LureStation::Page::Confirm), F("re-select"));
++    {
++        const uint32_t t = micros();
++        LureStation::drawOverlay();
++        const uint32_t us = static_cast<uint32_t>(micros() - t);
++        Serial.print(F("confirm render us="));
++        Serial.println(static_cast<unsigned int>(us));
++        test.expectEq(us <= 19230u, true, F("confirm render within 52 fps"));
++    }
++    const uint32_t commitStart = micros();
++    menuEdge(A_BUTTON); // separate confirmation recruits once
++    const uint32_t commitUs = static_cast<uint32_t>(micros() - commitStart);
++    Serial.print(F("commit frame us="));
++    Serial.println(static_cast<unsigned int>(commitUs));
++    test.expectEq(commitUs <= 19230u, true, F("commit frame within 52 fps"));
++    test.expectEq(LureStation::active(), false, F("station cleared after recruit"));
++    test.expectEq(LureStation::openOverlay(), false, F("overlay closed"));
++    test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
++                  F("hold released after spend"));
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 0, F("single lure spent"));
++    test.expectEq(countRecords(), 2, F("exactly one recruit stored"));
++    StoreRecord recruited = {};
++    test.expectEq(storeRead(1, recruited), true, F("regular recruit slot 1"));
++    test.expectEq(recruited.id, 9, F("recruit species is offered"));
++    test.expectEq(static_cast<uint8_t>(player.party[0].id), 0, F("starter unchanged"));
++    test.expectEq(player.party[1].occupied(), false, F("regular recruit stays in collection"));
++    pressT(test); // dismiss chosen page from real global hook
++
++    // --- empty station after recruit, save/reload idle ----------------------
++    faceBox();
++    stationPress(test, F("empty station no lure"));
++    test.expectEq(LureStation::openOverlay(), false, F("no lure leaves overlay closed"));
++    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
++                                       LURE_ITEM), 0, F("empty bag unchanged"));
++    test.expectEq(runSave(), true, F("save after recruit"));
++    SaveFile after = {};
++    test.expectEq(saveFileLoad(after), true, F("after snapshot"));
++    test.expectEq(after.stationIdentity, 0, F("idle identity zero"));
++    test.expectEq(after.stationProgress, 0, F("idle progress zero"));
++    LureStation::restore(after.stationIdentity, after.stationProgress);
++    test.expectEq(LureStation::active(), false, F("reload station idle"));
++    test.expectEq(SaveController::load(), true, F("reload recruit save"));
++    test.expectEq(LureStation::active(), false, F("loaded station idle"));
++    StoreRecord reloaded = {};
++    test.expectEq(storeRead(1, reloaded), true, F("recruit persists"));
++    test.expectEq(reloaded.id, 9, F("recruit species persists"));
++    test.report(F("test_lure_station"));
++}
++
++} // namespace lure_station_fx_test_detail
+diff -ruN control/CreatureGathererFX/tst/fxdatatest/stack_test.hpp candidate/CreatureGathererFX/tst/fxdatatest/stack_test.hpp
+--- a/tst/fxdatatest/stack_test.hpp	2026-12-14 17:29:35
++++ b/tst/fxdatatest/stack_test.hpp	2026-12-14 17:40:16
+@@ -9,6 +9,7 @@
+ #include "src/engine/menu/InventoryMenu.hpp"
+ #include "src/engine/world/Chunk.hpp"
+ #include "src/engine/world/LureZone.hpp"
++#include "src/engine/world/LureStation.hpp"
+ #include "src/engine/world/World.hpp"
+ #include "src/fxdata.h"
+ #include "src/item/Inventory.hpp"
+@@ -204,6 +205,29 @@
+ // BattleFlow::update()/BattleMenu::draw(), the same seams the sketch's battle
+ // frame uses. One authored Heal consumable reaches the real Heal page; the
+ // action page is drawn before the ITEMS row opens it.
++// LS1: paint the station placement -> 12 manual steps -> ready reveal
++// cache -> skip -> select -> confirm/boxCommit -> chosen global chain.
++__attribute__((noinline)) inline void runStationChain(FxTest &test)
++{
++    player = Player();
++    item::inventoryClear(player.inventory);
++    LureStation::reset();
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
++                       item::lureId(0, 1), 1);
++    LureStation::open(0);
++    LureStation::input(LureZone::PICKER_BTN_A);
++    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
++    LureStation::open(0);
++    LureStation::input(LureZone::PICKER_BTN_A);
++    LureStation::input(LureZone::PICKER_BTN_A);
++    LureStation::input(LureZone::PICKER_BTN_B);
++    LureStation::input(LureZone::PICKER_BTN_A);
++    LureStation::input(LureZone::PICKER_BTN_A);
++    test.expectEq(LureStation::active(), false, F("station chain clears"));
++    test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
++                  F("station chain releases hold"));
++}
++
+ __attribute__((noinline)) inline void runDuelHealChain()
+ {
+     player = Player();
+@@ -371,6 +395,14 @@
+     // action/Heal page over the same paint. The base is unchanged, so this
+     // second low-water figure isolates the menu call depth.
+     runWorldMenuChain(test);
++    const uint16_t stationTop = paintStack();
++    runStationChain(test);
++    const uint16_t stationLow = lowWater(base, stationTop);
++    const uint16_t stationHeadroom = stationLow - base;
++    printAddress(F("station chain low"), stationLow);
++    printAddress(F("station chain headroom"), stationHeadroom);
++    test.expectEq(stationHeadroom >= MIN_HEADROOM, true,
++                  F("station chain headroom >= 219 B"));
+     runDuelHealChain();
+     const uint16_t menuLow = lowWater(base, top);
+     const uint16_t menuHeadroom = menuLow - base;
+diff -ruN control/CreatureGathererFX/tst/fxdatatest/test_lure_station.ino candidate/CreatureGathererFX/tst/fxdatatest/test_lure_station.ino
+--- a/tst/fxdatatest/test_lure_station.ino	1969-12-31 19:00:00
++++ b/tst/fxdatatest/test_lure_station.ino	2026-12-14 17:40:16
+@@ -0,0 +1,11 @@
++#include "harness/fx_globals.hpp"
++#include "lure_station_test.hpp"
++
++ScriptVm vm;
++
++void setup() {
++    fxTestSetup();
++    FxTest test;
++    lure_station_fx_test_detail::test_lure_station(test);
++}
++void loop() { exit(0); }
+diff -ruN control/CreatureGathererFX/tst/lure_station_test.hpp candidate/CreatureGathererFX/tst/lure_station_test.hpp
+--- a/tst/lure_station_test.hpp	1969-12-31 19:00:00
++++ b/tst/lure_station_test.hpp	2026-12-14 17:59:16
+@@ -0,0 +1,380 @@
++#pragma once
++
++#include "test.hpp"
++#include "fxdatatest/flag_operand.hpp"
++#include "beta_area_flow_test.hpp"
++#include "../src/engine/battle/DuelView.hpp"
++#include "../src/engine/menu/InventoryMenu.hpp"
++#include "../src/engine/battle/BattleFlow.hpp"
++#include "../src/engine/battle/BattlePresets.hpp"
++#include "../src/engine/battle/BattleSession.hpp"
++#include "../src/GameState.hpp"
++#include "../src/flags/flag_bit_array.hpp"
++#include "../src/globals.hpp"
++#include "../src/save/Compaction.hpp"
++#include "../src/save/SaveFile.hpp"
++#include "../src/save/SaveController.hpp"
++#include "../src/engine/world/LureStation.hpp"
++#include "../src/engine/world/LureZone.hpp"
++#include "../src/item/Inventory.hpp"
++#include "../src/item/ItemIds.hpp"
++#include "../src/lib/FxReadCounter.hpp"
++#include "../src/player/Player.hpp"
++#include "../src/vm/ScriptVM.hpp"
++#include "../src/vm/opcodes.hpp"
++#include <stddef.h>
++#include <string.h>
++#include "../src/save/FlashBackend.hpp"
++
++extern uint16_t flag_beta_complete;
++extern uint16_t flag_door;
++extern uint16_t flag_gift;
++extern uint16_t flag_lesson;
++extern uint16_t flag_started;
++
++namespace lure_station_test_detail {
++
++inline SaveFile emptySnapshot() {
++    SaveFile s = {};
++    memset(s.partySlots, 255, 3);
++    return s;
++}
++
++inline void resetWorld() {
++    flashFakeReset();
++    storeFresh();
++    player = Player();
++    item::inventoryClear(player.inventory);
++    item::setHeldLure(LureStation::LURE_NONE);
++    LureStation::reset();
++    dialogMenu.clear();
++    gameState.state = GameState_t::WORLD;
++    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
++}
++
++inline void placeLure(uint8_t site, uint8_t lureId) {
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lureId, 1);
++    LureStation::open(site);
++    LureStation::input(LureZone::PICKER_BTN_A);
++}
++
++} // namespace lure_station_test_detail
++
++inline void LureStationContractTest(TestSuite &suite) {
++    using namespace lure_station_test_detail;
++    Test test(__func__);
++    // Snapshot layout: 48 story bits (offsets 2..7), two station bytes at
++    // offsets 8/9, wallet reservation at offset 63; all older offsets stable.
++    test.assert(offsetof(SaveFile, flags), static_cast<size_t>(2), "flags offset 2");
++    test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(10), "party offset 10");
++    test.assert(offsetof(SaveFile, future), static_cast<size_t>(63), "future offset 63");
++    test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(64), "size 64");
++    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(6), "48 story bits");
++    SaveFile snap = emptySnapshot();
++    for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
++    snap.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
++    snap.stationProgress = STATION_READY_STEPS;
++    snap.future[0] = 0xFE; // proposed wallet byte reservation
++    test.assert(saveFileValid(snap), true, "valid station + wallet snapshot");
++    uint8_t wire[SAVE_SNAPSHOT_BYTES];
++    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
++    test.assert(wire[2], snap.flags[0], "wire offset 2 flag");
++    test.assert(wire[7], snap.flags[5], "wire offset 7 flag");
++    test.assert(wire[8], snap.stationIdentity, "wire offset 8 station identity");
++    test.assert(wire[9], snap.stationProgress, "wire offset 9 station progress");
++    test.assert(wire[63], 0xFE, "wire offset 63 wallet");
++    SaveFile decoded = {};
++    saveFileDecode(wire, decoded);
++    test.assert(decoded.stationIdentity, snap.stationIdentity, "station identity decode");
++    test.assert(decoded.stationProgress, snap.stationProgress, "station progress decode");
++    test.assert(decoded.future[0], 0xFE, "wallet decode");
++    test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
++
++    SaveFile bad = emptySnapshot();
++    bad.stationIdentity = static_cast<uint8_t>((2 << 5) | 1); // unknown site 2
++    test.assert(saveFileValid(bad), false, "unknown site rejected");
++    bad = emptySnapshot(); bad.stationIdentity = 0x20; // low 5 bits zero
++    test.assert(saveFileValid(bad), false, "zero lure code rejected");
++    bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>(13); // lure 12 unsupported
++    test.assert(saveFileValid(bad), false, "unsupported lure rejected");
++    bad = emptySnapshot(); bad.stationProgress = 1; // idle with progress
++    test.assert(saveFileValid(bad), false, "idle progress rejected");
++    bad = emptySnapshot(); bad.stationIdentity = 2; bad.stationProgress = 13;
++    test.assert(saveFileValid(bad), false, "progress beyond ready rejected");
++    bad = emptySnapshot(); bad.stationIdentity = 2; bad.stationProgress = 12;
++    test.assert(saveFileValid(bad), true, "ready boundary accepted");
++    bad = emptySnapshot(); bad.future[0] = 0xFF;
++    test.assert(saveFileValid(bad), true, "wallet 255 accepted");
++    bad = emptySnapshot(); bad.future[0] = 0; bad.stationIdentity = 2;
++    item::Inventory bag = {};
++    test.assert(saveStationHoldValid(bad, bag), false, "hold requires inventory");
++    item::inventoryAdd(bag, item::ItemKind::Lure, 1, 1);
++    test.assert(saveStationHoldValid(bad, bag), true, "matching hold inventory accepted");
++
++    // Story flag range: 48 unique addresses in offsets 2..7, no alias with
++    // station bytes (old flag bytes 6/7) and all generated flags inside range.
++    bool unique[48] = {};
++    for (uint16_t id = 0; id < 48; ++id) {
++        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 48-bit limit");
++        const uint8_t byte = static_cast<uint8_t>(id / 8);
++        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 6");
++        test.assert((flagMask(id) & (flagMask(id) - 1)) == 0, true, "single mask");
++        unique[id] = true;
++    }
++    for (uint16_t id = 0; id < 48; ++id) test.assert(unique[id], true, "unique slot");
++    test.assert(flag_beta_complete < 48 && flag_door < 48 && flag_gift < 48 &&
++                flag_lesson < 48 && flag_started < 48, true, "generated flags < 48");
++    test.assert(flagByte(48) == 6, true, "bit 48 lands on station identity byte");
++    test.assert(flagByte(56) == 7, true, "bit 56 lands on station progress byte");
++    suite.addTest(test);
++}
++
++inline void LureStationStateTest(TestSuite &suite) {
++    using namespace lure_station_test_detail;
++    Test test(__func__);
++    resetWorld();
++    uint8_t identity = 0xAA, steps = 0xAA;
++    LureStation::capture(identity, steps);
++    test.assert(identity, 0, "idle identity zero");
++    test.assert(steps, 0, "idle steps zero");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Empty), "empty phase");
++    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Empty), "empty site 1");
++    test.assert(LureStation::phase(2), static_cast<uint8_t>(LureStation::Phase::Invalid), "invalid site");
++
++    const uint8_t lure = item::lureId(0, 1); // item 1
++    placeLure(0, lure);
++    test.assert(LureStation::active(), true, "placed active");
++    test.assert(LureStation::activeSite(), 0, "site 0 active");
++    test.assert(LureStation::activeLure(), lure, "lure recorded");
++    test.assert(LureStation::activeSteps(), 0, "steps start zero");
++    test.assert(LureStation::boxFrame(), 0, "baited stock frame");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Baited), "baited phase");
++    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Busy), "site 1 busy");
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "held raw total stays");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0, "held spendable zero");
++    test.assert(item::heldLure(), lure, "held lure recorded");
++    LureStation::capture(identity, steps);
++    test.assert(identity, static_cast<uint8_t>((0 << 5) | (lure + 1)), "identity encoding");
++    test.assert(steps, 0, "progress encoding");
++
++    // Two-site competition preserves the active site; reduced LS1 fixture
++    // ignores the competing request without opening a modal.
++    LureStation::open(1);
++    test.assert(LureStation::openOverlay(), false, "second site request ignored");
++    test.assert(LureStation::activeSite(), 0, "second site does not replace");
++
++    // Step boundaries 5/6/11/12 and saturation.
++    for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
++    test.assert(LureStation::activeSteps(), 5, "5 steps");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Baited), "5 baited");
++    LureStation::onManualStep();
++    test.assert(LureStation::activeSteps(), 6, "6 steps");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Tracks), "6 tracks");
++    test.assert(LureStation::boxFrame(), 1, "tracks stock frame");
++    for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
++    test.assert(LureStation::activeSteps(), 11, "11 steps");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Tracks), "11 tracks");
++    LureStation::onManualStep();
++    test.assert(LureStation::activeSteps(), 12, "12 steps");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready), "12 ready");
++    test.assert(LureStation::boxFrame(), 2, "ready stock frame");
++    LureStation::onManualStep();
++    test.assert(LureStation::activeSteps(), 12, "ready saturates");
++    LureStation::capture(identity, steps);
++    test.assert(identity, 2, "site0 lure1 identity");
++    test.assert(steps, 12, "progress saturates at ready");
++
++    // Save/reload through the v3 snapshot bytes.
++    SaveFile snap = emptySnapshot();
++    snap.stationIdentity = identity;
++    snap.stationProgress = steps;
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 0);
++    uint8_t wire[SAVE_SNAPSHOT_BYTES];
++    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
++    test.assert(wire[8], 2, "saved station identity byte");
++    test.assert(wire[9], 12, "saved station progress byte");
++    item::Inventory bagCopy = player.inventory;
++    test.assert(saveFileValid(snap), true, "saved visit validates");
++    test.assert(saveStationHoldValid(snap, bagCopy), true, "saved hold matches inventory");
++    LureStation::reset();
++    test.assert(LureStation::active(), false, "reset idle");
++    test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "reset releases hold");
++    SaveFile reloaded = {};
++    saveFileDecode(wire, reloaded);
++    LureStation::restore(reloaded.stationIdentity, reloaded.stationProgress);
++    test.assert(LureStation::activeSite(), 0, "restore site");
++    test.assert(LureStation::activeLure(), lure, "restore lure");
++    test.assert(LureStation::activeSteps(), 12, "restore progress");
++    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready), "restore ready");
++    test.assert(item::heldLure(), lure, "restore rebuilds held lure");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0, "restored hold spendable");
++    // Legacy all-zero bytes mean idle.
++    LureStation::restore(0, 0);
++    test.assert(LureStation::active(), false, "zero bytes idle");
++    suite.addTest(test);
++}
++
++inline void LureStationHeldInventoryTest(TestSuite &suite) {
++    using namespace lure_station_test_detail;
++    Test test(__func__);
++    resetWorld();
++    const uint8_t lure = item::lureId(0, 1);
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, item::COUNT_MAX);
++    placeLure(0, lure);
++    // placeLure added one more from 99, capped at 99 total.
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 99, "full stack stays 99");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 98, "held stack spendable 98");
++    test.assert(item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 5), 0, "pickup refused at full stack");
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 99, "raw stays 99");
++    test.assert(item::inventoryTake(player.inventory, item::ItemKind::Lure, lure, item::COUNT_MAX), false, "take cannot consume reserved unit");
++    test.assert(item::inventoryTake(player.inventory, item::ItemKind::Lure, lure, 98), true, "take spendable 98");
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "one held unit remains");
++    test.assert(item::inventoryTake(player.inventory, item::ItemKind::Lure, lure, 1), false, "last unit held");
++    LureStation::withdraw();
++    test.assert(LureStation::active(), false, "withdraw clears visit");
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw adds nothing");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw releases hold");
++    test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "held cleared");
++    // Public withdraw clears an active ready visit and releases the hold; the
++    // reduced LS1 fixture leaves the interactive status/withdraw pages to LS3/LS6.
++    resetWorld();
++    placeLure(0, lure);
++    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
++    LureStation::withdraw();
++    test.assert(LureStation::active(), false, "withdraw clears ready visit");
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw keeps raw item");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw frees spendable");
++    suite.addTest(test);
++}
++
++inline void LureStationCommandProfileTest(TestSuite &suite) {
++    using namespace lure_station_test_detail;
++    Test test(__func__);
++    resetWorld();
++    ScriptVm vm;
++    uint8_t slot[128] = {};
++    // Body: if station 0 <phase> [station 0] (skip=2); station 5; End
++    slot[0] = 2; slot[1] = 9; slot[2] = 2; slot[3] = 9; // face record at (9,2), body incl End
++    uint8_t *body = &slot[4];
++    body[0] = LureStation::OP_IF_STATION;
++    body[1] = 0;
++    body[2] = static_cast<uint8_t>(LureStation::Phase::Empty);
++    body[3] = 2; // exact encoded width of [Station, id]
++    body[4] = LureStation::OP_STATION;
++    body[5] = 0;
++    body[6] = LureStation::OP_STATION;
++    body[7] = 5;
++    body[8] = static_cast<uint8_t>(EventOpcode::End);
++    EventFacts facts;
++    EventRequest req = vm.runLocal(slot, static_cast<uint16_t>((3 << 8) | 9),
++                                   static_cast<uint16_t>((2 << 8) | 9), facts);
++    test.assert(req.kind, static_cast<uint8_t>(EventRequestKind::Station), "if-station true station request");
++    test.assert(req.a, 0, "station operand id 0");
++    test.assert(LureStation::OP_STATION, 27, "station opcode 27");
++    test.assert(LureStation::OP_IF_STATION, 28, "if-station opcode 28");
++    // Change phase to baited: guard false must skip exactly the two-byte
++    // Station instruction and run the following Station 5.
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 1, 1);
++    LureStation::reset();
++    LureStation::open(0);
++    LureStation::input(LureZone::PICKER_BTN_A); // active baited
++    req = vm.runLocal(slot, static_cast<uint16_t>((3 << 8) | 9),
++                      static_cast<uint16_t>((2 << 8) | 9), facts);
++    test.assert(req.kind, static_cast<uint8_t>(EventRequestKind::Station), "guard false runs next station");
++    test.assert(req.a, 5, "skipped two-byte station to id 5");
++    // Guard phases 1..4 all match current phase.
++    const uint8_t phases[4] = {1, 4, 2, 3};
++    for (uint8_t i = 0; i < 4; ++i) {
++        body[2] = phases[i];
++        req = vm.runLocal(slot, static_cast<uint16_t>((3 << 8) | 9),
++                          static_cast<uint16_t>((2 << 8) | 9), facts);
++        test.assert(req.a, phases[i] == 1 ? 0 : 5, "phase guard comparison");
++    }
++    suite.addTest(test);
++}
++
++inline void LureStationHeldDisplayTest(TestSuite &suite) {
++    using namespace lure_station_test_detail;
++    Test test(__func__);
++    resetWorld();
++    item::Inventory bag = {};
++    item::inventoryClear(bag);
++    item::inventoryAdd(bag, item::ItemKind::Lure, 1, 1); // held-only stack
++    item::inventoryAdd(bag, item::ItemKind::Lure, 2, 2); // spendable 1 after hold
++    item::inventoryAdd(bag, item::ItemKind::Consumable, 3, 1);
++    item::setHeldLure(1);
++    test.assert(item::inventoryNonZeroCount(bag), static_cast<uint8_t>(2),
++                "held-only stack excluded from row count");
++    item::ItemKind kind = item::ItemKind::Key;
++    uint8_t id = 0xFF;
++    test.assert(item::inventoryNthNonZero(bag, 0, kind, id), true, "first spendable row");
++    test.assert(id, static_cast<uint8_t>(2), "held stack skipped in list order");
++    test.assert(kind, static_cast<uint8_t>(item::ItemKind::Lure), "first row is lure");
++    test.assert(item::inventoryNthNonZero(bag, 1, kind, id), true, "second row");
++    test.assert(kind, static_cast<uint8_t>(item::ItemKind::Consumable), "second row consumable");
++    test.assert(item::inventoryNthNonZero(bag, 2, kind, id), false, "held-only row absent");
++    InventoryMenu menu = {};
++    inventoryMenuOpen(menu, bag);
++    test.assert(menu.view.itemCount, static_cast<uint8_t>(2), "bag page count excludes held stack");
++    test.assert(menu.rowId[0], static_cast<uint8_t>(2), "bag page skips held-only row");
++    test.assert(menu.rowKind[1], static_cast<uint8_t>(item::ItemKind::Consumable), "second cached row");
++    bag.lures[1] = 0; // keep only the held raw-2 stack + consumable
++    item::setHeldLure(2); // raw 2 -> spendable 1 count draw
++    InventoryMenu held = {};
++    inventoryMenuOpen(held, bag);
++    test.assert(item::inventorySpendableCount(bag, item::ItemKind::Lure, 2),
++                static_cast<uint8_t>(1), "held stack spendable count 1");
++    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
++    drawInventoryMenu(held, bag);
++    uint8_t heldPixels[Arduboy2Base::BUFFER_BYTES];
++    memcpy(heldPixels, Arduboy2Base::sBuffer, sizeof(heldPixels));
++    // Reference bag with the same visible items and raw count 1 (no hold).
++    item::Inventory ref = {};
++    item::inventoryClear(ref);
++    item::inventoryAdd(ref, item::ItemKind::Lure, 2, 1);
++    item::inventoryAdd(ref, item::ItemKind::Consumable, 3, 1);
++    item::setHeldLure(item::LURE_COUNT + 1);
++    InventoryMenu refMenu = {};
++    inventoryMenuOpen(refMenu, ref);
++    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
++    drawInventoryMenu(refMenu, ref);
++    test.assert(memcmp(heldPixels, Arduboy2Base::sBuffer, sizeof(heldPixels)) == 0,
++                true, "bag draw shows spendable held count");
++
++    // Battle result footer count uses spendable post-grant count.
++    LureStation::reset();
++    item::setHeldLure(item::LURE_COUNT + 1);
++    beta_flow_test_detail::freshGame();
++    LureStation::reset();
++    item::inventoryClear(player.inventory);
++    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 1);
++    item::setHeldLure(2);
++    item::setBattleInventory(&player.inventory);
++    enterBattle();
++    gameState.state = GameState_t::BATTLE;
++    beta_flow_test_detail::installBetaDrawPair(9, 2, 75);
++    battleSession().setRng({beta_flow_test_detail::betaGatherHitRng});
++    battleSession().beginWild(9, 3, true, 2);
++    beta_flow_test_detail::gatherRound();
++    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
++                static_cast<uint8_t>(2), "gather granted raw second unit");
++    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 2),
++                static_cast<uint8_t>(1), "granted unit remains spendable");
++    test.assert(duel::drawLureCache().itemId, static_cast<uint8_t>(2), "footer lure id cached");
++    test.assert(duel::drawLureCache().count, static_cast<uint8_t>(1),
++                "footer count subtracts held lure");
++    LureStation::reset();
++    item::setHeldLure(LureStation::LURE_NONE);
++    suite.addTest(test);
++}
++
++inline void LureStationSuite(TestRunner &runner) {
++    TestSuite suite("Lure station contract");
++    LureStationContractTest(suite);
++    LureStationStateTest(suite);
++    LureStationHeldInventoryTest(suite);
++    LureStationCommandProfileTest(suite);
++    LureStationHeldDisplayTest(suite);
++    lure_station_test_detail::resetWorld();
++    runner.addTestSuite(suite);
++}
+diff -ruN control/CreatureGathererFX/tst/main.cpp candidate/CreatureGathererFX/tst/main.cpp
+--- a/tst/main.cpp	2026-12-14 17:29:35
++++ b/tst/main.cpp	2026-12-14 17:40:16
+@@ -37,6 +37,7 @@
+ #include "battle_presets_test.hpp"
+ #include "battle_slim_test.hpp"
+ #include "beta_area_flow_test.hpp"
++#include "lure_station_test.hpp"
+ #ifdef CGFX_DUEL_BATTLE
+ #include "duel_kernel_test.hpp"
+ #include "duel_session_integration_test.hpp"
+@@ -208,6 +209,7 @@
+     BattlePresetsSuite(tests);
+     battle_slim_fixture::BattleSlimScaffoldSuite(tests);
+     std::cout << "FirstBetaAreaFlowSuite" << std::endl;
++    LureStationSuite(tests);
+     FirstBetaAreaFlowSuite(tests);
+     std::cout << "FirstBetaAreaFlowSuite finished" << std::endl;
+     std::cout << "P11RouteSuite" << std::endl;
+diff -ruN control/CreatureGathererFX/tst/script_tests/action_test.cpp candidate/CreatureGathererFX/tst/script_tests/action_test.cpp
+--- a/tst/script_tests/action_test.cpp	2026-12-14 17:29:35
++++ b/tst/script_tests/action_test.cpp	2026-12-14 17:40:16
+@@ -131,6 +131,14 @@
+ void clear() { ++stubClearLureCalls; }
+ } // namespace LureZone
+ 
++// LS1 testvm seam: the real LureStation phase cache is linked in the host and
++// device suites; the VM leg only needs a controllable phase result for guard
++// width/skip decoding.
++uint8_t stubStationPhase = 0;
++namespace LureStation {
++uint8_t phase(uint8_t) { return stubStationPhase; }
++} // namespace LureStation
++
+ uint16_t readScriptTextCountForTest() { return scriptTextCount; }
+ 
+ void guardPathsGoldenTest(TestSuite &t) {

@@ -1,0 +1,4 @@
+4efd2d93625daed9938d9843d6e0ec4a6a00561e9ddb893a4090779e80eeb9f1  /Users/connorfranc/code/creaturegather/CreatureGathererFX/build/reports/vxr9/85t8/LS1/control.elf
+6f615e283029f4b130c1bc492ff7a3c5c42f8887b4fb140586842cbe21c5e377  /Users/connorfranc/code/creaturegather/CreatureGathererFX/build/reports/vxr9/85t8/LS1/candidate.elf
+9f3d92e4bce4b965bc445c53f284d7867e9d9d154aae002e7c31abd4caed8210  /Users/connorfranc/code/creaturegather/CreatureGathererFX/build/reports/vxr9/85t8/LS1/candidate.patch
+d333206f789187bd558e499e7927161683fddad95fc7f73b9822d117abcb6700  /Users/connorfranc/code/creaturegather/CreatureGathererFX/build/reports/vxr9/85t8/LS1/candidate.hex
