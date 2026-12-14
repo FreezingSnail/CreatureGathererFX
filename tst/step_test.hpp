@@ -64,47 +64,26 @@ void seedInertZone(WorldTransient &world) {
     uint8_t *cache = world.zoneTableCache;
     memset(cache, 0, Encounter::CACHE_BYTES);
     for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) cache[slot] = slot;
-    cache[Encounter::SLOT_COUNT] = 2;
-    cache[Encounter::SLOT_COUNT + 1] = 5;
+    cache[Encounter::ROW_MIN_OFFSET] = 2;
+    cache[Encounter::ROW_MAX_OFFSET] = 5;
     cache[Encounter::CACHE_VALID_OFFSET] = 1;
-    cache[Encounter::CACHE_TABLE_BASE_OFFSET] = 0;
-    cache[Encounter::CACHE_TABLE_COUNT_OFFSET] = 1;
-    cache[Encounter::CACHE_TABLE_INDEX_OFFSET] = 0;
 }
 
 // Author chunk 1 and chunk 33 via the FX fake so onChunkChange's load() result
 // drives the lure keep/clear decision.
 void prepareLureZones() {
-    fxDataFake::dataBase = EncounterFXData::zoneDefs;
+    fxDataFake::dataBase = encounter_rows;
     std::memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
     const uint16_t chunks[2] = {1, 33};
-    for (uint8_t zone = 0; zone < 2; ++zone) {
-        const uint8_t o = static_cast<uint8_t>(zone * Encounter::ZONE_BYTES);
-        fxDataFake::dataBytes[o] = static_cast<uint8_t>(chunks[zone]);
-        fxDataFake::dataBytes[o + 1] = static_cast<uint8_t>(chunks[zone] >> 8);
-        fxDataFake::dataBytes[o + 2] = 0;
-        fxDataFake::dataBytes[o + 3] = Encounter::TABLE_COUNT;
-        fxDataFake::dataBytes[o + 4] = 1;
-        fxDataFake::dataBytes[o + 5] = 1;
-        fxDataFake::dataBytes[o + 6] = 2;
-        fxDataFake::dataBytes[o + 7] = 3;
-        fxDataFake::dataBytes[o + 8] = 4;
-        fxDataFake::dataBytes[o + 9] = 0;
-    }
-    for (uint8_t zone = 2; zone < Encounter::ZONE_COUNT; ++zone) {
-        const uint8_t o = static_cast<uint8_t>(zone * Encounter::ZONE_BYTES);
-        fxDataFake::dataBytes[o] = 255;
-        fxDataFake::dataBytes[o + 1] = 255;
-    }
-    const uint8_t tableOffset =
-        static_cast<uint8_t>(Encounter::ZONE_COUNT * Encounter::ZONE_BYTES);
-    for (uint8_t table = 0; table < Encounter::TABLE_COUNT; ++table) {
-        const uint8_t base = static_cast<uint8_t>(
-            tableOffset + table * Encounter::TABLE_BYTES);
+    for (uint8_t index = 0; index < 2; ++index) {
+        const std::size_t row =
+            static_cast<std::size_t>(chunks[index]) * Encounter::ROW_BYTES;
         for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot)
-            fxDataFake::dataBytes[base + slot] = slot;
-        fxDataFake::dataBytes[base + Encounter::SLOT_COUNT] = 2;
-        fxDataFake::dataBytes[base + Encounter::SLOT_COUNT + 1] = 5;
+            fxDataFake::dataBytes[row + slot] = slot;
+        fxDataFake::dataBytes[row + Encounter::ROW_MIN_OFFSET] = 2;
+        fxDataFake::dataBytes[row + Encounter::ROW_MAX_OFFSET] = 5;
+        fxDataFake::dataBytes[row + Encounter::ROW_LEVEL_OFFSET] = 0;
+        fxDataFake::dataBytes[row + Encounter::ROW_PRESENT_OFFSET] = 1;
     }
     fxDataFake::readCount = 0;
 }

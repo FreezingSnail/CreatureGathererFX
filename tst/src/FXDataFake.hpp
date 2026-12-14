@@ -12,7 +12,10 @@ inline uint32_t readCount = 0;
 inline uint24_t dataBase = 0;
 inline uint24_t lastDataAddress = 0;
 inline size_t lastDataLength = 0;
-inline uint8_t dataBytes[160] = {};
+// Host mirror of the cart window under test. The derived encounter rows
+// span every authored chunk, so the window covers the full 2048-chunk row
+// block; other suites still use the first bytes.
+inline uint8_t dataBytes[2048 * 16 + 16] = {};
 }
 
 namespace FX {

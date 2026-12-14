@@ -7,25 +7,9 @@
 namespace Encounter {
 namespace {
 
-constexpr uint8_t SPECIES_COUNT = 32;
 #ifdef TEST
 Rng testRng = nullptr;
 #endif
-
-uint16_t readChunkId(const uint8_t *zone) {
-    return static_cast<uint16_t>(zone[0]) |
-           (static_cast<uint16_t>(zone[1]) << 8);
-}
-
-bool validTable(const uint8_t *table) {
-    if (table[SLOT_COUNT] == 0 || table[SLOT_COUNT] > table[SLOT_COUNT + 1]) {
-        return false;
-    }
-    for (uint8_t slot = 0; slot < SLOT_COUNT; ++slot) {
-        if (table[slot] >= SPECIES_COUNT) return false;
-    }
-    return true;
-}
 
 Rng selectedRng(Rng requested) {
 #ifdef TEST
@@ -48,55 +32,22 @@ void invalidate(uint8_t *cache) {
 
 bool load(uint8_t *cache, uint16_t chunkId) {
     invalidate(cache);
-    uint8_t reads = 0;
 
-    for (uint8_t zoneIndex = 0; zoneIndex < ZONE_COUNT; ++zoneIndex) {
-        const uint24_t zoneAddress = EncounterFXData::zoneDefs +
-            static_cast<uint24_t>(zoneIndex) * ZONE_BYTES;
-        FxRead::bytes(zoneAddress, cache, ZONE_BYTES);
-        ++reads;
-        if (readChunkId(cache) != chunkId) continue;
-
-        const uint8_t tableBase = cache[2];
-        const uint8_t tableCount = cache[3];
-        const uint8_t typeMask = cache[4];
-        const uint8_t levelOffset = cache[9];
-        if (tableCount == 0 || tableBase >= TABLE_COUNT ||
-            static_cast<uint16_t>(tableBase) + tableCount > TABLE_COUNT) {
-            FxReadCounter::transitionExact(reads);
-            invalidate(cache);
-            return false;
-        }
-
-        const uint24_t tableAddress = EncounterFXData::tables +
-            static_cast<uint24_t>(tableBase) * TABLE_BYTES;
-        FxRead::bytes(tableAddress, cache, TABLE_BYTES);
-        ++reads;
-        if (!validTable(cache)) {
-            FxReadCounter::transitionExact(reads);
-            invalidate(cache);
-            return false;
-        }
-
-        // Keep transition metadata after the table payload. (The zone's
-        // lure nibbles at cache[5..8] are no longer retained: P05 removed
-        // lure-zone table bias from ordinary play and P10 deletes the
-        // dead select() fetch branch; the cache layout is unchanged.)
-        cache[CACHE_VALID_OFFSET] = 1;
-        cache[CACHE_CHUNK_LOW_OFFSET] = static_cast<uint8_t>(chunkId);
-        cache[CACHE_CHUNK_HIGH_OFFSET] = static_cast<uint8_t>(chunkId >> 8);
-        cache[CACHE_TABLE_BASE_OFFSET] = tableBase;
-        cache[CACHE_TABLE_COUNT_OFFSET] = tableCount;
-        cache[CACHE_TYPE_MASK_OFFSET] = typeMask;
-        cache[CACHE_LEVEL_OFFSET] = levelOffset;
-        cache[CACHE_TABLE_INDEX_OFFSET] = tableBase;
-        FxReadCounter::transitionExact(reads);
-        return true;
+    // One transition read. The generated row owns the species, inclusive
+    // level bounds and level offset, so the retired zone scan, span check and
+    // table species check are enforced at generation and by the host/packed
+    // validator instead of on the AVR. Widen before the shift: the last
+    // authored chunk reaches 32,752 bytes into the row block.
+    const uint24_t address = encounter_rows +
+        (static_cast<uint24_t>(chunkId) << ROW_SHIFT);
+    FxRead::bytes(address, cache, ROW_BYTES);
+    FxReadCounter::transitionExact(1);
+    if (cache[ROW_PRESENT_OFFSET] != 1) {
+        invalidate(cache);
+        return false;
     }
-
-    invalidate(cache);
-    FxReadCounter::transitionExact(reads);
-    return false;
+    cache[CACHE_VALID_OFFSET] = 1;
+    return true;
 }
 
 uint8_t partyAverageLevel(const Creature party[PARTY_SIZE]) {
@@ -117,28 +68,20 @@ bool select(const uint8_t *cache, const Creature party[PARTY_SIZE], Rng rng,
             Decision &out) {
     if (cache[CACHE_VALID_OFFSET] != 1) return false;
     // No occupied member (empty party) cannot enter combat: refuse before
-    // any slot roll. The cached base table always selects (P05: no
-    // lure-zone table bias in ordinary play; the biased fetch branch was
-    // dead code deleted at P10-repair), keeping selection RAM-only.
-    // Authored and packed validation prove every table span, species ID and
-    // level bound, so the cache-valid state, the drawn slot and a nonempty
-    // party are the only selection-time concerns left.
-    if (partyAverageLevel(party) == 0) return false;
-    const uint8_t *table = cache;
+    // any slot roll. Authored and packed validation prove every species ID,
+    // level bound and offset, so the cache-valid state, the drawn slot and a
+    // nonempty party are the only selection-time concerns left.
+    const uint8_t average = partyAverageLevel(party);
+    if (average == 0) return false;
 
     const uint8_t slot = rollSlot(selectedRng(rng));
-    if (slot >= SLOT_COUNT || table[slot] >= SPECIES_COUNT) return false;
-
-    const int16_t rawLevel = static_cast<int16_t>(partyAverageLevel(party)) +
-        static_cast<int8_t>(cache[CACHE_LEVEL_OFFSET]);
-    const int16_t floor = table[TABLE_BYTES - 2];
-    const int16_t ceil = table[TABLE_BYTES - 1];
-    int16_t level = rawLevel;
-    if (level < floor) level = floor;
-    if (level > ceil) level = ceil;
+    int16_t level = static_cast<int16_t>(average) +
+        static_cast<int8_t>(cache[ROW_LEVEL_OFFSET]);
+    if (level < cache[ROW_MIN_OFFSET]) level = cache[ROW_MIN_OFFSET];
+    if (level > cache[ROW_MAX_OFFSET]) level = cache[ROW_MAX_OFFSET];
     if (level <= 0 || level > 255) return false;
 
-    out.creatureId = table[slot];
+    out.creatureId = cache[slot];
     out.level = static_cast<uint8_t>(level);
     out.slot = slot;
     return true;

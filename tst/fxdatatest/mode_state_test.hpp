@@ -78,57 +78,27 @@ inline void test_mode_state(FxTest &test)
         test.expectEq(worldState().propertyWindow[i], 0, F("property window cleared"));
     }
     // exitBattle() value-initialises the world, so the battle round trip is a
-    // world re-entry: the chunk-change transition loads the authored zone for
-    // the player's chunk. Read the packed zone independently and prove the
+    // world re-entry: the chunk-change transition loads the derived row for
+    // the player's chunk. Read the packed row independently and prove the
     // cache holds exactly that payload after the transition.
     const uint16_t chunk = Chunk::chunkOfLocation(0x0A0B);
-    uint8_t zone[Encounter::ZONE_BYTES] = {};
-    bool zoneFound = false;
-    for (uint8_t index = 0; index < Encounter::ZONE_COUNT; ++index) {
-        FX::readDataBytes(EncounterFXData::zoneDefs +
-                              static_cast<uint24_t>(index) * Encounter::ZONE_BYTES,
-                          zone, sizeof(zone));
-        if ((static_cast<uint16_t>(zone[0]) |
-             (static_cast<uint16_t>(zone[1]) << 8)) == chunk) {
-            zoneFound = true;
-            break;
-        }
-    }
-    test.expectEq(zoneFound, true, F("authored zone for the player chunk"));
-    uint8_t packedTable[Encounter::TABLE_BYTES];
-    FX::readDataBytes(EncounterFXData::tables +
-                          static_cast<uint24_t>(zone[2]) * Encounter::TABLE_BYTES,
-                      packedTable, sizeof(packedTable));
-    for (uint8_t i = 0; i < Encounter::TABLE_BYTES; ++i) {
-        test.expectEq(worldState().zoneTableCache[i], packedTable[i],
-                      F("cache holds the packed base table"));
+    uint8_t packedRow[Encounter::ROW_BYTES] = {};
+    FX::readDataBytes(encounter_rows +
+                          (static_cast<uint24_t>(chunk) << Encounter::ROW_SHIFT),
+                      packedRow, sizeof(packedRow));
+    test.expectEq(packedRow[Encounter::ROW_PRESENT_OFFSET], 1,
+                  F("authored row for the player chunk"));
+    for (uint8_t i = 0; i < Encounter::ROW_BYTES; ++i) {
+        test.expectEq(worldState().zoneTableCache[i], packedRow[i],
+                      F("cache holds the packed chunk row"));
     }
     test.expectEq(worldState().zoneTableCache[Encounter::CACHE_VALID_OFFSET], 1,
                   F("zone cache valid after world re-entry"));
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_CHUNK_LOW_OFFSET], zone[0],
-                  F("cache chunk low matches the packed zone"));
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_TABLE_COUNT_OFFSET], zone[3],
-                  F("cache table count matches the packed zone"));
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_TYPE_MASK_OFFSET], zone[4],
-                  F("cache type mask matches the packed zone"));
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_LEVEL_OFFSET], zone[9],
-                  F("cache level offset matches the packed zone"));
-    // P05/P10 retired lure-nibble retention at zone load (Encounter::load
-    // keeps only transition metadata; the packed zone bytes still carry
-    // them for the host validator), so both cache nibble bytes stay zero.
-    // (Stale-oracle repair found by packet P12: these two asserts expected
-    // the pre-P05 retained nibbles and failed independent of P12.)
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_NIBBLES_OFFSET],
-                  static_cast<uint8_t>(0),
-                  F("cache lure nibbles retired since P05"));
-    test.expectEq(worldState().zoneTableCache[Encounter::CACHE_NIBBLES_OFFSET + 1],
-                  static_cast<uint8_t>(0),
-                  F("cache lure nibbles retired since P05"));
 
     // Authored coverage ends at the area bounds: crossing into a chunk with no
     // authored zone still invalidates the cache (Encounter::load failure).
     WorldEngine::setPos(worldState(), 0, 0);
-    for (uint8_t i = 0; i < sizeof(worldState().zoneTableCache); ++i) {
+    for (uint8_t i = 0; i < Encounter::CACHE_BYTES; ++i) {
         test.expectEq(worldState().zoneTableCache[i], 0, F("zoneless chunk clears the cache"));
     }
 

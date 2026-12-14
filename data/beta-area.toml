@@ -15,6 +15,12 @@ contract = "first-beta"
 revision = "2026-10-12"
 scope = "beta-area"
 
+# Runtime encounter ABI source (`EncounterFXData::zoneDefs` + `tables`).
+# cgfx-tools expands it into one fixed row per map chunk at generation so the
+# firmware resolves an encounter with one cart read instead of a zone scan.
+# Relative to this contract file, matching the other project inputs.
+encounters_source = "../fxdata/data/encounters.txt"
+
 # Bounds are inclusive tile coordinates. The area must stay self-contained:
 # empty GID 0 blocks movement, so only cells inside these bounds are authored.
 [area]

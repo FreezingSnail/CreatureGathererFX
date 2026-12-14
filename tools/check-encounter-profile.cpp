@@ -84,8 +84,7 @@ bool parseArray(const std::string &source, const char *name,
 
 bool validateEncounterData(const std::vector<uint8_t> &zones,
                            const std::vector<uint8_t> &tables,
-                           std::string &error) {
-    if (zones.size() != Encounter::ZONE_COUNT * Encounter::ZONE_BYTES) {
+                           std::string &error) {    if (zones.size() != Encounter::ZONE_COUNT * Encounter::ZONE_BYTES) {
         error = "zoneDefs must contain exactly the declared zone slots";
         return false;
     }
@@ -166,6 +165,87 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
     return true;
 }
 
+// Derived per-chunk encounter row ABI shared with the firmware
+// (`Encounter::ROW_*`) and the Tools emitter. Ten species, inclusive floor,
+// inclusive ceiling, signed level offset, a presence byte and two spare bytes.
+constexpr uint8_t kRowBytes = 16;
+constexpr uint8_t kRowMinOffset = Encounter::SLOT_COUNT;
+constexpr uint8_t kRowMaxOffset = kRowMinOffset + 1;
+constexpr uint8_t kRowLevelOffset = kRowMinOffset + 2;
+constexpr uint8_t kRowPresentOffset = kRowMinOffset + 3;
+
+// Expands the authored ABI into one row per map chunk using the retired
+// runtime scan order: the first zone whose chunk id matches owns the chunk and
+// contributes its base table plus the zone level offset. Chunks with no active
+// zone keep a zeroed row and presence 0. This is the independent host
+// derivation the packed check compares against the generated cart bytes.
+std::vector<uint8_t> buildEncounterRows(const std::vector<uint8_t> &zones,
+                                        const std::vector<uint8_t> &tables) {
+    std::vector<uint8_t> rows(
+        static_cast<std::size_t>(Chunk::CHUNK_COUNT) * kRowBytes, 0);
+    for (uint16_t chunk = 0; chunk < Chunk::CHUNK_COUNT; ++chunk) {
+        for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
+            const std::size_t base =
+                static_cast<std::size_t>(zone) * Encounter::ZONE_BYTES;
+            const uint16_t authored = static_cast<uint16_t>(zones[base]) |
+                (static_cast<uint16_t>(zones[base + 1]) << 8);
+            if (authored != chunk) continue;
+            const std::size_t table =
+                static_cast<std::size_t>(zones[base + 2]) * Encounter::TABLE_BYTES;
+            const std::size_t row = static_cast<std::size_t>(chunk) * kRowBytes;
+            for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
+                rows[row + slot] = tables[table + slot];
+            }
+            rows[row + kRowMinOffset] = tables[table + Encounter::SLOT_COUNT];
+            rows[row + kRowMaxOffset] = tables[table + Encounter::SLOT_COUNT + 1];
+            rows[row + kRowLevelOffset] = zones[base + 9];
+            rows[row + kRowPresentOffset] = 1;
+            break;
+        }
+    }
+    return rows;
+}
+
+bool validateDerivedEncounterRows(const std::vector<uint8_t> &zones,
+                                  const std::vector<uint8_t> &tables,
+                                  std::string &error) {
+    const std::vector<uint8_t> rows = buildEncounterRows(zones, tables);
+    if (rows.size() != static_cast<std::size_t>(Chunk::CHUNK_COUNT) * kRowBytes) {
+        error = "derived encounter rows do not cover every map chunk";
+        return false;
+    }
+    for (uint16_t chunk = 0; chunk < Chunk::CHUNK_COUNT; ++chunk) {
+        const std::size_t row = static_cast<std::size_t>(chunk) * kRowBytes;
+        if (rows[row + kRowPresentOffset] == 0) {
+            for (uint8_t byte = 0; byte < kRowBytes; ++byte) {
+                if (rows[row + byte] != 0) {
+                    error = "absent encounter rows must be zeroed";
+                    return false;
+                }
+            }
+            continue;
+        }
+        for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
+            if (rows[row + slot] >= kSpeciesCount) {
+                error = "derived row species ID is outside the generated roster";
+                return false;
+            }
+        }
+        const uint8_t floor = rows[row + kRowMinOffset];
+        const uint8_t ceil = rows[row + kRowMaxOffset];
+        if (floor == 0 || floor > ceil) {
+            error = "derived row level bounds must be within 1..255";
+            return false;
+        }
+        if (rows[row + kRowPresentOffset + 1] != 0 ||
+            rows[row + kRowPresentOffset + 2] != 0) {
+            error = "derived row spare bytes must stay zero";
+            return false;
+        }
+    }
+    return true;
+}
+
 bool validateEncounterSource(const std::string &source, std::string &error) {
     const std::size_t namespaceAt = source.find("namespace EncounterFXData");
     const std::size_t zoneAt = source.find("uint8_t zoneDefs[]");
@@ -181,7 +261,8 @@ bool validateEncounterSource(const std::string &source, std::string &error) {
     std::vector<uint8_t> tables;
     return parseArray(source, "zoneDefs", zones, error) &&
            parseArray(source, "tables", tables, error) &&
-           validateEncounterData(zones, tables, error);
+           validateEncounterData(zones, tables, error) &&
+           validateDerivedEncounterRows(zones, tables, error);
 }
 
 bool readPublishedOffset(const std::string &header, const char *name,
@@ -211,8 +292,12 @@ bool validatePackedEncounterData(const std::vector<uint8_t> &zones,
                                  std::string &error) {
     std::size_t zoneOffset = 0;
     std::size_t tableOffset = 0;
+    std::size_t rowOffset = 0;
     if (!readPublishedOffset(header, "zoneDefs", zoneOffset, error) ||
-        !readPublishedOffset(header, "tables", tableOffset, error)) return false;
+        !readPublishedOffset(header, "tables", tableOffset, error) ||
+        !readPublishedOffset(header, "encounter_rows", rowOffset, error)) {
+        return false;
+    }
     if (tableOffset != zoneOffset + zones.size() ||
         zoneOffset + zones.size() > packed.size() ||
         tableOffset + tables.size() > packed.size()) {
@@ -222,6 +307,15 @@ bool validatePackedEncounterData(const std::vector<uint8_t> &zones,
     if (!std::equal(zones.begin(), zones.end(), packed.begin() + zoneOffset) ||
         !std::equal(tables.begin(), tables.end(), packed.begin() + tableOffset)) {
         error = "encounters.txt bytes differ from published FX image bytes";
+        return false;
+    }
+    const std::vector<uint8_t> rows = buildEncounterRows(zones, tables);
+    if (rowOffset + rows.size() > packed.size()) {
+        error = "published encounter row range is outside the packed image";
+        return false;
+    }
+    if (!std::equal(rows.begin(), rows.end(), packed.begin() + rowOffset)) {
+        error = "derived encounter rows differ from published FX image bytes";
         return false;
     }
     return true;

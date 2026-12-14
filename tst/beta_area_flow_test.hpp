@@ -135,11 +135,31 @@ uint8_t flowRng(uint8_t lower, uint8_t upper) {
 }
 
 void installZoneFixture() {
-    fxDataFake::dataBase = EncounterFXData::zoneDefs;
+    // Mirror the generated per-chunk rows: expand the authored zone/table
+    // fixture once into the fake cart window. Only the host mirror is
+    // derived here; the packed-image row bytes are validated by the host
+    // checker and read by the device suites.
+    fxDataFake::dataBase = encounter_rows;
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
-    memcpy(fxDataFake::dataBytes, kZoneDefs, sizeof(kZoneDefs));
-    memcpy(fxDataFake::dataBytes + (EncounterFXData::tables - EncounterFXData::zoneDefs),
-           kTables, sizeof(kTables));
+    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
+        const uint8_t base = static_cast<uint8_t>(zone * Encounter::ZONE_BYTES);
+        const uint16_t chunk = static_cast<uint16_t>(kZoneDefs[base]) |
+            (static_cast<uint16_t>(kZoneDefs[base + 1]) << 8);
+        if (chunk == 0xFFFF) break;
+        const std::size_t row =
+            static_cast<std::size_t>(chunk) * Encounter::ROW_BYTES;
+        const std::size_t table =
+            static_cast<std::size_t>(kZoneDefs[base + 2]) * Encounter::TABLE_BYTES;
+        for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
+            fxDataFake::dataBytes[row + slot] = kTables[table + slot];
+        }
+        fxDataFake::dataBytes[row + Encounter::ROW_MIN_OFFSET] =
+            kTables[table + Encounter::SLOT_COUNT];
+        fxDataFake::dataBytes[row + Encounter::ROW_MAX_OFFSET] =
+            kTables[table + Encounter::SLOT_COUNT + 1];
+        fxDataFake::dataBytes[row + Encounter::ROW_LEVEL_OFFSET] = kZoneDefs[base + 9];
+        fxDataFake::dataBytes[row + Encounter::ROW_PRESENT_OFFSET] = 1;
+    }
 }
 
 void installEvolutionFixture() {

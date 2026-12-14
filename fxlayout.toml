@@ -210,3 +210,10 @@ offset = 24576
 [[save.entry]]
 name = "save_reserved_3"
 offset = 28672
+
+# Derived per-chunk encounter rows: ten species, inclusive floor/ceil, signed
+# level offset, presence and two spare bytes per map chunk. Generated from the
+# authored encounter ABI by cgfx-tools; append-only so earlier addresses fix.
+[[entry]]
+name = "encounter_rows"
+source = { raw = "fxdata/generated/encounterRows.bin" }

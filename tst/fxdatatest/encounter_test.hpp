@@ -33,31 +33,32 @@ inline void test_encounter(FxTest &test) {
     party[0].level = 9;
     Encounter::Decision decision = {};
 
-    // Read expectations independently through the generated table addresses,
+    // Read expectations independently through the generated row addresses,
     // before starting the production metadata-read counter assertions.
     uint8_t zone[Encounter::ZONE_BYTES];
     FX::readDataBytes(EncounterFXData::zoneDefs, zone, sizeof(zone));
     const uint16_t chunk = static_cast<uint16_t>(zone[0]) |
         (static_cast<uint16_t>(zone[1]) << 8);
-    uint8_t expected[Encounter::TABLE_BYTES];
-    FX::readDataBytes(EncounterFXData::tables +
-        static_cast<uint24_t>(zone[2]) * Encounter::TABLE_BYTES,
+    uint8_t expected[Encounter::ROW_BYTES];
+    FX::readDataBytes(encounter_rows +
+        (static_cast<uint24_t>(chunk) << Encounter::ROW_SHIFT),
         expected, sizeof(expected));
+    test.expectEq(expected[Encounter::ROW_PRESENT_OFFSET], 1,
+                  F("authored row carries presence"));
     // Lone occupied member: the occupied-only average is its own level.
     int16_t expectedLevel = party[0].level +
-        static_cast<int8_t>(zone[9]);
-    if (expectedLevel < expected[Encounter::SLOT_COUNT])
-        expectedLevel = expected[Encounter::SLOT_COUNT];
-    if (expectedLevel > expected[Encounter::SLOT_COUNT + 1])
-        expectedLevel = expected[Encounter::SLOT_COUNT + 1];
+        static_cast<int8_t>(expected[Encounter::ROW_LEVEL_OFFSET]);
+    if (expectedLevel < expected[Encounter::ROW_MIN_OFFSET])
+        expectedLevel = expected[Encounter::ROW_MIN_OFFSET];
+    if (expectedLevel > expected[Encounter::ROW_MAX_OFFSET])
+        expectedLevel = expected[Encounter::ROW_MAX_OFFSET];
 
-    // The first authored zone caches its base table with two
-    // transition reads: one zone definition plus one 12-byte table.
+    // The authored chunk caches its derived row with one transition read.
     FxReadCounter::resetFrame();
     const bool loaded = Encounter::load(cache, chunk);
-    test.expectEq(loaded, true, F("published encounter zone loads"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("zone and base table read on load"));
+    test.expectEq(loaded, true, F("published encounter chunk loads"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("one derived row read on load"));
     test.expectEq(FxReadCounter::transitionExact(0), true,
                   F("load owns the transition reads"));
 
@@ -78,7 +79,7 @@ inline void test_encounter(FxTest &test) {
     test.expectEq(rngLower, static_cast<uint8_t>(0), F("slot roll lower bound"));
     test.expectEq(rngUpper, static_cast<uint8_t>(Encounter::SLOT_COUNT - 1),
                   F("slot roll upper bound"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("inert selection reads only the RAM cache"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("inert step stays within the transition budget"));
@@ -101,18 +102,17 @@ inline void test_encounter(FxTest &test) {
     test.expectEq(Chunk::validChunkId(missingChunk), true,
                   F("missing zone is still a valid map chunk"));
 
-    // A chunk with no authored zone scans only the definitions and
-    // invalidates the cache, so selection refuses without rolling.
+    // A chunk with no authored zone reads one absence row and invalidates
+    // the cache, so selection refuses without rolling.
     FxReadCounter::resetFrame();
     const bool missing = Encounter::load(cache, missingChunk);
     test.expectEq(missing, false, F("missing authored chunk has no encounter"));
     test.expectEq(cache[Encounter::CACHE_VALID_OFFSET], static_cast<uint8_t>(0),
                   F("missing chunk invalidates the previous cache"));
-    test.expectEq(FxReadCounter::count(),
-                  static_cast<uint8_t>(Encounter::ZONE_COUNT),
-                  F("missing chunk scans only zone definitions"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("missing chunk reads one absence row"));
     test.expectEq(FxReadCounter::transitionExact(0), true,
-                  F("missed zone scan fits the transition contract"));
+                  F("absence row fits the transition contract"));
     rngCalls = 0;
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
                                     decision),

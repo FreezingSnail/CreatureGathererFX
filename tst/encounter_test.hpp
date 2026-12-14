@@ -55,38 +55,20 @@ void prepareParty(uint8_t first, uint8_t second, uint8_t third) {
     player.creatureHPs[2] = player.party[2].hp;
 }
 
-void prepareFx(uint16_t chunkId, int8_t levelOffset = 0,
-               uint8_t tableBase = 0,
-               uint8_t tableCount = Encounter::TABLE_COUNT) {
-    fxDataFake::dataBase = EncounterFXData::zoneDefs;
+void prepareFx(uint16_t chunkId, int8_t levelOffset = 0) {
+    fxDataFake::dataBase = encounter_rows;
     std::memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
     fxDataFake::readCount = 0;
-    const uint16_t zoneOffset = static_cast<uint16_t>(0);
-    fxDataFake::dataBytes[zoneOffset] = static_cast<uint8_t>(chunkId);
-    fxDataFake::dataBytes[zoneOffset + 1] = static_cast<uint8_t>(chunkId >> 8);
-    fxDataFake::dataBytes[zoneOffset + 2] = tableBase;
-    fxDataFake::dataBytes[zoneOffset + 3] = tableCount;
-    fxDataFake::dataBytes[zoneOffset + 4] = 1;
-    fxDataFake::dataBytes[zoneOffset + 5] = 1;
-    fxDataFake::dataBytes[zoneOffset + 6] = 2;
-    fxDataFake::dataBytes[zoneOffset + 7] = 3;
-    fxDataFake::dataBytes[zoneOffset + 8] = 4;
-    fxDataFake::dataBytes[zoneOffset + 9] = static_cast<uint8_t>(levelOffset);
-    for (uint8_t zone = 1; zone < Encounter::ZONE_COUNT; ++zone) {
-        const uint8_t offset = static_cast<uint8_t>(zone * Encounter::ZONE_BYTES);
-        fxDataFake::dataBytes[offset] = 255;
-        fxDataFake::dataBytes[offset + 1] = 255;
+    const std::size_t row =
+        static_cast<std::size_t>(chunkId) * Encounter::ROW_BYTES;
+    for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
+        fxDataFake::dataBytes[row + slot] = kFixtureTables[0][slot];
     }
-    const uint8_t tableOffset = Encounter::ZONE_COUNT * Encounter::ZONE_BYTES;
-    for (uint8_t table = 0; table < Encounter::TABLE_COUNT; ++table) {
-        const uint8_t base = static_cast<uint8_t>(
-            tableOffset + table * Encounter::TABLE_BYTES);
-        for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
-            fxDataFake::dataBytes[base + slot] = kFixtureTables[table][slot];
-        }
-        fxDataFake::dataBytes[base + Encounter::SLOT_COUNT] = 2;
-        fxDataFake::dataBytes[base + Encounter::SLOT_COUNT + 1] = 5;
-    }
+    fxDataFake::dataBytes[row + Encounter::ROW_MIN_OFFSET] = 2;
+    fxDataFake::dataBytes[row + Encounter::ROW_MAX_OFFSET] = 5;
+    fxDataFake::dataBytes[row + Encounter::ROW_LEVEL_OFFSET] =
+        static_cast<uint8_t>(levelOffset);
+    fxDataFake::dataBytes[row + Encounter::ROW_PRESENT_OFFSET] = 1;
 }
 
 void fillProperties(WorldTransient &world, uint8_t x, uint8_t y,
@@ -132,15 +114,10 @@ void seedCache(uint8_t *cache, int8_t offset, uint8_t floor, uint8_t ceil) {
     for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
         cache[slot] = slot;
     }
-    cache[Encounter::SLOT_COUNT] = floor;
-    cache[Encounter::SLOT_COUNT + 1] = ceil;
+    cache[Encounter::ROW_MIN_OFFSET] = floor;
+    cache[Encounter::ROW_MAX_OFFSET] = ceil;
+    cache[Encounter::ROW_LEVEL_OFFSET] = static_cast<uint8_t>(offset);
     cache[Encounter::CACHE_VALID_OFFSET] = 1;
-    cache[Encounter::CACHE_TABLE_BASE_OFFSET] = 0;
-    cache[Encounter::CACHE_TABLE_COUNT_OFFSET] = 1;
-    cache[Encounter::CACHE_LEVEL_OFFSET] = static_cast<uint8_t>(offset);
-    cache[Encounter::CACHE_TABLE_INDEX_OFFSET] = 0;
-    cache[Encounter::CACHE_NIBBLES_OFFSET] = 0x21;
-    cache[Encounter::CACHE_NIBBLES_OFFSET + 1] = 0x43;
 }
 
 } // namespace encounter_test_detail
@@ -189,12 +166,6 @@ void EncounterDecisionTest(TestSuite &suite) {
     test.assert(Encounter::select(cache, party, forcedRng, decision), false,
                 "invalid cache skips without RNG");
     test.assert(rngCalls, static_cast<uint8_t>(0), "invalid cache has no roll");
-
-    seedCache(cache, 0, 1, 31);
-    cache[4] = 32;
-    forcedRoll = 4;
-    test.assert(Encounter::select(cache, party, forcedRng, decision), false,
-                "invalid creature ID skips safely");
 
     // Authored/packed validation rejects malformed spans and bounds before
     // shipping, so selection only refuses a wholly empty party; it must not roll.
