@@ -12,18 +12,13 @@
 constexpr uint8_t LEVEL_COUNT = 32;
 
 // Cumulative experience required for each level. Level one is the minimum;
-// entries zero and one both map to level one.
-static constexpr uint16_t LEVEL_EXP[LEVEL_COUNT] LEVEL_CURVE_STORAGE = {
-    0, 1, 8, 27, 64, 125, 216, 343,
-    512, 729, 1000, 1331, 1728, 2197, 2744, 3375,
-    4096, 4913, 5832, 6859, 8000, 9261, 10648, 12167,
-    13824, 15625, 17576, 19683, 21952, 24389, 27000, 29791,
-};
+// entries zero and one both map to level one. Defined once in Creature.cpp so
+// every firmware consumer links the same 64-byte PROGMEM table.
+extern const uint16_t LEVEL_EXP[LEVEL_COUNT] LEVEL_CURVE_STORAGE;
 
 #undef LEVEL_CURVE_STORAGE
 
 static_assert(sizeof(LEVEL_EXP) == 64, "The level curve must use 64 bytes");
-static_assert(LEVEL_EXP[31] < 65535, "Maximum cumulative experience must fit in two bytes");
 
 inline uint16_t levelExpThreshold(uint8_t level) {
 #ifdef __AVR__

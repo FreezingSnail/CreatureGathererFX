@@ -52,12 +52,29 @@ void CreatureStoredRecordTest(TestSuite &t) {
     test.assert(creature.attackMask, record.attackMask, "Stored mask overrides species default");
     test.assert(creature.hp, creature.seedToStat(3) + 30,
                 "Stored creature HP uses derived level");
+
+    StoreRecord edge = {0, 0, 2, {0, 0, 0}, 0};
+    creature.load(edge);
+    test.assert(creature.level, 1, "Stored zero experience reloads level 1");
+    edge.exp = 1;
+    creature.load(edge);
+    test.assert(creature.level, 1, "Stored one experience reloads level 1");
+    edge.exp = 29790;
+    creature.load(edge);
+    test.assert(creature.level, 30, "Stored experience below final threshold reloads level 30");
+    edge.exp = 29791;
+    creature.load(edge);
+    test.assert(creature.level, 31, "Stored final threshold reloads level 31");
+    edge.exp = 65535;
+    creature.load(edge);
+    test.assert(creature.level, 31, "Stored saturation reloads level 31");
     t.addTest(test);
 }
 
 void CreatureLevelCurveTest(TestSuite &t) {
     Test test = Test(__func__);
     test.assert(levelFromExp(0), 1, "Zero experience has minimum level");
+    test.assert(levelFromExp(1), 1, "One experience stays at minimum level");
     for (uint8_t level = 0; level < LEVEL_COUNT; ++level) {
         const uint16_t threshold = levelExpThreshold(level);
         const uint16_t expectedThreshold = static_cast<uint16_t>(level) * level * level;
@@ -70,6 +87,10 @@ void CreatureLevelCurveTest(TestSuite &t) {
             const uint8_t previousLevel = level <= 2 ? 1 : level - 1;
             test.assert(levelFromExp(threshold - 1), previousLevel,
                         "Below threshold " + std::to_string(level));
+        }
+        if (threshold < 65535) {
+            test.assert(levelFromExp(threshold + 1), expectedLevel,
+                        "Above threshold " + std::to_string(level));
         }
     }
     test.assert(levelFromExp(65535), LEVEL_COUNT - 1,
