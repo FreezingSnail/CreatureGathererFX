@@ -541,6 +541,120 @@ int main() {
         rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle text");
     }
 
+    // LS1/LS2 lure stations: 2-byte Station=27 and 4-byte IfStation=28
+    // (site, phase, skip) with explicit sparse guard handling, face-only
+    // context and malformed-width rejection.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        require(accepts(image), "LS1 station fixture record rejected");
+        // Design busy dialogue pattern with a one-page say before guarded stop.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 4,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        require(accepts(image, oneText), "guarded station dialogue rejected");
+        // Guarded station request skip equals its two-byte width.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 3, 0, 2,
+                              oc(EventOpcode::Station), 3, oc(EventOpcode::End)})});
+        require(accepts(image), "guarded station request rejected");
+        // Malformed widths: wrong guard skip, truncated Station operands, and
+        // IfStation before another guard.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 2,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard skip 2");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station)})});
+        rejectsAt(image, {0, 0}, 5, 9, "truncated operands for station");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::IfStation), 1, 0, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard before another guard");
+        // Bad site/phase operands.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 5, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "phase 5 exceeds maximum phase 4");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 8, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "site 8 is outside 0..7");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Station), 8,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "station site 8 is outside 0..7");
+        // Local stand handler, global hook and battle hook reject stations.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "station is only legal in on face");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "if station is only legal in on face");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Station), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "station is only legal in on face");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::IfStation), 0, 4, 1, oc(EventOpcode::Stop),
+                 oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "if station is only legal in on face");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Station), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle");
+        // Path rules: station after queued text and after unconditional station.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 8, "after a queued message");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::Heal), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional station");
+    }
+
     std::cout << "world-script-profile-test: event records, guards, contexts, "
                  "references, padding and text framing cases passed\n";
 }

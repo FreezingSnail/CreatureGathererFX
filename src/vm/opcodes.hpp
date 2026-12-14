@@ -27,4 +27,6 @@ enum class EventOpcode : uint8_t {
     PickerStarter = 21,
     PickerRegular = 22,
     Move = 23,
+    Station = 27,
+    IfStation = 28,
 };

@@ -41,7 +41,9 @@ constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
 // text-padding change from the A14/A16/A17 work; kept in both arms).
 constexpr std::size_t kTextPageBytes = 36;
 constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
-constexpr std::size_t kMaxFlags = 64;    // design SS5.2 saved-flag capacity
+constexpr std::size_t kMaxFlags = 48;    // LS1 story flags: bits 0..47 (wire offsets 2..7)
+constexpr std::size_t kMaxStationSites = 8;   // LS1/LS2 site ids 0..7
+constexpr std::size_t kMaxStationPhase = 4;   // empty, baited, tracks, ready, busy
 constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
@@ -126,6 +128,8 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::IfNotOk: return "if !ok";
     case EventOpcode::IfTrainer: return "if trainer";
     case EventOpcode::IfStage: return "if stage";
+    case EventOpcode::Station: return "station";
+    case EventOpcode::IfStation: return "if station";
     }
     return "unknown";
 }
@@ -162,6 +166,12 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         return true;
     case EventOpcode::IfTrainer:
         width = 2;
+        return true;
+    case EventOpcode::Station:
+        width = 1; // site id
+        return true;
+    case EventOpcode::IfStation:
+        width = 3; // site, phase, skip
         return true;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
@@ -205,10 +215,22 @@ bool payloadAt(const std::vector<uint8_t>& image, std::size_t base,
     return payloadWidth(opcode, width);
 }
 
+bool isSupportedOpcode(uint8_t raw) {
+    // Frozen 0..23 plus the sparse LS1/LS2 assignments 27/28. The planned
+    // Field/Shop/Arena range 24..26 stays unsupported until assigned.
+    return raw <= static_cast<uint8_t>(EventOpcode::Move) ||
+           raw == static_cast<uint8_t>(EventOpcode::Station) ||
+           raw == static_cast<uint8_t>(EventOpcode::IfStation);
+}
+
 bool isGuard(EventOpcode opcode) {
+    // Explicit guard list: contiguous IfFlag..IfStage plus sparse IfStation.
+    // Do not extend the range contiguously to 28; ordinary opcodes 24..27
+    // precede IfStation=28.
     const unsigned code = static_cast<unsigned>(opcode);
-    return code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
-           code <= static_cast<unsigned>(EventOpcode::IfStage);
+    return (code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
+            code <= static_cast<unsigned>(EventOpcode::IfStage)) ||
+           opcode == EventOpcode::IfStation;
 }
 
 bool isTerminal(EventOpcode opcode) {
@@ -216,7 +238,8 @@ bool isTerminal(EventOpcode opcode) {
            opcode == EventOpcode::Picker ||
            opcode == EventOpcode::PickerStarter ||
            opcode == EventOpcode::PickerRegular ||
-           opcode == EventOpcode::Train || opcode == EventOpcode::Move;
+           opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
+           opcode == EventOpcode::Station;
 }
 
 struct GuardInfo {
@@ -306,7 +329,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
         boundary[pos] = true;
         const std::size_t commandOffset = pos;
         const uint8_t raw = image[base + pos++];
-        if (raw > static_cast<uint8_t>(EventOpcode::Move)) {
+        if (!isSupportedOpcode(raw)) {
             return failAt(error, slot, commandOffset,
                           "unsupported opcode " + std::to_string(raw));
         }
@@ -353,6 +376,23 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                       " exceeds maximum stage " +
                                       std::to_string(kMaxPlotStage));
                 }
+            } else if (opcode == EventOpcode::IfStation) {
+                guard.a = image[base + pos];
+                guard.b = image[base + pos + 1];
+                if (guard.a >= kMaxStationSites) {
+                    return failAt(error, slot, commandOffset,
+                                  "if station site " +
+                                      std::to_string(guard.a) +
+                                      " is outside 0.." +
+                                      std::to_string(kMaxStationSites - 1));
+                }
+                if (guard.b > kMaxStationPhase) {
+                    return failAt(error, slot, commandOffset,
+                                  "if station phase " +
+                                      std::to_string(guard.b) +
+                                      " exceeds maximum phase " +
+                                      std::to_string(kMaxStationPhase));
+                }
             }
             const std::size_t nextPos = pos + payload;
             if (nextPos >= bodyLimit) {
@@ -363,7 +403,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             if (nextRaw == static_cast<uint8_t>(EventOpcode::End)) {
                 return failAt(error, slot, commandOffset, "guard before End");
             }
-            if (nextRaw > static_cast<uint8_t>(EventOpcode::Move)) {
+            if (!isSupportedOpcode(nextRaw)) {
                 return failAt(error, slot, nextPos,
                               "unsupported opcode " +
                                   std::to_string(nextRaw) + " behind guard");
@@ -452,6 +492,15 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                       " is outside 1..8");
                 }
                 break;
+            case EventOpcode::Station:
+                op.a = image[base + pos];
+                if (op.a >= kMaxStationSites) {
+                    return failAt(error, slot, commandOffset,
+                                  "station site " + std::to_string(op.a) +
+                                      " is outside 0.." +
+                                      std::to_string(kMaxStationSites - 1));
+                }
+                break;
             case EventOpcode::Train:
             case EventOpcode::Plant:
             case EventOpcode::Harvest:
@@ -492,16 +541,18 @@ struct PathState {
     uint64_t trainerValue = 0;
     uint64_t stageKnown = 0;
     uint64_t stageValue = 0;
+    uint64_t stationKnown = 0;
+    uint64_t stationValue = 0;
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
     uint8_t grants = 0; // heals|xp|harvest
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
-                        stageKnown, stageValue, ok,
-                        queue, grants) <
+                        stageKnown, stageValue, stationKnown, stationValue,
+                        ok, queue, grants) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
                         other.trainerValue, other.stageKnown, other.stageValue,
-                        other.ok,
+                        other.stationKnown, other.stationValue, other.ok,
                         other.queue, other.grants);
     }
 };
@@ -528,6 +579,12 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                 trigger == Trigger::DrawFull;
         if (statement.hasGuard) {
             const GuardInfo& guard = statement.guard;
+            if (guard.kind == EventOpcode::IfStation &&
+                trigger != Trigger::Face) {
+                return failAt(error, slot, guard.offset,
+                              std::string("if station is only legal in on face, not on ") +
+                                  triggerName(trigger));
+            }
             if (guard.kind == EventOpcode::IfTrainer &&
                 trigger != Trigger::TrainerWin) {
                 return failAt(error, slot, guard.offset,
@@ -571,6 +628,9 @@ bool validateStatements(std::size_t slot, Trigger trigger,
         case EventOpcode::GiveLure:
             if (trigger != Trigger::Face) return illegal("in on face");
             break;
+        case EventOpcode::Station:
+            if (trigger != Trigger::Face) return illegal("in on face");
+            break;
         case EventOpcode::Plant:
         case EventOpcode::Harvest:
             if (trigger != Trigger::Face) return illegal("in on face");
@@ -600,6 +660,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
     // picker/train after a queued message.
     std::vector<uint8_t> trainerRows;
     std::vector<std::pair<uint8_t, uint8_t>> stagePairs;
+    std::vector<std::pair<uint8_t, uint8_t>> stationPairs;
     for (const Statement& statement : statements) {
         if (!statement.hasGuard) continue;
         const GuardInfo& guard = statement.guard;
@@ -613,6 +674,13 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             if (std::find(stagePairs.begin(), stagePairs.end(), pair) ==
                 stagePairs.end()) {
             stagePairs.push_back(pair);
+            }
+        }
+        if (guard.kind == EventOpcode::IfStation) {
+            const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
+            if (std::find(stationPairs.begin(), stationPairs.end(), pair) ==
+                stationPairs.end()) {
+                stationPairs.push_back(pair);
             }
         }
     }
@@ -684,6 +752,35 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                             outcomes.push_back({whenTrue, false});
                             outcomes.push_back({whenFalse, true});
                         }
+                    }
+                    break;
+                }
+                case EventOpcode::IfStation: {
+                    const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
+                    const std::size_t index = atomIndex(stationPairs, pair);
+                    const uint64_t stationBit = 1ULL << index;
+                    if ((state.stationKnown & stationBit) != 0) {
+                        outcomes.push_back(
+                            {state, (state.stationValue & stationBit) != 0});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.stationKnown |= stationBit;
+                        whenTrue.stationValue |= stationBit;
+                        for (std::size_t other = 0;
+                             other < stationPairs.size(); ++other) {
+                            if (other == index ||
+                                stationPairs[other].first != guard.a) {
+                                continue;
+                            }
+                            const uint64_t otherBit = 1ULL << other;
+                            whenTrue.stationKnown |= otherBit;
+                            whenTrue.stationValue &= ~otherBit;
+                        }
+                        PathState whenFalse = state;
+                        whenFalse.stationKnown |= stationBit;
+                        whenFalse.stationValue &= ~stationBit;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
                     }
                     break;
                 }
@@ -784,6 +881,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 case EventOpcode::PickerStarter:
                 case EventOpcode::PickerRegular:
                 case EventOpcode::Train:
+                case EventOpcode::Station:
                     if (advanced.queue > 0) {
                         return failAt(error, slot, op.offset,
                                       std::string(opcodeName(op.kind)) +
