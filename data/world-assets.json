@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "assets": [
+    {
+      "key": "beta.ground.plaza_pavers",
+      "label": "Plaza pavers (walkable encounter floor pin)",
+      "tags": ["ground", "floor", "walkable", "encounter"],
+      "source": {"kind": "tile", "gid": 275}
+    },
+    {
+      "key": "beta.ground.grove",
+      "label": "Quiet grove ground",
+      "tags": ["ground", "walkable", "encounter"],
+      "source": {"kind": "tile", "gid": 611}
+    },
+    {
+      "key": "beta.ground.sand_route",
+      "label": "Sand route and rest clearing",
+      "tags": ["ground", "walkable", "encounter", "route"],
+      "source": {"kind": "tile", "gid": 625}
+    },
+    {
+      "key": "beta.ground.village_trail",
+      "label": "Village trail",
+      "tags": ["ground", "walkable", "encounter", "trail"],
+      "source": {"kind": "tile", "gid": 620}
+    },
+    {
+      "key": "beta.ground.trail_tuft",
+      "label": "Trail tuft",
+      "tags": ["ground", "walkable", "encounter", "decoration"],
+      "source": {"kind": "tile", "gid": 621}
+    },
+    {
+      "key": "beta.ground.crop_sprouts",
+      "label": "Crop patch sprouts",
+      "tags": ["ground", "walkable", "encounter", "decoration"],
+      "source": {"kind": "tile", "gid": 624}
+    },
+    {
+      "key": "beta.ground.grove_cap",
+      "label": "Grove cap ground",
+      "tags": ["ground", "walkable", "encounter"],
+      "source": {"kind": "tile", "gid": 622}
+    },
+    {
+      "key": "beta.ground.route_tracks",
+      "label": "Route tracks",
+      "tags": ["ground", "walkable", "encounter", "route"],
+      "source": {"kind": "tile", "gid": 630}
+    },
+    {
+      "key": "beta.boundary.crystal_outcrop",
+      "label": "Crystal outcrop top-right (west wall pin)",
+      "tags": ["boundary", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 262}
+    },
+    {
+      "key": "beta.boundary.gate_jamb",
+      "label": "Gate east jamb geode",
+      "tags": ["boundary", "scenery", "doorway", "blocking"],
+      "source": {"kind": "tile", "gid": 261}
+    },
+    {
+      "key": "beta.boundary.canopy_hedge",
+      "label": "Canopy hedge border",
+      "tags": ["boundary", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 600}
+    },
+    {
+      "key": "beta.boundary.crystal_spire",
+      "label": "Crystal outcrop spire",
+      "tags": ["boundary", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 626}
+    },
+    {
+      "key": "beta.boundary.lamp_top",
+      "label": "Lamp top",
+      "tags": ["scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 607}
+    },
+    {
+      "key": "beta.boundary.lamp_base",
+      "label": "Lamp base",
+      "tags": ["scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 615}
+    },
+    {
+      "key": "beta.scenery.pod_crown",
+      "label": "Border pod tree crown",
+      "tags": ["scenery", "blocking", "border"],
+      "source": {"kind": "tile", "gid": 619}
+    },
+    {
+      "key": "beta.scenery.pod_trunk",
+      "label": "Border pod tree trunk",
+      "tags": ["scenery", "blocking", "border"],
+      "source": {"kind": "tile", "gid": 623}
+    },
+    {
+      "key": "beta.door.husk_house",
+      "label": "Husk-house door",
+      "tags": ["doorway", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 609}
+    },
+    {
+      "key": "beta.door.sprout_shop",
+      "label": "Sprout-shop door",
+      "tags": ["doorway", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 613}
+    },
+    {
+      "key": "beta.floor.west_room",
+      "label": "West-room interior floor art (TSX non-walkable)",
+      "tags": ["interior", "floor", "scenery"],
+      "source": {"kind": "tile", "gid": 8}
+    },
+    {
+      "key": "beta.plot.plant_plot",
+      "label": "Pocket plant plot",
+      "tags": ["plot", "prop", "plantable"],
+      "source": {"kind": "tile", "gid": 551}
+    },
+    {
+      "key": "beta.deposit.lure_box",
+      "label": "Deposit lure box",
+      "tags": ["deposit", "prop", "spare"],
+      "source": {"kind": "tile", "gid": 545}
+    },
+    {
+      "key": "beta.landmark.collection_spiral",
+      "label": "Collection spiral landmark",
+      "tags": ["landmark", "scenery", "blocking"],
+      "source": {"kind": "tile", "gid": 631}
+    },
+    {
+      "key": "beta.motif.rock_wall",
+      "label": "Existing rock-wall block",
+      "tags": ["block", "wall", "scenery", "motif"],
+      "source": {"kind": "block", "id": 1}
+    }
+  ]
+}

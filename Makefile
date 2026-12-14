@@ -521,7 +521,7 @@ check: gen test testvm test-beta-area test-world-script-profile world-script-pro
 # instead of clipping on the device. They validate generated artifacts, so the
 # target depends on gen (also ordered by check before the other prerequisites).
 test-beta-area: gen
-	node --test tools/tests/beta-area_test.mjs tools/tests/starter-area_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs
+	node --test tools/tests/beta-area_test.mjs tools/tests/starter-area_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs tools/tests/world-authoring_test.mjs
 
 # Final pre-commit gate. Keep the integrated check and shipping RAM report
 # sequential even when the caller invokes make with -j. The check stage runs the
