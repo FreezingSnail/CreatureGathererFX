@@ -4,6 +4,8 @@ namespace item {
 namespace {
 
 Inventory *activeBattleInventory = nullptr;
+constexpr uint8_t NO_HELD_LURE = 0xFF;
+uint8_t heldLureId = NO_HELD_LURE;
 
 uint8_t *countFor(Inventory &inv, ItemKind kind, uint8_t id) {
     switch (kind) {
@@ -49,7 +51,17 @@ uint8_t inventoryCount(const Inventory &inv, ItemKind kind, uint8_t id) {
     return count ? *count : 0;
 }
 
-// Saturates at COUNT_MAX and reports the amount actually stored.
+void setHeldLure(uint8_t lureId) { heldLureId = lureId; }
+uint8_t heldLure() { return heldLureId; }
+
+uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id) {
+    uint8_t count = inventoryCount(inv, kind, id);
+    if (kind == ItemKind::Lure && id == heldLureId && count != 0) --count;
+    return count;
+}
+
+// Saturates at COUNT_MAX and reports the amount actually stored. The raw total
+// includes the held lure, so pickups still stop at the same stack cap.
 uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n) {
     uint8_t *count = countFor(inv, kind, id);
     if (!count) return 0;
@@ -61,22 +73,29 @@ uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n) {
 
 bool inventoryTake(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n) {
     uint8_t *count = countFor(inv, kind, id);
-    if (!count || *count < n) return false;
+    if (!count || inventorySpendableCount(inv, kind, id) < n) return false;
     *count -= n;
     return true;
 }
 
 uint8_t inventoryNonZeroCount(const Inventory &inv) {
     uint8_t total = 0;
-    for (uint8_t i = 0; i < LURE_COUNT; ++i) total += inv.lures[i] != 0;
+    for (uint8_t i = 0; i < LURE_COUNT; ++i) {
+        uint8_t count = inv.lures[i];
+        if (i == heldLureId && count != 0) --count;
+        total += count != 0;
+    }
     for (uint8_t i = 0; i < CONSUMABLE_COUNT; ++i) total += inv.consumables[i] != 0;
     return total;
 }
 
 bool inventoryNthNonZero(const Inventory &inv, uint8_t n, ItemKind &kindOut, uint8_t &idOut) {
-    // Screen list order: nonzero lures by ascending id, then consumables by ascending id.
+    // Screen list order: nonzero spendable lures by ascending id, then
+    // consumables by ascending id. A held-only stack is omitted everywhere.
     for (uint8_t i = 0; i < LURE_COUNT; ++i) {
-        if (inv.lures[i] && n-- == 0) {
+        uint8_t count = inv.lures[i];
+        if (i == heldLureId && count != 0) --count;
+        if (count != 0 && n-- == 0) {
             kindOut = ItemKind::Lure;
             idOut = i;
             return true;

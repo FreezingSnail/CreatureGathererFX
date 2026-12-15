@@ -2,6 +2,10 @@
 #include "flag_operand.hpp"
 #include "save_test.hpp"
 #include "src/flags/flag_bit_array.hpp"
+#include "src/engine/world/LureStation.hpp"
+#include "src/engine/world/LureZone.hpp"
+#include "src/item/Inventory.hpp"
+#include "src/item/ItemIds.hpp"
 
 extern uint16_t flag_gift;
 
@@ -103,10 +107,80 @@ void test_save_cuts_lesson(FxTest &test)
     test.expectEq(storeRead(olderSlot, probe), true, F("committed outgoing read"));
     test.expectEq(storeInstanceHP(probe), 5, F("committed outgoing HP exact"));
 }
+
+void test_save_cuts_station(FxTest &test)
+{
+    using namespace save_fx_test_detail;
+    fresh();
+    LureStation::reset();
+    player = Player();
+    item::inventoryClear(player.inventory);
+    const uint8_t lure = item::lureId(0, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
+    gameState.state = GameState_t::WORLD;
+    gameState.playerLocation = 0x0309;
+    auto runController = [&]() {
+        SaveController::begin(GameState_t::WORLD);
+        for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
+            SaveController::advance();
+            FX::waitWhileBusy();
+        }
+    };
+    // Baseline checkpoint carries legacy zero station bytes.
+    runController();
+    SaveFile idle = {};
+    test.expectEq(saveFileLoad(idle), true, F("station baseline loads"));
+    test.expectEq(idle.stationIdentity, 0, F("station baseline identity zero"));
+    test.expectEq(idle.stationProgress, 0, F("station baseline progress zero"));
+
+    // Active visit after traversal; cut before commit keeps idle checkpoint.
+    LureStation::open(0);
+    LureStation::input(LureZone::PICKER_BTN_A);
+    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
+    test.expectEq(item::inventorySpendableCount(player.inventory,
+                                                item::ItemKind::Lure, lure),
+                  0, F("station cut visit reserves lure"));
+    cutBegin(SAVE_COMMIT_CUT - 1);
+    runController();
+    cutEnd();
+    test.expectEq(SaveController::load(), true, F("pre-commit station cut reloads"));
+    test.expectEq(LureStation::active(), false, F("pre-commit cut keeps old idle visit"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
+                  1, F("pre-commit cut keeps raw bag"));
+    test.expectEq(item::inventorySpendableCount(player.inventory,
+                                                item::ItemKind::Lure, lure),
+                  1, F("pre-commit cut releases old hold"));
+
+    // Rebuild the visit; cut at commit publishes the visit atomically.
+    LureStation::open(0);
+    LureStation::input(LureZone::PICKER_BTN_A);
+    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
+    cutBegin(SAVE_COMMIT_CUT);
+    runController();
+    cutEnd();
+    LureStation::reset();
+    test.expectEq(SaveController::load(), true, F("committed station cut reloads"));
+    test.expectEq(LureStation::activeSite(), 0, F("committed cut restores site"));
+    test.expectEq(LureStation::activeLure(), lure, F("committed cut restores lure"));
+    test.expectEq(LureStation::activeSteps(), 4, F("committed cut restores progress"));
+    test.expectEq(item::heldLure(), lure, F("committed cut rebuilds hold"));
+    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
+                  1, F("committed cut keeps raw total"));
+    test.expectEq(item::inventorySpendableCount(player.inventory,
+                                                item::ItemKind::Lure, lure),
+                  0, F("committed cut reserves held unit"));
+    SaveFile committed = {};
+    test.expectEq(saveFileLoad(committed), true, F("committed station snapshot loads"));
+    uint8_t wire[SAVE_SNAPSHOT_BYTES];
+    saveFileEncode(committed, 0, wire, SAVE_SNAPSHOT_BYTES);
+    test.expectEq(wire[8], 2, F("committed station wire identity"));
+    test.expectEq(wire[9], 4, F("committed station wire progress"));
+    LureStation::reset();
+}
 } // namespace
 
 // Interrupted-write "cut" proofs: journal/checkpoint publication and capture
 // cuts (CreatureGathererFX-5j1n split out of test_save so both suites keep flash
 // headroom). Each cut performs full checkpoint verify/erase cycles.
-void setup() { fxTestSetup(); FxTest test; test_save_cuts(test); test_save_cuts_lesson(test); test.report(F("test_save_cuts")); }
+void setup() { fxTestSetup(); FxTest test; test_save_cuts(test); test_save_cuts_lesson(test); test_save_cuts_station(test); test.report(F("test_save_cuts")); }
 void loop() { exit(0); }

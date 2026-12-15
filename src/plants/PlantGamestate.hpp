@@ -38,9 +38,11 @@ class PlantGameState {
 
 // Frames within the appended pocketProps image: the authored plot (GID 551)
 // uses its RAM stage (0 empty .. 3 mature) and the deposit box (GID 545) uses
-// the appended lure-box frame. Any other tile keeps the shared tile sheet.
+// the LS4 station four-frame base (4 empty, 5 baited, 6 tracks, 7 ready). Any
+// other tile keeps the shared tile sheet.
 constexpr uint8_t POCKET_PROPS_NONE = 0xFF;
+namespace LureStation { uint8_t boxFrame(); }
 constexpr uint8_t pocketPropsFrame(uint16_t tileId, uint8_t plotStage) {
     return tileId == 551 ? plotStage
-                         : (tileId == 545 ? 4 : POCKET_PROPS_NONE);
+                         : (tileId == 545 ? LureStation::boxFrame() : POCKET_PROPS_NONE);
 }

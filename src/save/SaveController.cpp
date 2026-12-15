@@ -12,6 +12,7 @@
 #include "SaveFile.hpp"
 #include "../creature/LevelCurve.hpp"
 #include "../flags/flag_bit_array.hpp"
+#include "../engine/world/LureStation.hpp"
 
 namespace SaveController {
 namespace {
@@ -41,6 +42,7 @@ void captureLiveSaveState()
     memset(&saveState, 0, sizeof(saveState));
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
+    LureStation::capture(saveState.stationIdentity, saveState.stationProgress);
     for (uint8_t i = 0; i < 3; ++i) {
         // A live vacancy publishes as an empty slot even if a stale store
         // mapping survived; never rewrite a record under species 255.
@@ -151,6 +153,7 @@ bool load()
     if (!saveFileLoad(saveState)) return false;
     gameState.playerLocation = saveState.playerLocation;
     memcpy(gameState.flags, saveState.flags, sizeof(FLAG_BIT_ARRAY));
+    LureStation::restore(saveState.stationIdentity, saveState.stationProgress);
     for (uint8_t i = 0; i < 3; ++i) {
         StoreRecord record;
         const uint8_t slot = saveState.partySlots[i];

@@ -75,6 +75,11 @@ class WorldEngine {
     static void queueScriptMove(WorldTransient &world, Direction direction,
                                 uint8_t steps);
 #if defined(TEST) || defined(FX_READ_COUNTER)
+    // LS1 fixture seam: a test-only local slot replaces the packed cart read
+    // for the station journey; shipping builds compile it out.
+    static void setInteractionScriptForTest(const uint8_t *slot);
+    static void clearInteractionScriptForTest();
+    static void setInteractionRequestForTest(const EventRequest &request);
     // Host/device proof of the global request consumer (P13): apply one
     // by-value request exactly as a global body's result would, so the
     // global-hook walk path is exercised without a scripted shipping cart.

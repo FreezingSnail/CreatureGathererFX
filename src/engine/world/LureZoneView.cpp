@@ -1,4 +1,10 @@
 #include "LureZone.hpp"
+#include "../../common.hpp"
+#include "../../player/Player.hpp"
+#include "LureStation.hpp"
+#include "../../item/Inventory.hpp"
+#include "../../engine/menu/InventoryMenu.hpp"
+#include "../../player/Player.hpp"
 
 #include <avr/pgmspace.h>
 
@@ -9,6 +15,7 @@
 #include "../../fxdata.h"
 #include "../battle/DuelView.hpp"
 
+extern Player player;
 namespace {
 
 // Lure name-part widths live in duel::lurePartWidth (DuelView.hpp) since
@@ -42,8 +49,8 @@ void drawLureRow(uint8_t id, uint8_t parts, uint24_t name0, uint24_t name1,
                  uint8_t y, uint8_t frame) {
     // Bag counts are <=99 by the inventory contract: a tens+ones digit
     // pair (inside PpGlyph::digit) replaces the general number loop.
-    const uint8_t count = item::inventoryCount(LureZone::inventory(),
-                                               item::ItemKind::Lure, id);
+    const uint8_t count = item::inventorySpendableCount(
+        LureZone::inventory(), item::ItemKind::Lure, id);
     if (count >= 10) PpGlyph::digit(1, static_cast<uint8_t>(y + 1),
                                     static_cast<uint8_t>(count / 10));
     PpGlyph::digit(static_cast<uint8_t>(count >= 10 ? 5 : 1),
@@ -141,3 +148,21 @@ void drawOverlay() {
 }
 
 } // namespace LureZone
+
+namespace LureStation {
+
+void drawOverlay() {
+    if (!openOverlay()) return;
+    if (page() == Page::Reveal || page() == Page::Choice ||
+        page() == Page::Confirm) {
+        drawOffers(page() == Page::Confirm);
+        return;
+    }
+    Blit::fillRect(0, 0, 128, 64, BLACK);
+    if (worldOverlayRows.lure.parts[0] == 0) return;
+    const uint8_t id = worldOverlayRows.lure.id[0];
+    drawText(4, 24, worldOverlayRows.lure.name[0][0],
+             duel::lurePartWidth(id, 0), FRAME(0));
+}
+
+} // namespace LureStation

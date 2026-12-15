@@ -207,7 +207,9 @@ BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut) {
     // restore that exact unit on refusal. Nothing else runs in between.
     // The lure id was bounds-checked above, so the bag byte is direct.
     uint8_t &lureCount = player.inventory.lures[lure];
-    if (lureCount == 0) return BoxResult::NoLure;
+    if (item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                      lure) == 0)
+        return BoxResult::NoLure;
     --lureCount;
     const StoreAddResult added = storeAddDetailed(record, slotOut);
     if (added != StoreAddResult::Stored) {
@@ -254,6 +256,8 @@ void openPickerStarter() {
     FxReadCounter::transitionExact(refreshPickerRows());
 }
 
+void setBoxOfferCursor(uint8_t cursor) { gOfferCursor = cursor; }
+
 void closePicker() {
     gPickerOpen = false;
     gPickerStarter = false;
@@ -268,6 +272,17 @@ void closePicker() {
 // step is one shared noinline body: the loop must not unroll three copies
 // of the indexed24 lookup into pickerInput (measured 468B for enterOffers).
 namespace {
+
+void loadOffers(uint8_t group) {
+    readBytes(Rewards::offerSpecies +
+                  static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
+              gOfferSpecies, BOX_OFFER_CHOICES);
+    uint8_t *species = gOfferSpecies;
+    uint24_t *name = gOfferName;
+    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
+        *name++ = readCreatureNameAddress(*species++);
+    FxReadCounter::transitionExact(4);
+}
 
 void enterOffers() {
     // Cursor is clamped inside the count by clampPicker/openPicker, so
@@ -290,18 +305,7 @@ void enterOffers() {
         gResultFlash = true;
         return;
     }
-    readBytes(Rewards::offerSpecies +
-                  static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
-              gOfferSpecies, BOX_OFFER_CHOICES);
-    {
-        // Cache the three name addresses (widths are PROGMEM reads the
-        // view resolves per draw; authored names fit the 80px cell).
-        uint8_t *species = gOfferSpecies;
-        uint24_t *name = gOfferName;
-        for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
-            *name++ = readCreatureNameAddress(*species++);
-    }
-    FxReadCounter::transitionExact(4);
+    loadOffers(group);
     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
 }
 
@@ -319,6 +323,19 @@ void confirmBox() {
 }
 
 } // namespace
+
+bool openStationOffers(uint8_t lureId) {
+    if (lureId >= item::LURE_COUNT) return false;
+    const uint8_t type = item::lureTypeOf(lureId);
+    if (type >= 4) return false;
+    boxReset();
+    gPickerStarter = false;
+    gOfferLure = lureId;
+    gOfferCursor = 0;
+    loadOffers(static_cast<uint8_t>(type + 1));
+    gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
+    return true;
+}
 
 bool pickerInput(uint8_t buttons) {
     if (!gPickerOpen) return false;

@@ -71,6 +71,11 @@ void openPicker();
 // selected lure's type + 1. Confirm still spends exactly one unit of the
 // previewed lure through the P09 boxCommit; a starter installs party slot 1.
 void openPickerStarter();
+// LS1 station-ready offer cache: populate the existing three-row offer cache
+// (species + cached name addresses) for the held lure's group exactly once at
+// the ready-entry transition. Reuses the picker's cache and boxCommit path.
+bool openStationOffers(uint8_t lureId);
+void setBoxOfferCursor(uint8_t cursor);
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
 // picker -> offers -> confirm. A on the picker sets the cursor lure for

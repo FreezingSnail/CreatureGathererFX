@@ -3,6 +3,8 @@
 #include "StepEvent.hpp"
 #include "Encounter.hpp"
 #include "LureZone.hpp"
+#include "LureStation.hpp"
+#include <string.h>
 #include "../menu/CollectionMenu.hpp"
 #include "TileProps.hpp"
 #include "../../item/Inventory.hpp"
@@ -70,6 +72,11 @@ uint8_t scriptSteps = 0;
 // Default dispatch facts (no guard operand set): one shared object so the
 // opening and scripted-move result dispatches need no per-call construction.
 const EventFacts kNoFacts;
+#if defined(TEST) || defined(FX_READ_COUNTER)
+const uint8_t *testInteractionScript = nullptr;
+EventRequest testInteractionRequest = {};
+bool testInteractionRequestArmed = false;
+#endif
 
 enum WalkMaskIndex : uint8_t {
     WALK_NONE = 0,
@@ -168,6 +175,16 @@ void popInteractionDialog() {
 void readInteractionScript(uint24_t address, uint8_t *script, uint8_t length) {
 #ifdef TEST
     worldInteractionReadScript(address, script, length);
+#elif defined(FX_READ_COUNTER)
+    if (testInteractionScript != nullptr) {
+        memcpy(script, testInteractionScript, length);
+        testInteractionScript = nullptr;
+        FxReadCounter::record();
+        FxReadCounter::transitionExact(1);
+        return;
+    }
+    FxRead::bytes(address, script, length);
+    FxReadCounter::transitionExact(1);
 #else
     FxRead::bytes(address, script, length);
     FxReadCounter::transitionExact(1);
@@ -186,6 +203,12 @@ EventRequest runInteractionScript(uint8_t *script, uint16_t currentTile, uint16_
     EventFacts facts;
     facts.stagePlot = FIRST_BETA_PLOT_INDEX;
     facts.stage = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX);
+#if defined(FX_READ_COUNTER)
+    if (testInteractionRequestArmed) {
+        testInteractionRequestArmed = false;
+        return testInteractionRequest;
+    }
+#endif
     return vm.runLocal(script, currentTile, targetTile, facts);
 #endif
 }
@@ -373,6 +396,19 @@ uint8_t pickerButtons() {
 // dispatched in interact() below, not property-window hooks.
 }
 
+#if defined(TEST) || defined(FX_READ_COUNTER)
+void WorldEngine::setInteractionScriptForTest(const uint8_t *slot) {
+    testInteractionScript = slot;
+}
+void WorldEngine::clearInteractionScriptForTest() {
+    testInteractionScript = nullptr;
+}
+void WorldEngine::setInteractionRequestForTest(const EventRequest &request) {
+    testInteractionRequest = request;
+    testInteractionRequestArmed = true;
+}
+#endif
+
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
@@ -501,6 +537,16 @@ void WorldEngine::runMap(WorldTransient &world) {
     // one-shot P09 result: success dispatches the authored chosen global
     // (starter flag/teaching), every refusal the refused global, then closes
     // the picker before any input can reach the world.
+    if (LureStation::openOverlay()) {
+        LureStation::input(pickerButtons());
+        const uint8_t stationResult = LureStation::takePendingResult();
+        if (stationResult != LureZone::BOX_RESULT_NONE) {
+#ifndef WORLD_TEST
+            dispatchBoxEvent(world, stationResult);
+#endif
+        }
+        return;
+    }
     if (LureZone::pickerOpen()) {
         LureZone::pickerInput(pickerButtons());
         const uint8_t boxResult = LureZone::takePendingResult();
@@ -542,13 +588,12 @@ void WorldEngine::runMap(WorldTransient &world) {
         // storage now belongs to the battle, so no input/step may touch it.
         if (gameState.state != GameState_t::WORLD) return;
         if (gameState.playerLocation != beforeInteract) syncFromLocation(world);
-        if (!interactionDialogActive() && !LureZone::pickerOpen()) input(world);
+        const bool modal = interactionDialogActive() || LureZone::pickerOpen() ||
+                           LureStation::openOverlay();
+        if (!modal) input(world);
         // Match the previous sketch path: the first animation pixel is applied
         // on the same frame that accepts the direction, for 16 ticks per tile.
-        if (!interactionDialogActive() && !LureZone::pickerOpen() &&
-            moving(world.motion) && moveable(world)) {
-            moveChar(world);
-        }
+        if (!modal && moving(world.motion) && moveable(world)) moveChar(world);
     }
 }
 
@@ -719,6 +764,8 @@ void WorldEngine::interact() {
         // Open the box on the selected lure's authored offer group; the P11
         // starter mode below picks the starter triple instead.
         LureZone::openPicker();
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Station)) {
+        LureStation::open(request.a);
     } else if (request.kind ==
                static_cast<uint8_t>(EventRequestKind::PickerStarter)) {
         // P11: the box face record selects the starter triple when the

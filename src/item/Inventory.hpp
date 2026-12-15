@@ -15,6 +15,11 @@ static_assert(sizeof(Inventory) == 32, "inventory count storage is part of the s
 
 void inventoryClear(Inventory &inv);
 uint8_t inventoryCount(const Inventory &inv, ItemKind kind, uint8_t id);
+// One lure reserved by an active lure station stays in the saved total but is
+// not spendable anywhere (picker rows, box commit, future fishing take paths).
+void setHeldLure(uint8_t lureId);
+uint8_t heldLure();
+uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id);
 uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
 bool inventoryTake(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
 // Battle resolution consumes the currently wired inventory. Player inventory

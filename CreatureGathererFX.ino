@@ -12,6 +12,7 @@
 #include "src/engine/world/Event.hpp"
 #include "src/engine/world/World.hpp"
 #include "src/engine/world/LureZone.hpp"
+#include "src/engine/world/LureStation.hpp"
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/fxdata.h"
@@ -281,6 +282,7 @@ uint8_t render() {
         const uint8_t rowsRead = drawMapFast(worldState());
         drawPlayer(worldState());
         LureZone::drawOverlay();
+        LureStation::drawOverlay();
 #if CGFX_DIALOG_QUEUE_ENABLED
         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
 #endif

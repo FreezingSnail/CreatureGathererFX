@@ -76,6 +76,7 @@ enum class EventRequestKind : uint8_t {
     PickerStarter = 9, // stored offer group 0 (starter triple)
     PickerRegular = 10, // lure-derived group (type + 1)
     Move = 11, // P13: a = dir 0..3 (n,e,s,w), b = steps 1..8
+    Station = 12, // LS1: a = station site id, World owns the modal loop
 };
 
 struct EventRequest {

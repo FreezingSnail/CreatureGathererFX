@@ -111,8 +111,9 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
                 cache.addr[1] = name.part[1];
                 cache.width[0] = duel::lurePartWidth(result.index, 0);
                 cache.width[1] = duel::lurePartWidth(result.index, 1);
-                // The id was bounded above; the lure array is the stack.
-                cache.count = bag->lures[result.index];
+                // The id was bounded above; the held lure stays reserved.
+                cache.count = item::inventorySpendableCount(
+                    *bag, item::ItemKind::Lure, result.index);
                 cache.itemId = result.index;
                 FxReadCounter::transitionExact(2);
             }

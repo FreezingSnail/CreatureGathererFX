@@ -1,6 +1,7 @@
 #include "StepEvent.hpp"
 
 #include "TilePropertyWindow.hpp"
+#include "LureStation.hpp"
 #include "../ModeState.hpp"
 #include "../../GameState.hpp"
 #include "../../engine/game/Gamestate.hpp"
@@ -100,6 +101,9 @@ void rollEncounterOnStep(uint16_t tile) {
 }
 
 void onStep(uint16_t tile) {
+    // Completed manual steps advance the active station before any battle
+    // entry from this same step, so the battle-starting step counts.
+    LureStation::onManualStep();
     plants.tick();
     // P05: no lure-zone decay on steps in ordinary play (a resident charge
     // no longer gates availability, gathers or table selection).

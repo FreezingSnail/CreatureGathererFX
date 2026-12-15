@@ -175,7 +175,8 @@ void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv) {
     for (uint8_t row = 0; row < kVisibleRows; ++row) {
         if (!listViewVisible(m.view, row) || m.rowParts[row] == 0) continue;
         const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
-        PpGlyph::number(1, kRowY[row] + 1, item::inventoryCount(inv, kind, m.rowId[row]));
+        PpGlyph::number(1, kRowY[row] + 1,
+                        item::inventorySpendableCount(inv, kind, m.rowId[row]));
         // Black page with white text; the selected row is a white name cell
         // carrying the inverted (dark) glyph frame, like the battle action
         // rows. The count stays in the black left gutter beside the cell.

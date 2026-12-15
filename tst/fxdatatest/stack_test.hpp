@@ -9,6 +9,7 @@
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/engine/world/Chunk.hpp"
 #include "src/engine/world/LureZone.hpp"
+#include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/World.hpp"
 #include "src/fxdata.h"
 #include "src/item/Inventory.hpp"
@@ -204,6 +205,44 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
 // BattleFlow::update()/BattleMenu::draw(), the same seams the sketch's battle
 // frame uses. One authored Heal consumable reaches the real Heal page; the
 // action page is drawn before the ITEMS row opens it.
+// LS1: paint the station placement -> 12 manual steps -> ready reveal
+// cache -> skip -> select -> confirm/boxCommit -> chosen global chain.
+__attribute__((noinline)) inline void runStationChain(FxTest &test)
+{
+    player = Player();
+    item::inventoryClear(player.inventory);
+    LureStation::reset();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                       item::lureId(0, 1), 1);
+    LureStation::open(0);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::open(0);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.expectEq(LureStation::active(), false, F("station withdraw clears"));
+    test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
+                  F("station withdraw releases hold"));
+    LureStation::open(0);
+    LureStation::input(LureZone::PICKER_BTN_A);
+    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
+    LureStation::open(0);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_B);
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.expectEq(LureStation::active(), false, F("station chain clears"));
+    test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
+                  F("station chain releases hold"));
+}
+
 __attribute__((noinline)) inline void runDuelHealChain()
 {
     player = Player();
@@ -371,6 +410,14 @@ inline void test_stack(FxTest &test)
     // action/Heal page over the same paint. The base is unchanged, so this
     // second low-water figure isolates the menu call depth.
     runWorldMenuChain(test);
+    const uint16_t stationTop = paintStack();
+    runStationChain(test);
+    const uint16_t stationLow = lowWater(base, stationTop);
+    const uint16_t stationHeadroom = stationLow - base;
+    printAddress(F("station chain low"), stationLow);
+    printAddress(F("station chain headroom"), stationHeadroom);
+    test.expectEq(stationHeadroom >= MIN_HEADROOM, true,
+                  F("station chain headroom >= 219 B"));
     runDuelHealChain();
     const uint16_t menuLow = lowWater(base, top);
     const uint16_t menuHeadroom = menuLow - base;
