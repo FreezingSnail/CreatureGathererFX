@@ -1082,6 +1082,14 @@ inline void LureStationCommitTest(TestSuite &suite) {
                 "confirm B keeps selection");
     LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::input(LureZone::PICKER_BTN_A);
+    // LS7: success stages the joining cue; the Stored outcome publishes
+    // only when the cue closes (fresh edge here), exactly once.
+    test.assert(LureStation::page(), LureStation::Page::Reveal,
+                "success stages joining cue");
+    test.assert(LureStation::active(), false, "join clears the visit");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
+                "join cue holds outcome");
+    LureStation::input(LureZone::PICKER_BTN_A);
     const uint8_t result = LureStation::takePendingResult();
     test.assert(result, static_cast<uint8_t>(LureZone::BoxResult::Stored),
                 "confirm stores once");
@@ -1296,6 +1304,10 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
                 static_cast<uint8_t>(1), "reload keeps held reservation");
     toConfirm();
     LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::page(), LureStation::Page::Reveal,
+                "retry success stages joining cue");
+    test.assert(LureStation::active(), false, "retry join cleared visit");
+    LureStation::input(LureZone::PICKER_BTN_A); // dismiss cue, publishes Stored
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::Stored),
                 "retry after SAVE stores");
@@ -1342,6 +1354,115 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+inline void LureStationRevealTest(TestSuite &suite) {
+    using namespace lure_station_test_detail;
+    Test test(__func__);
+    const uint8_t lure = item::lureId(0, 1);
+    offerLevelFixture();
+    resetWorld();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
+    placeLure(0, lure);
+    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
+    LureStation::open(0);
+    test.assert(LureStation::page(), LureStation::Page::Reveal, "ready reveal");
+    test.assert(LureStation::revealStep(), static_cast<uint8_t>(0),
+                "reveal starts first front");
+    uint8_t triple[3] = {};
+    uint24_t names[3] = {};
+    for (uint8_t i = 0; i < 3; ++i)
+        test.assert(LureZone::boxOfferName(i, triple[i], names[i]), true,
+                    "reveal offer cached");
+    // Longest offered name fits on the Choice screen: names draw at x8 and
+    // the longest runtime bitmap is 70px (13 chars + leading space), ending
+    // at x78. The LS4 reveal card itself carries only the front and cue.
+    test.assert(readCreatureNameWidth(0), static_cast<uint8_t>(70),
+                "longest name width");
+    test.assert(8 + readCreatureNameWidth(0) <= 128, true,
+                "long name fits choice screen");
+
+    // Watched path: one front per 16 idle frames, in offered order.
+    for (uint8_t i = 0; i < 15; ++i) LureStation::input(0);
+    test.assert(LureStation::revealStep(), static_cast<uint8_t>(0),
+                "first front holds");
+    LureStation::input(0);
+    test.assert(LureStation::revealStep(), static_cast<uint8_t>(1),
+                "second front next");
+    for (uint8_t i = 0; i < 16; ++i) LureStation::input(0);
+    test.assert(LureStation::revealStep(), static_cast<uint8_t>(2),
+                "third front next");
+    uint8_t shown = 0;
+    uint24_t shownName = 0;
+    test.assert(LureZone::boxOfferName(LureStation::revealStep(), shown, shownName),
+                true, "shown front cached");
+    test.assert(shown, triple[2], "fronts follow offered order");
+    test.assert(shownName, names[2], "shown name is cached offer name");
+
+    // Back out mid-reveal preserves the visit; re-entry restarts the watch.
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::openOverlay(), false, "reveal B backs out");
+    test.assert(LureStation::active(), true, "reveal B preserves visit");
+    LureStation::open(0);
+    test.assert(LureStation::revealStep(), static_cast<uint8_t>(0),
+                "re-entry restarts reveal");
+
+    // Skipped path: one fresh A lands on Choice (never Confirm), same triple.
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::page(), LureStation::Page::Choice,
+                "skip lands on choice, not confirm");
+    test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(0),
+                "skip edge does not select");
+    for (uint8_t i = 0; i < 3; ++i) {
+        uint8_t s = 0;
+        uint24_t n = 0;
+        LureZone::boxOfferName(i, s, n);
+        test.assert(s, triple[i], "skip keeps same species");
+        test.assert(n, names[i], "skip keeps same names");
+    }
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::active(), true, "skipped choice B preserves visit");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
+                "skip spends nothing");
+
+    // Watched path completes into the same Choice without any edge.
+    LureStation::open(0);
+    for (uint8_t i = 0; i < 48; ++i) LureStation::input(0);
+    test.assert(LureStation::page(), LureStation::Page::Choice,
+                "watched reveal completes to choice");
+    test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(0),
+                "watched completion cursor first");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
+                "watching spends nothing");
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::page(), LureStation::Page::Confirm,
+                "choice A opens confirmation");
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::page(), LureStation::Page::Reveal,
+                "watched commit stages join cue");
+    test.assert(LureStation::active(), false, "join cue visit cleared");
+    test.assert(LureStation::active(), false, "commit clears visit");
+    for (uint8_t i = 0; i < 47; ++i) LureStation::input(0);
+    test.assert(LureStation::page(), LureStation::Page::Reveal,
+                "join cue holds through tick");
+    test.assert(LureStation::active(), false, "join cue still cleared");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
+                "join holds outcome until expiry");
+    LureStation::input(0);
+    test.assert(LureStation::openOverlay(), false, "join expiry closes");
+    test.assert(LureStation::takePendingResult(),
+                static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                "join expiry publishes stored once");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
+                "stored outcome consumed once");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(1),
+                "watched path stores exactly one");
+    StoreRecord rec = {};
+    test.assert(storeRead(0, rec), true, "watched recruit slot");
+    test.assert(rec.id, triple[0], "watched recruit is first offer");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
+                static_cast<uint8_t>(1), "watched path spends one unit");
+    suite.addTest(test);
+}
+
 inline void LureStationSuite(TestRunner &runner) {
     TestSuite suite("Lure station contract");
     LureStationContractTest(suite);
@@ -1358,6 +1479,7 @@ inline void LureStationSuite(TestRunner &runner) {
     LureStationPlacementTest(suite);
     LureStationStationTriplesTest(suite);
     LureStationCommitTest(suite);
+    LureStationRevealTest(suite);
     LureStationRevalidateRefusalTest(suite);
     lure_station_test_detail::resetWorld();
     runner.addTestSuite(suite);

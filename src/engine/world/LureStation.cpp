@@ -24,6 +24,12 @@ uint8_t sOpenRow = 0;
 Page sPage = Page::Closed;
 uint8_t sOpenSite = 0;
 uint8_t sPendingResult = LureZone::BOX_RESULT_NONE;
+// LS7 staging tick, advanced by idle input(0) frames (World calls input
+// once per frame): 48 frames over the three reveal fronts (~1s at 52fps);
+// the joining cue expires after the same span. A fresh edge never ticks,
+// so a skip or dismiss edge cannot also advance/confirm on the same call.
+constexpr uint8_t REVEAL_TICKS = 48;
+uint8_t sTick = 0;
 #if !defined(TEST) && !defined(FX_READ_COUNTER)
 uint8_t sRowBuf[9];
 #endif
@@ -71,8 +77,8 @@ void applySnapshot(uint8_t identity, uint8_t steps) {
     }
     const uint8_t site = static_cast<uint8_t>(identity >> 5);
     const uint8_t lure = static_cast<uint8_t>((identity & 0x1F) - 1);
-    uint8_t row;
-    if (!rowForSite(site, row)) {
+    const uint8_t row = rowForSite(site);
+    if (row == NO_ROW) {
         clearActive();
         return;
     }
@@ -100,8 +106,10 @@ void commitChoice() {
     uint8_t species = 0;
     uint24_t name = 0;
     if (sSite == sOpenSite && sSteps >= sReady && cursor < 3 &&
-        item::heldLure() == sLure && LureZone::boxOfferLure() == sLure &&
-        LureZone::boxOfferName(cursor, species, name)) {
+        item::heldLure() == sLure && LureZone::boxOfferLure() == sLure) {
+        // Offer cache was populated by openStationOffers with a generated
+        // nonzero species/name triple; the cursor is clamped to 0..2.
+        LureZone::boxOfferName(cursor, species, name);
         const LureZone::BoxOffer offer{
             sLure, LureZone::boxOfferGroup(), cursor, species};
         uint8_t slot = 255;
@@ -111,30 +119,32 @@ void commitChoice() {
             item::setHeldLure(sLure);
     }
     FxReadCounter::transitionCurrent();
-    sPendingResult = result;
-    if (result == static_cast<uint8_t>(LureZone::BoxResult::Stored))
+    if (result == static_cast<uint8_t>(LureZone::BoxResult::Stored)) {
+        // LS7: hold the Stored outcome behind the brief joining cue (Reveal
+        // page with the visit cleared); input() publishes it when the cue
+        // closes. Refusals close at once (visit/hold intact, retry reopens
+        // the same ready offers).
         clearActive();
-    sPage = Page::Closed;
+        sTick = 0;
+        sPage = Page::Reveal;
+    } else {
+        sPendingResult = result;
+        sPage = Page::Closed;
+    }
 }
 
 } // namespace
 
-bool rowForSite(uint8_t siteId, uint8_t &row) {
+uint8_t rowForSite(uint8_t siteId) {
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    if (siteId >= 2) return false;
-    row = siteId;
-    return true;
+    return siteId < SITE_COUNT ? siteId : NO_ROW;
 #else
     // The descriptor row layout keeps count followed by the siteId array.
     readBytes(Stations::count, sRowBuf, 9);
     const uint8_t count = sRowBuf[0];
-    for (uint8_t r = 0; r < count; ++r) {
-        if (sRowBuf[1 + r] == siteId) {
-            row = r;
-            return true;
-        }
-    }
-    return false;
+    for (uint8_t r = 0; r < count; ++r)
+        if (sRowBuf[1 + r] == siteId) return r;
+    return NO_ROW;
 #endif
 }
 
@@ -165,25 +175,28 @@ uint8_t groupMask(uint8_t row) {
 void reset() { applySnapshot(0, 0); }
 
 void capture(uint8_t &identity, uint8_t &steps) {
-    identity = sSite == NO_SITE ? 0
-                                : static_cast<uint8_t>((sSite << 5) | (sLure + 1));
-    steps = sSite == NO_SITE ? 0 : sSteps;
+    identity = 0;
+    steps = 0;
+    if (sSite != NO_SITE) {
+        identity = static_cast<uint8_t>((sSite << 5) | (sLure + 1));
+        steps = sSteps;
+    }
 }
 
 void restore(uint8_t identity, uint8_t steps) { applySnapshot(identity, steps); }
 
 uint8_t phase(uint8_t siteId) {
     if (siteId == sSite) {
-        if (sSteps >= sReady) return static_cast<uint8_t>(Phase::Ready);
-        if (sSteps >= sTracks) return static_cast<uint8_t>(Phase::Tracks);
-        return static_cast<uint8_t>(Phase::Baited);
+        uint8_t p = 1;
+        if (sSteps >= sTracks) ++p;
+        if (sSteps >= sReady) ++p;
+        return p;
     }
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    uint8_t row;
-    if (!rowForSite(siteId, row)) return static_cast<uint8_t>(Phase::Invalid);
+    if (rowForSite(siteId) == NO_ROW)
+        return static_cast<uint8_t>(Phase::Invalid);
 #endif
-    return sSite == NO_SITE ? static_cast<uint8_t>(Phase::Empty)
-                            : static_cast<uint8_t>(Phase::Busy);
+    return static_cast<uint8_t>(sSite == NO_SITE ? Phase::Empty : Phase::Busy);
 }
 
 uint8_t activeSite() { return sSite; }
@@ -204,7 +217,6 @@ void open(uint8_t siteId) {
     sPendingResult = LureZone::BOX_RESULT_NONE;
     sPage = Page::Closed;
     sOpenSite = siteId;
-    uint8_t row = 0;
     if (sSite != NO_SITE) {
         if (sSite != siteId)
             sPage = Page::Busy;
@@ -212,10 +224,13 @@ void open(uint8_t siteId) {
             sPage = Page::Status;
         else if (LureZone::openStationOffers(sOpenRow, siteId, sLure)) {
             LureZone::setBoxOfferCursor(0);
+            sTick = 0;
             sPage = Page::Reveal;
         }
-    } else if (rowForSite(siteId, row)) {
-        LureZone::openStationPicker(siteId, row, groupMask(row));
+    } else {
+        const uint8_t row = rowForSite(siteId);
+        if (row != NO_ROW)
+            LureZone::openStationPicker(siteId, row, groupMask(row));
     }
     FxReadCounter::transitionCurrent();
 }
@@ -237,6 +252,28 @@ void withdraw() {
 void input(uint8_t buttons) {
     const uint8_t page = static_cast<uint8_t>(sPage);
     if (page == static_cast<uint8_t>(Page::Closed)) return;
+    if (buttons == 0) {
+        // Idle frame tick: watched reveal shows one front per 16 frames and
+        // lands on Choice (cursor already 0 from open()); the joining cue
+        // (visit cleared) expires after the same span and publishes the
+        // held Stored outcome once.
+        if (sPage == Page::Reveal && ++sTick >= REVEAL_TICKS) {
+            if (active()) {
+                sPage = Page::Choice;
+            } else {
+                sPage = Page::Closed;
+                sPendingResult =
+                    static_cast<uint8_t>(LureZone::BoxResult::Stored);
+            }
+        }
+        return;
+    }
+    if (sPage == Page::Reveal && !active()) {
+        // Joining cue: any fresh edge closes it and publishes Stored once.
+        sPage = Page::Closed;
+        sPendingResult = static_cast<uint8_t>(LureZone::BoxResult::Stored);
+        return;
+    }
     const uint8_t a = LureZone::PICKER_BTN_A;
     const uint8_t b = LureZone::PICKER_BTN_B;
     if (buttons & b) {
@@ -256,11 +293,9 @@ void input(uint8_t buttons) {
             commitChoice();
         else if (page == static_cast<uint8_t>(Page::WithdrawConfirm))
             withdraw();
-        else if (next <= static_cast<uint8_t>(Page::WithdrawConfirm)) {
-            if (page == static_cast<uint8_t>(Page::Reveal))
-                LureZone::setBoxOfferCursor(0);
+        else if (next <= static_cast<uint8_t>(Page::WithdrawConfirm))
             sPage = static_cast<Page>(next);
-        } else
+        else
             close();
         return;
     }
@@ -288,5 +323,6 @@ uint8_t takePendingResult() {
 
 Page page() { return sPage; }
 uint8_t cursor() { return LureZone::boxOfferCursor(); }
+uint8_t revealStep() { return static_cast<uint8_t>(sTick >> 4); }
 
 } // namespace LureStation

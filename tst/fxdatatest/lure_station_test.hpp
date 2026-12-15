@@ -305,6 +305,13 @@ void test_lure_station(FxTest &test) {
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     test.expectEq(LureStation::active(), false, F("recruited"));
+    // LS7: success stages the joining cue; a fresh edge dismisses it and
+    // only then does World's chosen dispatch queue.
+    test.expectEq(static_cast<uint8_t>(LureStation::page()),
+                  static_cast<uint8_t>(LureStation::Page::Reveal), F("join cue"));
+    test.expectEq(LureStation::active(), false, F("join visit cleared"));
+    test.expectEq(LureStation::openOverlay(), true, F("join open"));
+    menuEdge(A_BUTTON);
     test.expectEq(LureStation::openOverlay(), false, F("closed"));
     test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
                   F("spent hold"));

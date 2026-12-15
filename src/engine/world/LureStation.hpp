@@ -29,7 +29,7 @@ enum class Phase : uint8_t {
 
 enum class Page : uint8_t {
     Closed = 0,
-    Reveal,
+    Reveal, // active: staged arrival; active cleared: brief joining cue
     Choice,
     Confirm,
     Status,
@@ -57,12 +57,17 @@ void close();
 void withdraw();
 Page page();
 uint8_t cursor();
+// LS7 reveal staging: offer row currently shown on the Reveal page
+// (0..2, one at a time from the cached offers; no FX metadata read).
+uint8_t revealStep();
 void drawOverlay();
 
 // Generated Stations row helpers shared with the box offer transaction. The
 // shipping build reads the packed descriptor at transitions; test builds
-// substitute the LS2 two-site fixture rows.
-bool rowForSite(uint8_t siteId, uint8_t &row);
+// substitute the LS2 two-site fixture rows. rowForSite returns the packed row
+// index or 0xFF when the site has no authored row.
+constexpr uint8_t NO_ROW = 0xFF;
+uint8_t rowForSite(uint8_t siteId);
 void groupTriple(uint8_t row, uint8_t lureType, uint8_t *species);
 uint8_t groupMask(uint8_t row);
 

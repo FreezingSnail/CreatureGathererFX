@@ -250,13 +250,19 @@ __attribute__((noinline)) inline void runStationChain(FxTest &test)
                   F("station VM request site"));
     LureStation::open(0);
     LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_A);
+    // LS7 watched reveal: paint each front, then idle-tick into Choice.
+    for (uint8_t tick = 0; tick < 48; ++tick) {
+        LureStation::input(0);
+        if ((tick & 15) == 0) LureStation::drawOverlay();
+    }
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_B);
     LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::drawOverlay(); // LS7 joining cue paint
     LureStation::input(LureZone::PICKER_BTN_A);
     test.expectEq(LureStation::active(), false, F("station chain clears"));
     test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
