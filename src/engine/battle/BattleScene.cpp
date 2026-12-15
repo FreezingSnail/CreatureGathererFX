@@ -26,7 +26,7 @@ uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
     return width;
 }
 
-void drawHp(const Combatant &creature, uint8_t y) {
+void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
     Blit::fillRect(48, y, 32, 20, BLACK);
     static const uint16_t labels[] PROGMEM = {
         9389, 31599, 31597
@@ -39,14 +39,14 @@ void drawHp(const Combatant &creature, uint8_t y) {
             PpGlyph::draw(50 + i * 4, y, pgm_read_word(labels + i));
     }
     const uint8_t numberY = y == 0 ? 1 : y + 7;
-    const uint8_t end = PpGlyph::number(50, numberY, creature.hp);
+    const uint8_t end = PpGlyph::number(50, numberY, hp);
     PpGlyph::draw(end, numberY, 0b001001010100100);
     PpGlyph::number(end + 4, numberY, creature.maxHp);
 
     const uint8_t barY = y == 0 ? 10 : 35;
     Blit::fillRect(49, barY, 30, 3, WHITE);
     Blit::fillRect(50, barY + 1, 28, 1, BLACK);
-    Blit::fillRect(50, barY + 1, hpWidth(creature.hp, creature.maxHp), 1, WHITE);
+    Blit::fillRect(50, barY + 1, hpWidth(hp, creature.maxHp), 1, WHITE);
 }
 
 // Duel team pips: one cell per original member, alive = 2x3, active underline
@@ -249,10 +249,15 @@ void drawDuelFeedback(const BattleState &state) {
     drawDamage(66, 56, state.damage[0]);
 }
 
-void drawCreature(const Combatant &creature, uint8_t side) {
-    const uint8_t x = side == static_cast<uint8_t>(Side::Player)
-        ? battle_layout::playerX : 0;
-    Blit::fillRect(x, 0, battle_layout::spriteSize, battle_layout::spriteSize, BLACK);
+void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
+    const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
+    const uint8_t base = isPlayer ? battle_layout::playerX : 0;
+    // A target reaction shifts the sprite inward by at most 2px; clear the
+    // 50px union of the resting and inset positions so no stale column stays.
+    const uint8_t clearX = isPlayer
+        ? static_cast<uint8_t>(battle_layout::playerX - 2) : 0;
+    Blit::fillRect(clearX, 0, battle_layout::spriteSize + 2,
+                   battle_layout::spriteSize, BLACK);
     // level 0 is the empty-active sentinel (empty or exhausted party). Draw no
     // sprite, so a drained slot never renders species 0 as an occupied creature.
     // Species 0 at a real level is a normal creature and still draws.
@@ -260,23 +265,52 @@ void drawCreature(const Combatant &creature, uint8_t side) {
     if (creature.id >= SPECIES_COUNT) return;
 
     const uint16_t frame = static_cast<uint16_t>(creature.id) * 2u +
-        (side == static_cast<uint8_t>(Side::Player) ? 1u : 0u);
+        (isPlayer ? 1u : 0u);
+    const uint8_t x = static_cast<uint8_t>(
+        isPlayer ? base - inset : base + inset);
     Blit::draw(x, 0, battle_layout::spriteSize, battle_layout::spriteSize,
                battleSprites48 + 4, frame, Blit::PLUSMASK);
 }
 
 } // namespace
 
-void draw(const BattleState &state, int8_t duelCursor) {
+void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
+          uint8_t resultFlags) {
     // Index only the two active slots. This renderer does not construct a
     // BattleView or scan the party and move tables.
-    drawCreature(state.active[static_cast<uint8_t>(Side::Opponent)],
-                 static_cast<uint8_t>(Side::Opponent));
-    drawCreature(state.active[static_cast<uint8_t>(Side::Player)],
-                 static_cast<uint8_t>(Side::Player));
+    const uint8_t reactTick = resultTick < 4 ? resultTick : 4;
+    uint8_t hp[2] = {
+        state.active[static_cast<uint8_t>(Side::Player)].hp,
+        state.active[static_cast<uint8_t>(Side::Opponent)].hp};
+    for (uint8_t side = 0; side < 2; ++side) {
+        // Optional target-only recoil: for the first four Result frames each
+        // side that took damage this round (and did not faint) shifts 2px then
+        // 1px inward, away from the screen edge. Fainted sides auto-promote
+        // and stay put; zero-damage/switch/escape rounds never shift.
+        const bool faint = (resultFlags >> (3 + side)) & 1;
+        uint8_t inset = 0;
+        if (state.damage[side] != 0 && !faint)
+            inset = reactTick < 2 ? 2 : (reactTick < 4 ? 1 : 0);
+        drawCreature(state.active[side], side, inset);
+        // Optional compact HP drain: displayed numbers and bars interpolate
+        // from clamped pre-hit HP at tick 0 to exact final HP by tick 16, then
+        // settle for the remaining 52 Result frames. Resident HP is final
+        // immediately; faint sides and zero-damage rounds draw final at once.
+        if (resultTick < 16 && !faint) {
+            const uint8_t end = hp[side];
+            uint16_t start = static_cast<uint16_t>(end) + state.damage[side];
+            if (start > state.active[side].maxHp)
+                start = state.active[side].maxHp;
+            if (start > end) {
+                const uint16_t delta = start - end;
+                hp[side] = static_cast<uint8_t>(
+                    start - (delta * resultTick) / 16);
+            }
+        }
+    }
     // The canonical duel HUD shows numeric HP and a bar on both sides.
-    drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0);
-    drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20);
+    drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0, hp[1]);
+    drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20, hp[0]);
     drawBadges(state);
     // The native HUD keeps three-digit HP numerals (up to x77) and the pips both
     // visible: the pips move below the foe numerals (y13) and above the player

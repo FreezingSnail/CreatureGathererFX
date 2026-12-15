@@ -128,7 +128,9 @@ uint8_t scriptedRng(uint8_t bound) {
 
 void renderBattle() {
     battle::BattleScene::draw(battleSession().state(),
-                              modeState.battle.ui.menu.duelCursor());
+                              modeState.battle.ui.menu.duelCursor(),
+                              battleSession().duelResultTick(),
+                              battleSession().result().flags);
     if (battleSession().state().feedback == 0 &&
         modeState.battle.ui.menu.initialized())
         modeState.battle.ui.menu.draw();

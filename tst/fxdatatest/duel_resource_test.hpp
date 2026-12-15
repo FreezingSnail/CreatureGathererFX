@@ -78,7 +78,9 @@ inline void record(uint8_t phase, uint32_t dt)
 // menu arm.
 inline void renderFrame()
 {
-    battle::BattleScene::draw(battleSession().state());
+    battle::BattleScene::draw(battleSession().state(), -1,
+                              battleSession().duelResultTick(),
+                              battleSession().result().flags);
     if (battleSession().duelFeedbackActive())
         modeState.battle.ui.feedback.draw();
     else if (modeState.battle.ui.menu.initialized())

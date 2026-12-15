@@ -97,7 +97,9 @@ bool runToResult(battle::BattleSession &session, uint16_t &ticks) {
 // centre and footer; the menu paints only its own pages.
 __attribute__((noinline)) void renderBattle() {
     battle::BattleScene::draw(battleSession().state(),
-                              modeState.battle.ui.menu.duelCursor());
+                              modeState.battle.ui.menu.duelCursor(),
+                              battleSession().duelResultTick(),
+                              battleSession().result().flags);
     if (battleSession().state().feedback == 0 &&
         modeState.battle.ui.menu.initialized())
         modeState.battle.ui.menu.draw();
@@ -376,6 +378,413 @@ void duelDeviceFeedback(FxTest &test) {
     test.expectEq(duelAnyPixel(50, 58, 56, 60), 0, F("first figure is the one-digit player hit"));
     // Second figure (foe outgoing 21) has a second digit near x=73.
     test.expectEq(duelAnyPixel(72, 80, 56, 60), 1, F("second figure is the two-digit foe hit"));
+}
+
+// Combined optional Result presentation: target-only recoil and HP drain share
+// the single elapsed Result tick and faint flags from the resident session.
+// These regions exclude the HP panels, footer and badges so hashes prove the
+// 50px sprite-union reaction alone.
+__attribute__((noinline)) uint16_t duelRegionHash(uint8_t x0, uint8_t x1,
+                                                  uint8_t y0, uint8_t y1) {
+    uint16_t h = 0;
+    for (uint8_t page = y0 >> 3; page <= (y1 >> 3); ++page)
+        for (uint8_t x = x0; x <= x1; ++x)
+            h = static_cast<uint16_t>((h << 1) ^ (h >> 15) ^
+                arduboy.getBuffer()[page * 128u + x]);
+    return h;
+}
+
+__attribute__((noinline)) void duelReactionHashes(uint16_t &foe,
+                                                  uint16_t &player) {
+    foe = duelRegionHash(0, 49, 0, 35);
+    player = duelRegionHash(78, 127, 0, 35);
+}
+
+// Target-only recoil at ticks 0/2/4: living damaged sides inset 2px then 1px
+// inward and settle at tick 4; zero-damage, faint/forced-promotion, switch and
+// GATHER reply only move/keep the correct side. The trade renders consecutive
+// ticks without clearing the buffer, proving the widened clear removes stale
+// inset columns.
+__attribute__((noinline)) void duelDeviceTargetReaction(FxTest &test) {
+    uint16_t foe0, foe2, foe4, player0, player2, player4;
+    int ok;
+
+    // Zero-damage escape: neither sprite shifts and the settled bars show at
+    // once (no interpolation without damage); the dwell continues.
+    preparePlayer();
+    beginWildDuel(true, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    battle::BattleState &zero =
+        const_cast<battle::BattleState &>(battleSession().state());
+    zero.active[0].hp = zero.active[1].hp = 10;
+    zero.active[0].maxHp = zero.active[1].maxHp = 20;
+    ok = battleSession().submitIntent({MenuIntentKind::Escape, 0}) == 1 &&
+         battleSession().duelResultTick() == 0 &&
+         (zero.damage[0] | zero.damage[1]) == 0;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    ok = ok && duelPixel(63, 36) && !duelPixel(64, 36) &&
+         duelPixel(63, 11) && !duelPixel(64, 11);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 == player4 &&
+                  battleSession().duelResultTick() == 4 &&
+                  battleSession().isResultDwell(), 1,
+                  F("zero-damage round stays put and settled"));
+
+    // Both-target trade: both sprites inset 2px at tick 0, 1px at tick 2 and
+    // settle at tick 4. Concrete pixels distinguish all three offsets on both
+    // sides; consecutive renders share the buffer to prove the union clear.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(SpiritAuthored, SpiritAuthored, SpiritAuthored,
+                     SpiritAuthored, 100, 100);
+    ok = battleSession().submitIntent({MenuIntentKind::SelectMove, 0}) == 1;
+    uint16_t ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    battle::BattleState &trade =
+        const_cast<battle::BattleState &>(battleSession().state());
+    ok = ok && trade.damage[0] == 6 && trade.damage[1] == 6 &&
+         trade.active[0].hp == 94 && trade.active[1].hp == 94 &&
+         battleSession().duelResultTick() == 0;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    ok = ok && !duelPixel(4, 8) && !duelPixel(5, 8) &&
+         duelPixel(82, 17) && !duelPixel(88, 17);
+    for (uint8_t i = 0; i < 2; ++i) battleSession().advance();
+    renderBattle();
+    duelReactionHashes(foe2, player2);
+    ok = ok && battleSession().duelResultTick() == 2 &&
+         !duelPixel(4, 8) && duelPixel(5, 8) &&
+         !duelPixel(82, 17) && !duelPixel(88, 17);
+    for (uint8_t i = 0; i < 2; ++i) battleSession().advance();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && battleSession().duelResultTick() == 4 &&
+                  duelPixel(4, 8) && duelPixel(5, 8) &&
+                  !duelPixel(82, 17) && duelPixel(88, 17) &&
+                  foe0 != foe2 && foe2 != foe4 && foe0 != foe4 &&
+                  player0 != player2 && player2 != player4 &&
+                  player0 != player4, 1,
+                  F("trade recoils 2px then 1px then settles both"));
+
+    // Player-only damage (WAIT vs foe attack): only the player target shifts.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    const_cast<battle::BattleState &>(battleSession().state())
+        .active[static_cast<uint8_t>(battle::Side::Player)].attackMask = 0;
+    ok = battleSession().submitIntent({MenuIntentKind::Pass, 0}) == 1;
+    ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    ok = ok && battleSession().state().damage[0] > 0 &&
+         battleSession().state().damage[1] == 0;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 != player4 &&
+                  battleSession().duelResultTick() == 4 &&
+                  battleSession().isResultDwell(), 1,
+                  F("wait damages and recoils only the player"));
+
+    // KO promotion (living bench): the fainted lead auto-promotes, its faint
+    // flag suppresses both reactions, and the promoted active stays final.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    battle::BattleState &promo =
+        const_cast<battle::BattleState &>(battleSession().state());
+    promo.active[0].hp = 1;
+    promo.partyCount[0] = 2;
+    promo.activeSlot[0] = 0;
+    promo.bench[0][0].id = 4;
+    promo.bench[0][0].level = 1;
+    promo.bench[0][0].hp = 50;
+    ok = battleSession().submitIntent({MenuIntentKind::Pass, 0}) == 1;
+    ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    ok = ok && (battleSession().result().flags & battle::PLAYER_FAINTED) != 0 &&
+         promo.activeSlot[0] == 1 && promo.active[0].hp == 50;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    uint16_t hp0 = duelRegionHash(48, 79, 20, 39);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 == player4 &&
+                  hp0 == duelRegionHash(48, 79, 20, 39), 1,
+                  F("KO promotion suppresses recoil and drain"));
+
+    // KO with no living bench: player faint suppresses recoil and drain.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 1, 100);
+    battle::BattleState &ko =
+        const_cast<battle::BattleState &>(battleSession().state());
+    ko.partyCount[0] = 1;
+    ko.activeSlot[0] = 0;
+    ko.active[0].attackMask = 0;
+    ok = battleSession().submitIntent({MenuIntentKind::Pass, 0}) == 1;
+    ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    ok = ok && (battleSession().result().flags & battle::PLAYER_FAINTED) != 0 &&
+         ko.damage[0] > 0 && ko.damage[1] == 0;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    ok = ok && !duelPixel(50, 36);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 == player4, 1,
+                  F("KO target stays put with empty bar"));
+
+    // Switch-in takes the foe hit: the incoming player target reacts.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    battle::BattleState &sw =
+        const_cast<battle::BattleState &>(battleSession().state());
+    sw.partyCount[0] = 2;
+    sw.activeSlot[0] = 0;
+    sw.bench[0][0].id = 4;
+    sw.bench[0][0].level = 1;
+    sw.bench[0][0].hp = 50;
+    ok = battleSession().submitIntent({MenuIntentKind::SelectParty, 1}) == 1;
+    ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    ok = ok && sw.damage[0] > 0 && sw.damage[1] == 0;
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 != player4 &&
+                  battleSession().duelResultTick() == 4, 1,
+                  F("switch-in damaged player recoils only"));
+
+    // GATHER reply: only the player receives damage, so only the player
+    // recoils while the foe stays put.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(true, 0, false, 9, 3);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    ok = battleSession().submitIntent({MenuIntentKind::Gather, 0}) == 1;
+    ticks = 0;
+    ok = ok && runToResult(battleSession(), ticks);
+    ok = ok && battleSession().state().damage[0] > 0 &&
+         battleSession().state().damage[1] == 0 &&
+         battleSession().state().feedback ==
+             static_cast<uint8_t>(duel::Feedback::Gathered);
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe0, player0);
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(ok && foe0 == foe4 && player0 != player4, 1,
+                  F("gather replies react only on the player"));
+}
+
+// Combined 16-step Result HP drain: displayed numbers and bars interpolate
+// from clamped pre-hit HP at tick 0 to exact final HP at tick 16 and stay
+// settled through tick 67 (52 frames before the 68-tick boundary). Resident
+// HP/outcome are final at entry; faint/zero-damage sides show final at once.
+// Covers both sides, low HP, heal-then-hit, switch, GATHER reply and metadata
+// freedom.
+__attribute__((noinline)) void duelDeviceHpDrain(FxTest &test) {
+    int ok;
+
+    // Both-target trade: both bars drain in sync at 0/8/16 and stay settled at
+    // tick 67; resident HP is final throughout and the render is metadata-free.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(SpiritAuthored, SpiritAuthored, SpiritAuthored,
+                     SpiritAuthored, 100, 100);
+    ok = battleSession().submitIntent({MenuIntentKind::SelectMove, 0}) == 1;
+    uint16_t revealTicks = 0;
+    ok = ok && runToResult(battleSession(), revealTicks);
+    battle::BattleState &trade =
+        const_cast<battle::BattleState &>(battleSession().state());
+    ok = ok && trade.active[0].hp == 94 && trade.active[1].hp == 94 &&
+         battleSession().duelResultTick() == 0;
+    FxReadCounter::resetFrame();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && FxReadCounter::count() == 0 && duelPixel(77, 36) &&
+         duelPixel(77, 11) && duelAnyPixel(42, 96, 48, 55);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    FxReadCounter::resetFrame();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && battleSession().duelResultTick() == 8 &&
+         FxReadCounter::count() == 0 && duelPixel(76, 36) &&
+         !duelPixel(77, 36) && duelPixel(76, 11) && !duelPixel(77, 11);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    FxReadCounter::resetFrame();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && battleSession().duelResultTick() == 16 &&
+         FxReadCounter::count() == 0 && duelPixel(75, 36) &&
+         !duelPixel(76, 36) && duelPixel(75, 11) && !duelPixel(76, 11) &&
+         trade.active[0].hp == 94 && trade.active[1].hp == 94;
+    for (uint8_t i = 0; i < 51; ++i) battleSession().advance();
+    ok = ok && battleSession().duelResultTick() == 67 &&
+         battleSession().isResultDwell();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && duelPixel(75, 36) && !duelPixel(76, 36) &&
+         duelPixel(75, 11) && !duelPixel(76, 11) &&
+         trade.active[0].hp == 94 && trade.active[1].hp == 94;
+    battleSession().advance();
+    ok = ok && !battleSession().isResultDwell() &&
+         battleSession().duelResultTick() == 255 &&
+         battleSession().awaitingPlayer();
+    test.expectEq(ok, 1, F("trade drain 0/8/16/67 metadata-free and 68 dwell"));
+
+    // Synthetic edge fixtures: zero damage settles immediately, a faint flag
+    // draws promoted/final HP at once, and a living 1/100 HP keeps one pixel.
+    battle::BattleState synthetic = {};
+    synthetic.active[0].id = synthetic.active[1].id = 4;
+    synthetic.active[0].level = synthetic.active[1].level = 1;
+    synthetic.active[0].hp = synthetic.active[1].hp = 10;
+    synthetic.active[0].maxHp = synthetic.active[1].maxHp = 20;
+    synthetic.damage[0] = 5;
+    duelClearBuffer();
+    battle::BattleScene::draw(synthetic, -1, 0, 0);
+    ok = duelPixel(70, 36) && !duelPixel(71, 36);
+    duelClearBuffer();
+    battle::BattleScene::draw(synthetic, -1, 0, 8);
+    ok = ok && duelPixel(63, 36) && !duelPixel(64, 36);
+    synthetic.damage[0] = 0;
+    duelClearBuffer();
+    battle::BattleScene::draw(synthetic, -1, 0, 0);
+    ok = ok && duelPixel(63, 36) && !duelPixel(64, 36) &&
+         duelPixel(63, 11) && !duelPixel(64, 11);
+    synthetic.active[0].hp = synthetic.active[1].hp = 1;
+    synthetic.active[0].maxHp = synthetic.active[1].maxHp = 100;
+    synthetic.damage[0] = synthetic.damage[1] = 9;
+    duelClearBuffer();
+    battle::BattleScene::draw(synthetic, -1, 0, 0);
+    ok = ok && duelPixel(51, 36) && duelPixel(51, 11);
+    duelClearBuffer();
+    battle::BattleScene::draw(synthetic, -1, 16, 0);
+    ok = ok && duelPixel(50, 36) && !duelPixel(51, 36) &&
+         duelPixel(50, 11) && !duelPixel(51, 11);
+    test.expectEq(ok, 1, F("drain zero/faint/low-HP edges"));
+
+    // Heal-then-hit: tonic heals 20->30, foe hits 21 to 9; tick 0 starts at
+    // the clamped post-heal pre-hit 30 (not the pre-heal 20) and drains to 9.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0, 1);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    battle::BattleState &heal =
+        const_cast<battle::BattleState &>(battleSession().state());
+    heal.active[0].maxHp = 30;
+    heal.active[0].hp = 20;
+    ok = battleSession().submitIntent({MenuIntentKind::SelectItem, 0}) == 1;
+    revealTicks = 0;
+    ok = ok && runToResult(battleSession(), revealTicks);
+    ok = ok && heal.active[0].hp == 9 && heal.damage[0] == 21 &&
+         heal.damage[1] == 0;
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && duelPixel(77, 36) && duelPixel(77, 11);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && duelPixel(67, 36) && !duelPixel(68, 36) && duelPixel(77, 11);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    test.expectEq(ok && duelPixel(57, 36) && !duelPixel(58, 36) &&
+                  heal.active[0].hp == 9, 1,
+                  F("heal-then-hit drains clamped post-heal HP"));
+
+    // Switch-in receives the foe hit: the incoming player's HP region drains
+    // while the zero-damage foe panel is identical at tick 0 and tick 16.
+    preparePlayer();
+    beginWildDuel(false, 0);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    battle::BattleState &sw =
+        const_cast<battle::BattleState &>(battleSession().state());
+    sw.partyCount[0] = 2;
+    sw.activeSlot[0] = 0;
+    sw.bench[0][0].id = 4;
+    sw.bench[0][0].level = 1;
+    sw.bench[0][0].hp = 50;
+    ok = battleSession().submitIntent({MenuIntentKind::SelectParty, 1}) == 1;
+    revealTicks = 0;
+    ok = ok && runToResult(battleSession(), revealTicks);
+    ok = ok && sw.damage[0] > 0 && sw.damage[1] == 0;
+    uint16_t switchPlayerHp = sw.active[0].hp;
+    duelClearBuffer();
+    renderBattle();
+    uint16_t swHp0 = duelRegionHash(48, 79, 20, 39);
+    uint16_t swFoe0 = duelRegionHash(48, 79, 0, 15);
+    for (uint8_t i = 0; i < 16; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    test.expectEq(ok && swHp0 != duelRegionHash(48, 79, 20, 39) &&
+                  swFoe0 == duelRegionHash(48, 79, 0, 15) &&
+                  sw.active[0].hp == switchPlayerHp &&
+                  battleSession().duelResultTick() == 16, 1,
+                  F("switch incoming HP drains, zero-damage foe unchanged"));
+
+    // GATHER reply: only the player's received damage interpolates; the foe
+    // bar stays full through every tick.
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(true, 0, false, 9, 3);
+    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
+                     SpiritAuthored, 100, 100);
+    ok = battleSession().submitIntent({MenuIntentKind::Gather, 0}) == 1;
+    revealTicks = 0;
+    ok = ok && runToResult(battleSession(), revealTicks);
+    battle::BattleState &gather =
+        const_cast<battle::BattleState &>(battleSession().state());
+    ok = ok && gather.active[0].hp == 79 && gather.active[1].hp == 100 &&
+         gather.damage[0] == 21 && gather.damage[1] == 0;
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && duelPixel(77, 36) && duelPixel(77, 11);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    ok = ok && duelPixel(74, 36) && !duelPixel(75, 36) && duelPixel(77, 11);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    duelClearBuffer();
+    renderBattle();
+    test.expectEq(ok && duelPixel(71, 36) && !duelPixel(72, 36) &&
+                  duelPixel(77, 11) && gather.active[0].hp == 79, 1,
+                  F("gather reply drains player only"));
 }
 
 // Dual-type badges: spirit+water draws two chips; wind+water folds to water and
@@ -994,6 +1403,8 @@ inline void test_duel_ui(FxTest &test) {
     duelDeviceThreeDigitHp(test);
     duelDevicePickRowGeometry(test);
     duelDeviceGatherCue(test);
+    duelDeviceTargetReaction(test);
+    duelDeviceHpDrain(test);
 }
 
 inline void test_duel_ui_part2(FxTest &test) {

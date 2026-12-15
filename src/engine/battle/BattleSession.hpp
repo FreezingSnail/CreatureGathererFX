@@ -120,6 +120,12 @@ class BattleSession {
     // feedback captions on the transition rather than per frame.
     bool consumeResultEntry();
     bool isResultDwell() const { return cursor_.phase == SessionPhase::Result; }
+    // Elapsed Result-dwell frames (0..67), or 255 outside the dwell, for the
+    // optional compact result presentation. Resident only.
+    uint8_t duelResultTick() const {
+        return cursor_.phase == SessionPhase::Result
+            ? static_cast<uint8_t>(68u - cursor_.next) : 255u;
+    }
     // Encounter persona/rate the Choice commit uses (pinned by the session
     // suites; inline so unused shipping calls cost nothing).
     duel::Persona duelPersona() const { return duelPersona_; }

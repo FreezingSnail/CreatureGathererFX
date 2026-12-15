@@ -260,7 +260,9 @@ uint8_t render() {
         // The duel scene owns the pick row, centre and result footer, all drawn
         // from resident state; the menu paints only its picker/action pages.
         battle::BattleScene::draw(battleSession().state(),
-                                  mode.ui.menu.duelCursor());
+                                  mode.ui.menu.duelCursor(),
+                                  battleSession().duelResultTick(),
+                                  battleSession().result().flags);
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
 #if CGFX_DIALOG_QUEUE_ENABLED
