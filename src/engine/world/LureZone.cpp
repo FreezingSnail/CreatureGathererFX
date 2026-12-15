@@ -3,6 +3,7 @@
 #include "../menu/InventoryMenu.hpp"
 
 #include "Chunk.hpp"
+#include "LureStation.hpp"
 #include "../../GameState.hpp"
 #include "../../player/Player.hpp"
 #include "../../save/Compaction.hpp"
@@ -33,6 +34,15 @@ bool gPickerOpen = false;
 uint8_t gPickerCount = 0;
 uint8_t gPickerCursor = 0;
 uint8_t gPickerWindow = 0;
+uint8_t gPickerMask = 0xFF;
+// LS6 station session identity (placement list or ready offers): sentinel
+// 0xFF = ordinary box preview/selection. Never both modes at once.
+constexpr uint8_t STATION_NONE = 0xFF;
+uint8_t gStationSite = STATION_NONE;
+uint8_t gStationRow = 0;
+__attribute__((always_inline)) inline uint8_t lureTypeOf(uint8_t id) {
+    return static_cast<uint8_t>((id * 86u) >> 8);
+}
 // Visible picker rows live in the shared world-overlay page; the picker's
 // cursor/window/count stay here so closing another overlay cannot move them.
 
@@ -51,6 +61,7 @@ bool gPickerStarter = false;
 uint8_t gPendingResult = LureZone::BOX_RESULT_NONE;
 
 
+
 // Exactly-once guard: one successful commit per preview session. A second
 // commit in the same session refuses without spending (the modal box flow
 // confirms one choice, then closes); boxReset() (also called by
@@ -65,52 +76,37 @@ __attribute__((noinline)) void readBytes(uint24_t address, uint8_t *destination,
     FxRead::bytes(address, destination, length);
 }
 
-// Lures precede consumables in inventoryNthNonZero, so the lure-only list is
-// that walk with non-lure kinds skipped.
-uint8_t lureCount(const item::Inventory &inv) {
-    uint8_t total = 0;
-    for (uint8_t n = 0;; ++n) {
-        item::ItemKind kind;
-        uint8_t id;
-        if (!item::inventoryNthNonZero(inv, n, kind, id)) break;
-        if (kind == item::ItemKind::Lure) ++total;
-    }
-    return total;
-}
-
-bool lureNth(const item::Inventory &inv, uint8_t n, uint8_t &idOut) {
-    for (uint8_t k = 0;; ++k) {
-        item::ItemKind kind;
-        uint8_t id;
-        if (!item::inventoryNthNonZero(inv, k, kind, id)) return false;
-        if (kind != item::ItemKind::Lure) continue;
-        if (n-- == 0) {
-            idOut = id;
-            return true;
-        }
-    }
-}
-
-// Returns the name-table lookups this window resolved (a lure name is two
-// parts) so the caller can declare its transition.
+// Scans the filtered, spendable lure stacks by ascending id once; updates
+// gPickerCount, fills the visible window rows and returns the two name-table
+// lookups resolved per visible row so the caller can declare its transition.
 uint8_t refreshPickerRows() {
     uint8_t reads = 0;
-    for (uint8_t row = 0; row < LureZone::PICKER_ROWS; ++row) {
-        worldOverlayRows.lure.id[row] = 0;
+    for (uint8_t row = 0; row < LureZone::PICKER_ROWS; ++row)
         worldOverlayRows.lure.parts[row] = 0;
-        worldOverlayRows.lure.name[row][0] = 0;
-        worldOverlayRows.lure.name[row][1] = 0;
-        const uint8_t nth = static_cast<uint8_t>(gPickerWindow + row);
-        if (nth >= gPickerCount) continue;
-        uint8_t id;
-        if (!lureNth(player.inventory, nth, id)) continue;
-        const item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, id);
-        reads = static_cast<uint8_t>(reads + name.parts);
-        worldOverlayRows.lure.id[row] = id;
-        worldOverlayRows.lure.parts[row] = name.parts;
-        worldOverlayRows.lure.name[row][0] = name.part[0];
-        worldOverlayRows.lure.name[row][1] = name.part[1];
+    uint8_t count = 0;
+    uint8_t row = 0;
+    uint8_t mask = gPickerMask;
+    for (uint8_t type = 0, base = 0; type < 8; ++type, base += 3, mask >>= 1) {
+        if ((mask & 1) == 0) continue;
+        for (uint8_t id = base; id < static_cast<uint8_t>(base + 3); ++id) {
+            if (item::inventorySpendableCount(player.inventory,
+                                              item::ItemKind::Lure, id) == 0)
+                continue;
+            if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
+                const uint8_t tier = static_cast<uint8_t>(id - base);
+                worldOverlayRows.lure.id[row] = id;
+                worldOverlayRows.lure.parts[row] = 2;
+                worldOverlayRows.lure.name[row][0] = FxRead::indexed24(
+                    LureTierNames::LureTierNames, tier);
+                worldOverlayRows.lure.name[row][1] = FxRead::indexed24(
+                    LureTypeNames::LureTypeNames, type);
+                reads = static_cast<uint8_t>(reads + 2);
+                ++row;
+            }
+            ++count;
+        }
     }
+    gPickerCount = count;
     return reads;
 }
 
@@ -166,7 +162,12 @@ item::Inventory &inventory() { return player.inventory; }
 
 bool pickerOpen() { return gPickerOpen; }
 
-void boxReset() { gBoxDone = false; }
+uint24_t stationGatherHint() { return lureTextIntroGather; }
+
+void boxReset() {
+    gBoxDone = false;
+    gStationSite = STATION_NONE;
+}
 
 BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut) {
     const uint8_t lure = offer.lureItemId;
@@ -188,19 +189,30 @@ BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut) {
     // vacancy publishes 255 here and an occupied slot names its record).
     if (group == BOX_GROUP_STARTER && storePartySlot(0) != 255)
         return BoxResult::NoPartyVacancy;
-    // All FX reads happen before the spend, at this transition only. One
-    // read covers the offer triples and the shared level byte that follows
-    // them (Rewards::offerLevel immediately after offerSpecies). The stored
-    // species is the actual generated byte for the confirmed (group,
-    // choice), never a stale preview snapshot.
-    uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
-    readBytes(Rewards::offerSpecies, offers, sizeof(offers));
-    const uint8_t species = offers[group * BOX_OFFER_CHOICES + choice];
+    // All FX reads happen before the spend, at this transition only. The
+    // stored species is the actual generated byte for the confirmed (group,
+    // choice), never a stale preview snapshot: ordinary offers read the
+    // Rewards table, station offers re-read the site row's group triple.
+    uint8_t species = 0;
+    uint8_t offerLevel = 0;
+    if (gStationSite != STATION_NONE) {
+        if (group == BOX_GROUP_STARTER) return BoxResult::InvalidOffer;
+        uint8_t triple[BOX_OFFER_CHOICES];
+        LureStation::groupTriple(gStationRow,
+                                 static_cast<uint8_t>(group - 1), triple);
+        species = triple[choice];
+        readBytes(Rewards::offerLevel, &offerLevel, 1);
+    } else {
+        uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
+        readBytes(Rewards::offerSpecies, offers, sizeof(offers));
+        species = offers[group * BOX_OFFER_CHOICES + choice];
+        offerLevel = offers[sizeof(offers) - 1];
+    }
     if (offer.species != BOX_NO_SPECIES && offer.species != species)
         return BoxResult::StaleOffer;
     StoreRecord record = {};
     record.id = species;
-    record.exp = levelExpThreshold(offers[sizeof(offers) - 1]);
+    record.exp = levelExpThreshold(offerLevel);
     record.attackMask = readCreatureMask(species);
     // hpEncoded stays 0 from the zero-init: legacy full-HP encoding.
     // The synchronous exchange: take exactly one unit, one storeAdd, and
@@ -232,28 +244,30 @@ BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut) {
     return BoxResult::Stored;
 }
 
-void openPicker() {
+namespace {
+__attribute__((noinline)) void openPickerCommon(bool starter, uint8_t mask) {
     boxReset();
-    gPickerStarter = false;
+    gPickerStarter = starter;
     gPendingResult = BOX_RESULT_NONE;
+    gResultFlash = false;
     gPickerOpen = true;
+    gPickerMask = mask;
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
     gPickerCursor = 0;
     gPickerWindow = 0;
-    gPickerCount = lureCount(player.inventory);
-    FxReadCounter::transitionExact(refreshPickerRows());
+    refreshPickerRows();
+    FxReadCounter::transitionCurrent();
 }
+} // namespace
 
-void openPickerStarter() {
-    boxReset();
-    gPickerStarter = true;
-    gPendingResult = BOX_RESULT_NONE;
-    gPickerOpen = true;
-    gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
-    gPickerCursor = 0;
-    gPickerWindow = 0;
-    gPickerCount = lureCount(player.inventory);
-    FxReadCounter::transitionExact(refreshPickerRows());
+void openPicker() { openPickerCommon(false, 0xFF); }
+
+void openPickerStarter() { openPickerCommon(true, 0xFF); }
+
+void openStationPicker(uint8_t site, uint8_t row, uint8_t typeMask) {
+    openPickerCommon(false, typeMask);
+    gStationSite = site;
+    gStationRow = row;
 }
 
 void setBoxOfferCursor(uint8_t cursor) { gOfferCursor = cursor; }
@@ -261,7 +275,6 @@ void setBoxOfferCursor(uint8_t cursor) { gOfferCursor = cursor; }
 void closePicker() {
     gPickerOpen = false;
     gPickerStarter = false;
-    gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
 }
 
 // P10: cache the three offers for the cursor lure. The group is derived
@@ -273,14 +286,18 @@ void closePicker() {
 // of the indexed24 lookup into pickerInput (measured 468B for enterOffers).
 namespace {
 
+__attribute__((noinline)) void cacheOfferNames() {
+    uint24_t *name = gOfferName;
+    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
+        *name++ = readCreatureNameAddress(gOfferSpecies[i]);
+}
+
 void loadOffers(uint8_t group) {
+    gStationSite = STATION_NONE;
     readBytes(Rewards::offerSpecies +
                   static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
               gOfferSpecies, BOX_OFFER_CHOICES);
-    uint8_t *species = gOfferSpecies;
-    uint24_t *name = gOfferName;
-    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
-        *name++ = readCreatureNameAddress(*species++);
+    cacheOfferNames();
     FxReadCounter::transitionExact(4);
 }
 
@@ -296,7 +313,7 @@ void enterOffers() {
     boxReset();
     gOfferLure = itemId;
     gOfferCursor = 0;
-    const uint8_t type = item::lureTypeOf(itemId);
+    const uint8_t type = lureTypeOf(itemId);
     const uint8_t group =
         gPickerStarter ? BOX_GROUP_STARTER : static_cast<uint8_t>(type + 1);
     if (!gPickerStarter && type >= 4) {
@@ -324,16 +341,24 @@ void confirmBox() {
 
 } // namespace
 
-bool openStationOffers(uint8_t lureId) {
+bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
     if (lureId >= item::LURE_COUNT) return false;
-    const uint8_t type = item::lureTypeOf(lureId);
+    const uint8_t type = lureTypeOf(lureId);
     if (type >= 4) return false;
     boxReset();
     gPickerStarter = false;
     gOfferLure = lureId;
     gOfferCursor = 0;
-    loadOffers(static_cast<uint8_t>(type + 1));
+    LureStation::groupTriple(row, type, gOfferSpecies);
+    if (gOfferSpecies[0] == 0xFF) {
+        FxReadCounter::transitionCurrent();
+        return false;
+    }
+    cacheOfferNames();
+    gStationSite = site;
+    gStationRow = row;
     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
+    FxReadCounter::transitionCurrent();
     return true;
 }
 
@@ -351,12 +376,23 @@ bool pickerInput(uint8_t buttons) {
         return false;
     }
     if (buttons & PICKER_BTN_A) {
-        if (page == BoxPage::Picker)
-            enterOffers();
-        else if (page == BoxPage::Offers)
+        if (page == BoxPage::Picker) {
+            if (gStationSite != STATION_NONE) {
+                if (gPickerCount != 0) {
+                    const uint8_t row =
+                        static_cast<uint8_t>(gPickerCursor - gPickerWindow);
+                    LureStation::placeSelected(gStationSite, gStationRow,
+                                               worldOverlayRows.lure.id[row]);
+                }
+                closePicker();
+            } else {
+                enterOffers();
+            }
+        } else if (page == BoxPage::Offers) {
             gBoxPage = static_cast<uint8_t>(BoxPage::Confirm);
-        else
+        } else {
             confirmBox();
+        }
     } else if (buttons & (PICKER_BTN_UP | PICKER_BTN_DOWN)) {
         uint8_t &cursor =
             page == BoxPage::Offers ? gOfferCursor : gPickerCursor;
@@ -370,10 +406,9 @@ bool pickerInput(uint8_t buttons) {
         if (page == BoxPage::Picker) {
             const uint8_t before = gPickerWindow;
             clampPicker();
-            // Only a scrolled window resolves new lure names; an in-window
-            // cursor move keeps the cache and reads nothing.
-            if (before != gPickerWindow)
+            if (before != gPickerWindow) {
                 FxReadCounter::transitionExact(refreshPickerRows());
+            }
         }
     }
     return false;
@@ -402,7 +437,7 @@ uint8_t boxOfferCursor() { return gOfferCursor; }
 uint8_t boxOfferLure() { return gOfferLure; }
 uint8_t boxOfferGroup() {
     return gPickerStarter ? BOX_GROUP_STARTER
-                          : static_cast<uint8_t>(item::lureTypeOf(gOfferLure) + 1);
+                          : static_cast<uint8_t>(lureTypeOf(gOfferLure) + 1);
 }
 
 BoxResult boxResult() { return static_cast<BoxResult>(gBoxResult); }

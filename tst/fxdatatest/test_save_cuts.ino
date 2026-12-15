@@ -135,7 +135,7 @@ void test_save_cuts_station(FxTest &test)
 
     // Active visit after traversal; cut before commit keeps idle checkpoint.
     LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_A);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     test.expectEq(item::inventorySpendableCount(player.inventory,
                                                 item::ItemKind::Lure, lure),
@@ -153,7 +153,7 @@ void test_save_cuts_station(FxTest &test)
 
     // Rebuild the visit; cut at commit publishes the visit atomically.
     LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_A);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     cutBegin(SAVE_COMMIT_CUT);
     runController();

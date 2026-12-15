@@ -4,10 +4,10 @@
 
 #include "../../item/Inventory.hpp"
 
-// LS3 lure-station state, save contract (SaveFile offsets 8/9), cached
-// thresholds, held-lure accounting, manual-step progress and the compact modal
-// interaction fixture. One active site at a time (fixture sites 0..1); the VM
-// opcode execution/decoding and full authored content bind in LS6/LS8.
+// Lure-station state, save contract (SaveFile offsets 8/9), cached
+// thresholds, held-lure accounting, manual-step progress and the modal
+// placement/return/recruitment flow. One active site at a time across the
+// generated Stations rows; the VM guard/request and World own the script side.
 namespace LureStation {
 
 constexpr uint8_t OP_STATION = 27;      // [27, site_id]
@@ -29,12 +29,12 @@ enum class Phase : uint8_t {
 
 enum class Page : uint8_t {
     Closed = 0,
-    Place,
     Reveal,
     Choice,
     Confirm,
     Status,
     WithdrawConfirm,
+    Busy,
 };
 
 void reset();
@@ -49,6 +49,7 @@ uint8_t boxFrame();
 void onManualStep();
 
 void open(uint8_t siteId);
+void placeSelected(uint8_t siteId, uint8_t row, uint8_t lureId);
 bool openOverlay();
 void input(uint8_t buttons);
 uint8_t takePendingResult();
@@ -57,5 +58,12 @@ void withdraw();
 Page page();
 uint8_t cursor();
 void drawOverlay();
+
+// Generated Stations row helpers shared with the box offer transaction. The
+// shipping build reads the packed descriptor at transitions; test builds
+// substitute the LS2 two-site fixture rows.
+bool rowForSite(uint8_t siteId, uint8_t &row);
+void groupTriple(uint8_t row, uint8_t lureType, uint8_t *species);
+uint8_t groupMask(uint8_t row);
 
 } // namespace LureStation

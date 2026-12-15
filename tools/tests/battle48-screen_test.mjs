@@ -295,11 +295,13 @@ test('pinned label widths match authored text and source constants', () => {
   assert.doesNotMatch(read('src/engine/world/World.cpp'),
     /lureTextGathered|lureTextFull/);
   assert.equal(textWidth(authored('LureText.lureTextBetaComplete')), 125);
-  // P10: the short-message toast retired with the flash reclaim; the
-  // StaleOffer result word carries the expired lure text instead.
+  // P10: the short-message toast retired with the flash reclaim.
+  // LS6 round 2 (producer-approved): the per-result picker header words
+  // retired for the ≤29,184 B cap; the typed result stays in
+  // boxResult()/takePendingResult(), and the expired text stays authored.
   assert.doesNotMatch(read('src/engine/world/LureZone.cpp'), /showMessage\(/);
-  assert.match(read('src/engine/world/LureZoneView.cpp'),
-    /\{lureTextExpired, 50\}/);
+  assert.doesNotMatch(read('src/engine/world/LureZoneView.cpp'),
+    /resultWords|journalLabel/);
   assert.equal(textWidth(authored('LureText.lureTextExpired')), 50);
 
   // Lure picker literals: every hard-coded width is its authored width.

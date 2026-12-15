@@ -205,8 +205,9 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
 // BattleFlow::update()/BattleMenu::draw(), the same seams the sketch's battle
 // frame uses. One authored Heal consumable reaches the real Heal page; the
 // action page is drawn before the ITEMS row opens it.
-// LS1: paint the station placement -> 12 manual steps -> ready reveal
-// cache -> skip -> select -> confirm/boxCommit -> chosen global chain.
+// LS6: paint the station placement list (cancel/place), status/withdraw,
+// busy view, 12 manual steps, VM station guard/request, ready reveal cache ->
+// skip -> choice -> confirm/boxCommit -> store chain.
 __attribute__((noinline)) inline void runStationChain(FxTest &test)
 {
     player = Player();
@@ -215,19 +216,38 @@ __attribute__((noinline)) inline void runStationChain(FxTest &test)
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(0, 1), 1);
     LureStation::open(0);
-    LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_A);
+    LureZone::drawOverlay();
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    LureStation::open(0);
+    LureZone::drawOverlay();
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    test.expectEq(LureStation::active(), true, F("station placed"));
     LureStation::open(0);
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_B);
+    LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::input(LureZone::PICKER_BTN_A);
     test.expectEq(LureStation::active(), false, F("station withdraw clears"));
     test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
                   F("station withdraw releases hold"));
     LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_A);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
+    LureStation::open(1);
+    LureStation::drawOverlay();
+    LureStation::input(LureZone::PICKER_BTN_B);
+    static const uint8_t stationGuard[] = {28, 0, 3, 2, 27, 0, 0};
+    ScriptVm vm;
+    EventRequest request =
+        vm.runBody(stationGuard, static_cast<uint8_t>(sizeof(stationGuard)),
+                   EventFacts());
+    test.expectEq(request.kind,
+                  static_cast<uint8_t>(EventRequestKind::Station),
+                  F("station VM guard request"));
+    test.expectEq(request.a, static_cast<uint8_t>(0),
+                  F("station VM request site"));
     LureStation::open(0);
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_A);

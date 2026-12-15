@@ -65,23 +65,31 @@ constexpr uint8_t PICKER_BTN_A = 1u << 2;
 constexpr uint8_t PICKER_BTN_B = 1u << 3;
 
 bool pickerOpen();
+// LS6 empty-compatible-list hint address (generated LureText GATHER copy).
+uint24_t stationGatherHint();
 void openPicker();
 // P11 starter choice: opens the same picker/preview/confirm flow but the
 // offered group is the generated starter triple (group 0) instead of the
 // selected lure's type + 1. Confirm still spends exactly one unit of the
 // previewed lure through the P09 boxCommit; a starter installs party slot 1.
 void openPickerStarter();
-// LS1 station-ready offer cache: populate the existing three-row offer cache
-// (species + cached name addresses) for the held lure's group exactly once at
-// the ready-entry transition. Reuses the picker's cache and boxCommit path.
-bool openStationOffers(uint8_t lureId);
+// LS6 station placement list: reuse the existing picker modal/list
+// presentation filtered by the station's compatible lure-type mask. Returns
+// the compatible lure count; pickerInput A places the selected lure through
+// LureStation and closes, B cancels without reserving.
+void openStationPicker(uint8_t site, uint8_t row, uint8_t typeMask);
+// LS6 station-ready offer cache: populate the existing three-row offer cache
+// from the station row's generated group triple at the ready-entry transition.
+// Reuses the picker's cache and boxCommit path (which revalidates the station
+// row mapping when the session was opened by a station).
+bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId);
 void setBoxOfferCursor(uint8_t cursor);
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
 // picker -> offers -> confirm. A on the picker sets the cursor lure for
 // preview (no spend); A on offers opens confirmation; a fresh A on confirm
-// calls boxCommit exactly once and returns to the picker with a one-shot
-// result word in its header (resultFlash()). Any fresh button edge on the
+// calls boxCommit exactly once and returns to the picker with the one-shot
+// result state set (resultFlash()). Any fresh button edge on the
 // picker clears the flash (a stored flash also resets the box session for
 // the next preview); B on the picker closes to the world. Preview,
 // scrolling, cancellation and held buttons spend nothing. There is no
@@ -104,7 +112,7 @@ uint8_t boxOfferCursor();
 uint8_t boxOfferLure();
 uint8_t boxOfferGroup();
 BoxResult boxResult();
-// True while the picker's header shows the last commit's result word.
+// True while the last commit's result state is pending dismissal.
 bool resultFlash();
 // P11 transition hand-off: the BoxResult of the last confirmed commit, or
 // BOX_RESULT_NONE when no commit has run since the previous take. World

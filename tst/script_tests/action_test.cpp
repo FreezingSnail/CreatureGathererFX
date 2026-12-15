@@ -6,6 +6,7 @@
 #include "../../src/vm/opcodes.hpp"
 #include "../../src/engine/battle/BattleFlow.hpp"
 #include "../../src/engine/world/LureZone.hpp"
+#include "../../src/engine/world/LureStation.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
 #define TEST
@@ -27,6 +28,11 @@
 // warp fixture suite can read it; the real clear is proven by the
 // host-full beta flow and the packed-cart device suites.
 uint8_t stubClearLureCalls = 0;
+// LS6: testvm stand-in for LureStation::phase (LureStation.cpp is linked by
+// the host-full and device suites). Records the queried site.
+uint8_t stubStationPhase = 0;
+uint8_t stubStationSite = 0xFF;
+uint8_t stubStationQueries = 0;
 
 namespace {
 uint16_t scriptTextCount = 25; // candidate text.bin count; indices 0..24 (P12 battle pages)
@@ -62,6 +68,8 @@ void stubResetRewards() {
     stubLastSpecies = 0;
     stubLastLevel = 0;
     stubClearLureCalls = 0;
+    stubStationQueries = 0;
+    stubStationSite = 0xFF;
     stubMaterialOk = true;
     stubOrderLen = 0;
     stubOrder[0] = 0;
@@ -130,6 +138,14 @@ void awardWildXp(uint8_t level) {
 namespace LureZone {
 void clear() { ++stubClearLureCalls; }
 } // namespace LureZone
+
+namespace LureStation {
+uint8_t phase(uint8_t site) {
+    stubStationSite = site;
+    ++stubStationQueries;
+    return stubStationPhase;
+}
+} // namespace LureStation
 
 uint16_t readScriptTextCountForTest() { return scriptTextCount; }
 
@@ -1177,6 +1193,88 @@ void everyFlagBitOperandSweepTest(TestSuite &t) {
     t.addTest(test);
 }
 
+void stationCommandsGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+
+    // IfStation(3, tracks=2) guarding a 4-byte Say; then Station site 5.
+    const uint8_t body[] = {op(EventOpcode::IfStation), 3, 2, 4,
+                            op(EventOpcode::Say), 1, 0, 2,
+                            op(EventOpcode::Station), 5};
+    loadBody(slot, body, sizeof(body));
+
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Tracks);
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Station, 5, 0, 0,
+                  "matching station guard runs guarded say then request");
+    test.assert(stubStationSite, static_cast<uint8_t>(3),
+                "guard queries its site operand");
+    test.assert(stubStationQueries, static_cast<uint8_t>(1),
+                "guard queries phase once");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "guarded say queues on match");
+    test.assert(dialogText(0), static_cast<uint16_t>(2),
+                "guarded say text index");
+
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Ready);
+    request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Station, 5, 0, 0,
+                  "station request still runs after skipped say");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "false station guard skips whole paged say");
+
+    // Guarded Station (2-byte payload) skip width: false skips the request,
+    // true executes it.
+    const uint8_t guardedStation[] = {op(EventOpcode::IfStation), 1, 3, 2,
+                                      op(EventOpcode::Station), 7};
+    loadBody(slot, guardedStation, sizeof(guardedStation));
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Ready);
+    request = vm.runBody(slot, sizeof(guardedStation) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Station, 7, 0, 0,
+                  "matching guard executes 2-byte station request");
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Baited);
+    request = vm.runBody(slot, sizeof(guardedStation) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false guard skips 2-byte station request");
+
+    // Guarded Stop (1-byte) skip width; false continues to the station.
+    const uint8_t guardedStop[] = {op(EventOpcode::IfStation), 0, 4, 1,
+                                   op(EventOpcode::Stop),
+                                   op(EventOpcode::Station), 2};
+    loadBody(slot, guardedStop, sizeof(guardedStop));
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Busy);
+    request = vm.runBody(slot, sizeof(guardedStop) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "matching busy guard executes Stop");
+    resetState();
+    stubStationPhase = static_cast<uint8_t>(LureStation::Phase::Empty);
+    request = vm.runBody(slot, sizeof(guardedStop) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Station, 2, 0, 0,
+                  "false busy guard skips Stop to station request");
+
+    // Station after a pending plot effect fails loudly, not silently,
+    // under the same generic pending-plot rule as every other terminal:
+    // the unhandled request names the pending Plant and its plot.
+    const uint8_t plantStation[] = {op(EventOpcode::Plant), 0,
+                                    op(EventOpcode::Station), 0};
+    loadBody(slot, plantStation, sizeof(plantStation));
+    resetState();
+    EventFacts facts;
+    facts.stagePlot = 0;
+    facts.stage = 0;
+    request = vm.runBody(slot, sizeof(plantStation) + 1, facts);
+    assertRequest(test, request, EventRequestKind::UnhandledEffect,
+                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
+                  "pending plant plus station is unhandled");
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1194,5 +1292,6 @@ void ScriptVmTest(TestRunner &r) {
     localRecordSelectionGoldenTest(t);
     boundsGoldenTest(t);
     callerStateIsolationTest(t);
+    stationCommandsGoldenTest(t);
     r.addTestSuite(t);
 }

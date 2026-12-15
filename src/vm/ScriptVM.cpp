@@ -1,6 +1,7 @@
 #include "ScriptVM.hpp"
 #include "../engine/battle/BattleFlow.hpp"
 #include "../engine/world/LureZone.hpp"
+#include "../engine/world/LureStation.hpp"
 #include "../engine/world/Chunk.hpp"
 #include "../lib/FxRead.hpp"
 #include "../lib/FxReadCounter.hpp"
@@ -74,6 +75,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Train:
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
+    case EventOpcode::Station:
         return 1;
     default:
         return 0;
@@ -116,6 +118,18 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
     uint8_t harvestOk = 0;
     while (offset < length) {
         const uint8_t raw = body[offset++];
+        // Sparse LS6 station guard/request assignments: IfStation=28 is a
+        // 4-byte guard [28, site, phase, skip] handled before the contiguous
+        // IfFlag..IfStage range; Station=27 is a 2-byte terminal request.
+        if (raw == static_cast<uint8_t>(EventOpcode::IfStation)) {
+            const bool passes =
+                LureStation::phase(body[offset]) == body[offset + 1];
+            const uint8_t skip = body[offset + 2];
+            FxReadCounter::transitionCurrent();
+            offset = static_cast<uint8_t>(offset + 3);
+            if (!passes) offset = static_cast<uint8_t>(offset + skip);
+            continue;
+        }
         if (isGuardCode(raw)) {
             // A guard is [opcode, operands..., skip]. The compiler emits skip
             // as the exact encoded length of the single guarded instruction
@@ -177,7 +191,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
              opcode == EventOpcode::PickerStarter ||
              opcode == EventOpcode::PickerRegular ||
-             opcode == EventOpcode::Train || opcode == EventOpcode::Move)) {
+             opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
+             opcode == EventOpcode::Station)) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
             // silently would corrupt the authored outcome. Stop loudly
@@ -255,6 +270,9 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::PickerRegular:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::PickerRegular);
+        case EventOpcode::Station:
+            if (healPending) player.healParty();
+            return makeRequest(EventRequestKind::Station, a);
         case EventOpcode::GiveLure: {
             // Packet P11: add one unit of the authored kind-0 lure id. The
             // copied ok fact is true only when the stack actually had room
