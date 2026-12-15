@@ -173,8 +173,10 @@ source = { raw = "data/music/exploration.bin" }
 name = "pocketProps"
 source = { image = { path = "images/pocketProps_16x16.png", width = 16, height = 16, shades = 2, spacing = 0 } }
 
-# First-beta guide NPC. Append-only: the existing image and music addresses
-# remain fixed; the transparent 16x16 frame draws over the authored floor tile.
+# First-beta NPC sheet: two 16x16 masked frames. Frame 0 is the unchanged guide
+# at (16,4); frame 1 is the masked boss trainer at (21,9). Append-only: the
+# existing image and music addresses remain fixed; transparent pixels draw over
+# the authored terrain tile.
 [[entry]]
 name = "npcSprites"
 source = { image = { path = "images/npc_16x16.png", width = 16, height = 16, shades = 2, spacing = 0 } }

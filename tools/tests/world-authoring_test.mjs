@@ -2,6 +2,7 @@
 // agreement. Source-only: no model, network, generated cart or firmware build.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -420,10 +421,22 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.match(drawH, /if \(tileId == 551 \|\| tileId == 545\)/);
   assert.match(drawH, /FRAME\(pocketPropsFrame\(tileId, plotStage\)\)/);
   assert.match(drawH, /Blit::draw\(PLAYER_DRAW_X, PLAYER_DRAW_Y, 16, 16, worldPlayerSprites \+ 4,\s*FRAME\(WorldEngine::playerFrame\(world\)\), Blit::PLUSMASK\)/);
-  assert.match(drawH, /Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(0\),\s*Blit::PLUSMASK\)/);
-  assert.match(plantHpp, /tileId == 551 \? plotStage\s*:\s*\(tileId == 545 \? 4 : POCKET_PROPS_NONE\)/);
-  assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), 16);
-  assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), 4);
+  assert.match(drawH, /if \(mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y\) \{\s*Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(0\),\s*Blit::PLUSMASK\);/);
+  assert.match(drawH, /\} else if \(mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y\) \{\s*Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(1\),\s*Blit::PLUSMASK\);/);
+  // Exactly two masked NPC draws, both over their terrain cell and before the player.
+  assert.equal([...drawH.matchAll(/npcSprites \+ 4/g)].length, 2);
+  const terrainDraw = drawH.indexOf('tiles, FRAME(tileId - 1)');
+  const guideDraw = drawH.indexOf('npcSprites + 4, FRAME(0)');
+  const bossDraw = drawH.indexOf('npcSprites + 4, FRAME(1)');
+  const playerDraw = drawH.indexOf('worldPlayerSprites + 4');
+  assert.ok(terrainDraw >= 0 && terrainDraw < guideDraw && guideDraw < bossDraw,
+    'terrain draws before guide frame 0 and boss frame 1');
+  assert.ok(bossDraw < playerDraw, 'NPC frames draw before the player');
+  assert.match(plantHpp, /tileId == 551 \? plotStage\s*:\s*\(tileId == 545 \? LureStation::boxFrame\(\) : POCKET_PROPS_NONE\)/);
+  assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), area.npc_x);
+  assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), area.npc_y);
+  assert.equal(captureNumber(drawH, 'FIRST_BETA_BOSS_X', 'FIRST_BETA_BOSS_X'), area.boss_x);
+  assert.equal(captureNumber(drawH, 'FIRST_BETA_BOSS_Y', 'FIRST_BETA_BOSS_Y'), area.boss_y);
 
   const directionBlock = capture(worldHpp, /enum class Direction[^{]*\{([\s\S]*?)\};/, 'Direction enum');
   const directions = directionBlock.match(/\b(UP|RIGHT|DOWN|LEFT)\b/g);
@@ -475,10 +488,32 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.ok(downIdleMasked.transparent > 0 && downIdleMasked.opaque > 0,
     'down-idle frame 6 carries transparent mask and opaque pixels');
   const npcPng = decodePng(fs.readFileSync(path.join(ROOT, 'images/npc_16x16.png')));
-  assert.deepEqual([npcPng.width, npcPng.height], [16, 16]);
-  const npcMask = masked(npcPng);
-  assert.ok(npcMask.binary && npcMask.transparent > 0 && npcMask.opaque > 0,
-    'guide NPC sheet is binary masked (PLUSMASK)');
+  assert.deepEqual([npcPng.width, npcPng.height], [32, 16], 'two 16px NPC frames');
+  const npcFrame = (frame) => {
+    const rgba = Buffer.alloc(16 * 16 * 4);
+    for (let y = 0; y < 16; y += 1) {
+      const start = (y * npcPng.width + frame * 16) * 4;
+      rgba.set(npcPng.pixels.subarray(start, start + 16 * 4), y * 16 * 4);
+    }
+    return rgba;
+  };
+  const npcFrames = [npcFrame(0), npcFrame(1)];
+  const npcCounts = [{ transparent: 0, opaque: 0 }, { transparent: 0, opaque: 0 }];
+  for (let frame = 0; frame < 2; frame += 1) {
+    for (let i = 0; i < npcFrames[frame].length; i += 4) {
+      const [r, g, b, a] = npcFrames[frame].subarray(i, i + 4);
+      assert.ok((a === 0 || a === 255) && r === g && g === b && (r === 0 || r === 255),
+        `NPC frame ${frame} is binary masked with transparent pixels`);
+      if (a < 128) npcCounts[frame].transparent += 1;
+      else npcCounts[frame].opaque += 1;
+    }
+  }
+  assert.deepEqual(npcCounts, [{ transparent: 105, opaque: 151 },
+    { transparent: 92, opaque: 164 }], 'guide and boss masks are both opaque and transparent');
+  assert.notDeepEqual(npcFrames[0], npcFrames[1], 'boss frame differs from the guide');
+  assert.equal(crypto.createHash('sha256').update(npcFrames[0]).digest('hex'),
+    '4bd0f3f8329be58f875a118a4837badf8e256a99f870cb9fb8884346532b16b3',
+    'frame 0 preserves the original guide bytes');
   const pocketPng = decodePng(fs.readFileSync(path.join(ROOT, 'images/pocketProps_16x16.png')));
   assert.deepEqual([pocketPng.width, pocketPng.height], [160, 16], '10 blind pocket prop frames');
   assert.ok(opaqueBinary(pocketPng), 'pocket props sheet is unmasked binary');
@@ -497,8 +532,11 @@ test('Tool world profile and idle preview constants match engine sources', { ski
   assert.equal(captureNumber(preview, 'PLAYER_VIEW_TILE_X', 'PLAYER_VIEW_TILE_X'), 3);
   assert.equal(captureNumber(preview, 'PLAYER_VIEW_TILE_Y', 'PLAYER_VIEW_TILE_Y'), 2);
   assert.equal(captureNumber(preview, 'PLAYER_IDLE_FRAME_DOWN', 'PLAYER_IDLE_FRAME_DOWN'), 6);
-  assert.equal(captureNumber(preview, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), 16);
-  assert.equal(captureNumber(preview, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), 4);
+  assert.equal(captureNumber(preview, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), area.npc_x);
+  assert.equal(captureNumber(preview, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), area.npc_y);
+  assert.equal(captureNumber(preview, 'FIRST_BETA_GUIDE_FRAME', 'FIRST_BETA_GUIDE_FRAME'), 0);
+  assert.equal(captureNumber(preview, 'FIRST_BETA_BOSS_FRAME', 'FIRST_BETA_BOSS_FRAME'), 1);
+  assert.match(preview, /boss frame 1 at beta-area\.toml boss_x\/boss_y/);
   assert.equal(captureNumber(preview, 'PLANT_GID', 'PLANT_GID'), 551);
   assert.equal(captureNumber(preview, 'BOX_GID', 'BOX_GID'), 545);
   assert.equal(captureNumber(preview, 'BOX_POCKET_FRAME', 'BOX_POCKET_FRAME'), 4);

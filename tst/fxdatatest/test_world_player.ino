@@ -138,7 +138,7 @@ void setup() {
     // guard keeps the player from walking through the sprite.
     test.expectEq(npcSpritesWidth, 16, F("npc width"));
     test.expectEq(npcSpritesHeight, 16, F("npc height"));
-    test.expectEq(npcSpritesFrames, 1, F("one guide frame"));
+    test.expectEq(npcSpritesFrames, 2, F("guide and boss frames"));
     gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 13u);
     WorldEngine::init(worldState());
     memset(Arduboy2Base::sBuffer, 0xA5, 1024);

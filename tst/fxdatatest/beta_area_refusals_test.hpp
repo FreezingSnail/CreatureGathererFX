@@ -13,11 +13,46 @@
 
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
+#include "src/engine/draw.h"
+
+static bool npcFramePixelsMatch(uint8_t frame, uint8_t screenX, uint8_t page0) {
+    for (uint8_t page = 0; page < 2; ++page)
+        for (uint8_t col = 0; col < 16; ++col) {
+            uint8_t bytes[2];
+            FX::readDataBytes(npcSprites + 4 +
+                                  static_cast<uint24_t>(frame) * 64 +
+                                  (page * 16 + col) * 2,
+                              bytes, 2);
+            const uint8_t actual =
+                Arduboy2Base::sBuffer[(page + page0) * 128 + screenX + col];
+            const uint8_t expected =
+                (actual & ~bytes[1]) | (bytes[0] & bytes[1]);
+            if (actual != expected) return false;
+        }
+    return true;
+}
 
 inline void test_beta_area_refusals(FxTest &test) {
     using namespace beta_area_fx_test_detail;
     freshGame();
     pressA(); // dismiss the start cue (asserted by the route sketch)
+
+    // --- pre-starter boss face: guide cue, never a fight --------------------
+    gameState.playerLocation =
+        static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1));
+    WorldEngine::init(worldState());
+    WorldEngine::loadMap(worldState(), 0, 0);
+    seedWindow();
+    face(Direction::RIGHT);
+    test.expectEq(pressA(), true, F("boss prestarter"));
+    test.expectEq(dialogMenu.peek(), true, F("boss prestarter cue"));
+    pressA(); // dismiss the cue
+    gameState.playerLocation =
+        static_cast<uint16_t>((START_Y << 8) | START_X);
+    WorldEngine::init(worldState());
+    WorldEngine::loadMap(worldState(), 0, 0);
+    seedWindow();
+    face(Direction::DOWN);
 
     // --- box before the gift points at the guide ----------------------------
     walkT(test, Direction::LEFT, 3);
@@ -73,6 +108,37 @@ inline void test_beta_area_refusals(FxTest &test) {
     pressT(test);
     test.expectEq(gameState.state, GameState_t::WORLD, F("no rematch"));
     pressA(); // dismiss the reminder
+
+    // --- boss frame 1 rendering/clipping/scroll (B3) ------------------------
+    gameState.playerLocation =
+        static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1));
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags =
+        static_cast<uint8_t>(Direction::RIGHT);
+    test.expectEq(WorldEngine::moveable(worldState()), false, F("boss blocked"));
+    const struct {
+        uint16_t loc;
+        uint8_t flags;
+        uint8_t step;
+        uint8_t screenX;
+    } bossViews[3] = {
+        {static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1)),
+         static_cast<uint8_t>(Direction::RIGHT), 0, 64},
+        {static_cast<uint16_t>((BOSS_Y << 8) | 17u), 0, 0, 112},
+        {static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1)),
+         static_cast<uint8_t>(Direction::LEFT) | (1u << 3), 3, 67},
+    };
+    for (uint8_t v = 0; v < 3; ++v) {
+        gameState.playerLocation = bossViews[v].loc;
+        WorldEngine::init(worldState());
+        if (bossViews[v].flags != 0)
+            worldState().motion.directionAndFlags = bossViews[v].flags;
+        worldState().motion.step = bossViews[v].step;
+        memset(Arduboy2Base::sBuffer, 0xA5, 1024);
+        drawMapFast(worldState());
+        test.expectEq(npcFramePixelsMatch(1, bossViews[v].screenX, 4), true,
+                      F("boss frame"));
+    }
 
     // --- ordinary wild win banks and spends the authored heal ---------------
     // The boss is a trainer win and grants no heal; this ordinary non-gatherable

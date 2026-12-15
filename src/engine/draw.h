@@ -347,6 +347,9 @@ constexpr uint8_t PLAYER_VIEW_TILE_X = 3;
 constexpr uint8_t PLAYER_VIEW_TILE_Y = 2;
 constexpr uint8_t PLAYER_DRAW_X = PLAYER_VIEW_TILE_X * 16;
 constexpr uint8_t PLAYER_DRAW_Y = PLAYER_VIEW_TILE_Y * 16;
+// Authored first-beta boss NPC cell (data/beta-area.toml [area] boss_x/boss_y).
+constexpr uint8_t FIRST_BETA_BOSS_X = 21;
+constexpr uint8_t FIRST_BETA_BOSS_Y = 9;
 
 static uint8_t drawMapFast(WorldTransient &world) {
     const uint16_t loc = WorldEngine::location();
@@ -361,18 +364,16 @@ static uint8_t drawMapFast(WorldTransient &world) {
     const int16_t viewportStartX = playerX - PLAYER_VIEW_TILE_X;
     const int16_t viewportStartY = playerY - PLAYER_VIEW_TILE_Y;
 
-    const int8_t xOffset = view.x;
-    const int8_t yOffset = view.y;
+    int8_t xOffset = view.x;
+    int8_t yOffset = view.y;
     uint8_t rows = 4;
     int16_t readStartX = viewportStartX;
     int16_t readStartY = viewportStartY;
-    int8_t xShift = 0;
-    int8_t yShift = 0;
     if (view.mask != 0) {
         switch (view.mask) {
         case 0b10000000:
             --readStartX;
-            xShift = 1;
+            xOffset -= 16;
             break;
         case 0b01000000:
             // do nothing
@@ -380,7 +381,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
         case 0b00100000:
             rows = 5;
             --readStartY;
-            yShift = -1;
+            yOffset -= 16;
             break;
         case 0b00001000:
             rows = 5;
@@ -423,11 +424,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
                 continue;
             }
 
-            if (xShift == 1) {
-                x -= 16;
-            } else if (yShift == -1) {
-                y -= 16;
-            }
+
 #ifdef CGFX_LURE_WEDGE
             if (mapX >= 4 && mapX < 16 && mapY < 8) {
                 // Artwork only: propertyWindow still receives the authored map words.
@@ -448,8 +445,13 @@ static uint8_t drawMapFast(WorldTransient &world) {
                                Blit::OVERWRITE);
                 }
             }
+            // Masked NPCs draw over their terrain cell, before the player
+            // (drawPlayer runs after drawMapFast); Blit clips at the edges.
             if (mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y) {
                 Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(0),
+                           Blit::PLUSMASK);
+            } else if (mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y) {
+                Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(1),
                            Blit::PLUSMASK);
             }
         }
