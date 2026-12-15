@@ -1,0 +1,42 @@
+LS8 candidate deterministic compiled bytes
+Inputs: build/reports/vxr9/85t8/LS8-draft/candidate
+Tool: cgfx-tools 0.3.0+gf8a71965 (sha256 c8b842213370e0ccf8c0acea3fb509e92a765feca12d3d7a9e354c185bb748f3)
+
+== fxdata/generated/stations.txt (sha256 333439e8c882ee0f564c900b1c13fd0d37d438b7cdfce0c260dafc327a07508d) ==
+count = 1
+
+20-byte site-0 row (8 scalar bytes + 12 group bytes):
+00 09 02 06 0c 04 00 0f 09 00 06 06 03 09 00 0d 09 03 0e 09
+
+fields: siteId=0 siteX=9 siteY=2 tracks=6(0x06) ready=12(0x0c)
+        frameBase=4(0x04) reveal=0(visitor) groupMask=0x0f
+groups: type0=[9,0,6] type1=[6,3,9] type2=[0,13,9] type3=[3,14,9]
+absent groups: none (all four current regular triples are present)
+
+== Compiled box face record, chunk 1 (scripts.bin offset 0x80) ==
+Record: trigger 0x02, x=9, y=2, body length 0x22=34
+02 09 02 22 0f 00 04 04 01 01 00 08 0f 00 04 01 04 0f 00 10 01 15 1c 00 04 04 01 01 00 09 1c 00 04 01 04 1b 00 00
+
+decode:
+  0f 00 04 04   IfNotFlag flag_gift (byte 0 mask 0x04) skip 4
+  01 01 00 08   Say pages=1 text index 0x0008   ("See the guide|to the east")
+  0f 00 04 01   IfNotFlag flag_gift skip 1
+  04            Stop
+  0f 00 10 01   IfNotFlag flag_started (byte 0 mask 0x10) skip 1
+  15            PickerStarter
+  1c 00 04 04   IfStation site 0 phase busy(4) skip 4
+  01 01 00 09   Say pages=1 text index 0x0009   ("Another box|holds your lure")
+  1c 00 04 01   IfStation site 0 phase busy skip 1
+  04            Stop
+  1b 00         Station site 0
+  00            End
+
+This preserves the immediate starter path (PickerStarter before the station request)
+and opens the authored site 0 on every later face interaction. IfStation phases are
+only used for the busy-elsewhere guard; the active site itself always reaches Station 0.
+
+== Unchanged generated content (parity) ==
+rewards.txt 2c758a93ffa7664fc9e3cd591fbae2ee30fa5e70cb98d134f449d4cfab9d3718
+  offerSpecies = { 0,3,6, 9,0,6, 6,3,9, 0,13,9, 3,14,9 }  (starter + current regular trios)
+flags.hpp ef2039a57300b8ca4b97992a5bc6c1f2de7b0249621dc6240c1cbac6d94e4638
+  flag_beta_complete=0 flag_door=1 flag_gift=2 flag_lesson=3 flag_started=4 (no new flags)

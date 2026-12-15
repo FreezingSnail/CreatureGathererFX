@@ -1,0 +1,95 @@
+LS8 first-town station content · verbatim authored draft
+Tool: cgfx-tools 0.3.0+gf8a71965 (sha256 c8b842213370e0ccf8c0acea3fb509e92a765feca12d3d7a9e354c185bb748f3)
+
+===== data/beta-area.toml additions (appended; no other bytes changed) =====
+
+# LS8 station offer display widths (glyph_width 5): canonical names from
+# data/text/strings.txt / creatures.json. The station validator requires a
+# labels.creature width for every species offered by an authored lure group.
+[[labels.creature]]
+species = 9
+text = "bell"
+width = 20
+
+[[labels.creature]]
+species = 10
+text = "ember"
+width = 25
+
+[[labels.creature]]
+species = 12
+text = "hedge"
+width = 25
+
+[[labels.creature]]
+species = 13
+text = "cloud"
+width = 25
+
+[[labels.creature]]
+species = 14
+text = "rock"
+width = 20
+
+# LS8 first-town lure station. The pocket box face at (9,2) is site 0. The four
+# ordered lure groups are the current regular box triples (generated
+# Rewards.offerSpecies groups 1..4, lure types 0..3); the immediate starter
+# offer stays on the existing `picker starter` face path. frame_base 4 matches
+# the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
+[[station]]
+id = 0
+x = 9
+y = 2
+habitat = "town"
+tracks = 6
+ready = 12
+frame_base = 4
+reveal = "visitor"
+[[station.group]]
+lure_type = 0
+species = [9, 0, 6]
+[[station.group]]
+lure_type = 1
+species = [6, 3, 9]
+[[station.group]]
+lure_type = 2
+species = [0, 13, 9]
+[[station.group]]
+lure_type = 3
+species = [3, 14, 9]
+
+===== maps/world_map.json script replacements (4 lines only) =====
+
+--- script id 15, box face (9,2) ---
+OLD: on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if flag_started picker regular; picker starter;
+NEW: on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started picker starter; if station 0 busy say {Another box|holds your lure}; if station 0 busy stop; station 0;
+
+--- NPC id 10, guide (16,4) ---
+OLD: on face; if flag_started say {Wild foes  press B|then A for GATHER}; if flag_started stop; if flag_gift say {Set your lure|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Set it  then pick|one of three};
+NEW: on face; if flag_started say {Wild foes  press B|then A for GATHER|Lure the box north|then walk 6 tiles|Return by 12 steps|for the visitor}; if flag_started stop; if flag_gift say {Pick a starter|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Pick one of three|to begin};
+
+--- script id 24, on refused (global) ---
+OLD: on refused; say {Box did not store|Make room or SAVE};
+NEW: on refused; say {Box did not store|Your visit is kept|Make room or SAVE};
+
+--- script id 28, on draw_hit (global) ---
+OLD: on draw_hit; say {Drew a lure|Take it to the box}; say {Kept even if you|lose the battle}; stop;
+NEW: on draw_hit; say {Drew a lure|Set it at a box}; say {Walk 6 tiles|then come back}; say {Kept even if you|lose the battle}; stop;
+
+===== Say pages used (all lines <= 18 glyphs; max path <= 3 pages) =====
+Box busy (1 page):  "Another box" / "holds your lure"
+Guide started (3 pages):
+  "Wild foes  press B" / "then A for GATHER"
+  "Lure the box north" / "then walk 6 tiles"
+  "Return by 12 steps" / "for the visitor"
+Guide pre-starter (1 page): "Pick a starter" / "at the box north"
+Guide gift (2 pages): "Take this lure" / "for the box north"; "Pick one of three" / "to begin"
+Guide full bag (1 page): "Bag is full" / "Free a slot first"
+Refused (2 pages): "Box did not store" / "Your visit is kept" / "Make room or SAVE"
+Draw hit (3 pages): "Drew a lure" / "Set it at a box"; "Walk 6 tiles" / "then come back";
+                    "Kept even if you" / "lose the battle"
+
+NOTE: "Another box / holds your lure" is the design's busy-elsewhere waiting text. With
+only site 0 authored it is unreachable (site 0 is never Busy; Busy requires a different
+active site), and is compiled as future multi-site content. The waiting/ready status
+page itself is firmware-owned (LureStation::drawOverlay); this draft does not edit it.

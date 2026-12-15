@@ -1,0 +1,38 @@
+--- a/maps/world_map.json
++++ b/maps/world_map.json
+@@ -66077,7 +66077,7 @@
+       "x": 16,
+       "y": 4,
+       "sprite_id": 0,
+-      "script": "on face; if flag_started say {Wild foes  press B|then A for GATHER}; if flag_started stop; if flag_gift say {Set your lure|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Set it  then pick|one of three};"
++      "script": "on face; if flag_started say {Wild foes  press B|then A for GATHER|Lure the box north|then walk 6 tiles|Return by 12 steps|for the visitor}; if flag_started stop; if flag_gift say {Pick a starter|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Pick one of three|to begin};"
+     },
+     {
+       "id": 12,
+@@ -66122,7 +66122,7 @@
+       "id": 15,
+       "x": 9,
+       "y": 2,
+-      "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if flag_started picker regular; picker starter;"
++      "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started picker starter; if station 0 busy say {Another box|holds your lure}; if station 0 busy stop; station 0;"
+     },
+     {
+       "id": 16,
+@@ -66164,7 +66164,7 @@
+       "id": 24,
+       "x": 0,
+       "y": 4,
+-      "script": "on refused; say {Box did not store|Make room or SAVE};"
++      "script": "on refused; say {Box did not store|Your visit is kept|Make room or SAVE};"
+     },
+     {
+       "id": 25,
+@@ -66188,7 +66188,7 @@
+       "id": 28,
+       "x": 0,
+       "y": 8,
+-      "script": "on draw_hit; say {Drew a lure|Take it to the box}; say {Kept even if you|lose the battle}; stop;"
++      "script": "on draw_hit; say {Drew a lure|Set it at a box}; say {Walk 6 tiles|then come back}; say {Kept even if you|lose the battle}; stop;"
+     },
+     {
+       "id": 29,
