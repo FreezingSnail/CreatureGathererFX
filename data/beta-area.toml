@@ -224,3 +224,50 @@ count = 1
 [[reward.heal]]
 item_id = 1
 count = 1
+
+# LS8 station offer display widths (glyph_width 5): canonical names from
+# data/text/strings.txt and the roster. The station validator requires a
+# labels.creature width for every species offered by an authored lure group;
+# species 0, 3, and 6 already carry rows above, so only 9, 13, and 14 are
+# added here (sources 10/12 are not offered by the site-0 triples).
+[[labels.creature]]
+species = 9
+text = "bell"
+width = 20
+
+[[labels.creature]]
+species = 13
+text = "cloud"
+width = 25
+
+[[labels.creature]]
+species = 14
+text = "rock"
+width = 20
+
+# LS8 first-town lure station. The pocket box face at (9,2) is site 0. The four
+# ordered lure groups are the current regular box triples (generated
+# Rewards.offerSpecies groups 1..4, lure types 0..3); the immediate starter
+# offer stays on the existing `picker starter` face path. frame_base 4 matches
+# the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
+[[station]]
+id = 0
+x = 9
+y = 2
+habitat = "town"
+tracks = 6
+ready = 12
+frame_base = 4
+reveal = "visitor"
+[[station.group]]
+lure_type = 0
+species = [9, 0, 6]
+[[station.group]]
+lure_type = 1
+species = [6, 3, 9]
+[[station.group]]
+lure_type = 2
+species = [0, 13, 9]
+[[station.group]]
+lure_type = 3
+species = [3, 14, 9]

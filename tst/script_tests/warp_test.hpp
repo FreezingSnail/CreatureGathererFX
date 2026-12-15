@@ -149,10 +149,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                 guide.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(2),
                              "guide queues two adjacent pages");
-                guide.assert(dialogText(0), static_cast<uint16_t>(3),
-                             "guide first gift page text 3");
-                guide.assert(dialogText(1), static_cast<uint16_t>(4),
-                             "guide second gift page text 4");
+                guide.assert(dialogText(0), static_cast<uint16_t>(5),
+                             "guide first gift page text 5");
+                guide.assert(dialogText(1), static_cast<uint16_t>(6),
+                             "guide second gift page text 6");
                 guide.assert(textString(dialogText(0)).compare(0, 14,
                                                                "Take this lure"),
                              0, "guide gift text resolves in real text.bin");
@@ -174,8 +174,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 guide.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "repeat talk queues one page");
-                guide.assert(dialogText(0), static_cast<uint16_t>(1),
-                             "repeat page text 1");
+                guide.assert(dialogText(0), static_cast<uint16_t>(3),
+                             "repeat page text 3");
                 dialogMenu.clear();
             }
             // Gift refusal: a full stack leaves the bag and flag unchanged,
@@ -198,8 +198,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                          "refused gift sets no gift flag");
             guide.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                          "refused gift queues one page");
-            guide.assert(dialogText(0), static_cast<uint16_t>(2),
-                         "refused gift text 2");
+            guide.assert(dialogText(0), static_cast<uint16_t>(4),
+                         "refused gift text 4");
             guide.assert(std::memcmp(before, slot, sizeof(slot)), 0,
                          "guide execution does not mutate the slot");
         }
@@ -277,8 +277,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                           "chunk 33 west guide approach: no request");
             doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
                          "chunk 33 west guide approach queues the gift pages");
-            doors.assert(dialogText(0), static_cast<uint16_t>(3),
-                         "chunk 33 west guide approach text 3 (gift)");
+            doors.assert(dialogText(0), static_cast<uint16_t>(5),
+                         "chunk 33 west guide approach text 5 (gift)");
         }
         if (loadSlot(doors, chunk65, slot65)) {
             resetState(kDoorIn);
@@ -327,8 +327,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                           0, "box without gift points at the guide");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "box without gift queues the guide hint");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(6),
-                             "box without gift text 6");
+            terminals.assert(dialogText(0), static_cast<uint16_t>(8),
+                             "box without gift text 8");
             resetState(To1D(8, 2));
             setFlagById(gameState, kFlagGift);
             request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
@@ -346,8 +346,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             setFlagById(gameState, kFlagStarted);
             request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
             assertRequest(terminals, request,
-                          EventRequestKind::PickerRegular, 0,
-                          0, 0, "started box returns the regular picker");
+                          EventRequestKind::Station, 0,
+                          0, 0, "started box returns the station 0 request");
         }
         if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(21, 9)), slot)) {
             resetState(To1D(20, 9));
@@ -373,8 +373,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "complete boss queues its text");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(11),
-                             "complete boss text 11");
+            terminals.assert(dialogText(0), static_cast<uint16_t>(14),
+                             "complete boss text 14");
         }
     }
     suite.addTest(terminals);
@@ -427,8 +427,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped start queues its cue");
-                globals.assert(dialogText(0), static_cast<uint16_t>(13),
-                               "shipped start cue text 13");
+                globals.assert(dialogText(0), static_cast<uint16_t>(16),
+                               "shipped start cue text 16");
                 continue;
             }
             if (index == 1) {
@@ -465,7 +465,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(21),
+                globals.assert(dialogText(0), static_cast<uint16_t>(25),
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
@@ -524,7 +524,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(dialogText(0), static_cast<uint16_t>(18),
+                globals.assert(dialogText(0), static_cast<uint16_t>(21),
                                "shipped chosen first prompt text");
                 globals.assert(dialogText(1), static_cast<uint16_t>(0),
                                "shipped chosen second prompt text");
@@ -535,8 +535,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "later chosen queues one page");
-                globals.assert(dialogText(0), static_cast<uint16_t>(17),
-                               "later chosen text 17");
+                globals.assert(dialogText(0), static_cast<uint16_t>(20),
+                               "later chosen text 20");
                 continue;
             }
             if (index == 5) {
@@ -548,10 +548,12 @@ inline void EventFixtureTest(TestRunner &runner) {
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped refused returns no request");
                 globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
+                               static_cast<uint8_t>(2),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(19),
+                globals.assert(dialogText(0), static_cast<uint16_t>(22),
                                "shipped refused text");
+                globals.assert(dialogText(1), static_cast<uint16_t>(23),
+                               "shipped refused second text");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
                 globals.assert(getFlagById(gameState, kFlagGift), false,
@@ -573,7 +575,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                               0, "shipped battle_open returns no request");
                 globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                                "shipped battle_open queues its lesson pages");
-                globals.assert(dialogText(0), static_cast<uint16_t>(14),
+                globals.assert(dialogText(0), static_cast<uint16_t>(17),
                                "shipped battle_open first lesson text");
                 globals.assert(getFlagById(gameState, kFlagLesson), true,
                                "shipped battle_open records the lesson");
@@ -584,8 +586,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                const uint16_t head = index == 7 ? 22 : index == 8 ? 20 : 24;
-                const uint8_t pages = index == 7 ? 2 : 1;
+                const uint16_t head = index == 7 ? 26 : index == 8 ? 24 : 29;
+                const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
                                "shipped draw global starts with say");
@@ -595,9 +597,12 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped draw global queues its pages");
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
-                if (index == 7)
-                    globals.assert(dialogText(1), static_cast<uint16_t>(23),
+                if (index == 7) {
+                    globals.assert(dialogText(1), static_cast<uint16_t>(27),
+                                   "shipped draw_hit walk text");
+                    globals.assert(dialogText(2), static_cast<uint16_t>(28),
                                    "shipped draw_hit retained-lure text");
+                }
                 continue;
             }
             // moved and blocked are stop stubs until P13 authors them.

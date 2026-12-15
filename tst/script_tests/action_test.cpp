@@ -35,7 +35,7 @@ uint8_t stubStationSite = 0xFF;
 uint8_t stubStationQueries = 0;
 
 namespace {
-uint16_t scriptTextCount = 25; // candidate text.bin count; indices 0..24 (P12 battle pages)
+uint16_t scriptTextCount = 30; // candidate text.bin count; indices 0..29 (LS8 station cues add 5 pages)
 
 uint8_t op(EventOpcode value) { return static_cast<uint8_t>(value); }
 
@@ -494,7 +494,8 @@ void boundsGoldenTest(TestSuite &t) {
 
     // Out-of-range text index is rejected but the body continues at the
     // next whole instruction (packet P07 atomic-span skip).
-    const uint8_t badText[] = {op(EventOpcode::Say), 1, 0, 25,
+    const uint8_t badText[] = {op(EventOpcode::Say), 1, 0,
+                               static_cast<uint8_t>(scriptTextCount),
                                op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, badText, sizeof(badText));
     resetState();

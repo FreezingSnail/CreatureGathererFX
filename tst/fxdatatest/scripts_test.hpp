@@ -6,6 +6,7 @@
 #include "fxtest.hpp"
 #include "src/fxdata.h"
 #include "src/engine/world/Chunk.hpp"
+#include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/TilePropertyWindow.hpp"
 #include "src/engine/world/TileProps.hpp"
@@ -162,7 +163,7 @@ inline void testGuideWorld(FxTest &test) {
     item::inventoryClear(player.inventory);
     facePlayer(16, 5, Direction::UP);
     pressInteract();
-    expectDialogText(test, 3, F("gift page"));
+    expectDialogText(test, 5, F("gift page"));
     test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
                   F("gift pages"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
@@ -172,7 +173,7 @@ inline void testGuideWorld(FxTest &test) {
     dialogMenu.clear();
     // Repeat talk: gifted branch, no duplicate.
     pressInteract();
-    expectDialogText(test, 1, F("repeat page"));
+    expectDialogText(test, 3, F("repeat page"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 1)),
                   static_cast<uint8_t>(1), F("no dup gift"));
@@ -280,7 +281,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
                   F("script plot plants stage 1 at .10"));
     test.expectEq(FxReadCounter::count() > 0, true,
                   F("script plot reads its slot"));
-    expectDialogText(test, 8, F("script plot queues Growing"));
+    expectDialogText(test, 11, F("script plot queues Growing"));
     dialogMenu.clear();
     releaseButtons();
 
@@ -295,7 +296,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
                   F("script rest heals the occupied party"));
     test.expectEq(FxReadCounter::count() > 0, true,
                   F("script rest reads its slot"));
-    expectDialogText(test, 5, F("script rest queues Party rested"));
+    expectDialogText(test, 7, F("script rest queues Party rested"));
     dialogMenu.clear();
     releaseButtons();
 
@@ -309,7 +310,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     facePlayer(20, 9, Direction::RIGHT);
     pressInteract();
     test.expectEq(gameState.state, GameState_t::WORLD, F("boss stays"));
-    expectDialogText(test, 11, F("boss reminder"));
+    expectDialogText(test, 14, F("boss reminder"));
     dialogMenu.clear();
     releaseButtons();
 
@@ -359,7 +360,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("rest face record yields a Heal request"));
     test.expectEq(dialogMenu.peek(), true,
                   F("rest heal continues to its say"));
-    expectDialogText(test, 5, F("rest VM queues Party rested"));
+    expectDialogText(test, 7, F("rest VM queues Party rested"));
     dialogMenu.clear();
     // The VM itself does not heal on the Heal-request path; World applies
     // it (proven end-to-end in the precedence case above).
@@ -379,7 +380,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("default facts harvest plot 0"));
     test.expectEq(request.b, static_cast<uint8_t>(0),
                   F("default facts harvest not-ok"));
-    expectDialogText(test, 10, F("default facts queue Bag full"));
+    expectDialogText(test, 13, F("default facts queue Bag full"));
     dialogMenu.clear();
 
     // Supplied stage fact, empty plot: plant executes, the local stage
@@ -395,7 +396,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                       F("empty plot yields Plant"));
         test.expectEq(request.a, static_cast<uint8_t>(FIRST_BETA_PLOT_INDEX),
                       F("plant targets plot 0"));
-        expectDialogText(test, 8, F("just-planted plot queues Growing"));
+        expectDialogText(test, 11, F("just-planted plot queues Growing"));
         dialogMenu.clear();
     }
 
@@ -411,7 +412,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                       F("mature plot yields Harvest"));
         test.expectEq(request.b, static_cast<uint8_t>(1),
                       F("mature harvest with room is ok"));
-        expectDialogText(test, 9, F("mature harvest queues Lure picked"));
+        expectDialogText(test, 12, F("mature harvest queues Lure picked"));
         dialogMenu.clear();
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                            FIRST_BETA_HARVEST_ITEM),
@@ -428,7 +429,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
         request = vm.runLocal(slot, To1D(13, 2), To1D(14, 2), facts);
         test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                       F("growing plot yields no request"));
-        expectDialogText(test, 8, F("growing plot queues Growing"));
+        expectDialogText(test, 11, F("growing plot queues Growing"));
         dialogMenu.clear();
     }
 
@@ -447,7 +448,7 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
                   F("boss stops"));
-    expectDialogText(test, 11, F("boss text"));
+    expectDialogText(test, 14, F("boss text"));
     clearFlags();
 
     // An out-of-range paged say index queues nothing and ends cleanly.
@@ -482,16 +483,16 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         uint8_t dialogs;
     };
     static const GlobalExpect kExpect[12] = {
-        {static_cast<uint8_t>(EventOpcode::Say), 13, 1}, // start -> guide
+        {static_cast<uint8_t>(EventOpcode::Say), 16, 1}, // start -> guide
         {static_cast<uint8_t>(EventOpcode::Heals), 0, 0}, // P05: heals+xp only
-        {static_cast<uint8_t>(EventOpcode::Heal), 21, 1}, // defeat recovery
+        {static_cast<uint8_t>(EventOpcode::Heal), 25, 1}, // defeat recovery
         {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 18, 2}, // chosen
-        {static_cast<uint8_t>(EventOpcode::Say), 19, 1},    // refused
-        {static_cast<uint8_t>(EventOpcode::IfFlag), 14, 3}, // battle_open lesson (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 22, 2},    // draw_hit (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 20, 1},    // draw_miss (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 24, 1},    // draw_full (P12)
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 21, 2}, // chosen
+        {static_cast<uint8_t>(EventOpcode::Say), 22, 2},    // refused
+        {static_cast<uint8_t>(EventOpcode::IfFlag), 17, 3}, // battle_open lesson (P12)
+        {static_cast<uint8_t>(EventOpcode::Say), 26, 3},    // draw_hit (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 24, 1},    // draw_miss (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 29, 1},    // draw_full (LS8)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
@@ -546,7 +547,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
                           F("tw sets"));
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.pageIndex[0]),
-                static_cast<uint8_t>(11), F("tw ending text"));
+                static_cast<uint8_t>(14), F("tw ending text"));
         }
         dialogMenu.clear();
     }
@@ -579,8 +580,9 @@ inline void testPopupBlocksScript(FxTest &test) {
 
 // Packet .10 end-to-end device proof on the packed cart: a full bag at
 // maturity holds (no gain, no reset) and a retry harvests once through
-// World; a tier-2 picker spend closes once, charges 64, reads exactly
-// the deposit slot, and held A never spends twice.
+// World; LS8's authored box face opens station site 0, where a fresh A
+// reserves the selected lure without spending it and held A never places.
+// The delayed visit itself is covered by test_lure_station/view.
 inline void testPlotAndPickerWorld(FxTest &test) {
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
@@ -598,7 +600,7 @@ inline void testPlotAndPickerWorld(FxTest &test) {
                   static_cast<uint8_t>(item::COUNT_MAX), F("full bag held"));
     test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                   static_cast<uint8_t>(3), F("maturity held at full bag"));
-    expectDialogText(test, 10, F("full bag queues Bag full"));
+    expectDialogText(test, 13, F("full bag queues Bag full"));
     releaseButtons();
     dialogMenu.clear();
 
@@ -613,14 +615,15 @@ inline void testPlotAndPickerWorld(FxTest &test) {
                   static_cast<uint8_t>(item::COUNT_MAX), F("retry harvests once"));
     test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
                   static_cast<uint8_t>(1), F("retry resets to planted"));
-    expectDialogText(test, 9, F("retry queues Lure picked"));
+    expectDialogText(test, 12, F("retry queues Lure picked"));
     releaseButtons();
     dialogMenu.clear();
 
-    // Tier-2 modal box exchange through the real box record and runMap
-    // branch (P10: preview spends nothing; a fresh confirm A commits
-    // exactly once through boxCommit and flashes the result on the picker).
+    // LS8: the authored box face opens station site 0. Empty station shows
+    // compatible lures; a fresh A reserves the selected lure (no spend, no
+    // immediate recruit), while held A does nothing.
     storeFresh();
+    LureStation::reset();
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(0, 2), 1);
@@ -628,64 +631,43 @@ inline void testPlotAndPickerWorld(FxTest &test) {
     LureZone::closePicker();
     facePlayer(9, 3, Direction::UP);
     pressInteract();
-    test.expectEq(LureZone::pickerOpen(), true, F("box opens picker"));
+    test.expectEq(LureZone::pickerOpen(), true, F("box opens station picker"));
+    test.expectEq(LureStation::active(), false, F("station idle"));
     releaseButtons();
-    // Held A (no fresh edge) spends nothing and dispatches nothing.
+    // Held A (no fresh edge) reserves nothing and reads nothing.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = A_BUTTON;
     FxReadCounter::resetFrame();
     WorldEngine::runMap(worldState());
     test.expectEq(LureZone::pickerOpen(), true, F("held A keeps picker open"));
-    test.expectEq(LureZone::active(), false, F("held A spends nothing"));
+    test.expectEq(LureStation::active(), false, F("held A keeps station idle"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("held A reads nothing"));
-    // Fresh A previews, fresh A confirms, fresh A commits once. P11 then
-    // consumes the P09 result: the picker closes and the authored chosen
-    // global runs (the host seam returns no request, so no page queues).
+    // Fresh A places the selected lure at site 0: reservation, not spend.
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     FxReadCounter::resetFrame();
     WorldEngine::runMap(worldState());
     releaseButtons();
-    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
-                  static_cast<uint8_t>(LureZone::BoxPage::Offers),
-                  F("offers"));
+    test.expectEq(LureZone::pickerOpen(), false, F("placement closes picker"));
+    test.expectEq(LureStation::active(), true, F("placement reserves visit"));
+    test.expectEq(LureStation::activeSite(), static_cast<uint8_t>(0),
+                  F("placement site 0"));
+    test.expectEq(LureStation::activeLure(), item::lureId(0, 2),
+                  F("placement lure"));
+    test.expectEq(LureStation::boxFrame(), static_cast<uint8_t>(5),
+                  F("baited frame"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        item::lureId(0, 2)),
-                  static_cast<uint8_t>(1), F("no spend"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("entry reads"));
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    WorldEngine::runMap(worldState());
-    releaseButtons();
-    test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
-                  static_cast<uint8_t>(LureZone::BoxPage::Confirm),
-                  F("confirm"));
-    arduboy.currentButtonState = A_BUTTON;
-    arduboy.previousButtonState = 0;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    releaseButtons();
-    test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
-                  static_cast<uint8_t>(LureZone::BoxResult::Stored),
-                  F("stores"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                       item::lureId(0, 2)),
-                  static_cast<uint8_t>(0), F("spent one"));
-    // This frame prepares one script page. The A13 panel path costs one
-    // metadata read per prepared page (the authored page-count bound); the
-    // fixed-stride raster transfer is a render-time raster read outside this
-    // budget. The same frame measured 6 with A14's count+page reader.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
-                  F("commit+chosen reads"));
-    test.expectEq(LureZone::pickerOpen(), false,
-                  F("the confirmed transition closes the picker"));
-    test.expectEq(getFlagById(gameState, flag_started), true,
-                  F("chosen keeps started"));
-    test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                  F("the later chosen page queues"));
-    dialogMenu.clear();
+                  static_cast<uint8_t>(1), F("reserved not spent"));
+    test.expectEq(item::inventorySpendableCount(player.inventory,
+                                                item::ItemKind::Lure,
+                                                item::lureId(0, 2)),
+                  static_cast<uint8_t>(0), F("reserved spendable 0"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("placement reads"));
+    test.expectEq(dialogMenu.peek(), false, F("no chosen dialog yet"));
+    LureStation::reset();
     LureZone::closePicker();
     LureZone::clear();
 }

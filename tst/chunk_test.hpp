@@ -56,10 +56,12 @@ void ChunkTest(TestSuite &suite) {
     // A12: every flag guard/set/clear carries a two-byte (saved byte, bit
     // mask) operand pair instead of one bit index, so each blob grows by
     // exactly its flag operand count: blob0 22 + 2 = 24, blob33 66 + 5 = 71,
-    // blob65 8 + 0 = 8. The saved allocation (flag n = bit n%8 of byte n/8)
-    // and therefore the save encoding is unchanged.
+    // blob65 8 + 0 = 8. LS8 first-town station cues add four bytes to the
+    // guide face record body (three started pages plus the pre-starter
+    // wording), so blob33 grows from 71 to 75. The saved allocation (flag n
+    // = bit n%8 of byte n/8) and therefore the save encoding is unchanged.
     test.assert(sizeof(blob0), static_cast<size_t>(24), "generated blob0 prefix size");
-    test.assert(sizeof(blob33), static_cast<size_t>(71), "generated blob33 prefix size");
+    test.assert(sizeof(blob33), static_cast<size_t>(75), "generated blob33 prefix size");
     test.assert(sizeof(blob65), static_cast<size_t>(8), "generated blob65 prefix size");
     test.assert(blob0[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "generated blob0 first record tag");

@@ -381,8 +381,8 @@ inline void testBattleText(FxTest &test) {
             }
         }
         test.expectEq(showedHit, true, F("draw_hit pages show after the round"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                      F("draw_hit queues its two pages"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                      F("draw_hit queues its three pages"));
         finishByLoop();
         test.expectEq(gameState.state, GameState_t::WORLD, F("hit+KO exits"));
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),

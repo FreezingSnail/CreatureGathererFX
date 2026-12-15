@@ -880,7 +880,7 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
   assert.ok(guide, 'the authored guide NPC is present');
   assert.ok(inArea(guide.x, guide.y), 'the guide NPC stays inside the authored area');
   assert.equal(guide.script,
-    'on face; if flag_started say {Wild foes  press B|then A for GATHER}; if flag_started stop; if flag_gift say {Set your lure|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Set it  then pick|one of three};',
+    'on face; if flag_started say {Wild foes  press B|then A for GATHER|Lure the box north|then walk 6 tiles|Return by 12 steps|for the visitor}; if flag_started stop; if flag_gift say {Pick a starter|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Pick one of three|to begin};',
     'the guide NPC grants the first lure once and gates the gift flag');
   assert.ok(!guide.script.startsWith('@'), 'the guide is executable content, not a location marker');
 

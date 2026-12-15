@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xf355;
-constexpr uint24_t FX_DATA_BYTES = 797229;
+constexpr uint16_t FX_DATA_PAGE  = 0xf34d;
+constexpr uint24_t FX_DATA_BYTES = 799360;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -508,120 +508,120 @@ constexpr uint24_t type_table = 0x01994F;
 constexpr uint24_t map_data = 0x01998F;
 constexpr uint24_t raw_map_data = 0x03998F;
 constexpr uint24_t raw_map_text = 0x05998F;
-constexpr uint24_t consumable_table = 0x059D79;
-constexpr uint24_t generator_version = 0x059D89;
-constexpr uint24_t scripts = 0x059DA4;
+constexpr uint24_t consumable_table = 0x059E41;
+constexpr uint24_t generator_version = 0x059E51;
+constexpr uint24_t scripts = 0x059E6C;
 namespace ArenaDemoData
 {
-  constexpr uint24_t playerMembers = 0x09A3A4;
-  constexpr uint24_t opponentTrainerIds = 0x09A3BF;
-  constexpr uint24_t opponentSpecies = 0x09A3C4;
-  constexpr uint24_t player_blitz = 0x09A3D3;
-  constexpr uint24_t player_bulwark = 0x09A405;
-  constexpr uint24_t player_utility = 0x09A44B;
-  constexpr uint24_t opponent_starter = 0x09A491;
-  constexpr uint24_t opponent_speed = 0x09A4D7;
-  constexpr uint24_t opponent_fortress = 0x09A509;
-  constexpr uint24_t opponent_tricks = 0x09A559;
-  constexpr uint24_t opponent_champion = 0x09A595;
-  constexpr uint24_t playerLabels = 0x09A5E5;
-  constexpr uint24_t opponentLabels = 0x09A5EE;
-  constexpr uint24_t playerLabelWidths = 0x09A5FD;
-  constexpr uint24_t opponentLabelWidths = 0x09A600;
+  constexpr uint24_t playerMembers = 0x09A46C;
+  constexpr uint24_t opponentTrainerIds = 0x09A487;
+  constexpr uint24_t opponentSpecies = 0x09A48C;
+  constexpr uint24_t player_blitz = 0x09A49B;
+  constexpr uint24_t player_bulwark = 0x09A4CD;
+  constexpr uint24_t player_utility = 0x09A513;
+  constexpr uint24_t opponent_starter = 0x09A559;
+  constexpr uint24_t opponent_speed = 0x09A59F;
+  constexpr uint24_t opponent_fortress = 0x09A5D1;
+  constexpr uint24_t opponent_tricks = 0x09A621;
+  constexpr uint24_t opponent_champion = 0x09A65D;
+  constexpr uint24_t playerLabels = 0x09A6AD;
+  constexpr uint24_t opponentLabels = 0x09A6B6;
+  constexpr uint24_t playerLabelWidths = 0x09A6C5;
+  constexpr uint24_t opponentLabelWidths = 0x09A6C8;
 }
 
-constexpr uint24_t battleSprites48 = 0x09A605;
+constexpr uint24_t battleSprites48 = 0x09A6CD;
 constexpr uint16_t battleSprites48Width  = 48;
 constexpr uint16_t battleSprites48Height = 48;
 constexpr uint8_t  battleSprites48Frames = 128;
 
-constexpr uint24_t battleOptions48 = 0x0AC609;
+constexpr uint24_t battleOptions48 = 0x0AC6D1;
 constexpr uint16_t battleOptions48Width  = 128;
 constexpr uint16_t battleOptions48Height = 16;
 constexpr uint8_t  battleOptions48Frames = 4;
 
-constexpr uint24_t worldPlayerSprites = 0x0ACA0D;
+constexpr uint24_t worldPlayerSprites = 0x0ACAD5;
 constexpr uint16_t worldPlayerSpritesWidth  = 16;
 constexpr uint16_t worldPlayerSpritesHeight = 16;
 constexpr uint8_t  worldPlayerSpritesFrames = 12;
 
-constexpr uint24_t lureWorldTiles = 0x0ACD11;
+constexpr uint24_t lureWorldTiles = 0x0ACDD9;
 constexpr uint16_t lureWorldTilesWidth  = 16;
 constexpr uint16_t lureWorldTilesHeight = 16;
 constexpr uint8_t  lureWorldTilesFrames = 96;
 
-constexpr uint24_t duelChartFixture = 0x0AD915;
-constexpr uint24_t duelIcons = 0x0AD92E;
+constexpr uint24_t duelChartFixture = 0x0AD9DD;
+constexpr uint24_t duelIcons = 0x0AD9F6;
 constexpr uint16_t duelIconsWidth  = 8;
 constexpr uint16_t duelIconsHeight = 8;
 constexpr uint8_t  duelIconsFrames = 14;
 
 namespace DuelData
 {
-  constexpr uint24_t duelSpeciesTypes = 0x0ADA12;
-  constexpr uint24_t duelTrainerPersona = 0x0ADAD2;
-  constexpr uint24_t duelTrainerRate = 0x0ADAEB;
-  constexpr uint24_t duelDemoPersona = 0x0ADB04;
-  constexpr uint24_t duelDemoRate = 0x0ADB05;
-  constexpr uint24_t duelTrainerOverrides = 0x0ADB06;
-  constexpr uint24_t duelTeamMemberCounts = 0x0ADB0B;
-  constexpr uint24_t duelTeamMembers = 0x0ADB10;
+  constexpr uint24_t duelSpeciesTypes = 0x0ADADA;
+  constexpr uint24_t duelTrainerPersona = 0x0ADB9A;
+  constexpr uint24_t duelTrainerRate = 0x0ADBB3;
+  constexpr uint24_t duelDemoPersona = 0x0ADBCC;
+  constexpr uint24_t duelDemoRate = 0x0ADBCD;
+  constexpr uint24_t duelTrainerOverrides = 0x0ADBCE;
+  constexpr uint24_t duelTeamMemberCounts = 0x0ADBD3;
+  constexpr uint24_t duelTeamMembers = 0x0ADBD8;
 }
 
 namespace Evolution
 {
-  constexpr uint24_t evolutionSource = 0x0ADB5B;
-  constexpr uint24_t evolutionTarget = 0x0ADB61;
-  constexpr uint24_t evolutionLevel = 0x0ADB67;
+  constexpr uint24_t evolutionSource = 0x0ADC23;
+  constexpr uint24_t evolutionTarget = 0x0ADC29;
+  constexpr uint24_t evolutionLevel = 0x0ADC2F;
 }
 
 namespace Rewards
 {
-  constexpr uint24_t materialItem = 0x0ADB6D;
-  constexpr uint24_t materialCount = 0x0ADBAD;
-  constexpr uint24_t plantItem = 0x0ADBED;
-  constexpr uint24_t plantCount = 0x0ADBEE;
-  constexpr uint24_t healItem = 0x0ADBEF;
-  constexpr uint24_t healCount = 0x0ADBF1;
-  constexpr uint24_t drawPair = 0x0ADBF3;
-  constexpr uint24_t offerSpecies = 0x0ADC73;
-  constexpr uint24_t offerLevel = 0x0ADC82;
+  constexpr uint24_t materialItem = 0x0ADC35;
+  constexpr uint24_t materialCount = 0x0ADC75;
+  constexpr uint24_t plantItem = 0x0ADCB5;
+  constexpr uint24_t plantCount = 0x0ADCB6;
+  constexpr uint24_t healItem = 0x0ADCB7;
+  constexpr uint24_t healCount = 0x0ADCB9;
+  constexpr uint24_t drawPair = 0x0ADCBB;
+  constexpr uint24_t offerSpecies = 0x0ADD3B;
+  constexpr uint24_t offerLevel = 0x0ADD4A;
 }
 
-constexpr uint24_t music_overworld = 0x0ADC83;
-constexpr uint24_t music_combat = 0x0AF53B;
-constexpr uint24_t music_victory = 0x0B0BC7;
-constexpr uint24_t music_defeat = 0x0B1101;
-constexpr uint24_t music_opening = 0x0B13A3;
-constexpr uint24_t music_village = 0x0B2FCB;
-constexpr uint24_t music_forest = 0x0B3647;
-constexpr uint24_t music_coast = 0x0B4E83;
-constexpr uint24_t music_marsh = 0x0B5A17;
-constexpr uint24_t music_ruins = 0x0B5FC3;
-constexpr uint24_t music_exploration = 0x0B7B53;
-constexpr uint24_t pocketProps = 0x0B82DB;
+constexpr uint24_t music_overworld = 0x0ADD4B;
+constexpr uint24_t music_combat = 0x0AF603;
+constexpr uint24_t music_victory = 0x0B0C8F;
+constexpr uint24_t music_defeat = 0x0B11C9;
+constexpr uint24_t music_opening = 0x0B146B;
+constexpr uint24_t music_village = 0x0B3093;
+constexpr uint24_t music_forest = 0x0B370F;
+constexpr uint24_t music_coast = 0x0B4F4B;
+constexpr uint24_t music_marsh = 0x0B5ADF;
+constexpr uint24_t music_ruins = 0x0B608B;
+constexpr uint24_t music_exploration = 0x0B7C1B;
+constexpr uint24_t pocketProps = 0x0B83A3;
 constexpr uint16_t pocketPropsWidth  = 16;
 constexpr uint16_t pocketPropsHeight = 16;
 constexpr uint8_t  pocketPropsFrames = 10;
 
-constexpr uint24_t npcSprites = 0x0B841F;
+constexpr uint24_t npcSprites = 0x0B84E7;
 constexpr uint16_t npcSpritesWidth  = 16;
 constexpr uint16_t npcSpritesHeight = 16;
 constexpr uint8_t  npcSpritesFrames = 2;
 
-constexpr uint24_t encounter_rows = 0x0B84A3;
-constexpr uint24_t dialogPanels = 0x0C04A3;
+constexpr uint24_t encounter_rows = 0x0B856B;
+constexpr uint24_t dialogPanels = 0x0C056B;
 namespace Stations
 {
-  constexpr uint24_t count = 0x0C2A23;
-  constexpr uint24_t siteId = 0x0C2A24;
-  constexpr uint24_t siteX = 0x0C2A25;
-  constexpr uint24_t siteY = 0x0C2A26;
-  constexpr uint24_t tracks = 0x0C2A27;
-  constexpr uint24_t ready = 0x0C2A28;
-  constexpr uint24_t frameBase = 0x0C2A29;
-  constexpr uint24_t reveal = 0x0C2A2A;
-  constexpr uint24_t groupMask = 0x0C2A2B;
-  constexpr uint24_t groupSpecies = 0x0C2A2C;
+  constexpr uint24_t count = 0x0C326B;
+  constexpr uint24_t siteId = 0x0C326C;
+  constexpr uint24_t siteX = 0x0C326D;
+  constexpr uint24_t siteY = 0x0C326E;
+  constexpr uint24_t tracks = 0x0C326F;
+  constexpr uint24_t ready = 0x0C3270;
+  constexpr uint24_t frameBase = 0x0C3271;
+  constexpr uint24_t reveal = 0x0C3272;
+  constexpr uint24_t groupMask = 0x0C3273;
+  constexpr uint24_t groupSpecies = 0x0C3274;
 }
 
