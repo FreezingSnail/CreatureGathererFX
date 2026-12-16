@@ -26,6 +26,17 @@ static_assert(offsetof(SaveFile, lures) + sizeof(item::Inventory) ==
 SaveFile saveState = {};
 static_assert(sizeof(FLAG_BIT_ARRAY) <= sizeof(saveState.flags),
               "SaveFile flags must fit generated game flags");
+static_assert(sizeof(saveState) - offsetof(SaveFile, lures) ==
+                  sizeof(player.inventory) + sizeof(player.keyItems) +
+                      sizeof(player.savePad) + sizeof(player.coins),
+              "snapshot bag tail must match Player tail");
+static_assert(offsetof(Player, keyItems) ==
+                  offsetof(Player, inventory) + sizeof(player.inventory) &&
+              offsetof(Player, savePad) ==
+                  offsetof(Player, keyItems) + sizeof(player.keyItems) &&
+              offsetof(Player, coins) ==
+                  offsetof(Player, savePad) + sizeof(player.savePad),
+              "Player tail must be contiguous");
 GameState_t stateBeforeSaving = GameState_t::WORLD;
 bool savingStarted = false;
 
@@ -85,11 +96,12 @@ void captureLiveSaveState()
         saveState.plantPairs[i] = plants.plantPairs[i].serialize();
     saveState.plantTicker = plants.ticker;
 
-    // The one Player bag is the snapshot authority. keyItems[1..3] stay the
-    // canonical zero extension bytes from the memset above; only runtime key
-    // byte 0 is written.
-    memcpy(saveState.lures, &player.inventory, sizeof(player.inventory));
-    saveState.keyItems[0] = player.keyItems.bits[0];
+    // The one Player bag tail (inventory + keyItems + pad + coins) is the
+    // snapshot authority and matches SaveFile lures..coins byte for byte.
+    memcpy(saveState.lures, &player.inventory, sizeof(player.inventory) +
+                                                  sizeof(player.keyItems) +
+                                                  sizeof(player.savePad) +
+                                                  sizeof(player.coins));
 }
 
 } // namespace
@@ -176,10 +188,12 @@ bool load()
     for (uint8_t i = 0; i < 2; ++i)
         plants.plantPairs[i].restore(saveState.plantPairs[i]);
     plants.ticker = saveState.plantTicker;
-    // Restore the single Player bag from the snapshot and re-point any future
-    // battle item use at that same live bag.
-    memcpy(&player.inventory, saveState.lures, sizeof(player.inventory));
-    player.keyItems.bits[0] = saveState.keyItems[0];
+    // Restore the single Player bag tail from the snapshot and re-point any
+    // future battle item use at that same live bag.
+    memcpy(&player.inventory, saveState.lures, sizeof(player.inventory) +
+                                                   sizeof(player.keyItems) +
+                                                   sizeof(player.savePad) +
+                                                   sizeof(player.coins));
     item::setBattleInventory(&player.inventory);
     return true;
 }

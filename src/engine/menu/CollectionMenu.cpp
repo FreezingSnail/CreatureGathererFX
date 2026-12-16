@@ -68,19 +68,13 @@ void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
     m.rowSlot[row] = slot;
     m.rowId[row] = record.id;
     m.rowLevel[row] = levelFromExp(record.exp);
-    const uint8_t width = readCreatureNameWidth(record.id);
-    m.rowWidth[row] = width > kNameMaxWidth ? kNameMaxWidth : width;
+    m.rowWidth[row] = readCreatureNameWidth(record.id);
     m.rowName[row] = readCreatureNameAddress(record.id);
 }
 
 uint8_t refreshRows(CollectionMenu &m) {
-    for (uint8_t row = 0; row < kVisibleRows; ++row) {
+    for (uint8_t row = 0; row < kVisibleRows; ++row)
         m.rowSlot[row] = kNoSlot;
-        m.rowId[row] = 0;
-        m.rowLevel[row] = 0;
-        m.rowWidth[row] = 0;
-        m.rowName[row] = 0;
-    }
     m.rowParty = 0;
     uint8_t occupied = 0;
     uint8_t reads = 0;
@@ -88,9 +82,8 @@ uint8_t refreshRows(CollectionMenu &m) {
         StoreRecord record;
         if (!storeRead(slot, record) || record.id == STORE_RECORD_TOMBSTONE_ID)
             continue;
-        if (occupied >= m.view.windowStart &&
-            static_cast<uint8_t>(occupied - m.view.windowStart) < kVisibleRows) {
-            const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
+        const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
+        if (row < kVisibleRows) {
             cacheRow(m, row, slot, record);
             ++reads;
             if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
@@ -113,10 +106,10 @@ uint8_t refreshPartyRows(CollectionMenu &m) {
         const uint8_t storeSlot = storePartySlot(partySlot);
         if (storeSlot == kNoSlot || !storeRead(storeSlot, record) ||
             record.id == STORE_RECORD_TOMBSTONE_ID) {
-            // Vacant party draw reads only these two fields; the list
-            // rebuild on return rewrites every row field anyway.
+            // Vacant party draw reads only rowSlot; rows 0..2 are rebuilt
+            // whenever the page is entered and the list rebuild on return
+            // rewrites every field anyway.
             m.rowSlot[partySlot] = kNoSlot;
-            m.rowWidth[partySlot] = 0;
             continue;
         }
         cacheRow(m, partySlot, storeSlot, record);
@@ -228,7 +221,7 @@ uint8_t collectionMenuSelect(const CollectionMenu &m) {
 }
 
 void drawCollectionMenu(const CollectionMenu &m) {
-    Blit::fillRect(0, 0, 128, 64, 0);
+    Blit::fillScreen();
     switch (static_cast<CollectionPage>(m.page)) {
     case CollectionPage::Root: drawRoot(m); break;
     case CollectionPage::List: drawList(m); break;

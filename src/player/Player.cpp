@@ -9,6 +9,10 @@ Player::Player() {
     // deterministic for a save taken before any load or fresh-game init.
     item::inventoryClear(this->inventory);
     item::keyItemsClear(this->keyItems);
+    this->savePad[0] = 0;
+    this->savePad[1] = 0;
+    this->savePad[2] = 0;
+    this->coins = 0;
     // CreatureData_t cseed;
     // uint24_t rowAddress = FX::readIndexedUInt24(CreatureData::creatureData, 3);
     // FX::readDataObject(rowAddress, cseed);

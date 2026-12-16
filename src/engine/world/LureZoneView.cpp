@@ -25,47 +25,28 @@ namespace {
 // packet P12: the battle result footer and these picker rows resolve the
 // same two-part lure names, so one shared copy serves both.
 
-#ifdef __AVR__
-static const uint8_t kLureTierWidth[3] PROGMEM = {30, 25, 25};
-static const uint8_t kLureTypeWidth[8] PROGMEM = {35, 30, 25, 30, 25, 50, 30, 30};
-#define LURE_WIDTH_AT(t, i) pgm_read_byte((t) + (i))
-#else
-static const uint8_t kLureTierWidth[3] = {30, 25, 25};
-static const uint8_t kLureTypeWidth[8] = {35, 30, 25, 30, 25, 50, 30, 30};
-#define LURE_WIDTH_AT(t, i) ((t)[(i)])
-#endif
-
 // One picker lure row: stack count at x1, tier name at x17, type name at
 // x66 (the frozen picker geometry). Every cached visible row is a full
-// two-part lure name and ids are 0..23, so widths index the tables directly.
+// two-part lure name and ids are 0..23.
 void drawLureRow(uint8_t id, uint24_t name0, uint24_t name1, uint8_t y,
                  uint8_t frame) {
     PpGlyph::number(1, static_cast<uint8_t>(y + 1),
                     item::inventorySpendableCount(
                         LureZone::inventory(), item::ItemKind::Lure, id));
-    const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
-    const uint8_t tier =
-        static_cast<uint8_t>(id - static_cast<uint8_t>(type * 3));
-    drawText(17, y, name0, LURE_WIDTH_AT(kLureTierWidth, tier), frame);
-    drawText(66, y, name1, LURE_WIDTH_AT(kLureTypeWidth, type), frame);
-}
-
-// Shared full-screen black fill: one noinline call site per overlay page
-// instead of repeating the seven-argument fillRect setup in each page.
-__attribute__((noinline)) void fillScreenBlack() {
-    Blit::fillRect(0, 0, 128, 64, BLACK);
+    drawText(17, y, name0, itemPartWidth(item::ItemKind::Lure, id, 0), frame);
+    drawText(66, y, name1, itemPartWidth(item::ItemKind::Lure, id, 1), frame);
 }
 
 void drawPicker() {
-    fillScreenBlack();
+    Blit::fillScreen();
     // LS6 flash reclaim (producer-approved): the picker header always shows
     // the generic prompt; the typed commit result stays in
     // boxResult()/takePendingResult() for World and tests.
-    drawText(0, 0, LureZone::pickerFeedback() ? lureTextSet : lureTextPrompt, 45, 0);
+    drawText(0, 0, lureTextPrompt, 45, 0);
 
     if (LureZone::pickerCount() == 0) {
         drawText(0, 24, lureTextEmpty, 45, 0);
-        drawText(0, 36, LureZone::stationGatherHint(), 95, 0);
+        drawText(0, 36, lureTextIntroGather, 95, 0);
     } else {
         const uint8_t cursor = LureZone::pickerCursor();
         const uint8_t window = LureZone::pickerWindow();
@@ -104,7 +85,7 @@ void drawOfferIdentity(uint8_t row, uint8_t y, uint8_t nameX) {
 // the LS4 reveal/join mock layout. Species comes from the offer cache only:
 // no FX metadata read per frame. Names are the Choice screen below.
 void drawCreatureCard(uint8_t row, uint8_t cue) {
-    fillScreenBlack();
+    Blit::fillScreen();
     // The cache is populated by openStationOffers before Reveal/Join can
     // open, and species is a generated authored byte.
     uint8_t species;
@@ -120,7 +101,7 @@ void drawCreatureCard(uint8_t row, uint8_t cue) {
 // and confirmation drops the marker as its armed state. A commits /
 // settles, B steps back one screen (lureTextFooter).
 void drawOffers(bool confirm) {
-    fillScreenBlack();
+    Blit::fillScreen();
     // Cost header: the glyph and prompt name the one-lure cost.
     drawGlyph(0, 0, '1', Blit::OVERWRITE);
     drawText(8, 0, lureTextPrompt, 45, 0);
@@ -154,7 +135,7 @@ void drawOverlay() {
     if (!openOverlay()) return;
     const Page p = page();
     if (p > Page::Confirm) {
-        fillScreenBlack();
+        Blit::fillScreen();
         drawText(4, 24, lureTextSet, 45, 0);
         return;
     }
@@ -175,13 +156,13 @@ namespace FieldSource {
 void drawOverlay() {
     const uint8_t o = outcome();
     if (o == Closed) return;
-    fillScreenBlack();
+    Blit::fillScreen();
+    uint24_t message = fieldRetry;
     if (o == Stored)
-        drawText(0, 28, fieldStored, 80, 0);
+        message = fieldStored;
     else if (o == CollectionFull)
-        drawText(0, 28, fieldFull, 80, 0);
-    else
-        drawText(0, 28, fieldRetry, 80, 0);
+        message = fieldFull;
+    drawText(0, 28, message, 80, 0);
 }
 
 } // namespace FieldSource

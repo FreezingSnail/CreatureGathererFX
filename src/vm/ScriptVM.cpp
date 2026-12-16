@@ -76,6 +76,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
     case EventOpcode::Field:
+    case EventOpcode::Shop:
     case EventOpcode::Station:
         return 1;
     default:
@@ -188,13 +189,14 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         const uint8_t b = width > 1 ? body[offset + 1] : 0;
         const uint8_t c = width > 2 ? body[offset + 2] : 0;
         offset += width;
-        if ((plantPending || harvestPending) &&
-            (opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
-             opcode == EventOpcode::PickerStarter ||
-             opcode == EventOpcode::PickerRegular ||
-             opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
-             opcode == EventOpcode::Field ||
-             opcode == EventOpcode::Station)) {
+        const bool terminal =
+            opcode == EventOpcode::Warp || opcode == EventOpcode::Picker ||
+            opcode == EventOpcode::PickerStarter ||
+            opcode == EventOpcode::PickerRegular ||
+            opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
+            opcode == EventOpcode::Field || opcode == EventOpcode::Shop ||
+            opcode == EventOpcode::Station;
+        if ((plantPending || harvestPending) && terminal) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
             // silently would corrupt the authored outcome. Stop loudly
@@ -205,6 +207,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
                                                         : EventOpcode::Plant),
                                harvestPending ? harvestPlot : plantPlot);
         }
+        if (terminal && healPending) player.healParty();
         switch (opcode) {
         case EventOpcode::End:
         case EventOpcode::Stop:
@@ -261,23 +264,22 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             gameState.clearFlag(a, b);
             break;
         case EventOpcode::Warp:
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Warp, a, b);
         case EventOpcode::Picker:
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Picker);
         case EventOpcode::PickerStarter:
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::PickerStarter);
         case EventOpcode::PickerRegular:
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::PickerRegular);
         case EventOpcode::Field:
+        case EventOpcode::Shop:
         case EventOpcode::Station:
-            if (healPending) player.healParty();
             return makeRequest(opcode == EventOpcode::Field
                                    ? EventRequestKind::Field
-                                   : EventRequestKind::Station, a);
+                                   : opcode == EventOpcode::Shop
+                                         ? EventRequestKind::Shop
+                                         : EventRequestKind::Station,
+                               a);
         case EventOpcode::GiveLure: {
             // Packet P11: add one unit of the authored kind-0 lure id. The
             // copied ok fact is true only when the stack actually had room
@@ -287,7 +289,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             const uint8_t added =
                 item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                                    a, 1);
-            facts.ok = added != 0 ? 1 : 0;
+            facts.ok = added;
             break;
         }
         case EventOpcode::Move:
@@ -296,10 +298,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             // walk itself belongs to World; no slot pointer survives the
             // dispatch. The compiler and the packed-profile guard bound both
             // operands before packing, so the interpreter copies them as-is.
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Move, a, b);
         case EventOpcode::Train:
-            if (healPending) player.healParty();
             return makeRequest(EventRequestKind::Train, a);
         case EventOpcode::Heal:
             // Occupied-party heal (packet .9): record and continue so a

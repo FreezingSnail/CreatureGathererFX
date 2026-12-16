@@ -412,17 +412,14 @@ static uint8_t drawMapFast(WorldTransient &world) {
         }
         propertyWindow.writeRow(i, rowbuf);
 
+        const int16_t y = static_cast<int16_t>(i * 16) + yOffset;
         for (uint8_t j = 0; j < TilePropertyWindow::WINDOW_WIDTH; j++) {
-            uint8_t screenX = (16 * j);
-            uint8_t screenY = (16 * i);
-            const int16_t mapX = readStartX + j;
             const uint16_t tileId = TileProps::tileId(rowbuf[j]);
-            int16_t x = static_cast<int16_t>(screenX) + xOffset;
-            int16_t y = static_cast<int16_t>(screenY) + yOffset;
-
-            if (mapX < 0 || mapX >= 256 || mapY < 0 || mapY >= 256 || tileId == 0) {
-                continue;
-            }
+            // Out-of-map cells keep the zeroed rowbuf word, so tileId 0
+            // already skips them without a separate bounds check.
+            if (tileId == 0) continue;
+            const int16_t mapX = readStartX + j;
+            const int16_t x = static_cast<int16_t>(j * 16) + xOffset;
 
 
 #ifdef CGFX_LURE_WEDGE
@@ -432,26 +429,21 @@ static uint8_t drawMapFast(WorldTransient &world) {
                            FRAME(mapY * 12 + mapX - 4), Blit::OVERWRITE);
             } else
 #endif
-            {
-                if (tileId == 551 || tileId == 545) {
-                    const uint8_t plotStage = tileId == 551
-                        ? plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX)
-                        : 0;
-                    Blit::draw(x, y, 16, 16, pocketProps + 4,
-                               FRAME(pocketPropsFrame(tileId, plotStage)),
-                               Blit::OVERWRITE);
-                } else {
-                    Blit::draw(x, y, 16, 16, tiles, FRAME(tileId - 1),
-                               Blit::OVERWRITE);
-                }
+            uint24_t image = tiles;
+            uint16_t frame = static_cast<uint16_t>(tileId - 1);
+            if (tileId == 551 || tileId == 545) {
+                const uint8_t plotStage = tileId == 551
+                    ? plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX)
+                    : 0;
+                image = pocketProps + 4;
+                frame = pocketPropsFrame(tileId, plotStage);
             }
+            Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
             // Masked NPCs draw over their terrain cell, before the player
             // (drawPlayer runs after drawMapFast); Blit clips at the edges.
-            if (mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y) {
-                Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(0),
-                           Blit::PLUSMASK);
-            } else if (mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y) {
-                Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(1),
+            const bool npc = mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y;
+            if (npc || (mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y)) {
+                Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(npc ? 0 : 1),
                            Blit::PLUSMASK);
             }
         }

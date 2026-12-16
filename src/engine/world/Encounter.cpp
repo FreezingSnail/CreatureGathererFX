@@ -79,7 +79,6 @@ bool select(const uint8_t *cache, const Creature party[PARTY_SIZE], Rng rng,
         static_cast<int8_t>(cache[ROW_LEVEL_OFFSET]);
     if (level < cache[ROW_MIN_OFFSET]) level = cache[ROW_MIN_OFFSET];
     if (level > cache[ROW_MAX_OFFSET]) level = cache[ROW_MAX_OFFSET];
-    if (level <= 0 || level > 255) return false;
 
     out.creatureId = cache[slot];
     out.level = static_cast<uint8_t>(level);

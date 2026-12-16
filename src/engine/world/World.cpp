@@ -7,6 +7,7 @@
 #include "FieldSource.hpp"
 #include <string.h>
 #include "../menu/CollectionMenu.hpp"
+#include "../menu/InventoryMenu.hpp"
 #include "TileProps.hpp"
 #include "../../item/Inventory.hpp"
 #include "../../item/ItemIds.hpp"
@@ -94,12 +95,10 @@ Direction direction(const WorldMotion &motion) {
 void stepXY(uint16_t location, Direction facing, int16_t &x, int16_t &y) {
     x = static_cast<uint8_t>(location);
     y = static_cast<uint8_t>(location >> 8);
-    switch (facing) {
-    case Direction::UP: --y; break;
-    case Direction::DOWN: ++y; break;
-    case Direction::LEFT: --x; break;
-    case Direction::RIGHT: ++x; break;
-    }
+    if (facing == Direction::LEFT) --x;
+    else if (facing == Direction::RIGHT) ++x;
+    else if (facing == Direction::UP) --y;
+    else ++y;
 }
 
 bool moving(const WorldMotion &motion) {
@@ -258,6 +257,11 @@ void applyWorldRequest(WorldTransient &world, const EventRequest &request) {
         WorldEngine::queueScriptMove(world, static_cast<Direction>(request.a),
                                      request.b);
     }
+#ifndef WORLD_TEST
+    else if (request.kind == static_cast<uint8_t>(EventRequestKind::Shop)) {
+        shopMenuOpen(request.a);
+    }
+#endif
 }
 
 EventRequest runGlobalSlot(WorldTransient &world, uint8_t globalSlot,
@@ -421,6 +425,9 @@ void WorldEngine::init(WorldTransient &world) {
 #endif
 #if defined(TEST) || defined(FX_READ_COUNTER)
     FieldSource::reset();
+#ifndef WORLD_TEST
+    shopMenuReset();
+#endif
 #endif
     scriptSteps = 0;
     world.activateMotion();
@@ -568,6 +575,12 @@ void WorldEngine::runMap(WorldTransient &world) {
         }
         return;
     }
+#ifndef WORLD_TEST
+    if (shopMenuWorldOpen()) {
+        shopMenuInput(pickerButtons());
+        return;
+    }
+#endif
     const bool fieldOpen = FieldSource::dialogOpen();
     const bool dialogOpen = interactionDialogActive();
 #ifndef WORLD_TEST
@@ -604,7 +617,11 @@ void WorldEngine::runMap(WorldTransient &world) {
         if (gameState.state != GameState_t::WORLD) return;
         if (gameState.playerLocation != beforeInteract) syncFromLocation(world);
         const bool modal = interactionDialogActive() || LureZone::pickerOpen() ||
-                           LureStation::openOverlay() || FieldSource::dialogOpen();
+                           LureStation::openOverlay() || FieldSource::dialogOpen()
+#ifndef WORLD_TEST
+                           || shopMenuWorldOpen()
+#endif
+            ;
         if (!modal) input(world);
         // Match the previous sketch path: the first animation pixel is applied
         // on the same frame that accepts the direction, for 16 ticks per tile.

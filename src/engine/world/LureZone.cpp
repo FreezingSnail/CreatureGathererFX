@@ -87,8 +87,6 @@ uint8_t refreshPickerRows() {
 #if defined(TEST) || defined(FX_READ_COUNTER)
     uint8_t reads = 0;
 #endif
-    for (uint8_t row = 0; row < LureZone::PICKER_ROWS; ++row)
-        worldOverlayRows.lure.parts[row] = 0;
     uint8_t count = 0;
     uint8_t row = 0;
     uint8_t mask = gPickerMask;
@@ -99,13 +97,11 @@ uint8_t refreshPickerRows() {
                                               item::ItemKind::Lure, id) == 0)
                 continue;
             if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
-                const uint8_t tier = static_cast<uint8_t>(id - base);
+                const item::ItemName name =
+                    item::itemNameAddr(item::ItemKind::Lure, id);
                 worldOverlayRows.lure.id[row] = id;
-                worldOverlayRows.lure.parts[row] = 2;
-                worldOverlayRows.lure.name[row][0] = FxRead::indexed24(
-                    LureTierNames::LureTierNames, tier);
-                worldOverlayRows.lure.name[row][1] = FxRead::indexed24(
-                    LureTypeNames::LureTypeNames, type);
+                worldOverlayRows.lure.name[row][0] = name.part[0];
+                worldOverlayRows.lure.name[row][1] = name.part[1];
 #if defined(TEST) || defined(FX_READ_COUNTER)
                 reads = static_cast<uint8_t>(reads + 2);
 #endif
@@ -463,10 +459,11 @@ uint8_t pickerWindow() { return gPickerWindow; }
 
 bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
                uint24_t &name1) {
-    if (row >= PICKER_ROWS || worldOverlayRows.lure.parts[row] == 0)
+    if (row >= PICKER_ROWS ||
+        static_cast<uint8_t>(gPickerWindow + row) >= gPickerCount)
         return false;
     id = worldOverlayRows.lure.id[row];
-    parts = worldOverlayRows.lure.parts[row];
+    parts = 2;
     name0 = worldOverlayRows.lure.name[row][0];
     name1 = worldOverlayRows.lure.name[row][1];
     return true;

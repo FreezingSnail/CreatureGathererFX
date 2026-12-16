@@ -1318,6 +1318,48 @@ void fieldCommandsGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
+void shopCommandsGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    // Local face record [Shop=25, shop 3][End] returns one by-value request
+    // without touching dialog, flags or game state.
+    const uint8_t body[] = {op(EventOpcode::Shop), 3};
+    loadBody(slot, body, sizeof(body));
+    resetState(To1D(9, 2));
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Shop, 3, 0, 0,
+                  "shop terminal request carries shop id");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "shop queues no dialog in the VM");
+    // Guarded 2-byte Shop skip equals its encoded width.
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1, 2,
+                               op(EventOpcode::Shop), 6};
+    loadBody(slot, guarded, sizeof(guarded));
+    resetState();
+    setFlagById(gameState, 0);
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Shop, 6, 0, 0,
+                  "matching guard executes shop request");
+    resetState();
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false guard skips shop request");
+    // Pending plot plus Shop stops loudly like other terminals.
+    const uint8_t plantShop[] = {op(EventOpcode::Plant), 0,
+                                 op(EventOpcode::Shop), 0};
+    loadBody(slot, plantShop, sizeof(plantShop));
+    resetState();
+    EventFacts facts;
+    facts.stagePlot = 0;
+    facts.stage = 0;
+    request = vm.runBody(slot, sizeof(plantShop) + 1, facts);
+    assertRequest(test, request, EventRequestKind::UnhandledEffect,
+                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
+                  "pending plant plus shop is unhandled");
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1337,5 +1379,6 @@ void ScriptVmTest(TestRunner &r) {
     callerStateIsolationTest(t);
     stationCommandsGoldenTest(t);
     fieldCommandsGoldenTest(t);
+    shopCommandsGoldenTest(t);
     r.addTestSuite(t);
 }

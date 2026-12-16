@@ -55,9 +55,15 @@ void setHeldLure(uint8_t lureId) { heldLureId = lureId; }
 uint8_t heldLure() { return heldLureId; }
 
 uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id) {
-    uint8_t count = inventoryCount(inv, kind, id);
-    if (kind == ItemKind::Lure && id == heldLureId && count != 0) --count;
-    return count;
+    if (kind == ItemKind::Lure) {
+        if (id >= LURE_COUNT) return 0;
+        uint8_t count = inv.lures[id];
+        if (id == heldLureId && count != 0) --count;
+        return count;
+    }
+    if (kind == ItemKind::Consumable)
+        return id < CONSUMABLE_COUNT ? inv.consumables[id] : 0;
+    return 0;
 }
 
 // Saturates at COUNT_MAX and reports the amount actually stored. The raw total

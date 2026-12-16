@@ -9,6 +9,7 @@
 #include "src/engine/game/Gamestate.hpp"
 #include "src/engine/menu/MenuNav.hpp"
 #include "src/engine/menu/MenuV2.hpp"
+#include "src/engine/menu/InventoryMenu.hpp"
 #include "src/engine/world/Event.hpp"
 #include "src/engine/world/World.hpp"
 #include "src/engine/world/LureZone.hpp"
@@ -287,6 +288,7 @@ uint8_t render() {
         LureZone::drawOverlay();
         LureStation::drawOverlay();
         FieldSource::drawOverlay();
+        drawShopMenu();
 #if CGFX_DIALOG_QUEUE_ENABLED
         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
 #endif

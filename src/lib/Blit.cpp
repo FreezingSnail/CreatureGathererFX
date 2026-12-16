@@ -1,5 +1,6 @@
 #include "Blit.hpp"
 #include <Arduboy2.h>
+#include <string.h>
 #ifdef TEST
 #include "../../tst/src/FXDataFake.hpp"
 #else
@@ -21,7 +22,7 @@ void draw(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image,
     const int8_t page = y >> 3;
     for (uint8_t p = 0; p < pages; ++p) {
         const int8_t d = page + p;
-        if (d < -1 || d >= 8 || (d == -1 && !shift)) continue;
+        if (d < -1 || d >= 8) continue;
         const uint16_t offset = (static_cast<uint16_t>(p) * w + first) * bpp;
         uint24_t address = image + offset;
         const uint8_t heightMask = p == pages - 1 && (h & 7)
@@ -58,6 +59,10 @@ void draw(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image,
     }
 }
 
+void fillScreen() {
+    memset(Arduboy2Base::sBuffer, 0, 1024);
+}
+
 void fillRect(int16_t x, int16_t y, uint8_t w, uint8_t h, uint8_t color) {
     if (!w || !h || x >= 128 || y >= 64 || x + w <= 0 || y + h <= 0) return;
     int16_t right = x + w, bottom = y + h;
@@ -65,14 +70,20 @@ void fillRect(int16_t x, int16_t y, uint8_t w, uint8_t h, uint8_t color) {
     if (y < 0) y = 0;
     if (right > 128) right = 128;
     if (bottom > 64) bottom = 64;
-    for (uint8_t page = y >> 3; page <= ((bottom - 1) >> 3); ++page) {
+    const uint8_t firstPage = static_cast<uint8_t>(y >> 3);
+    const uint8_t lastPage = static_cast<uint8_t>((bottom - 1) >> 3);
+    for (uint8_t page = firstPage; page <= lastPage; ++page) {
         uint8_t mask = 0xFF;
-        if (page == (y >> 3)) mask &= 0xFF << (y & 7);
-        if (page == ((bottom - 1) >> 3)) mask &= 0xFF >> (7 - ((bottom - 1) & 7));
+        if (page == firstPage)
+            mask &= static_cast<uint8_t>(0xFF << (y & 7));
+        if (page == lastPage)
+            mask &= static_cast<uint8_t>(
+                0xFF >> (7 - ((bottom - 1) & 7)));
+        uint8_t *dest = &Arduboy2Base::sBuffer[page * 128 + x];
         for (int16_t c = x; c < right; ++c) {
-            uint8_t &dest = Arduboy2Base::sBuffer[page * 128 + c];
-            if (color) dest |= mask;
-            else dest &= ~mask;
+            if (color) *dest |= mask;
+            else *dest &= static_cast<uint8_t>(~mask);
+            ++dest;
         }
     }
 }

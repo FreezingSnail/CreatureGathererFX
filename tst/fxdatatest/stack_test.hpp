@@ -201,6 +201,31 @@ __attribute__((noinline)) inline void runWorldMenuChain(FxTest &test)
     test.expectEq(boxSlot, 2, F("box slot 2"));
 }
 
+// SS-2: paint the shop list open/scroll/buy/draw path through the same
+// World menu entry points (fixture Shops rows in FX_READ_COUNTER builds).
+__attribute__((noinline)) inline void runShopChain(FxTest &test)
+{
+    player = Player();
+    item::inventoryClear(player.inventory);
+    player.coins = 50;
+    shopMenuReset();
+    shopMenuOpen(0);
+    drawShopMenu();
+    shopMenuInput(INVENTORY_MENU_DOWN);
+    shopMenuInput(INVENTORY_MENU_DOWN);
+    shopMenuInput(INVENTORY_MENU_DOWN);
+    shopMenuInput(INVENTORY_MENU_DOWN);
+    drawShopMenu();
+    shopMenuInput(INVENTORY_MENU_A);
+    test.expectEq(player.coins, static_cast<uint8_t>(45),
+                  F("shop stack price"));
+    test.expectEq(item::inventoryCount(player.inventory,
+                                       item::ItemKind::Consumable, 7),
+                  static_cast<uint8_t>(1), F("shop stack item"));
+    shopMenuInput(INVENTORY_MENU_B);
+    test.expectEq(shopMenuWorldOpen(), false, F("shop stack closes"));
+}
+
 // rhs7: the duel B action page and its cached Heal picker run through
 // BattleFlow::update()/BattleMenu::draw(), the same seams the sketch's battle
 // frame uses. One authored Heal consumable reaches the real Heal page; the
@@ -444,6 +469,14 @@ inline void test_stack(FxTest &test)
     printAddress(F("station chain headroom"), stationHeadroom);
     test.expectEq(stationHeadroom >= MIN_HEADROOM, true,
                   F("station chain headroom >= 219 B"));
+    const uint16_t shopTop = paintStack();
+    runShopChain(test);
+    const uint16_t shopLow = lowWater(base, shopTop);
+    const uint16_t shopHeadroom = shopLow - base;
+    printAddress(F("shop chain low"), shopLow);
+    printAddress(F("shop chain headroom"), shopHeadroom);
+    test.expectEq(shopHeadroom >= MIN_HEADROOM, true,
+                  F("shop chain headroom >= 219 B"));
     runDuelHealChain();
     const uint16_t menuLow = lowWater(base, top);
     const uint16_t menuHeadroom = menuLow - base;

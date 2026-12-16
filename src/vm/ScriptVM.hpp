@@ -78,6 +78,7 @@ enum class EventRequestKind : uint8_t {
     Move = 11, // P13: a = dir 0..3 (n,e,s,w), b = steps 1..8
     Station = 12, // LS1: a = station site id, World owns the modal loop
     Field = 13, // FF-2: a = field source id, World owns outcome/store
+    Shop = 14, // SS-2: a = shop id, World owns the list/buy overlay
 };
 
 struct EventRequest {

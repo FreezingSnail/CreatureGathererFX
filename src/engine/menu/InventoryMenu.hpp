@@ -16,7 +16,13 @@ struct InventoryMenu {
     uint8_t rowId[4];
     uint8_t rowKind[4];
     uint24_t rowName[4][2];
-    uint8_t rowParts[4];
+    // Bag/heal pages store each row's name-part count; the shop page overlays
+    // the same 4 bytes with its cached row prices (1..255). The byte at offset
+    // 40 is the bag page's healMask; the shop never reads it.
+    union {
+        uint8_t rowParts[4];
+        uint8_t rowPrice[4];
+    };
     // Battle Heal-only page filter: one bit per consumable id. Built on open.
     uint8_t healMask;
 };
@@ -28,32 +34,32 @@ static_assert(sizeof(InventoryMenu) == 41, "inventory menu cache must remain 41 
 static_assert(sizeof(InventoryMenu) == 52, "host uint24_t padding must remain understood");
 #endif
 
-// The box lure picker's five-row name cache (40 B on AVR). It is declared
+// The box lure picker's five-row name cache (35 B on AVR). It is declared
 // here, beside the four-row bag page, so both owners share one row page.
 struct LurePickerRowCache {
     uint8_t id[5];
-    uint8_t parts[5];
     uint24_t name[5][2];
 };
 
 // Mutually exclusive world overlays share one page: the root menu's BAG page
-// (InventoryMenu) and the box lure picker rows. WorldEngine dispatches the
-// picker first and returns before the root menu accepts edges, and the root
-// menu owns every edge while its BAG page is up, so interaction can never
-// open the picker over an open bag. Both owners rebuild their whole page on
-// open (inventoryMenuOpen / openPicker), so inactive bytes are never shown.
+// (InventoryMenu, also reused to cache the shop list rows), the shop list page
+// and the box lure picker rows. WorldEngine dispatches the picker/shop first
+// and returns before the root menu accepts edges, and the root menu owns every
+// edge while its BAG page is up, so interaction can never open one over
+// another. Both owners rebuild their whole page on open (inventoryMenuOpen /
+// openPicker / shopMenuOpen), so inactive bytes are never shown.
 // The picker cursor/window/count and the bag/root/page flags stay outside.
 union WorldOverlayRows {
     InventoryMenu bag;
     LurePickerRowCache lure;
 };
 #ifdef __AVR__
-static_assert(sizeof(LurePickerRowCache) == 40,
+static_assert(sizeof(LurePickerRowCache) == 35,
               "lure picker rows must fit the 41-byte shared page");
 static_assert(sizeof(WorldOverlayRows) == 41,
               "shared world overlay page must remain the 41-byte bag page");
 #else
-static_assert(sizeof(LurePickerRowCache) == 52,
+static_assert(sizeof(LurePickerRowCache) == 48,
               "host uint24_t padding must remain understood");
 static_assert(sizeof(WorldOverlayRows) == 52,
               "host shared overlay page tracks InventoryMenu");
@@ -67,6 +73,7 @@ static_assert(offsetof(WorldOverlayRows, lure) == 0,
 // the menu renderer, so the shared page lives beside the lure picker state.
 extern WorldOverlayRows worldOverlayRows;
 
+uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part);
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
 // Visible-row intent: index is the row inside the window, so the caller reads
@@ -96,3 +103,16 @@ constexpr uint8_t INVENTORY_MENU_B = 1u << 3;
 bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventory &inv);
 bool inventoryMenuWorldOpen();
 void inventoryMenuWorldDraw(const item::Inventory &inv);
+
+// --- SS-2 shop list overlay ------------------------------------------------
+// Transition-only reads of Shops rows/names on open and window scroll; draw
+// and steady input read no FX metadata. Fresh A buys one unit atomically when
+// coins >= price and the bag stack has room; refusals leave wallet/bag intact.
+// Fresh B exits. Uses the same up/down/A/B fresh-edge bit encoding.
+void shopMenuOpen(uint8_t shopId);
+void shopMenuInput(uint8_t edges);
+bool shopMenuWorldOpen();
+void drawShopMenu();
+#if defined(TEST) || defined(FX_READ_COUNTER)
+void shopMenuReset();
+#endif
