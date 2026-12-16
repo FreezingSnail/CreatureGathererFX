@@ -214,10 +214,11 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
             return BoxResult::NoLure;
         --player.inventory.lures[lure];
     }
-    StoreRecord record = {};
+    StoreRecord record;
     record.id = species;
     record.exp = levelExpThreshold(offerLevel);
     record.attackMask = readCreatureMask(species);
+    record.hpEncoded = 0; // full HP on record; reserved bytes encode as zero
     const StoreAddResult added = storeAddDetailed(record, slotOut);
     if (added != StoreAddResult::Stored) {
         if (lure != BOX_FIELD_LURE) ++player.inventory.lures[lure];

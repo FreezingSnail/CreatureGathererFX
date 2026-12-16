@@ -75,6 +75,10 @@ class BattleSession {
     Rng rng_;
 
     void resetCursor(SessionPhase phase);
+    // Shared encounter-entry tail (result reset, resident chart load, round
+    // state reset, Choice commit and exhausted-party terminal loss). Shared
+    // across wild/trainer entry so the sequence exists once in flash.
+    void finishEncounterEntry();
     void beginResultIfNeeded();
     bool needsReplacement(Side side) const;
     bool emitReplacement(Side side, uint8_t originalSlot);

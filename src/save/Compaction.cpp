@@ -58,10 +58,22 @@ void replay(const JournalRecord &record) {
 }
 bool append(LogOp op,uint16_t slot,const StoreRecord *record) {
     if(saveInProgress()) return false;
-    JournalRecord log={}; log.op=static_cast<uint8_t>(op); log.slot=slot;
-    if(record) storeRecordEncode(*record,log.payload);
+    JournalRecord log;
+    log.seq = 0;
+    log.op = static_cast<uint8_t>(op);
+    log.slot = slot;
+    if (record) {
+        storeRecordEncode(*record, log.payload);
+    } else {
+        for (uint8_t i = 0; i < sizeof(log.payload); ++i)
+            log.payload[i] = 0;
+    }
+    log.payload[8] = 0;
+    log.payload[9] = 0;
+    log.check = 0;
+    log.pad = 0xa5; // wire record layout matches JournalRecord byte for byte
     const uint16_t index=journalLength();
-    if(!journalAppend(log)) return false;
+    if(!journalAppendEncoded(reinterpret_cast<const uint8_t *>(&log))) return false;
     replayIndex=index; replay(log);
     return true;
 }
@@ -69,7 +81,9 @@ bool append(LogOp op,uint16_t slot,const StoreRecord *record) {
 
 void storeFresh() {
     active=0;generation=0;pendingCount=0;step=SaveStep::Idle;
-    memset(partySlots,255,3);memset(partyHP,0,3);journalErase();while(flash.busy()) {}
+    partySlots[0]=partySlots[1]=partySlots[2]=255;
+    partyHP[0]=partyHP[1]=partyHP[2]=0;
+    journalErase();while(flash.busy()) {}
 }
 bool storeBootFailed() { return false; }
 bool storeBoot(SaveFile &state) {

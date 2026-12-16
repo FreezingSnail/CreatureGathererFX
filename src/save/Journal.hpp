@@ -32,6 +32,10 @@ static_assert(JOURNAL_CAPACITY == 256, "Journal is one sector");
 
 bool journalEncode(const JournalRecord &in, uint8_t out[JOURNAL_RECORD_BYTES]);
 bool journalDecode(const uint8_t in[JOURNAL_RECORD_BYTES], JournalRecord &out);
+// Append an already-encoded 16-byte wire record (JournalRecord layout: seq,
+// op, slot low/high, payload, check, pad). Public journalAppend encodes first;
+// the store journal path builds the wire record in place and writes it once.
+bool journalAppendEncoded(const uint8_t bytes[JOURNAL_RECORD_BYTES]);
 void journalInit();
 uint16_t journalCount();
 bool journalAppend(const JournalRecord &in);

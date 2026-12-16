@@ -12,6 +12,7 @@
 #include "../../lib/Text.hpp"
 #include "../../player/Player.hpp"
 #include "../PpGlyph.hpp"
+#include "../battle/DuelView.hpp"
 #if !defined(TEST) && !defined(FX_READ_COUNTER)
 #include "../../fxdata.h"
 #endif
@@ -24,9 +25,8 @@ constexpr uint8_t kRowY[kVisibleRows] = {8, 21, 34, 47};
 
 // Character counts from data/text/strings.txt. The string parser keeps one
 // leading space, so every generated name bitmap is (characters + 1) * 5 wide.
-// Kept in program memory: draw never resolves item metadata.
-const uint8_t tierChars[] PROGMEM = {5, 4, 4};
-const uint8_t typeChars[] PROGMEM = {6, 5, 4, 5, 4, 9, 5, 5};
+// Kept in program memory: draw never resolves item metadata. Lure part widths
+// share the battle footer's authored count tables via duel::lurePartWidth.
 const uint8_t consumableChars[] PROGMEM = {5, 5, 6, 6, 4, 6, 7, 7};
 } // namespace
 
@@ -34,12 +34,8 @@ const uint8_t consumableChars[] PROGMEM = {5, 5, 6, 6, 4, 6, 7, 7};
 __attribute__((noinline))
 #endif
 uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part) {
-    if (kind == item::ItemKind::Lure) {
-        const uint8_t chars =
-            part == 0 ? pgm_read_byte(tierChars + item::lureTierOf(id))
-                      : pgm_read_byte(typeChars + item::lureTypeOf(id));
-        return static_cast<uint8_t>((chars + 1) * 5);
-    }
+    if (kind == item::ItemKind::Lure)
+        return duel::lurePartWidth(id, part);
     return static_cast<uint8_t>(
         (pgm_read_byte(consumableChars + id) + 1) * 5);
 }

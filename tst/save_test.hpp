@@ -488,6 +488,28 @@ inline void SaveFlagExtentTest(TestSuite &suite) {
     test.assert(FLAG_BIT_ARRAY[0],0x69,"real generated flag byte round-trips");
     suite.addTest(test);
 }
+// A loaded checkpoint may carry nonzero reserved flag padding; the next
+// capture must publish canonical zero upper flag bytes with the live extent.
+inline void StaleFlagPaddingTest(TestSuite &suite) {
+    using namespace save_test_detail;Test test(__func__);fresh();
+    SaveFile stale = snapshot(0x2345);
+    stale.flags[0] = 0x11;
+    for (uint8_t i = sizeof(FLAG_BIT_ARRAY); i < sizeof(stale.flags); ++i)
+        stale.flags[i] = static_cast<uint8_t>(0xa5 + i);
+    test.assert(save(stale), SaveStep::Done, "stale-padding checkpoint commits");
+    test.assert(SaveController::load(), true, "stale-padding checkpoint loads");
+    FLAG_BIT_ARRAY[0] = 0x5a;
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) SaveController::advance();
+    SaveFile stored = {};
+    test.assert(saveFileLoad(stored), true, "stale-padding capture checkpoint loads");
+    test.assert(stored.flags[0], 0x5a, "live flag byte captured");
+    for (uint8_t i = sizeof(FLAG_BIT_ARRAY); i < sizeof(stored.flags); ++i)
+        test.assert(stored.flags[i], static_cast<uint8_t>(0),
+                    "stale upper flag byte cleared to canonical zero");
+    FLAG_BIT_ARRAY[0] = 0;
+    suite.addTest(test);
+}
 // Force the committed generation to 0xFFFF on a real, valid current-format
 // checkpoint, then save again and prove boot selects the wrapped generation 0
 // as the newer checkpoint (signed 16-bit adjacency), not just test arithmetic.
@@ -1126,7 +1148,7 @@ inline void SaveSuite(TestRunner &runner) {
     TestSuite suite("Save Suite");CheckpointCollectionTest(suite);CollectionCapacityTest(suite);
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
-    SaveFlagExtentTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
+    SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
     PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);

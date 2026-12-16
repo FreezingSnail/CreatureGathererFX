@@ -1,4 +1,5 @@
 #include "BattleSession.hpp"
+#include <avr/pgmspace.h>
 
 #include "BattleSetup.hpp"
 #include "Resolve.hpp"
@@ -200,9 +201,34 @@ void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
         }
 #endif
     }
-    resetActionResult(result_);
     duelPersona_ = duel::Persona::Random; // wild never reads a persona
     duelReadRate_ = 0;
+    finishEncounterEntry();
+}
+
+void BattleSession::beginTrainer(uint8_t id)
+{
+    ::battle::beginTrainer(state_, id);
+    // Trainers never gather (plan: boss 24 included); pin the pair absent so
+    // no acceptance path can roll or grant against a trainer row.
+    state_.gather.drawItem = 255;
+    state_.gather.drawChance = 0;
+    state_.drawn = 0;
+    duelGatherAttempt_ = 0;
+    // The authored persona/rate is read once here, at encounter entry, and
+    // approved as its own transition lookup; every later Choice reuses the
+    // stored pair. The arena demo reads its own preset pair instead of a row.
+#if defined(CGFX_DUEL_BATTLE)
+    duelPersona_ = duelTrainerPersona(state_.trainerId);
+    duelReadRate_ = duelTrainerReadRate(state_.trainerId);
+    FxReadCounter::transitionExact(2);
+#endif
+    finishEncounterEntry();
+}
+
+__attribute__((noinline)) void BattleSession::finishEncounterEntry()
+{
+    resetActionResult(result_);
 #if defined(CGFX_DUEL_BATTLE) && defined(__AVR__)
     FxRead::bytes(duelChartFixture, duel::duelChart, sizeof(duel::duelChart));
     FxReadCounter::transitionExact(1); // the one resident chart load
@@ -217,43 +243,6 @@ void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
     // An empty or fully KO'd player party fails real setup; the duel has no
     // Ready transition, so terminate at entry as a loss. The normal Flow defeat
     // recovery then runs (no reward, no win, no opponent action).
-    if (state_.over) {
-        result_.outcome = Outcome::Lose;
-        cursor_.phase = SessionPhase::Terminal;
-    }
-}
-
-void BattleSession::beginTrainer(uint8_t id)
-{
-    ::battle::beginTrainer(state_, id);
-    // Trainers never gather (plan: boss 24 included); pin the pair absent so
-    // no acceptance path can roll or grant against a trainer row.
-    state_.gather.drawItem = 255;
-    state_.gather.drawChance = 0;
-    state_.drawn = 0;
-    duelGatherAttempt_ = 0;
-    resetActionResult(result_);
-    // The authored persona/rate is read once here, at encounter entry, and
-    // approved as its own transition lookup; every later Choice reuses the
-    // stored pair. The arena demo reads its own preset pair instead of a row.
-#if defined(CGFX_DUEL_BATTLE)
-    duelPersona_ = duelTrainerPersona(state_.trainerId);
-    duelReadRate_ = duelTrainerReadRate(state_.trainerId);
-    FxReadCounter::transitionExact(2);
-#endif
-#if defined(CGFX_DUEL_BATTLE) && defined(__AVR__)
-    FxRead::bytes(duelChartFixture, duel::duelChart, sizeof(duel::duelChart));
-    FxReadCounter::transitionExact(1); // the one resident chart load
-#endif
-    duelHistoryCount_ = 0; // history resets per encounter
-    state_.round = 1;
-    state_.feedback = 0;
-    state_.damage[0] = state_.damage[1] = 0;
-    state_.reveal[0] = state_.reveal[1] = duel::NO_TYPE;
-    resetCursor(state_.over ? SessionPhase::Ready : SessionPhase::Choice);
-    if (state_.over) cursor_.next = NEXT_COMPLETE;
-    // Exhausted player party (or no valid trainer party) at entry: terminate as
-    // a loss so the Flow's defeat recovery runs, matching the wild route.
     if (state_.over) {
         result_.outcome = Outcome::Lose;
         cursor_.phase = SessionPhase::Terminal;
@@ -525,22 +514,23 @@ void BattleSession::duelCommitOpponent()
         return;
     }
 
-    // No read: prefer the best creature-matchup tier, then uniform.
+    // No read: prefer the best creature-matchup tier, then uniform. Fold the
+    // best-tier selection into the single pass: a higher tier resets the pool.
     uint8_t playerTypes[2];
     const uint8_t playerTypeCount =
         duel::activeTypes(state_.active[0].duelTypes, playerTypes);
     uint8_t bestTier = 0;
+    uint8_t pool[5];
+    uint8_t count = 0;
     for (uint8_t o = 0; o < options; ++o) {
         const uint8_t tier = duel::creatureModifier(
             duelOptionType(state_, opponentSide, o), playerTypes, playerTypeCount);
-        if (tier > bestTier) bestTier = tier;
+        if (tier > bestTier) {
+            bestTier = tier;
+            count = 0;
+        }
+        if (tier == bestTier) pool[count++] = o;
     }
-    uint8_t pool[5];
-    uint8_t count = 0;
-    for (uint8_t o = 0; o < options; ++o)
-        if (duel::creatureModifier(duelOptionType(state_, opponentSide, o),
-                                   playerTypes, playerTypeCount) == bestTier)
-            pool[count++] = o;
     duelCommittedOpponent_ = {duel::ActionKind::Attack, pool[rng_.roll(count)]};
 }
 
@@ -652,6 +642,7 @@ bool BattleSession::duelResolveRound()
         duel::activeTypes(state_.active[opponentSide].duelTypes, opponentTypes);
 
     uint8_t damage[2] = {0, 0};
+    uint8_t bothAttackFeedback = 0;
     const bool playerAttacks = attackType[playerSide] != duel::NO_TYPE;
     const bool opponentAttacks = attackType[opponentSide] != duel::NO_TYPE;
     if (playerSwitch && opponentSwitch) {
@@ -663,6 +654,8 @@ bool BattleSession::duelResolveRound()
             attackType[playerSide], opponentTypes, opponentTypeCount);
         const uint8_t opponentMod = duel::creatureModifier(
             attackType[opponentSide], playerTypes, playerTypeCount);
+        bothAttackFeedback =
+            static_cast<uint8_t>(duel::attackFeedback(rel, playerMod, opponentMod));
         if (rel == duel::REL_WIN) {
             damage[opponentSide] = duel::scaleDamage(duel::DMG_WIN, playerMod);
             damage[playerSide] = duel::scaleDamage(duel::DMG_CHIP, opponentMod);
@@ -707,14 +700,7 @@ bool BattleSession::duelResolveRound()
     } else if (playerSwitch && opponentSwitch) {
         state_.feedback = static_cast<uint8_t>(duel::Feedback::Swap);
     } else if (playerAttacks && opponentAttacks) {
-        const uint8_t rel =
-            duel::relation(attackType[playerSide], attackType[opponentSide]);
-        const uint8_t yourMod = duel::creatureModifier(
-            attackType[playerSide], opponentTypes, opponentTypeCount);
-        const uint8_t foeMod = duel::creatureModifier(
-            attackType[opponentSide], playerTypes, playerTypeCount);
-        state_.feedback =
-            static_cast<uint8_t>(duel::attackFeedback(rel, yourMod, foeMod));
+        state_.feedback = bothAttackFeedback;
     } else if (playerAttacks || opponentAttacks) {
         state_.feedback = static_cast<uint8_t>(duel::Feedback::DefaultWin);
     } else {
@@ -760,7 +746,6 @@ bool BattleSession::duelResolveRound()
     // ordinary KO promotes the first living original slot. A scratch result
     // keeps the atomic round facts from being overwritten by the transition.
     ActionResult promotion;
-    resetActionResult(promotion);
     for (uint8_t side = 0; side < 2; ++side) {
         if (state_.active[side].hp != 0) continue;
         uint8_t target = 255;
@@ -831,29 +816,20 @@ bool BattleSession::duelResolveRound()
     // spelling; a progress-only or KO-blocked gather keeps its in-progress
     // "gather" caption (mock/duel-bonus.html endText + the plan's reuse of the
     // existing terminal/gather/escape text).
-    switch (result_.outcome) {
-    case Outcome::Win:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Win);
-        break;
-    case Outcome::Lose:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Lose);
-        break;
-    case Outcome::Draw:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Draw);
-        break;
-    case Outcome::Gathered:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Gathered);
-        break;
-    case Outcome::Fled:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Fled);
-        break;
-    case Outcome::Escaped:
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Escape);
-        break;
-    case Outcome::None:
-    default:
-        break;
-    }
+    // One table maps each terminal outcome to its footer caption; None keeps
+    // the round's in-progress feedback (Wait/Swap/attack/trade/gather).
+    static const uint8_t outcomeFeedback[] PROGMEM = {
+        0,
+        static_cast<uint8_t>(duel::Feedback::Win),
+        static_cast<uint8_t>(duel::Feedback::Lose),
+        static_cast<uint8_t>(duel::Feedback::Escape),
+        static_cast<uint8_t>(duel::Feedback::Gathered),
+        static_cast<uint8_t>(duel::Feedback::Fled),
+        static_cast<uint8_t>(duel::Feedback::Draw),
+    };
+    if (result_.outcome != Outcome::None)
+        state_.feedback = pgm_read_byte(
+            outcomeFeedback + static_cast<uint8_t>(result_.outcome));
     if (playerFainted) result_.flags |= PLAYER_FAINTED;
     if (opponentFainted) result_.flags |= OPPONENT_FAINTED;
     cursor_.flags |= 2u; // result entry: the flow prepares feedback once

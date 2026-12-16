@@ -173,29 +173,52 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
     }
 }
 
+// Duel footer caption lookup: each non-None entry is address low/mid then the
+// bitmap width; all authored caption strings sit in the 0x01xxxx FX page.
+// Byte-packed PROGMEM shares one decode path instead of eighteen constant
+// loads.
+constexpr uint8_t kDuelCaptionCount = 17;
+static_assert((duelBonusWin >> 16) == 1 && (duelBonusLose >> 16) == 1 &&
+              (duelWeakWin >> 16) == 1 && (duelWeakLose >> 16) == 1 &&
+              (duelRpsWin >> 16) == 1 && (duelRpsLose >> 16) == 1 &&
+              (duelTrade >> 16) == 1 && (duelDefaultWin >> 16) == 1 &&
+              (duelSwap >> 16) == 1 && (duelWait >> 16) == 1 &&
+              (gather >> 16) == 1 && (battleGathered >> 16) == 1 &&
+              (battleFled >> 16) == 1 && (battleWin >> 16) == 1 &&
+              (battleDefeat >> 16) == 1 && (duelDraw >> 16) == 1 &&
+              (battleEscaped >> 16) == 1,
+              "duel captions must stay in the 0x01xxxx FX page");
+const uint8_t kDuelCaptions[kDuelCaptionCount * 3] PROGMEM = {
+    // address lo, mid, width (feedback 1..17)
+    static_cast<uint8_t>(duelBonusWin), static_cast<uint8_t>(duelBonusWin >> 8), 50,
+    static_cast<uint8_t>(duelBonusLose), static_cast<uint8_t>(duelBonusLose >> 8), 55,
+    static_cast<uint8_t>(duelWeakWin), static_cast<uint8_t>(duelWeakWin >> 8), 45,
+    static_cast<uint8_t>(duelWeakLose), static_cast<uint8_t>(duelWeakLose >> 8), 50,
+    static_cast<uint8_t>(duelRpsWin), static_cast<uint8_t>(duelRpsWin >> 8), 40,
+    static_cast<uint8_t>(duelRpsLose), static_cast<uint8_t>(duelRpsLose >> 8), 45,
+    static_cast<uint8_t>(duelTrade), static_cast<uint8_t>(duelTrade >> 8), 30,
+    static_cast<uint8_t>(duelDefaultWin), static_cast<uint8_t>(duelDefaultWin >> 8), 60,
+    static_cast<uint8_t>(duelSwap), static_cast<uint8_t>(duelSwap >> 8), 25,
+    static_cast<uint8_t>(duelWait), static_cast<uint8_t>(duelWait >> 8), 25,
+    static_cast<uint8_t>(gather), static_cast<uint8_t>(gather >> 8), 35,
+    static_cast<uint8_t>(battleGathered), static_cast<uint8_t>(battleGathered >> 8), 45,
+    static_cast<uint8_t>(battleFled), static_cast<uint8_t>(battleFled >> 8), 25,
+    static_cast<uint8_t>(battleWin), static_cast<uint8_t>(battleWin >> 8), 20,
+    static_cast<uint8_t>(battleDefeat), static_cast<uint8_t>(battleDefeat >> 8), 35,
+    static_cast<uint8_t>(duelDraw), static_cast<uint8_t>(duelDraw >> 8), 25,
+    static_cast<uint8_t>(battleEscaped), static_cast<uint8_t>(battleEscaped >> 8), 40,
+};
+
 void duelCaption(uint8_t feedback, uint24_t &address, uint8_t &width) {
     address = 0;
     width = 0;
-    switch (static_cast<duel::Feedback>(feedback)) {
-    case duel::Feedback::BonusWin: address = duelBonusWin; width = 50; break;
-    case duel::Feedback::BonusLose: address = duelBonusLose; width = 55; break;
-    case duel::Feedback::WeakWin: address = duelWeakWin; width = 45; break;
-    case duel::Feedback::WeakLose: address = duelWeakLose; width = 50; break;
-    case duel::Feedback::RpsWin: address = duelRpsWin; width = 40; break;
-    case duel::Feedback::RpsLose: address = duelRpsLose; width = 45; break;
-    case duel::Feedback::Trade: address = duelTrade; width = 30; break;
-    case duel::Feedback::DefaultWin: address = duelDefaultWin; width = 60; break;
-    case duel::Feedback::Swap: address = duelSwap; width = 25; break;
-    case duel::Feedback::Wait: address = duelWait; width = 25; break;
-    case duel::Feedback::Draw: address = duelDraw; width = 25; break;
-    case duel::Feedback::Gather: address = gather; width = 35; break;
-    case duel::Feedback::Gathered: address = battleGathered; width = 45; break;
-    case duel::Feedback::Fled: address = battleFled; width = 25; break;
-    case duel::Feedback::Win: address = battleWin; width = 20; break;
-    case duel::Feedback::Lose: address = battleDefeat; width = 35; break;
-    case duel::Feedback::Escape: address = battleEscaped; width = 40; break;
-    case duel::Feedback::None: default: break;
-    }
+    if (feedback == 0 || feedback > kDuelCaptionCount) return;
+    const uint8_t *row =
+        kDuelCaptions + static_cast<uint16_t>(feedback - 1) * 3u;
+    address = static_cast<uint24_t>(0x010000u) |
+              static_cast<uint24_t>(pgm_read_byte(row)) |
+              (static_cast<uint24_t>(pgm_read_byte(row + 1)) << 8);
+    width = pgm_read_byte(row + 2);
 }
 
 // One signed damage figure: a dash then the number.

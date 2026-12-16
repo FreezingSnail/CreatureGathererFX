@@ -5,6 +5,7 @@
 #include "../../lib/FxReadCounter.hpp"
 #include "../../player/Player.hpp"
 #include "DuelKernel.hpp"
+#include <string.h>
 
 extern Player player;
 
@@ -25,36 +26,14 @@ uint8_t duelAttackMask(const Creature &creature)
     return static_cast<uint8_t>(creature.attackMask & 0x1F);
 }
 
-void clearCombatant(Combatant &combatant)
-{
-    combatant.id = 0;
-    combatant.duelTypes = 0xFF; // folded none/none, the clear-state default
-    combatant.level = 0;
-    combatant.hp = 0;
-    combatant.maxHp = 0;
-    combatant.attackMask = 0;
-}
-
 void clearState(BattleState &state)
 {
-    resetMoveUses(state);
-    for (uint8_t side = 0; side < 2; ++side) {
-        clearCombatant(state.active[side]);
-        for (uint8_t slot = 0; slot < PARTY_SIZE - 1; ++slot) {
-            state.bench[side][slot] = {};
-        }
-        state.partyCount[side] = 0;
-        state.activeSlot[side] = 0;
-    }
-    state.gather.progress = 0;
-    state.gather.need = 0;
-    state.gather.fleeTurns = 0;
-    state.gather.tierRate = 0;
-    state.gatherable = false;
-    state.guided = false;
-    state.trainer = false;
-    state.over = false;
-    state.switchLockMask = 0;
+    // One byte-clear covers the combatants, benches, party slots, gathered
+    // bytes, cached masks, flags and round facts; then restore the two
+    // folded-none combatant types and the absent trainer id sentinel.
+    memset(&state, 0, sizeof(state));
+    state.active[0].duelTypes = 0xFF;
+    state.active[1].duelTypes = 0xFF;
     state.trainerId = 255;
 }
 
@@ -317,7 +296,6 @@ bool validSwitchRequest(const BattleState &state, Side side,
 
 void copyCreature(Combatant &destination, const Creature &source, uint8_t hp)
 {
-    clearCombatant(destination);
     destination.id = source.id;
     destination.duelTypes = source.duelTypes;
     destination.level = source.level;

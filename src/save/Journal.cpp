@@ -73,7 +73,7 @@ void journalInit()
     journalTail = journalCount();
 }
 
-bool journalAppend(const JournalRecord &in)
+bool journalAppendEncoded(const uint8_t bytes[JOURNAL_RECORD_BYTES])
 {
     if (journalTail == JOURNAL_UNINITIALIZED) {
 #ifdef TEST
@@ -86,14 +86,19 @@ bool journalAppend(const JournalRecord &in)
         return false;
     }
 
-    uint8_t bytes[JOURNAL_RECORD_BYTES];
     const uint32_t address = JOURNAL_SAVE_LOG + (static_cast<uint32_t>(journalTail) << 4);
-    journalEncode(in, bytes);
-    flash.writeBytes(address, bytes, sizeof(bytes));
+    flash.writeBytes(address, bytes, JOURNAL_RECORD_BYTES);
     while (flash.busy()) {
     }
     ++journalTail;
     return true;
+}
+
+bool journalAppend(const JournalRecord &in)
+{
+    uint8_t bytes[JOURNAL_RECORD_BYTES];
+    journalEncode(in, bytes);
+    return journalAppendEncoded(bytes);
 }
 
 uint16_t journalReplay(void (*apply)(const JournalRecord &))

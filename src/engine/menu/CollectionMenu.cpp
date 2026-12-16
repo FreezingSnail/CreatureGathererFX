@@ -53,9 +53,8 @@ void drawLabel(uint8_t x, uint8_t y, const char *text) {
 }
 
 bool partyHasSlot(uint8_t slot) {
-    for (uint8_t i = 0; i < PARTY_MAX; ++i)
-        if (storePartySlot(i) == slot) return true;
-    return false;
+    return storePartySlot(0) == slot || storePartySlot(1) == slot ||
+           storePartySlot(2) == slot;
 }
 
 // One bounded occupancy pass over the stable slots. Each visited slot is
@@ -139,9 +138,8 @@ void drawRoot(const CollectionMenu &m) {
 void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
                         uint8_t levelX, uint8_t y, bool invert) {
     if (invert) Blit::fillRect(nameX, y, kNameMaxWidth, 8, WHITE);
-    if (m.rowWidth[row] != 0)
-        drawText(nameX, y, m.rowName[row], m.rowWidth[row],
-                 FRAME(invert ? 1 : 0));
+    drawText(nameX, y, m.rowName[row], m.rowWidth[row],
+             FRAME(invert ? 1 : 0));
     PpGlyph::number(levelX, static_cast<uint8_t>(y + 1), m.rowLevel[row]);
 }
 
