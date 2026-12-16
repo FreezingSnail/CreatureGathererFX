@@ -21,6 +21,43 @@ constexpr uint8_t kEdgeCount =
 
 static_assert(kEdgeCount > 0, "first-beta evolution mapping must not be empty");
 
+// GS-2(b): learn rows are three parallel packed columns emitted contiguously
+// in fxlayout declaration order after the evolution columns. The address delta
+// between the first two columns is the authored row count. Reads happen only on
+// growth/evolution transitions, never per frame or per step.
+constexpr uint8_t kLearnRowCount = static_cast<uint8_t>(
+    Evolution::learnLevel - Evolution::learnSpecies);
+constexpr uint8_t kMoveMaskCap = 4;
+
+// Apply every authored learn row for `species` at or below `level` to the
+// initial 5-bit `mask`, in generated (species, level) order. The generator
+// validates each row's single folded move (exactly one set bit), so a row adds
+// its bit or no-ops when already known/zero. Adding a fifth bit
+// deterministically drops the lowest-numbered set bit before adding. Each
+// needed cell is read in place (no full-table stack copy) via FxRead.
+inline uint8_t learnMaskFor(uint8_t species, uint8_t level, uint8_t mask) {
+    for (uint8_t i = 0; i < kLearnRowCount; ++i) {
+        uint8_t rowSpecies = 0;
+        FxRead::bytes(Evolution::learnSpecies + i, &rowSpecies, 1);
+        if (rowSpecies != species) continue;
+        uint8_t rowLevel = 0;
+        FxRead::bytes(Evolution::learnLevel + i, &rowLevel, 1);
+        if (rowLevel > level) continue;
+        uint8_t rowMask = 0;
+        FxRead::bytes(Evolution::learnMask + i, &rowMask, 1);
+        const uint8_t added = static_cast<uint8_t>(rowMask & ~mask);
+        if (added == 0) continue;
+        // Four or more set bits leaves a nonzero value after three clears.
+        uint8_t bits = mask;
+        bits &= static_cast<uint8_t>(bits - 1);
+        bits &= static_cast<uint8_t>(bits - 1);
+        bits &= static_cast<uint8_t>(bits - 1);
+        if (bits != 0) mask &= static_cast<uint8_t>(mask - 1);
+        mask |= added;
+    }
+    return mask;
+}
+
 // Returns the explicit target species for `species` at its already-derived
 // `level`, or NO_TARGET when the species has no authored edge or has not reached
 // its authored threshold. The whole source column is read once, then the matched

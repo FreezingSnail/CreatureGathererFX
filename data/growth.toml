@@ -7,9 +7,11 @@
 # beyond beta ids 0..8, targets exist under the current species cap, and no
 # placeholder species 21/22 is named. Prerequisite semantics are level-only.
 #
-# GS-2(a): later evolution edges land data-only (zero runtime flash). The
-# learnset slice is deferred until its runtime fits the reserve; no [[learn]]
-# rows are authored in this contract revision.
+# GS-2(a): later evolution edges land data-only (zero runtime flash).
+# GS-2(b)/GS-3: learn rows for post-beta species 9..31 (placeholders 21/22
+# excluded) teach one of each species's authored folded duel moves; rows are
+# emitted sorted by (species, level) into the packed learn columns read only on
+# growth transitions. Levels 2..31, moves consistent with creatures.json.
 [[evolution.edge]]
 from_id = 15
 to_id = 16
@@ -39,3 +41,78 @@ level = 14
 from_id = 27
 to_id = 28
 level = 14
+
+[[learn]]
+species = 9
+level = 4
+move = "spirit"
+
+[[learn]]
+species = 10
+level = 7
+move = "fire"
+
+[[learn]]
+species = 13
+level = 6
+move = "water"
+
+[[learn]]
+species = 13
+level = 12
+move = "fire"
+
+[[learn]]
+species = 15
+level = 5
+move = "earth"
+
+[[learn]]
+species = 15
+level = 14
+move = "fire"
+
+[[learn]]
+species = 16
+level = 14
+move = "water"
+
+[[learn]]
+species = 17
+level = 10
+move = "plant"
+
+[[learn]]
+species = 18
+level = 14
+move = "water"
+
+[[learn]]
+species = 20
+level = 14
+move = "fire"
+
+[[learn]]
+species = 24
+level = 14
+move = "water"
+
+[[learn]]
+species = 26
+level = 14
+move = "earth"
+
+[[learn]]
+species = 28
+level = 14
+move = "fire"
+
+[[learn]]
+species = 30
+level = 12
+move = "earth"
+
+[[learn]]
+species = 31
+level = 10
+move = "spirit"

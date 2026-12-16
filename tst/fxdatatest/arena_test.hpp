@@ -326,6 +326,41 @@ void test_arena(FxTest &test) {
     test.expectEq(dialogMenu.peek(), false, F("defeat once"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("defeat steady reads"));
+
+    // GS-3: an arena win must never learn or evolve an eligible party member.
+    // Species 31 at exp 999 (level 9) with a spirit-less 4-bit mask 30 would
+    // cross level 10 and cap-4 learn spirit (-> 29) if any growth ran.
+    StoreRecord growth = {};
+    growth.id = 31;
+    growth.exp = static_cast<uint16_t>(levelExpThreshold(10) - 1);
+    growth.attackMask = 30;
+    storeWrite(recordSlot, growth);
+    player = Player();
+    for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
+    player.party[0].load(growth);
+    player.creatureHPs[0] = player.party[0].hp;
+    storeAssign(0, recordSlot, player.creatureHPs[0]);
+    const StoreRecord growthBefore = growth;
+    player.coins = 0;
+    gameState.clearFlag(0, 0x20);
+    prepareWorld();
+    triggerArena();
+    arena::shipping::update(MENU_EDGE_A);
+    test.expectEq(static_cast<uint8_t>(gameState.state),
+                  static_cast<uint8_t>(GameState_t::BATTLE),
+                  F("growth arena battle"));
+    arena::shipping::finishBattle(battle::Outcome::Win);
+    test.expectEq(player.coins, static_cast<uint8_t>(20),
+                  F("growth arena pays"));
+    StoreRecord growthAfter = {};
+    storeRead(recordSlot, growthAfter);
+    test.expectEq(sameRecord(growthBefore, growthAfter), true,
+                  F("arena no growth record"));
+    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(30),
+                  F("arena no learn live"));
+    test.expectEq(player.party[0].id, static_cast<uint8_t>(31),
+                  F("arena no evolve live"));
+    arena::shipping::update(MENU_EDGE_B);
 }
 
 } // namespace arena_fx_test_detail

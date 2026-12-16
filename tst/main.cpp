@@ -41,6 +41,7 @@
 #include "field_source_test.hpp"
 #include "shop_test.hpp"
 #include "arena_test.hpp"
+#include "growth_test.hpp"
 #ifdef CGFX_DUEL_BATTLE
 #include "duel_kernel_test.hpp"
 #include "duel_session_integration_test.hpp"
@@ -216,6 +217,8 @@ int main() {
     FieldSourceSuite(tests);
     ShopSuite(tests);
     ArenaShippingSuite(tests);
+    GrowthSuite(tests);
+    std::cout << "GrowthSuite finished" << std::endl;
     FirstBetaAreaFlowSuite(tests);
     std::cout << "FirstBetaAreaFlowSuite finished" << std::endl;
     std::cout << "P11RouteSuite" << std::endl;

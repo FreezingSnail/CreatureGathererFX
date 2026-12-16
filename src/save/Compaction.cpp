@@ -127,14 +127,17 @@ bool storeWrite(uint8_t slot,const StoreRecord &in) {
 bool storeEvolve(uint8_t slot) {
     StoreRecord record;
     if(!storeRead(slot,record) || record.id==255) return false;
-    const uint8_t target = CreatureEvolution::targetFor(record.id,levelFromExp(record.exp));
+    const uint8_t level=levelFromExp(record.exp);
+    const uint8_t target = CreatureEvolution::targetFor(record.id,level);
     if(target==CreatureEvolution::NO_TARGET || target==record.id) return false;
     const uint8_t oldMax=maxHP(record), oldHP=storeInstanceHP(record);
     const uint8_t missing=static_cast<uint8_t>(oldMax-oldHP);
     record.id=target;
     // Adopt the target species authored kit: its mask replaces the source
-    // instance mask, so the record and the live member agree again.
-    record.attackMask=readCreatureMask(target);
+    // instance mask, so the record and the live member agree again. Then apply
+    // the target's authored learn rows at this derived level in the same write.
+    record.attackMask=CreatureEvolution::learnMaskFor(
+        target,level,readCreatureMask(target));
     const uint8_t newMax=maxHP(record);
     const uint8_t newHP=oldHP==0 ? 0
         : (missing>=newMax ? 0 : static_cast<uint8_t>(newMax-missing));

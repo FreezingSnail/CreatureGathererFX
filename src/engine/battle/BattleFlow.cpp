@@ -227,6 +227,7 @@ void awardWildXp(uint8_t foeLevel) {
         const uint8_t target = CreatureEvolution::targetFor(record.id, grown.level);
         const bool evolved = target != CreatureEvolution::NO_TARGET &&
                              target != record.id;
+        const bool levelRose = grown.level > player.party[i].level;
         if (evolved) {
             const uint8_t missing = static_cast<uint8_t>(newMax - newHP);
             record.id = target;
@@ -237,9 +238,16 @@ void awardWildXp(uint8_t foeLevel) {
             newMax = grown.hp;
             newHP = missing >= newMax ? 0 : static_cast<uint8_t>(newMax - missing);
         }
+        if (evolved || levelRose) {
+            // GS-2(b): post-evolution kit then authored learn rows for the
+            // resulting species at this derived level, in the same write.
+            record.attackMask =
+                CreatureEvolution::learnMaskFor(record.id, grown.level, record.attackMask);
+            grown.attackMask = record.attackMask;
+        }
         record.hpEncoded = newHP >= newMax ? 0 : static_cast<uint8_t>(newHP + 1);
         if (!storeWrite(slot, record)) continue; // refused: keep accepted state
-        if (evolved || grown.level > player.party[i].level) {
+        if (evolved || levelRose) {
             player.party[i] = grown;
             player.creatureHPs[i] = newHP;
         }

@@ -210,10 +210,6 @@ __attribute__((noinline)) inline void runShopChain()
     shopMenuInput(INVENTORY_MENU_B);
 }
 
-// rhs7: the duel B action page and its cached Heal picker run through
-// BattleFlow::update()/BattleMenu::draw(), the same seams the sketch's battle
-// frame uses. One authored Heal consumable reaches the real Heal page; the
-// action page is drawn before the ITEMS row opens it.
 // LS6: paint the station placement list (cancel/place), status/withdraw,
 // busy view, 12 manual steps, VM station guard/request, ready reveal cache ->
 // skip -> choice -> confirm/boxCommit -> store chain.
@@ -284,23 +280,26 @@ __attribute__((noinline)) inline void runArenaChain()
     arena::shipping::update(MENU_EDGE_B);
 }
 
-__attribute__((noinline)) inline void runDuelHealChain()
+// GS-3: paint the growth/evolve/learn transition depth on the real packed cart
+// (wild-win award + kit/learn loop, then storeEvolve kit/learn), paint-only;
+// growth_test/arena/win_exp own the functional oracles.
+__attribute__((noinline)) inline void runGrowthChain()
 {
-    player = Player();
-    player.basic();
-    item::inventoryClear(player.inventory);
-    item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0, 1);
-    enterBattle();
-    // Non-gatherable wild: the B page's single row is ITEMS, so A opens the bag.
-    battleSession().beginWild(4, 1, false, 0);
-    BattleFlow::update(0);           // choice entry -> pick row
-    BattleFlow::update(MENU_EDGE_B); // action page
-    battle::BattleMenu &battleMenu = modeState.battle.ui.menu;
-    battleMenu.draw();               // action page paint
-    BattleFlow::update(MENU_EDGE_A); // opens the cached Heal bag
-    battleMenu.draw();               // Heal picker paint
-    BattleFlow::update(0);           // steady picker frame
-    exitBattle();
+    storeFresh();
+    StoreRecord record = {};
+    record.id = 15;
+    record.exp = static_cast<uint16_t>(levelExpThreshold(14) - 1);
+    record.attackMask = 8;
+    storeWrite(0, record);
+    player.party[0].load(record);
+    player.creatureHPs[0] = player.party[0].hp;
+    player.creatureHPs[1] = 0;
+    player.creatureHPs[2] = 0;
+    storeAssign(0, 0, player.creatureHPs[0]);
+    BattleFlow::awardWildXp(1);
+    record.exp = levelExpThreshold(14);
+    storeWrite(1, record);
+    storeEvolve(1);
 }
 
 __attribute__((noinline)) inline void measureModeTransition(FxTest &test)
@@ -447,9 +446,11 @@ inline void test_stack(FxTest &test)
     test.expectEq(saveLow > base, true, F("stack above globals"));
     test.expectEq(saveHeadroom >= MIN_HEADROOM, true, F("stack headroom >= 219 B"));
 
-    // rhs7: paint the world root/bag/list/party/swap chain and the duel
-    // action/Heal page over the same paint. The base is unchanged, so this
-    // second low-water figure isolates the menu call depth.
+    // GS-3: the paint-only rhs7 duel action/Heal picker chain was retired from
+    // this sketch when the growth/evolve/learn paint segment exceeded the
+    // 29696-byte sketch limit; its functional Heal-picker oracles remain in
+    // the device test_duel_ui suite (and test_duel_resources), and the
+    // station/shop/arena/growth paints retain their own headroom checks.
     runWorldMenuChain();
     const uint16_t stationTop = paintStack();
     runStationChain();
@@ -475,7 +476,14 @@ inline void test_stack(FxTest &test)
     printAddress(F("arena chain headroom"), arenaHeadroom);
     test.expectEq(arenaHeadroom >= MIN_HEADROOM, true,
                   F("arena chain headroom >= 219 B"));
-    runDuelHealChain();
+    const uint16_t growthTop = paintStack();
+    runGrowthChain();
+    const uint16_t growthLow = lowWater(base, growthTop);
+    const uint16_t growthHeadroom = growthLow - base;
+    printAddress(F("growth chain low"), growthLow);
+    printAddress(F("growth chain headroom"), growthHeadroom);
+    test.expectEq(growthHeadroom >= MIN_HEADROOM, true,
+                  F("growth chain headroom >= 219 B"));
     const uint16_t menuLow = lowWater(base, top);
     const uint16_t menuHeadroom = menuLow - base;
     printAddress(F("menu chain low"), menuLow);
