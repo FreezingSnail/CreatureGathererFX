@@ -138,6 +138,486 @@
       "label": "Existing rock-wall block",
       "tags": ["block", "wall", "scenery", "motif"],
       "source": {"kind": "block", "id": 1}
+    },
+    {
+      "key": "habitat.chalk",
+      "label": "Quiet dry chalk ground",
+      "tags": ["ground", "walkable", "dry", "quiet"],
+      "source": {"kind": "tile", "gid": 769}
+    },
+    {
+      "key": "habitat.shade",
+      "label": "Solid shade fill",
+      "tags": ["blocked", "solid", "blocking", "structure"],
+      "source": {"kind": "tile", "gid": 770}
+    },
+    {
+      "key": "habitat.tuft",
+      "label": "Dry tuft decoration",
+      "tags": ["ground", "walkable", "dry", "decoration"],
+      "source": {"kind": "tile", "gid": 771}
+    },
+    {
+      "key": "habitat.seed",
+      "label": "Dry seed decoration",
+      "tags": ["ground", "walkable", "dry", "decoration"],
+      "source": {"kind": "tile", "gid": 772}
+    },
+    {
+      "key": "habitat.crown",
+      "label": "Wild crown brush patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "brush"],
+      "source": {"kind": "tile", "gid": 773}
+    },
+    {
+      "key": "habitat.wheat",
+      "label": "Wild tall wheat patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "grass"],
+      "source": {"kind": "tile", "gid": 774}
+    },
+    {
+      "key": "habitat.fence",
+      "label": "Fence scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "fence"],
+      "source": {"kind": "tile", "gid": 775}
+    },
+    {
+      "key": "habitat.sign",
+      "label": "Sign scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "sign"],
+      "source": {"kind": "tile", "gid": 776}
+    },
+    {
+      "key": "habitat.trail",
+      "label": "Dry trail route",
+      "tags": ["ground", "walkable", "dry", "route"],
+      "source": {"kind": "tile", "gid": 777}
+    },
+    {
+      "key": "habitat.lane",
+      "label": "Dry lane route",
+      "tags": ["ground", "walkable", "dry", "route"],
+      "source": {"kind": "tile", "gid": 778}
+    },
+    {
+      "key": "habitat.husk-house-0-0",
+      "label": "Husk-house roof left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 779}
+    },
+    {
+      "key": "habitat.husk-house-1-0",
+      "label": "Husk-house gable",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 780}
+    },
+    {
+      "key": "habitat.husk-house-2-0",
+      "label": "Husk-house roof right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 781}
+    },
+    {
+      "key": "habitat.husk-house-0-1",
+      "label": "Husk-house wall left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 782}
+    },
+    {
+      "key": "habitat.husk-house-1-1",
+      "label": "Husk-house door",
+      "tags": ["blocked", "solid", "blocking", "structure", "building", "doorway"],
+      "source": {"kind": "tile", "gid": 783}
+    },
+    {
+      "key": "habitat.husk-house-2-1",
+      "label": "Husk-house wall right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 784}
+    },
+    {
+      "key": "habitat.husk",
+      "label": "Husk pod scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery"],
+      "source": {"kind": "tile", "gid": 785}
+    },
+    {
+      "key": "habitat.moss",
+      "label": "Wild moss patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "moss"],
+      "source": {"kind": "tile", "gid": 786}
+    },
+    {
+      "key": "habitat.canopy",
+      "label": "Canopy hedge border",
+      "tags": ["blocked", "solid", "blocking", "scenery", "border"],
+      "source": {"kind": "tile", "gid": 787}
+    },
+    {
+      "key": "habitat.cap",
+      "label": "Wild grove cap patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "cap"],
+      "source": {"kind": "tile", "gid": 788}
+    },
+    {
+      "key": "habitat.dewcap-0-0",
+      "label": "Giant dewcap cap top-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 789}
+    },
+    {
+      "key": "habitat.dewcap-1-0",
+      "label": "Giant dewcap cap top-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 790}
+    },
+    {
+      "key": "habitat.dewcap-0-1",
+      "label": "Giant dewcap cap bottom-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 791}
+    },
+    {
+      "key": "habitat.dewcap-1-1",
+      "label": "Giant dewcap cap bottom-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 792}
+    },
+    {
+      "key": "habitat.fern",
+      "label": "Wild fern patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "fern"],
+      "source": {"kind": "tile", "gid": 793}
+    },
+    {
+      "key": "habitat.ripples",
+      "label": "Blocked water ripples",
+      "tags": ["blocked", "water", "terrain", "blocking"],
+      "source": {"kind": "tile", "gid": 794}
+    },
+    {
+      "key": "habitat.lily",
+      "label": "Blocked water lily",
+      "tags": ["blocked", "water", "terrain", "blocking", "lily"],
+      "source": {"kind": "tile", "gid": 795}
+    },
+    {
+      "key": "habitat.bank",
+      "label": "Solid shore bank",
+      "tags": ["blocked", "shore", "terrain", "blocking"],
+      "source": {"kind": "tile", "gid": 796}
+    },
+    {
+      "key": "habitat.reed-bank",
+      "label": "Solid shore reed-bank",
+      "tags": ["blocked", "shore", "terrain", "blocking", "reeds"],
+      "source": {"kind": "tile", "gid": 797}
+    },
+    {
+      "key": "habitat.bend",
+      "label": "Solid shore bend",
+      "tags": ["blocked", "shore", "terrain", "blocking"],
+      "source": {"kind": "tile", "gid": 798}
+    },
+    {
+      "key": "habitat.sea",
+      "label": "Blocked sea water",
+      "tags": ["blocked", "water", "terrain", "blocking", "sea"],
+      "source": {"kind": "tile", "gid": 799}
+    },
+    {
+      "key": "habitat.sail-0-0",
+      "label": "Blocked sea sail left",
+      "tags": ["blocked", "water", "terrain", "blocking", "sea", "sail"],
+      "source": {"kind": "tile", "gid": 800}
+    },
+    {
+      "key": "habitat.sail-1-0",
+      "label": "Blocked sea sail right",
+      "tags": ["blocked", "water", "terrain", "blocking", "sea", "sail"],
+      "source": {"kind": "tile", "gid": 801}
+    },
+    {
+      "key": "habitat.surf",
+      "label": "Blocked surf water",
+      "tags": ["blocked", "water", "terrain", "blocking", "sea", "surf"],
+      "source": {"kind": "tile", "gid": 802}
+    },
+    {
+      "key": "habitat.jetty",
+      "label": "Dry walkable jetty route",
+      "tags": ["ground", "walkable", "dry", "route", "landmark", "jetty"],
+      "source": {"kind": "tile", "gid": 803}
+    },
+    {
+      "key": "habitat.spiral",
+      "label": "Collection spiral landmark",
+      "tags": ["blocked", "solid", "blocking", "landmark", "scenery"],
+      "source": {"kind": "tile", "gid": 804}
+    },
+    {
+      "key": "habitat.shell",
+      "label": "Dry shell ground detail",
+      "tags": ["ground", "walkable", "dry", "decoration", "shell"],
+      "source": {"kind": "tile", "gid": 805}
+    },
+    {
+      "key": "habitat.tracks",
+      "label": "Wild tracked sand route patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "route", "tracks"],
+      "source": {"kind": "tile", "gid": 806}
+    },
+    {
+      "key": "habitat.sand",
+      "label": "Dry sand route",
+      "tags": ["ground", "walkable", "dry", "route", "sand"],
+      "source": {"kind": "tile", "gid": 807}
+    },
+    {
+      "key": "habitat.rush",
+      "label": "Wild rush patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "rush"],
+      "source": {"kind": "tile", "gid": 808}
+    },
+    {
+      "key": "habitat.sprout-shop-0-0",
+      "label": "Sprout-shop upper left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 809}
+    },
+    {
+      "key": "habitat.sprout-shop-1-0",
+      "label": "Sprout-shop awning",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 810}
+    },
+    {
+      "key": "habitat.sprout-shop-2-0",
+      "label": "Sprout-shop upper right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 811}
+    },
+    {
+      "key": "habitat.sprout-shop-0-1",
+      "label": "Sprout-shop lower left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 812}
+    },
+    {
+      "key": "habitat.sprout-shop-1-1",
+      "label": "Sprout-shop door",
+      "tags": ["blocked", "solid", "blocking", "structure", "building", "doorway"],
+      "source": {"kind": "tile", "gid": 813}
+    },
+    {
+      "key": "habitat.sprout-shop-2-1",
+      "label": "Sprout-shop lower right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 814}
+    },
+    {
+      "key": "habitat.flats-0-0",
+      "label": "Flats top-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 815}
+    },
+    {
+      "key": "habitat.flats-1-0",
+      "label": "Flats top-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 816}
+    },
+    {
+      "key": "habitat.flats-0-1",
+      "label": "Flats bottom-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 817}
+    },
+    {
+      "key": "habitat.flats-1-1",
+      "label": "Flats bottom-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 818}
+    },
+    {
+      "key": "habitat.glass-0-0",
+      "label": "Glass tower top-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 819}
+    },
+    {
+      "key": "habitat.glass-1-0",
+      "label": "Glass tower top-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 820}
+    },
+    {
+      "key": "habitat.glass-0-1",
+      "label": "Glass tower bottom-left",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 821}
+    },
+    {
+      "key": "habitat.glass-1-1",
+      "label": "Glass tower bottom-right",
+      "tags": ["blocked", "solid", "blocking", "structure", "building"],
+      "source": {"kind": "tile", "gid": 822}
+    },
+    {
+      "key": "habitat.lamp-0-0",
+      "label": "Lamp top",
+      "tags": ["blocked", "solid", "blocking", "scenery", "lamp"],
+      "source": {"kind": "tile", "gid": 823}
+    },
+    {
+      "key": "habitat.lamp-0-1",
+      "label": "Lamp base",
+      "tags": ["blocked", "solid", "blocking", "scenery", "lamp"],
+      "source": {"kind": "tile", "gid": 824}
+    },
+    {
+      "key": "habitat.pavers",
+      "label": "Dry paved route",
+      "tags": ["ground", "walkable", "dry", "route", "paved"],
+      "source": {"kind": "tile", "gid": 825}
+    },
+    {
+      "key": "habitat.street",
+      "label": "Dry street route",
+      "tags": ["ground", "walkable", "dry", "route", "paved"],
+      "source": {"kind": "tile", "gid": 826}
+    },
+    {
+      "key": "habitat.crossing",
+      "label": "Wild marked crossing paving patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "paved", "crossing"],
+      "source": {"kind": "tile", "gid": 827}
+    },
+    {
+      "key": "habitat.ledge",
+      "label": "Solid cave edge ledge",
+      "tags": ["blocked", "solid", "blocking", "cave", "edge"],
+      "source": {"kind": "tile", "gid": 828}
+    },
+    {
+      "key": "habitat.lip",
+      "label": "Solid cave edge lip",
+      "tags": ["blocked", "solid", "blocking", "cave", "edge"],
+      "source": {"kind": "tile", "gid": 829}
+    },
+    {
+      "key": "habitat.quartz",
+      "label": "Quartz outcrop scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "outcrop"],
+      "source": {"kind": "tile", "gid": 830}
+    },
+    {
+      "key": "habitat.spar",
+      "label": "Spar outcrop scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "outcrop"],
+      "source": {"kind": "tile", "gid": 831}
+    },
+    {
+      "key": "habitat.grit",
+      "label": "Dry cave grit floor",
+      "tags": ["ground", "walkable", "dry", "cave", "floor"],
+      "source": {"kind": "tile", "gid": 832}
+    },
+    {
+      "key": "habitat.flecks",
+      "label": "Wild cave flecks floor patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "cave", "floor"],
+      "source": {"kind": "tile", "gid": 833}
+    },
+    {
+      "key": "habitat.shaft-0-0",
+      "label": "Timber shaft left",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 834}
+    },
+    {
+      "key": "habitat.shaft-1-0",
+      "label": "Timber shaft right",
+      "tags": ["blocked", "solid", "blocking", "structure", "landmark"],
+      "source": {"kind": "tile", "gid": 835}
+    },
+    {
+      "key": "habitat.lantern",
+      "label": "Lantern scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "lantern"],
+      "source": {"kind": "tile", "gid": 836}
+    },
+    {
+      "key": "habitat.short-ledge",
+      "label": "Solid cave short-ledge",
+      "tags": ["blocked", "solid", "blocking", "cave", "edge"],
+      "source": {"kind": "tile", "gid": 837}
+    },
+    {
+      "key": "habitat.geode",
+      "label": "Geode outcrop scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "outcrop"],
+      "source": {"kind": "tile", "gid": 838}
+    },
+    {
+      "key": "habitat.bones",
+      "label": "Wild fossil bone-bed patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "fossil"],
+      "source": {"kind": "tile", "gid": 839}
+    },
+    {
+      "key": "habitat.ammonite-0-0",
+      "label": "Ammonite landmark top-left",
+      "tags": ["blocked", "solid", "blocking", "landmark", "fossil"],
+      "source": {"kind": "tile", "gid": 840}
+    },
+    {
+      "key": "habitat.ammonite-1-0",
+      "label": "Ammonite landmark top-right",
+      "tags": ["blocked", "solid", "blocking", "landmark", "fossil"],
+      "source": {"kind": "tile", "gid": 841}
+    },
+    {
+      "key": "habitat.ammonite-0-1",
+      "label": "Ammonite landmark bottom-left",
+      "tags": ["blocked", "solid", "blocking", "landmark", "fossil"],
+      "source": {"kind": "tile", "gid": 842}
+    },
+    {
+      "key": "habitat.ammonite-1-1",
+      "label": "Ammonite landmark bottom-right",
+      "tags": ["blocked", "solid", "blocking", "landmark", "fossil"],
+      "source": {"kind": "tile", "gid": 843}
+    },
+    {
+      "key": "habitat.spire",
+      "label": "Spire outcrop scenery",
+      "tags": ["blocked", "solid", "blocking", "scenery", "outcrop"],
+      "source": {"kind": "tile", "gid": 844}
+    },
+    {
+      "key": "habitat.ribs",
+      "label": "Ribs fossil arch wall",
+      "tags": ["blocked", "solid", "blocking", "scenery", "fossil"],
+      "source": {"kind": "tile", "gid": 845}
+    },
+    {
+      "key": "habitat.lake",
+      "label": "Blocked lake water",
+      "tags": ["blocked", "water", "terrain", "blocking", "lake"],
+      "source": {"kind": "tile", "gid": 846}
+    },
+    {
+      "key": "habitat.spring",
+      "label": "Blocked spring water",
+      "tags": ["blocked", "water", "terrain", "blocking", "spring"],
+      "source": {"kind": "tile", "gid": 847}
+    },
+    {
+      "key": "habitat.pool",
+      "label": "Wild shallow tidal pool patch",
+      "tags": ["ground", "walkable", "encounter", "wild", "patch", "pool", "tidal"],
+      "source": {"kind": "tile", "gid": 848}
     }
   ]
 }

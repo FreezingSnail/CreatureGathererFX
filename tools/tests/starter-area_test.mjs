@@ -188,10 +188,11 @@ test('editor sheet indexes shipping GID art at the map GID, with a blank frame 0
   const shipping = image('images/tiles.png');
   const editor = image(manifest.editorSheet);
   assert.deepEqual([editor.width, editor.height], [shipping.width, shipping.height + tile]);
+  assert.deepEqual(manifest.editorSheetSize, [editor.width, editor.height]);
   const project = readJson('cgfx-project.json');
   assert.equal(project.map_tileset_png, manifest.editorSheet);
   assert.equal(project.tileset_png, 'images/tiles.png');
-  for (let gid = 1; gid < columns * (manifest.sheet[1] / tile); gid += 1) {
+  for (let gid = 1; gid <= columns * (manifest.sheet[1] / tile); gid += 1) {
     const sx = ((gid - 1) % columns) * tile;
     const sy = Math.floor((gid - 1) / columns) * tile;
     const ex = (gid % columns) * tile;
@@ -562,5 +563,260 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     assert.equal(canEnter(16 + dx, 4 + dy), true, 'guide approach walkable');
     assert.equal(encounterAt(16 + dx, 4 + dy), false, 'guide approach is safe');
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Shared Six Habitats library (W0-2): approved atlas cells 0..79 appended at
+// GIDs 769..848 / frames 768..847, explicit movement+encounter roles in TSX,
+// fixture preview with dry jetty + reachable tidal patch, and editor N vs
+// firmware N-1 framing. Existing frames 0..767 and starter semantics stay put.
+// ---------------------------------------------------------------------------
+const library = manifest.habitatLibrary;
+const libraryByGid = new Map(library.entries.map((entry) => [entry.gid, entry]));
+const atlasNames = [...readText('docs/assets/habitat-tiles/world.tsx').matchAll(
+  /<tile id="(\d+)"><properties><property name="name" value="([^"]+)"/g,
+)].map((match) => ({ id: Number(match[1]), name: match[2] }));
+
+test('habitat library appends atlas cells 0..79 to frames 768..847 and GIDs 769..848', () => {
+  assert.deepEqual(manifest.sheet, [256, 848], 'shipping sheet grows to 53 rows / 848 frames');
+  assert.equal(library.atlasCells, 80);
+  assert.equal(library.firstGid, 769);
+  assert.equal(library.lastGid, 848);
+  assert.equal(library.firstFrame, 768);
+  assert.equal(library.lastFrame, 847);
+  assert.equal(library.entries.length, 80);
+  assert.deepEqual(manifest.editorSheetSize, [256, 864], 'editor sheet has blank index 0 and space for GID 848');
+  const shipping = image('images/tiles.png');
+  const atlas = image('docs/assets/habitat-tiles/atlas.png');
+  assert.deepEqual([shipping.width, shipping.height], [256, 848]);
+  assert.deepEqual([atlas.width, atlas.height], [256, 80]);
+  assert.equal(atlasNames.length, 80);
+  const categoryCounts = { dry: 0, wild: 0, water: 0, shore: 0, solid: 0 };
+  const sheets = [
+    ['shipping', shipping],
+    ['rounded', image(`${OUT}/rounded/tiles.png`)],
+    ['noir', image(`${OUT}/noir/tiles.png`)],
+    ['etched', image(`${OUT}/etched/tiles.png`)],
+  ];
+  for (const [index, entry] of library.entries.entries()) {
+    assert.equal(entry.gid, 769 + index, 'library GID order');
+    assert.equal(entry.gid, 769 + entry.cell);
+    assert.ok(entry.gid > 768 && entry.gid <= 1023, 'GID stays in the 10-bit range');
+    assert.equal(entry.cell, index, 'atlas cell id matches its appended slot');
+    assert.equal(entry.name, atlasNames[index].name, 'manifest names the approved atlas cell');
+    assert.equal(entry.key, `habitat.${entry.name}`);
+    assert.ok(categoryCounts[entry.category] !== undefined, `known category for ${entry.gid}`);
+    categoryCounts[entry.category] += 1;
+    for (const flag of ['walkable', 'water', 'plantable', 'lure_box', 'encounter', 'spare']) {
+      assert.equal(typeof entry[flag], 'boolean', `GID ${entry.gid} publishes ${flag}`);
+    }
+    assert.equal(entry.plantable, false);
+    assert.equal(entry.lure_box, false);
+    assert.equal(entry.spare, false);
+    const ax = (entry.cell % columns) * tile, ay = Math.floor(entry.cell / columns) * tile;
+    for (const [label, sheet] of sheets) {
+      const { x, y } = cellPixels(sheet, entry.gid);
+      for (let py = 0; py < tile; py += 1) {
+        for (let px = 0; px < tile; px += 1) {
+          const actual = sheet.pixels.subarray(
+            ((y + py) * sheet.width + x + px) * 4,
+            ((y + py) * sheet.width + x + px) * 4 + 4,
+          );
+          const expected = atlas.pixels.subarray(
+            ((ay + py) * atlas.width + ax + px) * 4,
+            ((ay + py) * atlas.width + ax + px) * 4 + 4,
+          );
+          assert.ok(actual[3] === 255 && actual[0] === actual[1] && actual[1] === actual[2] &&
+            (actual[0] === 0 || actual[0] === 255), `${label} GID ${entry.gid} binary opaque crop`);
+          assert.deepEqual(actual, expected,
+            `${label} GID ${entry.gid} matches atlas cell ${entry.cell} at (${px},${py})`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(categoryCounts, { dry: 11, wild: 11, water: 8, shore: 3, solid: 47 });
+});
+
+test('TSX states explicit movement and encounter roles for all library frames', () => {
+  const expectedNames = {
+    walkable: 'walkable',
+    water: 'water',
+    plantable: 'plantable',
+    lure_box: 'lureBox',
+    encounter: 'encounter',
+    spare: 'spare',
+  };
+  for (const entry of library.entries) {
+    const props = tsxProps(entry.gid);
+    assert.ok(props, `library GID ${entry.gid} has a TSX entry`);
+    for (const [field, xmlName] of Object.entries(expectedNames)) {
+      assert.equal(typeof props[xmlName], 'string', `GID ${entry.gid} states ${xmlName}`);
+      assert.equal(props[xmlName], entry[field] ? 'true' : 'false',
+        `GID ${entry.gid} ${xmlName} matches manifest role ${entry.category}`);
+    }
+    if (entry.category === 'dry') {
+      assert.equal(props.walkable, 'true');
+      assert.equal(props.water, 'false');
+      assert.equal(props.encounter, 'false');
+    } else if (entry.category === 'wild') {
+      assert.equal(props.walkable, 'true');
+      assert.equal(props.encounter, 'true');
+      assert.equal(props.water, 'false');
+    } else if (entry.category === 'water') {
+      assert.equal(props.walkable, 'false');
+      assert.equal(props.water, 'true');
+      assert.equal(props.encounter, 'false');
+    } else {
+      assert.equal(props.walkable, 'false');
+      assert.equal(props.water, 'false');
+      assert.equal(props.encounter, 'false');
+    }
+  }
+  // Existing first-area collisions and pinned interaction props remain untouched.
+  assert.equal(tsxProps(275)?.walkable, 'true');
+  assert.equal(tsxProps(275)?.encounter, undefined);
+  assert.equal(tsxProps(622)?.walkable, 'true');
+  assert.equal(tsxProps(622)?.encounter, 'true');
+  assert.equal(tsxProps(630)?.walkable, 'true');
+  assert.equal(tsxProps(630)?.encounter, 'true');
+  assert.equal(tsxProps(545)?.spare, 'true');
+  assert.equal(tsxProps(545)?.walkable, 'false');
+  assert.equal(tsxProps(551)?.plantable, 'true');
+  assert.equal(tsxProps(551)?.walkable, 'false');
+  for (const gid of [261, 262, 616, 617, 618, 627, 628, 629]) {
+    assert.equal(tsxProps(gid)?.walkable, 'false', `existing blocked GID ${gid}`);
+  }
+});
+
+test('library distinguishes dry routes, wild patches, blocked water and solid shore with unique safe/wild art', () => {
+  const expected = {
+    jetty: 803, pool: 848, trail: 777, lane: 778, sand: 807, pavers: 825, street: 826,
+    grit: 832, tracks: 806, crossing: 827, sea: 799, ripples: 794, surf: 802,
+    bank: 796, 'reed-bank': 797, bend: 798,
+  };
+  for (const [name, gid] of Object.entries(expected)) {
+    assert.equal(libraryByGid.get(gid)?.name, name, `${name} GID ${gid}`);
+  }
+  for (const name of ['jetty', 'trail', 'lane', 'sand', 'pavers', 'street', 'grit']) {
+    const entry = library.entries.find((candidate) => candidate.name === name);
+    assert.equal(entry.category, 'dry', `${name} is a dry safe route/floor`);
+    assert.equal(entry.walkable, true);
+    assert.equal(entry.encounter, false);
+  }
+  for (const name of ['tracks', 'pool', 'crossing', 'cap', 'moss', 'crown', 'wheat', 'fern', 'rush', 'flecks']) {
+    const entry = library.entries.find((candidate) => candidate.name === name);
+    assert.equal(entry.category, 'wild', `${name} is a wild patch`);
+    assert.equal(entry.walkable, true);
+    assert.equal(entry.encounter, true);
+  }
+  for (const name of ['ripples', 'lily', 'sea', 'surf', 'lake', 'spring']) {
+    const entry = library.entries.find((candidate) => candidate.name === name);
+    assert.equal(entry.category, 'water', `${name} is blocked water`);
+    assert.equal(entry.walkable, false);
+    assert.equal(entry.water, true);
+  }
+  for (const name of ['bank', 'reed-bank', 'bend']) {
+    const entry = library.entries.find((candidate) => candidate.name === name);
+    assert.equal(entry.category, 'shore', `${name} is solid shore`);
+    assert.equal(entry.walkable, false);
+    assert.equal(entry.water, false);
+  }
+  const shipping = image('images/tiles.png');
+  const signature = (gid) => {
+    const { x, y } = cellPixels(shipping, gid);
+    return cellSignature(shipping, x, y);
+  };
+  const safeArt = new Set(library.entries
+    .filter((entry) => entry.category === 'dry')
+    .map((entry) => signature(entry.gid)));
+  assert.equal(safeArt.size, 11, 'all 11 dry library cells use distinct approved art');
+  for (const entry of library.entries.filter((candidate) => candidate.category === 'wild')) {
+    assert.ok(!safeArt.has(signature(entry.gid)),
+      `wild GID ${entry.gid} (${entry.name}) does not reuse dry/safe art`);
+  }
+  assert.notDeepEqual(signature(803), signature(848), 'dry jetty reads distinct from tidal patch');
+});
+
+test('128x64 habitat library fixture preview shows a dry jetty and reachable tidal patch using new GIDs', () => {
+  const fixture = readJson(manifest.libraryFixture.map);
+  assert.deepEqual(manifest.libraryFixture.size, [128, 64]);
+  assert.deepEqual(fixture.size, [128, 64]);
+  assert.equal(manifest.libraryFixture.columns, 8);
+  assert.equal(manifest.libraryFixture.rows, 4);
+  assert.deepEqual(fixture.tiles, manifest.libraryFixture.tiles);
+  assert.equal(fixture.jettyGid, 803);
+  assert.equal(fixture.tidalGid, 848);
+  assert.equal(fixture.walkableCells, 12);
+  assert.equal(fixture.wildCells, 1);
+  assert.equal(fixture.safeCells, 11);
+  assert.equal(fixture.tiles.length, 4);
+  assert.ok(fixture.tiles.every((row) => row.length === 8));
+  for (const row of fixture.tiles) {
+    for (const gid of row) {
+      assert.ok(gid >= 769 && gid <= 848, `fixture uses an appended library GID (${gid})`);
+      assert.ok(libraryByGid.has(gid), 'fixture GID has library metadata');
+    }
+  }
+  const roles = (x, y) => libraryByGid.get(fixture.tiles[y][x]);
+  const start = fixture.start;
+  assert.equal(roles(start.x, start.y).category, 'dry');
+  const bfs = (allowWild) => {
+    const seen = new Set([`${start.x},${start.y}`]);
+    const queue = [[start.x, start.y]];
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= 8 || ny >= 4) continue;
+        const key = `${nx},${ny}`;
+        if (seen.has(key)) continue;
+        const entry = roles(nx, ny);
+        if (!entry.walkable || (!allowWild && entry.encounter)) continue;
+        seen.add(key);
+        queue.push([nx, ny]);
+      }
+    }
+    return seen;
+  };
+  const jetty = [];
+  const tidal = [];
+  let blockedWater = 0;
+  let solidShore = 0;
+  for (let y = 0; y < 4; y += 1) {
+    for (let x = 0; x < 8; x += 1) {
+      const entry = roles(x, y);
+      if (fixture.tiles[y][x] === fixture.jettyGid) jetty.push([x, y]);
+      if (fixture.tiles[y][x] === fixture.tidalGid) tidal.push([x, y]);
+      if (entry.category === 'water') blockedWater += 1;
+      if (entry.category === 'shore') solidShore += 1;
+    }
+  }
+  assert.ok(jetty.length > 0 && tidal.length === 1);
+  assert.equal(roles(...jetty[0]).category, 'dry');
+  assert.equal(roles(...tidal[0]).category, 'wild');
+  assert.ok(blockedWater > 0 && solidShore > 0, 'fixture shows blocked water and solid shore');
+  const walkableReach = bfs(true);
+  const safeReach = bfs(false);
+  assert.ok(jetty.some(([x, y]) => walkableReach.has(`${x},${y}`)), 'dry jetty is reachable');
+  assert.ok(tidal.some(([x, y]) => walkableReach.has(`${x},${y}`)), 'tidal patch is reachable');
+  assert.ok(!tidal.some(([x, y]) => safeReach.has(`${x},${y}`)), 'tidal patch stays wild encounter ground');
+  assert.ok(tidal.some(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) =>
+    safeReach.has(`${x + dx},${y + dy}`))), 'safe route reaches a neighbour of the tidal patch');
+  const shipping = image('images/tiles.png');
+  const preview = image(manifest.libraryFixture.file);
+  assert.deepEqual([preview.width, preview.height], [128, 64]);
+  for (let ty = 0; ty < 4; ty += 1) {
+    for (let tx = 0; tx < 8; tx += 1) {
+      const { x, y } = cellPixels(shipping, fixture.tiles[ty][tx]);
+      for (let py = 0; py < tile; py += 1) {
+        for (let px = 0; px < tile; px += 1) {
+          const si = ((y + py) * shipping.width + x + px) * 4;
+          const pi = ((ty * tile + py) * preview.width + tx * tile + px) * 4;
+          assert.deepEqual(preview.pixels.subarray(pi, pi + 4), shipping.pixels.subarray(si, si + 4),
+            `fixture pixel (${tx},${ty}) matches GID ${fixture.tiles[ty][tx]} frame`);
+        }
+      }
+    }
   }
 });

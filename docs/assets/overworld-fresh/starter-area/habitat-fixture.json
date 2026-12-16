@@ -1,0 +1,61 @@
+{
+  "description": "128x64 native fixture using shared library GIDs: dry sand/trail routes reach a walkable dry jetty over blocked water and a safely approached wild tidal pool patch.",
+  "tile": 16,
+  "columns": 8,
+  "rows": 4,
+  "size": [
+    128,
+    64
+  ],
+  "tiles": [
+    [
+      777,
+      777,
+      796,
+      799,
+      799,
+      799,
+      799,
+      802
+    ],
+    [
+      777,
+      807,
+      803,
+      803,
+      803,
+      803,
+      803,
+      799
+    ],
+    [
+      777,
+      807,
+      848,
+      799,
+      799,
+      799,
+      799,
+      797
+    ],
+    [
+      796,
+      796,
+      797,
+      796,
+      796,
+      796,
+      796,
+      797
+    ]
+  ],
+  "start": {
+    "x": 0,
+    "y": 0
+  },
+  "jettyGid": 803,
+  "tidalGid": 848,
+  "walkableCells": 12,
+  "wildCells": 1,
+  "safeCells": 11
+}

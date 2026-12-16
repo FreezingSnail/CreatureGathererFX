@@ -201,7 +201,7 @@ test('authoring config and catalog reference only existing TSX frames and blocks
   assert.equal(catalog.schema_version, 1);
   const keys = new Set();
   for (const asset of catalog.assets) {
-    assert.ok(asset.key.startsWith('beta.'), `asset key prefix ${asset.key}`);
+    assert.ok(asset.key.startsWith('beta.') || asset.key.startsWith('habitat.'), `asset key prefix ${asset.key}`);
     assert.ok(!keys.has(asset.key), `duplicate key ${asset.key}`);
     keys.add(asset.key);
     assert.ok(asset.label.trim().length > 0, `label ${asset.key}`);
@@ -300,6 +300,40 @@ test('curated catalog covers beta categories with truthful TSX/block properties'
       assert.deepEqual(maskNames(mask), []);
     }
   }
+});
+
+test('habitat library catalog covers all 80 appended frames with explicit role properties', () => {
+  const libraryAssets = catalog.assets.filter((asset) => asset.key.startsWith('habitat.'));
+  assert.equal(libraryAssets.length, 80);
+  assert.deepEqual(
+    libraryAssets.map((asset) => asset.source.gid).sort((a, b) => a - b),
+    Array.from({ length: 80 }, (_, index) => 769 + index),
+    'one catalog entry per appended library GID 769..848',
+  );
+  for (const asset of libraryAssets) {
+    assert.equal(asset.source.kind, 'tile');
+    assert.ok(tsxTiles.has(asset.source.gid - 1), `${asset.key} has explicit TSX entry`);
+    const props = tsxTiles.get(asset.source.gid - 1);
+    for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
+      assert.equal(typeof props[name], 'boolean', `${asset.key} states ${name} explicitly`);
+    }
+    assert.equal(props.plantable, false, `${asset.key} is not a plot`);
+    assert.equal(props.lureBox, false, `${asset.key} carries no lure-box behavior`);
+    assert.equal(props.spare, false, `${asset.key} carries no spare prop`);
+    if (asset.tags.includes('shore')) {
+      assert.equal(props.walkable, false, `${asset.key} solid shore is blocked`);
+      assert.equal(props.water, false, `${asset.key} solid shore is not open water`);
+    }
+  }
+  const byKey = new Map(libraryAssets.map((asset) => [asset.key, asset]));
+  assert.equal(byKey.get('habitat.jetty').source.gid, 803);
+  assert.equal(byKey.get('habitat.pool').source.gid, 848);
+  assert.ok(byKey.get('habitat.jetty').tags.includes('route'));
+  assert.ok(byKey.get('habitat.jetty').tags.includes('dry'));
+  assert.ok(byKey.get('habitat.pool').tags.includes('encounter'));
+  assert.ok(byKey.get('habitat.pool').tags.includes('wild'));
+  assert.ok(byKey.get('habitat.sea').tags.includes('water'));
+  assert.ok(byKey.get('habitat.bank').tags.includes('shore'));
 });
 
 test('beta landmarks, movement, encounters and scripts agree with independent sources', () => {
@@ -518,8 +552,8 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
 
   const tilesPng = decodePng(fs.readFileSync(path.join(ROOT, 'images/tiles.png')));
   assert.deepEqual([tilesPng.width, tilesPng.height], [tsxImage.width, tsxImage.height]);
-  assert.deepEqual([tilesPng.width, tilesPng.height], [256, 768]);
-  assert.equal(tilecount, 768);
+  assert.deepEqual([tilesPng.width, tilesPng.height], [256, 848]);
+  assert.equal(tilecount, 848);
   assert.equal(columns, 16);
   assert.equal(tsxImage.source, '../images/tiles.png');
   const opaqueBinary = (image) => {

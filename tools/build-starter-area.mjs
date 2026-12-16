@@ -20,7 +20,12 @@ const TREATMENT = 'light';
 const TILE = 16;
 const AREA = { x: 8, y: 0, width: 16, height: 12 };
 const COLUMNS = 16;
-const SHEET_ROWS = 48;
+const LEGACY_SHEET_ROWS = 48;
+const LIBRARY_ROWS = 5;
+const LIBRARY_FIRST_GID = COLUMNS * LEGACY_SHEET_ROWS + 1; // GID 769 -> frame 768
+const LIBRARY_CELL_COUNT = COLUMNS * LIBRARY_ROWS; // 80 approved Six Habitats cells
+const LIBRARY_LAST_GID = LIBRARY_FIRST_GID + LIBRARY_CELL_COUNT - 1; // GID 848
+const SHEET_ROWS = LEGACY_SHEET_ROWS + LIBRARY_ROWS; // 53 rows / 848 frames
 const SHEET_CELLS = COLUMNS * SHEET_ROWS;
 const PINNED = { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 };
 const VOID_CELL = { x: 5, y: 8 }; // local; device fixture requires GID 0 at world (13,8)
@@ -533,6 +538,162 @@ function shippingSource(entry) {
 }
 
 // ---------------------------------------------------------------------------
+// Shared Six Habitats library (GIDs 769..848 -> frames 768..847, atlas cells
+// 0..79). The first-beta map keeps its existing GIDs 1..768; every approved
+// atlas cell is also appended once with explicit movement/encounter roles so
+// later areas share one sheet and one TSX. Blocked water carries `water`, wild
+// ground carries `encounter`, dry routes are walkable safe ground, and solid
+// shore/structures are blocked.
+// ---------------------------------------------------------------------------
+const LIBRARY_CATEGORY_FLAGS = {
+  dry: { walkable: true, water: false, plantable: false, lure_box: false, encounter: false, spare: false },
+  wild: { walkable: true, water: false, plantable: false, lure_box: false, encounter: true, spare: false },
+  water: { walkable: false, water: true, plantable: false, lure_box: false, encounter: false, spare: false },
+  shore: { walkable: false, water: false, plantable: false, lure_box: false, encounter: false, spare: false },
+  solid: { walkable: false, water: false, plantable: false, lure_box: false, encounter: false, spare: false },
+};
+const LIBRARY_CATEGORY_TAGS = {
+  dry: ['ground', 'walkable', 'dry'],
+  wild: ['ground', 'walkable', 'encounter', 'wild', 'patch'],
+  water: ['blocked', 'water', 'terrain', 'blocking'],
+  shore: ['blocked', 'shore', 'terrain', 'blocking'],
+  solid: ['blocked', 'solid', 'blocking'],
+};
+const HABITAT_LIBRARY_ROLES = [
+  ['dry', 'quiet dry chalk ground', ['quiet']],
+  ['solid', 'solid shade fill', ['structure']],
+  ['dry', 'dry tuft decoration', ['decoration']],
+  ['dry', 'dry seed decoration', ['decoration']],
+  ['wild', 'wild crown brush patch', ['brush']],
+  ['wild', 'wild tall wheat patch', ['grass']],
+  ['solid', 'fence scenery', ['scenery', 'fence']],
+  ['solid', 'sign scenery', ['scenery', 'sign']],
+  ['dry', 'dry trail route', ['route']],
+  ['dry', 'dry lane route', ['route']],
+  ['solid', 'husk-house roof left', ['structure', 'building']],
+  ['solid', 'husk-house gable', ['structure', 'building']],
+  ['solid', 'husk-house roof right', ['structure', 'building']],
+  ['solid', 'husk-house wall left', ['structure', 'building']],
+  ['solid', 'husk-house door', ['structure', 'building', 'doorway']],
+  ['solid', 'husk-house wall right', ['structure', 'building']],
+  ['solid', 'husk pod scenery', ['scenery']],
+  ['wild', 'wild moss patch', ['moss']],
+  ['solid', 'canopy hedge border', ['scenery', 'border']],
+  ['wild', 'wild grove cap patch', ['cap']],
+  ['solid', 'giant dewcap cap top-left', ['structure', 'landmark']],
+  ['solid', 'giant dewcap cap top-right', ['structure', 'landmark']],
+  ['solid', 'giant dewcap cap bottom-left', ['structure', 'landmark']],
+  ['solid', 'giant dewcap cap bottom-right', ['structure', 'landmark']],
+  ['wild', 'wild fern patch', ['fern']],
+  ['water', 'blocked water ripples', []],
+  ['water', 'blocked water lily', ['lily']],
+  ['shore', 'solid shore bank', []],
+  ['shore', 'solid shore reed-bank', ['reeds']],
+  ['shore', 'solid shore bend', []],
+  ['water', 'blocked sea water', ['sea']],
+  ['water', 'blocked sea sail left', ['sea', 'sail']],
+  ['water', 'blocked sea sail right', ['sea', 'sail']],
+  ['water', 'blocked surf water', ['sea', 'surf']],
+  ['dry', 'dry walkable jetty route', ['route', 'landmark', 'jetty']],
+  ['solid', 'collection spiral landmark', ['landmark', 'scenery']],
+  ['dry', 'dry shell ground detail', ['decoration', 'shell']],
+  ['wild', 'wild tracked sand route patch', ['route', 'tracks']],
+  ['dry', 'dry sand route', ['route', 'sand']],
+  ['wild', 'wild rush patch', ['rush']],
+  ['solid', 'sprout-shop upper left', ['structure', 'building']],
+  ['solid', 'sprout-shop awning', ['structure', 'building']],
+  ['solid', 'sprout-shop upper right', ['structure', 'building']],
+  ['solid', 'sprout-shop lower left', ['structure', 'building']],
+  ['solid', 'sprout-shop door', ['structure', 'building', 'doorway']],
+  ['solid', 'sprout-shop lower right', ['structure', 'building']],
+  ['solid', 'flats top-left', ['structure', 'building']],
+  ['solid', 'flats top-right', ['structure', 'building']],
+  ['solid', 'flats bottom-left', ['structure', 'building']],
+  ['solid', 'flats bottom-right', ['structure', 'building']],
+  ['solid', 'glass tower top-left', ['structure', 'building']],
+  ['solid', 'glass tower top-right', ['structure', 'building']],
+  ['solid', 'glass tower bottom-left', ['structure', 'building']],
+  ['solid', 'glass tower bottom-right', ['structure', 'building']],
+  ['solid', 'lamp top', ['scenery', 'lamp']],
+  ['solid', 'lamp base', ['scenery', 'lamp']],
+  ['dry', 'dry paved route', ['route', 'paved']],
+  ['dry', 'dry street route', ['route', 'paved']],
+  ['wild', 'wild marked crossing paving patch', ['paved', 'crossing']],
+  ['solid', 'solid cave edge ledge', ['cave', 'edge']],
+  ['solid', 'solid cave edge lip', ['cave', 'edge']],
+  ['solid', 'quartz outcrop scenery', ['scenery', 'outcrop']],
+  ['solid', 'spar outcrop scenery', ['scenery', 'outcrop']],
+  ['dry', 'dry cave grit floor', ['cave', 'floor']],
+  ['wild', 'wild cave flecks floor patch', ['cave', 'floor']],
+  ['solid', 'timber shaft left', ['structure', 'landmark']],
+  ['solid', 'timber shaft right', ['structure', 'landmark']],
+  ['solid', 'lantern scenery', ['scenery', 'lantern']],
+  ['solid', 'solid cave short-ledge', ['cave', 'edge']],
+  ['solid', 'geode outcrop scenery', ['scenery', 'outcrop']],
+  ['wild', 'wild fossil bone-bed patch', ['fossil', 'patch']],
+  ['solid', 'ammonite landmark top-left', ['landmark', 'fossil']],
+  ['solid', 'ammonite landmark top-right', ['landmark', 'fossil']],
+  ['solid', 'ammonite landmark bottom-left', ['landmark', 'fossil']],
+  ['solid', 'ammonite landmark bottom-right', ['landmark', 'fossil']],
+  ['solid', 'spire outcrop scenery', ['scenery', 'outcrop']],
+  ['solid', 'ribs fossil arch wall', ['scenery', 'fossil']],
+  ['water', 'blocked lake water', ['lake']],
+  ['water', 'blocked spring water', ['spring']],
+  ['wild', 'wild shallow tidal pool patch', ['pool', 'tidal']],
+];
+if (HABITAT_LIBRARY_ROLES.length !== LIBRARY_CELL_COUNT) {
+  throw Error(`Six Habitats library must define all ${LIBRARY_CELL_COUNT} approved atlas cells`);
+}
+const habitatLibrary = HABITAT_LIBRARY_ROLES.map(([category, role, extra], id) => {
+  if (!LIBRARY_CATEGORY_FLAGS[category]) throw Error(`unknown library role category ${category}`);
+  const flags = LIBRARY_CATEGORY_FLAGS[category];
+  const name = habitatName(id);
+  const tags = [...new Set([...LIBRARY_CATEGORY_TAGS[category], ...extra])];
+  return {
+    gid: LIBRARY_FIRST_GID + id,
+    cell: id,
+    name,
+    key: `habitat.${name}`,
+    role,
+    category,
+    tags,
+    ...flags,
+  };
+});
+if (new Set(habitatLibrary.map((entry) => entry.key)).size !== habitatLibrary.length) {
+  throw Error('Six Habitats library keys must be unique');
+}
+if (new Set(habitatLibrary.map((entry) => entry.gid)).size !== habitatLibrary.length ||
+    habitatLibrary[0].gid !== LIBRARY_FIRST_GID ||
+    habitatLibrary.at(-1).gid !== LIBRARY_LAST_GID) {
+  throw Error('Six Habitats library GID range drifted');
+}
+
+function libraryTile(id) {
+  if (!Number.isInteger(id) || id < 0 || id >= LIBRARY_CELL_COUNT) {
+    throw Error(`Six Habitats library cell ${id} is outside the approved atlas`);
+  }
+  return habitatTile(id);
+}
+
+// TSX property names follow the native Tools schema (note `lureBox`). Every
+// library GID states all six booleans explicitly; special interaction props
+// stay false because only the pinned first-area props carry those behaviors.
+const TSX_PROPERTY_NAMES = [
+  ['walkable', 'walkable'],
+  ['water', 'water'],
+  ['plantable', 'plantable'],
+  ['lure_box', 'lureBox'],
+  ['encounter', 'encounter'],
+  ['spare', 'spare'],
+];
+function libraryTsx(entry) {
+  const props = TSX_PROPERTY_NAMES.map(([field, xmlName]) =>
+    `<property name="${xmlName}" type="bool" value="${entry[field] ? 'true' : 'false'}"/>`).join('');
+  return `<tile id="${entry.gid - 1}"><properties>${props}</properties></tile>`;
+}
+
+// ---------------------------------------------------------------------------
 // Flatten every authored ground/object combination to one GID.
 // Reserved pins are assigned by meaning; all other combos take fresh IDs.
 // ---------------------------------------------------------------------------
@@ -580,7 +741,9 @@ let nextGid = 600;
 for (const [key, combo] of combos) {
   if (combo.gid !== undefined) continue;
   while (usedGids.has(nextGid)) nextGid += 1;
-  if (nextGid >= SHEET_CELLS) throw Error(`no sheet cells left at combo ${key}`);
+  if (nextGid >= LIBRARY_FIRST_GID) {
+    throw Error(`no first-area sheet cells left before library GID ${LIBRARY_FIRST_GID} at combo ${key}`);
+  }
   combo.gid = nextGid;
   usedGids.add(nextGid);
   nextGid += 1;
@@ -612,10 +775,24 @@ for (const [gid, combo] of byGid) {
 // ---------------------------------------------------------------------------
 const mapPath = path.join(ROOT, 'maps/world_map.json');
 const world = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
-const baseSheet = decodePng(fs.readFileSync(path.join(ROOT, 'images/tiles.png')));
-if (baseSheet.width !== COLUMNS * TILE || baseSheet.height !== SHEET_ROWS * TILE) {
-  throw Error(`images/tiles.png must stay ${COLUMNS * TILE}x${SHEET_ROWS * TILE}`);
+const decodedBaseSheet = decodePng(fs.readFileSync(path.join(ROOT, 'images/tiles.png')));
+const legacyHeight = LEGACY_SHEET_ROWS * TILE;
+const librarySheetHeight = SHEET_ROWS * TILE;
+if (decodedBaseSheet.width !== COLUMNS * TILE ||
+    ![legacyHeight, librarySheetHeight].includes(decodedBaseSheet.height)) {
+  throw Error(`images/tiles.png must be ${COLUMNS * TILE}x${legacyHeight} (legacy) or ${COLUMNS * TILE}x${librarySheetHeight} (library)`);
 }
+const baseSheet = decodedBaseSheet.height === librarySheetHeight
+  ? decodedBaseSheet
+  : (() => {
+      const expanded = {
+        width: decodedBaseSheet.width,
+        height: librarySheetHeight,
+        pixels: new Uint8Array(decodedBaseSheet.width * librarySheetHeight * 4).fill(255),
+      };
+      expanded.pixels.set(decodedBaseSheet.pixels, 0);
+      return expanded;
+    })();
 const mapGids = new Set();
 for (const row of world.tiles) {
   for (const gid of row) if (gid) mapGids.add(gid);
@@ -642,15 +819,18 @@ function blitTile(sheet, gid, cell) {
 const shippingSheet = (() => {
   const sheet = { width: baseSheet.width, height: baseSheet.height, pixels: baseSheet.pixels.slice() };
   for (const gid of mapGids) blitTile(sheet, gid, shippingTile(gid));
+  // Always install the approved atlas library so starter regeneration retains
+  // GIDs 769..848 even when the existing sheet was a legacy 48-row source.
+  for (const entry of habitatLibrary) blitTile(sheet, entry.gid, libraryTile(entry.cell));
   return sheet;
 })();
 
 const sheetCache = new Map();
 function candidateSheet(direction) {
   if (sheetCache.has(direction)) return sheetCache.get(direction);
-  const sheet = { width: baseSheet.width, height: baseSheet.height, pixels: baseSheet.pixels.slice() };
+  const sheet = { width: shippingSheet.width, height: shippingSheet.height, pixels: shippingSheet.pixels.slice() };
   for (const [gid, combo] of byGid) blitTile(sheet, gid, composeCell(direction, combo.ground, combo.object));
-  // Every other cell copies the existing binary base.
+  // Every other cell copies the shipping base, including the shared library.
   sheetCache.set(direction, sheet);
   return sheet;
 }
@@ -675,14 +855,26 @@ if (!authoredProps.get(PINNED.box)?.includes('spare')) throw Error('pinned box l
 if (!authoredProps.get(PINNED.plant)?.includes('plantable')) throw Error('pinned plant lost plantable');
 
 let tsx = fs.readFileSync(path.join(ROOT, 'maps/tiles.tsx'), 'utf8');
-for (const gid of authoredProps.keys()) {
+tsx = tsx.replace(/(<tileset[^>]*\btilecount=")\d+("[^>]*>)/, `$1${SHEET_CELLS}$2`);
+tsx = tsx.replace(
+  /(<image source="\.\.\/images\/tiles\.png" width=")\d+(" height=")\d+("\/>)/,
+  `$1${COLUMNS * TILE}$2${SHEET_ROWS * TILE}$3`,
+);
+for (const gid of [...authoredProps.keys(), ...habitatLibrary.map((entry) => entry.gid)]) {
   tsx = tsx.replace(new RegExp(`\\s*<tile id="${gid - 1}">[\\s\\S]*?<\\/tile>`, 'g'), '');
 }
 const authoredXml = [...authoredProps.entries()]
   .sort((a, b) => a[0] - b[0])
   .map(([, xml]) => ` ${xml}`)
   .join('\n');
-tsx = tsx.replace(/(\s*<\/tileset>\s*)$/, `\n${authoredXml}\n</tileset>\n`);
+const libraryXml = habitatLibrary
+  .map((entry) => ` ${libraryTsx(entry)}`)
+  .join('\n');
+tsx = tsx.replace(/(\s*<\/tileset>\s*)$/, `\n${authoredXml}\n${libraryXml}\n</tileset>\n`);
+if (!tsx.includes(`tilecount="${SHEET_CELLS}"`) ||
+    !tsx.includes(`height="${SHEET_ROWS * TILE}"`)) {
+  throw Error('maps/tiles.tsx did not accept the extended tilecount/height');
+}
 fs.writeFileSync(path.join(ROOT, 'maps/tiles.tsx'), tsx);
 
 // ---------------------------------------------------------------------------
@@ -747,6 +939,123 @@ function cropView(world, playerX, playerY) {
   }
   return out;
 }
+// Native 128x64 fixture for the shared library: dry sand/trail routes reach a
+// walkable dry jetty (GID 803, atlas cell 34) over blocked water, and a safe
+// neighbour reaches the marked tidal pool patch (GID 848, atlas cell 79).
+const LIBRARY_FIXTURE = {
+  columns: 8,
+  rows: 4,
+  tiles: [
+    [777, 777, 796, 799, 799, 799, 799, 802], // trail, solid shore, blocked sea/surf
+    [777, 807, 803, 803, 803, 803, 803, 799], // sand landing + dry jetty over water
+    [777, 807, 848, 799, 799, 799, 799, 797], // reachable wild tidal pool patch
+    [796, 796, 797, 796, 796, 796, 796, 797], // solid shore border
+  ],
+  start: { x: 0, y: 0 },
+  jettyGid: 803,
+  tidalGid: 848,
+};
+const fixtureLibrary = new Map(habitatLibrary.map((entry) => [entry.gid, entry]));
+const fixtureRole = (x, y) => {
+  const gid = LIBRARY_FIXTURE.tiles[y]?.[x];
+  const entry = fixtureLibrary.get(gid);
+  if (!entry) throw Error(`library fixture cell (${x},${y}) GID ${gid} is not a library GID`);
+  return entry;
+};
+function fixtureBfs(allowWild) {
+  const seen = new Set([`${LIBRARY_FIXTURE.start.x},${LIBRARY_FIXTURE.start.y}`]);
+  const queue = [[LIBRARY_FIXTURE.start.x, LIBRARY_FIXTURE.start.y]];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= LIBRARY_FIXTURE.columns || ny >= LIBRARY_FIXTURE.rows) continue;
+      const key = `${nx},${ny}`;
+      if (seen.has(key)) continue;
+      const entry = fixtureRole(nx, ny);
+      if (!entry.walkable || (!allowWild && entry.encounter)) continue;
+      seen.add(key);
+      queue.push([nx, ny]);
+    }
+  }
+  return seen;
+}
+const fixtureStartRole = fixtureRole(LIBRARY_FIXTURE.start.x, LIBRARY_FIXTURE.start.y);
+if (!fixtureStartRole.walkable || fixtureStartRole.encounter) {
+  throw Error('library fixture start must be safe dry ground');
+}
+let fixtureWalkable = 0;
+let fixtureWild = 0;
+let fixtureSafe = 0;
+let fixtureTidalKey = null;
+for (let y = 0; y < LIBRARY_FIXTURE.rows; y += 1) {
+  for (let x = 0; x < LIBRARY_FIXTURE.columns; x += 1) {
+    const entry = fixtureRole(x, y);
+    if (LIBRARY_FIXTURE.tiles[y][x] === LIBRARY_FIXTURE.tidalGid) {
+      fixtureTidalKey = `${x},${y}`;
+      if (!entry.walkable || !entry.encounter) {
+        throw Error('library fixture tidal patch must be wild walkable ground');
+      }
+    }
+    if (!entry.walkable) continue;
+    fixtureWalkable += 1;
+    if (entry.encounter) fixtureWild += 1;
+    else fixtureSafe += 1;
+  }
+}
+const fixtureWalkableReach = fixtureBfs(true);
+const fixtureSafeReach = fixtureBfs(false);
+const fixtureJettyReach = [...fixtureWalkableReach].some((key) => {
+  const [x, y] = key.split(',').map(Number);
+  return LIBRARY_FIXTURE.tiles[y][x] === LIBRARY_FIXTURE.jettyGid;
+});
+const fixtureTidalApproach = fixtureTidalKey !== null && [...fixtureSafeReach].some((key) => {
+  const [x, y] = key.split(',').map(Number);
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => `${x + dx},${y + dy}` === fixtureTidalKey);
+});
+if (!fixtureJettyReach || fixtureTidalKey === null ||
+    !fixtureWalkableReach.has(fixtureTidalKey) ||
+    fixtureSafeReach.has(fixtureTidalKey) || !fixtureTidalApproach) {
+  throw Error('library fixture must reach dry jetty and tidal patch safely');
+}
+function libraryFixtureImage(sheet) {
+  const width = LIBRARY_FIXTURE.columns * TILE;
+  const height = LIBRARY_FIXTURE.rows * TILE;
+  const out = { width, height, pixels: new Uint8Array(width * height * 4).fill(255) };
+  for (let ty = 0; ty < LIBRARY_FIXTURE.rows; ty += 1) {
+    for (let tx = 0; tx < LIBRARY_FIXTURE.columns; tx += 1) {
+      const gid = LIBRARY_FIXTURE.tiles[ty][tx];
+      if (!gid) continue;
+      const index = gid - 1;
+      const sx0 = (index % COLUMNS) * TILE, sy0 = Math.floor(index / COLUMNS) * TILE;
+      for (let y = 0; y < TILE; y += 1) {
+        for (let x = 0; x < TILE; x += 1) {
+          const si = ((sy0 + y) * sheet.width + sx0 + x) * 4;
+          const di = ((ty * TILE + y) * width + tx * TILE + x) * 4;
+          out.pixels.set(sheet.pixels.subarray(si, si + 4), di);
+        }
+      }
+    }
+  }
+  return out;
+}
+const libraryFixtureManifest = {
+  name: 'habitat-library-fixture',
+  description: '128x64 native fixture using shared library GIDs: dry sand/trail routes reach a walkable dry jetty over blocked water and a safely approached wild tidal pool patch.',
+  file: 'docs/assets/overworld-fresh/starter-area/habitat-fixture.png',
+  map: 'docs/assets/overworld-fresh/starter-area/habitat-fixture.json',
+  size: [LIBRARY_FIXTURE.columns * TILE, LIBRARY_FIXTURE.rows * TILE],
+  columns: LIBRARY_FIXTURE.columns,
+  rows: LIBRARY_FIXTURE.rows,
+  tiles: LIBRARY_FIXTURE.tiles,
+  start: LIBRARY_FIXTURE.start,
+  jettyGid: LIBRARY_FIXTURE.jettyGid,
+  tidalGid: LIBRARY_FIXTURE.tidalGid,
+  walkableCells: fixtureWalkable,
+  wildCells: fixtureWild,
+  safeCells: fixtureSafe,
+};
+
 const wildPositions = [...wildCells]
   .map((key) => key.split(',').map(Number))
   .map(([u, v]) => ({ x: AREA.x + u, y: AREA.y + v }))
@@ -793,6 +1102,15 @@ const manifest = {
   habitatMapping: [...mapGids].sort((a, b) => a - b).map((gid) => ({
     gid, role: SHIPPING_ART[gid].role, ...shippingSource(SHIPPING_ART[gid]),
   })),
+  habitatLibrary: {
+    firstGid: LIBRARY_FIRST_GID,
+    lastGid: LIBRARY_LAST_GID,
+    firstFrame: LIBRARY_FIRST_GID - 1,
+    lastFrame: LIBRARY_LAST_GID - 1,
+    atlasCells: LIBRARY_CELL_COUNT,
+    entries: habitatLibrary,
+  },
+  libraryFixture: libraryFixtureManifest,
   // The only allowed hand-drawn gap: the 1x2 pod tree pair for the border
   // columns (atlas has crown/husk cells but no ready 1x2 pair). Every other
   // shipping GID maps to an approved Six Habitats atlas cell.
@@ -818,6 +1136,21 @@ for (const direction of DIRECTIONS) {
 const shipping = shippingSheet;
 fs.writeFileSync(path.join(ROOT, 'images/tiles.png'), encodePng(shipping));
 fs.writeFileSync(path.join(ROOT, 'images/tiles_16x16.png'), encodePng(shipping));
+fs.writeFileSync(path.join(OUT, 'habitat-fixture.png'), encodePng(libraryFixtureImage(shipping)));
+fs.writeFileSync(path.join(OUT, 'habitat-fixture.json'), `${JSON.stringify({
+  description: libraryFixtureManifest.description,
+  tile: TILE,
+  columns: LIBRARY_FIXTURE.columns,
+  rows: LIBRARY_FIXTURE.rows,
+  size: libraryFixtureManifest.size,
+  tiles: LIBRARY_FIXTURE.tiles,
+  start: LIBRARY_FIXTURE.start,
+  jettyGid: LIBRARY_FIXTURE.jettyGid,
+  tidalGid: LIBRARY_FIXTURE.tidalGid,
+  walkableCells: fixtureWalkable,
+  wildCells: fixtureWild,
+  safeCells: fixtureSafe,
+}, null, 2)}\n`);
 
 // Editor-only sheet: the desktop canvas and palette index tiles by map GID,
 // while firmware draws GID N as frame N-1. Put one blank frame at index 0 so
@@ -846,6 +1179,7 @@ const project = JSON.parse(fs.readFileSync(projectPath, 'utf8'));
 project.map_tileset_png = 'images/tiles-editor.png';
 fs.writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`);
 manifest.editorSheet = 'images/tiles-editor.png';
+manifest.editorSheetSize = [COLUMNS * TILE, editorRows * TILE];
 manifest.editorIndexing = 'editor index N displays and writes shipping GID N art; frame 0 is blank';
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`PASS: ${walkable.size} walkable cells (${wildCells.size} wild, ${safeSeen.size} connected safe player positions), ${byGid.size} combos, ${mapGids.size} mapped GIDs; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);
+console.log(`PASS: ${walkable.size} walkable cells (${wildCells.size} wild, ${safeSeen.size} connected safe player positions), ${byGid.size} combos, ${mapGids.size} mapped GIDs; habitat library GIDs ${LIBRARY_FIRST_GID}-${LIBRARY_LAST_GID} (${habitatLibrary.length} atlas cells); fixture ${fixtureWalkable} walkable/${fixtureWild} wild; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);

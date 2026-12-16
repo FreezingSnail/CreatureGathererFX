@@ -116,6 +116,18 @@ sheets under `assets/overworld-fresh/starter-area/<direction>/`, each with a
 native 128×64 town/grove/route/collection view. The shipping `rounded` sheet
 and views come from the mapping above.
 
+The same generator appends the complete approved 80-cell Six Habitats atlas to
+the shared sheets as library GIDs `769..848` (firmware frames `768..847`,
+atlas cells `0..79`). `maps/tiles.tsx` states explicit `walkable`, `water`,
+`plantable`, `lureBox`, `encounter` and `spare` properties for every appended
+GID; dry safe routes (including the walkable jetty), wild encounter patches,
+blocked water and solid shore stay distinct. Existing frames `0..767`, the
+starter map/collision semantics and the blank editor index 0 plus last-GID room
+are preserved. `data/world-assets.json` catalogs every library GID under
+`habitat.*`, and `assets/overworld-fresh/starter-area/habitat-fixture.png`
+provides a native 128×64 dry-jetty/tidal-patch fixture. Re-running the builder
+reinstalls the library from the approved atlas.
+
 ```sh
 node tools/build-starter-area.mjs
 make gen
