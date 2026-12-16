@@ -123,8 +123,6 @@ const ENCOUNTER = {
     SLOT_COUNT: encounterSlotCount,
   }),
   zoneBytes: captureNumber(encounterHpp, 'ZONE_BYTES', 'Encounter::ZONE_BYTES'),
-  zoneCount: captureNumber(encounterHpp, 'ZONE_COUNT', 'Encounter::ZONE_COUNT'),
-  tableCount: captureNumber(encounterHpp, 'TABLE_COUNT', 'Encounter::TABLE_COUNT'),
   nibbleCount: captureNumber(encounterHpp, 'NIBBLE_COUNT', 'Encounter::NIBBLE_COUNT'),
 };
 
@@ -448,17 +446,19 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   // Encounter ABI arrays match Encounter.hpp constants and beta contract.
   const zoneBytes = parseCArray(encounterSource, 'zoneDefs');
   const tableBytes = parseCArray(encounterSource, 'tables');
-  assert.equal(ENCOUNTER.zoneCount, 8);
-  assert.equal(ENCOUNTER.tableCount, 5);
   assert.equal(ENCOUNTER.slotCount, 10);
   assert.equal(ENCOUNTER.zoneBytes, 10);
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
-  assert.equal(zoneBytes.length, ENCOUNTER.zoneCount * ENCOUNTER.zoneBytes);
-  assert.equal(tableBytes.length, ENCOUNTER.tableCount * ENCOUNTER.tableBytes);
+  // First-beta source keeps its legacy 8 zone slots (6 active + 2 sentinels)
+  // and 5 tables; variable-length multi-area sources are validated by Tools.
+  assert.equal(zoneBytes.length, 8 * ENCOUNTER.zoneBytes);
+  assert.equal(tableBytes.length, 5 * ENCOUNTER.tableBytes);
+  const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
+  const tableCount = tableBytes.length / ENCOUNTER.tableBytes;
   const activeChunkIds = [];
   let sentinelSeen = false;
-  for (let zone = 0; zone < ENCOUNTER.zoneCount; zone += 1) {
+  for (let zone = 0; zone < zoneCount; zone += 1) {
     const base = zone * ENCOUNTER.zoneBytes;
     const chunk = zoneBytes[base] | (zoneBytes[base + 1] << 8);
     if (chunk === 0xffff) {
@@ -471,7 +471,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   }
   assert.deepEqual(activeChunkIds, reachableChunks);
   const tableSpecies = [];
-  for (let table = 0; table < ENCOUNTER.tableCount; table += 1) {
+  for (let table = 0; table < tableCount; table += 1) {
     const base = table * ENCOUNTER.tableBytes;
     tableSpecies.push(tableBytes.slice(base, base + ENCOUNTER.slotCount));
     assert.equal(tableBytes[base + ENCOUNTER.slotCount], contract.encounters.level_min);
@@ -645,8 +645,8 @@ test('Tool world profile and idle preview constants match engine sources', { ski
   assert.equal(captureNumber(preview, 'BOX_POCKET_FRAME', 'BOX_POCKET_FRAME'), 4);
   assert.match(preview, /PLAYER_DRAW_X: i32 = PLAYER_VIEW_TILE_X \* TILE_SIZE as i32/);
   assert.match(preview, /PLAYER_DRAW_Y: i32 = PLAYER_VIEW_TILE_Y \* TILE_SIZE as i32/);
-  assert.equal(captureNumber(profile, 'ENCOUNTER_ZONE_SLOTS', 'ENCOUNTER_ZONE_SLOTS'), ENCOUNTER.zoneCount);
-  assert.equal(captureNumber(profile, 'ENCOUNTER_TABLES', 'ENCOUNTER_TABLES'), ENCOUNTER.tableCount);
+  assert.equal(captureNumber(profile, 'ENCOUNTER_MAX_ZONE_SLOTS', 'ENCOUNTER_MAX_ZONE_SLOTS'), 2048);
+  assert.equal(captureNumber(profile, 'ENCOUNTER_MAX_TABLES', 'ENCOUNTER_MAX_TABLES'), 256);
   assert.equal(captureNumber(profile, 'ENCOUNTER_SLOTS_PER_TABLE', 'ENCOUNTER_SLOTS_PER_TABLE'), ENCOUNTER.slotCount);
   assert.equal(captureNumber(profile, 'ENCOUNTER_ZONE_BYTES', 'ENCOUNTER_ZONE_BYTES'), ENCOUNTER.zoneBytes);
   assert.equal(captureNumber(profile, 'ENCOUNTER_TABLE_BYTES', 'ENCOUNTER_TABLE_BYTES', {

@@ -89,12 +89,13 @@ inline void test_encounter(FxTest &test) {
     bool found;
     do {
         found = false;
-        for (uint8_t index = 0; index < Encounter::ZONE_COUNT; ++index) {
+        for (uint16_t index = 0; index < Chunk::CHUNK_COUNT; ++index) {
             uint8_t id[2];
             FX::readDataBytes(EncounterFXData::zoneDefs +
                 static_cast<uint24_t>(index) * Encounter::ZONE_BYTES, id, sizeof(id));
             const uint16_t authored = static_cast<uint16_t>(id[0]) |
                 (static_cast<uint16_t>(id[1]) << 8);
+            if (authored == 0xFFFF) break;
             if (authored == missingChunk) found = true;
         }
         if (found) ++missingChunk;

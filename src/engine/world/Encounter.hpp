@@ -13,11 +13,10 @@ namespace Encounter {
 constexpr uint8_t SLOT_COUNT = 10;
 constexpr uint8_t TABLE_BYTES = SLOT_COUNT + 2;
 constexpr uint8_t ZONE_BYTES = 10;
-constexpr uint8_t ZONE_COUNT = 8;
-// Zone 0 owns the pocket's lure-biased group: one base wild table plus four
-// lure tables. Authored span validation bounds every lure offset against this
-// count.
-constexpr uint8_t TABLE_COUNT = 5;
+// The authored source arrays are variable length across connected areas: any
+// number of ten-byte zone slots with a zeroed 0xFFFF sentinel tail, and any
+// nonempty set of twelve-byte tables within the byte table-base index space.
+// The runtime still resolves one fixed 16-byte derived row per map chunk.
 // Authored lure-nibble count per zone group. Retained for the host
 // encounter-profile validator; the runtime no longer reads nibbles.
 constexpr uint8_t NIBBLE_COUNT = 4;

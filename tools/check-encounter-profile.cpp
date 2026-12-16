@@ -24,6 +24,10 @@ constexpr uint8_t kSpeciesCount = 32;
 // A zone's lure mask may only name the four supported lure types.
 constexpr uint8_t kLureMaskBits =
     static_cast<uint8_t>((1u << Encounter::NIBBLE_COUNT) - 1);
+// Source-array capacity bounds. The authored arrays are variable length across
+// connected areas (active zones own unique map chunks; table bases are bytes).
+constexpr std::size_t kMaxZoneSlots = Chunk::CHUNK_COUNT;
+constexpr std::size_t kMaxTables = 256;
 
 bool parseArray(const std::string &source, const char *name,
                 std::vector<uint8_t> &bytes, std::string &error) {
@@ -84,8 +88,14 @@ bool parseArray(const std::string &source, const char *name,
 
 bool validateEncounterData(const std::vector<uint8_t> &zones,
                            const std::vector<uint8_t> &tables,
-                           std::string &error) {    if (zones.size() != Encounter::ZONE_COUNT * Encounter::ZONE_BYTES) {
-        error = "zoneDefs must contain exactly the declared zone slots";
+                           std::string &error) {
+    if (zones.empty() || zones.size() % Encounter::ZONE_BYTES != 0) {
+        error = "zoneDefs must contain whole nonempty 10-byte zone slots";
+        return false;
+    }
+    const std::size_t zoneSlots = zones.size() / Encounter::ZONE_BYTES;
+    if (zoneSlots > kMaxZoneSlots) {
+        error = "zoneDefs zone slots overflow the map chunk capacity";
         return false;
     }
     if (tables.empty() || tables.size() % Encounter::TABLE_BYTES != 0) {
@@ -93,14 +103,31 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
         return false;
     }
     const std::size_t tableCount = tables.size() / Encounter::TABLE_BYTES;
-    if (tableCount != Encounter::TABLE_COUNT) {
-        error = "tables count does not match Encounter::TABLE_COUNT";
+    if (tableCount > kMaxTables) {
+        error = "tables count overflows the 256-table byte-base capacity";
         return false;
+    }
+    for (std::size_t table = 0; table < tableCount; ++table) {
+        const std::size_t base = table * Encounter::TABLE_BYTES;
+        for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
+            if (tables[base + slot] >= kSpeciesCount) {
+                error = "table species ID is outside the generated roster";
+                return false;
+            }
+        }
+        const uint8_t floor = tables[base + Encounter::SLOT_COUNT];
+        const uint8_t ceil = tables[base + Encounter::SLOT_COUNT + 1];
+        if (floor == 0 || floor > ceil) {
+            error = "table inclusive level bounds must be within 1..255";
+            return false;
+        }
     }
     bool sentinelSeen = false;
     std::vector<uint16_t> chunkIds;
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
-        const std::size_t base = static_cast<std::size_t>(zone) * Encounter::ZONE_BYTES;
+    uint16_t previousChunk = 0;
+    bool havePrevious = false;
+    for (std::size_t zone = 0; zone < zoneSlots; ++zone) {
+        const std::size_t base = zone * Encounter::ZONE_BYTES;
         const uint16_t chunkId = static_cast<uint16_t>(zones[base]) |
             (static_cast<uint16_t>(zones[base + 1]) << 8);
         if (chunkId == 0xFFFF) {
@@ -121,6 +148,12 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
             error = "active zone chunk ID exceeds the map chunk count";
             return false;
         }
+        if (havePrevious && previousChunk > chunkId) {
+            error = "active zones must be sorted by chunk ID";
+            return false;
+        }
+        previousChunk = chunkId;
+        havePrevious = true;
         for (uint16_t previous : chunkIds) {
             if (previous == chunkId) {
                 error = "active zone chunk IDs must be unique";
@@ -146,22 +179,6 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
             }
         }
     }
-
-    for (std::size_t table = 0; table < tableCount; ++table) {
-        const std::size_t base = table * Encounter::TABLE_BYTES;
-        for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
-            if (tables[base + slot] >= kSpeciesCount) {
-                error = "table species ID is outside the generated roster";
-                return false;
-            }
-        }
-        const uint8_t floor = tables[base + Encounter::SLOT_COUNT];
-        const uint8_t ceil = tables[base + Encounter::SLOT_COUNT + 1];
-        if (floor == 0 || floor > ceil) {
-            error = "table inclusive level bounds must be within 1..255";
-            return false;
-        }
-    }
     return true;
 }
 
@@ -183,10 +200,10 @@ std::vector<uint8_t> buildEncounterRows(const std::vector<uint8_t> &zones,
                                         const std::vector<uint8_t> &tables) {
     std::vector<uint8_t> rows(
         static_cast<std::size_t>(Chunk::CHUNK_COUNT) * kRowBytes, 0);
+    const std::size_t zoneSlots = zones.size() / Encounter::ZONE_BYTES;
     for (uint16_t chunk = 0; chunk < Chunk::CHUNK_COUNT; ++chunk) {
-        for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
-            const std::size_t base =
-                static_cast<std::size_t>(zone) * Encounter::ZONE_BYTES;
+        for (std::size_t zone = 0; zone < zoneSlots; ++zone) {
+            const std::size_t base = zone * Encounter::ZONE_BYTES;
             const uint16_t authored = static_cast<uint16_t>(zones[base]) |
                 (static_cast<uint16_t>(zones[base + 1]) << 8);
             if (authored != chunk) continue;
@@ -377,8 +394,8 @@ int main(int argc, char **argv) {
         std::cerr << "encounter-profile: " << error << '\n';
         return 1;
     }
-    std::cout << "encounter-profile: " << static_cast<unsigned>(Encounter::ZONE_COUNT)
-              << " zones and " << static_cast<unsigned>(Encounter::TABLE_COUNT)
+    std::cout << "encounter-profile: " << (zones.size() / Encounter::ZONE_BYTES)
+              << " zone slots and " << (tables.size() / Encounter::TABLE_BYTES)
               << " declared tables valid\n";
     return 0;
 }

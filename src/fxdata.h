@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xf33f;
-constexpr uint24_t FX_DATA_BYTES = 803066;
+constexpr uint16_t FX_DATA_PAGE  = 0xf33e;
+constexpr uint24_t FX_DATA_BYTES = 803082;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -598,61 +598,63 @@ namespace Rewards
   constexpr uint24_t drawPair = 0x0AE9AE;
   constexpr uint24_t offerSpecies = 0x0AEA2E;
   constexpr uint24_t offerLevel = 0x0AEA3D;
+  constexpr uint24_t plotItem = 0x0AEA3E;
+  constexpr uint24_t plotCount = 0x0AEA46;
 }
 
-constexpr uint24_t music_overworld = 0x0AEA3E;
-constexpr uint24_t music_combat = 0x0B02F6;
-constexpr uint24_t music_victory = 0x0B1982;
-constexpr uint24_t music_defeat = 0x0B1EBC;
-constexpr uint24_t music_opening = 0x0B215E;
-constexpr uint24_t music_village = 0x0B3D86;
-constexpr uint24_t music_forest = 0x0B4402;
-constexpr uint24_t music_coast = 0x0B5C3E;
-constexpr uint24_t music_marsh = 0x0B67D2;
-constexpr uint24_t music_ruins = 0x0B6D7E;
-constexpr uint24_t music_exploration = 0x0B890E;
-constexpr uint24_t pocketProps = 0x0B9096;
+constexpr uint24_t music_overworld = 0x0AEA4E;
+constexpr uint24_t music_combat = 0x0B0306;
+constexpr uint24_t music_victory = 0x0B1992;
+constexpr uint24_t music_defeat = 0x0B1ECC;
+constexpr uint24_t music_opening = 0x0B216E;
+constexpr uint24_t music_village = 0x0B3D96;
+constexpr uint24_t music_forest = 0x0B4412;
+constexpr uint24_t music_coast = 0x0B5C4E;
+constexpr uint24_t music_marsh = 0x0B67E2;
+constexpr uint24_t music_ruins = 0x0B6D8E;
+constexpr uint24_t music_exploration = 0x0B891E;
+constexpr uint24_t pocketProps = 0x0B90A6;
 constexpr uint16_t pocketPropsWidth  = 16;
 constexpr uint16_t pocketPropsHeight = 16;
 constexpr uint8_t  pocketPropsFrames = 10;
 
-constexpr uint24_t npcSprites = 0x0B91DA;
+constexpr uint24_t npcSprites = 0x0B91EA;
 constexpr uint16_t npcSpritesWidth  = 16;
 constexpr uint16_t npcSpritesHeight = 16;
 constexpr uint8_t  npcSpritesFrames = 2;
 
-constexpr uint24_t encounter_rows = 0x0B925E;
-constexpr uint24_t dialogPanels = 0x0C125E;
+constexpr uint24_t encounter_rows = 0x0B926E;
+constexpr uint24_t dialogPanels = 0x0C126E;
 namespace Stations
 {
-  constexpr uint24_t count = 0x0C40DE;
-  constexpr uint24_t siteId = 0x0C40DF;
-  constexpr uint24_t siteX = 0x0C40E0;
-  constexpr uint24_t siteY = 0x0C40E1;
-  constexpr uint24_t tracks = 0x0C40E2;
-  constexpr uint24_t ready = 0x0C40E3;
-  constexpr uint24_t frameBase = 0x0C40E4;
-  constexpr uint24_t reveal = 0x0C40E5;
-  constexpr uint24_t groupMask = 0x0C40E6;
-  constexpr uint24_t groupSpecies = 0x0C40E7;
+  constexpr uint24_t count = 0x0C40EE;
+  constexpr uint24_t siteId = 0x0C40EF;
+  constexpr uint24_t siteX = 0x0C40F0;
+  constexpr uint24_t siteY = 0x0C40F1;
+  constexpr uint24_t tracks = 0x0C40F2;
+  constexpr uint24_t ready = 0x0C40F3;
+  constexpr uint24_t frameBase = 0x0C40F4;
+  constexpr uint24_t reveal = 0x0C40F5;
+  constexpr uint24_t groupMask = 0x0C40F6;
+  constexpr uint24_t groupSpecies = 0x0C40F7;
 }
 
 namespace FieldSources
 {
-  constexpr uint24_t count = 0x0C40F3;
-  constexpr uint24_t fieldSourceDefs = 0x0C40F4;
-  constexpr uint24_t fieldSourceTables = 0x0C40F5;
+  constexpr uint24_t count = 0x0C4103;
+  constexpr uint24_t fieldSourceDefs = 0x0C4104;
+  constexpr uint24_t fieldSourceTables = 0x0C4105;
 }
 
 namespace Shops
 {
-  constexpr uint24_t count = 0x0C40F6;
-  constexpr uint24_t rows = 0x0C40F7;
+  constexpr uint24_t count = 0x0C4106;
+  constexpr uint24_t rows = 0x0C4107;
 }
 
 namespace ArenaBouts
 {
-  constexpr uint24_t count = 0x0C40F8;
-  constexpr uint24_t rows = 0x0C40F9;
+  constexpr uint24_t count = 0x0C4108;
+  constexpr uint24_t rows = 0x0C4109;
 }
 

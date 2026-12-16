@@ -5,6 +5,11 @@
 #include <iostream>
 
 namespace {
+// Fixed legacy first-area fixture geometry (8 zone slots including sentinels,
+// 5 tables). The validator itself accepts variable source arrays; these
+// constants only size the legacy golden fixtures below.
+constexpr uint8_t kLegacyZoneSlots = 8;
+constexpr uint8_t kLegacyTables = 5;
 void require(bool condition, const char *message) {
     if (!condition) {
         std::cerr << "encounter-profile-test: " << message << '\n';
@@ -42,21 +47,21 @@ void expectRejected(std::vector<uint8_t> zones, std::vector<uint8_t> tables,
 }
 
 std::vector<uint8_t> validZones() {
-    std::vector<uint8_t> zones(Encounter::ZONE_COUNT * Encounter::ZONE_BYTES, 0);
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
+    std::vector<uint8_t> zones(kLegacyZoneSlots * Encounter::ZONE_BYTES, 0);
+    for (uint8_t zone = 0; zone < kLegacyZoneSlots; ++zone) {
         setZone(zones, zone, 0xFFFF);
     }
     // The authored pocket floor carries the lure-zone table on both sides of
     // the chunk 1 / chunk 33 boundary.
-    setZone(zones, 0, 0, 0, Encounter::TABLE_COUNT);
-    setZone(zones, 1, 1, 0, Encounter::TABLE_COUNT);
-    setZone(zones, 2, 33, 0, Encounter::TABLE_COUNT);
+    setZone(zones, 0, 0, 0, kLegacyTables);
+    setZone(zones, 1, 1, 0, kLegacyTables);
+    setZone(zones, 2, 33, 0, kLegacyTables);
     return zones;
 }
 
 std::vector<uint8_t> validTables() {
-    std::vector<uint8_t> tables(Encounter::TABLE_COUNT * Encounter::TABLE_BYTES, 0);
-    for (uint8_t table = 0; table < Encounter::TABLE_COUNT; ++table) {
+    std::vector<uint8_t> tables(kLegacyTables * Encounter::TABLE_BYTES, 0);
+    for (uint8_t table = 0; table < kLegacyTables; ++table) {
         const std::size_t base = static_cast<std::size_t>(table) * Encounter::TABLE_BYTES;
         for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
             tables[base + slot] = static_cast<uint8_t>((table + slot) % kSpeciesCount);
@@ -80,16 +85,17 @@ Selected referenceSelect(const std::vector<uint8_t> &zones,
                          const std::vector<uint8_t> &tables, uint16_t chunk,
                          uint8_t partyAverage, uint8_t slot) {
     if (partyAverage == 0) return {false, 0, 0};
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
-        const std::size_t base =
-            static_cast<std::size_t>(zone) * Encounter::ZONE_BYTES;
+    const std::size_t zoneSlots = zones.size() / Encounter::ZONE_BYTES;
+    const std::size_t tableCount = tables.size() / Encounter::TABLE_BYTES;
+    for (std::size_t zone = 0; zone < zoneSlots; ++zone) {
+        const std::size_t base = zone * Encounter::ZONE_BYTES;
         const uint16_t authored = static_cast<uint16_t>(zones[base]) |
             (static_cast<uint16_t>(zones[base + 1]) << 8);
         if (authored != chunk) continue;
         const uint8_t tableBase = zones[base + 2];
         const uint8_t count = zones[base + 3];
-        if (count == 0 || tableBase >= Encounter::TABLE_COUNT ||
-            static_cast<uint16_t>(tableBase) + count > Encounter::TABLE_COUNT) {
+        if (count == 0 || tableBase >= tableCount ||
+            static_cast<uint16_t>(tableBase) + count > tableCount) {
             return {false, 0, 0};
         }
         const std::size_t table =
@@ -142,8 +148,8 @@ int main() {
     tables[0] = 0; // Species zero is a valid authored encounter.
     require(validateEncounterData(zones, tables, error), "species zero rejected");
 
-    std::vector<uint8_t> noZones(Encounter::ZONE_COUNT * Encounter::ZONE_BYTES, 0);
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
+    std::vector<uint8_t> noZones(kLegacyZoneSlots * Encounter::ZONE_BYTES, 0);
+    for (uint8_t zone = 0; zone < kLegacyZoneSlots; ++zone) {
         setZone(noZones, zone, 0xFFFF);
     }
     require(validateEncounterData(noZones, validTables(), error),
@@ -154,10 +160,39 @@ int main() {
     expectRejected(zones, {}, "whole nonempty");
     expectRejected(zones, std::vector<uint8_t>(Encounter::TABLE_BYTES - 1, 0),
                    "whole nonempty");
+    // Two sets of five tables are legal now that table count is variable.
     std::vector<uint8_t> extraTable = validTables();
     const std::vector<uint8_t> secondTable = validTables();
     extraTable.insert(extraTable.end(), secondTable.begin(), secondTable.end());
-    expectRejected(zones, extraTable, "TABLE_COUNT");
+    require(validateEncounterData(zones, extraTable, error),
+            "two sets of five tables rejected");
+    // Overflow past the byte table-base index capacity is rejected.
+    std::vector<uint8_t> overflowTables;
+    for (std::size_t table = 0; table < 257; ++table) {
+        std::vector<uint8_t> one = validTables();
+        overflowTables.insert(overflowTables.end(), one.begin(),
+                              one.begin() + Encounter::TABLE_BYTES);
+    }
+    expectRejected(zones, overflowTables, "byte-base");
+    // Variable zone slots: 15 active chunks plus sentinel tail is legal; a
+    // non-whole array and overflow past chunk capacity are rejected.
+    std::vector<uint8_t> manyZones(17 * Encounter::ZONE_BYTES, 0);
+    for (uint8_t zone = 0; zone < 17; ++zone) {
+        setZone(manyZones, zone, 0xFFFF);
+    }
+    for (uint8_t chunk = 0; chunk < 15; ++chunk) {
+        setZone(manyZones, chunk, static_cast<uint16_t>(67 + chunk), 0,
+                kLegacyTables);
+    }
+    require(validateEncounterData(manyZones, extraTable, error),
+            "expanded multi-area source rejected");
+    std::vector<uint8_t> overflowZones(
+        (Chunk::CHUNK_COUNT + 1) * Encounter::ZONE_BYTES, 0);
+    for (std::size_t zone = 0; zone <= Chunk::CHUNK_COUNT; ++zone) {
+        overflowZones[zone * Encounter::ZONE_BYTES] = 0xFF;
+        overflowZones[zone * Encounter::ZONE_BYTES + 1] = 0xFF;
+    }
+    expectRejected(overflowZones, validTables(), "capacity");
 
     std::vector<uint8_t> invalidZones = validZones();
     invalidZones[3] = 0;
@@ -169,7 +204,7 @@ int main() {
     invalidZones[2] = 5;
     expectRejected(invalidZones, validTables(), "table span");
     invalidZones = validZones();
-    setZone(invalidZones, 4, 7, 0, Encounter::TABLE_COUNT);
+    setZone(invalidZones, 4, 7, 0, kLegacyTables);
     expectRejected(invalidZones, validTables(), "sentinel tail");
     invalidZones = validZones();
     setZone(invalidZones, 1, 0);
@@ -184,7 +219,7 @@ int main() {
     // Lure mapping and mask: every nibble must fall inside the zone's span and
     // the mask may only name the four supported lure types.
     invalidZones = validZones();
-    invalidZones[5] = Encounter::TABLE_COUNT;
+    invalidZones[5] = kLegacyTables;
     expectRejected(invalidZones, validTables(), "lure nibble");
     invalidZones = validZones();
     invalidZones[3] = 1;
@@ -212,7 +247,7 @@ int main() {
     expectRejected(validZones(), invalidTables, "level bounds");
     invalidTables = validTables();
     const std::size_t lureBase =
-        static_cast<std::size_t>(Encounter::TABLE_COUNT - 1) * Encounter::TABLE_BYTES;
+        static_cast<std::size_t>(kLegacyTables - 1) * Encounter::TABLE_BYTES;
     invalidTables[lureBase + Encounter::SLOT_COUNT + 1] = 255;
     require(validateEncounterData(validZones(), invalidTables, error),
             "maximum byte-sized ceiling rejected");
@@ -236,12 +271,11 @@ int main() {
     const std::vector<uint8_t> packedTables = validTables();
     const std::vector<uint8_t> packedRows = buildEncounterRows(packedZones, packedTables);
     const std::size_t rowOffset =
-        Encounter::ZONE_COUNT * Encounter::ZONE_BYTES +
-        Encounter::TABLE_COUNT * Encounter::TABLE_BYTES;
+        packedZones.size() + packedTables.size();
     std::vector<uint8_t> packed(rowOffset + packedRows.size(), 0xA5);
     std::copy(packedZones.begin(), packedZones.end(), packed.begin());
     std::copy(packedTables.begin(), packedTables.end(),
-              packed.begin() + Encounter::ZONE_COUNT * Encounter::ZONE_BYTES);
+              packed.begin() + packedZones.size());
     std::copy(packedRows.begin(), packedRows.end(), packed.begin() + rowOffset);
     const std::string header =
         "namespace EncounterFXData {\n"
@@ -251,11 +285,11 @@ int main() {
     require(validatePackedEncounterData(packedZones, packedTables, header,
                                         packed, error),
             "matching packed image rejected");
-    packed[Encounter::ZONE_COUNT * Encounter::ZONE_BYTES] ^= 1;
+    packed[packedZones.size()] ^= 1;
     require(!validatePackedEncounterData(packedZones, packedTables, header,
                                          packed, error),
             "stale packed table byte accepted");
-    packed[Encounter::ZONE_COUNT * Encounter::ZONE_BYTES] ^= 1;
+    packed[packedZones.size()] ^= 1;
     packed[rowOffset + kRowLevelOffset] ^= 1;
     require(!validatePackedEncounterData(packedZones, packedTables, header,
                                          packed, error),
@@ -274,14 +308,14 @@ int main() {
     // map chunk, every valid slot roll and every occupied-party average. The
     // fixture exercises an absent chunk, the first and last chunks, and signed
     // offsets at both ends of the byte range.
-    std::vector<uint8_t> eqZones(Encounter::ZONE_COUNT * Encounter::ZONE_BYTES, 0);
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
+    std::vector<uint8_t> eqZones(kLegacyZoneSlots * Encounter::ZONE_BYTES, 0);
+    for (uint8_t zone = 0; zone < kLegacyZoneSlots; ++zone) {
         setZone(eqZones, zone, 0xFFFF);
     }
-    setZone(eqZones, 0, 0, 0, Encounter::TABLE_COUNT, 0);
-    setZone(eqZones, 1, 1, 0, Encounter::TABLE_COUNT, 0);
+    setZone(eqZones, 0, 0, 0, kLegacyTables, 0);
+    setZone(eqZones, 1, 1, 0, kLegacyTables, 0);
     setZone(eqZones, 2, 33, 2, 3, -128);
-    setZone(eqZones, 3, 2047, 0, Encounter::TABLE_COUNT, 127);
+    setZone(eqZones, 3, 2047, 0, kLegacyTables, 127);
     const std::vector<uint8_t> eqTables = validTables();
     const std::vector<uint8_t> eqRows = buildEncounterRows(eqZones, eqTables);
     require(eqRows.size() == static_cast<std::size_t>(Chunk::CHUNK_COUNT) * kRowBytes,

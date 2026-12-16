@@ -143,8 +143,11 @@ void installZoneFixture() {
     // checker and read by the device suites.
     fxDataFake::dataBase = encounter_rows;
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
-    for (uint8_t zone = 0; zone < Encounter::ZONE_COUNT; ++zone) {
-        const uint8_t base = static_cast<uint8_t>(zone * Encounter::ZONE_BYTES);
+    for (std::size_t zone = 0;
+         zone < sizeof(kZoneDefs) / sizeof(kZoneDefs[0]) /
+                    Encounter::ZONE_BYTES;
+         ++zone) {
+        const std::size_t base = zone * Encounter::ZONE_BYTES;
         const uint16_t chunk = static_cast<uint16_t>(kZoneDefs[base]) |
             (static_cast<uint16_t>(kZoneDefs[base + 1]) << 8);
         if (chunk == 0xFFFF) break;

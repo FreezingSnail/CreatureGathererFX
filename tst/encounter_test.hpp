@@ -30,7 +30,8 @@ uint8_t lastUpper = 0;
 
 // Mirrors the authored zone-0 tables: base wild mix plus four distinct
 // lure-biased groups, all species below the 32-entry store.
-constexpr uint8_t kFixtureTables[Encounter::TABLE_COUNT][Encounter::SLOT_COUNT] = {
+constexpr uint8_t kFixtureTableCount = 5;
+constexpr uint8_t kFixtureTables[kFixtureTableCount][Encounter::SLOT_COUNT] = {
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
     {10, 11, 12, 13, 14, 15, 16, 17, 18, 19},
     {20, 21, 22, 23, 24, 25, 26, 27, 28, 29},

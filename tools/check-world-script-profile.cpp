@@ -40,7 +40,7 @@ constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
 // this fixed size so the AVR reads one page at a fixed stride (in-flight
 // text-padding change from the A14/A16/A17 work; kept in both arms).
 constexpr std::size_t kTextPageBytes = 36;
-constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
+constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; default/test flag count
 constexpr std::size_t kMaxFlags = 48;    // LS1 story flags: bits 0..47 (wire offsets 2..7)
 constexpr std::size_t kMaxStationSites = 8;   // LS1/LS2 site ids 0..7
 constexpr std::size_t kMaxFieldSources = 16;  // FF-1 source ids 0..15
@@ -57,6 +57,10 @@ static_assert(kSlotCount == kLocalSlotCount + kGlobalSlotCount,
 static_assert(kFlagCount <= kMaxFlags, "flag count within saved capacity");
 static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
               "flag count fits the emitted FLAG_BIT_ARRAY");
+// Runtime flag count: defaults to the five first-beta flags for unit tests;
+// main() reads the sibling generated flags.hpp so later connected areas can
+// allocate appended flags 5..11 (up to the 48-bit saved capacity).
+std::size_t activeFlagCount = kFlagCount;
 
 enum class Trigger : uint8_t {
     Stand,
@@ -286,12 +290,12 @@ struct Statement {
 
 bool checkFlagOperand(std::string& error, std::size_t slot, std::size_t offset,
                       uint8_t flag, const char* what) {
-    if (flag >= kFlagCount) {
+    if (flag >= activeFlagCount) {
         return failAt(error, slot, offset,
                       std::string(what) + " flag bit " +
                           std::to_string(flag) +
                           " exceeds declared flag count " +
-                          std::to_string(kFlagCount));
+                          std::to_string(activeFlagCount));
     }
     return true;
 }
@@ -1212,7 +1216,14 @@ bool validateGlobalSlot(const std::vector<uint8_t>& image, std::size_t slot,
 
 bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
                                 const std::vector<uint8_t>& text,
-                                std::string& error) {
+                                std::string& error,
+                                std::size_t flagCount = kFlagCount) {
+    if (flagCount == 0 || flagCount > kMaxFlags) {
+        error = "declared flag count " + std::to_string(flagCount) +
+                " is outside 1.." + std::to_string(kMaxFlags);
+        return false;
+    }
+    activeFlagCount = flagCount;
     if (image.size() != kSlotCount * kSlotSize) {
         if (image.size() < kSlotCount * kSlotSize) {
             const std::size_t slot = image.size() / kSlotSize;
@@ -1242,6 +1253,52 @@ bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
     return true;
 }
 
+bool parseFlagCountHeader(const std::string& header, std::size_t& flagCount,
+                          std::string& error) {
+    std::size_t count = 0;
+    bool found = false;
+    std::size_t position = 0;
+    while (position < header.size()) {
+        const std::size_t end = header.find('\n', position);
+        const std::string line = header.substr(
+            position, end == std::string::npos ? std::string::npos : end - position);
+        const std::string prefix = "uint16_t flag_";
+        const std::size_t at = line.find(prefix);
+        if (at != std::string::npos) {
+            const std::size_t eq = line.find(" = ", at);
+            const std::size_t semi = line.find(';', eq == std::string::npos ? at : eq);
+            if (eq == std::string::npos || semi == std::string::npos) {
+                error = "malformed flag declaration in flags.hpp";
+                return false;
+            }
+            const std::string number = line.substr(eq + 3, semi - (eq + 3));
+            char* parsedEnd = nullptr;
+            const unsigned long value = std::strtoul(number.c_str(), &parsedEnd, 10);
+            if (parsedEnd == number.c_str() || *parsedEnd != '\0' || value >= kMaxFlags) {
+                error = "invalid flag id in flags.hpp";
+                return false;
+            }
+            const std::size_t id = static_cast<std::size_t>(value);
+            if (id != count) {
+                error = "flag ids in flags.hpp must be contiguous from 0 (found " +
+                        std::to_string(id) + " at position " +
+                        std::to_string(count) + ")";
+                return false;
+            }
+            count += 1;
+            found = true;
+        }
+        if (end == std::string::npos) break;
+        position = end + 1;
+    }
+    if (!found) {
+        error = "flags.hpp declares no flags";
+        return false;
+    }
+    flagCount = count;
+    return true;
+}
+
 bool readImage(const std::string& path, std::vector<uint8_t>& image) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
@@ -1263,13 +1320,33 @@ int main(int argc, char** argv) {
     std::vector<uint8_t> image, text;
     if (!readImage(argv[1], image) || !readImage(argv[2], text)) return 2;
     std::string error;
-    if (!validateWorldScriptProfile(image, text, error)) {
+    std::size_t flagCount = kFlagCount;
+    const std::string scriptsPath = argv[1];
+    const std::size_t slash = scriptsPath.find_last_of('/');
+    const std::string flagsPath =
+        (slash == std::string::npos ? std::string() : scriptsPath.substr(0, slash + 1)) +
+        "flags.hpp";
+    std::string flagsHeader;
+    {
+        std::ifstream flagsInput(flagsPath);
+        if (flagsInput) {
+            flagsHeader.assign(std::istreambuf_iterator<char>(flagsInput),
+                               std::istreambuf_iterator<char>());
+            if (!parseFlagCountHeader(flagsHeader, flagCount, error)) {
+                std::cerr << "world-script-profile: " << flagsPath << ": "
+                          << error << '\n';
+                return 1;
+            }
+        }
+    }
+    if (!validateWorldScriptProfile(image, text, error, flagCount)) {
         std::cerr << "world-script-profile: " << error << '\n';
         return 1;
     }
     std::cout << "world-script-profile: " << kSlotCount << " slots ("
               << kLocalSlotCount << " local + " << kGlobalSlotCount
-              << " global), event profile valid\n";
+              << " global), " << flagCount
+              << " flags, event profile valid\n";
     return 0;
 }
 #endif
