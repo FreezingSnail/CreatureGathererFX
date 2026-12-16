@@ -954,9 +954,9 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
     };
     const Cell cells[] = {
         {"north floor", 12, 6, 275,
-         static_cast<uint8_t>(TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER)},
+         static_cast<uint8_t>(TileProps::PROP_WALKABLE)},
         {"spawn floor", 12, 7, 275,
-         static_cast<uint8_t>(TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER)},
+         static_cast<uint8_t>(TileProps::PROP_WALKABLE)},
         {"west wall", 11, 7, 262, 0},
         {"east wall", 13, 7, 261, 0},
     };
@@ -1014,10 +1014,10 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     const uint16_t spawn = wordAt(START_X, START_Y);
     if (TileProps::tileId(spawn) == 275 &&
         TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE) &&
-        TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER))
+        !TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER))
         report.pass();
     else
-        report.fail("beta spawn", "(12,4) must be the walkable encounter floor");
+        report.fail("beta spawn", "(12,4) must be the walkable safe floor");
 
     int openNeighbours = 0;
     for (const auto &n : neighbours)
