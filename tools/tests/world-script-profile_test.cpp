@@ -76,6 +76,8 @@ void rejectsAt(const Bytes& image, const Bytes& text, std::size_t slot,
                                std::to_string(offset);
     require(diagnostic.find(prefix) != std::string::npos,
             "rejection diagnostic lacks slot/offset");
+    if (diagnostic.find(needle) == std::string::npos)
+        std::cerr << "  mismatch: want " << needle << " got " << diagnostic << '\n';
     require(diagnostic.find(needle) != std::string::npos,
             "rejection diagnostic mismatch");
     std::cout << "  rejects: " << diagnostic << '\n';
@@ -147,9 +149,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 24, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 29, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 24");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 29");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -779,6 +781,70 @@ int main() {
                              {oc(EventOpcode::Arena), 0,
                               oc(EventOpcode::Heal), oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional arena");
+    }
+
+    // FF-1/FF-2 field sources: 2-byte Field=24 (24, source id), local face or
+    // stand only, id 0..15.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Field), 0,
+                              oc(EventOpcode::End)})});
+        require(accepts(image), "FF-1 face field rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::Field), 15,
+                              oc(EventOpcode::End)})});
+        require(accepts(image), "FF-1 stand field max source rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 2,
+                              oc(EventOpcode::Field), 3,
+                              oc(EventOpcode::End)})});
+        require(accepts(image), "FF-1 guarded field rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 1,
+                              oc(EventOpcode::Field), 3,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4,
+                  "guard skip 1 does not equal guarded instruction length 2");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Field)})});
+        rejectsAt(image, {0, 0}, 5, 4, "truncated operands for field");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Field), 16,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "field source 16 is outside 0..15");
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Field), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0,
+                  "field is only legal in on face or on stand");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Field), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::Field), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 8, "after a queued message");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Field), 0,
+                              oc(EventOpcode::Heal), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional field");
     }
 
     std::cout << "world-script-profile-test: event records, guards, contexts, "

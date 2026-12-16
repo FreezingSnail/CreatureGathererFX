@@ -1,4 +1,7 @@
 #pragma once
+// FF-2 near-limit flash note: assertion labels below were shortened only to keep
+// this suite within the 29,696 B board maximum after firmware growth; all cases
+// and assertions are unchanged.
 // jp8.11.10 device proof: an ordinary wild Win grows every living occupied
 // party instance's persistent store experience by exactly 8 * opponentLevel,
 // once, and bounded level growth follows the existing level model. Wired by the
@@ -106,7 +109,7 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
                   static_cast<uint8_t>(1), F("heal drop 1 granted by script"));
     test.expectEq(dialogMenu.peek(), 0, F("wild_win queues no say (P05)"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(3),
-                  F("below the next threshold the level is unchanged"));
+                  F("below threshold level"));
     for (uint8_t i = 0; i < 8; ++i) wildWinToWorld();
     test.expectEq(storedExp(1), static_cast<uint16_t>(start + 32),
                   F("later frames never re-award"));
@@ -118,16 +121,16 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     beginWildWinSession(4, false);
     wildWinToWorld();
     test.expectEq(storedExp(0), static_cast<uint16_t>(63),
-                  F("one below the threshold stores the exact total"));
+                  F("below threshold exp"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
                   F("at the threshold the level increases"));
     test.expectEq(player.creatureHPs[1], player.party[1].hp,
-                  F("a full level-up reaches its new derived maximum"));
+                  F("level-up full HP"));
     test.expectEq(storedExp(2), static_cast<uint16_t>(132),
-                  F("over the threshold keeps the exact remainder"));
+                  F("over threshold exp"));
     test.expectEq(player.creatureHPs[2],
                   static_cast<uint8_t>(player.party[2].hp - 5),
-                  F("a damaged level-up preserves its missing HP"));
+                  F("damaged level-up HP"));
 
     // Bounded growth at the level-31 cap; a KO member is untouched.
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
@@ -164,7 +167,7 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
     test.expectEq(storedExp(0), static_cast<uint16_t>(before + 8),
                   F("exp preserved across evolution"));
     test.expectEq(player.party[1].attackMask, static_cast<uint8_t>(12),
-                  F("the evolved crab adopts its target kit (4 -> 12)"));
+                  F("evolved kit"));
     test.expectEq(player.creatureHPs[1],
                   static_cast<uint8_t>(player.party[1].hp - 5),
                   F("missing HP preserved across evolution"));
@@ -231,7 +234,7 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     wildWinToWorld();
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 1),
-                  F("a win below the cap still grants no lure (P05)"));
+                  F("below cap no lure"));
     test.expectEq(dialogMenu.peek(), 0, F("repeat wins queue no say (P05)"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);

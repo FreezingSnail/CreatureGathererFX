@@ -38,6 +38,7 @@
 #include "battle_slim_test.hpp"
 #include "beta_area_flow_test.hpp"
 #include "lure_station_test.hpp"
+#include "field_source_test.hpp"
 #ifdef CGFX_DUEL_BATTLE
 #include "duel_kernel_test.hpp"
 #include "duel_session_integration_test.hpp"
@@ -210,6 +211,7 @@ int main() {
     battle_slim_fixture::BattleSlimScaffoldSuite(tests);
     std::cout << "FirstBetaAreaFlowSuite" << std::endl;
     LureStationSuite(tests);
+    FieldSourceSuite(tests);
     FirstBetaAreaFlowSuite(tests);
     std::cout << "FirstBetaAreaFlowSuite finished" << std::endl;
     std::cout << "P11RouteSuite" << std::endl;

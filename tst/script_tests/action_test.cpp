@@ -1276,6 +1276,48 @@ void stationCommandsGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
+void fieldCommandsGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    // Local face record [Field=24, source 7][End] returns one by-value request
+    // without touching dialog, flags or game state.
+    const uint8_t body[] = {op(EventOpcode::Field), 7};
+    loadBody(slot, body, sizeof(body));
+    resetState(To1D(9, 2));
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Field, 7, 0, 0,
+                  "field terminal request carries source id");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "field queues no dialog in the VM");
+    // Guarded 2-byte Field skip equals its encoded width.
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1, 2,
+                               op(EventOpcode::Field), 4};
+    loadBody(slot, guarded, sizeof(guarded));
+    resetState();
+    setFlagById(gameState, 0);
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Field, 4, 0, 0,
+                  "matching guard executes field request");
+    resetState();
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false guard skips field request");
+    // Pending plot plus Field stops loudly like other terminals.
+    const uint8_t plantField[] = {op(EventOpcode::Plant), 0,
+                                  op(EventOpcode::Field), 0};
+    loadBody(slot, plantField, sizeof(plantField));
+    resetState();
+    EventFacts facts;
+    facts.stagePlot = 0;
+    facts.stage = 0;
+    request = vm.runBody(slot, sizeof(plantField) + 1, facts);
+    assertRequest(test, request, EventRequestKind::UnhandledEffect,
+                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
+                  "pending plant plus field is unhandled");
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1294,5 +1336,6 @@ void ScriptVmTest(TestRunner &r) {
     boundsGoldenTest(t);
     callerStateIsolationTest(t);
     stationCommandsGoldenTest(t);
+    fieldCommandsGoldenTest(t);
     r.addTestSuite(t);
 }

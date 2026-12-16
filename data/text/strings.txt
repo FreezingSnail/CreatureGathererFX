@@ -242,3 +242,9 @@ namespace DuelText {
     duelVs = "vs"
     duelRound = "R"
 }
+
+namespace FieldText {
+    fieldStored = "Fossil gathered"
+    fieldFull = "Collection full"
+    fieldRetry = "Save then retry"
+}

@@ -13,6 +13,7 @@
 #include "src/engine/world/World.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/LureStation.hpp"
+#include "src/engine/world/FieldSource.hpp"
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/fxdata.h"
@@ -285,6 +286,7 @@ uint8_t render() {
         drawPlayer(worldState());
         LureZone::drawOverlay();
         LureStation::drawOverlay();
+        FieldSource::drawOverlay();
 #if CGFX_DIALOG_QUEUE_ENABLED
         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
 #endif

@@ -75,6 +75,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Train:
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
+    case EventOpcode::Field:
     case EventOpcode::Station:
         return 1;
     default:
@@ -192,6 +193,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
              opcode == EventOpcode::PickerStarter ||
              opcode == EventOpcode::PickerRegular ||
              opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
+             opcode == EventOpcode::Field ||
              opcode == EventOpcode::Station)) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
@@ -270,9 +272,12 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::PickerRegular:
             if (healPending) player.healParty();
             return makeRequest(EventRequestKind::PickerRegular);
+        case EventOpcode::Field:
         case EventOpcode::Station:
             if (healPending) player.healParty();
-            return makeRequest(EventRequestKind::Station, a);
+            return makeRequest(opcode == EventOpcode::Field
+                                   ? EventRequestKind::Field
+                                   : EventRequestKind::Station, a);
         case EventOpcode::GiveLure: {
             // Packet P11: add one unit of the authored kind-0 lure id. The
             // copied ok fact is true only when the stack actually had room

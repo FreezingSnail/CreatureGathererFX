@@ -5,6 +5,7 @@
 #include "../../item/Inventory.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/uint24.h"
+#include "../../save/Compaction.hpp"
 
 // Overworld lure state for the M2/M3 lure-zone slice. Plain file statics keep
 // the deposit charge, selected lure id, owning chunk, the material picker, and
@@ -161,6 +162,10 @@ struct BoxOffer {
     uint8_t choice;     // 0..2 within the group triple
     uint8_t species;    // previewed species, or BOX_NO_SPECIES
 };
+// FF-2 field direct result sentinel in BoxOffer.lureItemId (0xFF is already
+// LureZone's no-lure sentinel): group=species, choice=level; normal lure/offer
+// validation still applies to every real lure id.
+constexpr uint8_t BOX_FIELD_LURE = 0xFF;
 
 // Clear the exactly-once guard so a new preview session may commit again.
 // openPicker() calls this; a refused commit never sets the guard, so the
@@ -177,7 +182,9 @@ void boxReset();
 // slot 1 from the returned slot; later recruits stay in the collection.
 // No save, callback or success event happens inside the transaction (P11
 // owns the chosen dispatch).
-BoxResult boxCommit(const BoxOffer &offer, uint8_t &slotOut);
+BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut);
+
+
 
 // --- Boot intro card (retired at P10, inert stubs) --------------------------
 // Formerly a six-line card frozen over the world at wedge boot; retired to

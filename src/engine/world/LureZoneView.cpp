@@ -6,6 +6,7 @@
 #include "../../common.hpp"
 #include "../../player/Player.hpp"
 #include "LureStation.hpp"
+#include "FieldSource.hpp"
 #include "../../item/Inventory.hpp"
 #include "../../engine/menu/InventoryMenu.hpp"
 #include "../../player/Player.hpp"
@@ -73,7 +74,7 @@ void drawPicker() {
             uint8_t parts;
             uint24_t name0;
             uint24_t name1;
-            if (!LureZone::pickerRow(row, id, parts, name0, name1)) continue;
+            if (!LureZone::pickerRow(row, id, parts, name0, name1)) break;
             const uint8_t y = static_cast<uint8_t>(12 + row * 9);
             const uint8_t frame =
                 static_cast<uint8_t>(window + row) == cursor ? 0 : 1;
@@ -152,22 +153,35 @@ namespace LureStation {
 void drawOverlay() {
     if (!openOverlay()) return;
     const Page p = page();
-    if (p <= Page::Confirm) {
-        if (p == Page::Reveal) {
-            // Active visit: watched arrival fronts one at a time
-            // (revealStep 0..2). Visit cleared after a Stored commit: the
-            // joining cue over the chosen front (cursor cached).
-            const bool join = !active();
-            drawCreatureCard(join ? LureZone::boxOfferCursor()
-                                  : LureStation::revealStep(),
-                             join ? 9 : 8);
-        } else {
-            drawOffers(p == Page::Confirm);
-        }
-    } else {
+    if (p > Page::Confirm) {
         fillScreenBlack();
         drawText(4, 24, lureTextSet, 45, 0);
+        return;
     }
+    if (p != Page::Reveal) {
+        drawOffers(p == Page::Confirm);
+        return;
+    }
+    const bool join = !active();
+    drawCreatureCard(join ? LureZone::boxOfferCursor()
+                          : LureStation::revealStep(),
+                     join ? 9 : 8);
 }
 
 } // namespace LureStation
+
+namespace FieldSource {
+
+void drawOverlay() {
+    const uint8_t o = outcome();
+    if (o == Closed) return;
+    fillScreenBlack();
+    if (o == Stored)
+        drawText(0, 28, fieldStored, 80, 0);
+    else if (o == CollectionFull)
+        drawText(0, 28, fieldFull, 80, 0);
+    else
+        drawText(0, 28, fieldRetry, 80, 0);
+}
+
+} // namespace FieldSource

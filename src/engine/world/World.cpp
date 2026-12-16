@@ -4,6 +4,7 @@
 #include "Encounter.hpp"
 #include "LureZone.hpp"
 #include "LureStation.hpp"
+#include "FieldSource.hpp"
 #include <string.h>
 #include "../menu/CollectionMenu.hpp"
 #include "TileProps.hpp"
@@ -88,6 +89,17 @@ enum WalkMaskIndex : uint8_t {
 
 Direction direction(const WorldMotion &motion) {
     return static_cast<Direction>(motion.directionAndFlags & DIRECTION_MASK);
+}
+
+void stepXY(uint16_t location, Direction facing, int16_t &x, int16_t &y) {
+    x = static_cast<uint8_t>(location);
+    y = static_cast<uint8_t>(location >> 8);
+    switch (facing) {
+    case Direction::UP: --y; break;
+    case Direction::DOWN: ++y; break;
+    case Direction::LEFT: --x; break;
+    case Direction::RIGHT: ++x; break;
+    }
 }
 
 bool moving(const WorldMotion &motion) {
@@ -349,14 +361,8 @@ void stepScriptMove(WorldTransient &world) {
 }
 
 bool facedTile(uint16_t playerLocation, Direction facing, uint16_t &target) {
-    int16_t x = static_cast<uint8_t>(playerLocation & 0xFF);
-    int16_t y = static_cast<uint8_t>(playerLocation >> 8);
-    switch (facing) {
-    case Direction::UP: --y; break;
-    case Direction::DOWN: ++y; break;
-    case Direction::LEFT: --x; break;
-    case Direction::RIGHT: ++x; break;
-    }
+    int16_t x, y;
+    stepXY(playerLocation, facing, x, y);
     if (x < 0 || y < 0 || x >= Chunk::MAP_WIDTH_TILES || y >= Chunk::MAP_HEIGHT_TILES) {
         return false;
     }
@@ -413,6 +419,9 @@ void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 #endif
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    FieldSource::reset();
+#endif
     scriptSteps = 0;
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
@@ -462,7 +471,8 @@ ViewOffset WorldEngine::view(const WorldTransient &world) {
 uint8_t WorldEngine::playerFrame(const WorldTransient &world) {
     const WorldMotion &motion = world.motion;
     const uint8_t base = static_cast<uint8_t>(direction(motion)) * 3;
-    return base + (motion.step == 0 ? 0 : motion.step < 8 ? 1 : 2);
+    return static_cast<uint8_t>(
+        base + (motion.step != 0) + (motion.step >= 8));
 }
 
 void WorldEngine::syncFromLocation(WorldTransient &world) {
@@ -558,6 +568,8 @@ void WorldEngine::runMap(WorldTransient &world) {
         }
         return;
     }
+    const bool fieldOpen = FieldSource::dialogOpen();
+    const bool dialogOpen = interactionDialogActive();
 #ifndef WORLD_TEST
     // The root menu and its bag/collection pages own fresh edges and freeze
     // the world while they are up. They open only from an idle world, so a
@@ -565,7 +577,7 @@ void WorldEngine::runMap(WorldTransient &world) {
     // binary has no menu renderer.
     if (collectionMenuWorldInput(pickerButtons(),
                                  scriptSteps == 0 && !moving(world.motion) &&
-                                     !interactionDialogActive(),
+                                     !dialogOpen && !fieldOpen,
                                  LureZone::inventory())) {
         // Consume a confirmed box-to-party choice here in WORLD, after the menu
         // has handled its own edges and before any world step can run.
@@ -573,10 +585,13 @@ void WorldEngine::runMap(WorldTransient &world) {
         return;
     }
 #endif
-    if (interactionDialogActive()) {
+    if (dialogOpen || fieldOpen) {
         // P13: a walk queued behind text starts only after the last page is
         // dismissed; the dismissing A also never feeds a step or a menu.
-        if (interactionJustPressedA()) popInteractionDialog();
+        if (interactionJustPressedA()) {
+            FieldSource::dismiss();
+            popInteractionDialog();
+        }
     } else if (scriptSteps != 0) {
         stepScriptMove(world);
     } else if (moving(world.motion) && moveable(world)) {
@@ -589,7 +604,7 @@ void WorldEngine::runMap(WorldTransient &world) {
         if (gameState.state != GameState_t::WORLD) return;
         if (gameState.playerLocation != beforeInteract) syncFromLocation(world);
         const bool modal = interactionDialogActive() || LureZone::pickerOpen() ||
-                           LureStation::openOverlay();
+                           LureStation::openOverlay() || FieldSource::dialogOpen();
         if (!modal) input(world);
         // Match the previous sketch path: the first animation pixel is applied
         // on the same frame that accepts the direction, for 16 ticks per tile.
@@ -611,14 +626,8 @@ void WorldEngine::moveChar(WorldTransient &world) {
     if (motion.step != TILE_SIZE) return;
 
     const uint16_t oldLocation = gameState.playerLocation;
-    int16_t x = static_cast<uint8_t>(oldLocation & 0xFF);
-    int16_t y = static_cast<uint8_t>(oldLocation >> 8);
-    switch (moveDirection) {
-    case Direction::UP: --y; break;
-    case Direction::DOWN: ++y; break;
-    case Direction::LEFT: --x; break;
-    case Direction::RIGHT: ++x; break;
-    }
+    int16_t x, y;
+    stepXY(oldLocation, moveDirection, x, y);
     const uint16_t newLocation = static_cast<uint16_t>(x) |
                                  (static_cast<uint16_t>(y) << 8);
     gameState.playerLocation = newLocation;
@@ -694,22 +703,16 @@ void WorldEngine::fireStart() {
 }
 
 bool WorldEngine::moveable(const WorldTransient &world) {
-    const uint16_t loc = gameState.playerLocation;
-    int16_t x = static_cast<uint8_t>(loc & 0xFF);
-    int16_t y = static_cast<uint8_t>(loc >> 8);
-    switch (direction(world.motion)) {
-    case Direction::UP: --y; break;
-    case Direction::DOWN: ++y; break;
-    case Direction::LEFT: --x; break;
-    case Direction::RIGHT: ++x; break;
-    }
+    int16_t x, y;
+    stepXY(gameState.playerLocation, direction(world.motion), x, y);
     if (x == FIRST_BETA_NPC_X && y == FIRST_BETA_NPC_Y) return false;
     return WorldCollision::canEnter(x, y, Chunk::MAP_WIDTH_TILES,
                                     Chunk::MAP_HEIGHT_TILES, world.propertyWindow);
 }
 
 void WorldEngine::interact() {
-    if (!interactionJustPressedA() || interactionDialogActive()) return;
+    if (!interactionJustPressedA() || interactionDialogActive() ||
+        FieldSource::dialogOpen()) return;
 
     WorldTransient &world = worldState();
     const uint16_t playerTile = gameState.playerLocation;
@@ -766,6 +769,8 @@ void WorldEngine::interact() {
         LureZone::openPicker();
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Station)) {
         LureStation::open(request.a);
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Field)) {
+        FieldSource::action(request.a);
     } else if (request.kind ==
                static_cast<uint8_t>(EventRequestKind::PickerStarter)) {
         // P11: the box face record selects the starter triple when the

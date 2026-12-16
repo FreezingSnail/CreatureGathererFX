@@ -51,14 +51,14 @@ bool load(uint8_t *cache, uint16_t chunkId) {
 }
 
 uint8_t partyAverageLevel(const Creature party[PARTY_SIZE]) {
-    uint16_t total = 0;
+    uint8_t total = 0;
     uint8_t count = 0;
     for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
         // Occupied slots only: a lone level-3 member (species 0 included)
         // averages 3, and vacancies never dilute the divisor. An empty
         // party averages 0, which select() refuses.
         if (!party[slot].occupied()) continue;
-        total = static_cast<uint16_t>(total + party[slot].level);
+        total = static_cast<uint8_t>(total + party[slot].level);
         ++count;
     }
     return count == 0 ? 0 : static_cast<uint8_t>(total / count);
