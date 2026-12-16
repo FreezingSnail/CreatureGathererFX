@@ -4,7 +4,7 @@
 
 - Active party: 3 creature slots (`Player.party[3]`) plus live HP per slot (`creatureHPs[3]`); the same HP array is the battle contract.
 - Heal party restores occupied slots to derived max and clears transient status; empty slots are skipped.
-- Fresh games start from the authored `beta` preset (species 0/3/6 at level 3, kits water/earth/water), seed three stable store instances, and start at the authored tile (11, 5).
+- An ordinary new game starts with an empty party and collection. The guide gives the player a lure to exchange for a starter at the box. Loading a checkpoint skips this setup.
 
 ## Collection and instance records
 
@@ -14,7 +14,7 @@ The collection is **128 eight-byte stable records** (`StoreRecord`): species id,
 
 | Layer | Design |
 |---|---|
-| Snapshot | `SaveFile` v3, 96 bytes: location, 8 flag bytes, party slots + HP, plant stages/pairs/ticker, 24 lure counts, 8 consumable counts, 4 key-item bytes, 33 future bytes |
+| Snapshot | The 64-byte v3 `SaveFile` holds location, 6 flag bytes, 2 lure station bytes, party slots and HP, plant stages/pairs/ticker, 24 lure counts, 8 consumable counts, 4 key-item bytes and 1 coin balance byte. Collection records still begin at offset 112. |
 | Journal | 16-byte append records (StoreAdd / StoreRemove); 256 records per 4 KB sector; 16-entry RAM pending index (16 distinct slots maximum). Appends are write-through with no read-back. The final pad byte (`0xA5`) is the only gate in the full-record decoder; the pending-slot read path reads the record directly and decodes its payload. |
 | Compaction | Alternating A/B checkpoint sectors. A page is accepted on header magic (`0x43 0x47`) and commit bytes (`0xA5 0x5A`) alone; the version byte and body are ignored. Boot chooses the newer generation with a signed 16-bit wrap-safe comparison. No checksums, blank verification, record scan or body validation. |
 | Sectors | 8 sectors × 4,096 B: `save_main` 0 (reserved layout name; no firmware reader/writer), journal 4096, store A 8192, store B 12288, four reserved sectors |

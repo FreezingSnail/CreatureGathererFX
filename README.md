@@ -6,8 +6,10 @@ The game uses native `Arduboy2Base` 1bpp rendering at 52 fps. Each loop updates 
 then presents the frame with `FX::display(CLEAR_BUFFER)`.
 
 Workflow conventions distilled from past waves live in `docs/dev-flow.md`; agent instructions live
-in `AGENTS.md`. The save/journal design is explained in `docs/save-system.md`; the persistent
-collection holds 128 creature instances in external FX save flash.
+in `AGENTS.md`.
+
+Read the devlog [How do you save 128 creatures with 2.5 KB of RAM?](docs/save-devlog.md)
+or see the [save system reference](docs/save-system.md) for the flash layout and code.
 
 The first-beta first-session script and its affordance set are pinned in
 `docs/first-beta-onboarding-brief.md`; the current guide NPC adds one compact `Msg` dialog.

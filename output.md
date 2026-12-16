@@ -1,5 +1,13 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-16 avp6 — save devlog
+
+Added `docs/save-devlog.md` and aligned the save reference and design spec
+with the 64-byte snapshot, empty start and final flash wait. Documentation
+only, about 4 minutes including verification. `make test` passed 233,929 host
+and 346 world assertions with zero failures. `make spec`, `make test-spec`,
+local link checks and checkpoint byte counts passed. No device run.
+
 The completed first-beta implementation and v0.3.0 release wave is archived at
 `docs/reports-archive/2026-11-16-first-beta.md`. It contains the per-bead evidence, the review/
 repair cycle, the release pin and the final gate.
