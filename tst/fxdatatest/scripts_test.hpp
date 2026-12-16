@@ -485,14 +485,14 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
     static const GlobalExpect kExpect[12] = {
         {static_cast<uint8_t>(EventOpcode::Say), 16, 1}, // start -> guide
         {static_cast<uint8_t>(EventOpcode::Heals), 0, 0}, // P05: heals+xp only
-        {static_cast<uint8_t>(EventOpcode::Heal), 25, 1}, // defeat recovery
+        {static_cast<uint8_t>(EventOpcode::Heal), 26, 1}, // defeat recovery
         {static_cast<uint8_t>(EventOpcode::IfTrainer), 0, 0},
         {static_cast<uint8_t>(EventOpcode::IfFlag), 21, 2}, // chosen
-        {static_cast<uint8_t>(EventOpcode::Say), 22, 2},    // refused
+        {static_cast<uint8_t>(EventOpcode::Say), 23, 2},    // refused
         {static_cast<uint8_t>(EventOpcode::IfFlag), 17, 3}, // battle_open lesson (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 26, 3},    // draw_hit (LS8)
-        {static_cast<uint8_t>(EventOpcode::Say), 24, 1},    // draw_miss (LS8)
-        {static_cast<uint8_t>(EventOpcode::Say), 29, 1},    // draw_full (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 27, 3},    // draw_hit (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 25, 1},    // draw_miss (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 30, 1},    // draw_full (LS8)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
@@ -524,7 +524,7 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             dialogMenu.popMenu();
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.pageIndex[0]),
-                static_cast<uint8_t>(0), F("chosen second prompt"));
+                static_cast<uint8_t>(22), F("chosen second prompt"));
         }
         if (index == 6) {
             // P12: the lesson body records flag_lesson on its first run;

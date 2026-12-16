@@ -465,7 +465,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(25),
+                globals.assert(dialogText(0), static_cast<uint16_t>(26),
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 9),
                                "defeat warp is the caller's to apply");
@@ -526,7 +526,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped chosen queues its two prompts");
                 globals.assert(dialogText(0), static_cast<uint16_t>(21),
                                "shipped chosen first prompt text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(0),
+                globals.assert(dialogText(1), static_cast<uint16_t>(22),
                                "shipped chosen second prompt text");
                 dialogMenu.clear();
                 const EventRequest later = vm.runGlobal(slot, EventFacts());
@@ -550,9 +550,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(22),
+                globals.assert(dialogText(0), static_cast<uint16_t>(23),
                                "shipped refused text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(23),
+                globals.assert(dialogText(1), static_cast<uint16_t>(24),
                                "shipped refused second text");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
@@ -586,7 +586,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                const uint16_t head = index == 7 ? 26 : index == 8 ? 24 : 29;
+                const uint16_t head = index == 7 ? 27 : index == 8 ? 25 : 30;
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -598,9 +598,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(27),
+                    globals.assert(dialogText(1), static_cast<uint16_t>(28),
                                    "shipped draw_hit walk text");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(28),
+                    globals.assert(dialogText(2), static_cast<uint16_t>(29),
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

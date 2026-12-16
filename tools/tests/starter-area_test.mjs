@@ -35,15 +35,40 @@ function cellPixels(sheet, gid) {
   return { x: col * tile, y: row * tile };
 }
 
-test('manifest pins the authored area, six chunks and 93 walkable cells', () => {
+const WILD_WORLD = [
+  ...[4, 5, 6].flatMap((y) => [18, 19, 20].map((x) => `${x},${y}`)),
+  '16,9', '17,9',
+].sort();
+const GUIDE = { x: 16, y: 4 };
+
+test('manifest pins the authored area, six chunks, 93 walkable cells and 11 wild cells', () => {
   assert.equal(manifest.reviewOnly, false);
   assert.deepEqual(manifest.area, { x: 8, y: 0, width: 16, height: 12 });
   assert.equal(manifest.treatment, 'light');
   assert.equal(manifest.shippingDirection, 'rounded');
   assert.deepEqual(manifest.directions, ['rounded', 'noir', 'etched']);
   assert.equal(manifest.walkableCells, 93);
+  assert.equal(manifest.wildCells, 11);
+  assert.equal(manifest.safeCells, 82);
+  assert.equal(manifest.safePlayerCells, 81);
+  assert.deepEqual(manifest.guide, GUIDE);
+  assert.deepEqual(
+    manifest.wildPositions.map(({ x, y }) => `${x},${y}`).sort(),
+    WILD_WORLD.map((key) => key).sort(),
+  );
   assert.deepEqual(manifest.zones, [1, 2, 33, 34, 65, 66]);
   assert.deepEqual(manifest.pinnedGids, { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 });
+  const walkGrid = manifest.layout.walk.flat();
+  const wildGrid = manifest.layout.wild.flat();
+  assert.equal(walkGrid.reduce((a, b) => a + b, 0), 93);
+  assert.equal(wildGrid.reduce((a, b) => a + b, 0), 11);
+  for (let i = 0; i < wildGrid.length; i += 1) {
+    if (wildGrid[i]) assert.equal(walkGrid[i], 1, `wild grid cell ${i} stays walkable`);
+  }
+  assert.deepEqual(
+    manifest.wildPositions.map(({ x, y }) => [x - manifest.area.x, y - manifest.area.y]),
+    manifest.layout.wild.flatMap((row, v) => row.flatMap((value, u) => (value ? [[u, v]] : []))),
+  );
 });
 
 test('shipping map cells use the generated combos and preserve pinned fixtures', () => {
@@ -69,15 +94,65 @@ test('shipping map cells use the generated combos and preserve pinned fixtures',
   assert.equal(map.tiles[255][252], 530, 'sealed border fixture preserved');
 });
 
-test('TSX properties match every generated combo', () => {
+test('TSX properties match every generated combo and separate encounters from walkability', () => {
+  let wildComboCells = 0;
   for (const combo of manifest.combos) {
     const props = tsxProps(combo.gid);
     assert.ok(props, `GID ${combo.gid} has a TSX property entry`);
     assert.equal(props.walkable, combo.walkable ? 'true' : 'false', `GID ${combo.gid} walkable`);
-    if (combo.walkable) assert.equal(props.encounter, 'true', `GID ${combo.gid} encounter`);
-    else assert.equal(props.encounter, undefined, `GID ${combo.gid} does not invent encounter`);
+    assert.equal(typeof combo.wild, 'boolean', `GID ${combo.gid} publishes wild role`);
+    assert.equal(combo.encounter, combo.wild, `GID ${combo.gid} encounter mirrors wild`);
+    if (combo.walkable && combo.wild) {
+      assert.equal(props.encounter, 'true', `wild GID ${combo.gid} is encounter`);
+      wildComboCells += combo.cells.length;
+    } else {
+      assert.equal(props.encounter, undefined, `safe/blocked GID ${combo.gid} is not encounter`);
+    }
+    if (!combo.walkable) assert.equal(combo.wild, false, `blocked GID ${combo.gid} is not wild`);
     if (combo.gid === manifest.pinnedGids.box) assert.equal(props.spare, 'true');
     if (combo.gid === manifest.pinnedGids.plant) assert.equal(props.plantable, 'true');
+  }
+  assert.equal(wildComboCells, 11, 'wild combos cover exactly the eleven wild cells');
+  const wildGids = manifest.combos.filter((combo) => combo.wild).map((combo) => combo.gid).sort((a, b) => a - b);
+  assert.deepEqual(wildGids, [622, 630], 'grove cap and tracked sand own the wild masks');
+  for (const gid of [275, 611, 620, 621, 624, 625]) {
+    const props = tsxProps(gid);
+    assert.equal(props?.walkable, 'true', `safe GID ${gid} stays walkable`);
+    assert.equal(props.encounter, undefined, `safe GID ${gid} stays non-encounter`);
+  }
+});
+
+test('wild cells use continuous cap/track motifs and safe cells never wear them', () => {
+  const wildSet = new Set(WILD_WORLD);
+  const wildGrove = '18,4 18,5 18,6 19,4 19,5 19,6 20,4 20,5 20,6'.split(' ').sort();
+  const wildTracks = ['16,9', '17,9'];
+  for (let y = manifest.area.y; y < manifest.area.y + manifest.area.height; y += 1) {
+    for (let x = manifest.area.x; x < manifest.area.x + manifest.area.width; x += 1) {
+      const key = `${x},${y}`;
+      const gid = map.tiles[y][x];
+      if (wildGrove.includes(key)) assert.equal(gid, 622, `grove cell ${key} uses the continuous cap motif`);
+      else if (wildTracks.includes(key)) assert.equal(gid, 630, `track cell ${key} uses tracked sand`);
+      else assert.ok(![622, 630].includes(gid), `safe cell ${key} never wears wild art (GID ${gid})`);
+    }
+  }
+  for (const x of [18, 19, 20]) {
+    for (const y of [4, 5, 6]) assert.ok(wildSet.has(`${x},${y}`));
+  }
+  for (const key of wildSet) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok([622, 630].includes(map.tiles[y][x]), `wild ${key} maps to a wild GID`);
+  }
+  const shipping = image('images/tiles.png');
+  const sig = (sheet, gid) => {
+    const { x, y } = cellPixels(sheet, gid);
+    return Buffer.from(cellSignature(sheet, x, y));
+  };
+  assert.notDeepEqual(sig(shipping, 622), sig(shipping, 611), 'grove cap reads clearly denser than quiet ground');
+  assert.notDeepEqual(sig(shipping, 630), sig(shipping, 625), 'tracked sand reads distinct from safe sand');
+  for (const direction of manifest.directions) {
+    const sheet = image(`${OUT}/${direction}/tiles.png`);
+    assert.notDeepEqual(sig(sheet, 622), sig(sheet, 611), `${direction} wild grove distinct from safe ground`);
+    assert.notDeepEqual(sig(sheet, 630), sig(sheet, 625), `${direction} wild tracks distinct from safe sand`);
   }
 });
 
@@ -140,6 +215,11 @@ test('editor sheet indexes shipping GID art at the map GID, with a blank frame 0
 });
 
 test('native previews exist for all three directions and are 128x64', () => {
+  assert.deepEqual(manifest.views.map((view) => view.name), ['town', 'grove', 'route', 'collection']);
+  assert.deepEqual(manifest.views.find((view) => view.name === 'grove'), { name: 'grove', x: 11, y: 5 },
+    'grove preview centers the wild cap patch');
+  assert.deepEqual(manifest.views.find((view) => view.name === 'route'), { name: 'route', x: 8, y: 8 },
+    'route preview anchors the safe bypass so both wild track cells stay visible');
   for (const direction of manifest.directions) {
     for (const view of manifest.views) {
       const preview = image(`${OUT}/${direction}/views/${view.name}.png`);
@@ -317,7 +397,9 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   const tileAt = (x, y) => wordAt(x, y) & 0x3ff;
   const propAt = (x, y) => (wordAt(x, y) >> 10) & 0x3f;
   // WorldCollision::canEnter: occupied nonzero GID AND walkable property bit.
+  // Encounter is the separate TSX bit 4; safe walkable cells omit it.
   const canEnter = (x, y) => tileAt(x, y) !== 0 && (propAt(x, y) & 1) !== 0;
+  const encounterAt = (x, y) => canEnter(x, y) && (propAt(x, y) & (1 << 4)) !== 0;
   const area = manifest.area;
   const authored = new Set();
   for (let y = area.y; y < area.y + area.height; y += 1) {
@@ -327,6 +409,10 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   }
   assert.equal(authored.size, 93, '93 authored walkable cells');
   assert.equal(manifest.walkableCells, 93);
+  const wildCells = [...authored].filter((key) => encounterAt(...key.split(',').map(Number)));
+  assert.deepEqual(wildCells.sort(), WILD_WORLD, 'exactly eleven packed wild encounter cells');
+  assert.equal(manifest.wildCells, 11);
+  assert.equal(wildCells.length, 11);
   const reachable = new Set(['12,4']);
   const queue = [[12, 4]];
   while (queue.length) {
@@ -340,6 +426,60 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   }
   assert.deepEqual([...reachable].sort(), [...authored].sort(),
     'start reaches every authored walkable cell and no fixture/void/west-room cell');
+  // Safe steps use zero encounter RNG: the safe graph excludes wild ground
+  // and the guide cell, and still reaches 81 player positions plus every
+  // service, both doors, the boss approach and both wild-patch boundaries.
+  const wildSet = new Set(WILD_WORLD);
+  const safeAllowed = new Set([...authored].filter((key) => key !== `${GUIDE.x},${GUIDE.y}` && !wildSet.has(key)));
+  assert.equal(safeAllowed.size, 81, '81 safe player positions excluding the guide');
+  const safeReach = new Set(['12,4']);
+  const safeQueue = [[12, 4]];
+  while (safeQueue.length) {
+    const [x, y] = safeQueue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+      if (safeReach.has(key) || !safeAllowed.has(key)) continue;
+      safeReach.add(key);
+      safeQueue.push([nx, ny]);
+    }
+  }
+  assert.deepEqual([...safeReach].sort(), [...safeAllowed].sort(),
+    'safe positions stay connected without crossing wild ground or the guide');
+  for (const [name, x, y] of [
+    ['start', 12, 4], ['box approach', 10, 2], ['plant approach', 13, 2],
+    ['rest', 10, 4], ['door out', 12, 7], ['gate/door in', 12, 9],
+    ['boss approach', 20, 9], ['guide north', 16, 3], ['guide south', 16, 5],
+    ['guide west', 15, 4], ['guide east', 17, 4], ['grove entry', 17, 4],
+    ['track bypass', 16, 8], ['track bypass', 17, 8],
+  ]) {
+    assert.ok(safeReach.has(`${x},${y}`), `safe route reaches ${name} (${x},${y})`);
+  }
+  for (const [name, x, y] of [['box', 9, 2], ['plant', 14, 2], ['rest', 10, 4], ['guide', 16, 4]]) {
+    assert.equal(encounterAt(x, y), false, `${name} cell never rolls an encounter`);
+  }
+  for (const key of wildCells) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok(encounterAt(x, y), `wild ${key} carries walkable + encounter`);
+    if ([18, 19, 20].includes(x) && [4, 5, 6].includes(y)) {
+      assert.equal(tileAt(x, y), 622, `grove ${key} uses GID 622`);
+    } else {
+      assert.equal(tileAt(x, y), 630, `track ${key} uses GID 630`);
+    }
+  }
+  // Both wild patches have a safe reachable entrance and the grove/track
+  // patches stay internally connected.
+  for (const [x, y] of [[18, 4], [18, 5], [18, 6], [19, 4], [19, 5], [19, 6], [20, 4], [20, 5], [20, 6]]) {
+    assert.ok(wildSet.has(`${x},${y}`), `grove cell (${x},${y}) is wild`);
+  }
+  assert.ok(safeReach.has('17,4') && safeReach.has('17,5') && safeReach.has('17,6'),
+    'grove cap patch is entered from the safe west path');
+  assert.ok(safeReach.has('16,8') && safeReach.has('17,8'),
+    'route tracks are bypassed on safe row 8');
+  // Plan bypass (12,9)->(14,9)->(14,8)->(20,8)->(20,9) stays safe.
+  for (const [x, y] of [[12, 9], [14, 9], [14, 8], [20, 8], [20, 9]]) {
+    assert.equal(encounterAt(x, y), false, `bypass (${x},${y}) is safe`);
+    assert.ok(safeReach.has(`${x},${y}`), `bypass (${x},${y}) is safely reachable`);
+  }
   // Sealed fixtures stay outside normal movement.
   assert.equal(tileAt(252, 255), 530);
   assert.equal(tileAt(253, 255), 527);
@@ -386,6 +526,7 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   assert.equal(canEnter(13, 2), true, 'plant approach walkable');
   assert.equal(tileAt(10, 4), 625);
   assert.equal(canEnter(10, 4), true, 'rest cell walkable');
+  assert.equal(encounterAt(10, 4), false, 'rest cell is safe');
   assert.equal(tileAt(11, 7), 262);
   assert.equal(tileAt(13, 7), 261);
   assert.equal(canEnter(11, 7), false);
@@ -394,9 +535,12 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   assert.equal(tileAt(12, 9), 625);
   assert.equal(canEnter(12, 7), true, 'door/gate warp trigger cell 1 walkable');
   assert.equal(canEnter(12, 9), true, 'door/gate warp trigger cell 2 walkable');
+  assert.equal(encounterAt(12, 7), false, 'door/gate warp trigger cell 1 is safe');
+  assert.equal(encounterAt(12, 9), false, 'door/gate warp trigger cell 2 is safe');
   assert.equal(tileAt(21, 9), 631);
   assert.equal(canEnter(21, 9), false, 'boss landmark cell stays blocked interaction');
   assert.equal(canEnter(20, 9), true, 'boss approach walkable');
+  assert.equal(encounterAt(20, 9), false, 'boss approach is safe');
   assert.equal(canEnter(21, 8), false);
   // Adjacent movement across all three internal chunk seams.
   const chunkOf = (x, y) => Math.floor(y / 4) * 32 + Math.floor(x / 8);
@@ -406,9 +550,10 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
     assert.ok(canEnter(x, y) && canEnter(nx, ny), 'both sides of the chunk seam are walkable');
   }
   // Guide override: cell (16,4) is authored walkable GID 624 but WorldEngine
-  // keeps the guide cell closed; all four neighbours are walkable approaches.
+  // keeps the guide cell closed; all four neighbours are safe walkable approaches.
   assert.equal(tileAt(16, 4), 624);
   assert.equal(canEnter(16, 4), true, 'guide cell carries walkable authored terrain');
+  assert.equal(encounterAt(16, 4), false, 'guide cell is safe ground');
   const worldCpp = readText('src/engine/world/World.cpp');
   const worldHpp = readText('src/engine/world/World.hpp');
   assert.match(worldCpp, /if \(x == FIRST_BETA_NPC_X && y == FIRST_BETA_NPC_Y\) return false;/);
@@ -416,5 +561,6 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   assert.match(worldHpp, /FIRST_BETA_NPC_Y = 4;/);
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     assert.equal(canEnter(16 + dx, 4 + dy), true, 'guide approach walkable');
+    assert.equal(encounterAt(16 + dx, 4 + dy), false, 'guide approach is safe');
   }
 });

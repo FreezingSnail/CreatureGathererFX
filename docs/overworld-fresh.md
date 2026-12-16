@@ -85,9 +85,14 @@ its 16×12 starter town, first route and collection clearing.
 shipping sheet by explicit GID mapping, keeps the pinned first-beta GIDs (`275`
 spawn floor, `545` lure box, `551` plant, `261`/`262` door jambs, `625`
 rest/route sand), writes the shipping sheets, TSX properties and manifest
-mapping, and replaces only the authored map cells. Every walkable cell is an
-encounter tile; the six reachable chunks (`1, 2, 33, 34, 65, 66`) each carry
-the same authored zone in `fxdata/data/encounters.txt`.
+mapping, and replaces only the authored map cells. Walkability and encounters
+are separate: 93 cells are walkable, 11 are marked wild encounter ground
+(`622` grove cap at x18–20/y4–6 and `630` tracked sand at (16,9)/(17,9)),
+and the remaining 81 safe player positions excluding the guide stay connected
+to every service, door, the boss approach and both wild patches. The six
+reachable chunks (`1, 2, 33, 34, 65, 66`) each carry the same authored zone in
+`fxdata/data/encounters.txt`, so safe steps perform zero encounter RNG even in
+chunks containing wild ground.
 
 The mapping applies the six families to matching scenery: Huskfield Village
 (husk-house, trail, pod trees, sprout plot), Dewcap Grove (quiet ground, caps,
@@ -108,8 +113,8 @@ other shipping GID maps to an approved atlas cell.
 
 The light-shadow fresh atlases still export the `noir` and `etched` comparison
 sheets under `assets/overworld-fresh/starter-area/<direction>/`, each with a
-native 128×64 town/route/collection view. The shipping `rounded` sheet and
-views come from the mapping above.
+native 128×64 town/grove/route/collection view. The shipping `rounded` sheet
+and views come from the mapping above.
 
 ```sh
 node tools/build-starter-area.mjs

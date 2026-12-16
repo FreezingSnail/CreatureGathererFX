@@ -205,8 +205,41 @@ inline void test_spawn_reachability(FxTest &test) {
     test.expectEq(TileProps::tileId(spawn), 275, F("beta spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE), true,
                   F("beta spawn walkable property"));
-    test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER), true,
-                  F("beta spawn encounter property"));
+    test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER), false,
+                  F("beta spawn safe property"));
+
+    // Wild ground is marked separately: grove cap GID 622 and tracked sand
+    // GID 630 are walkable encounter cells; safe rest/route cells are not.
+    const uint16_t grove = rawTileWordAt(18, 5);
+    test.expectEq(TileProps::tileId(grove), 622, F("grove wild raw tile id"));
+    test.expectEq(TileProps::hasTileProp(grove, TileProps::PROP_WALKABLE), true,
+                  F("grove wild walkable"));
+    test.expectEq(TileProps::hasTileProp(grove, TileProps::PROP_ENCOUNTER), true,
+                  F("grove wild encounter"));
+    const uint16_t tracks = rawTileWordAt(16, 9);
+    test.expectEq(TileProps::tileId(tracks), 630, F("track wild raw tile id"));
+    test.expectEq(TileProps::hasTileProp(tracks, TileProps::PROP_WALKABLE), true,
+                  F("track wild walkable"));
+    test.expectEq(TileProps::hasTileProp(tracks, TileProps::PROP_ENCOUNTER), true,
+                  F("track wild encounter"));
+    const uint16_t restCell = rawTileWordAt(10, 4);
+    test.expectEq(TileProps::tileId(restCell), 625, F("rest raw tile id"));
+    test.expectEq(TileProps::hasTileProp(restCell, TileProps::PROP_WALKABLE), true,
+                  F("rest walkable"));
+    test.expectEq(TileProps::hasTileProp(restCell, TileProps::PROP_ENCOUNTER), false,
+                  F("rest safe"));
+    uint8_t walkableCount = 0;
+    uint8_t wildCount = 0;
+    for (uint8_t y = 0; y <= 11; ++y) {
+        for (uint8_t x = 8; x <= 23; ++x) {
+            const uint16_t cell = rawTileWordAt(x, y);
+            if (!TileProps::hasTileProp(cell, TileProps::PROP_WALKABLE)) continue;
+            ++walkableCount;
+            if (TileProps::hasTileProp(cell, TileProps::PROP_ENCOUNTER)) ++wildCount;
+        }
+    }
+    test.expectEq(walkableCount, static_cast<uint8_t>(93), F("beta walkable count"));
+    test.expectEq(wildCount, static_cast<uint8_t>(11), F("beta wild count"));
 
     // Every orthogonal neighbour of the start is enterable.
     test.expectEq(packedWalkableAt(11, 4), true, F("spawn west neighbour walkable"));
@@ -280,13 +313,13 @@ inline void test_tiles(FxTest &test) {
 
     test.expectEq(TileProps::tileId(floorNorth), 275, F("north raw tile id"));
     test.expectEq(TileProps::tileProps(floorNorth),
-                  static_cast<uint8_t>(TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER),
-                  F("north walkable encounter property"));
+                  static_cast<uint8_t>(TileProps::PROP_WALKABLE),
+                  F("north walkable safe property"));
     test.expectEq(TileProps::tileId(floor), 275, F("spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(floor, TileProps::PROP_WALKABLE), true,
                   F("spawn walkable property"));
-    test.expectEq(TileProps::hasTileProp(floor, TileProps::PROP_ENCOUNTER), true,
-                  F("spawn encounter property"));
+    test.expectEq(TileProps::hasTileProp(floor, TileProps::PROP_ENCOUNTER), false,
+                  F("spawn safe property"));
     test.expectEq(TileProps::tileId(wallWest), 262, F("west wall raw tile id"));
     test.expectEq(TileProps::hasTileProp(wallWest, TileProps::PROP_WALKABLE), false,
                   F("west wall is blocked"));

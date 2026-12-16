@@ -3,50 +3,50 @@
   "assets": [
     {
       "key": "beta.ground.plaza_pavers",
-      "label": "Plaza pavers (walkable encounter floor pin)",
-      "tags": ["ground", "floor", "walkable", "encounter"],
+      "label": "Plaza pavers (safe walkable floor pin)",
+      "tags": ["ground", "floor", "walkable"],
       "source": {"kind": "tile", "gid": 275}
     },
     {
       "key": "beta.ground.grove",
-      "label": "Quiet grove ground",
-      "tags": ["ground", "walkable", "encounter"],
+      "label": "Quiet grove ground (safe walkable)",
+      "tags": ["ground", "walkable"],
       "source": {"kind": "tile", "gid": 611}
     },
     {
       "key": "beta.ground.sand_route",
-      "label": "Sand route and rest clearing",
-      "tags": ["ground", "walkable", "encounter", "route"],
+      "label": "Sand route and rest clearing (safe walkable)",
+      "tags": ["ground", "walkable", "route"],
       "source": {"kind": "tile", "gid": 625}
     },
     {
       "key": "beta.ground.village_trail",
-      "label": "Village trail",
-      "tags": ["ground", "walkable", "encounter", "trail"],
+      "label": "Village trail (safe walkable)",
+      "tags": ["ground", "walkable", "trail"],
       "source": {"kind": "tile", "gid": 620}
     },
     {
       "key": "beta.ground.trail_tuft",
-      "label": "Trail tuft",
-      "tags": ["ground", "walkable", "encounter", "decoration"],
+      "label": "Trail tuft (safe detail)",
+      "tags": ["ground", "walkable", "decoration"],
       "source": {"kind": "tile", "gid": 621}
     },
     {
       "key": "beta.ground.crop_sprouts",
-      "label": "Crop patch sprouts",
-      "tags": ["ground", "walkable", "encounter", "decoration"],
+      "label": "Crop patch sprouts (safe detail)",
+      "tags": ["ground", "walkable", "decoration"],
       "source": {"kind": "tile", "gid": 624}
     },
     {
       "key": "beta.ground.grove_cap",
-      "label": "Grove cap ground",
-      "tags": ["ground", "walkable", "encounter"],
+      "label": "Wild grove cap ground (walkable encounter)",
+      "tags": ["ground", "walkable", "encounter", "wild"],
       "source": {"kind": "tile", "gid": 622}
     },
     {
       "key": "beta.ground.route_tracks",
-      "label": "Route tracks",
-      "tags": ["ground", "walkable", "encounter", "route"],
+      "label": "Wild tracked sand (walkable encounter)",
+      "tags": ["ground", "walkable", "encounter", "wild", "route"],
       "source": {"kind": "tile", "gid": 630}
     },
     {

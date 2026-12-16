@@ -35,7 +35,7 @@
       the faced gather hook. Map words are tsx id + 1. -->
  <tile id="260"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="261"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
- <tile id="274"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
+ <tile id="274"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
  <tile id="544"><properties><property name="walkable" type="bool" value="false"/><property name="spare" type="bool" value="true"/></properties></tile>
  <tile id="550"><properties><property name="walkable" type="bool" value="false"/><property name="plantable" type="bool" value="true"/></properties></tile>
  <tile id="599"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
@@ -49,7 +49,7 @@
  <tile id="607"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="608"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="609"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
- <tile id="610"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
+ <tile id="610"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
  <tile id="611"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="612"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="613"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
@@ -58,12 +58,12 @@
  <tile id="616"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="617"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="618"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
- <tile id="619"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
- <tile id="620"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
+ <tile id="619"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
+ <tile id="620"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
  <tile id="621"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
  <tile id="622"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
- <tile id="623"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
- <tile id="624"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="true"/></properties></tile>
+ <tile id="623"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
+ <tile id="624"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
  <tile id="625"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="626"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <tile id="627"><properties><property name="walkable" type="bool" value="false"/></properties></tile>

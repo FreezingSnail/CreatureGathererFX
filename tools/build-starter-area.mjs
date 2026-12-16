@@ -37,8 +37,11 @@ const HABITAT_ROWS = 5;
 
 // ---------------------------------------------------------------------------
 // Authored layout. Rows run v0..v11; columns u0..u15; world x = 8 + u.
-// walk: 1 walkable. Everything walkable is an encounter tile, matching the
-// first-beta contract and the four authored route chunks (extended to six).
+// walk: 1 walkable. wild: 1 walkable encounter ground. Safe steps perform
+// zero encounter work; the eleven wild cells are the grove x18-20/y4-6 and
+// the bypassable route tracks (16,9)/(17,9). The guide cell (16,4 -> local
+// 8,4) is walkable ground occupied by the guide and stays out of the safe
+// player-position set.
 // ---------------------------------------------------------------------------
 const walkRows = [
   '0000000000000000',
@@ -55,6 +58,22 @@ const walkRows = [
   '0000000000000000',
 ];
 const walk = walkRows.map((row) => [...row].map((c) => c === '1'));
+const wildRows = [
+  '0000000000000000',
+  '0000000000000000',
+  '0000000000000000',
+  '0000000000000000',
+  '0000000000111000',
+  '0000000000111000',
+  '0000000000111000',
+  '0000000000000000',
+  '0000000000000000',
+  '0000000011000000',
+  '0000000000000000',
+  '0000000000000000',
+];
+const wild = wildRows.map((row) => [...row].map((c) => c === '1'));
+const GUIDE_CELL = { x: 8, y: 4 }; // local; world (16,4)
 
 // Ground: 0 grass, 1 dirt, 3 paving. These are catalog tile ids from the
 // fresh atlas (not shipping GIDs); the flattener owns the GID mapping.
@@ -108,11 +127,26 @@ putObject(6, 2, [[48]]);            // plant plot (pinned GID 551)
 putObject(5, 7, [[56]]);            // east door jamb boulder (pinned GID 261)
 putObject(13, 9, [[74]]);           // boss landmark crystal
 
-// Walkable decoration: flowers/crops overlay only; they never change collision.
-for (const [u, v] of [[2, 3], [5, 5], [3, 6], [7, 3], [9, 4], [12, 3], [13, 3], [14, 4],
-                      [6, 9], [9, 9], [11, 5]]) putObject(u, v, [[47]]);
-for (const [u, v] of [[7, 4], [8, 4], [9, 4], [7, 5], [8, 5]]) {
+// Walkable decoration: safe-path tufts and the guide-area crop patches only.
+// Wild motifs are assigned exclusively to wild cells below; no scattered cap
+// or track art stays on safe ground.
+for (const [u, v] of [[2, 3], [5, 5], [3, 6]]) putObject(u, v, [[47]]);
+for (const [u, v] of [[7, 4], [8, 4], [7, 5], [8, 5]]) {
   if (object[v][u] === null) object[v][u] = 48;
+}
+// Wild cells: one continuous motif per patch. Object 47 is the atlas overlay
+// the combo flattener maps to the pinned wild GIDs: grove cap (622) over the
+// grass grove and tracked sand (630) over the route. Keep guide/station/plot
+// overlays clear of wild ground.
+for (let v = 0; v < AREA.height; v += 1) {
+  for (let u = 0; u < AREA.width; u += 1) {
+    if (!wild[v][u]) continue;
+    if (object[v][u] !== null) throw Error(`wild cell (${u},${v}) overlaps an object`);
+    object[v][u] = 47;
+  }
+}
+for (const [u, v] of [[start.x, start.y], [4, 6], [4, 7], [4, 8]]) {
+  if (wild[v][u]) throw Error(`pinned safe floor (${u},${v}) cannot be wild`);
 }
 
 // Pinned floor cells must share the plain paving combo; clear decoration there.
@@ -127,27 +161,105 @@ if (object[2][6] !== 48) throw Error('plant cell must carry the crops art');
 // Validation over the authored layout.
 // ---------------------------------------------------------------------------
 if (walk.length !== AREA.height) throw Error('walk rows do not cover the area');
+if (wild.length !== AREA.height) throw Error('wild rows do not cover the area');
 walk.forEach((row, v) => { if (row.length !== AREA.width) throw Error(`walk row ${v} has ${row.length} cells`); });
+wild.forEach((row, v) => { if (row.length !== AREA.width) throw Error(`wild row ${v} has ${row.length} cells`); });
 const walkable = new Set();
+const wildCells = new Set();
 for (let v = 0; v < AREA.height; v += 1) {
   for (let u = 0; u < AREA.width; u += 1) {
+    if (wild[v][u] && !walk[v][u]) throw Error(`wild cell (${u},${v}) must be walkable`);
+    if (wild[v][u]) wildCells.add(`${u},${v}`);
     if (walk[v][u]) walkable.add(`${u},${v}`);
   }
 }
+const EXPECTED_WILD = [
+  ...[4, 5, 6].flatMap((v) => [10, 11, 12].map((u) => `${u},${v}`)),
+  '8,9', '9,9',
+].sort();
+if (wildCells.size !== 11 ||
+    [...wildCells].sort().join(' ') !== EXPECTED_WILD.join(' ')) {
+  throw Error(`wild cells drifted: ${[...wildCells].sort().join(' ')}`);
+}
+const guideKey = `${GUIDE_CELL.x},${GUIDE_CELL.y}`;
+if (!walkable.has(guideKey) || wildCells.has(guideKey)) {
+  throw Error('guide cell must stay walkable safe ground');
+}
 const voidKey = `${VOID_CELL.x},${VOID_CELL.y}`;
 if (walk[VOID_CELL.y][VOID_CELL.x]) throw Error('void fixture cell cannot be walkable');
-const queue = [[start.x, start.y]];
-const seen = new Set([`${start.x},${start.y}`]);
-while (queue.length) {
-  const [u, v] = queue.shift();
-  for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const nu = u + du, nv = v + dv, key = `${nu},${nv}`;
-    if (seen.has(key) || !walkable.has(key)) continue;
-    seen.add(key);
-    queue.push([nu, nv]);
+const bfs = (allowed) => {
+  const queue = [[start.x, start.y]];
+  const seen = new Set([`${start.x},${start.y}`]);
+  while (queue.length) {
+    const [u, v] = queue.shift();
+    for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nu = u + du, nv = v + dv, key = `${nu},${nv}`;
+      if (seen.has(key) || !allowed.has(key)) continue;
+      seen.add(key);
+      queue.push([nu, nv]);
+    }
   }
-}
+  return seen;
+};
+const seen = bfs(walkable);
 if (seen.size !== walkable.size) throw Error(`walkable graph splits: ${seen.size}/${walkable.size}`);
+const safePlayerCells = new Set([...walkable].filter((key) => key !== guideKey && !wildCells.has(key)));
+const safeSeen = bfs(safePlayerCells);
+if (safeSeen.size !== 81) throw Error(`safe player graph splits: ${safeSeen.size}/${safePlayerCells.size}`);
+// Safe access to every service, both doors, the boss approach and each wild
+// patch boundary before boarding.
+const safeTargets = {
+  start: [start.x, start.y],
+  boxApproach: [2, 2],
+  plantApproach: [5, 2],
+  rest: [2, 4],
+  door: [4, 7],
+  gate: [4, 9],
+  bossApproach: [12, 9],
+  guideNorth: [8, 3],
+  guideSouth: [8, 5],
+  guideWest: [7, 4],
+  guideEast: [9, 4],
+  groveEntry: [9, 4],
+  trackBypass: [8, 8],
+};
+for (const [name, [u, v]] of Object.entries(safeTargets)) {
+  if (!safeSeen.has(`${u},${v}`)) throw Error(`safe route misses ${name} (${u},${v})`);
+}
+const wildQueue = [...wildCells];
+const wildSeen = new Set();
+let wildPatches = 0;
+let safeWildEntries = 0;
+for (const startWild of wildQueue) {
+  if (wildSeen.has(startWild)) continue;
+  wildPatches += 1;
+  const component = [];
+  const queue = [startWild];
+  wildSeen.add(startWild);
+  while (queue.length) {
+    const [u, v] = queue.shift().split(',').map(Number);
+    component.push([u, v]);
+    for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const key = `${u + du},${v + dv}`;
+      if (wildCells.has(key) && !wildSeen.has(key)) {
+        wildSeen.add(key);
+        queue.push(key);
+      }
+    }
+  }
+  const entries = new Set();
+  for (const [u, v] of component) {
+    for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const key = `${u + du},${v + dv}`;
+      if (safeSeen.has(key)) entries.add(key);
+    }
+  }
+  if (entries.size === 0) throw Error(`wild patch at ${startWild} has no safe approach`);
+  safeWildEntries += entries.size;
+}
+if (wildPatches !== 2 || safeWildEntries === 0) {
+  throw Error(`expected two accessible wild patches, found ${wildPatches}`);
+}
 for (const key of walkable) {
   const [u, v] = key.split(',').map(Number);
   if (u < 0 || v < 0 || u >= AREA.width || v >= AREA.height) throw Error(`walk escapes bounds at ${key}`);
@@ -359,7 +471,7 @@ const SHIPPING_ART = {
   // Pinned first-beta GIDs.
   261: { atlas: 69, role: 'gate east jamb geode' },
   262: { atlas: 61, role: 'crystal outcrop top-right' },
-  275: { atlas: 56, role: 'plaza pavers (walkable floor pin)' },
+  275: { atlas: 56, role: 'plaza pavers (safe walkable floor pin)' },
   545: { atlas: 56, role: 'lure box cell; pocket box sprite draws over it' },
   551: { atlas: 3, role: 'plant cell; pocket plot sprite draws over it' },
   // Huskfield Village: town block.
@@ -374,7 +486,7 @@ const SHIPPING_ART = {
   608: { atlas: 13, role: 'husk-house wall left' },
   609: { atlas: 14, role: 'husk-house door' },
   610: { atlas: 15, role: 'husk-house wall right' },
-  611: { atlas: 0, role: 'quiet grove ground' },
+  611: { atlas: 0, role: 'quiet grove ground (safe walkable)' },
   612: { atlas: 43, role: 'sprout-shop lower left' },
   613: { atlas: 44, role: 'sprout-shop door' },
   614: { atlas: 45, role: 'sprout-shop lower right' },
@@ -383,17 +495,17 @@ const SHIPPING_ART = {
   617: { atlas: 1, role: 'sprout-shop solid base' },
   618: { atlas: 1, role: 'sprout-shop solid base' },
   619: { drawn: 'pod-crown', role: 'border pod tree crown' },
-  620: { atlas: 8, role: 'village trail' },
-  621: { atlas: 2, role: 'trail tuft' },
-  622: { atlas: 19, role: 'grove cap' },
+  620: { atlas: 8, role: 'village trail (safe walkable)' },
+  621: { atlas: 2, role: 'trail tuft (safe detail)' },
+  622: { atlas: 19, role: 'wild grove cap ground (encounter)' },
   623: { drawn: 'pod-trunk', role: 'border pod tree trunk' },
-  624: { atlas: 3, role: 'crop patch sprouts' },
-  625: { atlas: 38, role: 'sand route and rest clearing' },
+  624: { atlas: 3, role: 'crop patch sprouts (safe detail)' },
+  625: { atlas: 38, role: 'sand route and rest clearing (safe walkable)' },
   626: { atlas: 75, role: 'crystal outcrop spire' },
   627: { atlas: 59, role: 'solid cave edge wall' },
   628: { atlas: 68, role: 'solid cave edge base-left' },
   629: { atlas: 60, role: 'solid cave edge base-right' },
-  630: { atlas: 37, role: 'route tracks' },
+  630: { atlas: 37, role: 'wild tracked sand (encounter)' },
   631: { atlas: 35, role: 'collection spiral landmark' },
 };
 
@@ -401,6 +513,16 @@ function shippingTile(gid) {
   const entry = SHIPPING_ART[gid];
   if (!entry) throw Error(`shipping GID ${gid} has no Six Habitats source`);
   return entry.atlas !== undefined ? habitatTile(entry.atlas) : drawnTile(entry.drawn);
+}
+
+// Wild motifs belong exclusively to the wild GIDs below; safe walkable
+// ground and blocking scenery keep their existing approved atlas sources.
+if (!SHIPPING_ART[622].atlas && SHIPPING_ART[622].atlas !== 0) throw Error('missing GID 622 art');
+if (SHIPPING_ART[622].atlas !== 19 || SHIPPING_ART[630].atlas !== 37) {
+  throw Error('wild GIDs must keep the approved cap (19) and tracks (37) art');
+}
+if (SHIPPING_ART[611].atlas !== 0 || SHIPPING_ART[625].atlas !== 38) {
+  throw Error('safe ground GIDs must keep the approved chalk (0) and sand (38) art');
 }
 
 function shippingSource(entry) {
@@ -419,18 +541,23 @@ const combos = new Map();
 for (let v = 0; v < AREA.height; v += 1) {
   for (let u = 0; u < AREA.width; u += 1) {
     if (u === VOID_CELL.x && v === VOID_CELL.y) {
-      cells.push({ u, v, gid: 0, ground: null, object: null, walkable: false });
+      cells.push({ u, v, gid: 0, ground: null, object: null, walkable: false, wild: false });
       continue;
     }
-    const key = `${ground[v][u]}:${object[v][u] ?? -1}:${walk[v][u] ? 1 : 0}`;
-    if (!combos.has(key)) {
-      combos.set(key, { ground: ground[v][u], object: object[v][u], walkable: walk[v][u], cells: [] });
-    }
+    const combo = { ground: ground[v][u], object: object[v][u], walkable: walk[v][u], wild: wild[v][u] };
+    const key = `${combo.ground}:${combo.object ?? -1}:${combo.walkable ? 1 : 0}:${combo.wild ? 1 : 0}`;
+    if (!combos.has(key)) combos.set(key, { ...combo, cells: [] });
     combos.get(key).cells.push([u, v]);
-    cells.push({ u, v, key, gid: null, ground: ground[v][u], object: object[v][u], walkable: walk[v][u] });
+    cells.push({ u, v, key, gid: null, ...combo });
   }
 }
-const comboKey = (v, u) => `${ground[v][u]}:${object[v][u] ?? -1}:${walk[v][u] ? 1 : 0}`;
+const comboKey = (v, u) =>
+  `${ground[v][u]}:${object[v][u] ?? -1}:${walk[v][u] ? 1 : 0}:${wild[v][u] ? 1 : 0}`;
+// Wild grove/tracks reuse the existing grove-cap (622) and route-tracks (630)
+// GIDs so their art meanings stay stable while their TSX mask becomes
+// encounter-only on wild ground. Safe cells keep their existing GIDs.
+const WILD_GROVE_CELL = { x: 10, y: 4 };
+const WILD_TRACK_CELL = { x: 8, y: 9 };
 const reservedByKey = new Map([
   [comboKey(pinned.start[1], pinned.start[0]), PINNED.floor],
   [comboKey(pinned.rest[1], pinned.rest[0]), PINNED.rest],
@@ -438,9 +565,14 @@ const reservedByKey = new Map([
   [comboKey(2, 6), PINNED.plant],
   [comboKey(7, 3), PINNED.westWall],
   [comboKey(7, 5), PINNED.eastWall],
+  [comboKey(WILD_GROVE_CELL.y, WILD_GROVE_CELL.x), 622],
+  [comboKey(WILD_TRACK_CELL.y, WILD_TRACK_CELL.x), 630],
 ]);
+const usedGidsDupCheck = new Set();
 for (const [key, gid] of reservedByKey) {
   if (!combos.has(key)) throw Error(`reserved combo ${key} is not authored`);
+  if (usedGidsDupCheck.has(gid)) throw Error(`reserved GID ${gid} assigned twice`);
+  usedGidsDupCheck.add(gid);
   combos.get(key).gid = gid;
 }
 const usedGids = new Set(reservedByKey.values());
@@ -458,6 +590,20 @@ for (const cell of cells) {
   cell.gid = combos.get(cell.key).gid;
 }
 const byGid = new Map([...combos.values()].map((combo) => [combo.gid, combo]));
+const groveCombo = byGid.get(622);
+const trackCombo = byGid.get(630);
+if (!groveCombo?.wild || groveCombo.ground !== 0 || groveCombo.object !== 47 ||
+    groveCombo.walkable !== true || groveCombo.cells.length !== 9) {
+  throw Error('GID 622 must stay the nine-cell wild grove cap combo');
+}
+if (!trackCombo?.wild || trackCombo.ground !== 191 || trackCombo.object !== 47 ||
+    trackCombo.walkable !== true || trackCombo.cells.length !== 2) {
+  throw Error('GID 630 must stay the two-cell wild tracked sand combo');
+}
+for (const [gid, combo] of byGid) {
+  if (combo.wild && ![622, 630].includes(gid)) throw Error(`unexpected wild combo GID ${gid}`);
+  if (combo.wild && !combo.walkable) throw Error(`wild combo GID ${gid} is not walkable`);
+}
 
 // ---------------------------------------------------------------------------
 // Shipping sheet mutations: copy the base sheet, then install the approved
@@ -516,7 +662,8 @@ const authoredProps = new Map();
 for (const [gid, combo] of byGid) {
   const props = [];
   props.push(`<property name="walkable" type="bool" value="${combo.walkable ? 'true' : 'false'}"/>`);
-  if (combo.walkable) props.push('<property name="encounter" type="bool" value="true"/>');
+  if (combo.walkable && combo.wild) props.push('<property name="encounter" type="bool" value="true"/>');
+  if (combo.wild && !combo.walkable) throw Error(`wild combo GID ${gid} must be walkable`);
   if (gid === PINNED.box) props.push('<property name="spare" type="bool" value="true"/>');
   if (gid === PINNED.plant) props.push('<property name="plantable" type="bool" value="true"/>');
   authoredProps.set(gid, `<tile id="${gid - 1}"><properties>${props.join('')}</properties></tile>`);
@@ -600,14 +747,22 @@ function cropView(world, playerX, playerY) {
   }
   return out;
 }
+const wildPositions = [...wildCells]
+  .map((key) => key.split(',').map(Number))
+  .map(([u, v]) => ({ x: AREA.x + u, y: AREA.y + v }))
+  .sort((a, b) => a.y - b.y || a.x - b.x);
 const views = [
   { name: 'town', x: start.x, y: start.y },
-  { name: 'route', x: 8, y: 9 },
+  { name: 'grove', x: 11, y: 5 },
+  // Route preview stands on safe bypass row 8 so both wild track cells
+  // (16,9)/(17,9) and the safe row above are visible without the player
+  // covering the tracked-sand motif.
+  { name: 'route', x: 8, y: 8 },
   { name: 'collection', x: 11, y: 4 },
 ];
 const manifest = {
   reviewOnly: false,
-  description: 'First-beta starter town, first route and collection area on the owner-approved Six Habitats art; noir and etched sheets keep the light-shadow fresh composition for comparison.',
+  description: 'First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 93 walkable cells with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 81 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.',
   artSource: 'docs/assets/habitat-tiles/atlas.png',
   artSha256: HABITAT_SHA256,
   area: { x: AREA.x, y: AREA.y, width: AREA.width, height: AREA.height },
@@ -618,15 +773,22 @@ const manifest = {
   sheet: [COLUMNS * TILE, SHEET_ROWS * TILE],
   pinnedGids: PINNED,
   walkableCells: walkable.size,
+  wildCells: wildCells.size,
+  safeCells: walkable.size - wildCells.size,
+  safePlayerCells: safeSeen.size,
+  wildPositions,
+  guide: { x: AREA.x + GUIDE_CELL.x, y: AREA.y + GUIDE_CELL.y },
   start: { x: AREA.x + start.x, y: AREA.y + start.y },
   zones: [1, 2, 33, 34, 65, 66],
   layout: {
     walk: walkRows.map((row) => [...row].map((c) => (c === '1' ? 1 : 0))),
+    wild: wildRows.map((row) => [...row].map((c) => (c === '1' ? 1 : 0))),
     ground,
     objects: object,
   },
   combos: [...byGid.entries()].sort((a, b) => a[0] - b[0]).map(([gid, combo]) => ({
-    gid, ground: combo.ground, object: combo.object, walkable: combo.walkable, cells: combo.cells,
+    gid, ground: combo.ground, object: combo.object, walkable: combo.walkable,
+    wild: combo.wild, encounter: combo.wild, cells: combo.cells,
   })),
   habitatMapping: [...mapGids].sort((a, b) => a - b).map((gid) => ({
     gid, role: SHIPPING_ART[gid].role, ...shippingSource(SHIPPING_ART[gid]),
@@ -686,4 +848,4 @@ fs.writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`);
 manifest.editorSheet = 'images/tiles-editor.png';
 manifest.editorIndexing = 'editor index N displays and writes shipping GID N art; frame 0 is blank';
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`PASS: ${walkable.size} walkable cells, ${byGid.size} combos, ${mapGids.size} mapped GIDs; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);
+console.log(`PASS: ${walkable.size} walkable cells (${wildCells.size} wild, ${safeSeen.size} connected safe player positions), ${byGid.size} combos, ${mapGids.size} mapped GIDs; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);

@@ -1,6 +1,6 @@
 {
   "reviewOnly": false,
-  "description": "First-beta starter town, first route and collection area on the owner-approved Six Habitats art; noir and etched sheets keep the light-shadow fresh composition for comparison.",
+  "description": "First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 93 walkable cells with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 81 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.",
   "artSource": "docs/assets/habitat-tiles/atlas.png",
   "artSha256": "13260319ae81310fc5065888350dee8d5a3ac6e89f0f7dda8de6d20ef2935137",
   "area": {
@@ -30,6 +30,59 @@
     "rest": 625
   },
   "walkableCells": 93,
+  "wildCells": 11,
+  "safeCells": 82,
+  "safePlayerCells": 81,
+  "wildPositions": [
+    {
+      "x": 18,
+      "y": 4
+    },
+    {
+      "x": 19,
+      "y": 4
+    },
+    {
+      "x": 20,
+      "y": 4
+    },
+    {
+      "x": 18,
+      "y": 5
+    },
+    {
+      "x": 19,
+      "y": 5
+    },
+    {
+      "x": 20,
+      "y": 5
+    },
+    {
+      "x": 18,
+      "y": 6
+    },
+    {
+      "x": 19,
+      "y": 6
+    },
+    {
+      "x": 20,
+      "y": 6
+    },
+    {
+      "x": 16,
+      "y": 9
+    },
+    {
+      "x": 17,
+      "y": 9
+    }
+  ],
+  "guide": {
+    "x": 16,
+    "y": 4
+  },
   "start": {
     "x": 12,
     "y": 4
@@ -220,6 +273,224 @@
         1,
         1,
         1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "wild": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
         0,
         0,
         0
@@ -542,13 +813,13 @@
         null,
         null,
         null,
-        47,
         null,
         null,
         null,
         null,
-        47,
-        47,
+        null,
+        null,
+        null,
         null,
         53
       ],
@@ -562,12 +833,12 @@
         null,
         48,
         48,
+        null,
+        47,
+        47,
         47,
         null,
         null,
-        null,
-        null,
-        47,
         54
       ],
       [
@@ -581,9 +852,9 @@
         48,
         48,
         null,
-        null,
         47,
-        null,
+        47,
+        47,
         null,
         null,
         53
@@ -599,9 +870,9 @@
         null,
         null,
         null,
-        null,
-        null,
-        null,
+        47,
+        47,
+        47,
         null,
         null,
         54
@@ -649,9 +920,9 @@
         55,
         null,
         null,
+        null,
+        null,
         47,
-        null,
-        null,
         47,
         null,
         null,
@@ -704,6 +975,8 @@
       "ground": 0,
       "object": 56,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           5,
@@ -716,6 +989,8 @@
       "ground": 0,
       "object": 50,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -756,6 +1031,8 @@
       "ground": 3,
       "object": null,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           2,
@@ -804,6 +1081,8 @@
       "ground": 3,
       "object": 56,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -816,6 +1095,8 @@
       "ground": 1,
       "object": 48,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           6,
@@ -828,6 +1109,8 @@
       "ground": 0,
       "object": 55,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -920,6 +1203,8 @@
       "ground": 0,
       "object": 57,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -932,6 +1217,8 @@
       "ground": 0,
       "object": 58,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           2,
@@ -944,6 +1231,8 @@
       "ground": 0,
       "object": 59,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           3,
@@ -956,6 +1245,8 @@
       "ground": 0,
       "object": 63,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           10,
@@ -968,6 +1259,8 @@
       "ground": 0,
       "object": 64,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           11,
@@ -980,6 +1273,8 @@
       "ground": 0,
       "object": 65,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           12,
@@ -992,6 +1287,8 @@
       "ground": 0,
       "object": 72,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1008,6 +1305,8 @@
       "ground": 0,
       "object": 60,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -1020,6 +1319,8 @@
       "ground": 0,
       "object": 61,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           2,
@@ -1032,6 +1333,8 @@
       "ground": 0,
       "object": 62,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           3,
@@ -1044,6 +1347,8 @@
       "ground": 0,
       "object": null,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           4,
@@ -1110,6 +1415,10 @@
           3
         ],
         [
+          7,
+          3
+        ],
+        [
           8,
           3
         ],
@@ -1126,6 +1435,14 @@
           3
         ],
         [
+          12,
+          3
+        ],
+        [
+          13,
+          3
+        ],
+        [
           14,
           3
         ],
@@ -1134,19 +1451,15 @@
           4
         ],
         [
-          10,
-          4
-        ],
-        [
-          11,
-          4
-        ],
-        [
-          12,
+          9,
           4
         ],
         [
           13,
+          4
+        ],
+        [
+          14,
           4
         ],
         [
@@ -1155,14 +1468,6 @@
         ],
         [
           9,
-          5
-        ],
-        [
-          10,
-          5
-        ],
-        [
-          12,
           5
         ],
         [
@@ -1179,18 +1484,6 @@
         ],
         [
           9,
-          6
-        ],
-        [
-          10,
-          6
-        ],
-        [
-          11,
-          6
-        ],
-        [
-          12,
           6
         ],
         [
@@ -1208,6 +1501,8 @@
       "ground": 0,
       "object": 66,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           10,
@@ -1220,6 +1515,8 @@
       "ground": 0,
       "object": 67,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           11,
@@ -1232,6 +1529,8 @@
       "ground": 0,
       "object": 68,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           12,
@@ -1244,6 +1543,8 @@
       "ground": 0,
       "object": 73,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1260,6 +1561,8 @@
       "ground": 0,
       "object": 69,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           10,
@@ -1272,6 +1575,8 @@
       "ground": 0,
       "object": 70,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           11,
@@ -1284,6 +1589,8 @@
       "ground": 0,
       "object": 71,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           12,
@@ -1296,6 +1603,8 @@
       "ground": 0,
       "object": 53,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1320,6 +1629,8 @@
       "ground": 1,
       "object": null,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -1368,6 +1679,8 @@
       "ground": 1,
       "object": 47,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           2,
@@ -1388,30 +1701,44 @@
       "ground": 0,
       "object": 47,
       "walkable": true,
+      "wild": true,
+      "encounter": true,
       "cells": [
         [
-          7,
-          3
-        ],
-        [
-          12,
-          3
-        ],
-        [
-          13,
-          3
-        ],
-        [
-          9,
-          4
-        ],
-        [
-          14,
+          10,
           4
         ],
         [
           11,
+          4
+        ],
+        [
+          12,
+          4
+        ],
+        [
+          10,
           5
+        ],
+        [
+          11,
+          5
+        ],
+        [
+          12,
+          5
+        ],
+        [
+          10,
+          6
+        ],
+        [
+          11,
+          6
+        ],
+        [
+          12,
+          6
         ]
       ]
     },
@@ -1420,6 +1747,8 @@
       "ground": 0,
       "object": 54,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1444,6 +1773,8 @@
       "ground": 0,
       "object": 48,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           7,
@@ -1468,6 +1799,8 @@
       "ground": 191,
       "object": null,
       "walkable": true,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           2,
@@ -1526,11 +1859,11 @@
           9
         ],
         [
-          7,
+          6,
           9
         ],
         [
-          8,
+          7,
           9
         ],
         [
@@ -1552,6 +1885,8 @@
       "ground": 0,
       "object": 49,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1592,6 +1927,8 @@
       "ground": 0,
       "object": null,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           13,
@@ -1656,6 +1993,8 @@
       "ground": 0,
       "object": 51,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           0,
@@ -1696,6 +2035,8 @@
       "ground": 0,
       "object": 52,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           1,
@@ -1736,9 +2077,11 @@
       "ground": 191,
       "object": 47,
       "walkable": true,
+      "wild": true,
+      "encounter": true,
       "cells": [
         [
-          6,
+          8,
           9
         ],
         [
@@ -1752,6 +2095,8 @@
       "ground": 0,
       "object": 74,
       "walkable": false,
+      "wild": false,
+      "encounter": false,
       "cells": [
         [
           13,
@@ -1841,7 +2186,7 @@
     },
     {
       "gid": 275,
-      "role": "plaza pavers (walkable floor pin)",
+      "role": "plaza pavers (safe walkable floor pin)",
       "source": "atlas:56",
       "name": "pavers"
     },
@@ -1949,7 +2294,7 @@
     },
     {
       "gid": 611,
-      "role": "quiet grove ground",
+      "role": "quiet grove ground (safe walkable)",
       "source": "atlas:0",
       "name": "chalk"
     },
@@ -2003,19 +2348,19 @@
     },
     {
       "gid": 620,
-      "role": "village trail",
+      "role": "village trail (safe walkable)",
       "source": "atlas:8",
       "name": "trail"
     },
     {
       "gid": 621,
-      "role": "trail tuft",
+      "role": "trail tuft (safe detail)",
       "source": "atlas:2",
       "name": "tuft"
     },
     {
       "gid": 622,
-      "role": "grove cap",
+      "role": "wild grove cap ground (encounter)",
       "source": "atlas:19",
       "name": "cap"
     },
@@ -2027,13 +2372,13 @@
     },
     {
       "gid": 624,
-      "role": "crop patch sprouts",
+      "role": "crop patch sprouts (safe detail)",
       "source": "atlas:3",
       "name": "seed"
     },
     {
       "gid": 625,
-      "role": "sand route and rest clearing",
+      "role": "sand route and rest clearing (safe walkable)",
       "source": "atlas:38",
       "name": "sand"
     },
@@ -2063,7 +2408,7 @@
     },
     {
       "gid": 630,
-      "role": "route tracks",
+      "role": "wild tracked sand (encounter)",
       "source": "atlas:37",
       "name": "tracks"
     },
@@ -2095,9 +2440,14 @@
       "y": 4
     },
     {
+      "name": "grove",
+      "x": 11,
+      "y": 5
+    },
+    {
       "name": "route",
       "x": 8,
-      "y": 9
+      "y": 8
     },
     {
       "name": "collection",

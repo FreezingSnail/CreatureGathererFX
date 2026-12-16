@@ -782,7 +782,7 @@ test('packed encounter tables equal the five authored contract groups in order',
   }
 });
 
-test('authored zone defs cover every route chunk and map each lure type to its themed table', () => {
+test('authored zone defs cover every reachable chunk and map each lure type to its themed table', () => {
   const { zones } = parseEncounterSource();
   assert.equal(zones.length, ENCOUNTER_ZONE_COUNT * ENCOUNTER_ZONE_BYTES,
     'encounters.txt packs exactly the fixed zone slots');
@@ -800,18 +800,29 @@ test('authored zone defs cover every route chunk and map each lure type to its t
 
   const word = loadGeneratedCollision();
   const routeChunks = new Set();
+  const wildChunks = new Set();
+  for (let y = area.min_y; y <= area.max_y; y += 1) {
+    for (let x = area.min_x; x <= area.max_x; x += 1) {
+      if (encounterGids.has(worldMap.tiles[y][x])) {
+        assert.notEqual((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT, 0,
+          `packed encounter property at (${x},${y})`);
+        assert.notEqual(tileIdOf(word(x, y)), 0, `packed encounter tile at (${x},${y})`);
+        wildChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+      }
+      if (isWalkableWord(word(x, y))) {
+        routeChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+      }
+    }
+  }
+  assert.deepEqual([...wildChunks].sort((a, b) => a - b), [34, 66],
+    'wild encounter tiles sit in the grove and route-track chunks');
   let encounterCells = 0;
   for (let y = area.min_y; y <= area.max_y; y += 1) {
     for (let x = area.min_x; x <= area.max_x; x += 1) {
-      if (!encounterGids.has(worldMap.tiles[y][x])) continue;
-      encounterCells += 1;
-      assert.notEqual((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT, 0,
-        `packed encounter property at (${x},${y})`);
-      assert.notEqual(tileIdOf(word(x, y)), 0, `packed encounter tile at (${x},${y})`);
-      routeChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+      if (encounterGids.has(worldMap.tiles[y][x])) encounterCells += 1;
     }
   }
-  assert.ok(encounterCells > 0, 'the authored area carries encounter tiles');
+  assert.equal(encounterCells, 11, 'the authored area carries exactly eleven wild cells');
 
   const activeZones = [];
   let sentinelSeen = false;
@@ -880,8 +891,8 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
   assert.ok(guide, 'the authored guide NPC is present');
   assert.ok(inArea(guide.x, guide.y), 'the guide NPC stays inside the authored area');
   assert.equal(guide.script,
-    'on face; if flag_started say {Wild foes  press B|then A for GATHER|Lure the box north|then walk 6 tiles|Return by 12 steps|for the visitor}; if flag_started stop; if flag_gift say {Pick a starter|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Pick one of three|to begin};',
-    'the guide NPC grants the first lure once and gates the gift flag');
+    'on face; if flag_started say {Safe paths stay|off wild ground|Cap and track wild|B then A GATHER|Lure box 6 tiles|Return: 12 steps}; if flag_started stop; if flag_gift say {Pick a starter|at the box north}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box north}; say {Pick one of three|to begin};',
+    'the guide NPC grants the first lure once, gates the gift flag and points to safe paths and wild ground');
   assert.ok(!guide.script.startsWith('@'), 'the guide is executable content, not a location marker');
 
   const warps = [];
@@ -962,7 +973,7 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
     'every walkable cell of the authored area is reachable and none outside is');
 });
 
-test('the authored routes carry encounter tiles in every reachable chunk', () => {
+test('every reachable chunk stays zoned and only the eleven wild cells roll encounters', () => {
   const word = loadGeneratedCollision();
   const reach = bfsReachable(word, area.start_x, area.start_y);
   const reachChunks = new Set();
@@ -981,13 +992,25 @@ test('the authored routes carry encounter tiles in every reachable chunk', () =>
     assert.ok(covered.has(chunk),
       `reachable chunk ${chunk} must have an authored zone so a deposited lure survives`);
   }
-  // A deposited lure is cleared when the destination chunk has encounter tiles
-  // but no zone, so the reachable set must be fully covered.
-  const contact = [...reach].every((key) => {
+  assert.deepEqual([...covered].sort((a, b) => a - b),
+    [...reachChunks].sort((a, b) => a - b),
+    'the six reachable chunks keep their existing authored zones');
+  const wildReach = [...reach].filter((key) => {
     const [x, y] = key.split(',').map(Number);
-    return (word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT;
-  });
-  assert.equal(contact, true, 'every reachable route cell is an encounter tile');
+    return ((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT) !== 0;
+  }).sort();
+  const expectedWild = [
+    ...[4, 5, 6].flatMap((y) => [18, 19, 20].map((x) => `${x},${y}`)),
+    '16,9', '17,9',
+  ].sort();
+  assert.deepEqual(wildReach, expectedWild,
+    'only the eleven wild cells carry encounter; safe routes stay zero-RNG');
+  for (const key of reach) {
+    if (expectedWild.includes(key)) continue;
+    const [x, y] = key.split(',').map(Number);
+    assert.equal((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT, 0,
+      `safe reachable cell ${key} has no encounter bit`);
+  }
 });
 
 test('the unpacked map encounter grids stay inert sentinels', () => {

@@ -235,7 +235,9 @@ test('authoring config and catalog reference only existing TSX frames and blocks
 test('curated catalog covers beta categories with truthful TSX/block properties', () => {
   const byKey = new Map(catalog.assets.map((asset) => [asset.key, asset]));
   const required = [
+    ['ground', 'walkable'],
     ['ground', 'walkable', 'encounter'],
+    ['ground', 'walkable', 'encounter', 'wild'],
     ['boundary', 'scenery', 'blocking'],
     ['plot', 'prop', 'plantable'],
     ['deposit', 'prop', 'spare'],
@@ -254,17 +256,31 @@ test('curated catalog covers beta categories with truthful TSX/block properties'
   assert.equal(byKey.get('beta.deposit.lure_box').source.gid, 545);
   assert.equal(byKey.get('beta.ground.grove').source.gid, 611);
   assert.equal(byKey.get('beta.ground.sand_route').source.gid, 625);
+  assert.equal(byKey.get('beta.ground.grove_cap').source.gid, 622);
+  assert.equal(byKey.get('beta.ground.route_tracks').source.gid, 630);
   assert.equal(byKey.get('beta.door.husk_house').source.gid, 609);
   assert.equal(byKey.get('beta.door.sprout_shop').source.gid, 613);
   assert.equal(byKey.get('beta.floor.west_room').source.gid, 8);
   assert.equal(byKey.get('beta.motif.rock_wall').source.id, 1);
+  assert.equal(byKey.get('beta.ground.grove_cap').tags.includes('wild'), true);
+  assert.equal(byKey.get('beta.ground.route_tracks').tags.includes('wild'), true);
+  for (const key of ['beta.ground.plaza_pavers', 'beta.ground.grove',
+    'beta.ground.sand_route', 'beta.ground.village_trail',
+    'beta.ground.trail_tuft', 'beta.ground.crop_sprouts']) {
+    assert.equal(byKey.get(key).tags.includes('encounter'), false, `${key} is safe ground`);
+    assert.equal(byKey.get(key).tags.includes('wild'), false, `${key} is not wild`);
+  }
 
   for (const asset of catalog.assets) {
     if (asset.source.kind !== 'tile') continue;
     const mask = gidMask(asset.source.gid);
     if (asset.tags.includes('ground')) {
       assert.ok((mask & PROP.walkable) !== 0, `${asset.key} ground is walkable`);
-      assert.ok((mask & PROP.encounter) !== 0, `${asset.key} ground is encounter`);
+      const taggedWild = asset.tags.includes('wild');
+      assert.equal(asset.tags.includes('encounter'), taggedWild,
+        `${asset.key} wild and encounter tags agree`);
+      if (taggedWild) assert.ok((mask & PROP.encounter) !== 0, `${asset.key} wild ground is encounter`);
+      else assert.equal(mask & PROP.encounter, 0, `${asset.key} safe ground is not encounter`);
     }
     if (asset.tags.includes('blocking')) {
       assert.equal(mask & PROP.walkable, 0, `${asset.key} blocking is not walkable`);
@@ -301,27 +317,39 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(map.width, 256);
   assert.equal(map.height, 256);
   assert.equal(gidAt(area.start_x, area.start_y), 275);
-  assert.equal(maskAt(area.start_x, area.start_y), PROP.walkable | PROP.encounter);
+  assert.equal(maskAt(area.start_x, area.start_y), PROP.walkable);
   assert.equal(gidAt(area.box_x, area.box_y), 545);
   assert.equal(maskAt(area.box_x, area.box_y), PROP.spare);
   assert.equal(gidAt(area.plant_x, area.plant_y), 551);
   assert.equal(maskAt(area.plant_x, area.plant_y), PROP.plantable);
-  assert.equal(maskAt(area.rest_x, area.rest_y), PROP.walkable | PROP.encounter);
+  assert.equal(maskAt(area.rest_x, area.rest_y), PROP.walkable);
   assert.equal(maskAt(area.boss_x, area.boss_y), 0);
   assert.equal(gidAt(area.boss_x, area.boss_y), 631);
 
-  // Static movement: all 93 walkable in-bounds cells are reachable from start
-  // and every one is an authored encounter cell; chunk ids follow Chunk.hpp.
+  // Static movement: all 93 walkable in-bounds cells are reachable from start.
+  // Eleven marked cells carry encounter; the guide cell is walkable safe
+  // ground occupied by the guide. Chunk ids follow Chunk.hpp.
+  const WILD_WORLD = new Set([
+    ...[4, 5, 6].flatMap((y) => [18, 19, 20].map((x) => `${x},${y}`)),
+    '16,9', '17,9',
+  ]);
+  const GUIDE = `${area.npc_x},${area.npc_y}`;
   const walkable = [];
+  const wildCells = [];
   for (let y = area.min_y; y <= area.max_y; y += 1) {
     for (let x = area.min_x; x <= area.max_x; x += 1) {
-      if ((maskAt(x, y) & PROP.walkable) !== 0) {
-        walkable.push(`${x},${y}`);
-        assert.ok((maskAt(x, y) & PROP.encounter) !== 0, `walkable (${x},${y}) is encounter`);
-      }
+      if ((maskAt(x, y) & PROP.walkable) === 0) continue;
+      const key = `${x},${y}`;
+      walkable.push(key);
+      if ((maskAt(x, y) & PROP.encounter) !== 0) wildCells.push(key);
+      assert.equal((maskAt(x, y) & PROP.encounter) !== 0, WILD_WORLD.has(key),
+        `walkable (${x},${y}) encounter role`);
     }
   }
   assert.equal(walkable.length, 93);
+  assert.deepEqual(wildCells.sort(), [...WILD_WORLD].sort(), 'exactly eleven wild cells');
+  assert.equal(wildCells.length, 11);
+  assert.equal((maskAt(area.npc_x, area.npc_y) & PROP.encounter), 0, 'guide cell is safe');
   const seen = new Set([`${area.start_x},${area.start_y}`]);
   const queue = [[area.start_x, area.start_y]];
   while (queue.length) {
@@ -337,11 +365,51 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     }
   }
   assert.equal(seen.size, walkable.length, 'all beta walkable cells reachable from start');
+  // Safe player connectivity: exclude wild ground and the guide cell; 81
+  // positions stay connected and reach services, both doors, boss approach
+  // and both wild-patch entries.
+  const safeAllowed = new Set(walkable.filter((key) => key !== GUIDE && !WILD_WORLD.has(key)));
+  const safeSeen = new Set([`${area.start_x},${area.start_y}`]);
+  const safeQueue = [[area.start_x, area.start_y]];
+  while (safeQueue.length) {
+    const [x, y] = safeQueue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const key = `${nx},${ny}`;
+      if (!safeAllowed.has(key) || safeSeen.has(key)) continue;
+      assert.ok(nx >= area.min_x && nx <= area.max_x && ny >= area.min_y && ny <= area.max_y,
+        `safe cell ${key} stays inside the area`);
+      safeSeen.add(key);
+      safeQueue.push([nx, ny]);
+    }
+  }
+  assert.equal(safeAllowed.size, 81, '81 safe player positions excluding the guide');
+  assert.equal(safeSeen.size, 81, 'all safe positions connected from start');
+  for (const [name, x, y] of [
+    ['box approach', area.box_x + 1, area.box_y + 1],
+    ['plant approach', area.plant_x - 1, area.plant_y + 1],
+    ['rest', area.rest_x, area.rest_y],
+    ['door out', 12, 7], ['gate', 12, 9],
+    ['boss approach', area.boss_x - 1, area.boss_y],
+    ['guide north', area.npc_x, area.npc_y - 1],
+    ['guide south', area.npc_x, area.npc_y + 1],
+    ['guide west', area.npc_x - 1, area.npc_y],
+    ['guide east', area.npc_x + 1, area.npc_y],
+    ['grove entry', 17, 4], ['track bypass', 16, 8], ['track bypass', 17, 8],
+  ]) {
+    assert.ok(safeSeen.has(`${x},${y}`), `safe route reaches ${name} (${x},${y})`);
+  }
   const chunkOf = (x, y) =>
     Math.floor(y / CHUNK.height) * CHUNK.perRow + Math.floor(x / CHUNK.width);
   const reachableChunks = [...new Set(walkable.map((key) => chunkOf(...key.split(',').map(Number))))]
     .sort((a, b) => a - b);
   assert.deepEqual(reachableChunks, [1, 2, 33, 34, 65, 66]);
+  assert.deepEqual(
+    [...new Set(wildCells.map((key) => chunkOf(...key.split(',').map(Number))))].sort((a, b) => a - b),
+    [34, 66],
+    'wild ground sits in the grove and route-track chunks',
+  );
 
   // Encounter ABI arrays match Encounter.hpp constants and beta contract.
   const zoneBytes = parseCArray(encounterSource, 'zoneDefs');
