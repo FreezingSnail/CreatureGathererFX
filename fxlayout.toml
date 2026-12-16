@@ -234,3 +234,10 @@ source = { raw = "fxdata/generated/dialogPanels.bin" }
 # from the area contract. Append-only: every earlier address stays fixed.
 [[entry]]
 source = { expand = { path = "fxdata/generated/stations.txt" } }
+
+# FF-1 field-source defs/tables: 4-byte defs and 12-byte rows emitted by
+# cgfx-tools from the area contract. Append-only: every earlier address stays
+# fixed; the descriptor is also exposed as FieldSources::fieldSourceDefs and
+# FieldSources::fieldSourceTables in src/fxdata.h.
+[[entry]]
+source = { expand = { path = "fxdata/generated/fieldSources.txt" } }

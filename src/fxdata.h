@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xf34d;
-constexpr uint24_t FX_DATA_BYTES = 799360;
+constexpr uint24_t FX_DATA_BYTES = 799363;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -623,5 +623,12 @@ namespace Stations
   constexpr uint24_t reveal = 0x0C3272;
   constexpr uint24_t groupMask = 0x0C3273;
   constexpr uint24_t groupSpecies = 0x0C3274;
+}
+
+namespace FieldSources
+{
+  constexpr uint24_t count = 0x0C3280;
+  constexpr uint24_t fieldSourceDefs = 0x0C3281;
+  constexpr uint24_t fieldSourceTables = 0x0C3282;
 }
 
