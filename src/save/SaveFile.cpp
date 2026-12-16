@@ -40,7 +40,7 @@ bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
     }
     if (offset == 9) return byte <= STATION_MAX_READY_STEPS;
     if (offset >= 60 && offset < 63) return byte == 0;
-    return true; // offsets 2..7 story flags; offset 63 reserved wallet
+    return true; // offsets 2..7 story flags; offset 63 coins (COIN_MAX = 255)
 }
 bool savePartySlotsValid(const uint8_t slots[3])
 {

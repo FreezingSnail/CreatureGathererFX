@@ -4,15 +4,17 @@
 
 constexpr uint8_t SAVE_VERSION = 3;
 constexpr uint8_t PARTY_MAX = 3;
-// A17 development snapshot: the live fields occupy 63 bytes and one reserved
-// byte reaches exactly one 64-byte checkpoint transfer. The retired 32 trailing
-// reserve bytes are gone; no old-save migration is required because bytes
-// 0..63 of the v3 wire format are unchanged.
+// A17 development snapshot: the live fields occupy all 64 bytes through the
+// wallet byte (offset 63). The retired 32 trailing reserve bytes are gone; no
+// old-save migration is required because bytes 0..63 of the v3 wire format are
+// unchanged and a pre-wallet v3 save decodes its required-zero byte 63 as
+// coins = 0.
 constexpr uint8_t SAVE_SNAPSHOT_BYTES = 64;
 // LS1 proof contract: story flags occupy offsets 2..7 (48 bits), the active
-// station identity/progress occupy offsets 8/9, and offset 63 stays reserved
-// for the proposed wallet byte. All later v3 offsets are unchanged.
+// station identity/progress occupy offsets 8/9, and offset 63 is the one-byte
+// coin wallet. All later v3 offsets are unchanged.
 constexpr uint8_t STORY_FLAG_BYTES = 6;
+constexpr uint8_t COIN_MAX = 255;
 constexpr uint8_t STATION_MAX_SITES = 2;    // LS1/LS2 fixture sites 0..1
 constexpr uint8_t STATION_LURE_MAX = 12;    // supported lure types 0..3
 constexpr uint8_t STATION_READY_STEPS = 12; // LS1/LS2 site 0 default ready
@@ -32,7 +34,7 @@ struct SaveFile {
     uint8_t lures[24];
     uint8_t consumables[8];
     uint8_t keyItems[4];
-    uint8_t future[1];
+    uint8_t coins;
 };
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
 // Bytes 0..63 keep the v3 wire offsets, so a development save written before
@@ -42,7 +44,7 @@ static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdenti
               offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, plantStages) == 16 &&
               offsetof(SaveFile, plantPairs) == 24 && offsetof(SaveFile, plantTicker) == 26 &&
               offsetof(SaveFile, lures) == 27 && offsetof(SaveFile, consumables) == 51 &&
-              offsetof(SaveFile, keyItems) == 59 && offsetof(SaveFile, future) == 63,
+              offsetof(SaveFile, keyItems) == 59 && offsetof(SaveFile, coins) == 63,
               "v3 snapshot wire offsets are unchanged");
 void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count);
 void saveFileDecode(const uint8_t *in, SaveFile &out);

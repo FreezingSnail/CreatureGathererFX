@@ -28,6 +28,8 @@ enum class EventOpcode : uint8_t {
     PickerRegular = 22,
     Move = 23,
     Field = 24,
+    Shop = 25,
+    Arena = 26,
     Station = 27,
     IfStation = 28,
 };

@@ -241,3 +241,17 @@ source = { expand = { path = "fxdata/generated/stations.txt" } }
 # FieldSources::fieldSourceTables in src/fxdata.h.
 [[entry]]
 source = { expand = { path = "fxdata/generated/fieldSources.txt" } }
+
+# SS-1 shop rows: one-byte total row count plus 4-byte {id, kind, item_id,
+# price} rows emitted by cgfx-tools from the area contract. Append-only: every
+# earlier address stays fixed; exposed as Shops::count and Shops::rows in
+# src/fxdata.h.
+[[entry]]
+source = { expand = { path = "fxdata/generated/shops.txt" } }
+
+# AR-1 arena bout rows: one-byte bout count plus 4-byte {trainer, reward,
+# flagByte, flagMask} rows emitted by cgfx-tools from the area contract.
+# Append-only: every earlier address stays fixed; exposed as
+# ArenaBouts::count and ArenaBouts::rows in src/fxdata.h.
+[[entry]]
+source = { expand = { path = "fxdata/generated/arenaBouts.txt" } }

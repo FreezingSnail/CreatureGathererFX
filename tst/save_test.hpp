@@ -708,7 +708,7 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(offsetof(SaveFile,lures), static_cast<size_t>(27), "lures wire offset");
     test.assert(offsetof(SaveFile,consumables), static_cast<size_t>(51), "consumables wire offset");
     test.assert(offsetof(SaveFile,keyItems), static_cast<size_t>(59), "keyItems wire offset");
-    test.assert(offsetof(SaveFile,future), static_cast<size_t>(63), "future wire offset");
+    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset");
 
     fresh();
     player=Player();
@@ -728,7 +728,7 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(stored.consumables[4],static_cast<uint8_t>(9),"consumable count captured");
     test.assert(stored.keyItems[0],static_cast<uint8_t>(1u<<5),"runtime key byte captured");
     for(uint8_t i=1;i<4;++i) test.assert(stored.keyItems[i],static_cast<uint8_t>(0),"key extension byte stays zero");
-    for(uint8_t i=0;i<sizeof(stored.future);++i) test.assert(stored.future[i],static_cast<uint8_t>(0),"reserved tail stays zero");
+    test.assert(stored.coins,static_cast<uint8_t>(0),"empty v3 wallet byte reads zero");
     test.assert(saveFileValid(stored),true,"nonzero bag snapshot validates");
 
     player=Player();
@@ -761,6 +761,53 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(saveFileValid(edge),true,"runtime key byte 0 accepts any value");
     edge.keyItems[1]=0x01;
     test.assert(saveFileValid(edge),false,"key extension byte must stay zero");
+    suite.addTest(test);
+}
+// Wallet contract (SS-1): byte 63 is the one-byte coins field. The version,
+// 64-byte snapshot and every earlier wire offset are unchanged; an old v3 save
+// whose required-zero byte 63 is zero decodes as coins = 0, and a nonzero
+// wallet round-trips through encode/decode and a full checkpoint publish.
+inline void CoinWalletContractTest(TestSuite &suite) {
+    using namespace save_test_detail;Test test(__func__);
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(64), "snapshot size is 64");
+    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
+    test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");
+
+    // Old v3 save: byte 63 was required zero. It decodes as coins = 0 and still
+    // validates without migration.
+    uint8_t oldWire[SAVE_SNAPSHOT_BYTES] = {};
+    oldWire[0]=0x34;oldWire[1]=0x12;oldWire[10]=0xFF;oldWire[11]=0xFF;oldWire[12]=0xFF;
+    oldWire[63]=0;
+    SaveFile old{};
+    saveFileDecode(oldWire, old);
+    test.assert(old.playerLocation,0x1234,"old v3 location decodes");
+    test.assert(old.coins,static_cast<uint8_t>(0),"old v3 byte 63 reads coins 0");
+    test.assert(saveFileValid(old),true,"old v3 save validates");
+
+    // New save with a nonzero wallet: byte 63 encodes/decodes and drives the
+    // checkpoint snapshot byte-for-byte.
+    SaveFile paid=snapshot(0x2345);
+    paid.coins=37;
+    uint8_t wire[SAVE_SNAPSHOT_BYTES];
+    saveFileEncode(paid,0,wire,SAVE_SNAPSHOT_BYTES);
+    test.assert(wire[63],static_cast<uint8_t>(37),"coins encodes at wire byte 63");
+    test.assert(wire[2],static_cast<uint8_t>(0),"no earlier byte shifts");
+    SaveFile decoded={};
+    saveFileDecode(wire,decoded);
+    test.assert(decoded.coins,static_cast<uint8_t>(37),"coins decodes from wire byte 63");
+    test.assert(decoded.playerLocation,0x2345,"location round-trips beside coins");
+    test.assert(saveFileValid(decoded),true,"nonzero wallet validates");
+
+    // Full explicit save/reload keeps the wallet byte with the snapshot.
+    fresh();
+    SaveFile state=snapshot(0x2345);state.coins=COIN_MAX;
+    test.assert(save(state),SaveStep::Done,"max-wallet checkpoint completes");
+    SaveFile loaded=snapshot();
+    test.assert(storeBoot(loaded),true,"max-wallet checkpoint boots");
+    test.assert(loaded.coins,COIN_MAX,"max wallet restored from snapshot");
+    test.assert(loaded.playerLocation,0x2345,"location restored with wallet");
+    test.assert(saveFileValid(loaded),true,"restored max wallet validates");
     suite.addTest(test);
 }
 // Ordinary new-game start. The shipping sketch's !restored branch installs the
@@ -1080,7 +1127,7 @@ inline void SaveSuite(TestRunner &runner) {
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
     SaveFlagExtentTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
-    PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);FreshBetaStartTest(suite);
+    PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);

@@ -655,6 +655,132 @@ int main() {
         rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional station");
     }
 
+    // SS-1 shops: 2-byte Shop=25 (25, shop id), local face or stand only.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Shop), 0, oc(EventOpcode::End)})});
+        require(accepts(image), "SS-1 face shop rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::Shop), 7, oc(EventOpcode::End)})});
+        require(accepts(image), "SS-1 stand shop rejected");
+        // Guarded shop request skip equals its two-byte width.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 2,
+                              oc(EventOpcode::Shop), 3, oc(EventOpcode::End)})});
+        require(accepts(image), "SS-1 guarded shop rejected");
+        // Malformed widths: wrong guard skip and truncated Shop operand.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 1,
+                              oc(EventOpcode::Shop), 3, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4,
+                  "guard skip 1 does not equal guarded instruction length 2");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Shop)})});
+        rejectsAt(image, {0, 0}, 5, 4, "truncated operands for shop");
+        // Shop id operand stays inside 0..7.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Shop), 8, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "shop id 8 is outside 0..7");
+        // Global hook and battle hook reject shops.
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Shop), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0,
+                  "shop is only legal in on face or on stand");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Shop), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle");
+        // Path rules: shop after queued text and after unconditional shop.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::Shop), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 8, "after a queued message");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Shop), 0,
+                              oc(EventOpcode::Heal), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional shop");
+    }
+
+    // AR-1 arena bouts: 2-byte Arena=26 (26, bout id), local face or stand only.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Arena), 0, oc(EventOpcode::End)})});
+        require(accepts(image), "AR-1 face arena rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::Arena), 7, oc(EventOpcode::End)})});
+        require(accepts(image), "AR-1 stand arena rejected");
+        // Guarded arena request skip equals its two-byte width.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 2,
+                              oc(EventOpcode::Arena), 3, oc(EventOpcode::End)})});
+        require(accepts(image), "AR-1 guarded arena rejected");
+        // Malformed widths: wrong guard skip and truncated Arena operand.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 1,
+                              oc(EventOpcode::Arena), 3, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4,
+                  "guard skip 1 does not equal guarded instruction length 2");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Arena)})});
+        rejectsAt(image, {0, 0}, 5, 4, "truncated operands for arena");
+        // Arena id operand stays inside 0..7.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Arena), 8, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "arena id 8 is outside 0..7");
+        // Global hook and battle hook reject arenas.
+        image = templateImage();
+        putBody(image, 2048,
+                {oc(EventOpcode::Arena), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0,
+                  "arena is only legal in on face or on stand");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::Arena), 0, oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle");
+        // Path rules: arena after queued text and after unconditional arena.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::Arena), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 8, "after a queued message");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Arena), 0,
+                              oc(EventOpcode::Heal), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional arena");
+    }
+
     std::cout << "world-script-profile-test: event records, guards, contexts, "
                  "references, padding and text framing cases passed\n";
 }

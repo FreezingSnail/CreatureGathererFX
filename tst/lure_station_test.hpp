@@ -106,12 +106,12 @@ inline void LureStationContractTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
     // Snapshot layout: 48 story bits (offsets 2..7), two station bytes at
-    // offsets 8/9, wallet reservation at offset 63; all older offsets stable.
+    // offsets 8/9, coin wallet at offset 63; all older offsets stable.
     test.assert(offsetof(SaveFile, flags), static_cast<size_t>(2), "flags offset 2");
     test.assert(offsetof(SaveFile, stationIdentity), static_cast<size_t>(8), "station identity offset 8");
     test.assert(offsetof(SaveFile, stationProgress), static_cast<size_t>(9), "station progress offset 9");
     test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(10), "party offset 10");
-    test.assert(offsetof(SaveFile, future), static_cast<size_t>(63), "future offset 63");
+    test.assert(offsetof(SaveFile, coins), static_cast<size_t>(63), "coins offset 63");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(64), "size 64");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(6), "48 story bits");
     test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
@@ -120,7 +120,7 @@ inline void LureStationContractTest(TestSuite &suite) {
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
     snap.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
     snap.stationProgress = STATION_READY_STEPS;
-    snap.future[0] = 0xFE; // proposed wallet byte reservation
+    snap.coins = 0xFE; // one-byte wallet in the v3 reserved byte 63
     test.assert(saveFileValid(snap), true, "valid station + wallet snapshot");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
@@ -133,7 +133,7 @@ inline void LureStationContractTest(TestSuite &suite) {
     saveFileDecode(wire, decoded);
     test.assert(decoded.stationIdentity, snap.stationIdentity, "station identity decode");
     test.assert(decoded.stationProgress, snap.stationProgress, "station progress decode");
-    test.assert(decoded.future[0], 0xFE, "wallet decode");
+    test.assert(decoded.coins, 0xFE, "wallet decode");
     test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
 
     // Idle legacy bytes: all-zero station bytes are idle and valid.
@@ -172,7 +172,7 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(saveFileValid(bad), true, "site 1 ready boundary accepted");
     bad.stationProgress = 15;
     test.assert(saveFileValid(bad), false, "max ready boundary rejected");
-    bad = emptySnapshot(); bad.future[0] = 0xFF;
+    bad = emptySnapshot(); bad.coins = COIN_MAX;
     test.assert(saveFileValid(bad), true, "wallet 255 accepted");
 
     SaveFile hold = emptySnapshot(); hold.stationIdentity = 2;

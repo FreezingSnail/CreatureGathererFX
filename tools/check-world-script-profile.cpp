@@ -43,6 +43,8 @@ constexpr std::size_t kTextPageBytes = 36;
 constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; see above
 constexpr std::size_t kMaxFlags = 48;    // LS1 story flags: bits 0..47 (wire offsets 2..7)
 constexpr std::size_t kMaxStationSites = 8;   // LS1/LS2 site ids 0..7
+constexpr std::size_t kMaxShops = 8;          // SS-1 shop ids 0..7
+constexpr std::size_t kMaxArenaBouts = 8;     // AR-1 arena bout ids 0..7
 constexpr std::size_t kMaxStationPhase = 4;   // empty, baited, tracks, ready, busy
 constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
@@ -128,6 +130,8 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::IfNotOk: return "if !ok";
     case EventOpcode::IfTrainer: return "if trainer";
     case EventOpcode::IfStage: return "if stage";
+    case EventOpcode::Shop: return "shop";
+    case EventOpcode::Arena: return "arena";
     case EventOpcode::Station: return "station";
     case EventOpcode::IfStation: return "if station";
     }
@@ -166,6 +170,12 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         return true;
     case EventOpcode::IfTrainer:
         width = 2;
+        return true;
+    case EventOpcode::Shop:
+        width = 1; // shop id
+        return true;
+    case EventOpcode::Arena:
+        width = 1; // arena bout id
         return true;
     case EventOpcode::Station:
         width = 1; // site id
@@ -216,9 +226,12 @@ bool payloadAt(const std::vector<uint8_t>& image, std::size_t base,
 }
 
 bool isSupportedOpcode(uint8_t raw) {
-    // Frozen 0..23 plus the sparse LS1/LS2 assignments 27/28. The planned
-    // Field/Shop/Arena range 24..26 stays unsupported until assigned.
+    // Frozen 0..23 plus SS-1 Shop=25, AR-1 Arena=26 and the sparse LS1/LS2
+    // assignments 27/28. Field=24 stays unsupported here until this shipped
+    // profile checker is extended for it.
     return raw <= static_cast<uint8_t>(EventOpcode::Move) ||
+           raw == static_cast<uint8_t>(EventOpcode::Shop) ||
+           raw == static_cast<uint8_t>(EventOpcode::Arena) ||
            raw == static_cast<uint8_t>(EventOpcode::Station) ||
            raw == static_cast<uint8_t>(EventOpcode::IfStation);
 }
@@ -239,6 +252,7 @@ bool isTerminal(EventOpcode opcode) {
            opcode == EventOpcode::PickerStarter ||
            opcode == EventOpcode::PickerRegular ||
            opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
+           opcode == EventOpcode::Shop || opcode == EventOpcode::Arena ||
            opcode == EventOpcode::Station;
 }
 
@@ -492,6 +506,24 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                       " is outside 1..8");
                 }
                 break;
+            case EventOpcode::Shop:
+                op.a = image[base + pos];
+                if (op.a >= kMaxShops) {
+                    return failAt(error, slot, commandOffset,
+                                  "shop id " + std::to_string(op.a) +
+                                      " is outside 0.." +
+                                      std::to_string(kMaxShops - 1));
+                }
+                break;
+            case EventOpcode::Arena:
+                op.a = image[base + pos];
+                if (op.a >= kMaxArenaBouts) {
+                    return failAt(error, slot, commandOffset,
+                                  "arena id " + std::to_string(op.a) +
+                                      " is outside 0.." +
+                                      std::to_string(kMaxArenaBouts - 1));
+                }
+                break;
             case EventOpcode::Station:
                 op.a = image[base + pos];
                 if (op.a >= kMaxStationSites) {
@@ -627,6 +659,16 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             break;
         case EventOpcode::GiveLure:
             if (trigger != Trigger::Face) return illegal("in on face");
+            break;
+        case EventOpcode::Shop:
+            if (trigger != Trigger::Face && trigger != Trigger::Stand) {
+                return illegal("in on face or on stand");
+            }
+            break;
+        case EventOpcode::Arena:
+            if (trigger != Trigger::Face && trigger != Trigger::Stand) {
+                return illegal("in on face or on stand");
+            }
             break;
         case EventOpcode::Station:
             if (trigger != Trigger::Face) return illegal("in on face");
@@ -881,6 +923,8 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 case EventOpcode::PickerStarter:
                 case EventOpcode::PickerRegular:
                 case EventOpcode::Train:
+                case EventOpcode::Shop:
+                case EventOpcode::Arena:
                 case EventOpcode::Station:
                     if (advanced.queue > 0) {
                         return failAt(error, slot, op.offset,
