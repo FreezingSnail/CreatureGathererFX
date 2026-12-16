@@ -26,7 +26,26 @@
 namespace field_source_test_detail {
 
 uint8_t hostSlot = 1;
-uint8_t hostRng(uint8_t, uint8_t) { return hostSlot; }
+uint8_t hostRngCalls = 0;
+uint8_t hostRngLower = 0xFF;
+uint8_t hostRngUpper = 0xFF;
+uint8_t hostRng(uint8_t lower, uint8_t upper) {
+    ++hostRngCalls;
+    hostRngLower = lower;
+    hostRngUpper = upper;
+    return hostSlot;
+}
+void resetHostRng() {
+    hostRngCalls = 0;
+    hostRngLower = 0xFF;
+    hostRngUpper = 0xFF;
+}
+uint8_t lureCount(uint8_t id) {
+    return item::inventoryCount(player.inventory, item::ItemKind::Lure, id);
+}
+void addLure(uint8_t id, uint8_t count) {
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, id, count);
+}
 
 void resetAll() {
     flashFakeReset();
@@ -194,20 +213,6 @@ inline void FieldSourceSuite(TestRunner &runner) {
     faceField();
     fieldRequest(0);
 
-    // Fishing def is not resolved in the fossil-only FF-2 slice: one def read,
-    // no row, no roll, no store record, no page.
-    FxReadCounter::resetFrame();
-    resetAll();
-    faceField();
-    fieldRequest(1);
-    FieldSource::setRngForTest(hostRng);
-    freshFrame();
-    test.assert(FieldSource::dialogOpen(), false, "fish source has no FF-2 page");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(0), "fish source stores nothing");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
-                "fish path reads only the def");
-    test.assert(FxReadCounter::markUpdate(), true, "fish def read declared transition");
-
     // CollectionFull refusal: 128 occupied slots, no write, full page.
     resetAll();
     faceField();
@@ -274,5 +279,322 @@ inline void FieldSourceSuite(TestRunner &runner) {
     test.assert(occupiedRecords(), static_cast<uint8_t>(17), "retry adds one record");
 
     suite.addTest(test);
+
+    Test fish("FF-3 fishing bait tier and refund");
+    // Missing water lure: one def read, need-lure page, no roll/store/bag
+    // change; non-water lures do not satisfy the check.
+    resetAll();
+    addLure(item::lureId(0, 2), 3); // spirit lures are ignored
+    addLure(item::lureId(2, 2), 2); // wind lures are ignored
+    addLure(item::lureId(3, 1), 4); // earth lures are ignored
+    faceField();
+    fieldRequest(1);
+    hostSlot = 1;
+    resetHostRng();
+    FieldSource::setRngForTest(hostRng);
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::NeedLure),
+                "missing water lure shows need-lure page");
+    fish.assert(FieldSource::dialogOpen(), true, "need-lure page is open");
+    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
+                "missing lure reads only the def");
+    fish.assert(FxReadCounter::markUpdate(), true,
+                "missing lure def read declared transition");
+    fish.assert(hostRngCalls, static_cast<uint8_t>(0),
+                "missing lure draws no RNG");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "missing lure stores nothing");
+    fish.assert(journalCount(), static_cast<uint16_t>(0),
+                "missing lure writes no journal");
+    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
+                "missing lure keeps spirit stack");
+    fish.assert(lureCount(item::lureId(2, 2)), static_cast<uint8_t>(2),
+                "missing lure keeps wind stack");
+    fish.assert(lureCount(item::lureId(3, 1)), static_cast<uint8_t>(4),
+                "missing lure keeps earth stack");
+    fish.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0),
+                "missing lure sets no flag");
+    // Fresh B cannot dismiss the missing-lure page or open the root menu.
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
+    FxReadCounter::resetFrame();
+    WorldEngine::runMap(worldState());
+    worldInteractionFake::pickerButtons = 0;
+    fish.assert(collectionMenuWorldOpen(), false,
+                "fresh B cannot open menu over need-lure page");
+    fish.assert(FieldSource::dialogOpen(), true,
+                "fresh B keeps need-lure page");
+    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "blocked need-lure frame zero reads");
+    freshFrame(); // fresh A dismisses only
+    fish.assert(FieldSource::dialogOpen(), false,
+                "fresh A dismisses need-lure page");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "dismiss stores nothing");
+
+    // Tier selection: highest-tier water lure wins (5 -> 4 -> 3) while other
+    // lure types are ignored; each row resolves its own species at the
+    // clamped level, draws one bounded 0..9 roll, and consumes exactly one
+    // lure unit.
+    resetAll();
+    addLure(item::lureId(1, 0), 1); // water crude (id 3)
+    addLure(item::lureId(1, 1), 1); // water fine (id 4)
+    addLure(item::lureId(1, 2), 1); // water pure (id 5)
+    addLure(item::lureId(0, 2), 5); // higher non-water stack ignored
+    hostSlot = 1;
+    FieldSource::setRngForTest(hostRng);
+
+    faceField();
+    fieldRequest(1);
+    resetHostRng();
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "tier2 cast stores");
+    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
+                "fish cast reads def and tier row");
+    fish.assert(FxReadCounter::markUpdate(), true,
+                "fish cast leaves zero update reads");
+    fish.assert(hostRngCalls, static_cast<uint8_t>(1),
+                "fish cast draws once");
+    fish.assert(hostRngLower, static_cast<uint8_t>(0),
+                "fish roll lower bound 0");
+    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
+                "fish roll upper bound 9");
+    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
+                "tier2 cast consumes water pure");
+    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
+                "tier2 cast keeps lower water tiers");
+    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(5),
+                "fish cast ignores other lure types");
+    StoreRecord rec = {};
+    storeRead(0, rec);
+    fish.assert(rec.id, static_cast<uint8_t>(18),
+                "tier2 row species from slot 1");
+    fish.assert(rec.exp, levelExpThreshold(4),
+                "empty party clamps to row min level 4");
+    fish.assert(rec.attackMask, readCreatureMask(18),
+                "fish record attack mask matches box");
+    fish.assert(rec.hpEncoded, static_cast<uint8_t>(0),
+                "fish record full HP encoding");
+    fish.assert(player.party[0].occupied(), false,
+                "fish never installs a party member");
+    fish.assert(gameState.playerLocation,
+                static_cast<uint16_t>((7U << 8) | 64U),
+                "fish does not move player");
+
+    // Modal freeze while the fishing outcome page is open.
+    const uint8_t readsBeforeModal = worldInteractionFake::readCount;
+    FxReadCounter::resetFrame();
+    WorldEngine::runMap(worldState());
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "fish outcome persists while frozen");
+    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "frozen fish page zero reads");
+    fish.assert(worldInteractionFake::readCount, readsBeforeModal,
+                "frozen fish page reruns no script");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(1),
+                "frozen fish page stores nothing");
+    freshFrame(); // fresh A dismiss
+    fish.assert(FieldSource::dialogOpen(), false, "fresh A dismisses fish page");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(1),
+                "fish dismiss stores nothing");
+
+    // Tier1 selection at party average level 5 (in-range, no clamp).
+    player.party[0].id = 0;
+    player.party[0].level = 5;
+    faceField();
+    fieldRequest(1);
+    resetHostRng();
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "tier1 cast stores");
+    fish.assert(hostRngCalls, static_cast<uint8_t>(1),
+                "tier1 cast draws once");
+    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(0),
+                "tier1 cast consumes water fine");
+    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
+                "tier1 cast keeps water crude");
+    storeRead(1, rec);
+    fish.assert(rec.id, static_cast<uint8_t>(17),
+                "tier1 row species from slot 1");
+    fish.assert(rec.exp, levelExpThreshold(5),
+                "party average level 5 resolves in row range");
+    FieldSource::dismiss();
+
+    // Tier0 selection with high-level party clamps to row max 6.
+    player.party[0].level = 10;
+    faceField();
+    fieldRequest(1);
+    resetHostRng();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "tier0 cast stores");
+    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(0),
+                "tier0 cast consumes water crude");
+    storeRead(2, rec);
+    fish.assert(rec.id, static_cast<uint8_t>(6),
+                "tier0 row species from slot 1");
+    fish.assert(rec.exp, levelExpThreshold(6),
+                "high party average clamps to row max level 6");
+    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
+                "every cast roll upper bound 9");
+    FieldSource::dismiss();
+
+    // No water lure left: missing page, no roll/store, repeatable source
+    // still refuses cleanly.
+    resetHostRng();
+    faceField();
+    fieldRequest(1);
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::NeedLure),
+                "exhausted water lures need-lure page");
+    fish.assert(hostRngCalls, static_cast<uint8_t>(0),
+                "exhausted lures draw no RNG");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(3),
+                "exhausted lures store nothing");
+    FieldSource::dismiss();
+
+    // RNG slot 9 is accepted from the 0..9 range.
+    addLure(item::lureId(1, 2), 1);
+    hostSlot = 9;
+    faceField();
+    fieldRequest(1);
+    resetHostRng();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "slot9 cast stores");
+    fish.assert(hostRngLower, static_cast<uint8_t>(0),
+                "slot9 roll lower bound 0");
+    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
+                "slot9 roll upper bound 9");
+    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
+                "slot9 cast consumes its water lure");
+    storeRead(3, rec);
+    fish.assert(rec.id, static_cast<uint8_t>(24),
+                "slot9 selects final tier2 row slot");
+    fish.assert(rec.exp, levelExpThreshold(6),
+                "slot9 cast clamps high party to max level 6");
+    FieldSource::dismiss();
+
+    // CollectionFull refusal: exact highest-tier lure restored, collection
+    // and other bag stacks unchanged, full page.
+    resetAll();
+    addLure(item::lureId(1, 0), 2);
+    addLure(item::lureId(1, 1), 1);
+    addLure(item::lureId(1, 2), 2);
+    addLure(item::lureId(0, 2), 3);
+    StoreRecord fullFill = {};
+    fullFill.id = 0;
+    fullFill.exp = 27;
+    fullFill.attackMask = 2;
+    uint8_t fullSlot = 255;
+    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
+        fish.assert(storeAdd(fullFill, fullSlot), true, "fill fish collection");
+        if ((i & 15) == 15) bareSave();
+    }
+    faceField();
+    fieldRequest(1);
+    hostSlot = 1;
+    FieldSource::setRngForTest(hostRng);
+    resetHostRng();
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::CollectionFull),
+                "fish full collection reports full page");
+    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
+                "fish full refusal still reads def and row");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(STORE_CAPACITY),
+                "fish full refusal keeps collection size");
+    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(2),
+                "fish full refusal restores exact tier2 lure");
+    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
+                "fish full refusal keeps tier1 lure");
+    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
+                "fish full refusal keeps tier0 lure");
+    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
+                "fish full refusal keeps other lure stack");
+    fish.assert(journalCount(), static_cast<uint16_t>(0),
+                "fish full refusal writes no journal");
+    fish.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0),
+                "fish full refusal sets no flag");
+    FieldSource::dismiss();
+
+    // JournalBlocked refusal: exact highest-tier lure restored, journal and
+    // collection unchanged; SAVE drains then retry stores and spends one.
+    resetAll();
+    addLure(item::lureId(1, 0), 1);
+    addLure(item::lureId(1, 1), 2);
+    addLure(item::lureId(1, 2), 1);
+    StoreRecord pendingFiller = {};
+    pendingFiller.id = 0;
+    pendingFiller.exp = 27;
+    pendingFiller.attackMask = 2;
+    for (uint8_t i = 0; i < 16; ++i)
+        fish.assert(storeWrite(i, pendingFiller), true, "fish pending filler");
+    fish.assert(journalCount(), static_cast<uint16_t>(16),
+                "fish journal full at 16 pending");
+    faceField();
+    fieldRequest(1);
+    hostSlot = 1;
+    FieldSource::setRngForTest(hostRng);
+    resetHostRng();
+    FxReadCounter::resetFrame();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::JournalBlocked),
+                "fish journal refusal reports save-retry page");
+    fish.assert(journalCount(), static_cast<uint16_t>(16),
+                "fish journal refusal writes nothing");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(16),
+                "fish journal refusal stores nothing");
+    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
+                "fish journal refusal restores exact tier2 lure");
+    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
+                "fish journal refusal keeps tier1 lure");
+    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
+                "fish journal refusal keeps tier0 lure");
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t i = 0; i < 512 && saveInProgress(); ++i)
+        SaveController::advance();
+    fish.assert(journalCount(), static_cast<uint16_t>(0),
+                "fish SAVE drains journal");
+    FieldSource::dismiss();
+    player.party[0].id = 0;
+    player.party[0].level = 1; // average 1 clamps to min level 4
+    faceField();
+    fieldRequest(1);
+    resetHostRng();
+    freshFrame();
+    fish.assert(FieldSource::outcome(),
+                static_cast<uint8_t>(FieldSource::Stored),
+                "fish retry after SAVE stores");
+    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
+                "fish retry consumes exact highest-tier lure");
+    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
+                "fish retry keeps lower tier lure");
+    storeRead(16, rec);
+    fish.assert(rec.id, static_cast<uint8_t>(18),
+                "fish retry stores tier2 row species");
+    fish.assert(rec.exp, levelExpThreshold(4),
+                "fish retry clamps to min level 4");
+    fish.assert(occupiedRecords(), static_cast<uint8_t>(17),
+                "fish retry adds one record");
+    fish.assert(hostRngLower, static_cast<uint8_t>(0),
+                "fish retry roll lower bound 0");
+    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
+                "fish retry roll upper bound 9");
+
+    suite.addTest(fish);
     runner.addTestSuite(suite);
 }

@@ -222,8 +222,8 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
-  // DuelView's lurePartWidth (used by LureZoneView) and InventoryMenu decode
-  // the same lure/consumable charset.
+  // DuelView's lurePartWidth and InventoryMenu share the crafted lure/consumable
+  // charset (lures delegate to duel::lurePartWidth).
   const lureView = read('src/engine/battle/DuelView.hpp');
   const lureTiers = lureView.match(/tierChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
   const lureTypes = lureView.match(/typeChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
@@ -234,18 +234,16 @@ test('pinned label widths match authored text and source constants', () => {
     [0, 1, 2, 3, 4, 5, 6, 7].map((type) => authored(`LureTypeNames.lureType${type}`).length));
 
   const inventory = read('src/engine/menu/InventoryMenu.cpp');
-  const bagTypes = inventory.match(/const uint8_t typeChars\[\] PROGMEM = \{([^}]*)\};/);
   const consumables = inventory.match(/const uint8_t consumableChars\[\] PROGMEM = \{([^}]*)\};/);
-  assert.ok(bagTypes && consumables, 'bag charset tables present');
-  assert.deepEqual(bagTypes[1].split(',').map(Number), lureTypes[1].split(',').map(Number));
+  assert.ok(consumables, 'bag charset tables present');
   assert.deepEqual(consumables[1].split(',').map(Number),
     [0, 1, 2, 3, 4, 5, 6, 7].map((id) => authored(`ConsumableNames.consumable${id}`).length));
+  assert.match(inventory, /return duel::lurePartWidth\(id, part\);/);
   assert.match(inventory, /constexpr uint8_t kRowY\[kVisibleRows\] = \{8, 21, 34, 47\};/);
-  assert.match(inventory, /drawText\(17, kRowY\[row\], m\.rowName\[row\]\[0\]/);
-  assert.match(inventory, /drawText\(66, kRowY\[row\], m\.rowName\[row\]\[1\]/);
+  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], itemPartWidth\(kind, id, 0\),\s*selected \? 1 : 0\);/);
+  assert.match(inventory, /drawText\(66, y, m\.rowName\[row\]\[1\], itemPartWidth\(kind, id, 1\),\s*selected \? 1 : 0\);/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
-  assert.match(inventory, /fillRect\(12, kRowY\[row\], 116, 8, WHITE\)/);
-  assert.match(inventory, /const uint8_t frame = selected \? 1 : 0;/);
+  assert.match(inventory, /if \(selected\) Blit::fillRect\(12, y, 116, 8, WHITE\);/);
 
   // Collection view: rows, 80-px name cell, level/marker gutter, feedback line.
   const collection = read('src/engine/menu/CollectionMenu.cpp');
@@ -307,26 +305,31 @@ test('pinned label widths match authored text and source constants', () => {
   // Lure picker literals: every hard-coded width is its authored width.
   const lurePickerView = read('src/engine/world/LureZoneView.cpp');
   const pickerPins = [
-    /drawText\(0, 0, LureZone::pickerFeedback\(\) \? lureTextSet : lureTextPrompt, 45, 0\);/,
+    /drawText\(0, 0, lureTextPrompt, 45, 0\);/,
     /drawText\(0, 24, lureTextEmpty, 45, 0\);/,
     /drawText\(0, 56, lureTextFooter, 65, 0\);/,
   ];
   for (const pin of pickerPins) assert.match(lurePickerView, pin);
+  // LS6 flash reclaim: the picker header is always the generic prompt.
+  assert.ok(!lurePickerView.includes('pickerFeedback()'), 'picker header has no feedback branch');
   assert.equal(textWidth(authored('LureText.lureTextSet')), 45);
   assert.equal(textWidth(authored('LureText.lureTextPrompt')), 45);
   assert.equal(textWidth(authored('LureText.lureTextEmpty')), 45);
   assert.equal(textWidth(authored('LureText.lureTextFooter')), 65);
   // P10: the boot intro card retired (flash reclaim for the wired box
-  // flow); no intro literals remain in the view and the seam is inert.
-  assert.doesNotMatch(lurePickerView, /lureTextIntro/);
+  // flow); the empty-picker hint keeps its own authored symbol and the
+  // retired intro literal has no remaining uses in the view.
+  assert.doesNotMatch(lurePickerView, /lureTextIntro(?!Gather)/);
   assert.match(read('src/engine/world/LureZone.cpp'),
     /bool introActive\(\) \{ return false; \}/);
 
   // Duel captions and centre/pick labels.
   const scene = read('src/engine/battle/BattleScene.cpp');
-  const duelCaptions = [...scene.matchAll(
-    /case duel::Feedback::\w+: address = (\w+); width = (\d+); break;/g)];
-  assert.ok(duelCaptions.length >= 17, 'duel caption table present');
+  const captionBlock = scene.match(/const uint8_t kDuelCaptions\[[^\]]*\] PROGMEM = \{([\s\S]*?)\n\};/);
+  assert.ok(captionBlock, 'duel caption table present');
+  const duelCaptions = [...captionBlock[1].matchAll(
+    /static_cast<uint8_t>\((\w+)\), static_cast<uint8_t>\(\1 >> 8\), (\d+),/g)];
+  assert.equal(duelCaptions.length, 17, 'duel caption table has 17 entries');
   for (const [, symbol, width] of duelCaptions) {
     if (symbol === 'gather') {
       assert.equal(Number(width), textWidth(authored('MenuStrings.gather')));

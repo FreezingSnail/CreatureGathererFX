@@ -417,21 +417,22 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.match(drawH, /viewportStartY\s*=\s*playerY\s*-\s*PLAYER_VIEW_TILE_Y/);
   assert.match(drawH, /uint8_t rows = 4;/);
   assert.equal(captureNumber(windowHpp, 'WINDOW_WIDTH', 'window width'), 9);
-  assert.match(drawH, /Blit::draw\(x, y, 16, 16, tiles, FRAME\(tileId - 1\)/);
+  assert.match(drawH, /uint24_t image = tiles;/);
+  assert.match(drawH, /uint16_t frame = static_cast<uint16_t>\(tileId - 1\);/);
   assert.match(drawH, /if \(tileId == 551 \|\| tileId == 545\)/);
-  assert.match(drawH, /FRAME\(pocketPropsFrame\(tileId, plotStage\)\)/);
+  assert.match(drawH, /image = pocketProps \+ 4;/);
+  assert.match(drawH, /frame = pocketPropsFrame\(tileId, plotStage\);/);
+  assert.match(drawH, /Blit::draw\(x, y, 16, 16, image, FRAME\(frame\), Blit::OVERWRITE\);/);
   assert.match(drawH, /Blit::draw\(PLAYER_DRAW_X, PLAYER_DRAW_Y, 16, 16, worldPlayerSprites \+ 4,\s*FRAME\(WorldEngine::playerFrame\(world\)\), Blit::PLUSMASK\)/);
-  assert.match(drawH, /if \(mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y\) \{\s*Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(0\),\s*Blit::PLUSMASK\);/);
-  assert.match(drawH, /\} else if \(mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y\) \{\s*Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(1\),\s*Blit::PLUSMASK\);/);
-  // Exactly two masked NPC draws, both over their terrain cell and before the player.
-  assert.equal([...drawH.matchAll(/npcSprites \+ 4/g)].length, 2);
-  const terrainDraw = drawH.indexOf('tiles, FRAME(tileId - 1)');
-  const guideDraw = drawH.indexOf('npcSprites + 4, FRAME(0)');
-  const bossDraw = drawH.indexOf('npcSprites + 4, FRAME(1)');
+  assert.match(drawH, /const bool npc = mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y;/);
+  assert.match(drawH, /if \(npc \|\| \(mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y\)\) \{\s*Blit::draw\(x, y, 16, 16, npcSprites \+ 4, FRAME\(npc \? 0 : 1\),\s*Blit::PLUSMASK\);/);
+  // One masked NPC draw serves both guide frame 0 and boss frame 1 over their terrain cell.
+  assert.equal([...drawH.matchAll(/npcSprites \+ 4/g)].length, 1);
+  const terrainDraw = drawH.indexOf('image, FRAME(frame), Blit::OVERWRITE');
+  const npcDraw = drawH.indexOf('npcSprites + 4, FRAME(npc ? 0 : 1)');
   const playerDraw = drawH.indexOf('worldPlayerSprites + 4');
-  assert.ok(terrainDraw >= 0 && terrainDraw < guideDraw && guideDraw < bossDraw,
-    'terrain draws before guide frame 0 and boss frame 1');
-  assert.ok(bossDraw < playerDraw, 'NPC frames draw before the player');
+  assert.ok(terrainDraw >= 0 && terrainDraw < npcDraw && npcDraw < playerDraw,
+    'terrain draws before masked NPC guide/boss and player');
   assert.match(plantHpp, /tileId == 551 \? plotStage\s*:\s*\(tileId == 545 \? LureStation::boxFrame\(\) : POCKET_PROPS_NONE\)/);
   assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), area.npc_x);
   assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), area.npc_y);
@@ -444,7 +445,7 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   const downIdleFrame = directions.indexOf('DOWN') * 3;
   assert.equal(downIdleFrame, 6);
   assert.match(worldCpp, /direction\(motion\)\) \* 3/);
-  assert.match(worldCpp, /motion\.step == 0 \? 0 : motion\.step < 8 \? 1 : 2/);
+  assert.match(worldCpp, /base \+ \(motion\.step != 0\) \+ \(motion\.step >= 8\)/);
   assert.match(worldCpp, /directionAndFlags = static_cast<uint8_t>\(Direction::DOWN\)/);
 
   const tilesPng = decodePng(fs.readFileSync(path.join(ROOT, 'images/tiles.png')));

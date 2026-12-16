@@ -178,15 +178,17 @@ void boxReset() {
 }
 
 BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
-    const uint8_t lure = offer.lureItemId;
+    uint8_t lure = offer.lureItemId;
     const uint8_t group = offer.group;
     const uint8_t choice = offer.choice;
     uint8_t species;
     uint8_t offerLevel;
+    const bool direct = lure == BOX_FIELD_LURE;
     slotOut = 255;
-    if (lure == BOX_FIELD_LURE) {
+    if (direct) {
         species = group;
         offerLevel = choice;
+        lure = offer.species; // optional real lure for field fishing
     } else {
         if (lure >= item::LURE_COUNT || choice >= BOX_OFFER_CHOICES ||
             group >= BOX_OFFER_GROUPS)
@@ -209,6 +211,8 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
         }
         if (offer.species != BOX_NO_SPECIES && offer.species != species)
             return BoxResult::StaleOffer;
+    }
+    if (lure != BOX_NO_SPECIES) {
         if (item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                           lure) == 0)
             return BoxResult::NoLure;
@@ -221,10 +225,10 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     record.hpEncoded = 0; // full HP on record; reserved bytes encode as zero
     const StoreAddResult added = storeAddDetailed(record, slotOut);
     if (added != StoreAddResult::Stored) {
-        if (lure != BOX_FIELD_LURE) ++player.inventory.lures[lure];
+        if (lure != BOX_NO_SPECIES) ++player.inventory.lures[lure];
         return static_cast<BoxResult>(added);
     }
-    if (lure != BOX_FIELD_LURE) {
+    if (!direct) {
         gBoxDone = true;
         const uint8_t slot = slotOut;
         if (offer.group == BOX_GROUP_STARTER) {

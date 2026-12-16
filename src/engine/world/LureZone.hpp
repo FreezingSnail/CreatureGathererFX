@@ -162,9 +162,10 @@ struct BoxOffer {
     uint8_t choice;     // 0..2 within the group triple
     uint8_t species;    // previewed species, or BOX_NO_SPECIES
 };
-// FF-2 field direct result sentinel in BoxOffer.lureItemId (0xFF is already
-// LureZone's no-lure sentinel): group=species, choice=level; normal lure/offer
-// validation still applies to every real lure id.
+// FF-2/FF-3 field direct result sentinel in BoxOffer.lureItemId (0xFF is
+// already LureZone's no-lure sentinel): group=species, choice=level and
+// species carries an optional real lure id to spend/restore (BOX_NO_SPECIES
+// for no lure); normal lure/offer validation still applies to every real id.
 constexpr uint8_t BOX_FIELD_LURE = 0xFF;
 
 // Clear the exactly-once guard so a new preview session may commit again.

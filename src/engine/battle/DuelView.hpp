@@ -184,14 +184,18 @@ inline uint8_t lurePartWidth(uint8_t id, uint8_t part)
     static const uint8_t tierChars[] PROGMEM = {5, 4, 4};
     static const uint8_t typeChars[] PROGMEM = {6, 5, 4, 5, 4, 9, 5, 5};
     if (id >= 24) return 0;
+    const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
+    const uint8_t tier = static_cast<uint8_t>(id - type * 3);
     const uint8_t chars = part == 0
-        ? pgm_read_byte(tierChars + id % 3)
-        : pgm_read_byte(typeChars + id / 3);
+        ? pgm_read_byte(tierChars + tier)
+        : pgm_read_byte(typeChars + type);
 #else
     static const uint8_t tierChars[] = {5, 4, 4};
     static const uint8_t typeChars[] = {6, 5, 4, 5, 4, 9, 5, 5};
     if (id >= 24) return 0;
-    const uint8_t chars = part == 0 ? tierChars[id % 3] : typeChars[id / 3];
+    const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
+    const uint8_t tier = static_cast<uint8_t>(id - type * 3);
+    const uint8_t chars = part == 0 ? tierChars[tier] : typeChars[type];
 #endif
     return static_cast<uint8_t>((chars + 1) * 5);
 }

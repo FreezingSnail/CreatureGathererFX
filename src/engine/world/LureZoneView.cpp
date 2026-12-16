@@ -33,8 +33,8 @@ void drawLureRow(uint8_t id, uint24_t name0, uint24_t name1, uint8_t y,
     PpGlyph::number(1, static_cast<uint8_t>(y + 1),
                     item::inventorySpendableCount(
                         LureZone::inventory(), item::ItemKind::Lure, id));
-    drawText(17, y, name0, itemPartWidth(item::ItemKind::Lure, id, 0), frame);
-    drawText(66, y, name1, itemPartWidth(item::ItemKind::Lure, id, 1), frame);
+    drawText(17, y, name0, duel::lurePartWidth(id, 0), frame);
+    drawText(66, y, name1, duel::lurePartWidth(id, 1), frame);
 }
 
 void drawPicker() {
@@ -162,6 +162,8 @@ void drawOverlay() {
         message = fieldStored;
     else if (o == CollectionFull)
         message = fieldFull;
+    else if (o == NeedLure)
+        message = fieldNeedLure;
     drawText(0, 28, message, 80, 0);
 }
 

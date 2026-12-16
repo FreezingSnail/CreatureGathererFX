@@ -368,7 +368,8 @@ void stepScriptMove(WorldTransient &world) {
 bool facedTile(uint16_t playerLocation, Direction facing, uint16_t &target) {
     int16_t x, y;
     stepXY(playerLocation, facing, x, y);
-    if (x < 0 || y < 0 || x >= Chunk::MAP_WIDTH_TILES || y >= Chunk::MAP_HEIGHT_TILES) {
+    if (static_cast<uint16_t>(x) >= Chunk::MAP_WIDTH_TILES ||
+        static_cast<uint16_t>(y) >= Chunk::MAP_HEIGHT_TILES) {
         return false;
     }
     target = static_cast<uint16_t>((static_cast<uint16_t>(y) << 8) |

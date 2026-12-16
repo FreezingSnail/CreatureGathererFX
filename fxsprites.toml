@@ -55,5 +55,5 @@ order = [
   "duelRpsWin", "duelRpsLose", "duelTrade", "duelDefaultWin",
   "duelSwap", "duelWait", "duelDraw", "duelVs", "duelRound",
   "items",
-  "fieldStored", "fieldFull", "fieldRetry"
+  "fieldStored", "fieldFull", "fieldRetry", "fieldNeedLure"
 ]

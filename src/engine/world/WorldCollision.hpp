@@ -8,8 +8,8 @@ namespace WorldCollision {
 
 inline bool canEnter(int16_t x, int16_t y, uint16_t mapWidth, uint16_t mapHeight,
                      const uint8_t *windowStorage) {
-    if (x < 0 || y < 0 || x >= static_cast<int16_t>(mapWidth) ||
-        y >= static_cast<int16_t>(mapHeight)) {
+    if (static_cast<uint16_t>(x) >= mapWidth ||
+        static_cast<uint16_t>(y) >= mapHeight) {
         return false;
     }
 
