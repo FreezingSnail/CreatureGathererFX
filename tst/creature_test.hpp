@@ -174,32 +174,24 @@ void installEvolutionEdges() {
         Evolution::evolutionLevel - Evolution::evolutionSource);
     fxDataFake::dataBase = Evolution::evolutionSource;
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
-    // Authored chains 0->1->2, 3->4->5, 6->7->8 at levels 8, 16, 8, 16, 8, 16.
-    fxDataFake::dataBytes[0] = 0;
-    fxDataFake::dataBytes[1] = 1;
-    fxDataFake::dataBytes[2] = 3;
-    fxDataFake::dataBytes[3] = 4;
-    fxDataFake::dataBytes[4] = 6;
-    fxDataFake::dataBytes[5] = 7;
-    fxDataFake::dataBytes[targetOffset + 0] = 1;
-    fxDataFake::dataBytes[targetOffset + 1] = 2;
-    fxDataFake::dataBytes[targetOffset + 2] = 4;
-    fxDataFake::dataBytes[targetOffset + 3] = 5;
-    fxDataFake::dataBytes[targetOffset + 4] = 7;
-    fxDataFake::dataBytes[targetOffset + 5] = 8;
-    fxDataFake::dataBytes[levelOffset + 0] = 8;
-    fxDataFake::dataBytes[levelOffset + 1] = 16;
-    fxDataFake::dataBytes[levelOffset + 2] = 8;
-    fxDataFake::dataBytes[levelOffset + 3] = 16;
-    fxDataFake::dataBytes[levelOffset + 4] = 8;
-    fxDataFake::dataBytes[levelOffset + 5] = 16;
+    // Authored chains 0->1->2, 3->4->5, 6->7->8 at levels 8, 16, 8, 16, 8, 16;
+    // the six later growth edges append at 15->16, 17->18, 19->20, 23->24,
+    // 25->26 and 27->28, all at level 14 (data/growth.toml).
+    const uint8_t sources[12] = {0, 1, 3, 4, 6, 7, 15, 17, 19, 23, 25, 27};
+    const uint8_t targets[12] = {1, 2, 4, 5, 7, 8, 16, 18, 20, 24, 26, 28};
+    const uint8_t levels[12] = {8, 16, 8, 16, 8, 16, 14, 14, 14, 14, 14, 14};
+    for (uint8_t i = 0; i < 12; ++i) {
+        fxDataFake::dataBytes[i] = sources[i];
+        fxDataFake::dataBytes[targetOffset + i] = targets[i];
+        fxDataFake::dataBytes[levelOffset + i] = levels[i];
+    }
 }
 
 void CreatureEvolutionEdgeTest(TestSuite &t) {
     Test test = Test(__func__);
     installEvolutionEdges();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(6),
-                "six authored first-beta chain edges");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(12),
+                "six first-beta plus six later evolution edges");
     test.assert(CreatureEvolution::targetFor(0, 8), static_cast<uint8_t>(1),
                 "the first link 0 -> 1 at its threshold");
     test.assert(CreatureEvolution::targetFor(1, 16), static_cast<uint8_t>(2),
@@ -225,6 +217,10 @@ void CreatureEvolutionEdgeTest(TestSuite &t) {
                 "species 8 is terminal");
     test.assert(CreatureEvolution::targetFor(63, 31), static_cast<uint8_t>(0xFF),
                 "an unrelated species has no authored edge");
+    test.assert(CreatureEvolution::targetFor(15, 14), static_cast<uint8_t>(16),
+                "later edge 15 -> 16 at its threshold");
+    test.assert(CreatureEvolution::targetFor(15, 13), static_cast<uint8_t>(0xFF),
+                "later edge below its threshold never fires");
     t.addTest(test);
 }
 

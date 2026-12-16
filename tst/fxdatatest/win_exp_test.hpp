@@ -1,7 +1,7 @@
 #pragma once
-// FF-2 near-limit flash note: assertion labels below were shortened only to keep
-// this suite within the 29,696 B board maximum after firmware growth; all cases
-// and assertions are unchanged.
+// GS-2 near-limit flash note: assertion labels below are kept short so this
+// suite holds a device-flash margin (>=400 B free) after firmware growth; all
+// cases and assertions match the jp8.11.10/jp8.11.12/P05 device proofs.
 // jp8.11.10 device proof: an ordinary wild Win grows every living occupied
 // party instance's persistent store experience by exactly 8 * opponentLevel,
 // once, and bounded level growth follows the existing level model. Wired by the
@@ -96,23 +96,23 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     beginWildWinSession(4, false); // gain = 32
     wildWinToWorld();
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 32),
-                  F("exp grows by exactly 8 * opponentLevel"));
+                  F("exp += 8*foeLevel"));
     // P05: the same scripted dispatch grants both heal drops exactly once
     // and no lure at all -- a plain win alone never adds a lure.
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                  static_cast<uint8_t>(0), F("a plain win grants no lure (P05)"));
+                  static_cast<uint8_t>(0), F("win grants no lure"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 0),
-                  static_cast<uint8_t>(1), F("heal drop 0 granted by script"));
+                  static_cast<uint8_t>(1), F("drop 0 granted"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 1),
-                  static_cast<uint8_t>(1), F("heal drop 1 granted by script"));
-    test.expectEq(dialogMenu.peek(), 0, F("wild_win queues no say (P05)"));
+                  static_cast<uint8_t>(1), F("drop 1 granted"));
+    test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(3),
-                  F("below threshold level"));
+                  F("below thresh lvl"));
     for (uint8_t i = 0; i < 8; ++i) wildWinToWorld();
     test.expectEq(storedExp(1), static_cast<uint16_t>(start + 32),
-                  F("later frames never re-award"));
+                  F("no re-award later"));
 
     // Below / at / over the next threshold, with full and damaged HP growth.
     const uint16_t bounds[PARTY_SIZE] = {31, 32, 100};
@@ -121,16 +121,16 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     beginWildWinSession(4, false);
     wildWinToWorld();
     test.expectEq(storedExp(0), static_cast<uint16_t>(63),
-                  F("below threshold exp"));
+                  F("below thresh exp"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
-                  F("at the threshold the level increases"));
+                  F("threshold level +1"));
     test.expectEq(player.creatureHPs[1], player.party[1].hp,
-                  F("level-up full HP"));
+                  F("lvl-up full HP"));
     test.expectEq(storedExp(2), static_cast<uint16_t>(132),
-                  F("over threshold exp"));
+                  F("over thresh exp"));
     test.expectEq(player.creatureHPs[2],
                   static_cast<uint8_t>(player.party[2].hp - 5),
-                  F("damaged level-up HP"));
+                  F("damaged lvl-up HP"));
 
     // Bounded growth at the level-31 cap; a KO member is untouched.
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
@@ -139,12 +139,12 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     seedPartyInstances(nearCap, ko);
     beginWildWinSession(31, false); // gain = 248
     wildWinToWorld();
-    test.expectEq(storedExp(0), cap, F("exp saturates at the level-31 threshold"));
+    test.expectEq(storedExp(0), cap, F("exp caps at lvl-31"));
     test.expectEq(player.party[0].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
-                  F("the derived level caps at 31"));
-    test.expectEq(storedExp(2), start, F("a KO member receives no exp"));
+                  F("lvl caps at 31"));
+    test.expectEq(storedExp(2), start, F("KO gets no exp"));
     test.expectEq(player.creatureHPs[2], static_cast<uint8_t>(0),
-                  F("a KO member is never revived"));
+                  F("KO never revived"));
 }
 
 // jp8.11.12: crossing the authored level-8 edge on the real growth terminal
@@ -159,31 +159,31 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
     beginWildWinSession(1, false); // gain 8 crosses the level-8 edge
     wildWinToWorld();
 
-    test.expectEq(player.party[0].id, static_cast<uint8_t>(1), F("species 0 evolves to 1"));
-    test.expectEq(player.party[1].id, static_cast<uint8_t>(4), F("species 3 evolves to 4"));
+    test.expectEq(player.party[0].id, static_cast<uint8_t>(1), F("0 evolves to 1"));
+    test.expectEq(player.party[1].id, static_cast<uint8_t>(4), F("3 evolves to 4"));
     StoreRecord evolved = {};
     storeRead(0, evolved);
-    test.expectEq(evolved.id, static_cast<uint8_t>(1), F("the stable slot holds the target"));
+    test.expectEq(evolved.id, static_cast<uint8_t>(1), F("slot holds target"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(before + 8),
-                  F("exp preserved across evolution"));
+                  F("exp kept on evolve"));
     test.expectEq(player.party[1].attackMask, static_cast<uint8_t>(12),
                   F("evolved kit"));
     test.expectEq(player.creatureHPs[1],
                   static_cast<uint8_t>(player.party[1].hp - 5),
-                  F("missing HP preserved across evolution"));
+                  F("missing HP kept"));
     test.expectEq(player.party[2].id, static_cast<uint8_t>(6),
-                  F("a KO member does not evolve"));
+                  F("KO does not evolve"));
     test.expectEq(player.creatureHPs[2], static_cast<uint8_t>(0),
-                  F("a KO member is never revived"));
+                  F("KO never revived"));
 
     // Once: a later win grows exp but never re-evolves a target species.
     const uint16_t afterFirst = storedExp(0);
     beginWildWinSession(1, false);
     wildWinToWorld();
     test.expectEq(player.party[0].id, static_cast<uint8_t>(1),
-                  F("the evolved target never re-evolves"));
+                  F("no re-evolve target"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(afterFirst + 8),
-                  F("exp still grows after evolution"));
+                  F("exp still grows"));
 
     // Persistence: an explicit v3 checkpoint then reboot keeps the evolved species.
     SaveFile save = {};
@@ -195,16 +195,16 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
         FX::waitWhileBusy();
     }
     test.expectEq(static_cast<uint32_t>(step), static_cast<uint32_t>(SaveStep::Done),
-                  F("the evolution checkpoint completes"));
+                  F("evolve save completes"));
     SaveFile reboot = {};
     memset(reboot.partySlots, 255, 3);
-    test.expectEq(storeBoot(reboot), true, F("the evolution checkpoint reboots"));
+    test.expectEq(storeBoot(reboot), true, F("evolve save reboots"));
     StoreRecord restored = {};
     storeRead(0, restored);
     test.expectEq(restored.id, static_cast<uint8_t>(1),
-                  F("the evolved species survives reboot"));
+                  F("evolved id survives"));
     test.expectEq(restored.exp, static_cast<uint16_t>(afterFirst + 8),
-                  F("the exact exp survives reboot"));
+                  F("exact exp survives"));
 }
 
 // P05: repeated plain wins grant heals+xp every time and no lure at any
@@ -220,14 +220,14 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     wildWinToWorld();
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX),
-                  F("full bag: a plain win grants no lure"));
+                  F("full bag: no lure"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 0),
                   static_cast<uint8_t>(1),
-                  F("full bag: heals still grant"));
+                  F("heals still grant"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 32),
-                  F("full bag: xp still grants"));
-    test.expectEq(dialogMenu.peek(), 0, F("no won say on a plain win (P05)"));
+                  F("xp still grants"));
+    test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);
@@ -235,14 +235,14 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 1),
                   F("below cap no lure"));
-    test.expectEq(dialogMenu.peek(), 0, F("repeat wins queue no say (P05)"));
+    test.expectEq(dialogMenu.peek(), 0, F("repeat: no won say"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);
     wildWinToWorld();
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 2),
-                  F("repeat victories grant no lure either"));
+                  F("repeat grants no lure"));
 }
 
 // P01 relocation: duelDeviceBoxedEvolution (boxed storeEvolve device proof)

@@ -1,0 +1,41 @@
+# Post-beta growth contract (CreatureGathererFX-jp8.12.3.1 / GS-1).
+# Additions only: the first-beta six evolution edges stay in
+# data/json/creatures.json and are never duplicated or rewritten here.
+#
+# Later evolution edges append after the beta six in stable authored order.
+# Each level must equal the source species' authored evelevel; sources are
+# beyond beta ids 0..8, targets exist under the current species cap, and no
+# placeholder species 21/22 is named. Prerequisite semantics are level-only.
+#
+# GS-2(a): later evolution edges land data-only (zero runtime flash). The
+# learnset slice is deferred until its runtime fits the reserve; no [[learn]]
+# rows are authored in this contract revision.
+[[evolution.edge]]
+from_id = 15
+to_id = 16
+level = 14
+
+[[evolution.edge]]
+from_id = 17
+to_id = 18
+level = 14
+
+[[evolution.edge]]
+from_id = 19
+to_id = 20
+level = 14
+
+[[evolution.edge]]
+from_id = 23
+to_id = 24
+level = 14
+
+[[evolution.edge]]
+from_id = 25
+to_id = 26
+level = 14
+
+[[evolution.edge]]
+from_id = 27
+to_id = 28
+level = 14

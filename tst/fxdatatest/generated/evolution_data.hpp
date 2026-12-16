@@ -5,8 +5,12 @@
 
 // Model fixture for the packed Evolution edge mapping.
 namespace EvolutionFixture {
-const uint8_t evolutionSource[] PROGMEM = { 0, 1, 3, 4, 6, 7 };
-const uint8_t evolutionTarget[] PROGMEM = { 1, 2, 4, 5, 7, 8 };
-const uint8_t evolutionLevel[] PROGMEM = { 8, 16, 8, 16, 8, 16 };
-constexpr uint8_t evolutionEdgeCount = 6;
+const uint8_t evolutionSource[] PROGMEM = { 0, 1, 3, 4, 6, 7, 15, 17, 19, 23, 25, 27 };
+const uint8_t evolutionTarget[] PROGMEM = { 1, 2, 4, 5, 7, 8, 16, 18, 20, 24, 26, 28 };
+const uint8_t evolutionLevel[] PROGMEM = { 8, 16, 8, 16, 8, 16, 14, 14, 14, 14, 14, 14 };
+constexpr uint8_t evolutionEdgeCount = 12;
+constexpr uint8_t learnRowCount = 0;
+const uint8_t learnSpecies[] PROGMEM = { 0 };
+const uint8_t learnLevel[] PROGMEM = { 0 };
+const uint8_t learnMask[] PROGMEM = { 0 };
 } // namespace EvolutionFixture
