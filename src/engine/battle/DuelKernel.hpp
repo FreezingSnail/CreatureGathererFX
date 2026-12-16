@@ -81,6 +81,9 @@ inline uint8_t relation(uint8_t moveType, uint8_t defendType)
 enum : uint8_t { DMG_WIN = 14, DMG_CHIP = 4, DMG_TRADE = 6 };
 enum : uint8_t { MOD_HALF = 5, MOD_SAME = 10, MOD_BONUS = 15 };
 
+#ifdef __AVR__
+__attribute__((noinline))
+#endif
 inline uint8_t scaleDamage(uint8_t base, uint8_t modifier10)
 {
     const uint16_t scaled =
@@ -142,6 +145,9 @@ enum : uint8_t { NO_TYPE = 255, NO_SLOT = 255 };
 // One option per set bit of a folded attack mask, in ascending type order
 // (bits 0..4 = [spirit, water, earth, fire, plant]). A member with a cleared
 // mask has no usable attack (WAIT).
+#ifdef __AVR__
+__attribute__((noinline))
+#endif
 inline uint8_t maskOptionCount(uint8_t attackMask)
 {
     attackMask &= 0x1Fu;
@@ -153,6 +159,9 @@ inline uint8_t maskOptionCount(uint8_t attackMask)
     return count;
 }
 
+#ifdef __AVR__
+__attribute__((noinline))
+#endif
 inline uint8_t maskOptionType(uint8_t attackMask, uint8_t option)
 {
     attackMask &= 0x1Fu;

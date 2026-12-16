@@ -149,16 +149,14 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             bool passes = false;
             switch (guard) {
             case EventOpcode::IfFlag:
-                passes = gameState.getFlag(body[offset], body[offset + 1]);
+            case EventOpcode::IfNotFlag: {
+                const bool set = gameState.getFlag(body[offset], body[offset + 1]);
+                passes = guard == EventOpcode::IfFlag ? set : !set;
                 break;
-            case EventOpcode::IfNotFlag:
-                passes = !gameState.getFlag(body[offset], body[offset + 1]);
-                break;
+            }
             case EventOpcode::IfOk:
-                passes = facts.ok != 0;
-                break;
             case EventOpcode::IfNotOk:
-                passes = facts.ok == 0;
+                passes = (facts.ok != 0) == (guard == EventOpcode::IfOk);
                 break;
             case EventOpcode::IfTrainer:
                 passes = facts.trainer == body[offset];
@@ -259,11 +257,14 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             break;
         }
         case EventOpcode::SetFlag:
-            gameState.setFlag(a, b);
+        case EventOpcode::ClearFlag: {
+            uint8_t &flagByte = gameState.flags[a];
+            if (opcode == EventOpcode::SetFlag)
+                flagByte |= b;
+            else
+                flagByte &= static_cast<uint8_t>(~b);
             break;
-        case EventOpcode::ClearFlag:
-            gameState.clearFlag(a, b);
-            break;
+        }
         case EventOpcode::Warp:
             return makeRequest(EventRequestKind::Warp, a, b);
         case EventOpcode::Picker:
