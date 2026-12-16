@@ -152,6 +152,11 @@ printf '%s\n' "$arena_dry" | grep -Fq 'ram BUILD_DIR="build/arena-contract"'
 printf '%s\n' "$arena_dry" | grep -Fq 'AVR_FLASH_BUDGET="29184"'
 printf '%s\n' "$arena_dry" | grep -Fq 'file="build/arena-contract/CreatureGathererFX.ino.elf"'
 printf '%s\n' "$arena_dry" | grep -Fq 'save="build/arena-contract/isolated/fxdata-save.bin"'
+printf '%s\n' "$arena_dry" | grep -Fq -- '-DCGFX_ARENA_DEMO'
+if printf '%s\n' "$arena_dry" | grep -Fq -- '-DCGFX_ARENA_SHIPPING'; then
+    printf 'arena-demo retains the shipping arena define\n' >&2
+    exit 1
+fi
 
 lure_dry=$(make --no-print-directory -n lure-demo BUILD_DIR=build/ignored \
     LURE_DEMO_BUILD_DIR=build/lure-contract ARDENS="$true_bin" MAKE="$fixture_make")
@@ -163,7 +168,7 @@ printf '%s\n' "$build" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 printf '%s\n' "$build" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$build" | grep -Fq -- '--build-path "build/contract/arduino-build/fx"'
 printf '%s\n' "$build" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
 if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_COMPACT_WARP_VM'; then
     printf 'shipping build retains the retired compact-warp VM selector\n' >&2
     exit 1
@@ -190,7 +195,7 @@ mini=$(make --no-print-directory -n mini \
 printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
 for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
     printf '%s\n' "$mini" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
 done
@@ -222,6 +227,22 @@ beta_area_pair=$(make --no-print-directory -n fxtest-build \
     FXTEST_INOS='tst/fxdatatest/test_beta_area.ino tst/fxdatatest/test_beta_area_refusals.ino')
 printf '%s\n' "$beta_area_pair" | grep -Fq 'test_beta_area test_beta_area_refusals'
 printf '%s\n' "$beta_area_pair" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+arena_device=$(make --no-print-directory -n fxtest-build \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
+    FXTEST_INOS=tst/fxdatatest/test_arena.ino)
+printf '%s\n' "$arena_device" | grep -Fq 'test_arena'
+printf '%s\n' "$arena_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+# Arena shipping and demo defines are mutually exclusive at compile time.
+for define in -DCGFX_ARENA_SHIPPING -DCGFX_ARENA_DEMO; do
+    printf '#include "src/engine/arena/ArenaTypes.hpp"\n' | ${CXX:-c++} -std=c++17 -I. -x c++ "$define" -fsyntax-only - || {
+        printf 'arena define rejected alone: %s\n' "$define" >&2
+        exit 1
+    }
+done
+if printf '#include "src/engine/arena/ArenaTypes.hpp"\n' | ${CXX:-c++} -std=c++17 -I. -x c++ -DCGFX_ARENA_SHIPPING -DCGFX_ARENA_DEMO -fsyntax-only - >/dev/null 2>&1; then
+    printf 'arena shipping and demo defines compiled together\n' >&2
+    exit 1
+fi
 printf '%s\n' "$mini" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" Mini'
 
 override=$(make --no-print-directory -n build \

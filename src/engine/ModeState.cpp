@@ -43,8 +43,8 @@ void ModeState::exitBattle() {
     audio::playTrack(MusicTrack_Overworld);
 }
 
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
 void ModeState::enterArena() {
-    ::new (static_cast<void *>(&arena)) arena::ArenaMode{};
+    ::new (static_cast<void *>(&arena)) arena::ArenaMode;
 }
 #endif

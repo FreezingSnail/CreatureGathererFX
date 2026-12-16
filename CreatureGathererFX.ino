@@ -6,6 +6,7 @@
 #include "src/engine/battle/BattleFlow.hpp"
 #include "src/engine/battle/BattleScene.hpp"
 #include "src/engine/arena/ArenaDemo.hpp"
+#include "src/engine/arena/ArenaShipping.hpp"
 #include "src/engine/game/Gamestate.hpp"
 #include "src/engine/menu/MenuNav.hpp"
 #include "src/engine/menu/MenuV2.hpp"
@@ -230,11 +231,24 @@ void run() {
     case GameState_t::BATTLE:
 #ifdef CGFX_ARENA_DEMO
         if (BattleFlow::update(battleEdgeButtons(), arena::finishBattle)) return;
+#elif defined(CGFX_ARENA_SHIPPING)
+        if (arena::shipping::battleActive()) {
+            if (BattleFlow::update(battleEdgeButtons(),
+                                   arena::shipping::finishBattle)) return;
+        } else if (BattleFlow::update(battleEdgeButtons())) return;
 #else
         if (BattleFlow::update(battleEdgeButtons())) return;
 #endif
         break;
-#if defined(CGFX_ARENA_DEMO) || defined(FX_READ_COUNTER) || defined(TEST)
+#if defined(CGFX_ARENA_DEMO)
+    case GameState_t::ARENA:
+        arena::update(battleEdgeButtons());
+        return;
+#elif defined(CGFX_ARENA_SHIPPING)
+    case GameState_t::ARENA:
+        arena::shipping::update(battleEdgeButtons());
+        return;
+#elif defined(FX_READ_COUNTER) || defined(TEST)
     case GameState_t::ARENA:
         arena::update(battleEdgeButtons());
         return;
@@ -252,7 +266,15 @@ uint8_t render() {
     // drawScriptText(1);
 
     switch (gameState.state) {
-#if defined(CGFX_ARENA_DEMO) || defined(FX_READ_COUNTER) || defined(TEST)
+#if defined(CGFX_ARENA_DEMO)
+    case GameState_t::ARENA:
+        arena::draw();
+        return 0;
+#elif defined(CGFX_ARENA_SHIPPING)
+    case GameState_t::ARENA:
+        arena::shipping::draw();
+        return 0;
+#elif defined(FX_READ_COUNTER) || defined(TEST)
     case GameState_t::ARENA:
         arena::draw();
         return 0;
@@ -289,6 +311,9 @@ uint8_t render() {
         LureStation::drawOverlay();
         FieldSource::drawOverlay();
         drawShopMenu();
+#if defined(CGFX_ARENA_SHIPPING)
+        arena::shipping::worldOverlayDraw();
+#endif
 #if CGFX_DIALOG_QUEUE_ENABLED
         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
 #endif

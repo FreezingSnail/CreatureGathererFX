@@ -19,7 +19,7 @@ inline void operator delete(void *, void *) noexcept {}
 #include "battle/BattleSession.hpp"
 #include "menu/InventoryMenu.hpp"
 #include "world/TilePropertyWindow.hpp"
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
 #include "arena/ArenaTypes.hpp"
 #endif
 
@@ -80,7 +80,7 @@ static_assert(sizeof(BattleMode) ==
 #endif
 } // namespace battle
 
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
 namespace arena {
 struct ArenaMode {
     ArenaUiState ui;
@@ -102,7 +102,7 @@ static_assert(alignof(WorldTransient) == 1, "world transient payload must stay b
 union ModeState {
     battle::BattleMode battle;
     WorldTransient world;
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
     arena::ArenaMode arena;
 #endif
 
@@ -111,7 +111,7 @@ union ModeState {
 
     void enterBattle();
     void exitBattle();
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
     void enterArena();
 #endif
 };
@@ -140,6 +140,6 @@ inline __attribute__((always_inline)) battle::BattlePresenter &battlePresenter()
 inline __attribute__((always_inline)) WorldTransient &worldState() { return modeState.world; }
 inline __attribute__((always_inline)) void enterBattle() { modeState.enterBattle(); }
 inline __attribute__((always_inline)) void exitBattle() { modeState.exitBattle(); }
-#if defined(CGFX_ARENA_DEMO) || defined(TEST) || defined(FX_READ_COUNTER)
+#if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)
 inline __attribute__((always_inline)) void enterArena() { modeState.enterArena(); }
 #endif

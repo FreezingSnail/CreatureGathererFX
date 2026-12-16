@@ -45,7 +45,7 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # because the engine is C and the facade is C++.
 # Only shipping FX/Mini sketches compile their no-USB main. Device-test
 # sketches keep the stock core main so Serial P/F output remains available.
-AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE
+AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
@@ -220,6 +220,7 @@ TEST_SOURCES = src/lib/Blit.cpp \
 	src/engine/arena/ArenaCatalog.cpp \
 	src/engine/arena/ArenaNavigation.cpp \
 	src/engine/arena/ArenaDemo.cpp \
+	src/engine/arena/ArenaShipping.cpp \
 	src/engine/arena/ArenaView.cpp \
 	src/engine/ModeState.cpp \
 	src/engine/world/World.cpp \
@@ -380,7 +381,7 @@ ARENA_DEMO_BUILD_DIR ?= build/arena-demo
 ARENA_DEMO_CART_DIR ?= $(ARENA_DEMO_BUILD_DIR)/isolated
 # Full shipping defaults plus the arena UI and the opt-in duel engine, so the
 # arena demo launches the current RPS duel spike from the existing bootstrap.
-ARENA_DEMO_CPP_FLAGS ?= $(AVR_SHIPPING_CPP_FLAGS) -DCGFX_ARENA_DEMO -DCGFX_DUEL_BATTLE
+ARENA_DEMO_CPP_FLAGS ?= $(filter-out -DCGFX_ARENA_SHIPPING,$(AVR_SHIPPING_CPP_FLAGS)) -DCGFX_ARENA_DEMO -DCGFX_DUEL_BATTLE
 ARENA_DEMO_FLASH_BUDGET ?= 29184
 
 arena-demo:
@@ -791,7 +792,7 @@ fxtest-build: fxtest-selection
 		case "$$ino" in \
 			test_battle_compact) profile=compact ;; \
 			test_battle_facts) profile=facts ;; \
-			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop) profile=duel ;; \
+			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena) profile=duel ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \

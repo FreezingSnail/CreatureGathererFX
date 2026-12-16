@@ -5,6 +5,7 @@
 #include "LureZone.hpp"
 #include "LureStation.hpp"
 #include "FieldSource.hpp"
+#include "../arena/ArenaShipping.hpp"
 #include <string.h>
 #include "../menu/CollectionMenu.hpp"
 #include "../menu/InventoryMenu.hpp"
@@ -429,6 +430,9 @@ void WorldEngine::init(WorldTransient &world) {
     shopMenuReset();
 #endif
 #endif
+#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
+    arena::shipping::reset();
+#endif
     scriptSteps = 0;
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
@@ -539,7 +543,16 @@ void WorldEngine::runMap(WorldTransient &world) {
         return;
     }
 #endif
+    const uint8_t edges = pickerButtons();
     syncFromLocation(world);
+#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
+    // Empty/all-fainted arena refusal page: world-owned overlay, no mode, party
+    // or save mutation; any fresh A/B dismisses it without stepping.
+    if (arena::shipping::worldOverlayOpen()) {
+        arena::shipping::worldOverlayInput(edges);
+        return;
+    }
+#endif
     // P13: an authored walk owns the world until it finishes. Queued text is
     // dismissed by the ordinary dialog branch below; once it is gone the walk
     // drives one tile per frame through the ordinary movement path. Menus,
@@ -555,7 +568,7 @@ void WorldEngine::runMap(WorldTransient &world) {
     // (starter flag/teaching), every refusal the refused global, then closes
     // the picker before any input can reach the world.
     if (LureStation::openOverlay()) {
-        LureStation::input(pickerButtons());
+        LureStation::input(edges);
         const uint8_t stationResult = LureStation::takePendingResult();
         if (stationResult != LureZone::BOX_RESULT_NONE) {
 #ifndef WORLD_TEST
@@ -565,7 +578,7 @@ void WorldEngine::runMap(WorldTransient &world) {
         return;
     }
     if (LureZone::pickerOpen()) {
-        LureZone::pickerInput(pickerButtons());
+        LureZone::pickerInput(edges);
         const uint8_t boxResult = LureZone::takePendingResult();
         if (boxResult != LureZone::BOX_RESULT_NONE) {
             LureZone::closePicker();
@@ -577,7 +590,7 @@ void WorldEngine::runMap(WorldTransient &world) {
     }
 #ifndef WORLD_TEST
     if (shopMenuWorldOpen()) {
-        shopMenuInput(pickerButtons());
+        shopMenuInput(edges);
         return;
     }
 #endif
@@ -588,7 +601,7 @@ void WorldEngine::runMap(WorldTransient &world) {
     // the world while they are up. They open only from an idle world, so a
     // held direction cannot pop the menu open mid-step; the world-test subset
     // binary has no menu renderer.
-    if (collectionMenuWorldInput(pickerButtons(),
+    if (collectionMenuWorldInput(edges,
                                  scriptSteps == 0 && !moving(world.motion) &&
                                      !dialogOpen && !fieldOpen,
                                  LureZone::inventory())) {
@@ -620,6 +633,9 @@ void WorldEngine::runMap(WorldTransient &world) {
                            LureStation::openOverlay() || FieldSource::dialogOpen()
 #ifndef WORLD_TEST
                            || shopMenuWorldOpen()
+#endif
+#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
+                           || arena::shipping::worldOverlayOpen()
 #endif
             ;
         if (!modal) input(world);
@@ -822,6 +838,10 @@ void WorldEngine::interact() {
             battleSession().beginTrainer(request.a);
             gameState.state = GameState_t::BATTLE;
         }
+#endif
+#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
+    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Arena)) {
+        arena::shipping::request(request.a);
 #endif
     } else {
         // Heal, Warp and the P13 Move request are the world-wide effects the

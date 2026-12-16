@@ -77,6 +77,7 @@ uint8_t payloadWidth(EventOpcode opcode) {
     case EventOpcode::Harvest:
     case EventOpcode::Field:
     case EventOpcode::Shop:
+    case EventOpcode::Arena:
     case EventOpcode::Station:
         return 1;
     default:
@@ -195,7 +196,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             opcode == EventOpcode::PickerRegular ||
             opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
             opcode == EventOpcode::Field || opcode == EventOpcode::Shop ||
-            opcode == EventOpcode::Station;
+            opcode == EventOpcode::Arena || opcode == EventOpcode::Station;
         if ((plantPending || harvestPending) && terminal) {
             // A terminal after a pending plot effect: the one returned
             // request cannot carry both, and dropping the plot effect
@@ -273,13 +274,13 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             return makeRequest(EventRequestKind::PickerRegular);
         case EventOpcode::Field:
         case EventOpcode::Shop:
-        case EventOpcode::Station:
-            return makeRequest(opcode == EventOpcode::Field
-                                   ? EventRequestKind::Field
-                                   : opcode == EventOpcode::Shop
-                                         ? EventRequestKind::Shop
-                                         : EventRequestKind::Station,
+        case EventOpcode::Arena:
+            // EventRequestKind Field/Shop/Arena are opcode - 11.
+            return makeRequest(static_cast<EventRequestKind>(
+                                   static_cast<uint8_t>(opcode) - 11u),
                                a);
+        case EventOpcode::Station:
+            return makeRequest(EventRequestKind::Station, a);
         case EventOpcode::GiveLure: {
             // Packet P11: add one unit of the authored kind-0 lure id. The
             // copied ok fact is true only when the stack actually had room

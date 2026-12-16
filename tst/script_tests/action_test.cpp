@@ -1360,6 +1360,48 @@ void shopCommandsGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
+void arenaCommandsGoldenTest(TestSuite &t) {
+    Test test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    // Local face record [Arena=26, bout 3][End] returns one by-value request
+    // without touching dialog, flags or game state.
+    const uint8_t body[] = {op(EventOpcode::Arena), 3};
+    loadBody(slot, body, sizeof(body));
+    resetState(To1D(9, 2));
+    EventRequest request = vm.runBody(slot, sizeof(body) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Arena, 3, 0, 0,
+                  "arena terminal request carries bout id");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                "arena queues no dialog in the VM");
+    // Guarded 2-byte Arena skip equals its encoded width.
+    const uint8_t guarded[] = {op(EventOpcode::IfFlag), 0, 1, 2,
+                               op(EventOpcode::Arena), 6};
+    loadBody(slot, guarded, sizeof(guarded));
+    resetState();
+    setFlagById(gameState, 0);
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Arena, 6, 0, 0,
+                  "matching guard executes arena request");
+    resetState();
+    request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "false guard skips arena request");
+    // Pending plot plus Arena stops loudly like other terminals.
+    const uint8_t plantArena[] = {op(EventOpcode::Plant), 0,
+                                  op(EventOpcode::Arena), 0};
+    loadBody(slot, plantArena, sizeof(plantArena));
+    resetState();
+    EventFacts facts;
+    facts.stagePlot = 0;
+    facts.stage = 0;
+    request = vm.runBody(slot, sizeof(plantArena) + 1, facts);
+    assertRequest(test, request, EventRequestKind::UnhandledEffect,
+                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
+                  "pending plant plus arena is unhandled");
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1380,5 +1422,6 @@ void ScriptVmTest(TestRunner &r) {
     stationCommandsGoldenTest(t);
     fieldCommandsGoldenTest(t);
     shopCommandsGoldenTest(t);
+    arenaCommandsGoldenTest(t);
     r.addTestSuite(t);
 }

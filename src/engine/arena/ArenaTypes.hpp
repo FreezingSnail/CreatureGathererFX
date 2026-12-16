@@ -2,6 +2,10 @@
 
 #include <stdint.h>
 
+#if defined(CGFX_ARENA_DEMO) && defined(CGFX_ARENA_SHIPPING)
+#error "CGFX_ARENA_DEMO and CGFX_ARENA_SHIPPING are mutually exclusive"
+#endif
+
 #include "../../lib/ListView.hpp"
 #include "../../lib/uint24.h"
 #include "../battle/ActionResult.hpp"
