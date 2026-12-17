@@ -802,7 +802,7 @@ fxtest-build: fxtest-selection
 			test_battle_compact) profile=compact ;; \
 			test_battle_facts) profile=facts ;; \
 			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
-			test_two_area_prod|test_two_area_stack) profile=prod ;; \
+			test_two_area_prod|test_two_area_stack|test_shellstone_journey) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \

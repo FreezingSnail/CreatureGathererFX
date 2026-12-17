@@ -1,0 +1,604 @@
+#pragma once
+// W2-R permanent production-profile (no TEST/FX_READ_COUNTER) journey proof:
+// real shipping/town and Shellstone Bay packed rows, real map movement and
+// collision, guide gift, starter box, trainer 24/25 faces, post-win boarding,
+// safe bypass and tidal wild entry, plot 1 -> item 4, station site 1 offer/
+// reservation/readiness, defeat recovery, repeat-safe bosses, explicit SAVE
+// on both shores with v3 offset checks and reboot/reload, ungated return and
+// sealed east frontier. No fixture property windows or synthetic tables.
+#include <string.h>
+#include <ArduboyFX.h>
+
+#include "fxtest.hpp"
+#include "flag_operand.hpp"
+#include "src/GameState.hpp"
+#include "src/engine/draw.h"
+#include "src/engine/world/LureStation.hpp"
+#include "src/engine/world/LureZone.hpp"
+#include "src/engine/world/TileProps.hpp"
+#include "src/engine/world/World.hpp"
+#include "src/flags/flag_bit_array.hpp"
+#include "src/fxdata.h"
+#include "src/item/Inventory.hpp"
+#include "src/item/ItemIds.hpp"
+#include "src/lib/ReadData.hpp"
+#include "src/lib/random.hpp"
+#include "src/player/Player.hpp"
+#include "src/plants/PlantGamestate.hpp"
+#include "src/save/Compaction.hpp"
+#include "src/save/FlashBackend.hpp"
+#include "src/save/SaveController.hpp"
+#include "src/save/SaveFile.hpp"
+#include "src/vm/ScriptVm.hpp"
+
+extern uint16_t flag_beta_complete;
+extern uint16_t flag_gift;
+extern uint16_t flag_started;
+extern uint16_t flag_shellstone_complete;
+
+namespace shellstone_journey_detail {
+
+constexpr uint16_t at(uint8_t x, uint8_t y) {
+    return static_cast<uint16_t>(x) |
+           static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
+}
+constexpr uint8_t LURE_ITEM = 4;
+constexpr uint16_t HIT_SEED = 2;
+
+uint8_t readByte(uint24_t address) {
+    uint8_t value = 0;
+    FX::readDataBytes(address, &value, 1);
+    return value;
+}
+
+void setButtons(uint8_t current, uint8_t previous) {
+    arduboy.currentButtonState = current;
+    arduboy.previousButtonState = previous;
+}
+
+bool worldFrame(uint8_t held, uint8_t edge) {
+    setButtons(static_cast<uint8_t>(held | edge), held);
+    WorldEngine::runMap(worldState());
+    setButtons(0, 0);
+    return gameState.state == GameState_t::WORLD;
+}
+
+void menuEdge(uint8_t button) { worldFrame(0, button); }
+bool pressA() { return worldFrame(0, A_BUTTON); }
+
+uint8_t directionButton(Direction direction) {
+    switch (direction) {
+    case Direction::LEFT: return LEFT_BUTTON;
+    case Direction::RIGHT: return RIGHT_BUTTON;
+    case Direction::UP: return UP_BUTTON;
+    case Direction::DOWN: return DOWN_BUTTON;
+    }
+    return 0;
+}
+
+void face(Direction direction) {
+    WorldEngine::inputFromButtons(worldState(), 0);
+    worldState().motion.directionAndFlags = static_cast<uint8_t>(
+        (worldState().motion.directionAndFlags & ~0x03) |
+        static_cast<uint8_t>(direction));
+}
+
+// Real tile steps through collision/facing/walk masks, one draw per tile to
+// populate the production property window. Returns false on a blocked step or
+// on a manual step that starts a battle; callers inspect state/location.
+bool walk(Direction direction, uint8_t tiles) {
+    for (uint8_t tile = 0; tile < tiles; ++tile) {
+        if (gameState.state != GameState_t::WORLD) return false;
+        drawMapFast(worldState());
+        const uint16_t start = gameState.playerLocation;
+        const uint8_t button = directionButton(direction);
+        for (uint8_t frame = 0; frame < 16; ++frame) {
+            WorldEngine::inputFromButtons(worldState(), button);
+            WorldEngine::moveChar(worldState());
+            if (gameState.state != GameState_t::WORLD) return false;
+        }
+        if (gameState.playerLocation == start) return false;
+    }
+    return true;
+}
+
+void eraseSaves() {
+    const uint16_t pages[] = {32, 48};
+    for (uint8_t i = 0; i < 2; ++i) {
+        flash.eraseSector(pages[i]);
+        while (flash.busy()) {}
+    }
+}
+
+uint8_t occupiedRecords() {
+    uint8_t count = 0;
+    for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
+        StoreRecord record = {};
+        if (storeRead(slot, record) && record.id != 255) ++count;
+    }
+    return count;
+}
+
+bool menuSave() {
+    menuEdge(B_BUTTON); // open root menu
+    menuEdge(DOWN_BUTTON);
+    menuEdge(DOWN_BUTTON); // BAG -> COLLECTION -> SAVE
+    menuEdge(A_BUTTON);    // closes menu and starts WORLD checkpoint
+    if (gameState.state != GameState_t::SAVING) return false;
+    for (uint16_t frame = 0;
+         frame < 4096 && gameState.state == GameState_t::SAVING; ++frame) {
+        SaveController::advance();
+        FX::waitWhileBusy();
+    }
+    return gameState.state == GameState_t::WORLD;
+}
+
+bool rebootLoad() {
+    LureStation::reset();
+    LureStation::close();
+    player = Player();
+    plants = PlantGameState{};
+    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    dialogMenu.clear();
+    LureZone::clear();
+    LureZone::closePicker();
+    item::setHeldLure(LureStation::LURE_NONE);
+    gameState.playerLocation = 0;
+    gameState.state = GameState_t::WORLD;
+    if (!SaveController::load()) return false;
+    enterBattle();
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    return true;
+}
+
+void wireBytes(const SaveFile &snap, uint8_t *wire) {
+    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+}
+
+inline void test_shellstone_journey(FxTest &test) {
+    bool ok = true;
+
+    // --- clean boot, start cue, guide gift --------------------------------
+    eraseSaves();
+    ok = SaveController::load() == false;
+    gameState.playerLocation = at(12, 4);
+    enterBattle();
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    item::setBattleInventory(&player.inventory);
+    SaveController::seedEmptyParty();
+    WorldEngine::fireStart();
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(12, 4) &&
+          item::inventoryNonZeroCount(player.inventory) == 0 &&
+          !player.party[0].occupied() && !player.party[1].occupied() &&
+          !player.party[2].occupied() && dialogMenu.peek() &&
+          !getFlagById(gameState, flag_gift) &&
+          !getFlagById(gameState, flag_started) &&
+          !getFlagById(gameState, flag_beta_complete) &&
+          !getFlagById(gameState, flag_shellstone_complete);
+    test.expectEq(ok, true, F("clean boot empty"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("start cue closed"));
+
+    ok = walk(Direction::DOWN, 1) && walk(Direction::RIGHT, 4);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(16, 5);
+    test.expectEq(ok, true, F("walk to guide"));
+    face(Direction::UP);
+    ok = pressA() && dialogMenu.peek();
+    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          getFlagById(gameState, flag_gift);
+    test.expectEq(ok, true, F("guide gift"));
+    pressA();
+    test.expectEq(dialogMenu.peek(), true, F("gift page2"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("gift closed"));
+
+    // --- box starter acquired on foot -------------------------------------
+    ok = walk(Direction::LEFT, 1) && walk(Direction::UP, 2) &&
+         walk(Direction::LEFT, 6);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(9, 3);
+    test.expectEq(ok, true, F("walk to box"));
+    face(Direction::UP);
+    ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+    test.expectEq(ok, true, F("starter picker"));
+    menuEdge(A_BUTTON); // preview
+    ok = LureZone::pickerOpen() &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+    test.expectEq(ok, true, F("starter preview free"));
+    menuEdge(A_BUTTON); // confirm
+    ok = LureZone::pickerOpen() &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+    test.expectEq(ok, true, F("starter confirm free"));
+    menuEdge(A_BUTTON); // commit
+    ok = !LureZone::pickerOpen() &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
+         getFlagById(gameState, flag_started) && player.party[0].occupied() &&
+         static_cast<uint8_t>(player.party[0].id) == 0 &&
+         player.party[0].level == 3 &&
+         player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek() &&
+         occupiedRecords() == 1;
+    test.expectEq(ok, true, F("starter installed"));
+    pressA();
+    ok = dialogMenu.peek();
+    pressA();
+    ok &= !dialogMenu.peek();
+    test.expectEq(ok, true, F("chosen pages closed"));
+
+    // --- safe bypass to trainer 24 with hit seed armed --------------------
+    rngSeed(HIT_SEED);
+    ok = walk(Direction::RIGHT, 3) && walk(Direction::DOWN, 6) &&
+         walk(Direction::RIGHT, 2) && walk(Direction::UP, 1) &&
+         walk(Direction::RIGHT, 6) && walk(Direction::DOWN, 1);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(20, 9) &&
+          !getFlagById(gameState, flag_beta_complete);
+    test.expectEq(ok, true, F("A1 safe bypass to boss"));
+    face(Direction::RIGHT);
+    pressA(); // enters trainer battle (state leaves WORLD)
+    ok = gameState.state == GameState_t::BATTLE &&
+         battleSession().isActive() && battleSession().state().trainer &&
+         battleSession().state().trainerId == 24 &&
+         battleSession().state().active[1].id == 31 &&
+         battleSession().state().active[1].level == 8;
+    test.expectEq(ok, true, F("trainer24 entry"));
+    const uint8_t records24 = occupiedRecords();
+    StoreRecord exp24Before = {};
+    storeRead(storePartySlot(0), exp24Before);
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 24, 8});
+    worldFrame(0, 0);
+    StoreRecord exp24After = {};
+    storeRead(storePartySlot(0), exp24After);
+    ok = getFlagById(gameState, flag_beta_complete) &&
+         !getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_gift) &&
+         getFlagById(gameState, flag_started) &&
+         gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(20, 9) && dialogMenu.peek() &&
+         occupiedRecords() == records24 &&
+         exp24After.exp == exp24Before.exp && exp24After.id == exp24Before.id;
+    test.expectEq(ok, true, F("trainer24 win sets beta only"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("ending closed"));
+    face(Direction::RIGHT);
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(20, 9) && dialogMenu.peek() &&
+         getFlagById(gameState, flag_beta_complete);
+    test.expectEq(ok, true, F("boss24 repeat safe"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("boss24 reminder closed"));
+
+    // --- explicit SAVE on A1 shore, v3 offsets + reboot/reload -------------
+    const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
+    player.creatureHPs[0] = townHP;
+    player.coins = 17;
+    ok = menuSave();
+    SaveFile town = {};
+    uint8_t townWire[SAVE_SNAPSHOT_BYTES] = {};
+    ok &= saveFileLoad(town);
+    wireBytes(town, townWire);
+    ok &= townWire[0] == 20 && townWire[1] == 9 &&
+          townWire[2] == 0x15 && townWire[8] == 0 &&
+          townWire[9] == 0 && townWire[10] != 255 &&
+          townWire[13] == townHP && townWire[16] == 0 &&
+          townWire[26] == plants.ticker && townWire[26] != 0 &&
+          townWire[63] == 17;
+    test.expectEq(ok, true, F("town save v3 offsets"));
+    ok = rebootLoad();
+    StoreRecord townStarter = {};
+    ok &= WorldEngine::location() == at(20, 9) &&
+          getFlagById(gameState, flag_beta_complete) &&
+          getFlagById(gameState, flag_gift) &&
+          getFlagById(gameState, flag_started) &&
+          !getFlagById(gameState, flag_shellstone_complete) &&
+          player.party[0].occupied() && player.party[0].id == 0 &&
+          player.party[0].level == 3 && player.creatureHPs[0] == townHP &&
+          player.coins == 17 &&
+          item::inventoryNonZeroCount(player.inventory) == 0 &&
+          !LureStation::active() && plants.plantStages.getStage(0) == 0 &&
+          plants.plantStages.getStage(1) == 0 &&
+          storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
+    test.expectEq(ok, true, F("town reboot restores v3"));
+
+    // --- fresh-A gated crossing (20,10) -> (24,10), quiet arrival ----------
+    ok = walk(Direction::DOWN, 1) && gameState.playerLocation == at(20, 10);
+    test.expectEq(ok, true, F("board reachable"));
+    worldFrame(A_BUTTON, 0); // held A is not a fresh edge
+    ok = gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(20, 10) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("board ignores held A"));
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(24, 10) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("gated crossing quiet"));
+    pressA();
+    test.expectEq(gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(24, 10) &&
+                  !dialogMenu.peek(), true, F("arrival has no trigger"));
+
+    // --- Bay safe walk, plot 1 -> item 4, site 1 offer/reservation/ready ---
+    rngSeed(HIT_SEED);
+    ok = walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1) &&
+         walk(Direction::RIGHT, 1);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(27, 11) && dialogMenu.peek() == false;
+    test.expectEq(ok, true, F("Bay safe approach"));
+    ok = walk(Direction::RIGHT, 1) &&
+         gameState.playerLocation == at(28, 11);
+    face(Direction::DOWN);
+    ok &= pressA() && plants.plantStages.getStage(1) == 1 &&
+          plants.plantStages.getStage(0) == 0 && dialogMenu.peek();
+    test.expectEq(ok, true, F("Bay plant plot1"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("growing dismissed"));
+    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
+        plants.tick();
+    test.expectEq(plants.plantStages.getStage(1) == 3, true,
+                  F("Bay plot mature"));
+    face(Direction::DOWN);
+    ok = pressA() && plants.plantStages.getStage(1) == 1 &&
+         plants.plantStages.getStage(0) == 0 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                              LURE_ITEM) == 1 &&
+         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM) == 1 &&
+         dialogMenu.peek();
+    test.expectEq(ok, true, F("Bay harvest item4"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("lure picked closed"));
+
+    ok = walk(Direction::LEFT, 1) &&
+         gameState.playerLocation == at(27, 11);
+    face(Direction::UP);
+    ok &= pressA() && LureZone::pickerOpen() && !LureStation::active() &&
+          item::inventorySpendableCount(player.inventory,
+                                        item::ItemKind::Lure, LURE_ITEM) == 1;
+    test.expectEq(ok, true, F("site1 offer picker"));
+    menuEdge(A_BUTTON); // select item 4 and reserve at site 1
+    ok = !LureZone::pickerOpen() && LureStation::active() &&
+         LureStation::activeSite() == 1 &&
+         LureStation::activeLure() == LURE_ITEM &&
+         LureStation::activeSteps() == 0 &&
+         LureStation::boxFrameForSite(1) == 5 &&
+         LureStation::boxFrameForSite(0) == 4 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                              LURE_ITEM) == 1 &&
+         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM) == 0 &&
+         item::heldLure() == LURE_ITEM;
+    test.expectEq(ok, true, F("site1 reservation"));
+    ok = true;
+    for (uint8_t i = 0; i < 6; ++i)
+        ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(27, 11) &&
+          LureStation::activeSteps() == 12 &&
+          static_cast<uint8_t>(LureStation::phase(1)) ==
+              static_cast<uint8_t>(LureStation::Phase::Ready) &&
+          LureStation::boxFrameForSite(1) == 7 &&
+          LureStation::boxFrameForSite(0) == 4;
+    test.expectEq(ok, true, F("site1 ready in 12 steps"));
+    face(Direction::UP);
+    ok = pressA();
+    uint8_t s0 = 0, s1 = 0, s2 = 0;
+    uint24_t n0 = 0, n1 = 0, n2 = 0;
+    LureZone::boxOfferName(0, s0, n0);
+    LureZone::boxOfferName(1, s1, n1);
+    LureZone::boxOfferName(2, s2, n2);
+    ok &= static_cast<uint8_t>(LureStation::page()) ==
+              static_cast<uint8_t>(LureStation::Page::Reveal) &&
+          s0 == 6 && s1 == 3 && s2 == 14 &&
+          n0 != 0 && n1 != 0 && n2 != 0 &&
+          LureStation::activeSite() == 1 &&
+          LureStation::activeSteps() == 12;
+    test.expectEq(ok, true, F("site1 offers [6,3,14]"));
+    menuEdge(B_BUTTON); // close reveal, keep the active visit
+    test.expectEq(!LureStation::openOverlay() && LureStation::active(), true,
+                  F("site1 visit kept"));
+
+    // --- safe bank + tidal pool wild battle, defeat recovery --------------
+    rngSeed(HIT_SEED);
+    ok = walk(Direction::RIGHT, 8) && walk(Direction::DOWN, 1);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(35, 12) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("safe bank to tidal pool"));
+    const uint8_t recordsBeforeLoss = occupiedRecords();
+    StoreRecord beforeLoss = {};
+    storeRead(storePartySlot(0), beforeLoss);
+    walk(Direction::RIGHT, 1); // (36,12) tidal pool wild ground
+    const battle::BattleState &wild = battleSession().state();
+    ok = gameState.state == GameState_t::BATTLE &&
+         gameState.playerLocation == at(36, 12) && battleSession().isActive() &&
+         !wild.trainer && wild.gatherable && wild.active[1].level >= 4 &&
+         wild.active[1].level <= 6 &&
+         (wild.active[1].id == 0 || wild.active[1].id == 3 ||
+          wild.active[1].id == 6 || wild.active[1].id == 9 ||
+          wild.active[1].id == 14);
+    test.expectEq(ok, true, F("tidal pool wild battle"));
+    const uint8_t foeId = wild.active[1].id;
+    const uint8_t foeLevel = wild.active[1].level;
+    player.creatureHPs[0] = 1;
+    const uint8_t recoverHP = player.party[0].hp;
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, foeId, foeLevel});
+    worldFrame(0, 0);
+    StoreRecord afterLoss = {};
+    storeRead(storePartySlot(0), afterLoss);
+    ok = gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(12, 4) && dialogMenu.peek() &&
+         player.creatureHPs[0] == recoverHP &&
+         getFlagById(gameState, flag_beta_complete) &&
+         !getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_gift) &&
+         getFlagById(gameState, flag_started) &&
+         player.coins == 17 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                              LURE_ITEM) == 1 &&
+         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                       LURE_ITEM) == 0 &&
+         LureStation::activeSite() == 1 &&
+         LureStation::activeSteps() == 12 &&
+         LureStation::boxFrameForSite(1) == 7 &&
+         occupiedRecords() == recordsBeforeLoss &&
+         afterLoss.exp == beforeLoss.exp && afterLoss.id == beforeLoss.id;
+    test.expectEq(ok, true, F("defeat recovery beta start no reward"));
+    pressA();
+    test.expectEq(!dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(12, 4), true,
+                  F("defeat say closed"));
+
+    // --- second crossing and safe bypass to trainer 25 --------------------
+    rngSeed(HIT_SEED);
+    ok = walk(Direction::DOWN, 5) && walk(Direction::RIGHT, 2) &&
+         walk(Direction::UP, 1) && walk(Direction::RIGHT, 6) &&
+         walk(Direction::DOWN, 2);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(20, 10);
+    test.expectEq(ok, true, F("re-cross board"));
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(24, 10) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("second crossing quiet"));
+    rngSeed(HIT_SEED);
+    ok = walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1) &&
+         walk(Direction::RIGHT, 17) && walk(Direction::DOWN, 5);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(43, 16) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("Bay safe bypass to boss25"));
+    face(Direction::RIGHT);
+    pressA(); // enters trainer battle (state leaves WORLD)
+    ok = gameState.state == GameState_t::BATTLE &&
+         battleSession().isActive() && battleSession().state().trainer &&
+         battleSession().state().trainerId == 25 &&
+         battleSession().state().active[1].id == 8 &&
+         battleSession().state().active[1].level == 10;
+    test.expectEq(ok, true, F("trainer25 entry"));
+    const uint8_t records25 = occupiedRecords();
+    StoreRecord exp25Before = {};
+    storeRead(storePartySlot(0), exp25Before);
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 10});
+    worldFrame(0, 0);
+    StoreRecord exp25After = {};
+    storeRead(storePartySlot(0), exp25After);
+    ok = getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete) &&
+         gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(43, 16) && dialogMenu.peek() &&
+         occupiedRecords() == records25 &&
+         exp25After.exp == exp25Before.exp && exp25After.id == exp25Before.id &&
+         player.coins == 17;
+    test.expectEq(ok, true, F("trainer25 win sets shellstone only"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("bay cleared closed"));
+    face(Direction::RIGHT);
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(43, 16) && dialogMenu.peek() &&
+         getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete) &&
+         occupiedRecords() == records25;
+    test.expectEq(ok, true, F("boss25 repeat cleared safe"));
+    pressA();
+    test.expectEq(!dialogMenu.peek(), true, F("clear line closed"));
+
+    // --- explicit SAVE on Bay shore, full v3 state + reboot/reload ---------
+    const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
+    player.creatureHPs[0] = bayHP;
+    player.coins = 42;
+    const uint8_t savedTicker = plants.ticker;
+    ok = menuSave();
+    SaveFile bay = {};
+    uint8_t bayWire[SAVE_SNAPSHOT_BYTES] = {};
+    ok &= saveFileLoad(bay);
+    wireBytes(bay, bayWire);
+    ok &= bayWire[0] == 43 && bayWire[1] == 16 &&
+          bayWire[2] == 0x35 && bayWire[8] == 0x25 &&
+          bayWire[9] == 12 && bayWire[10] != 255 &&
+          bayWire[13] == bayHP && bayWire[16] == 0x04 &&
+          bayWire[26] == savedTicker && bayWire[27 + LURE_ITEM] == 1 &&
+          bayWire[63] == 42;
+    test.expectEq(ok, true, F("Bay save v3 offsets"));
+    ok = rebootLoad();
+    StoreRecord bayStarter = {};
+    ok &= WorldEngine::location() == at(43, 16) &&
+          getFlagById(gameState, flag_beta_complete) &&
+          getFlagById(gameState, flag_gift) &&
+          getFlagById(gameState, flag_started) &&
+          getFlagById(gameState, flag_shellstone_complete) &&
+          player.party[0].occupied() && player.party[0].id == 0 &&
+          player.creatureHPs[0] == bayHP && player.coins == 42 &&
+          plants.plantStages.getStage(0) == 0 &&
+          plants.plantStages.getStage(1) == 1 &&
+          plants.ticker == savedTicker &&
+          LureStation::active() && LureStation::activeSite() == 1 &&
+          LureStation::activeLure() == LURE_ITEM &&
+          LureStation::activeSteps() == 12 &&
+          static_cast<uint8_t>(LureStation::phase(1)) ==
+              static_cast<uint8_t>(LureStation::Phase::Ready) &&
+          LureStation::boxFrameForSite(1) == 7 &&
+          LureStation::boxFrameForSite(0) == 4 &&
+          item::heldLure() == LURE_ITEM &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               LURE_ITEM) == 1 &&
+          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                        LURE_ITEM) == 0 &&
+          storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
+    test.expectEq(ok, true, F("Bay reboot restores v3"));
+
+    // --- sealed east frontier (packed x47/x48 not walkable) ----------------
+    ok = walk(Direction::UP, 5) && walk(Direction::RIGHT, 2);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(45, 11) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("Bay east frontier"));
+    ok = walk(Direction::RIGHT, 1);
+    ok = !ok && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(45, 11);
+    test.expectEq(ok, true, F("east exit blocked"));
+    pressA();
+    test.expectEq(gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(45, 11) &&
+                  !dialogMenu.peek(), true, F("east frontier quiet"));
+    bool sealed = true;
+    for (uint8_t y = 8; y <= 19; ++y) {
+        for (uint8_t x = 47; x <= 48; ++x) {
+            const uint32_t offset =
+                (static_cast<uint32_t>(y) * 256u + x) * 2u;
+            const uint16_t word = ReadFXu16(
+                raw_map_data + static_cast<uint24_t>(offset));
+            if (TileProps::hasTileProp(word, TileProps::PROP_WALKABLE))
+                sealed = false;
+        }
+    }
+    test.expectEq(sealed, true, F("packed east edge sealed"));
+
+    // --- ungated return (24,11) -> A1 (20,9), state preserved --------------
+    ok = walk(Direction::LEFT, 21);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(24, 11) && !dialogMenu.peek();
+    test.expectEq(ok, true, F("return tile reached"));
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(20, 9) && !dialogMenu.peek();
+    ok &= getFlagById(gameState, flag_beta_complete) &&
+          getFlagById(gameState, flag_shellstone_complete) &&
+          LureStation::activeSite() == 1 &&
+          LureStation::activeSteps() == 12 &&
+          LureStation::boxFrameForSite(1) == 7 &&
+          plants.plantStages.getStage(1) != 0 &&
+          player.creatureHPs[0] == bayHP && player.coins == 42 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               LURE_ITEM) == 1 &&
+          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                        LURE_ITEM) == 0 &&
+          item::heldLure() == LURE_ITEM;
+    test.expectEq(ok, true, F("ungated return preserves state"));
+
+    test.report(F("test_shellstone_journey"));
+}
+
+} // namespace shellstone_journey_detail

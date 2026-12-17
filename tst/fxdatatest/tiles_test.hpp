@@ -238,7 +238,7 @@ inline void test_spawn_reachability(FxTest &test) {
             if (TileProps::hasTileProp(cell, TileProps::PROP_ENCOUNTER)) ++wildCount;
         }
     }
-    test.expectEq(walkableCount, static_cast<uint8_t>(93), F("beta walkable count"));
+    test.expectEq(walkableCount, static_cast<uint8_t>(94), F("beta walkable count"));
     test.expectEq(wildCount, static_cast<uint8_t>(11), F("beta wild count"));
 
     // Every orthogonal neighbour of the start is enterable.
@@ -262,11 +262,12 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("plant carries plantable prop"));
     test.expectEq(packedWalkableAt(13, 2), true, F("plant approach walkable"));
 
-    // Sealed clearing: the start reaches exactly the 93 authored walkable cells,
-    // including both interaction approaches; the route is reversible.
+    // Sealed clearing: the start reaches exactly the 94 authored walkable cells
+    // (93 first-area cells plus the post-boss boarding mark), including both
+    // interaction approaches; the route is reversible.
     uint16_t seen[128];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((4u << 8) | 12u), seen, 128);
-    test.expectEq(fromStart, 93, F("beta clearing walkable cell count"));
+    test.expectEq(fromStart, 94, F("beta clearing walkable cell count"));
     bool boxReachable = false;
     bool plantReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {
@@ -280,7 +281,7 @@ inline void test_spawn_reachability(FxTest &test) {
     bool startReachable = false;
     for (uint8_t at = 0; at < fromBox; ++at)
         if (seen[at] == static_cast<uint16_t>((4u << 8) | 12u)) startReachable = true;
-    test.expectEq(fromBox, 93, F("return traversal walkable cell count"));
+    test.expectEq(fromBox, 94, F("return traversal walkable cell count"));
     test.expectEq(startReachable, true, F("return path reaches the spawn"));
 }
 
