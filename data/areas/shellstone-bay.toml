@@ -1,12 +1,11 @@
 # Shellstone Bay (A2) connected-area contract
-# (CreatureGathererFX-jp8.12.4.5 / W2-A).
+# (CreatureGathererFX-jp8.12.4.5 / W2-A; shipping data jp8.12.4.6 / W2-G).
 #
 # W2-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. The roster tables, draw rates, station offer
-# triples, trainer row 25 progression and final Bay copy are completed by W2-G;
-# the schema-valid values below are the fixture-backed W0-3 minimum required
-# for the native loader/gen checks. FF-4 owns fishing/fossil `field` scripts and
-# field-source tables; map target tiles are reserved without field scripts.
+# terrain and gated/ungated links. W2-G owns the shipping roster tables, draw
+# facts, station offer triples, trainer row 25 progression and final Bay copy.
+# FF-4 owns fishing/fossil `field` scripts and field-source tables; map target
+# tiles are reserved without field scripts.
 contract = "area"
 revision = "2026-12-16"
 scope = "post-beta"
@@ -39,9 +38,10 @@ lure_tier = 1
 item_id = 4
 count = 1
 
-# W0-3 fixture-backed schema minimum: allowed species 0,3,6,9,14, levels 4..6,
-# five ten-slot tables in base/spirit/water/wind/earth order. W2-G replaces the
-# tables and draw facts with the final shipping water-weighted roster.
+# Shipping roster: stable species 0,3,6,9,14, levels 4..6, five ten-slot
+# tables in base/spirit/water/wind/earth order. The base table is weighted to
+# shore species squid (6) and SkitterCrab (3); each lure group's first three
+# distinct species form its local station offer triple, all distinct locally.
 [encounters]
 allowed_species = [0, 3, 6, 9, 14]
 level_min = 4
@@ -52,27 +52,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [0, 3, 6, 9, 14, 0, 3, 6, 9, 14]
+species = [6, 3, 6, 9, 6, 3, 14, 6, 14, 0]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 9, 0, 6, 9, 14, 3, 9, 14, 9]
+species = [9, 9, 0, 9, 14, 9, 6, 9, 3, 14]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [6, 6, 3, 6, 9, 6, 14, 6, 0, 6]
+species = [6, 6, 3, 6, 14, 6, 3, 14, 9, 6]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [0, 0, 9, 0, 14, 0, 6, 0, 3, 0]
+species = [0, 0, 3, 0, 6, 0, 9, 0, 14, 6]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [3, 14, 3, 14, 9, 3, 14, 6, 3, 14]
+species = [14, 14, 3, 14, 0, 3, 14, 6, 9, 3]
 
 [[draw.chance]]
 species = 0
@@ -94,11 +94,22 @@ percent = 75
 species = 14
 percent = 50
 
+# Single level-10 BiggestSquid (species 8) trainer row 25 at the boss face.
+# The trainer_win global sets flag_shellstone_complete under `if trainer 25`
+# and the boss face repeats the cleared line once the flag is set.
 [boss]
+species = 8
+level = 10
+trainer_row = 25
+trainer = true
+gather_allowed = false
+escape_allowed = false
+repeat_reward = false
 victory_flag = "flag_shellstone_complete"
 
-# W2-G owns the final station offers; this single W0-3 fixture-backed group
-# keeps site 1 schema/script-valid at the shared box/station tile (27,10).
+# Site 1 shore station at the shared box/station tile (27,10). Each lure group
+# offers the first three distinct species of its corresponding Bay table; the
+# four local triples are distinct from each other and from the town site.
 [[station]]
 id = 1
 x = 27
@@ -110,7 +121,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 0, 6]
+species = [9, 0, 14]
+[[station.group]]
+lure_type = 1
+species = [6, 3, 14]
+[[station.group]]
+lure_type = 2
+species = [0, 3, 6]
+[[station.group]]
+lure_type = 3
+species = [14, 3, 0]
 
 # Two-way boarding: A1 (20,10) fresh A after flag_beta_complete arrives at the
 # quiet safe landing (24,10); A2 (24,11) fresh A returns ungated to A1 (20,9).

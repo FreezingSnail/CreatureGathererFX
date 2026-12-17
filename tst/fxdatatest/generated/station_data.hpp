@@ -21,6 +21,6 @@ const uint8_t tracks[] PROGMEM = { 6, 6 };
 const uint8_t ready[] PROGMEM = { 12, 12 };
 const uint8_t frameBase[] PROGMEM = { 4, 4 };
 const uint8_t reveal[] PROGMEM = { 0, 0 };
-const uint8_t groupMask[] PROGMEM = { 15, 1 };
-const uint8_t groupSpecies[] PROGMEM = { 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9, 9, 0, 6, 255, 255, 255, 255, 255, 255, 255, 255, 255 };
+const uint8_t groupMask[] PROGMEM = { 15, 15 };
+const uint8_t groupSpecies[] PROGMEM = { 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9, 9, 0, 14, 6, 3, 14, 0, 3, 6, 14, 3, 0 };
 } // namespace StationFixture

@@ -66182,7 +66182,7 @@
       "id": 27,
       "x": 0,
       "y": 7,
-      "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};"
+      "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};"
     },
     {
       "id": 28,
@@ -66242,7 +66242,7 @@
       "id": 37,
       "x": 44,
       "y": 16,
-      "script": "on face; train 25;"
+      "script": "on face; if flag_shellstone_complete say {Bay cleared}; if flag_shellstone_complete stop; train 25;"
     }
   ],
   "collision": [

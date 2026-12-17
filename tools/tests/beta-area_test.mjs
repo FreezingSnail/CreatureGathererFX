@@ -403,8 +403,12 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
   assert.equal(trainerWin.script,
-    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};',
-    'trainer_win: completion and ending only for the boss row, no loot ops');
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};',
+    'trainer_win: trainer 24 ending preserved; trainer 25 sets Bay completion and clear page, no loot ops');
+  assert.ok(trainerWin.script.startsWith('on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};'),
+    'trainer_win trainer 24 prefix is byte-identical to the A1 outcome');
+  assert.ok(trainerWin.script.endsWith('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
+    'trainer_win trainer 25 branch follows the trainer 24 guards');
   assert.ok(!/\b(material|heals|xp)\b/.test(trainerWin.script),
     'trainer_win grants no ordinary wild loot');
   // The train row and both guards name the same authored trainer; the
@@ -412,7 +416,7 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
   const trainRow = /train (\d+);/.exec(bossFace.script)[1];
   assert.equal(trainRow, '24', 'boss face trains the authored row 24');
   assert.ok(trainerWin.script.includes(`if trainer ${trainRow} set flag_beta_complete`),
-    'trainer_win sets the victory flag only for the boss row');
+    'trainer_win sets the Beta victory flag only for the boss row');
   // No native boss path remains: the tile/literal/flag writes moved to
   // the scripts, and BattleFlow only queues the global by copied facts.
   const world = readText('src/engine/world/World.cpp');
@@ -732,7 +736,7 @@ const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
 const ENCOUNTER_ZONE_COUNT = 17; // 6 first-beta + 9 Shellstone Bay active zones + 2 sentinels
-const ENCOUNTER_TABLE_COUNT = 10; // 5 first-beta tables + 5 W2-A fixture-backed Bay tables
+const ENCOUNTER_TABLE_COUNT = 10; // 5 first-beta tables + 5 Shellstone Bay shipping tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -763,10 +767,10 @@ function inArea(x, y) {
   return x >= area.min_x && x <= area.max_x && y >= area.min_y && y <= area.max_y;
 }
 
-test('packed encounter tables equal the five beta groups and the five fixture-backed Bay groups', () => {
+test('packed encounter tables equal the five beta groups and the five shipping Bay groups', () => {
   const { tables } = parseEncounterSource();
   assert.equal(tables.length, ENCOUNTER_TABLE_COUNT * ENCOUNTER_TABLE_BYTES,
-    'encounters.txt packs the beta and W2-A fixture-backed Bay table sets');
+    'encounters.txt packs the beta and Shellstone Bay shipping table sets');
   const groups = [
     { contract: contract.encounters, offset: 0, levels: [contract.encounters.level_min, contract.encounters.level_max] },
     { contract: bayContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 5,
@@ -899,7 +903,7 @@ test('authored zone defs cover every beta and Bay chunk and map each lure type t
         `zone ${zone.chunk} level offset keeps the fresh party inside the authored 2..5 band`);
     } else {
       assert.deepEqual([levels.level_min, levels.level_max], [4, 6],
-        'fixture-backed Bay zone level band is 4..6');
+        'shipping Bay zone level band is 4..6');
     }
   }
 });
@@ -1209,24 +1213,231 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     'on face; if station 1 busy say {Another box|holds your lure}; if station 1 busy stop; station 1;');
   assert.equal(oneAt(28, 12),
     'on face; if stage 1 0 plant 1; if stage 1 1 say {Growing}; if stage 1 1 stop; if stage 1 2 say {Growing}; if stage 1 2 stop; harvest 1; if ok say {Lure picked}; if !ok say {Bag full};');
-  assert.equal(oneAt(44, 16), 'on face; train 25;',
-    'boss face starts fixture-backed trainer row 25 (W2-G completes repeat-safe progression)');
+  assert.equal(oneAt(44, 16),
+    'on face; if flag_shellstone_complete say {Bay cleared}; if flag_shellstone_complete stop; train 25;',
+    'boss face is repeat-safe: cleared line and stop after flag_shellstone_complete, otherwise train row 25');
   for (const [x, y] of [[20, 9], [24, 10]]) {
     assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `arrival (${x},${y}) has no NPC script`);
   }
-  // No field scripts are authored in W2-A (FF-4 owns transactions).
+  // No field scripts are authored here (FF-4 owns transactions).
   assert.ok(![...worldMap.scripts, ...worldMap.npcs]
     .some((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script)),
-    'no field scripts duplicated in W2-A');
+    'no field scripts duplicated in the Bay candidate');
 
-  // Trainer 25 is the fixture-backed BiggestSquid level 10 row (W2-G owns its
-  // final verification and trainer_win victory branch).
+  // Trainer 25 is the shipping BiggestSquid level 10 row, appended after the
+  // unchanged 0..24 beta rows (trainer 24 remains ardu at level 8).
   const opponents = fs.readFileSync(path.join(ROOT, 'data/opponents.csv'), 'utf8').trim().split(/\r?\n/);
   assert.equal(opponents.length - 1, 26, 'opponents.csv has rows 0..25');
+  assert.match(opponents[25], /^ardu,ardu,ardu,8,0,0,/,
+    'row 24 stays the Beta boss ardu at level 8');
   assert.match(opponents.at(-1), /^biggestsquid,none,none,10,0,0,/,
-    'row 25 is BiggestSquid level 10 fixture-backed');
+    'row 25 is the single BiggestSquid at level 10');
+});
+
+test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
+  const bay = bayContract;
+  const allowed = new Set(bay.encounters.allowed_species);
+  assert.deepEqual(bay.encounters.allowed_species, [0, 3, 6, 9, 14],
+    'Bay ships the stable species 0,3,6,9,14');
+  assert.deepEqual([bay.encounters.level_min, bay.encounters.level_max], [4, 6],
+    'Bay encounters span levels 4..6');
+  assert.equal(bay.encounters.table_count, 5);
+  assert.equal(bay.encounters.slots_per_table, 10);
+  assert.deepEqual(bay.encounters.table.map((t) => [t.name, t.lure_type]),
+    [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]],
+    'Bay authors base plus lure groups 0..3 in order');
+  for (const table of bay.encounters.table) {
+    assert.equal(table.species.length, 10, `Bay table ${table.name} has ten slots`);
+    for (const species of table.species) {
+      assert.ok(allowed.has(species), `Bay table ${table.name} species ${species} is allowed`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 in Bay tables');
+    }
+  }
+  // Water-weighted base: squid (6) and SkitterCrab (3) lead the shore mix and
+  // all five stable species remain represented.
+  const base = bay.encounters.table.find((t) => t.lure_type < 0);
+  const counts = new Map();
+  for (const species of base.species) counts.set(species, (counts.get(species) ?? 0) + 1);
+  assert.ok((counts.get(6) ?? 0) >= 3, 'base favors squid (6)');
+  assert.ok((counts.get(3) ?? 0) >= 2, 'base favors SkitterCrab (3)');
+  assert.ok(((counts.get(6) ?? 0) + (counts.get(3) ?? 0)) >= 5, 'base is water/shore weighted');
+  for (const species of allowed) assert.ok(counts.has(species), `base includes species ${species}`);
+  // Themed tables contain a species from their lure group: spirit bell (9),
+  // water squid (6), wind SquibbleSnail (0), earth SkitterCrab/rock (3/14).
+  const themed = new Map(bay.encounters.table.filter((t) => t.lure_type >= 0)
+    .map((t) => [t.lure_type, t]));
+  assert.ok(themed.get(0).species.includes(9), 'spirit table includes bell');
+  assert.ok(themed.get(1).species.includes(6), 'water table includes squid');
+  assert.ok(themed.get(2).species.includes(0), 'wind table includes SquibbleSnail');
+  assert.ok(themed.get(3).species.includes(3) && themed.get(3).species.includes(14),
+    'earth table includes SkitterCrab and rock');
+
+  // Local table offer triples = first three distinct species per group table;
+  // all four are distinct ordered triples and distinct sets.
+  const tripleOf = (table) => {
+    const out = [];
+    for (const species of table.species) {
+      if (!out.includes(species)) out.push(species);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  const bayTableOffers = [0, 1, 2, 3].map((type) => tripleOf(themed.get(type)));
+  assert.ok(bayTableOffers.every((triple) => new Set(triple).size === 3),
+    'each Bay table offer has three distinct species');
+  assert.equal(new Set(bayTableOffers.map((t) => t.join(','))).size, 4,
+    'four Bay table offer triples are distinct ordered triples');
+  assert.equal(new Set(bayTableOffers.map((t) => [...t].sort((a, b) => a - b).join(','))).size, 4,
+    'four Bay table offer triples are distinct species sets');
+
+  // Site 1 shore station keeps its W2-A identity/thresholds and ships the four
+  // table-derived triples, including the water lure offer 6,3,14.
+  assert.equal(bay.station.length, 1);
+  const site = bay.station[0];
+  assert.deepEqual(
+    [site.id, site.x, site.y, site.habitat, site.tracks, site.ready, site.frame_base, site.reveal],
+    [1, 27, 10, 'shore', 6, 12, 4, 'visitor'],
+    'site 1 keeps W2-A station identity, thresholds and reveal');
+  assert.equal(site.group.length, 4, 'site 1 offers all four lure groups');
+  assert.deepEqual(site.group.map((g) => g.lure_type), [0, 1, 2, 3]);
+  for (let type = 0; type < 4; type += 1) {
+    assert.deepEqual(site.group[type].species, bayTableOffers[type],
+      `station lure group ${type} matches its Bay table offer triple`);
+    for (const species of site.group[type].species) {
+      assert.ok(allowed.has(species), 'station offer uses the Bay roster');
+      assert.ok(labels.some((label) => label.species === species),
+        `station species ${species} has a display label row`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 offered');
+    }
+  }
+  assert.deepEqual(site.group[1].species, [6, 3, 14], 'water lure offer is 6,3,14');
+  assert.equal(new Set(site.group.map((g) => g.species.join(','))).size, 4,
+    'no duplicate local station triple');
+  assert.equal(new Set(site.group.map((g) => [...g.species].sort((a, b) => a - b).join(','))).size, 4,
+    'no duplicate local station species set');
+  for (const group of site.group) {
+    const town = contract.station[0].group.find((g) => g.lure_type === group.lure_type);
+    assert.notDeepEqual(group.species, town.species,
+      `Bay lure group ${group.lure_type} offers a distinct habitat triple`);
+  }
+
+  // Draw facts match the beta rates for shared species in authored order.
+  assert.equal(bay.draw.chance.length, bay.encounters.allowed_species.length);
+  assert.deepEqual(bay.draw.chance.map((row) => row.species), bay.encounters.allowed_species,
+    'Bay draw rows cover the allowed species in authored order');
+  const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
+  for (const row of bay.draw.chance) {
+    assert.equal(row.percent, betaRates.get(row.species),
+      `shared species ${row.species} keeps the beta draw rate`);
+  }
+
+  // Renewable water lure plot: plot 1 yields item 4 (water tier 1), and the
+  // packed reward mapping carries both plots plus shared GATHER draw pairs.
+  assert.deepEqual(
+    [bay.plant_source.plot_index, bay.plant_source.lure_type, bay.plant_source.lure_tier,
+      bay.plant_source.item_id, bay.plant_source.count],
+    [1, 1, 1, 4, 1],
+    'plot 1 is the water tier-1 lure source');
+  const descriptor = readText('fxdata/generated/rewards.txt');
+  const array = (name) => {
+    const match = descriptor.match(new RegExp(`uint8_t ${name}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `rewards.txt declares ${name}`);
+    return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
+  };
+  const plotItem = array('plotItem');
+  const plotCount = array('plotCount');
+  assert.equal(plotItem.length, 8);
+  assert.equal(plotCount.length, 8);
+  assert.deepEqual(plotItem.slice(0, 2), [1, 4], 'plot rewards pin beta item 1 and Bay item 4');
+  assert.deepEqual(plotCount.slice(0, 2), [1, 1], 'both plots yield one lure');
+  assert.ok(plotItem.slice(2).every((byte) => byte === 255), 'unused plots stay sentinel 255');
+  assert.ok(plotCount.slice(2).every((byte) => byte === 0), 'unused plot counts stay zero');
+  const rewardFixture = readText('tst/fxdatatest/generated/reward_data.hpp');
+  assert.ok(rewardFixture.includes('plotSlotCount = 8;'), 'reward fixture publishes eight plot slots');
+  assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 255'),
+    'reward fixture publishes both plot rewards');
+  const drawPair = array('drawPair');
+  const materialItem = array('materialItem');
+  for (const row of bay.draw.chance) {
+    assert.equal(drawPair[row.species * 2], materialItem[row.species],
+      `species ${row.species} GATHER draw item matches its material item`);
+    assert.equal(drawPair[row.species * 2 + 1], row.percent,
+      `species ${row.species} GATHER draw rate matches the shared fact`);
+  }
+  for (const fieldOnly of [17, 18, 24]) {
+    assert.deepEqual(drawPair.slice(fieldOnly * 2, fieldOnly * 2 + 2), [255, 0],
+      `field-only species ${fieldOnly} stays out of wild GATHER draws`);
+  }
+
+  // Boss contract, appended trainer row 25 and append-only flag allocation.
+  assert.deepEqual(
+    [bay.boss.species, bay.boss.level, bay.boss.trainer_row, bay.boss.trainer,
+      bay.boss.gather_allowed, bay.boss.escape_allowed, bay.boss.repeat_reward,
+      bay.boss.victory_flag],
+    [8, 10, 25, true, false, false, false, 'flag_shellstone_complete'],
+    'Bay boss is single BiggestSquid level 10 on trainer row 25');
+  const opponentsSource = readText('fxdata/generated/opponents.txt');
+  const seedBytes = (index) => {
+    const match = opponentsSource.match(
+      new RegExp(`uint8_t opponent_seed_${index}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `opponents.txt declares row ${index}`);
+    return match[1].split(',').map((v) => v.trim()).filter((v) => v !== '').map(Number);
+  };
+  const row24 = seedBytes(24);
+  const row25 = seedBytes(25);
+  assert.equal(row24[0], 31);
+  assert.equal(row24[1], 8, 'row 24 stays ardu at level 8');
+  assert.equal(row25[0], 8, 'row 25 species is BiggestSquid (8)');
+  assert.equal(row25[1], 10, 'row 25 level is 10');
+  assert.equal(row25[3], 255, 'row 25 is a single creature');
+  assert.ok(!opponentsSource.includes('opponent_seed_26['), 'no opponent rows after 25');
+  const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
+  assert.ok(opponentFixture.includes('opponentSeedCount = 26;'),
+    'packed opponent fixture keeps rows 0..25');
+
+  const flagsHeader = readText('src/flags/flags.hpp');
+  const generatedFlags = [...flagsHeader.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
+    .map((match) => [match[1], Number(match[2])]);
+  assert.deepEqual(generatedFlags, [
+    ['flag_beta_complete', 0], ['flag_door', 1], ['flag_gift', 2],
+    ['flag_lesson', 3], ['flag_started', 4], ['flag_shellstone_complete', 5],
+  ], 'base flags 0..4 stay put and flag_shellstone_complete appends at id 5');
+
+  // Repeat-safe victory: trainer_win guards trainer 24 before 25, only
+  // trainer_win sets flag_shellstone_complete, and the boss face prints the
+  // cleared line + stop under the flag before train 25.
+  const handlers = [...worldMap.npcs, ...worldMap.scripts]
+    .map((obj) => obj.script).filter((text) => typeof text === 'string');
+  const trainerWin = handlers.find((text) => text.startsWith('on trainer_win;'));
+  const bayBossFace = handlers.find((text) => text.startsWith(
+    'on face; if flag_shellstone_complete'));
+  assert.ok(trainerWin && bayBossFace, 'trainer_win and Bay boss face exist');
+  assert.ok(trainerWin.includes('if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};'),
+    'trainer 24 branch keeps the A1 beta outcome');
+  assert.ok(trainerWin.includes('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
+    'trainer 25 branch sets Shellstone completion and a short clear page');
+  assert.ok(trainerWin.indexOf('if trainer 24 set flag_beta_complete;') <
+    trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;'),
+    'trainer 24 guards precede trainer 25 guards');
+  assert.ok(bayBossFace.indexOf('if flag_shellstone_complete say {Bay cleared};') <
+    bayBossFace.indexOf('if flag_shellstone_complete stop;') &&
+    bayBossFace.indexOf('if flag_shellstone_complete stop;') < bayBossFace.indexOf('train 25;'),
+    'boss face clears/stop under the flag before train 25');
+  assert.ok(bayBossFace.endsWith('train 25;'));
+  const setters = handlers.filter((text) => /\bset flag_shellstone_complete\b/.test(text));
+  assert.deepEqual(setters, [trainerWin],
+    'only trainer_win sets flag_shellstone_complete');
+  // Say lines fit the 18-character page line cap for every authored handler.
+  for (const obj of [...worldMap.npcs, ...worldMap.scripts]) {
+    if (typeof obj.script !== 'string') continue;
+    for (const match of obj.script.matchAll(/say \{([^}]*)\}/g)) {
+      for (const line of match[1].split('|')) {
+        assert.ok([...line].length <= 18, `say line exceeds 18 chars: ${line}`);
+      }
+    }
+  }
 });
 
 function mapInBounds(x, y) {

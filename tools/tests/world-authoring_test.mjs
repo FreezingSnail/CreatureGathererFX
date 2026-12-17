@@ -456,7 +456,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
   // Shared multi-area source holds 17 zone slots (6 beta + 9 Bay active +
-  // 2 sentinels) and 10 tables (5 beta + 5 W2-A fixture-backed Bay tables).
+  // 2 sentinels) and 10 tables (5 beta + 5 Shellstone Bay tables).
   assert.equal(zoneBytes.length, 17 * ENCOUNTER.zoneBytes);
   assert.equal(tableBytes.length, 10 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
@@ -488,13 +488,15 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(tableSpecies.slice(0, 5), contract.encounters.table.map((table) => table.species),
     'first five packed tables remain the beta contract tables');
   assert.deepEqual(tableSpecies.slice(5), bayContract.encounters.table.map((table) => table.species),
-    'next five packed tables are the W2-A fixture-backed Bay tables');
+    'next five packed tables are the Shellstone Bay shipping tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...contract.encounters.allowed_species].sort((a, b) => a - b),
   );
 
-  // Script handers at landmarks and lexical flag allocation.
+  // Script handers at landmarks and append-only flag allocation: base flags
+  // sort lexically, then discovered area victory flags follow in area order
+  // (Shellstone Bay appends flag_shellstone_complete after the base flags).
   const allScripts = [
     ...map.npcs.map((npc) => ({ x: npc.x, y: npc.y, source: npc.script })),
     ...map.scripts.map((script) => ({ x: script.x, y: script.y, source: script.script })),
@@ -508,11 +510,18 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.match(faceAt(area.boss_x, area.boss_y).source, /train 24/);
   const flagNames = [...new Set(allScripts.flatMap((s) => s.source.match(/\bflag_[a-z_]+\b/g) ?? []))]
     .sort();
+  const areaFlagNames = [bayContract.boss.victory_flag];
+  const baseFlagNames = flagNames.filter((name) => !areaFlagNames.includes(name));
+  const expectedFlagOrder = [...baseFlagNames, ...areaFlagNames];
   const generatedFlags = [...flagsHpp.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
     .map((match) => [match[1], Number(match[2])]);
-  assert.deepEqual(generatedFlags, flagNames.map((name, index) => [name, index]));
+  assert.deepEqual(generatedFlags, expectedFlagOrder.map((name, index) => [name, index]),
+    'base flags emit lexically and appended area victory flags follow in area order');
   assert.equal(contract.boss.victory_flag, 'flag_beta_complete');
+  assert.equal(bayContract.boss.victory_flag, 'flag_shellstone_complete');
   assert.equal(generatedFlags[0][0], 'flag_beta_complete');
+  assert.deepEqual(generatedFlags.at(-1), ['flag_shellstone_complete', 5],
+    'Shellstone victory flag appends at id 5 without renumbering the base flags');
   assert.equal(CHUNK.slotBytes, 128);
   assert.equal(CHUNK.localSlots, 2048);
   assert.equal(CHUNK.globalSlots, 12);

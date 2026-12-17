@@ -490,9 +490,9 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         {static_cast<uint8_t>(EventOpcode::IfFlag), 21, 2}, // chosen
         {static_cast<uint8_t>(EventOpcode::Say), 23, 2},    // refused
         {static_cast<uint8_t>(EventOpcode::IfFlag), 17, 3}, // battle_open lesson (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 27, 3},    // draw_hit (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 28, 3},    // draw_hit (LS8; shifted by Bay cleared)
         {static_cast<uint8_t>(EventOpcode::Say), 25, 1},    // draw_miss (LS8)
-        {static_cast<uint8_t>(EventOpcode::Say), 30, 1},    // draw_full (LS8)
+        {static_cast<uint8_t>(EventOpcode::Say), 31, 1},    // draw_full (LS8; shifted by Bay cleared)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };

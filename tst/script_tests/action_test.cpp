@@ -35,7 +35,7 @@ uint8_t stubStationSite = 0xFF;
 uint8_t stubStationQueries = 0;
 
 namespace {
-uint16_t scriptTextCount = 31; // candidate text.bin count; indices 0..30 (safe-route guide page + LS8 station cues)
+uint16_t scriptTextCount = 32; // cart text.bin count; indices 0..31 (Bay cleared page appended before draw cues)
 
 uint8_t op(EventOpcode value) { return static_cast<uint8_t>(value); }
 

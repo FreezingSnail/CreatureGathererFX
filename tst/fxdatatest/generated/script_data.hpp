@@ -36,6 +36,7 @@ constexpr uint8_t flag_beta_complete = 0;
 constexpr uint8_t flag_door = 1;
 constexpr uint8_t flag_gift = 2;
 constexpr uint8_t flag_lesson = 3;
+constexpr uint8_t flag_shellstone_complete = 5;
 constexpr uint8_t flag_started = 4;
 constexpr uint8_t guideX = 16;
 constexpr uint8_t guideY = 4;

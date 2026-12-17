@@ -9,10 +9,9 @@
 //
 // First-beta authored content (data/beta-area.toml [encounters]): the first
 // five tables in contract order base, spirit(0), water(1), wind(2), earth(3),
-// floor 2 / ceil 5. W2-A Shellstone Bay adds its nine reachable chunks
-// (67..69, 99..101, 131..133) against the W0-3 fixture-backed second five-table
-// set at table base 5 (levels 4..6); W2-G replaces those Bay tables/draw facts
-// with the shipping water-weighted roster.
+// floor 2 / ceil 5. Shellstone Bay (data/areas/shellstone-bay.toml [encounters])
+// adds its nine reachable chunks (67..69, 99..101, 131..133) against the second
+// five-table shipping roster at table base 5 (levels 4..6; species 0,3,6,9,14).
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
@@ -39,20 +38,19 @@ namespace EncounterFXData {
     };
 
     // Authored tables in contract order, ten slots plus floor/ceil. The first
-    // five rows are the pinned first-area tables (2/5); rows 5..9 are the W2-A
-    // fixture-backed Shellstone Bay schema minimum (4/6), to be replaced by
-    // W2-G with the final shipping water-weighted tables.
+    // five rows are the pinned first-area tables (2/5); rows 5..9 are the
+    // shipping Shellstone Bay water-weighted roster (4/6, species 0,3,6,9,14).
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
         6, 6, 3, 6, 9, 6, 14, 6, 0, 6, 2, 5,
         0, 13, 0, 13, 9, 0, 13, 6, 0, 13, 2, 5,
         3, 14, 3, 14, 9, 3, 14, 6, 3, 14, 2, 5,
-        0, 3, 6, 9, 14, 0, 3, 6, 9, 14, 4, 6,
-        9, 9, 0, 6, 9, 14, 3, 9, 14, 9, 4, 6,
-        6, 6, 3, 6, 9, 6, 14, 6, 0, 6, 4, 6,
-        0, 0, 9, 0, 14, 0, 6, 0, 3, 0, 4, 6,
-        3, 14, 3, 14, 9, 3, 14, 6, 3, 14, 4, 6
+        6, 3, 6, 9, 6, 3, 14, 6, 14, 0, 4, 6,
+        9, 9, 0, 9, 14, 9, 6, 9, 3, 14, 4, 6,
+        6, 6, 3, 6, 14, 6, 3, 14, 9, 6, 4, 6,
+        0, 0, 3, 0, 6, 0, 9, 0, 14, 6, 4, 6,
+        14, 14, 3, 14, 0, 3, 14, 6, 9, 3, 4, 6
     };
 }
 namespace_end
