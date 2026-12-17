@@ -431,12 +431,12 @@ static uint8_t drawMapFast(WorldTransient &world) {
 #endif
             uint24_t image = tiles;
             uint16_t frame = static_cast<uint16_t>(tileId - 1);
-            if (tileId == 551 || tileId == 545) {
-                const uint8_t plotStage = tileId == 551
-                    ? plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX)
-                    : 0;
+            if (tileId == 551) {
                 image = pocketProps + 4;
-                frame = pocketPropsFrame(tileId, plotStage);
+                frame = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX);
+            } else if (tileId == 545) {
+                image = pocketProps + 4;
+                frame = LureStation::boxFrame();
             }
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
             // Masked NPCs draw over their terrain cell, before the player

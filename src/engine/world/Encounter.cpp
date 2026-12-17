@@ -31,8 +31,6 @@ void invalidate(uint8_t *cache) {
 }
 
 bool load(uint8_t *cache, uint16_t chunkId) {
-    invalidate(cache);
-
     // One transition read. The generated row owns the species, inclusive
     // level bounds and level offset, so the retired zone scan, span check and
     // table species check are enforced at generation and by the host/packed

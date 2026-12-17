@@ -381,12 +381,9 @@ uint8_t movementButtons() {
 #ifdef TEST
     return worldMovementButtons();
 #else
-    uint8_t buttons = 0;
-    if (arduboy.pressed(LEFT_BUTTON)) buttons |= LEFT_BUTTON;
-    if (arduboy.pressed(RIGHT_BUTTON)) buttons |= RIGHT_BUTTON;
-    if (arduboy.pressed(UP_BUTTON)) buttons |= UP_BUTTON;
-    if (arduboy.pressed(DOWN_BUTTON)) buttons |= DOWN_BUTTON;
-    return buttons;
+    return static_cast<uint8_t>(
+        Arduboy2Core::buttonsState() &
+        (LEFT_BUTTON | RIGHT_BUTTON | UP_BUTTON | DOWN_BUTTON));
 #endif
 }
 
@@ -394,11 +391,13 @@ uint8_t pickerButtons() {
 #ifdef TEST
     return worldPickerButtons();
 #else
+    const uint8_t edges = static_cast<uint8_t>(
+        arduboy.currentButtonState & ~arduboy.previousButtonState);
     uint8_t buttons = 0;
-    if (arduboy.justPressed(UP_BUTTON)) buttons |= LureZone::PICKER_BTN_UP;
-    if (arduboy.justPressed(DOWN_BUTTON)) buttons |= LureZone::PICKER_BTN_DOWN;
-    if (arduboy.justPressed(A_BUTTON)) buttons |= LureZone::PICKER_BTN_A;
-    if (arduboy.justPressed(B_BUTTON)) buttons |= LureZone::PICKER_BTN_B;
+    if (edges & UP_BUTTON) buttons |= LureZone::PICKER_BTN_UP;
+    if (edges & DOWN_BUTTON) buttons |= LureZone::PICKER_BTN_DOWN;
+    if (edges & A_BUTTON) buttons |= LureZone::PICKER_BTN_A;
+    if (edges & B_BUTTON) buttons |= LureZone::PICKER_BTN_B;
     return buttons;
 #endif
 }

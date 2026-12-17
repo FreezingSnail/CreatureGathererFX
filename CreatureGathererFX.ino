@@ -213,15 +213,13 @@ void setup() {
 }
 
 namespace {
+static_assert(LEFT_BUTTON == MENU_NAV_LEFT && RIGHT_BUTTON == MENU_NAV_RIGHT &&
+              UP_BUTTON == MENU_NAV_UP && DOWN_BUTTON == MENU_NAV_DOWN &&
+              A_BUTTON == MENU_EDGE_A && B_BUTTON == MENU_EDGE_B,
+              "menu edge bits must mirror button masks");
 uint8_t battleEdgeButtons() {
-    uint8_t buttons = 0;
-    if (arduboy.justPressed(LEFT_BUTTON)) buttons |= MENU_NAV_LEFT;
-    if (arduboy.justPressed(RIGHT_BUTTON)) buttons |= MENU_NAV_RIGHT;
-    if (arduboy.justPressed(DOWN_BUTTON)) buttons |= MENU_NAV_DOWN;
-    if (arduboy.justPressed(UP_BUTTON)) buttons |= MENU_NAV_UP;
-    if (arduboy.justPressed(A_BUTTON)) buttons |= MENU_EDGE_A;
-    if (arduboy.justPressed(B_BUTTON)) buttons |= MENU_EDGE_B;
-    return buttons;
+    return static_cast<uint8_t>(
+        arduboy.currentButtonState & ~arduboy.previousButtonState);
 }
 
 } // namespace

@@ -14,7 +14,7 @@ class PlantStage {
     void restore(const uint8_t in[8]) { memcpy(value, in, 8); }
     void increment(uint8_t index);
     void incrementAll();
-    uint8_t getStage(uint8_t index);
+    __attribute__((noinline)) uint8_t getStage(uint8_t index);
 };
 
 static_assert(sizeof(PlantStage) == 8, "PlantStage save layout must remain eight bytes");

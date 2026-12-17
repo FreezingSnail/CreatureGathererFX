@@ -1,12 +1,16 @@
 #include "PlantStage.hpp"
 
 void PlantStage::increment(uint8_t index) {
-    const uint8_t byteIndex = index >> 2;
-    const uint8_t shift = static_cast<uint8_t>((index & 0x03) << 1);
-    const uint8_t stage = static_cast<uint8_t>(((value[byteIndex] >> shift) + 1) & 0x03);
-    const uint8_t mask = static_cast<uint8_t>(0x03u << shift);
-    value[byteIndex] = static_cast<uint8_t>((value[byteIndex] & ~mask) |
-                                            (stage << shift));
+    uint8_t &b = value[index >> 2];
+    const uint8_t which = index & 0x03;
+    uint8_t delta = (which & 1) ? 4 : 1;
+#ifdef __AVR__
+    if (which & 2) delta = __builtin_avr_swap(delta);
+#else
+    if (which & 2) delta = static_cast<uint8_t>(delta << 4);
+#endif
+    const uint8_t mask = static_cast<uint8_t>(delta * 3u);
+    b = static_cast<uint8_t>((b & ~mask) | ((b + delta) & mask));
 }
 
 void PlantStage::incrementAll() {
@@ -22,6 +26,13 @@ void PlantStage::incrementAll() {
     }
 }
 
-uint8_t PlantStage::getStage(uint8_t index) {
-    return static_cast<uint8_t>((value[index >> 2] >> ((index & 0x03) << 1)) & 0x03);
+__attribute__((noinline)) uint8_t PlantStage::getStage(uint8_t index) {
+    uint8_t b = value[index >> 2];
+#ifdef __AVR__
+    if (index & 0x02) b = __builtin_avr_swap(b);
+#else
+    if (index & 0x02) b = static_cast<uint8_t>(b >> 4);
+#endif
+    if (index & 0x01) b = static_cast<uint8_t>(b >> 2);
+    return static_cast<uint8_t>(b & 0x03);
 }
