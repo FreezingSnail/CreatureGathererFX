@@ -30,11 +30,9 @@ void beginMenu(battle::BattleMode &mode) {
 // P05: the B-page GATHER row is populated from the foe draw rule read once
 // at wild entry (P04): an ordinary wild battle offers GATHER only when the
 // resident pair is present (item != 255, chance != 0); trainers never do.
-// The guided deposit lesson (interim until P11/P12) keeps its gatherable
-// gauge row because its entry never reads a pair.
+// P11 retired the guided deposit lesson, so every wild uses this rule.
 bool allowGather(const battle::BattleState &state) {
     if (state.trainer) return false;
-    if (state.guided) return state.gatherable != 0;
     return state.gatherable != 0 && state.gather.drawItem != 255 &&
            state.gather.drawChance != 0;
 }
@@ -42,10 +40,9 @@ bool allowGather(const battle::BattleState &state) {
 // Packet P08 battle text (FB-1/5/10): the compiled text-only subset runs at
 // battle entry and after a committed draw. Eligibility is the copied battle
 // fact (plan SS2): world-owned ordinary battles only — never callback-owned
-// arena battles, trainer fights (GATHER is withheld and IfTrainer cannot
-// exist in a battle body, so no guidance there) or the interim guided
-// lesson (its teaching rides the world dialogs before entry) — and entry
-// text only where the foe rule actually offers GATHER.
+// arena battles or trainer fights (GATHER is withheld and IfTrainer cannot
+// exist in a battle body, so no guidance there) — and entry text only where
+// the foe rule actually offers GATHER.
 constexpr uint8_t kBattleOpenGlobal = 6;
 constexpr uint8_t kDrawHitGlobal = 7;
 constexpr uint8_t kDrawMissGlobal = 8;
@@ -53,7 +50,7 @@ constexpr uint8_t kDrawFullGlobal = 9;
 
 bool battleTextEligible(const battle::BattleState &state,
                         bool callbackOwned) {
-    return !callbackOwned && !state.trainer && !state.guided;
+    return !callbackOwned && !state.trainer;
 }
 
 bool battleEntryEligible(const battle::BattleState &state,
@@ -126,10 +123,9 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     if (session.consumeChoiceEntry()) {
         beginMenu(mode);
         const battle::BattleState &state = session.state();
-        // Packet .14: the resident guided bit selects the lesson cue
-        // sequence for this battle only; ordinary gathers pass false.
-        mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer,
-                               state.guided != 0);
+        // P11 retired the guided deposit lesson: every wild uses the
+        // ordinary GATHER row rule and battle sequence.
+        mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer);
         return true;
     }
     return false;
@@ -164,19 +160,20 @@ namespace {
 constexpr uint8_t HEAL_REWARD_COUNT = static_cast<uint8_t>(
     static_cast<uint16_t>(Rewards::healCount) -
     static_cast<uint16_t>(Rewards::healItem));
+static_assert(static_cast<uint16_t>(Rewards::healCount) ==
+                  static_cast<uint16_t>(Rewards::healItem) + HEAL_REWARD_COUNT,
+              "heal item/count columns are contiguous");
 
 void awardWildHeals() {
     item::Inventory *bag = item::battleInventory();
     if (bag == nullptr) return;
+    uint8_t rewards[2 * HEAL_REWARD_COUNT];
+    FxRead::bytes(Rewards::healItem, rewards, sizeof(rewards));
     for (uint8_t i = 0; i < HEAL_REWARD_COUNT; ++i) {
-        uint8_t itemId = 0xFF;
-        uint8_t count = 0;
-        FxRead::bytes(Rewards::healItem + i, &itemId, 1);
-        FxRead::bytes(Rewards::healCount + i, &count, 1);
-        item::inventoryAdd(*bag, item::ItemKind::Consumable, itemId, count);
+        item::inventoryAdd(*bag, item::ItemKind::Consumable, rewards[i],
+                           rewards[HEAL_REWARD_COUNT + i]);
     }
-    FxReadCounter::transitionExact(
-        static_cast<uint8_t>(2 * HEAL_REWARD_COUNT));
+    FxReadCounter::transitionExact(1);
 }
 
 namespace {
@@ -201,7 +198,7 @@ namespace {
 // member never reaches this path). A refused write leaves the old species
 // in place, so the pending evolution stays derivable from exp and
 // retryable on the next eligible transition.
-void awardWildXp(uint8_t foeLevel) {
+__attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
     const uint16_t gain = static_cast<uint16_t>(foeLevel) * 8u;
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
@@ -406,8 +403,7 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     if (session.awaitingPlayer()) {
         if (!mode.ui.menu.initialized()) {
             const battle::BattleState &state = session.state();
-            mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer,
-                                   state.guided != 0);
+            mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer);
             return false;
         }
 

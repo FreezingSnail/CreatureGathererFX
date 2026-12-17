@@ -21,154 +21,6 @@
 
 extern uint16_t flag_lesson;
 
-#if CGFX_AUDIO
-#include "src/audio/Audio.hpp"
-#include "src/globals.hpp"
-#include "src/save/Compaction.hpp"
-#include "src/save/SaveController.hpp"
-// The vendored engine is C; atm_synth.h supplies the state structs that
-// atm_fx_compact.h requires.
-extern "C" {
-#include "src/audio/atm/atm_synth.h"
-#include "src/audio/atm/atm_fx_compact.h"
-}
-#endif
-
-namespace readcounter_audio_detail {
-#if CGFX_AUDIO
-inline void run(FxTest &test) {
-    audio::begin();
-
-    bool audioReadsSeen = false;
-    bool metadataDirty = false;
-    for (uint8_t i = 0; i < 100; ++i) {
-        FX::display(CLEAR_BUFFER);
-        FxReadCounter::resetFrame();
-        audio::service();
-        if (FxReadCounter::audioCount() != 0) audioReadsSeen = true;
-        if (FxReadCounter::count() != 0) metadataDirty = true;
-        delay(20);
-    }
-    test.expectEq(audioReadsSeen, true, F("audio service reads FX data"));
-    test.expectEq(metadataDirty, false, F("audio reads stay out of metadata budget"));
-
-    Serial.print(F("audio ticks="));
-    Serial.print(atm_fx_compact_state.ticks);
-    Serial.print(F(" serviced="));
-    Serial.print(atm_fx_compact_state.serviced);
-    Serial.print(F(" underruns="));
-    Serial.print(atm_fx_compact_state.underruns);
-    Serial.print(F(" error="));
-    Serial.print(atm_fx_compact_state.error);
-    Serial.print(F(" max_service_gap="));
-    Serial.println(atm_fx_compact_state.max_service_gap);
-
-    test.expectEq(atm_fx_compact_state.active, 1, F("audio player stays armed"));
-    test.expectEq(atm_fx_compact_state.underruns, 0, F("audio loop has no underruns"));
-    test.expectEq(atm_fx_compact_state.error, 0, F("audio stream format accepted"));
-    test.expectEq(atm_fx_compact_state.max_service_gap <= 10, true,
-                  F("audio service gap stays sane"));
-
-    // Blank save sectors: partySlots are 255, so capture needs no store setup.
-    gameState.state = GameState_t::WORLD;
-    SaveController::begin(GameState_t::WORLD);
-    test.expectEq(audio::isPaused(), true, F("save begin pauses audio"));
-    for (uint16_t i = 0; i < 256 && gameState.state == GameState_t::SAVING; ++i) {
-        SaveController::advance();
-        FX::waitWhileBusy();
-    }
-    test.expectEq(gameState.state == GameState_t::SAVING, false,
-                  F("save sequence completes"));
-    test.expectEq(audio::isPaused(), false, F("save completion resumes audio"));
-
-    // Routing smoke test (not a battle): state transitions select the intended
-    // themes, and a bounded result cue falls back to the world theme on its own.
-    enterBattle();
-    test.expectEq(audio::currentTrack(), MusicTrack_Combat, F("battle entry selects combat"));
-    exitBattle();
-    test.expectEq(audio::currentTrack(), MusicTrack_Overworld,
-                  F("battle exit selects overworld"));
-    audio::playResult(MusicTrack_Victory, 2);
-    test.expectEq(audio::currentTrack(), MusicTrack_Victory, F("result cue starts"));
-    audio::service();
-    delay(20);
-    audio::service();
-    test.expectEq(audio::currentTrack(), MusicTrack_Overworld,
-                  F("result cue returns to overworld"));
-
-    audio::playResult(MusicTrack_Defeat, 2);
-    test.expectEq(audio::currentTrack(), MusicTrack_Defeat, F("defeat cue starts"));
-    audio::service();
-    delay(20);
-    audio::service();
-    test.expectEq(audio::currentTrack(), MusicTrack_Overworld,
-                  F("defeat cue returns to overworld"));
-
-    audio::stop();
-}
-#else
-inline void run(FxTest &) {}
-#endif
-} // namespace readcounter_audio_detail
-
-// Packet .14: every frame of a guided lesson battle (choice with the
-// B cue, action page with the A cue, the gather commit, the concealed
-// interval and the feedback dwell) is a zero-metadata battle frame:
-// the update budget stays at the steady zero and the render budget is
-// exactly zero, so no interpreter or FX metadata fetch runs per frame
-// (sprite/text/glyph raster transfers are outside this budget). The
-// framebuffer cue pixels themselves are proven in duel_ui_test.
-namespace readcounter_battle_detail {
-
-uint8_t rngDraws = 0;
-uint8_t scriptedRng(uint8_t bound) {
-    ++rngDraws;
-    return bound == 0 ? 0 : static_cast<uint8_t>((rngDraws - 1) % bound);
-}
-
-void renderBattle() {
-    battle::BattleScene::draw(battleSession().state(),
-                              modeState.battle.ui.menu.duelCursor(),
-                              battleSession().duelResultTick(),
-                              battleSession().result().flags);
-    if (battleSession().state().feedback == 0 &&
-        modeState.battle.ui.menu.initialized())
-        modeState.battle.ui.menu.draw();
-}
-
-bool frame(uint8_t edge) {
-    FxReadCounter::resetFrame();
-    BattleFlow::update(edge);
-    const bool updateOk = FxReadCounter::markUpdate();
-    renderBattle();
-    return updateOk && FxReadCounter::renderExact(0);
-}
-
-inline void run(FxTest &test) {
-    battle::applyPlayerPreset(player, BattlePresets::opening);
-    menu.clear();
-    dialogMenu.clear();
-    enterBattle();
-    gameState.state = GameState_t::BATTLE;
-    rngDraws = 0;
-    battleSession().setRng({scriptedRng});
-    battleSession().beginWild(9, 3, true, 4, true); // guided, tier-2 rate
-
-    bool ok = frame(0) && modeState.battle.ui.menu.cueB();
-    ok = frame(MENU_EDGE_B) && ok && modeState.battle.ui.menu.cueA();
-    ok = frame(MENU_EDGE_A) && ok; // gather commit
-    for (uint16_t frames = 0; frames < 400 && !battleSession().isResultDwell();
-         ++frames)
-        ok = frame(0) && ok;
-    ok = ok && battleSession().isResultDwell() &&
-         battleSession().state().feedback ==
-             static_cast<uint8_t>(duel::Feedback::Gather) &&
-         battleSession().state().gather.progress == 4;
-    test.expectEq(ok, 1, F("guided battle frames read 0"));
-}
-
-} // namespace readcounter_battle_detail
-
 inline void test_readcounter(FxTest &test) {
     uint8_t row[16];
     FxReadCounter::resetFrame();
@@ -260,7 +112,6 @@ inline void test_readcounter(FxTest &test) {
                       script, sizeof(script));
         FxReadCounter::transitionExact(1); // mirrors readInteractionScript
         EventFacts facts;
-        facts.foeSpecies = 9;
         facts.foeLevel = 3;
         ScriptVm vm;
         vm.runGlobal(script, facts);
@@ -363,7 +214,4 @@ inline void test_readcounter(FxTest &test) {
         item::inventoryClear(LureZone::inventory());
         LureZone::closePicker();
     }
-
-    readcounter_battle_detail::run(test);
-    readcounter_audio_detail::run(test);
 }

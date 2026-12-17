@@ -908,54 +908,32 @@ void duelOriginalSlotHpSync(Test &test) {
     test.assert(player.creatureHPs[2], bench2Hp, "living bench original slot 2 syncs");
 }
 
-// A surviving guided-lesson round whose flee countdown hits zero is Fled;
-// the footer shows the fled caption rather than a generic gather/round
-// spelling. P05: the timed flee is retired in ordinary play, proven by the
-// second leg (same spent countdown, unguided: the battle continues).
+// P11 retired the guided deposit timed flee: a spent flee countdown never
+// flees, even when the retired guided flag is passed, the round resolves
+// None and play continues.
 void duelFleeCaption(Test &test) {
     preparePlayer();
     battle::BattleSession session;
     session.setRng({scriptedRng});
     rngDraws = 0;
-    session.beginWild(4, 1, true, 0, true); // guided deposit lesson (interim)
-    battle::BattleState &state = session.stateForTest();
-    state.gather.need = 8;
-    state.gather.fleeTurns = 1;
+    session.beginWild(4, 1, true, 0, true);
+    battle::BattleState &ostate = session.stateForTest();
+    ostate.gather.fleeTurns = 1;
     configureMatchup(session, FireAuthored, FireAuthored, FireAuthored,
                      FireAuthored, 100, 100);
-
     test.assert(session.submitIntent({MenuIntentKind::SelectMove, 0}), true,
-                "a wild attack submits");
-    uint16_t revealTicks = 0;
-    test.assert(runToResult(session, revealTicks), true, "the round reveals");
-    test.assert(session.result().outcome, battle::Outcome::Fled,
-                "a spent flee countdown flees");
-    test.assert(session.state().feedback, static_cast<uint8_t>(duel::Feedback::Fled),
-                "the footer shows the fled caption");
+                "an ordinary attack submits");
+    uint16_t oticks = 0;
+    test.assert(runToResult(session, oticks), true, "the ordinary round reveals");
+    test.assert(session.result().outcome, battle::Outcome::None,
+                "ordinary play has no timed capture flee (P05)");
+    test.assert(session.state().over, static_cast<uint8_t>(0),
+                "the battle continues past the spent countdown");
     test.assert(static_cast<uint8_t>(session.result().gatherAttempt),
                 static_cast<uint8_t>(battle::GatherAttempt::None),
                 "an attack round carries no gather attempt");
     test.assert(session.state().drawn, static_cast<uint8_t>(0),
                 "an attack round draws no lure");
-
-    // Ordinary leg (P05): an unguided gatherable wild with a spent flee
-    // countdown does not flee -- the round resolves None and play continues.
-    battle::BattleSession ordinary;
-    ordinary.setRng({scriptedRng});
-    rngDraws = 0;
-    ordinary.beginWild(4, 1, true, 0);
-    battle::BattleState &ostate = ordinary.stateForTest();
-    ostate.gather.fleeTurns = 1;
-    configureMatchup(ordinary, FireAuthored, FireAuthored, FireAuthored,
-                     FireAuthored, 100, 100);
-    test.assert(ordinary.submitIntent({MenuIntentKind::SelectMove, 0}), true,
-                "an ordinary attack submits");
-    uint16_t oticks = 0;
-    test.assert(runToResult(ordinary, oticks), true, "the ordinary round reveals");
-    test.assert(ordinary.result().outcome, battle::Outcome::None,
-                "ordinary play has no timed capture flee (P05)");
-    test.assert(ordinary.state().over, static_cast<uint8_t>(0),
-                "the ordinary battle continues past the spent countdown");
 }
 
 // jp8.11.28: the Choice commit uses the authored persona/rate of the current

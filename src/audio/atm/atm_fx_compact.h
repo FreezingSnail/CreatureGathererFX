@@ -1,46 +1,36 @@
 /*
- * atm_fx_compact.h - compact, directly consumed FX music stream
- * (ATMlib2FX-hlh.5), with pause/replacement semantics and an independent-tempo
- * SFX overlay (ATMlib2FX-hlh.9).
+ * atm_fx_compact.h - specialized compact FX music stream reader for the
+ * CreatureGathererFX local ATMlib2FX fork.
  *
- * Experimental spike candidate, not a production ABI. A single sequential,
- * complete-record byte stream is read from FX by foreground code into a small
- * SRAM ring. Each record is a "due pass": the commands that run at the current
- * music tick for a bitmap of channels, plus one shared gap field giving the
- * number of effect-only ticks until the next pass. Per-channel delay bytecode
- * and the runtime pattern/return stacks are removed (see tools/fx_compact_spike/
- * fx_compile_compact.c); live effect/oscillator state is unchanged.
+ * Derived from upstream ATMlib2FX-hlh.5/.9/.16 (see README.md), but the shipping
+ * player is specialized for this game's validated 0xC1 streaming-loop scores.
+ * Accepted streams (enforced by tst/audio/music_catalog_test.cpp):
+ *   byte 0   0xC1 magic
+ *   u24 LE   loop_start_rel (record boundary; upper byte 0)
+ *   records  <len> <single-byte gap> <bitmap> (per set channel <glen> <cmds>)*
+ *   0x00     END, the loop boundary, at the final stream byte
+ * Commands are only notes (0..63), STOP 0x61, SET_TEMPO 0x72, SET_VOLUME 0x74
+ * and SET_MOD 0x76; the score effects (slides, LFO, glissando, arpeggio/note
+ * cut, noise retrigger) and pattern stacks are compiled out.
  *
- * The timer consumer preflights the whole record (length + structure) before
- * mutating any effect or channel state, applies it directly from the ring, and
- * only then advances the consumer head. It never touches SPI.
- *
- * The platform supplies the byte source:
+ * The timer consumer applies a record directly from the 64-byte ring after the
+ * foreground producer has fetched it; it never touches SPI. The platform
+ * supplies the byte source:
  *   void atm_fx_compact_fetch(uint32_t offset, uint8_t *dst, uint8_t n);
  *
- * ---------------------------------------------------------------------------
- * Ownership and API surface (ATMlib2FX-hlh.9)
+ * Ownership and API surface match upstream ATMlib2FX-hlh.9. The library owns
+ * the music ring + decoder state (atm_fx_compact_state), the four music
+ * channel states (channels[]) and their oscillator params
+ * (osc_params_array[]). The caller owns the FX data page (FX::begin), the
+ * compact byte streams (their lifetime must extend from play/play_sfx to
+ * completion or the matching stop) and the foreground service call.
  *
- * The library owns: the music ring + decoder state (`atm_fx_compact_state`),
- * the four music channel states (`channels[]`) and their oscillator params
- * (`osc_params_array[]`), and (when `ATM_FX_COMPACT_SFX`) one borrowed voice for
- * the SFX overlay. The caller owns the FX data page (`FX::begin`), the compact
- * byte streams (their lifetime must extend from `play`/`play_sfx` to completion
- * or the matching `stop`) and the foreground main-loop service call.
- *
- * `play` (replacement) is atomic with respect to the timer: it disables the
+ * play (replacement) is atomic with respect to the timer: it disables the
  * timer callback, resets the ring/descriptor, prefills the first record, then
- * arms. Unread bytes of a previous track are discarded; no partially mixed
- * track state is observable. `stop` mutes the owned voices and unregisters.
- * `pause` preserves ring position and all live state while muting, and
- * `resume` restores the saved voice volumes and re-arms.
- *
- * SFX (`ATM_FX_COMPACT_SFX=1`) is a second, independent compact stream stored in
- * PROGMEM and read by the timer directly (no FX SPI, no second ring, no
- * mandatory second queue). It runs on its own tempo (callback 1), borrows one
- * music channel (save + zero + redirect the music channel's effects into the
- * saved shadow), and on natural stop, explicit stop, or replacement restores
- * the current music voice from that shadow.
+ * arms. stop mutes the owned voices and unregisters. pause preserves ring
+ * position and all live state while muting, and resume restores the saved
+ * voice volumes and re-arms. Diagnostics are preserved under
+ * ATM_FX_COMPACT_DIAG.
  */
 #ifndef ATM_FX_COMPACT_H
 #define ATM_FX_COMPACT_H
@@ -65,30 +55,24 @@
 #define ATM_FX_COMPACT_SFX (0)
 #endif
 
-/* Global-loop streams (ATMlib2FX-hlh.8), magic 0xC1. Off by default so the
- * finite build and its code size are unchanged; when enabled the decoder also
- * accepts loop streams. A region that fits the ring is pinned and replayed in
- * place (no further fetch); a larger region streams through the ring
- * (ATMlib2FX-hlh.16), the foreground producer re-fetching the region from FX at
- * the wrap so the timer never sees END. Requires ATM_FX_COMPACT. */
+/* The specialized player handles only magic-0xC1 streaming-loop streams: the
+ * foreground producer fetches the loop region through the ring and re-fetches
+ * it at the wrap so the timer never sees END. The Makefile must keep
+ * ATM_FX_COMPACT_LOOP and ATM_FX_COMPACT_LOOP_STREAMING enabled (the
+ * preprocessor names are retained for build-flag compatibility). */
 #ifndef ATM_FX_COMPACT_LOOP
 #define ATM_FX_COMPACT_LOOP (0)
 #endif
 
-/* Largest loop region accepted by the decoder (ATMlib2FX-hlh.16). Bounded by
- * the uint16 loop-region counter: the loop_start_rel u24 field could address
- * more, but a streamed region is tracked in 16 bits. A region above this is a
- * clean format rejection (never a garbled replay). */
+/* Largest streamed region the 16-bit refill remainder can track; the host
+ * validator rejects streams/regions above this bound. */
 #ifndef ATM_FX_COMPACT_LOOP_MAX_REGION
 #define ATM_FX_COMPACT_LOOP_MAX_REGION (0xFFFF)
 #endif
 
-/* Streaming-loop sub-feature of ATM_FX_COMPACT_LOOP (ATMlib2FX-hlh.16): when
- * enabled the decoder also accepts a loop region larger than the ring and
- * streams it (the foreground producer re-fetches the region at the wrap, so the
- * timer never sees END). On by default for loop builds; disable to recover
- * exactly the pinned-only hlh.8 decoder, which is how the footprint delta of
- * the streaming code/SRAM is measured. Requires ATM_FX_COMPACT_LOOP. */
+/* Retained for build-flag compatibility with the upstream streaming-loop
+ * configuration (ATMlib2FX-hlh.16); the local fork always streams the loop
+ * region through the ring and never uses the pinned path. */
 #ifndef ATM_FX_COMPACT_LOOP_STREAMING
 #define ATM_FX_COMPACT_LOOP_STREAMING (ATM_FX_COMPACT_LOOP)
 #endif
@@ -116,28 +100,13 @@ struct atm_fx_compact_state {
 	uint8_t head;          /* consumer read index (timer)       */
 	uint8_t tail;          /* producer write index (foreground) */
 	uint32_t next_offset;  /* next FX stream byte to fetch      */
-	uint32_t stream_end;   /* one past the last FX stream byte   */
+	uint32_t stream_end;   /* absolute offset of final END byte  */
+	uint32_t loop_start;   /* absolute offset of loop region start */
 	uint8_t active;        /* music player armed                 */
 	uint16_t gap;          /* effect-only ticks until the next pass */
 	uint8_t error;         /* sticky 1=format 2=oversize (0 = none) */
 	uint8_t paused;        /* music paused, position/live state kept */
 	uint8_t paused_vol[4]; /* saved music osc vols while paused  */
-#if ATM_FX_COMPACT_LOOP
-	/* --- global-loop stream state (ATMlib2FX-hlh.8) --- */
-	uint32_t stream_base;   /* absolute offset of the stream byte 0 */
-	uint32_t head_offset;   /* absolute stream offset of buf[head]  */
-	uint32_t loop_start;    /* absolute offset of the loop region   */
-	uint16_t loop_bytes;    /* loop region length in bytes          */
-	uint16_t loop_remaining;/* bytes left in the current loop pass  */
-	uint8_t loop_base;      /* ring index of the loop region start  */
-	uint8_t loopable;       /* stream is a 0xC1 loop stream         */
-	uint8_t loop_pinned;    /* loop region resident, no more fetch  */
-#if ATM_FX_COMPACT_LOOP_STREAMING
-	uint8_t loop_streaming; /* region > ring: the foreground producer
-	                         * re-fetches the region at the wrap, so the
-	                         * timer never sees END (ATMlib2FX-hlh.16) */
-#endif
-#endif
 #if ATM_FX_COMPACT_SFX
 	/* --- independent-tempo SFX overlay (PROGMEM compact stream) --- */
 	const uint8_t *sfx_ptr;   /* PROGMEM base of the SFX stream  */

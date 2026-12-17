@@ -67,6 +67,26 @@ Bytes sayBody(uint16_t index) {
             static_cast<uint8_t>(index), oc(EventOpcode::End)};
 }
 
+Bytes makeTextTable(std::size_t count) {
+    // Minimal valid text.bin framing: u16LE count, count u16LE offsets,
+    // then fixed 36-byte pages with u16LE length prefix (one visible byte).
+    Bytes text = {static_cast<uint8_t>(count & 0xFF),
+                  static_cast<uint8_t>((count >> 8) & 0xFF)};
+    const std::size_t pageSize = 2 + kTextPageBytes;
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t offset = i * pageSize;
+        text.push_back(static_cast<uint8_t>(offset & 0xFF));
+        text.push_back(static_cast<uint8_t>((offset >> 8) & 0xFF));
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        text.push_back(1);
+        text.push_back(0);
+        text.push_back('A');
+        text.insert(text.end(), kTextPageBytes - 1, ' ');
+    }
+    return text;
+}
+
 void rejectsAt(const Bytes& image, const Bytes& text, std::size_t slot,
                std::size_t offset, const std::string& needle) {
     std::string diagnostic;
@@ -845,6 +865,175 @@ int main() {
                              {oc(EventOpcode::Field), 0,
                               oc(EventOpcode::Heal), oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional field");
+    }
+
+    // Compact dialog queue page bound: 256 distinct u8 page IDs are
+    // addressable (index 255 accepted); a 257-page table is rejected so the
+    // u8 queue index can never truncate an authored page ID.
+    {
+        Bytes image = templateImage();
+        putBody(image, 2048, {oc(EventOpcode::Say), 1, 0, 255,
+                              oc(EventOpcode::End)});
+        const Bytes text256 = makeTextTable(256);
+        require(accepts(image, text256),
+                "256-page text table with index 255 rejected");
+        const Bytes text257 = makeTextTable(257);
+        std::string diagnostic;
+        require(!accepts(image, text257, &diagnostic),
+                "257-page text table accepted");
+        require(diagnostic.find("maximum 256") != std::string::npos,
+                "257-page diagnostic lacks the 256 page bound");
+    }
+
+    // Battle text bodies fit the 24-byte reader buffer including End.
+    // 24 bytes (four one-page says, two flag sets, stop, end) is accepted;
+    // the same content plus one extra say (25 bytes) is rejected.
+    {
+        Bytes body24 = {oc(EventOpcode::Say), 1, 0, 0,
+                        oc(EventOpcode::Say), 1, 0, 1,
+                        oc(EventOpcode::Say), 1, 0, 2,
+                        oc(EventOpcode::Say), 1, 0, 3,
+                        oc(EventOpcode::SetFlag), 0, 1,
+                        oc(EventOpcode::ClearFlag), 0, 1,
+                        oc(EventOpcode::Stop), oc(EventOpcode::End)};
+        require(body24.size() == 24, "battle 24-byte fixture size");
+        Bytes image = templateImage();
+        putBody(image, 2054, body24);
+        require(accepts(image, makeTextTable(4)),
+                "24-byte battle body rejected");
+        Bytes body25 = {oc(EventOpcode::Say), 1, 0, 0,
+                        oc(EventOpcode::Say), 1, 0, 1,
+                        oc(EventOpcode::Say), 1, 0, 2,
+                        oc(EventOpcode::Say), 1, 0, 3,
+                        oc(EventOpcode::Say), 1, 0, 4,
+                        oc(EventOpcode::SetFlag), 0, 1,
+                        oc(EventOpcode::Stop), oc(EventOpcode::End)};
+        require(body25.size() == 25, "battle 25-byte fixture size");
+        image = templateImage();
+        putBody(image, 2054, body25);
+        rejectsAt(image, makeTextTable(5), 2054, 24, "exceeds the 24-byte bound");
+    }
+
+    // Battle text guards are limited to IfFlag/IfNotFlag; IfOk/IfNotOk are
+    // rejected as non-battle guards.
+    {
+        Bytes image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::IfOk), 4, oc(EventOpcode::Say), 1, 0, 0,
+                 oc(EventOpcode::End)});
+        rejectsAt(image, makeTextTable(1), 2054, 0, "not legal in battle text");
+        image = templateImage();
+        putBody(image, 2055,
+                {oc(EventOpcode::IfNotOk), 4, oc(EventOpcode::Say), 1, 0, 0,
+                 oc(EventOpcode::End)});
+        rejectsAt(image, makeTextTable(1), 2055, 0, "not legal in battle text");
+    }
+    // Every ordinary opcode outside say/set/clear/stop is rejected in a
+    // battle body, even as the only instruction before End.
+    {
+        struct Case {
+            EventOpcode op;
+            std::vector<uint8_t> payload;
+        };
+        const std::vector<Case> cases = {
+            {EventOpcode::Warp, {1, 2}},
+            {EventOpcode::Heal, {}},
+            {EventOpcode::Picker, {}},
+            {EventOpcode::Train, {1}},
+            {EventOpcode::ClearLure, {}},
+            {EventOpcode::Plant, {0}},
+            {EventOpcode::Harvest, {0}},
+            {EventOpcode::Heals, {}},
+            {EventOpcode::Xp, {}},
+            {EventOpcode::GiveLure, {1}},
+            {EventOpcode::PickerStarter, {}},
+            {EventOpcode::PickerRegular, {}},
+            {EventOpcode::Move, {1, 1}},
+            {EventOpcode::Field, {0}},
+            {EventOpcode::Shop, {0}},
+            {EventOpcode::Arena, {0}},
+            {EventOpcode::Station, {0}},
+        };
+        for (const Case& testCase : cases) {
+            Bytes image = templateImage();
+            Bytes body = {oc(testCase.op)};
+            body.insert(body.end(), testCase.payload.begin(),
+                        testCase.payload.end());
+            body.push_back(oc(EventOpcode::End));
+            putBody(image, 2054, body);
+            rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle text");
+        }
+        // A battle span that queues a seventh page is rejected even though
+        // the body fits the 24-byte reader bound.
+        Bytes image = templateImage();
+        Bytes seven = {oc(EventOpcode::Say), 6, 0, 0, 0, 1, 0, 2, 0, 3,
+                       0, 4, 0, 5, oc(EventOpcode::Say), 1, 0, 6,
+                       oc(EventOpcode::End)};
+        putBody(image, 2054, seven);
+        rejectsAt(image, makeTextTable(7), 2054, 14, "seventh page");
+    }
+
+    // Local records must order stand before face (runLocal scans canonical
+    // order and stops at the first exact match).
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1, {oc(EventOpcode::Heal),
+                                        oc(EventOpcode::End)}),
+                  makeRecord(1, 41, 1, {oc(EventOpcode::Heal),
+                                        oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "canonical stand, face, y, x order");
+    }
+
+    // Pending plot effects yield their one request at End/Stop; a terminal
+    // request or a second plot effect on the same path is rejected because
+    // the interpreter carries only one returned request per dispatch.
+    {
+        for (uint8_t terminal : {oc(EventOpcode::Warp),
+                                 oc(EventOpcode::PickerStarter),
+                                 oc(EventOpcode::Train),
+                                 oc(EventOpcode::Field), oc(EventOpcode::Shop),
+                                 oc(EventOpcode::Arena),
+                                 oc(EventOpcode::Station), oc(EventOpcode::Move)}) {
+            Bytes image = templateImage();
+            Bytes body = {oc(EventOpcode::Harvest), 0};
+            Bytes tail;
+            if (terminal == oc(EventOpcode::Warp)) {
+                tail = {terminal, 1, 2};
+            } else if (terminal == oc(EventOpcode::Move)) {
+                tail = {terminal, 1, 1};
+            } else if (terminal == oc(EventOpcode::PickerStarter)) {
+                tail = {terminal};
+            } else if (terminal == oc(EventOpcode::Train) ||
+                       terminal == oc(EventOpcode::Field) ||
+                       terminal == oc(EventOpcode::Shop) ||
+                       terminal == oc(EventOpcode::Arena) ||
+                       terminal == oc(EventOpcode::Station)) {
+                tail = {terminal, 0};
+            }
+            body.insert(body.end(), tail.begin(), tail.end());
+            body.push_back(oc(EventOpcode::End));
+            // Harvest/PickerStarter/Station are face-legal; Warp/Train/Field/
+            // Shop/Arena/Move are face-legal too, so use a face record.
+            putLocal(image, 5, {makeRecord(2, 41, 1, body)});
+            rejectsAt(image, {0, 0}, 5, 6, "follows a pending plot effect");
+        }
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Plant), 0,
+                              oc(EventOpcode::Harvest), 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "harvest follows a pending plot effect");
+        // A plant followed by the normal guarded stage stops is accepted.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStage), 0, 0, 2,
+                              oc(EventOpcode::Plant), 0,
+                              oc(EventOpcode::IfStage), 0, 1, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        require(accepts(image, {0, 0}), "plant then guarded stop rejected");
     }
 
     std::cout << "world-script-profile-test: event records, guards, contexts, "

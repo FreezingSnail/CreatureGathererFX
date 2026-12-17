@@ -27,4 +27,4 @@ enum MusicTrack : uint8_t {
 
 // Result dwell in frames at 52 fps: ~2 s of victory/defeat before the world
 // theme returns.
-constexpr uint16_t kResultCueFrames = 104;
+constexpr uint8_t kResultCueFrames = 104;

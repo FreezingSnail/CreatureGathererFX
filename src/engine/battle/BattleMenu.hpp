@@ -66,13 +66,12 @@ class BattleMenu {
     // survives a trip through the party page (options/slots stay intact).
     struct DuelPayload {
         uint8_t options;    // usable attack cells (0..5)
-        uint8_t slots[5];   // ascending option index per attack cell
         uint8_t swap;       // 1 when the SWAP cell is offered
         uint8_t wait;       // 1 when the WAIT cell is offered
         PartyPayload party;
         // Pad to the fixed legacy menu payload so BattleUi stays 27 bytes (the
         // ModeState union ABI assert); ModeState is sized by WorldTransient.
-        uint8_t reserved[6];
+        uint8_t reserved[11];
     };
     DuelPayload payload_;
     uint8_t cursor_;

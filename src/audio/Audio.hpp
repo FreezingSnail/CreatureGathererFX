@@ -20,7 +20,7 @@ bool isPaused();
 void playTrack(MusicTrack track);
 // Play a bounded result cue; service() counts it down and returns to
 // MusicTrack_Overworld at zero.
-void playResult(MusicTrack track, uint16_t frames);
+void playResult(MusicTrack track, uint8_t frames);
 MusicTrack currentTrack();
 } // namespace audio
 
@@ -34,7 +34,7 @@ inline void resume() {}
 inline void stop() {}
 inline bool isPaused() { return false; }
 inline void playTrack(MusicTrack) {}
-inline void playResult(MusicTrack, uint16_t) {}
+inline void playResult(MusicTrack, uint8_t) {}
 inline MusicTrack currentTrack() { return MusicTrack_Overworld; }
 } // namespace audio
 

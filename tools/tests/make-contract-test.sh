@@ -30,11 +30,15 @@ fixture_make="$ROOT/tools/tests/fixtures/gate-make.sh"
 : >"$GATE_CALL_LOG"
 spike=$(make --no-print-directory fxtest-spike MAKE="$fixture_make" \
     FXTEST_SPIKE_INO=tst/fxdatatest/test_dialog.ino ARDENS=fixture-ardens)
-grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_dialog.ino tst/fxdatatest/test_stack.ino' "$GATE_CALL_LOG"
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_dialog.ino tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino' "$GATE_CALL_LOG"
 : >"$GATE_CALL_LOG"
 make --no-print-directory fxtest-spike MAKE="$fixture_make" \
     FXTEST_SPIKE_INO=tst/fxdatatest/test_stack.ino ARDENS=fixture-ardens >/dev/null
-grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_stack.ino' "$GATE_CALL_LOG"
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino' "$GATE_CALL_LOG"
+: >"$GATE_CALL_LOG"
+make --no-print-directory fxtest-spike MAKE="$fixture_make" \
+    FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter.ino ARDENS=fixture-ardens >/dev/null
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_audio.ino tst/fxdatatest/test_readcounter_battle.ino tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino' "$GATE_CALL_LOG"
 for arguments in '' 'FXTEST_SPIKE_INO=missing.ino' 'FXTEST_SPIKE_INO=tst/fxdatatest/test_dialog.ino'; do
     if make --no-print-directory fxtest-spike MAKE="$fixture_make" ARDENS= $arguments >"$gate_dir/error.log" 2>&1; then
         echo 'spike accepted missing suite or Ardens' >&2
@@ -162,8 +166,28 @@ lure_dry=$(make --no-print-directory -n lure-demo BUILD_DIR=build/ignored \
     LURE_DEMO_BUILD_DIR=build/lure-contract ARDENS="$true_bin" MAKE="$fixture_make")
 printf '%s\n' "$lure_dry" | grep -Fq -- '-j1 gen-if-needed'
 
+music=$(make --no-print-directory -B -n test-music BUILD_DIR=build/contract)
+printf '%s\n' "$music" | grep -Fq 'tst/audio/music_catalog_test.cpp'
+printf '%s\n' "$music" | grep -Fq '"build/contract/tests/music" .'
+printf '%s\n' "$music" | grep -Fq 'tst/audio/playback_test.c'
+printf '%s\n' "$music" | grep -Fq -- '-Itst/audio/host'
+printf '%s\n' "$music" | grep -Fq 'src/audio/atm/atm_synth.c'
+printf '%s\n' "$music" | grep -Fq '"build/contract/tests/music-playback" .'
 build=$(make --no-print-directory -n build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
+if printf '%s\n' "$build" | grep -Fq 'music_catalog_test.cpp'; then
+    printf 'default AUDIO=0 build ran the music catalog validator\n' >&2
+    exit 1
+fi
+audio_build=$(make --no-print-directory -B -n build AUDIO=1 \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
+printf '%s\n' "$audio_build" | grep -Fq 'tst/audio/music_catalog_test.cpp'
+printf '%s\n' "$audio_build" | grep -Fq '"build/contract/tests/music" .'
+audio_fxtest=$(make --no-print-directory -B -n fxtest-build AUDIO=1 \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
+    FXTEST_INOS=tst/fxdatatest/test_dialog.ino)
+printf '%s\n' "$audio_fxtest" | grep -Fq 'tst/audio/music_catalog_test.cpp'
+printf '%s\n' "$audio_fxtest" | grep -Fq '"build/contract/tests/music" .'
 printf '%s\n' "$build" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 printf '%s\n' "$build" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$build" | grep -Fq -- '--build-path "build/contract/arduino-build/fx"'
@@ -227,6 +251,11 @@ beta_area_pair=$(make --no-print-directory -n fxtest-build \
     FXTEST_INOS='tst/fxdatatest/test_beta_area.ino tst/fxdatatest/test_beta_area_refusals.ino')
 printf '%s\n' "$beta_area_pair" | grep -Fq 'test_beta_area test_beta_area_refusals'
 printf '%s\n' "$beta_area_pair" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+stack_split=$(make --no-print-directory -n fxtest-build \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
+    FXTEST_INOS='tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino')
+printf '%s\n' "$stack_split" | grep -Fq 'test_stack_arena test_stack_shop'
+printf '%s\n' "$stack_split" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
 arena_device=$(make --no-print-directory -n fxtest-build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_arena.ino)

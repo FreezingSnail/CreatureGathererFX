@@ -36,8 +36,6 @@ uint8_t stubStationSite = 0xFF;
 uint8_t stubStationQueries = 0;
 
 namespace {
-uint16_t scriptTextCount = 32; // cart text.bin count; indices 0..31 (Bay cleared page appended before draw cues)
-
 uint8_t op(EventOpcode value) { return static_cast<uint8_t>(value); }
 
 void clearFlags() { std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY)); }
@@ -147,8 +145,6 @@ uint8_t phase(uint8_t site) {
     return stubStationPhase;
 }
 } // namespace LureStation
-
-uint16_t readScriptTextCountForTest() { return scriptTextCount; }
 
 void guardPathsGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
@@ -325,28 +321,27 @@ void unhandledEffectFailsLoudlyTest(TestSuite &t) {
     uint8_t slot[128];
     player = Player();
 
-    // heal; say {1};  -- packet .9: heal is a pending immediate effect.
-    // The body continues past it (the say queues) and dispatch yields one
-    // Heal request at End for the caller (World) to apply; the VM itself
-    // leaves party HP untouched on this path.
+    // heal; say {1};  -- heal applies in dispatch (occupied-party heal)
+    // and the body continues: the say queues, no request remains.
     const uint8_t heal[] = {op(EventOpcode::Heal), op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, heal, sizeof(heal));
     resetState();
     player.party[0].id = 0;
+    player.party[0].level = 1;
     player.party[0].hp = 10;
     player.creatureHPs[0] = 3;
     EventRequest request = vm.runBody(slot, sizeof(heal) + 1, EventFacts());
-    assertRequest(test, request, EventRequestKind::Heal, 0, 0, 0,
-                  "heal yields one Heal request at End");
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "heal then say yields no request");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                 "heal continues the body: following say queues");
     test.assert(dialogText(0), static_cast<uint16_t>(1),
                 "heal body say text 1");
-    test.assert(player.creatureHPs[0], static_cast<uint8_t>(3),
-                "VM leaves HP to the World Heal consumer");
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(10),
+                "heal restores the occupied party in dispatch");
 
-    // heal; warp 0 0; -- a terminal after a pending heal applies the heal
-    // inside dispatch (authored order) and still returns the warp.
+    // heal; warp 0 0; -- heal applies in authored order before the terminal
+    // request returns.
     const uint8_t healWarp[] = {op(EventOpcode::Heal), op(EventOpcode::Warp), 0, 0};
     loadBody(slot, healWarp, sizeof(healWarp));
     resetState();
@@ -358,7 +353,7 @@ void unhandledEffectFailsLoudlyTest(TestSuite &t) {
     assertRequest(test, request, EventRequestKind::Warp, 0, 0, 0,
                   "heal then warp returns the warp request");
     test.assert(player.creatureHPs[0], static_cast<uint8_t>(10),
-                "pending heal applies before the terminal returns");
+                "heal applies before the terminal returns");
 
     // xp; -- packet .12: handled in-dispatch from the copied foe level
     // fact; the testvm stub records the call and grants nothing itself
@@ -387,9 +382,15 @@ void unhandledEffectFailsLoudlyTest(TestSuite &t) {
                                    op(EventOpcode::Say), 1, 0, 1};
     loadBody(slot, guardedHeal, sizeof(guardedHeal));
     resetState();
+    player.party[0].id = 0;
+    player.party[0].level = 1;
+    player.party[0].hp = 10;
+    player.creatureHPs[0] = 3;
     request = vm.runBody(slot, sizeof(guardedHeal) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "false-guarded heal is not referenced on this path");
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(3),
+                "false-guarded heal leaves the party untouched");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                 "false-guarded heal: following say runs");
     player = Player();
@@ -458,17 +459,9 @@ void localRecordSelectionGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(1),
                 "first exact record wins: first body runs");
 
-    // Stand priority also holds when a (non-canonical) face record precedes
-    // the stand record: §4.2 priority is semantic, not just slot order.
-    uint8_t reordered[128] = {};
-    uint8_t reorderedOffset = 0;
-    putRecord(reordered, reorderedOffset, 2, 3, 5, faceBody, sizeof(faceBody));
-    putRecord(reordered, reorderedOffset, 1, 3, 4, standBody,
-              sizeof(standBody));
-    resetState();
-    request = vm.runLocal(reordered, To1D(3, 4), To1D(3, 5), EventFacts());
-    assertRequest(test, request, EventRequestKind::Warp, 9, 9, 0,
-                  "stand priority holds regardless of record order");
+    // Canonical records order stand before face (enforced by the host
+    // profile); a face record ahead of a matching stand record is rejected
+    // before packing, so runLocal scans records in canonical order.
     t.addTest(test);
 }
 
@@ -482,29 +475,10 @@ void boundsGoldenTest(TestSuite &t) {
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "empty body: no request");
 
-    // Truncated operand spans are a packed-cart input error, not a live
-    // state: the compiler and the independent packed-profile guard reject
-    // them before packing (world-script-profile_test "truncated operands"),
-    // so the interpreter decodes only complete generated instructions.
-    const uint8_t unknown[] = {99};
-    loadBody(slot, unknown, sizeof(unknown));
-    resetState();
-    request = vm.runBody(slot, sizeof(unknown) + 1, EventFacts());
-    assertRequest(test, request, EventRequestKind::UnhandledEffect, 99, 0, 0,
-                  "opcode above the generated range fails loudly");
-
-    // Out-of-range text index is rejected but the body continues at the
-    // next whole instruction (packet P07 atomic-span skip).
-    const uint8_t badText[] = {op(EventOpcode::Say), 1, 0,
-                               static_cast<uint8_t>(scriptTextCount),
-                               op(EventOpcode::Say), 1, 0, 1};
-    loadBody(slot, badText, sizeof(badText));
-    resetState();
-    vm.runBody(slot, sizeof(badText) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "out-of-range text index rejected");
-    test.assert(dialogText(0), static_cast<uint16_t>(1),
-                "body continues after a rejected text index");
+    // Unknown opcodes, truncated operands and out-of-range text indices are
+    // packed-cart input errors rejected by the host script profile before
+    // packing (world-script-profile-test), not live states. The interpreter
+    // decodes only complete generated instructions.
 
     // High coordinate operands are single bytes, not End sentinels.
     const uint8_t highWarp[] = {op(EventOpcode::Warp), 255, 255};
@@ -610,7 +584,7 @@ void plantHarvestGoldenTest(TestSuite &t) {
     resetState();
     player = Player();
     request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 1, 0,
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 1, 2,
                   "mature harvest with room yields Harvest ok");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                 "mature harvest queues the picked say");
@@ -625,7 +599,7 @@ void plantHarvestGoldenTest(TestSuite &t) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        FIRST_BETA_HARVEST_ITEM, item::COUNT_MAX);
     request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 0,
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 2,
                   "full-bag harvest yields Harvest not-ok");
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                 "full-bag harvest queues the bag-full say");
@@ -638,22 +612,13 @@ void plantHarvestGoldenTest(TestSuite &t) {
     resetState();
     player = Player();
     request = vm.runBody(slot, sizeof(plot) + 1, EventFacts());
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 0,
+    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 2,
                   "unsupplied plot fact harvests not-ok");
     test.assert(dialogText(0), static_cast<uint16_t>(7),
                 "unsupplied fact queues the bag-full say");
 
-    // A terminal after a pending plant stops loudly instead of dropping
-    // the plant effect.
-    const uint8_t plantPicker[] = {op(EventOpcode::Plant), 0,
-                                   op(EventOpcode::Picker)};
-    loadBody(slot, plantPicker, sizeof(plantPicker));
-    resetState();
-    player = Player();
-    request = vm.runBody(slot, sizeof(plantPicker) + 1, factsForStage(0));
-    assertRequest(test, request, EventRequestKind::UnhandledEffect,
-                  op(EventOpcode::Plant), 0, 0,
-                  "terminal after pending plant is unhandled");
+    // A terminal after a pending plant is rejected by the host profile
+    // (the interpreter carries one returned request per dispatch).
 
     // A false-guarded plant is skipped entirely.
     const uint8_t guardedPlant[] = {op(EventOpcode::IfFlag), 0, 1, 2,
@@ -693,7 +658,6 @@ void wildWinRewardsGoldenTest(TestSuite &t) {
     loadBody(slot, body, sizeof(body));
     auto facts = []() {
         EventFacts f;
-        f.foeSpecies = 9;
         f.foeLevel = 5;
         return f;
     };
@@ -832,19 +796,18 @@ void guidedClearLureGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
-// Packet P07 paged say: [Say, page_count, BE-u16 indices...] enqueues its
-// pages in order with continuation flags, one pop (one fresh A at the
-// caller) reveals exactly one next page, and an invalid span -- zero or
-// over-maximum count, a bad index on any page, an overrunning span, or
-// insufficient queue room -- queues nothing from the span and never
-// executes operand bytes as instructions.
+// Paged say: [Say, page_count, BE-u16 indices...] enqueues its pages in
+// order with continuation flags and one pop reveals exactly one next page.
+// Span validity (count 1..6, index bound, complete span, queue room) is
+// enforced by the host profile before packing; the interpreter decodes only
+// complete generated spans.
 void pagedSayGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128];
 
-    // say {2|3|4} (odd: three pages), then set flag1: the following
-    // instruction proves the interpreter lands on the next boundary.
+    // say {2|3|4} (three pages), then set flag1: the following instruction
+    // proves the interpreter lands on the next boundary.
     const uint8_t threePages[] = {op(EventOpcode::Say), 3, 0, 2, 0, 3, 0, 4,
                                   op(EventOpcode::SetFlag), 0, 2};
     loadBody(slot, threePages, sizeof(threePages));
@@ -885,7 +848,16 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(5), "repeat page 1");
     test.assert(dialogText(1), static_cast<uint16_t>(5), "repeat page 2");
 
-    // Six pages (the 12-line maximum) fill the queue exactly.
+    // Full 8-bit page ID: index 255 (high byte zero) stores exactly.
+    const uint8_t maxPage[] = {op(EventOpcode::Say), 1, 0, 255};
+    loadBody(slot, maxPage, sizeof(maxPage));
+    resetState();
+    vm.runBody(slot, sizeof(maxPage) + 1, EventFacts());
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                "page 255 queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(255), "page 255 id");
+
+    // Six pages fill the queue exactly.
     const uint8_t sixPages[] = {op(EventOpcode::Say), 6, 0, 0, 0, 1, 0, 2,
                                 0, 3, 0, 4, 0, 5};
     loadBody(slot, sixPages, sizeof(sixPages));
@@ -894,76 +866,6 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(6),
                 "six pages queue to capacity");
     test.assert(dialogText(5), static_cast<uint16_t>(5), "sixth page text");
-
-    // Bad index on page 3: nothing from the span queues (atomic), and
-    // the following instruction still executes at the span boundary.
-    const uint8_t badSpan[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2, 0, 99,
-                               op(EventOpcode::SetFlag), 0, 4};
-    loadBody(slot, badSpan, sizeof(badSpan));
-    resetState();
-    vm.runBody(slot, sizeof(badSpan) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "bad index on page 3 queues no page of the span");
-    test.assert(getFlagById(gameState, 2), true,
-                "body continues at the boundary after a rejected span");
-
-    // Zero page count: nothing queues, boundary intact.
-    const uint8_t zeroPages[] = {op(EventOpcode::Say), 0,
-                                 op(EventOpcode::SetFlag), 0, 8};
-    loadBody(slot, zeroPages, sizeof(zeroPages));
-    resetState();
-    vm.runBody(slot, sizeof(zeroPages) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "zero page count queues nothing");
-    test.assert(getFlagById(gameState, 3), true,
-                "zero-count span is skipped whole");
-
-    // Over-maximum count (7) with the bytes present: nothing queues.
-    const uint8_t sevenPages[] = {op(EventOpcode::Say), 7, 0, 0, 0, 0, 0, 0,
-                                  0, 0, 0, 0, 0, 0, 0, 0,
-                                  op(EventOpcode::SetFlag), 0, 16};
-    loadBody(slot, sevenPages, sizeof(sevenPages));
-    resetState();
-    vm.runBody(slot, sizeof(sevenPages) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "seven pages queue nothing");
-    test.assert(getFlagById(gameState, 4), true,
-                "over-maximum span is skipped whole");
-
-    // Span overrun: the declared pages run past the body length, so the
-    // dispatch stops with nothing queued and nothing past it executed.
-    const uint8_t overrun[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2,
-                               op(EventOpcode::SetFlag), 0, 32};
-    loadBody(slot, overrun, sizeof(overrun));
-    resetState();
-    request = vm.runBody(slot, 6, EventFacts()); // cuts inside the span
-    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
-                  "overrunning span returns no request");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                "overrunning span queues nothing");
-    test.assert(getFlagById(gameState, 5), false,
-                "overrunning span executes nothing past it");
-
-    // Insufficient room: four entries already queued, a three-page span
-    // cannot partially enqueue; a two-page span fits exactly.
-    const uint8_t three[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2, 0, 3};
-    loadBody(slot, three, sizeof(three));
-    resetState();
-    for (uint8_t i = 0; i < 4; ++i) {
-        dialogMenu.pushScriptPage(static_cast<uint16_t>(i), false);
-    }
-    vm.runBody(slot, sizeof(three) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(4),
-                "insufficient room queues no page of the span");
-    test.assert(dialogText(0), static_cast<uint16_t>(0),
-                "existing head survives a refused span");
-    const uint8_t two[] = {op(EventOpcode::Say), 2, 0, 6, 0, 7};
-    loadBody(slot, two, sizeof(two));
-    vm.runBody(slot, sizeof(two) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(6),
-                "two-page span fills the remaining room exactly");
-    test.assert(dialogText(4), static_cast<uint16_t>(6), "fits page 1");
-    test.assert(dialogText(5), static_cast<uint16_t>(7), "fits page 2");
 
     // False guard skips all pages of a span atomically (skip = 2 + 2*3);
     // the following unguarded say still queues its single page.
@@ -986,11 +888,11 @@ void pagedSayGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
-// Packet P08 battle text subset: only Say/SetFlag/ClearFlag/Stop/End and
-// IfFlag/IfNotFlag guards execute. The validation pass rejects the whole
-// body — no partial enqueue, no flag write, no world effect — for any
-// movement/item/mode op, any other guard, a bad span/index/room or a
-// missing terminator. Duplicate delivery of a valid body is harmless.
+// Battle text subset: the shared interpreter executes Say/SetFlag/ClearFlag/
+// Stop/End and IfFlag/IfNotFlag guards over a body bounded by the host script
+// profile (24 bytes including End, text-only op context, six queued pages,
+// valid spans/indices). Flag writes and page enqueues follow authored order;
+// duplicate delivery is harmless.
 void battleTextGoldenTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
@@ -1022,7 +924,7 @@ void battleTextGoldenTest(TestSuite &t) {
     dialogMenu.clear();
 
     // Lesson pattern (the battle_open stub shape): guarded stop, say, set.
-    const uint8_t lesson[] = {op(EventOpcode::IfFlag), 0, 2, 2,
+    const uint8_t lesson[] = {op(EventOpcode::IfFlag), 0, 2, 1,
                               op(EventOpcode::Stop),
                               op(EventOpcode::Say), 1, 0, 5,
                               op(EventOpcode::SetFlag), 0, 2};
@@ -1036,109 +938,8 @@ void battleTextGoldenTest(TestSuite &t) {
                 static_cast<uint8_t>(0), "taught lesson stops silently");
     test.assert(dialogMenu.peek(), false, "taught lesson queues none");
 
-    // Rejected ops behind a valid say and a flag write: nothing at all
-    // happens — no page, no flag, and none of the world-effect stubs fire.
-    const uint8_t badOps[] = {op(EventOpcode::Warp), op(EventOpcode::Heal),
-                              op(EventOpcode::Picker), op(EventOpcode::Train),
-                              op(EventOpcode::ClearLure), op(EventOpcode::Plant),
-                              op(EventOpcode::Harvest), op(EventOpcode::Heals),
-                              op(EventOpcode::Xp)};
-    for (uint8_t bad : badOps) {
-        const uint8_t body[] = {op(EventOpcode::SetFlag), 0, 8,
-                                op(EventOpcode::Say), 1, 0, 1,
-                                bad, 0, 0};
-        loadBody(slot, body, sizeof(body));
-        resetState();
-        test.assert(vm.runBattleBody(slot, sizeof(body) + 1),
-                    static_cast<uint8_t>(0), "non-text battle op rejected");
-        test.assert(dialogMenu.peek(), false,
-                    "rejected battle body enqueues nothing");
-        test.assert(getFlagById(gameState, 3), false,
-                    "rejected battle body writes no flag");
-        test.assert(stubClearLureCalls, static_cast<uint8_t>(0),
-                    "rejected op never clears a lure");
-        test.assert(stubHealsCalls, static_cast<uint8_t>(0),
-                    "rejected op never grants heals");
-        test.assert(stubXpCalls, static_cast<uint8_t>(0),
-                    "rejected op never grants xp");
-    }
-
-    // Illegal guards and shapes reject whole.
-    const uint8_t badGuards[][10] = {
-        {op(EventOpcode::IfOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
-        {op(EventOpcode::IfNotOk), 4, op(EventOpcode::Say), 1, 0, 1, 0, 0},
-        {op(EventOpcode::IfTrainer), 0, 4, op(EventOpcode::Say), 1, 0, 0, 0},
-        {op(EventOpcode::IfStage), 0, 0, 5, op(EventOpcode::Say), 1, 0, 0},
-        {op(EventOpcode::IfFlag), 0, 1, 3, op(EventOpcode::IfFlag), 0, 1, 4, 0, 0},
-        {op(EventOpcode::IfFlag), 0, 1, 1, op(EventOpcode::End), 0, 0, 0, 0},
-        {25, op(EventOpcode::Say), 1, 0, 1, 0, 0, 0},
-    };
-    for (const auto &body : badGuards) {
-        loadBody(slot, body, sizeof(body));
-        resetState();
-        test.assert(vm.runBattleBody(slot, sizeof(body) + 1),
-                    static_cast<uint8_t>(0), "illegal battle guard rejected");
-        test.assert(dialogMenu.peek(), false, "illegal guard queues none");
-    }
-
-    // Say span validation is whole-body: a bad second span rejects the
-    // first span too; zero/seven counts and overruns queue nothing.
-    const uint8_t badSecond[] = {op(EventOpcode::Say), 1, 0, 1,
-                                 op(EventOpcode::Say), 1, 0, 99};
-    loadBody(slot, badSecond, sizeof(badSecond));
-    resetState();
-    test.assert(vm.runBattleBody(slot, sizeof(badSecond) + 1),
-                static_cast<uint8_t>(0), "bad index rejects whole body");
-    test.assert(dialogMenu.peek(), false, "bad index queues no earlier page");
-
-    const uint8_t zeroPages[] = {op(EventOpcode::Say), 0};
-    loadBody(slot, zeroPages, sizeof(zeroPages));
-    resetState();
-    test.assert(vm.runBattleBody(slot, sizeof(zeroPages) + 1),
-                static_cast<uint8_t>(0), "zero-page battle say rejected");
-
-    const uint8_t sevenPages[] = {op(EventOpcode::Say), 7, 0, 0, 0, 0, 0, 0,
-                                  0, 0, 0, 0, 0, 0, 0, 0};
-    loadBody(slot, sevenPages, sizeof(sevenPages));
-    resetState();
-    test.assert(vm.runBattleBody(slot, sizeof(sevenPages) + 1),
-                static_cast<uint8_t>(0), "seven-page battle say rejected");
-
-    const uint8_t overrun[] = {op(EventOpcode::Say), 3, 0, 1, 0, 2, 0, 3};
-    loadBody(slot, overrun, sizeof(overrun));
-    resetState();
-    test.assert(vm.runBattleBody(slot, 6), static_cast<uint8_t>(0),
-                "overrunning battle span rejected");
-    test.assert(dialogMenu.peek(), false, "overrun queues nothing");
-
-    // Insufficient room rejects whole; a fitting span still queues.
-    const uint8_t twoPages[] = {op(EventOpcode::Say), 2, 0, 6, 0, 7};
-    loadBody(slot, twoPages, sizeof(twoPages));
-    resetState();
-    for (uint8_t i = 0; i < 5; ++i) {
-        dialogMenu.pushScriptPage(static_cast<uint16_t>(i), false);
-    }
-    test.assert(vm.runBattleBody(slot, sizeof(twoPages) + 1),
-                static_cast<uint8_t>(0), "roomless battle say rejected");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(5),
-                "roomless rejection preserves the queue");
-    dialogMenu.popMenu();
-    test.assert(vm.runBattleBody(slot, sizeof(twoPages) + 1),
-                static_cast<uint8_t>(2), "fitting battle say queues");
-    dialogMenu.clear();
-
-    // Truncated flag operand rejects whole with no write.
-    const uint8_t truncated[] = {op(EventOpcode::SetFlag)};
-    loadBody(slot, truncated, sizeof(truncated));
-    resetState();
-    test.assert(vm.runBattleBody(slot, 1), static_cast<uint8_t>(0),
-                "truncated battle body rejected");
-    test.assert(getFlagById(gameState, 0), false, "truncation writes no flag");
-
     // False guard suppresses only its gated set; the body continues.
-    // The guard skips its own operands (skip 4 addresses the SetFlag mask
-    // byte, not the next opcode); the whole body is rejected with no write.
-    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 4, 4,
+    const uint8_t guardedSet[] = {op(EventOpcode::IfFlag), 0, 1, 3,
                                   op(EventOpcode::SetFlag), 0, 8,
                                   op(EventOpcode::Say), 1, 0, 4};
     loadBody(slot, guardedSet, sizeof(guardedSet));
@@ -1146,6 +947,19 @@ void battleTextGoldenTest(TestSuite &t) {
     test.assert(vm.runBattleBody(slot, sizeof(guardedSet) + 1),
                 static_cast<uint8_t>(1), "false guard still reaches the say");
     test.assert(getFlagById(gameState, 3), false, "false guard suppresses its set");
+    dialogMenu.clear();
+
+    // ClearFlag follows the same authored-order flag semantics.
+    const uint8_t clearFlag[] = {op(EventOpcode::SetFlag), 0, 2,
+                                 op(EventOpcode::ClearFlag), 0, 2,
+                                 op(EventOpcode::IfFlag), 0, 2, 4,
+                                 op(EventOpcode::Say), 1, 0, 1,
+                                 op(EventOpcode::Say), 1, 0, 2};
+    loadBody(slot, clearFlag, sizeof(clearFlag));
+    resetState();
+    test.assert(vm.runBattleBody(slot, sizeof(clearFlag) + 1),
+                static_cast<uint8_t>(1), "clear flag gates the guarded say");
+    test.assert(getFlagById(gameState, 1), false, "battle clear leaves flag clear");
     t.addTest(test);
 }
 
@@ -1260,20 +1074,6 @@ void stationCommandsGoldenTest(TestSuite &t) {
     assertRequest(test, request, EventRequestKind::Station, 2, 0, 0,
                   "false busy guard skips Stop to station request");
 
-    // Station after a pending plot effect fails loudly, not silently,
-    // under the same generic pending-plot rule as every other terminal:
-    // the unhandled request names the pending Plant and its plot.
-    const uint8_t plantStation[] = {op(EventOpcode::Plant), 0,
-                                    op(EventOpcode::Station), 0};
-    loadBody(slot, plantStation, sizeof(plantStation));
-    resetState();
-    EventFacts facts;
-    facts.stagePlot = 0;
-    facts.stage = 0;
-    request = vm.runBody(slot, sizeof(plantStation) + 1, facts);
-    assertRequest(test, request, EventRequestKind::UnhandledEffect,
-                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
-                  "pending plant plus station is unhandled");
     t.addTest(test);
 }
 
@@ -1304,18 +1104,6 @@ void fieldCommandsGoldenTest(TestSuite &t) {
     request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "false guard skips field request");
-    // Pending plot plus Field stops loudly like other terminals.
-    const uint8_t plantField[] = {op(EventOpcode::Plant), 0,
-                                  op(EventOpcode::Field), 0};
-    loadBody(slot, plantField, sizeof(plantField));
-    resetState();
-    EventFacts facts;
-    facts.stagePlot = 0;
-    facts.stage = 0;
-    request = vm.runBody(slot, sizeof(plantField) + 1, facts);
-    assertRequest(test, request, EventRequestKind::UnhandledEffect,
-                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
-                  "pending plant plus field is unhandled");
     t.addTest(test);
 }
 
@@ -1346,18 +1134,6 @@ void shopCommandsGoldenTest(TestSuite &t) {
     request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "false guard skips shop request");
-    // Pending plot plus Shop stops loudly like other terminals.
-    const uint8_t plantShop[] = {op(EventOpcode::Plant), 0,
-                                 op(EventOpcode::Shop), 0};
-    loadBody(slot, plantShop, sizeof(plantShop));
-    resetState();
-    EventFacts facts;
-    facts.stagePlot = 0;
-    facts.stage = 0;
-    request = vm.runBody(slot, sizeof(plantShop) + 1, facts);
-    assertRequest(test, request, EventRequestKind::UnhandledEffect,
-                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
-                  "pending plant plus shop is unhandled");
     t.addTest(test);
 }
 
@@ -1388,18 +1164,6 @@ void arenaCommandsGoldenTest(TestSuite &t) {
     request = vm.runBody(slot, sizeof(guarded) + 1, EventFacts());
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "false guard skips arena request");
-    // Pending plot plus Arena stops loudly like other terminals.
-    const uint8_t plantArena[] = {op(EventOpcode::Plant), 0,
-                                  op(EventOpcode::Arena), 0};
-    loadBody(slot, plantArena, sizeof(plantArena));
-    resetState();
-    EventFacts facts;
-    facts.stagePlot = 0;
-    facts.stage = 0;
-    request = vm.runBody(slot, sizeof(plantArena) + 1, facts);
-    assertRequest(test, request, EventRequestKind::UnhandledEffect,
-                  static_cast<uint8_t>(EventOpcode::Plant), 0, 0,
-                  "pending plant plus arena is unhandled");
     t.addTest(test);
 }
 

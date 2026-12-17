@@ -22,7 +22,7 @@
 #include "src/lib/FxReadCounter.hpp"
 #include "src/player/Player.hpp"
 
-// Packet P08/P12 adjacency: HUD fixtures mark the battle_open lesson
+// Packet P08/P12/P11 adjacency: HUD fixtures mark the battle_open lesson
 // already seen (flag_lesson set, so entry queues no pages), keeping these
 // frame-exact HUD sequences on their pre-P08 pick-row timing. Entry-text
 // and lesson behavior itself is proven by test_mode_state and
@@ -172,15 +172,14 @@ __attribute__((noinline)) bool duelPump(bool toDwell) {
 }
 
 
-// A surviving guided-lesson round whose flee countdown hits zero is Fled
-// (P05 retired the timed flee in ordinary play; host-proven in
-// duelFleeCaption's ordinary leg), and the footer shows the fled caption.
+// Packet P11: the guided deposit timed flee is retired. A spent flee
+// countdown never flees, even when the retired flag argument is passed;
+// the round resolves None and the battle continues.
 void duelDeviceFleeCaption(FxTest &test) {
     preparePlayer();
-    beginWildDuel(true, 0, true); // guided, tierRate 0 -> progress never reaches need
+    beginWildDuel(true, 0, true);
     battle::BattleState &state =
         const_cast<battle::BattleState &>(battleSession().state());
-    state.gather.need = 8;
     state.gather.fleeTurns = 1;
     configureMatchup(FireAuthored, FireAuthored, FireAuthored, FireAuthored, 100, 100);
 
@@ -189,13 +188,12 @@ void duelDeviceFleeCaption(FxTest &test) {
     uint16_t revealTicks = 0;
     test.expectEq(runToResult(battleSession(), revealTicks), 1, F("the round reveals"));
     test.expectEq(static_cast<uint32_t>(battleSession().result().outcome),
-                  static_cast<uint32_t>(battle::Outcome::Fled),
-                  F("a spent flee countdown flees"));
-    test.expectEq(battleSession().state().feedback,
-                  static_cast<uint8_t>(duel::Feedback::Fled),
-                  F("the footer shows the fled caption"));
-    test.expectEq(battleSession().state().gather.progress, 0,
-                  F("an attack round banks no gather progress"));
+                  static_cast<uint32_t>(battle::Outcome::None),
+                  F("a spent flee countdown does not flee"));
+    test.expectEq(battleSession().state().over, 0,
+                  F("the battle continues past the spent countdown"));
+    test.expectEq(battleSession().state().gather.fleeTurns, 1,
+                  F("the retired countdown byte is untouched"));
 }
 
 // Badge ownership + disjoint HP numerals/bar. Player active spirit (icon 0), foe
@@ -322,11 +320,13 @@ __attribute__((noinline)) void duelDeviceGatherCue(FxTest &test) {
 }
 
 // The B action page stays the selector: opening it and committing the first
-// row issues the Gather intent and banks tier progress in the guided
-// lesson (interim gauge). Ordinary B-page draws are in test_duel_session.
+// row issues the GATHER intent on an ordinary gatherable wild, rolling the
+// resident draw pair once and showing the gathered caption on a hit.
 __attribute__((noinline)) void duelDeviceGatherActionPage(FxTest &test) {
     preparePlayer();
-    beginWildDuel(true, 1, true); // guided wild, tierRate 1 (need is 8 at level 1)
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    beginWildDuel(true, 0, false, 9, 3); // species 9: item 2 at 75%
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
     test.expectEq(BattleFlow::update(0), 0, F("choice frame stays in battle"));
@@ -336,8 +336,6 @@ __attribute__((noinline)) void duelDeviceGatherActionPage(FxTest &test) {
                   F("A on the first action row commits gather"));
     test.expectEq(battleSession().isResultDwell(), 0,
                   F("the gather commit starts the concealed phase"));
-    test.expectEq(battleSession().state().gather.progress, 0,
-                  F("progress waits for the reveal"));
 
     uint16_t frames = 0;
     while (!battleSession().isResultDwell() && frames < 400) {
@@ -346,10 +344,10 @@ __attribute__((noinline)) void duelDeviceGatherActionPage(FxTest &test) {
     }
     test.expectEq(battleSession().isResultDwell(), 1, F("the gather round reveals"));
     test.expectEq(battleSession().state().feedback,
-                  static_cast<uint8_t>(duel::Feedback::Gather),
-                  F("the reveal is a gather round, not an attack"));
-    test.expectEq(battleSession().state().gather.progress, 1,
-                  F("the action page issued the Gather intent"));
+                  static_cast<uint8_t>(duel::Feedback::Gathered),
+                  F("the reveal is a gathered round, not an attack"));
+    test.expectEq(battleSession().state().drawn, 1,
+                  F("the accepted gather grants one lure"));
 }
 
 // Result footer: both revealed move icons, the caption, and the player-outgoing
@@ -1001,22 +999,21 @@ __attribute__((noinline)) void duelDeviceItemPage(FxTest &test) {
                   F("the clamped heal lands before the committed hit"));
 }
 
-// Packet .14 guided sequence on one real Flow battle (compact expects
-// for sketch flash; the fine page/row/intent matrix is host-proven in
-// duel_menu_test). Packet P12 retired the guided B/A glyph draws with the
-// gauge presentation, so the cue matrix now asserts the retained
-// predicates (menu.cueB()/cueA()) and the absence of glyph pixels.
+// Packet P11 retired the guided deposit lesson: a real Flow battle keeps
+// the ordinary GATHER row with no guided cue predicate or glyph on any page,
+// including when the retired beginWild flag argument is passed. Rendering
+// each choice/action frame stays raster only.
 __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     preparePlayer();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
-    beginWildDuel(true, 1, true);
+    beginWildDuel(true, 1, true, 9, 3); // species 9: gatherable draw pair present
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
     bool ok = BattleFlow::update(0) == 0;
     duelClearBuffer();
     renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
+    ok = ok && !modeState.battle.ui.menu.cueB() && !duelCueBShown();
     // Battle-frame reads: rendering the choice frame is raster only.
     FxReadCounter::resetFrame();
     duelClearBuffer();
@@ -1025,19 +1022,17 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     BattleFlow::update(0); // held/no-edge frame never advances
     duelClearBuffer();
     renderBattle();
-    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
-                  F("choice B predicate, no glyph"));
+    test.expectEq(ok && !modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
+                  F("choice has no guided B cue"));
 
     FxReadCounter::resetFrame();
     ok = BattleFlow::update(MENU_EDGE_B) == 0 && FxReadCounter::markUpdate();
     duelClearBuffer();
     renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown() &&
+    ok = ok && !modeState.battle.ui.menu.cueA() && !duelCueAShown() &&
          !duelCueBShown() &&
          FxReadCounter::count() == 0 && FxReadCounter::renderExact(0);
-
-    // The A predicate follows only the GATHER row through cycling (incl.
-    // wraps); no glyph is drawn on any row.
+    // Cycling the ordinary GATHER/ITEMS/ESCAPE rows never lights a cue.
     BattleFlow::update(MENU_NAV_DOWN);
     duelClearBuffer();
     renderBattle();
@@ -1046,7 +1041,7 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     BattleFlow::update(MENU_NAV_DOWN); // wraps to GATHER
     duelClearBuffer();
     renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
+    ok = ok && !modeState.battle.ui.menu.cueA() && !duelCueAShown();
     BattleFlow::update(MENU_NAV_UP); // wraps to ESCAPE
     duelClearBuffer();
     renderBattle();
@@ -1065,11 +1060,10 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     BattleFlow::update(MENU_EDGE_B); // action -> pick (back)
     duelClearBuffer();
     renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
+    ok = ok && !modeState.battle.ui.menu.cueB() && !duelCueBShown();
     test.expectEq(ok, 1, F("pages"));
 
-    // Attack stays legal; feedback hides every cue, choice restores the
-    // B predicate (still no glyph, packet P12).
+    // Attack stays legal; feedback and the returning choice never show a cue.
     ok = BattleFlow::update(MENU_EDGE_A) == 0;
     ok = duelPump(true) && ok;
     duelClearBuffer();
@@ -1078,130 +1072,8 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     ok = duelPump(false) && ok;
     duelClearBuffer();
     renderBattle();
-    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
-                  F("atk fb+B predicate"));
-}
-
-// Progress after a faint: a guided gather banks progress, the foe
-// faints the lead and the bench promotes; the next choice page keeps
-// the B predicate, guided intact, with no track fill or glyph (P12).
-__attribute__((noinline)) void duelDeviceGuidedFaintProgress(FxTest &test) {
-    preparePlayer();
-    beginWildDuel(true, 1, true);
-    // Fire lead (10 HP) vs water creature throwing spirit: the proven
-    // 21-damage matchup from duelDeviceFeedback faints the lead.
-    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
-                     SpiritAuthored, 10, 100);
-    const uint8_t originalSlot = battleSession().state().activeSlot[0];
-
-    bool ok = BattleFlow::update(0) == 0;
-    BattleFlow::update(MENU_EDGE_B);
-    duelClearBuffer();
-    renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
-    BattleFlow::update(MENU_EDGE_A);
-    ok = duelPump(true) && ok &&
-         battleSession().state().gather.progress == 1 &&
-         battleSession().state().feedback ==
-             static_cast<uint8_t>(duel::Feedback::Gather) &&
-         battleSession().state().activeSlot[0] != originalSlot &&
-         battleSession().state().active[0].hp != 0;
-    ok = duelPump(false) && ok &&
-         battleSession().state().gather.progress == 1;
-    duelClearBuffer();
-    renderBattle();
-    test.expectEq(ok && modeState.battle.ui.menu.cueB() && !duelCueBShown() &&
-                      !duelAnyPixel(48, 79, 47, 47),
-                  1, F("faint"));
-}
-
-// KO-blocked completion (repair): a tier-8 gather banks the final
-// progress (need 8, level 1) but faints the lead the same round, so
-// acquisition blocks and the reserve promotes. The next Choice sits
-// at progress == need: no B pixel, no A pixel on the GATHER row, and
-// the reserve's next Gather acquires. Bench HP is fixture-set so the
-// reserve survives that final round (all other state is the preset's).
-__attribute__((noinline)) void duelDeviceGuidedKoBlockedCompletion(FxTest &test) {
-    preparePlayer();
-    beginWildDuel(true, 8, true);
-    configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
-                     SpiritAuthored, 10, 100);
-    battle::BattleState &st =
-        const_cast<battle::BattleState &>(battleSession().state());
-    st.bench[0][0].hp = 100;
-    const uint8_t originalSlot = battleSession().state().activeSlot[0];
-
-    bool ok = BattleFlow::update(0) == 0;
-    duelClearBuffer();
-    renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown();
-    BattleFlow::update(MENU_EDGE_B);
-    duelClearBuffer();
-    renderBattle();
-    ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
-    BattleFlow::update(MENU_EDGE_A);
-    ok = duelPump(true) && ok && battleSession().state().gather.progress == 8 &&
-         battleSession().state().feedback ==
-             static_cast<uint8_t>(duel::Feedback::Gather) &&
-         battleSession().state().activeSlot[0] != originalSlot;
-    test.expectEq(ok, 1, F("ko blk"));
-
-    ok = duelPump(false) && ok && battleSession().state().gather.progress == 8;
-    duelClearBuffer();
-    renderBattle();
-    ok = ok && !duelCueBShown() && !modeState.battle.ui.menu.cueB();
-    BattleFlow::update(MENU_EDGE_B);
-    duelClearBuffer();
-    renderBattle();
-    ok = ok && duelPixelCount(42, 46, 41, 46) == 30;
-    ok = BattleFlow::update(MENU_EDGE_A) == 0 && ok && duelPump(true);
-    test.expectEq(ok && battleSession().state().feedback ==
-                            static_cast<uint8_t>(duel::Feedback::Gathered) &&
-                      battleSession().result().outcome ==
-                          battle::Outcome::Gathered,
-                  1, F("ko done"));
-}
-
-// Design section 7.1 tier evidence on the real lesson foe (species 9,
-// level 3, need 9) with the preset lead untouched: tier-2 rate 4
-// completes in 3 gathers, tier-1 rate 2 in 5. Each round walks the
-// B -> A -> progress -> B sequence through the real Flow edges.
-__attribute__((noinline)) void duelDeviceLessonGathers(FxTest &test,
-                                                       uint8_t tierRate,
-                                                       uint8_t gathers) {
-    preparePlayer();
-    beginWildDuel(true, tierRate, true, 9, 3);
-    for (uint8_t gather = 1; gather <= gathers; ++gather) {
-        bool ok = duelPump(false);
-        duelClearBuffer();
-        renderBattle();
-        ok = ok && modeState.battle.ui.menu.cueB() && !duelCueBShown() &&
-             !duelAnyPixel(48, 79, 47, 47);
-        test.expectEq(ok, 1, F("lesson B predicate"));
-        ok = BattleFlow::update(MENU_EDGE_B) == 0;
-        duelClearBuffer();
-        renderBattle();
-        ok = ok && modeState.battle.ui.menu.cueA() && !duelCueAShown();
-        ok = BattleFlow::update(MENU_EDGE_A) == 0 && ok && duelPump(true);
-        const uint16_t want =
-            static_cast<uint16_t>(gather) * tierRate > 9
-                ? 9
-                : static_cast<uint16_t>(gather) * tierRate;
-        ok = ok && battleSession().state().gather.progress == want;
-        duelClearBuffer();
-        renderBattle();
-        ok = ok && !duelCueBShown();
-        if (gather < gathers) {
-            ok = ok && battleSession().state().feedback ==
-                           static_cast<uint8_t>(duel::Feedback::Gather);
-        } else {
-            ok = ok && battleSession().state().feedback ==
-                           static_cast<uint8_t>(duel::Feedback::Gathered) &&
-                 battleSession().result().outcome == battle::Outcome::Gathered &&
-                 battleSession().state().active[0].hp != 0;
-        }
-        test.expectEq(ok, 1, F("round"));
-    }
+    test.expectEq(ok && !modeState.battle.ui.menu.cueB() && !duelCueBShown(), 1,
+                  F("feedback and choice stay cue-free"));
 }
 
 // Packet P12 ordinary draw results on the real cart pair (species 9:
@@ -1414,10 +1286,6 @@ inline void test_duel_ui_part2(FxTest &test) {
     duelDeviceActionStripColors(test);
     duelDeviceItemPage(test);
     duelDeviceGuidedCueMatrix(test);
-    duelDeviceGuidedFaintProgress(test);
-    duelDeviceGuidedKoBlockedCompletion(test);
-    duelDeviceLessonGathers(test, 4, 3); // tier 2 (rate 1<<2): three gathers
-    duelDeviceLessonGathers(test, 2, 5); // tier 1 (rate 1<<1): five gathers
     duelDeviceFeedback(test);
     duelDeviceExhaustedEntryLoses(test);
     duelDeviceEmptyEntryRender(test);

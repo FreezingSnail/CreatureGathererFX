@@ -31,8 +31,14 @@
 /* Either compiled-stream backend removes the PROGMEM traversal ABI. */
 #define ATM_HAS_FX_STREAM_BACKEND (ATM_HAS_FX_STREAM || ATM_HAS_FX_COMPACT)
 
-/* Disable all FX to save space */
+/* Disable all score FX to save space. The specialized compact music player in
+ * this fork handles only notes, STOP, tempo, volume and modulation, so the
+ * slide/LFO/glissando/retrigger/loop blocks are compiled out when it is used. */
+#if ATM_HAS_FX_COMPACT
+#define ATM_HAS_FX_NONE (1)
+#else
 #define ATM_HAS_FX_NONE (0)
+#endif
 
 #if ATM_HAS_FX_NONE
 #define ATM_HAS_FX_NOISE_RETRIG (0)

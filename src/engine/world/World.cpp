@@ -307,10 +307,8 @@ void dispatchBattleResult(WorldTransient &world) {
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
     EventFacts eventFacts;
     if (facts.globalSlot == GLOBAL_TRAINER_WIN) eventFacts.trainer = facts.identity;
-    // Packet .12: defeated-foe facts for the wild_win xp op.
-    // Identity/level are always the copied opponent facts; only the
-    // wild_win body may legally contain those operations.
-    eventFacts.foeSpecies = facts.identity;
+    // Packet .12: defeated-foe level for the wild_win xp op. Only the
+    // wild_win body may legally contain that operation.
     eventFacts.foeLevel = facts.level;
     const EventRequest request =
         runGlobalSlot(world, facts.globalSlot, eventFacts);
@@ -335,9 +333,7 @@ void dispatchBoxEvent(WorldTransient &world, uint8_t result) {
         result == static_cast<uint8_t>(LureZone::BoxResult::Stored)
             ? GLOBAL_CHOSEN
             : GLOBAL_REFUSED;
-    EventFacts facts;
-    facts.boxResult = result;
-    runGlobalSlot(world, globalSlot, facts);
+    runGlobalSlot(world, globalSlot, EventFacts{});
 }
 #endif
 

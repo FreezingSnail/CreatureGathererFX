@@ -451,6 +451,9 @@ inline void test_stack(FxTest &test)
     // 29696-byte sketch limit; its functional Heal-picker oracles remain in
     // the device test_duel_ui suite (and test_duel_resources), and the
     // station/shop/arena/growth paints retain their own headroom checks.
+    // The shop and arena paints live in test_stack_shop/test_stack_arena so
+    // the AUDIO=1 profile stays within the 29696-byte flash limit; the wildcard
+    // gate and fxtest-spike run those companion sketches alongside this one.
     runWorldMenuChain();
     const uint16_t stationTop = paintStack();
     runStationChain();
@@ -460,22 +463,6 @@ inline void test_stack(FxTest &test)
     printAddress(F("station chain headroom"), stationHeadroom);
     test.expectEq(stationHeadroom >= MIN_HEADROOM, true,
                   F("station chain headroom >= 219 B"));
-    const uint16_t shopTop = paintStack();
-    runShopChain();
-    const uint16_t shopLow = lowWater(base, shopTop);
-    const uint16_t shopHeadroom = shopLow - base;
-    printAddress(F("shop chain low"), shopLow);
-    printAddress(F("shop chain headroom"), shopHeadroom);
-    test.expectEq(shopHeadroom >= MIN_HEADROOM, true,
-                  F("shop chain headroom >= 219 B"));
-    const uint16_t arenaTop = paintStack();
-    runArenaChain();
-    const uint16_t arenaLow = lowWater(base, arenaTop);
-    const uint16_t arenaHeadroom = arenaLow - base;
-    printAddress(F("arena chain low"), arenaLow);
-    printAddress(F("arena chain headroom"), arenaHeadroom);
-    test.expectEq(arenaHeadroom >= MIN_HEADROOM, true,
-                  F("arena chain headroom >= 219 B"));
     const uint16_t growthTop = paintStack();
     runGrowthChain();
     const uint16_t growthLow = lowWater(base, growthTop);
@@ -490,4 +477,30 @@ inline void test_stack(FxTest &test)
     printAddress(F("menu chain headroom"), menuHeadroom);
     test.expectEq(menuHeadroom >= MIN_HEADROOM, true,
                   F("menu chain headroom >= 219 B"));
+}
+
+inline void test_stack_shop(FxTest &test)
+{
+    const uint16_t base = reinterpret_cast<uint16_t>(&__bss_end);
+    const uint16_t top = paintStack();
+    runShopChain();
+    const uint16_t low = lowWater(base, top);
+    const uint16_t headroom = low - base;
+    printAddress(F("shop chain low"), low);
+    printAddress(F("shop chain headroom"), headroom);
+    test.expectEq(headroom >= MIN_HEADROOM, true,
+                  F("shop chain headroom >= 219 B"));
+}
+
+inline void test_stack_arena(FxTest &test)
+{
+    const uint16_t base = reinterpret_cast<uint16_t>(&__bss_end);
+    const uint16_t top = paintStack();
+    runArenaChain();
+    const uint16_t low = lowWater(base, top);
+    const uint16_t headroom = low - base;
+    printAddress(F("arena chain low"), low);
+    printAddress(F("arena chain headroom"), headroom);
+    test.expectEq(headroom >= MIN_HEADROOM, true,
+                  F("arena chain headroom >= 219 B"));
 }

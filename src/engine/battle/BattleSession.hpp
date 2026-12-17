@@ -35,9 +35,9 @@ class BattleSession {
   public:
     BattleSession();
 
-    // Packet .13: `guided` marks the deposit lesson battle (the script
-    // wild cue selected gather); every other entry leaves it false and
-    // clearState already reset the bit, so only the lesson entry sets it.
+    // P11 retired the guided deposit battle: the legacy `guided` argument
+    // is ignored so callers keep their signature, and every wild uses the
+    // ordinary resident draw-pair rule.
     void beginWild(uint8_t id, uint8_t level, bool gatherable, uint8_t tierRate,
                    bool guided = false);
     void beginTrainer(uint8_t id);

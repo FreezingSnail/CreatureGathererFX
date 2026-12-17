@@ -1,28 +1,23 @@
 /*
- * atm_fx_compact.c - compact directly-consumed FX music stream
- * (ATMlib2FX-hlh.5) with pause/replacement semantics and an independent-tempo
- * SFX overlay (ATMlib2FX-hlh.9).
+ * atm_fx_compact.c - specialized compact directly-consumed FX music stream for
+ * the CreatureGathererFX local ATMlib2FX fork (derived from upstream
+ * ATMlib2FX-hlh.5/.9/.16; see README.md and LICENSE).
  *
  * This file is #included by src/atm_synth.c (after the static effect/command
- * helpers and after src/cmd_parse.c) when ATM_HAS_FX_COMPACT == 1, so it can
- * reuse process_fx(), apply_cmd() and the shared channel/oscillator arrays.
- * The whole body is guarded so a standalone compile (arduino-cli compiles every
- * .c in src/) produces nothing, exactly like src/cmd_parse.c.
+ * helpers and after src/cmd_parse.c) when ATM_HAS_FX_COMPACT == 1. The whole
+ * body is guarded so a standalone compile produces nothing, exactly like
+ * cmd_parse.c.
  *
- * Record framing (provisional; research/fx/fx_compact_spike/):
- *   0xC0 magic, then  <len> <gap> <bitmap> <per-channel len+cmds>  ... 0x00 END
- * See src/atm_fx_compact.h and research/fx/fx_compact_spike/README.md.
+ * Only the validated stream shape in atm_fx_compact.h is accepted: 0xC1
+ * streaming loops with 16-bit loop_start_rel, single-byte gaps, records up to
+ * the ring size, and notes / STOP / SET_TEMPO / SET_VOLUME / SET_MOD commands.
+ * tst/audio/music_catalog_test.cpp enforces those constraints on every packed
+ * song, so the timer path does not preflight records or carry unused effect
+ * code.
  */
 #ifdef ATM_FX_COMPACT_IMPL
 
 #define ATM_FX_COMPACT_MASK (ATM_FX_COMPACT_RING - 1)
-
-#if ATM_FX_COMPACT_LOOP && ATM_FX_COMPACT_LOOP_STREAMING
-/* Compile-time-folded predicate: true only in a streaming-enabled loop build. */
-#define ATM_FX_COMPACT_STREAMING (atm_fx_compact_state.loop_streaming)
-#else
-#define ATM_FX_COMPACT_STREAMING (0)
-#endif
 
 /* Replacement/pause critical sections. The timer consumer and the foreground
  * control API share the ring descriptor; the control API runs its mutation
@@ -37,24 +32,11 @@
 
 struct atm_fx_compact_state atm_fx_compact_state;
 
-/* Byte length of one command, matching the original encoding. */
-static uint8_t atm_fx_compact_cmd_bytes(const uint8_t id)
-{
-	if (id < ATM_CMD_BLK_DELAY)       return 1;
-	if (id < ATM_CMD_BLK_IMMEDIATE)   return 1;
-	if (id < ATM_CMD_BLK_1_PARAMETER) return 1;
-	if (id < ATM_CMD_BLK_N_PARAMETER) return 2;
-	return (uint8_t)(1 + (((id >> 4) & 0x07) + 1));
-}
-
 static void atm_fx_compact_channels_init(void)
 {
 	for (uint8_t n = 0; n < OSC_CH_COUNT; n++) {
 		struct atm_channel_state *ch = &channels[n];
 		memset(ch, 0, sizeof(*ch));
-#if ATM_HAS_FX_NOTE_RETRIG
-		ch->arpCount = 0x80;
-#endif
 		ch->mod = 0x7F;
 		ch->dst_osc_params = &osc_params_array[n];
 	}
@@ -68,104 +50,49 @@ atm_fx_compact_read(const uint8_t off)
 		(uint8_t)(atm_fx_compact_state.head + off) & ATM_FX_COMPACT_MASK];
 }
 
-/* One tick with no commands: effects advance, no delays to count down. */
-static void atm_fx_compact_run_effects(void)
+/* Apply one validated record's per-channel command groups in channel order.
+ * The host validator guarantees the single-byte gap, 3-byte record header,
+ * in-bounds group lengths and only note/STOP/TEMPO/VOLUME/MOD commands. */
+static void atm_fx_compact_apply_record(uint8_t pos, const uint8_t mask)
 {
-	for (uint8_t ch_index = 0; ch_index < OSC_CH_COUNT; ch_index++) {
-		process_fx(ch_index, &atmlib_state, &channels[ch_index]);
+	for (uint8_t n = 0; n < OSC_CH_COUNT; n++) {
+		if (!(mask & (1u << n))) {
+			continue;
+		}
+		struct atm_channel_state *ch = &channels[n];
+		struct osc_params *osc = &osc_params_array[n];
+		const uint8_t glen = atm_fx_compact_read(pos++);
+		const uint8_t end = (uint8_t)(pos + glen);
+		while (pos < end) {
+			const uint8_t id = atm_fx_compact_read(pos++);
+			if (id < 64) {
+				osc->phase_increment = note_index_2_phase_inc(id);
+				osc->vol = id ? ch->vol : 0;
+				if (id) {
+					osc->mod = ch->mod;
+				}
+			} else if (id == ATM_CMD_I_PATTERN_END) {
+				/* STOP: silence the channel. */
+				osc->vol = 0;
+			} else {
+				const uint8_t operand = atm_fx_compact_read(pos++);
+				if (id == ATM_CMD_1P_SET_TEMPO) {
+					atmlib_state.tick_rate = operand;
+				} else if (id == ATM_CMD_1P_SET_VOLUME) {
+					osc->vol = ch->vol = operand;
+				} else {
+					/* SET_MOD is the only other accepted command. */
+					osc->mod = ch->mod = operand;
+				}
+			}
+		}
 	}
 	osc_set_tick_rate(0, atmlib_state.tick_rate);
 }
 
-/* Walk the pinned record from the current head. When apply == 0 this only
- * preflights structure (no effect/command/oscillator mutation); when apply != 0
- * it runs effects and commands in the original channel order. Returns the
- * record length, or a negative error code. */
-static int16_t atm_fx_compact_walk(const uint8_t apply, uint16_t *gap_out,
-				   uint8_t *restart_out)
-{
-	const uint8_t len = atm_fx_compact_read(0);
-	uint8_t pos = 1;
-	uint16_t gap;
-
-	const uint8_t b0 = atm_fx_compact_read(pos++);
-	if (b0 < 0x80) {
-		gap = b0;
-	} else if (b0 != 0xFF) {
-		gap = (uint16_t)(((uint16_t)(b0 & 0x7F) << 8) |
-			atm_fx_compact_read(pos++));
-	} else {
-		gap = (uint16_t)(((uint16_t)atm_fx_compact_read(pos) << 8) |
-			atm_fx_compact_read((uint8_t)(pos + 1)));
-		pos = (uint8_t)(pos + 2);
-	}
-	if (pos >= len) return -1;
-
-	const uint8_t raw = atm_fx_compact_read(pos++);
-	const uint8_t bitmap = raw & 0x0F;
-	if (restart_out) *restart_out = (uint8_t)(raw >> 4);
-	if (raw & 0xF0) {
-#if ATM_FX_COMPACT_LOOP
-		/* Loop streams use bits 4..7 as the all-stopped restart mask. */
-		if (!atm_fx_compact_state.loopable) return -1;
-#else
-		return -1;
-#endif
-	}
-	if (bitmap == 0) {
-#if ATM_FX_COMPACT_LOOP
-		/* Loop streams may carry an effect-only pass (no groups): its
-		 * per-channel process_fx above is the original's extra pass. */
-		if (!atm_fx_compact_state.loopable) return -1;
-#else
-		return -1;
-#endif
-	}
-
-	for (uint8_t ch_index = 0; ch_index < OSC_CH_COUNT; ch_index++) {
-		struct atm_channel_state *ch = &channels[ch_index];
-
-		if (apply) {
-			process_fx(ch_index, &atmlib_state, ch);
-		}
-
-		if (bitmap & (1u << ch_index)) {
-			if (pos >= len) return -1;
-			const uint8_t glen = atm_fx_compact_read(pos++);
-			if (glen == 0) return -1;
-			const uint8_t end = (uint8_t)(pos + glen);
-			if (end > len || end < pos) return -1;
-			while (pos < end) {
-				const uint8_t id = atm_fx_compact_read(pos);
-				const uint8_t sz = atm_fx_compact_cmd_bytes(id);
-				if ((uint8_t)(pos + sz) > end ||
-				    (uint8_t)(pos + sz) < pos) {
-					return -1;
-				}
-				if (apply) {
-					struct atm_cmd_data cmd;
-					cmd.id = id;
-					cmd.params[0] = sz > 1 ? atm_fx_compact_read((uint8_t)(pos + 1)) : 0;
-					cmd.params[1] = sz > 2 ? atm_fx_compact_read((uint8_t)(pos + 2)) : 0;
-					cmd.params[2] = sz > 3 ? atm_fx_compact_read((uint8_t)(pos + 3)) : 0;
-					apply_cmd(ch_index, &cmd, &atmlib_state, ch);
-				}
-				pos = (uint8_t)(pos + sz);
-			}
-		}
-
-		if (apply) {
-			osc_set_tick_rate(0, atmlib_state.tick_rate);
-		}
-	}
-
-	if (pos != len) return -1;
-	if (gap_out) *gap_out = gap;
-	return (int16_t)len;
-}
-
 /* Refill the ring as far as the stream allows, directly into the ring. The
- * producer is foreground only; the timer never calls this. */
+ * producer is foreground only; the timer never calls this. Validated streaming
+ * loops stop fetching at the final END byte and wrap to the loop start. */
 static void atm_fx_compact_fill(void)
 {
 	for (;;) {
@@ -175,23 +102,11 @@ static void atm_fx_compact_fill(void)
 		if (space == 0) {
 			break;
 		}
-#if ATM_FX_COMPACT_LOOP
-		if (ATM_FX_COMPACT_STREAMING &&
-		    atm_fx_compact_state.next_offset >=
-				atm_fx_compact_state.stream_end - 1) {
-			/* Streaming loop (region larger than the ring): the END
-			 * byte is the loop boundary and is consumed here, in the
-			 * foreground, so the timer only ever sees loop records.
-			 * Re-point the producer at the loop start and keep
-			 * fetching; the ring write order is unchanged, so the
-			 * consumer sees the same record sequence as the pinned
-			 * wrap (the restart pass stays in its original tick). */
+		if (atm_fx_compact_state.next_offset ==
+		    atm_fx_compact_state.stream_end) {
+			/* END stays out of the ring; the timer only sees records. */
 			atm_fx_compact_state.next_offset =
 				atm_fx_compact_state.loop_start;
-		}
-#endif
-		if (atm_fx_compact_state.next_offset >= atm_fx_compact_state.stream_end) {
-			break;
 		}
 
 		const uint8_t off =
@@ -203,23 +118,11 @@ static void atm_fx_compact_fill(void)
 		if (n > ATM_FX_COMPACT_CHUNK) {
 			n = ATM_FX_COMPACT_CHUNK;
 		}
-		uint32_t rem;
-#if ATM_FX_COMPACT_LOOP
-		if (ATM_FX_COMPACT_STREAMING) {
-			/* Never fetch the trailing END byte into the ring. */
-			rem = (atm_fx_compact_state.stream_end - 1) -
-				atm_fx_compact_state.next_offset;
-		} else
-#endif
-		{
-			rem = atm_fx_compact_state.stream_end -
-				atm_fx_compact_state.next_offset;
-		}
-		if ((uint32_t)n > rem) {
+		const uint16_t rem = (uint16_t)(
+			atm_fx_compact_state.stream_end -
+			atm_fx_compact_state.next_offset);
+		if (rem < n) {
 			n = (uint8_t)rem;
-		}
-		if (n == 0) {
-			break;
 		}
 
 		atm_fx_compact_fetch(atm_fx_compact_state.next_offset,
@@ -242,8 +145,10 @@ static void atm_fx_compact_tick_handler(uint8_t cb_index, void *priv)
 	if (atm_fx_compact_state.service_gap != 0xFFFF) {
 		atm_fx_compact_state.service_gap++;
 	}
-	if (atm_fx_compact_state.service_gap > atm_fx_compact_state.max_service_gap) {
-		atm_fx_compact_state.max_service_gap = atm_fx_compact_state.service_gap;
+	if (atm_fx_compact_state.service_gap >
+	    atm_fx_compact_state.max_service_gap) {
+		atm_fx_compact_state.max_service_gap =
+			atm_fx_compact_state.service_gap;
 	}
 	if (atm_fx_compact_state.ticks != 0xFFFF) {
 		atm_fx_compact_state.ticks++;
@@ -260,160 +165,40 @@ static void atm_fx_compact_tick_handler(uint8_t cb_index, void *priv)
 	}
 
 	const uint16_t gap = atm_fx_compact_state.gap;
-
 	if (gap != 0) {
 		atm_fx_compact_state.gap = (uint16_t)(gap - 1);
-		atm_fx_compact_run_effects();
 		return;
 	}
 
-	/* Pass tick. Multiple records may share one tick (loop-mode extra
-	 * passes, signalled by a gap field of 0); chain them here. */
-#if ATM_FX_COMPACT_LOOP
-	/* A valid loop region always contains a record with a non-zero gap,
-	 * so a same-tick chain wraps the region at most once. A second wrap
-	 * could never yield a tick: bound and reject it so crafted bytes
-	 * cannot hang the device. */
-	uint8_t wraps = 0;
-#endif
+	/* Pass tick. Records with gap 0 share this tick (extra passes). */
 	for (;;) {
-#if ATM_FX_COMPACT_LOOP
-		if (atm_fx_compact_state.loopable &&
-		    atm_fx_compact_state.loop_pinned &&
-		    atm_fx_compact_state.loop_remaining == 0) {
-			/* loop region fully consumed: wrap in the same tick */
-			if (wraps++ != 0) {
-				atm_fx_compact_state.error = 1;
-				atm_fx_compact_stop();
-				return;
-			}
-			atm_fx_compact_state.head = atm_fx_compact_state.loop_base;
-			atm_fx_compact_state.loop_remaining =
-				atm_fx_compact_state.loop_bytes;
-		}
-		if (atm_fx_compact_state.loopable &&
-		    !atm_fx_compact_state.loop_pinned &&
-		    !ATM_FX_COMPACT_STREAMING &&
-		    atm_fx_compact_state.head_offset ==
-				atm_fx_compact_state.loop_start) {
-			/* Whole loop region is resident. Pin it: stop fetching
-			 * and replay it in place, so the wrap costs no
-			 * foreground read and cannot underrun. */
-			atm_fx_compact_state.loop_base =
-				atm_fx_compact_state.head;
-			atm_fx_compact_state.loop_remaining =
-				atm_fx_compact_state.loop_bytes;
-			atm_fx_compact_state.loop_pinned = 1;
-			atm_fx_compact_state.next_offset =
-				atm_fx_compact_state.stream_end;
-		}
-#endif
 		const uint8_t avail = (uint8_t)(
 			atm_fx_compact_state.tail - atm_fx_compact_state.head);
-
-		if (avail < 1) {
+		const uint8_t rec_len = atm_fx_compact_read(0);
+		if (!avail || avail < rec_len) {
 #if ATM_FX_COMPACT_DIAG
 			atm_fx_compact_state.underruns++;
 #endif
 			return; /* freeze: no effect or tick state advances */
 		}
-
-		const uint8_t rec_len = atm_fx_compact_read(0);
-
-		if (rec_len == 0) {
-#if ATM_FX_COMPACT_LOOP
-			if (atm_fx_compact_state.loopable &&
-			    !ATM_FX_COMPACT_STREAMING) {
-				/* END is the loop boundary: replay the loop
-				 * region in this same tick. */
-				if (wraps++ != 0) {
-					atm_fx_compact_state.error = 1;
-					atm_fx_compact_stop();
-					return;
-				}
-				atm_fx_compact_state.head =
-					atm_fx_compact_state.loop_base;
-				atm_fx_compact_state.loop_remaining =
-					atm_fx_compact_state.loop_bytes;
-				continue;
-			}
-			if (atm_fx_compact_state.loopable &&
-			    ATM_FX_COMPACT_STREAMING) {
-				/* Streaming loops swallow END in the foreground
-				 * producer; END reaching the timer is malformed
-				 * (never a silent wrap to a stale ring base). */
-				atm_fx_compact_state.error = 1;
-				atm_fx_compact_stop();
-				return;
-			}
-#endif
-			/* END: finite completion. */
-			atm_fx_compact_stop();
-#if ATM_FX_COMPACT_DIAG
-			atm_fx_compact_state.stop_tick =
-				atm_fx_compact_state.ticks;
-#endif
-			return;
-		}
-		{
-			uint8_t min_len = 5;
-#if ATM_FX_COMPACT_LOOP
-			if (atm_fx_compact_state.loopable) min_len = 3;
-#endif
-			if (rec_len < min_len || rec_len > ATM_FX_COMPACT_RING) {
-				atm_fx_compact_state.error = 2; /* oversize */
-				atm_fx_compact_stop();
-				return;
-			}
-		}
-		if (avail < rec_len) {
-#if ATM_FX_COMPACT_DIAG
-			atm_fx_compact_state.underruns++;
-#endif
-			return; /* freeze: whole record is not yet resident */
-		}
-
-		if (atm_fx_compact_walk(0, NULL, NULL) != (int16_t)rec_len) {
-			atm_fx_compact_state.error = 1; /* malformed */
+		if (rec_len < 3 || rec_len > ATM_FX_COMPACT_RING) {
+			atm_fx_compact_state.error = 2; /* malformed length */
 			atm_fx_compact_stop();
 			return;
 		}
 
-		uint16_t next_gap = 0;
-		uint8_t restart_mask = 0;
-		(void)atm_fx_compact_walk(1, &next_gap, &restart_mask);
-
-		/* Publish consumption of the pinned record. */
+		const uint8_t next_gap = atm_fx_compact_read(1);
+		atm_fx_compact_apply_record(3, atm_fx_compact_read(2));
 		atm_fx_compact_state.head =
 			(uint8_t)(atm_fx_compact_state.head + rec_len);
-
-#if ATM_FX_COMPACT_LOOP
-		if (atm_fx_compact_state.loopable) {
-			atm_fx_compact_state.head_offset += rec_len;
-			if (atm_fx_compact_state.loop_pinned) {
-				atm_fx_compact_state.loop_remaining =
-					(uint16_t)(atm_fx_compact_state.loop_remaining -
-						   rec_len);
-			}
-			if (restart_mask) {
-				/* This was the original engine's all-stopped
-				 * pass: re-arm its looping channels in this
-				 * same tick, before the restart pass that
-				 * follows. */
-				atmlib_state.channel_active_mute =
-					(uint8_t)((atmlib_state.channel_active_mute & 0x0F) |
-					(uint8_t)(restart_mask << OSC_CH_COUNT));
-			}
-		}
-#endif
 
 #if ATM_FX_COMPACT_DIAG
 		if (rec_len > atm_fx_compact_state.max_record) {
 			atm_fx_compact_state.max_record = rec_len;
 		}
 		{
-			const uint16_t w = (uint16_t)atm_fx_compact_state.window +
-					   rec_len;
+			const uint16_t w =
+				(uint16_t)atm_fx_compact_state.window + rec_len;
 			atm_fx_compact_state.window =
 				w > 0xFF ? 0xFF : (uint8_t)w;
 		}
@@ -424,38 +209,26 @@ static void atm_fx_compact_tick_handler(uint8_t cb_index, void *priv)
 		}
 #endif
 
-#if ATM_FX_COMPACT_LOOP
-		if (atm_fx_compact_state.loopable) {
-			if (next_gap == 0) {
-				continue; /* extra pass at the same tick */
-			}
-			atm_fx_compact_state.gap = (uint16_t)(next_gap - 1);
+		if (next_gap) {
+			atm_fx_compact_state.gap =
+				(uint16_t)(next_gap - 1);
 			return;
 		}
-#endif
-		atm_fx_compact_state.gap = next_gap;
-
-		/* Match the original score handler: stop as soon as no voice is
-		 * active. Loop streams never stop here; their restart is applied
-		 * after the loop region's first record (above). */
-		if (!(atmlib_state.channel_active_mute & 0xF0)) {
-#if ATM_FX_COMPACT_LOOP
-			if (!atm_fx_compact_state.loopable)
-#endif
-			{
-				atm_fx_compact_stop();
-#if ATM_FX_COMPACT_DIAG
-				atm_fx_compact_state.stop_tick =
-					atm_fx_compact_state.ticks;
-#endif
-			}
-		}
-		return;
 	}
 }
 
 /* ------------------------------------------------------------------------- */
 #if ATM_FX_COMPACT_SFX
+/* Byte length of one command, matching the original encoding. */
+static uint8_t atm_fx_compact_cmd_bytes(const uint8_t id)
+{
+	if (id < ATM_CMD_BLK_DELAY)       return 1;
+	if (id < ATM_CMD_BLK_IMMEDIATE)   return 1;
+	if (id < ATM_CMD_BLK_1_PARAMETER) return 1;
+	if (id < ATM_CMD_BLK_N_PARAMETER) return 2;
+	return (uint8_t)(1 + (((id >> 4) & 0x07) + 1));
+}
+
 /*
  * Independent-tempo SFX overlay.
  *
@@ -662,87 +435,23 @@ void atm_fx_compact_play(uint32_t offset, uint32_t length)
 	atmlib_state.channel_active_mute = 0b11110000;
 	atmlib_state.tick_rate = 25;
 
-	uint32_t next_offset = offset + 1;
-#if ATM_FX_COMPACT_LOOP
-	/* A loop stream (magic 0xC1) carries a 4-byte header: magic plus the
-	 * u24 little-endian loop_start_rel. The restart channel mask lives in
-	 * bits 4..7 of each record's bitmap (parsed per record by the walker).
-	 * Reading the header here keeps the timer free of header handling. */
-	uint32_t lstart = 0;
-	uint16_t lbytes = 0;
-	uint8_t loopable = 0;
-#if ATM_FX_COMPACT_LOOP_STREAMING
-	uint8_t loop_streaming = 0;
-#endif
-	uint8_t bad = 0;
-	{
-		uint8_t magic = 0;
-		atm_fx_compact_fetch(offset, &magic, 1);
-		if (magic == 0xC1) {
-			uint8_t hdr[4];
-			if (length < 5) {
-				bad = 1;
-			} else {
-				atm_fx_compact_fetch(offset, hdr, 4);
-				const uint32_t ls = (uint32_t)hdr[1] |
-					((uint32_t)hdr[2] << 8) |
-					((uint32_t)hdr[3] << 16);
-				const uint32_t region =
-					(uint32_t)(length - 1) - ls;
-				if (ls < 4 || ls > length - 2 || region == 0) {
-					bad = 1;
-				} else if (region <= ATM_FX_COMPACT_RING) {
-					/* Pinned path: the whole region is
-					 * resident and replayed in place. */
-					loopable = 1;
-#if ATM_FX_COMPACT_LOOP_STREAMING
-				} else if (region <=
-					   ATM_FX_COMPACT_LOOP_MAX_REGION) {
-					/* Streaming path: the region is
-					 * larger than the ring; the foreground
-					 * producer re-fetches it at the wrap. */
-					loopable = 1;
-					loop_streaming = 1;
-#endif
-				} else {
-					/* Beyond the documented bound: clean
-					 * format rejection, never a partial or
-					 * garbled replay. */
-					bad = 1;
-				}
-				if (loopable) {
-					lstart = offset + ls;
-					lbytes = (uint16_t)region;
-					next_offset = offset + 4;
-				}
-			}
-		}
-	}
-#endif
-
+	/* Byte 0 is the 0xC1 magic; bytes 1..3 are the little-endian
+	 * loop_start_rel. The host validator requires the upper byte to be 0
+	 * so the 16-bit low two bytes are complete. */
+	uint8_t relative[2];
+	atm_fx_compact_fetch(offset + 1, relative, 2);
+	const uint16_t loop_rel = (uint16_t)(
+		relative[0] | ((uint16_t)relative[1] << 8));
 	ATM_FX_COMPACT_ATOMIC {
 		atm_fx_compact_state.head = 0;
 		atm_fx_compact_state.tail = 0;
-		/* byte 0 is the compact magic/version header, skipped here */
-		atm_fx_compact_state.next_offset = next_offset;
-		atm_fx_compact_state.stream_end = offset + length;
+		atm_fx_compact_state.next_offset = offset + 4;
+		atm_fx_compact_state.stream_end = offset + length - 1;
+		atm_fx_compact_state.loop_start = offset + loop_rel;
 		atm_fx_compact_state.active = 1;
 		atm_fx_compact_state.paused = 0;
 		atm_fx_compact_state.gap = 0;
 		atm_fx_compact_state.error = 0;
-#if ATM_FX_COMPACT_LOOP
-		atm_fx_compact_state.stream_base = offset;
-		atm_fx_compact_state.head_offset = next_offset;
-		atm_fx_compact_state.loopable = loopable;
-		atm_fx_compact_state.loop_start = lstart;
-		atm_fx_compact_state.loop_bytes = lbytes;
-		atm_fx_compact_state.loop_pinned = 0;
-#if ATM_FX_COMPACT_LOOP_STREAMING
-		atm_fx_compact_state.loop_streaming = loop_streaming;
-#endif
-		atm_fx_compact_state.loop_base = 0;
-		atm_fx_compact_state.loop_remaining = 0;
-#endif
 #if ATM_FX_COMPACT_DIAG
 		atm_fx_compact_state.ticks = 0;
 		atm_fx_compact_state.underruns = 0;
@@ -760,14 +469,6 @@ void atm_fx_compact_play(uint32_t offset, uint32_t length)
 	 * unregistered, so SPI runs with sample interrupts enabled and the timer
 	 * cannot observe a partial ring. */
 	atm_fx_compact_fill();
-
-#if ATM_FX_COMPACT_LOOP
-	if (bad) {
-		atm_fx_compact_state.error = 1;
-		atm_fx_compact_stop();
-		return;
-	}
-#endif
 
 	osc_set_tick_rate(0, atmlib_state.tick_rate);
 	ATM_FX_COMPACT_ATOMIC {

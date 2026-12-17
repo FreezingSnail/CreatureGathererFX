@@ -8,9 +8,17 @@
 //
 // Stream framing (tools/fx_pack/README.md in the ATMlib2FX repo):
 //   byte 0        0xC1
-//   u24 LE        loop_start_rel (record boundary, < stream length)
-//   records       <len> <gap varint> <bitmap> (per set channel <glen> <bytes>)*
+//   u24 LE        loop_start_rel (record boundary; upper byte 0)
+//   records       <len> <single-byte gap> <bitmap> (per set channel <glen> <cmds>)*
 //   0x00          END, the loop boundary, at the final stream byte
+//
+// The validator also enforces the specialized local player's restrictions:
+// single-byte gap < 0x80, records 3..64 bytes, no effect-only (bitmap 0)
+// records, commands limited to notes 0..63 / STOP 0x61 / SET_TEMPO 0x72 /
+// SET_VOLUME 0x74 / SET_MOD 0x76 with in-bounds operands (tempo >= 8, volume
+// <= 127), loop_start_rel fitting the 16-bit reader, stream refill remainder
+// within 16 bits, and a non-zero gap inside the loop region. Negative tests
+// below prove each rejection so an incompatible future score fails the build.
 //
 // Usage: music_catalog_test [repo-root]
 
@@ -149,59 +157,51 @@ bool parseCatalog(const std::string &text, std::vector<Row> &rows, std::string &
     return true;
 }
 
-// Decodes the compact gap varint. `pos` advances past the field.
-bool decodeGap(const std::vector<uint8_t> &data, size_t &pos, size_t limit, uint32_t &gap) {
-    if (pos >= limit) return false;
-    const uint8_t b0 = data[pos];
-    if (b0 < 0x80) {
-        gap = b0;
-        pos += 1;
-        return true;
-    }
-    if (b0 != 0xFF) {
-        if (pos + 2 > limit) return false;
-        gap = (static_cast<uint32_t>(b0 & 0x7F) << 8) | data[pos + 1];
-        pos += 2;
-        return true;
-    }
-    if (pos + 3 > limit) return false;
-    gap = (static_cast<uint32_t>(data[pos + 1]) << 8) | data[pos + 2];
-    pos += 3;
-    return true;
-}
+constexpr size_t kMaxStreamBytes = 0xFFFF + 5; // 16-bit refill remainder + header/END
 
-// Validates the 0xC1 header and record framing. Returns an empty string on
-// success, otherwise a diagnostic naming the first structural defect.
+// Validates the specialized player's stream contract. Returns an empty string
+// on success, otherwise a diagnostic naming the first defect.
 std::string validateStream(const std::string &theme, const std::vector<uint8_t> &data) {
     if (data.size() < kLoopHeader + 1) {
         return theme + ": stream is " + std::to_string(data.size()) + " bytes, shorter than the header";
+    }
+    if (data.size() > kMaxStreamBytes) {
+        return theme + ": stream length " + std::to_string(data.size()) +
+               " exceeds the 16-bit refill bound " + std::to_string(kMaxStreamBytes);
     }
     if (data[0] != kStreamMagicLoop) {
         char buffer[64];
         std::snprintf(buffer, sizeof(buffer), "%s: magic 0x%02X, expected 0xC1", theme.c_str(), data[0]);
         return buffer;
     }
+    if (data[3] != 0) {
+        char buffer[96];
+        std::snprintf(buffer, sizeof(buffer), "%s: loop_start_rel 0x%02X%02X%02X exceeds 16 bits",
+                      theme.c_str(), data[3], data[2], data[1]);
+        return buffer;
+    }
     const uint32_t loopStart = static_cast<uint32_t>(data[1]) |
-                               (static_cast<uint32_t>(data[2]) << 8) |
-                               (static_cast<uint32_t>(data[3]) << 16);
+                               (static_cast<uint32_t>(data[2]) << 8);
     if (loopStart < kLoopHeader || loopStart >= data.size()) {
         char buffer[96];
         std::snprintf(buffer, sizeof(buffer), "%s: loop_start_rel 0x%04X outside [4, %zu)",
                       theme.c_str(), static_cast<unsigned>(loopStart), data.size());
         return buffer;
     }
+    if ((data.size() - 1) - loopStart > 0xFFFF) {
+        return theme + ": loop region exceeds the 16-bit refill bound";
+    }
 
-    std::vector<size_t> boundaries{kLoopHeader};
     size_t pos = kLoopHeader;
+    bool loopBoundary = false;
     bool loopGap = false;
     while (pos < data.size()) {
         const uint8_t reclen = data[pos];
         if (reclen == 0) {
-            boundaries.push_back(pos + 1);
             if (pos + 1 != data.size()) {
                 return theme + ": END at offset " + std::to_string(pos) + " is not the final byte";
             }
-            if (std::find(boundaries.begin(), boundaries.end(), loopStart) == boundaries.end()) {
+            if (!loopBoundary) {
                 return theme + ": loop_start_rel is not a record boundary";
             }
             if (!loopGap) {
@@ -209,27 +209,33 @@ std::string validateStream(const std::string &theme, const std::vector<uint8_t> 
             }
             return std::string();
         }
+        if (pos == loopStart) loopBoundary = true;
         if (reclen < 3) {
             return theme + ": record length " + std::to_string(reclen) + " < 3 at offset " + std::to_string(pos);
         }
         if (reclen > kRing) {
-            return theme + ": record length " + std::to_string(reclen) + " > ring 64 at offset " +
-                   std::to_string(pos);
+            return theme + ": record length " + std::to_string(reclen) + " > ring " + std::to_string(kRing) +
+                   " at offset " + std::to_string(pos);
         }
         const size_t end = pos + reclen;
         if (end > data.size()) {
             return theme + ": record at offset " + std::to_string(pos) + " runs past the stream end";
         }
-        size_t p = pos + 1;
-        uint32_t gap = 0;
-        if (!decodeGap(data, p, end, gap)) {
-            return theme + ": truncated gap varint at offset " + std::to_string(pos);
+        const uint8_t gap = data[pos + 1];
+        if (gap >= 0x80) {
+            char buffer[128];
+            std::snprintf(buffer, sizeof(buffer),
+                          "%s: record at offset %zu uses unsupported multi-byte gap 0x%02X",
+                          theme.c_str(), pos, gap);
+            return buffer;
+        }
+        const uint8_t bitmap = data[pos + 2];
+        if ((bitmap & 0x0F) == 0) {
+            return theme + ": record at offset " + std::to_string(pos) + " has no channel group";
         }
         if (pos >= loopStart && gap != 0) loopGap = true;
-        if (p >= end) {
-            return theme + ": record at offset " + std::to_string(pos) + " has no bitmap";
-        }
-        const uint8_t bitmap = data[p++];
+
+        size_t p = pos + 3;
         for (uint8_t channel = 0; channel < 4; ++channel) {
             if (!(bitmap & (1u << channel))) continue;
             if (p >= end) {
@@ -239,19 +245,125 @@ std::string validateStream(const std::string &theme, const std::vector<uint8_t> 
             if (glen == 0) {
                 return theme + ": record at offset " + std::to_string(pos) + " has glen 0";
             }
-            if (p + glen > end) {
+            if (glen > end - p) {
                 return theme + ": group length overflows record at offset " + std::to_string(pos);
             }
-            p += glen;
+            const size_t gend = p + glen;
+            while (p < gend) {
+                const size_t cpos = p;
+                const uint8_t id = data[p++];
+                if (id < 64) {
+                    continue; // note / note-off
+                }
+                if (id == 0x61) {
+                    continue; // STOP
+                }
+                if (id == 0x72 || id == 0x74 || id == 0x76) {
+                    if (p >= gend) {
+                        char buffer[128];
+                        std::snprintf(buffer, sizeof(buffer),
+                                      "%s: command 0x%02X at offset %zu is missing its operand",
+                                      theme.c_str(), id, cpos);
+                        return buffer;
+                    }
+                    const uint8_t operand = data[p++];
+                    if (id == 0x72 && operand < 8) {
+                        return theme + ": SET_TEMPO operand " + std::to_string(operand) +
+                               " at offset " + std::to_string(cpos) + " is below the supported rate 8";
+                    }
+                    if (id == 0x74 && operand > 127) {
+                        return theme + ": SET_VOLUME operand " + std::to_string(operand) +
+                               " at offset " + std::to_string(cpos) + " exceeds 127";
+                    }
+                    continue;
+                }
+                char buffer[128];
+                std::snprintf(buffer, sizeof(buffer),
+                              "%s: unsupported compact command 0x%02X at offset %zu",
+                              theme.c_str(), id, cpos);
+                return buffer;
+            }
         }
         if (p != end) {
             return theme + ": record at offset " + std::to_string(pos) + " has " +
                    std::to_string(end - p) + " trailing bytes";
         }
-        boundaries.push_back(end);
         pos = end;
     }
     return theme + ": stream has no END record";
+}
+
+std::vector<uint8_t> validSyntheticStream() {
+    // loop_start_rel=4; one channel-0 record carrying note, volume, tempo, mod
+    // and stop; gap 4; final END.
+    return {
+        kStreamMagicLoop, 4, 0, 0,
+        12, 4, 0x01, 8,
+        0x0C, 0x74, 0x50, 0x72, 0x32, 0x76, 0x7F, 0x61,
+        0x00,
+    };
+}
+
+void expectReject(Report &report, const std::string &label, const std::vector<uint8_t> &bad) {
+    const std::string defect = validateStream("negative", bad);
+    report.check(!defect.empty(), "negative: " + label,
+                 "stream was accepted but should be rejected");
+}
+
+void runNegativeTests(Report &report) {
+    const std::vector<uint8_t> valid = validSyntheticStream();
+    report.check(validateStream("synthetic", valid).empty(), "synthetic valid stream accepted",
+                 validateStream("synthetic", valid));
+
+    // Same-tick chaining (gap 0) plus a non-zero gap in the loop region is valid.
+    const std::vector<uint8_t> chained = {
+        kStreamMagicLoop, 4, 0, 0,
+        5, 0, 0x01, 1, 0x0C,
+        5, 2, 0x01, 1, 0x0D,
+        0x00,
+    };
+    report.check(validateStream("chained", chained).empty(), "gap-0 chained stream accepted",
+                 validateStream("chained", chained));
+
+    auto mutate = [&](const std::string &label, auto fn) {
+        std::vector<uint8_t> bad = valid;
+        fn(bad);
+        expectReject(report, label, bad);
+    };
+
+    mutate("bad magic", [](std::vector<uint8_t> &b) { b[0] = 0xC0; });
+    expectReject(report, "short stream", {0xC1, 4, 0, 0});
+    mutate("loop_start below header", [](std::vector<uint8_t> &b) { b[1] = 3; });
+    mutate("loop_start upper byte set", [](std::vector<uint8_t> &b) { b[3] = 0x01; });
+    mutate("loop_start inside record", [](std::vector<uint8_t> &b) { b[1] = 5; });
+    mutate("loop_start at END", [](std::vector<uint8_t> &b) { b[1] = 16; });
+    mutate("END not final", [](std::vector<uint8_t> &b) { b.push_back(0); });
+    mutate("missing END", [](std::vector<uint8_t> &b) { b.pop_back(); });
+    mutate("record length < 3", [](std::vector<uint8_t> &b) { b[4] = 2; });
+    mutate("record length > ring", [](std::vector<uint8_t> &b) { b[4] = 65; });
+    mutate("record past stream end", [](std::vector<uint8_t> &b) { b[4] = 30; });
+    mutate("two-byte gap form", [](std::vector<uint8_t> &b) { b[5] = 0x80; });
+    mutate("three-byte gap form", [](std::vector<uint8_t> &b) { b[5] = 0xFF; });
+    mutate("loop region has no non-zero gap", [](std::vector<uint8_t> &b) { b[5] = 0; });
+    mutate("effect-only record (bitmap 0)", [](std::vector<uint8_t> &b) { b[6] = 0; });
+    mutate("group length zero", [](std::vector<uint8_t> &b) { b[7] = 0; });
+    mutate("group length overflows record", [](std::vector<uint8_t> &b) { b[7] = 9; });
+    mutate("trailing record byte", [](std::vector<uint8_t> &b) { b[7] = 7; });
+    mutate("truncated operand", [](std::vector<uint8_t> &b) { b[7] = 1; b[8] = 0x74; });
+    mutate("unsupported delay command", [](std::vector<uint8_t> &b) { b[8] = 0x40; });
+    mutate("unsupported immediate command", [](std::vector<uint8_t> &b) { b[8] = 0x62; });
+    mutate("unsupported transposition command", [](std::vector<uint8_t> &b) { b[8] = 0x70; b[9] = 0; });
+    mutate("unsupported cue command", [](std::vector<uint8_t> &b) { b[8] = 0x77; });
+    mutate("unsupported n-parameter command", [](std::vector<uint8_t> &b) { b[8] = 0x80; });
+    mutate("tempo operand 0", [](std::vector<uint8_t> &b) { b[12] = 0; });
+    mutate("tempo operand below 8", [](std::vector<uint8_t> &b) { b[12] = 7; });
+    mutate("volume operand above 127", [](std::vector<uint8_t> &b) { b[10] = 0x80; });
+    mutate("missing group length", [](std::vector<uint8_t> &b) { b[4] = 3; });
+
+    std::vector<uint8_t> huge(kMaxStreamBytes + 1, 0);
+    huge[0] = kStreamMagicLoop;
+    huge[1] = 4;
+    expectReject(report, "stream exceeds 16-bit refill bound", huge);
 }
 
 } // namespace
@@ -324,5 +436,6 @@ int main(int argc, char **argv) {
                      "src/audio/MusicCatalog.hpp is missing " + tableRow);
     }
 
+    runNegativeTests(report);
     return report.finish();
 }

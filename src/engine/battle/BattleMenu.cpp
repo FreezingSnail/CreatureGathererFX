@@ -98,8 +98,6 @@ bool BattleMenu::initialized() const {
 void BattleMenu::beginDuel(const BattleState &state, bool allowGather,
                            bool allowEscape, bool guidedCue) {
     payload_.options = duel::usableOptionCount(state, 0);
-    for (uint8_t option = 0; option < payload_.options; ++option)
-        payload_.slots[option] = option;
     payload_.swap = duel::livingBench(state, 0) ? 1 : 0;
     payload_.wait = payload_.options == 0 ? 1 : 0;
     cursor_ = 0;
@@ -182,7 +180,7 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
         if (!(buttons & EDGE_A)) return noIntent();
 
         if (cursor_ < payload_.options)
-            return intent(MenuIntentKind::SelectMove, payload_.slots[cursor_]);
+            return intent(MenuIntentKind::SelectMove, cursor_);
         if (payload_.swap && cursor_ == payload_.options) {
             // SWAP opens the two-row living-bench picker; its names are cached
             // on the page transition by beginParty.

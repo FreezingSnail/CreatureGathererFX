@@ -29,16 +29,7 @@ void drawScriptPanel(uint16_t index, bool more) {
 }
 } // namespace
 
-void DialogMenu::prepareHead() {
-    headValid = false;
-    if (!peek()) return;
-    // The authored page count is the panel count: one panel per text page.
-    const uint16_t count = ReadFXu16(raw_map_text);
-    FxReadCounter::transitionExact(1);
-    headValid = pageIndex[0] < count;
-}
-
 void DialogMenu::drawPopMenu() {
-    if (!peek() || !headValid) return;
+    if (!peek()) return;
     drawScriptPanel(pageIndex[0], (moreMask & 1) != 0);
 }

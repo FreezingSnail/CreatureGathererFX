@@ -179,28 +179,24 @@ void BattleSession::resetCursor(SessionPhase phase)
 void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
                               uint8_t tierRate, bool guided)
 {
+    (void)guided; // P11 retired the guided deposit lesson
     ::battle::beginWild(state_, id, level, gatherable, tierRate);
-    state_.guided = guided;
     // P04: read the opponent's (item, percent) draw pair once at entry into
     // the gauge bytes setup just cleared; every later turn reuses the
-    // resident pair and never touches the cart. Absent rows stay 255/0. The
-    // guided deposit-lesson battle keeps its gauge bytes untouched here --
-    // its capture path is retired with the rest of capture in P05.
+    // resident pair and never touches the cart. Absent rows stay 255/0.
     state_.drawn = 0;
     duelGatherAttempt_ = 0;
-    if (!guided) {
-        state_.gather.drawItem = 255;
-        state_.gather.drawChance = 0;
+    state_.gather.drawItem = 255;
+    state_.gather.drawChance = 0;
 #if defined(CGFX_DUEL_BATTLE)
-        if (!state_.over && id < 64) {
-            uint8_t pair[2];
-            FxRead::bytes(Rewards::drawPair + static_cast<uint16_t>(id) * 2, pair, 2);
-            state_.gather.drawItem = pair[0];
-            state_.gather.drawChance = pair[1];
-            FxReadCounter::transitionExact(1); // the one resident pair load
-        }
-#endif
+    if (!state_.over && id < 64) {
+        uint8_t pair[2];
+        FxRead::bytes(Rewards::drawPair + static_cast<uint16_t>(id) * 2, pair, 2);
+        state_.gather.drawItem = pair[0];
+        state_.gather.drawChance = pair[1];
+        FxReadCounter::transitionExact(1); // the one resident pair load
     }
+#endif
     duelPersona_ = duel::Persona::Random; // wild never reads a persona
     duelReadRate_ = 0;
     finishEncounterEntry();
@@ -334,20 +330,7 @@ bool BattleSession::submitPlayerAction(BattleAction action)
         --bag->consumables[action.index];
         duelItemHeal_ = def.arg;
     }
-    if (action.kind == ActionKind::Gather && state_.guided) {
-        // Interim guided-lesson path (retired by P11/P12): the deposit
-        // lesson keeps the old gauge submission -- no roll, no grant here;
-        // progress banks in the round below. Trainer/gatherable-less guided
-        // gathers refuse before any turn is spent.
-        if (state_.trainer || !state_.gatherable) {
-            resetActionResult(result_);
-            result_.kind = ResultKind::Gather;
-            result_.actor = Side::Player;
-            result_.gatherAttempt = GatherAttempt::Unavailable;
-            return false;
-        }
-    }
-    if (action.kind == ActionKind::Gather && !state_.guided) {
+    if (action.kind == ActionKind::Gather) {
         // P04: the accepted Choice input owns the whole gather transaction,
         // exactly like the UseItem take above. Eligibility and the full-stack
         // gate refuse here with no roll and no turn; a valid attempt takes
@@ -574,8 +557,7 @@ bool BattleSession::duelResolveRound()
         // (submitPlayerAction); a round without that accepted attempt (the
         // pending byte still None) never rolls or grants here.
         if (state_.trainer || !state_.gatherable ||
-            (!state_.guided &&
-             duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::None)))
+            duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::None))
             return false;
         playerGathering = true;
         break;
@@ -711,18 +693,6 @@ bool BattleSession::duelResolveRound()
     // rolled and granted at acceptance, before the opponent's committed
     // action, so a KO reply cannot take the lure back. The round below only
     // resolves the opponent's normal hit against the gathering active.
-    // Guided lesson (interim until P11/P12): bank tier progress before
-    // the opponent's hit, exactly as the archived resolver did.
-    if (playerGathering && state_.guided) {
-        const uint8_t need = state_.gather.need;
-        if (state_.gather.progress < need) {
-            const uint16_t updated =
-                static_cast<uint16_t>(state_.gather.progress) +
-                state_.gather.tierRate;
-            state_.gather.progress = updated >= need
-                ? need : static_cast<uint8_t>(updated);
-        }
-    }
 
     // Capture the round's identity and pre-promotion faint mask before any KO
     // auto-promotion transition, which rewrites its own scratch result.
@@ -761,17 +731,11 @@ bool BattleSession::duelResolveRound()
             applySwitch(state_, static_cast<Side>(side), target, true, promotion);
     }
 
-    // Guided-lesson acquisition (interim until P11/P12): a surviving full
-    // gauge captures. Blocks on the pre-promotion faint mask, as before.
-    const bool acquisition = playerGathering && state_.guided &&
-        state_.gather.need != 0 &&
-        state_.gather.progress >= state_.gather.need &&
-        !playerFainted && !opponentFainted;
-
-    // Terminal order: KO wins over pending gather, which wins over the wild
-    // flee countdown. An ordinary gather attempt is never a battle outcome
-    // (P04): hit/miss ride on the round result and the battle continues
-    // unless a side is defeated outright.
+    // P11 retired the guided deposit acquisition and timed flee:
+    // a KO win/draw wins over the round outcome.
+    // Terminal order: KO wins over the round result; an ordinary gather attempt
+    // is never a battle outcome (P04): hit/miss ride on the round result and
+    // the battle continues unless a side is defeated outright.
     resetActionResult(result_);
     result_.kind = roundKind;
     result_.actor = Side::Player;
@@ -794,22 +758,6 @@ bool BattleSession::duelResolveRound()
     } else if (!playerAlive) {
         state_.over = true;
         result_.outcome = Outcome::Lose;
-    } else if (acquisition) {
-        state_.over = true;
-        result_.outcome = Outcome::Gathered;
-    } else if (state_.guided && !state_.trainer && state_.gatherable &&
-               !playerFainted && !opponentFainted) {
-        // P05: the timed capture flee is retired in ordinary play; the
-        // countdown now runs only in the guided deposit lesson (interim
-        // until P11/P12). The archived end-turn resolver returns before the
-        // flee countdown when either active fainted this round, so the
-        // six-round clock pauses on a KO round (the countdown pauses while
-        // a reserve stands in).
-        if (state_.gather.fleeTurns != 0) --state_.gather.fleeTurns;
-        if (state_.gather.fleeTurns == 0) {
-            state_.over = true;
-            result_.outcome = Outcome::Fled;
-        }
     }
     // A terminal outcome owns the footer caption so the result is never hidden:
     // win/defeat/draw/flee and a successful acquisition replace the round

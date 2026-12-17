@@ -36,7 +36,7 @@ agent. `AGENTS.md` carries the short list.
   `build/final-gate/<run-id>/` (under `BUILD_DIR`, overridable with `FINAL_GATE_LOG_DIR`):
   `run.env` (run id, profile/flags, packed-image hash, elapsed, status), `suites.txt`, paired
   `check.log`/`ram.log`, and `.status` files. Failures print the last 80 log lines and stop the
-  gate. The device stage always selects every suite (36 including `fxdatatest.ino`), even when a
+  gate. The device stage always selects every suite (including `fxdatatest.ino`), even when a
   focused `FXTEST_INOS` override was supplied.
 - `make check` bundles gen + host + VM + manifest + generated-libs + verify-generated + fxtest
   (device stage skipped without `ARDENS`). It does not include pack-parity or doctor tests.
@@ -67,17 +67,31 @@ agent. `AGENTS.md` carries the short list.
   the compact ATMlib2FX runtime and the packed theme streams; it is FX-only (`make mini AUDIO=1`
   fails intentionally). `AUDIO=1` is not part of `make check` or `final-gate`, so a bead touching
   audio must run both profiles explicitly.
+- `AUDIO=1 make build` and `AUDIO=1 make fxtest-build` run the host catalog validator
+  (`tst/audio/music_catalog_test.cpp .`) before compiling any audio firmware, rejecting streams
+  outside the compact player's validated command/stream contract. `AUDIO=0` keeps its previous
+  build path with no music validation.
 - Focused verification:
   - `AUDIO=1 make ram` and `AUDIO=0 make ram` (link + flash/static delta).
   - `AUDIO=1 make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter.ino` — proves the
     service path, save pause/resume, state routing, stream health (`underruns`, `error`,
-    `max_service_gap`) and painted stack headroom in one run.
+    `max_service_gap`) and painted stack headroom in one run. `fxtest-spike` expands a
+    `test_readcounter*` selection to `test_readcounter`, `test_readcounter_audio` and
+    `test_readcounter_battle`, and always includes the stack group (`test_stack`,
+    `test_stack_arena`, `test_stack_shop`). The wildcard device gate selects all split sketches
+    automatically.
   - `AUDIO=0` spike of the same suite as the control: the binary must stay identical and the suite
     must still pass.
   - `AUDIO=1 make battle-test` boots the trainer demo on the combat theme; `AUDIO=0` keeps it
     silent. The battle-test build now uses the shipping profile plus `CGFX_TRAINER_DEMO`.
-- Theme data: `make test-music` validates the packed streams, `data/music/catalog.tsv` and the
-  `src/audio/MusicCatalog.hpp` rows. Never hand-edit a theme `.bin`; follow `data/music/README.md`.
+- Theme data: `make test-music` runs the strengthened host catalog validator (exact catalogued
+  sizes, 0xC1 streaming-loop framing, command/operand and stream-bound restrictions,
+  `data/music/catalog.tsv`, `src/audio/MusicCatalog.hpp`, and `music_*` symbols) and the host
+  playback regression. The regression compiles the real C engine with the music-specific C
+  `pgmspace.h` shim under `tst/audio/host` and a mock oscillator/timer, then plays all 11 songs
+  for 20,000 ticks each with looping and two pause/resume cycles and matches hashed tempo and
+  four-oscillator traces against the pre-fork reference player. Never hand-edit a theme `.bin`;
+  follow `data/music/README.md`.
 - Routing lives at the state edges (`ModeState::enterBattle`/`exitBattle`,
   `BattleFlow::finishBattle`); keep transitions off the per-frame path so FX reads only happen on
   changes. The theme table is PROGMEM-resident and read once per change.

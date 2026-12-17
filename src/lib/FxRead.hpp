@@ -21,8 +21,11 @@ inline uint24_t indexed24(uint24_t address, uint16_t index) {
     // does not preserve the high table byte. Decode the packed big-endian
     // entry from raw bytes instead, keeping the cart's full 24-bit address.
     uint8_t bytes[3];
-    FX::readDataBytes(address + static_cast<uint24_t>(index) * 3, bytes,
-                      sizeof(bytes));
+    // Sum three times in 24-bit space instead of a 24x24 multiply: all
+    // indices and the full cart address range remain supported.
+    const uint24_t offset =
+        (static_cast<uint24_t>(index) << 1) + static_cast<uint24_t>(index);
+    FX::readDataBytes(address + offset, bytes, sizeof(bytes));
     return (static_cast<uint24_t>(bytes[0]) << 16) |
            (static_cast<uint24_t>(bytes[1]) << 8) | bytes[2];
 #endif

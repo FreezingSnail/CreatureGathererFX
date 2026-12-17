@@ -33,3 +33,16 @@ tools/atm-music build examples/music_authoring/creature_gatherer/<theme>/song.js
 
 Total: 42584 B. This directory contains no runtime audio code; playback lands
 with the ATMlib2FX runtime bead (`CreatureGathererFX-9ha9.2`).
+
+## Validation
+
+`make test-music` validates the packaged streams against the local specialized
+player's contract (`tst/audio/music_catalog_test.cpp`): magic `0xC1`, 16-bit
+`loop_start_rel` on a record boundary, single-byte gaps, records of 3..64
+bytes, no effect-only records, and only notes `0..63`, STOP `0x61`, SET_TEMPO
+`0x72` (operand >= 8), SET_VOLUME `0x74` (operand <= 127) and SET_MOD `0x76`,
+with all group/record lengths and loop/END boundaries in range. The same target
+runs `tst/audio/playback_test.c`, which checks 20,000-tick pause/resume traces
+against the pre-fork reference player. If a score changes, regenerate it with
+the documented command and re-record the expected trace against the reference
+player at the game commit recorded in `playback_test.c`.

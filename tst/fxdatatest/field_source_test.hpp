@@ -14,15 +14,6 @@
 namespace field_source_fx_test_detail {
 using namespace beta_area_fx_test_detail;
 
-// Real packed local face record on chunk 1 (player at 12,4 facing up to
-// 12,3): tag 2, x 12, y 3, body length 3, [Field=24, source 0, End], list end.
-uint8_t kFieldSlot[128] = {
-    2, 12, 3, 3,
-    static_cast<uint8_t>(EventOpcode::Field), 0,
-    static_cast<uint8_t>(EventOpcode::End),
-    0,
-};
-
 uint8_t rngSlot = 2;
 uint8_t rngCalls = 0;
 uint8_t fixedRng(uint8_t, uint8_t) {
@@ -62,22 +53,33 @@ void prepareWorld() {
     face(Direction::UP);
 }
 
-void triggerField(uint8_t source = 0) {
-    kFieldSlot[5] = source;
-    WorldEngine::setInteractionScriptForTest(kFieldSlot);
+void triggerField(uint8_t *slot, uint8_t source = 0) {
+    slot[5] = source;
+    WorldEngine::setInteractionScriptForTest(slot);
     pressA();
 }
 
-void triggerFish() { triggerField(1); }
+void triggerFish(uint8_t *slot) { triggerField(slot, 1); }
 
 void test_field_source(FxTest &test) {
+    // Real packed local face record on chunk 1 (player at 12,4 facing up to
+    // 12,3): tag 2, x 12, y 3, body length 3, [Field=24, source 0, End], list
+    // end. Kept in the test frame rather than static RAM so the audio-enabled
+    // profile stays within the 2160 B static budget; the painted stack top
+    // moves with the frame so the measured headroom is unchanged.
+    uint8_t fieldSlot[128] = {
+        2, 12, 3, 3,
+        static_cast<uint8_t>(EventOpcode::Field), 0,
+        static_cast<uint8_t>(EventOpcode::End),
+        0,
+    };
     freshGame();
     FieldSource::reset();
     FieldSource::setRngForTest(fixedRng);
     rngSlot = 2;
     pressT(test); // dismiss start cue
     prepareWorld();
-    triggerField();
+    triggerField(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("field fossil stores"));
@@ -147,7 +149,7 @@ void test_field_source(FxTest &test) {
     const uint16_t stackBase =
         reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
     const uint16_t stackTop = stack_fx_test_detail::paintStack();
-    triggerField();
+    triggerField(fieldSlot);
     const uint16_t headroom =
         stack_fx_test_detail::lowWater(stackBase, stackTop) - stackBase;
     test.expectEq(headroom >= stack_fx_test_detail::MIN_HEADROOM, true,
@@ -178,7 +180,7 @@ void test_field_source(FxTest &test) {
     filler.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i)
         test.expectEq(storeWrite(i, filler), true, F("field pending filler"));
-    triggerField();
+    triggerField(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::JournalBlocked),
                   F("field journal refusal page"));
@@ -191,7 +193,7 @@ void test_field_source(FxTest &test) {
     test.expectEq(beta_area_fx_test_detail::runSave(), true, F("field save drains journal"));
     pressT(test);
     prepareWorld();
-    triggerField();
+    triggerField(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("field retry stores after save"));
@@ -216,7 +218,7 @@ void test_field_source(FxTest &test) {
     const uint16_t fishStackBase =
         reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
     const uint16_t fishStackTop = stack_fx_test_detail::paintStack();
-    triggerFish();
+    triggerFish(fieldSlot);
     const uint16_t fishHeadroom =
         stack_fx_test_detail::lowWater(fishStackBase, fishStackTop) -
         fishStackBase;
@@ -283,7 +285,7 @@ void test_field_source(FxTest &test) {
     player.party[0].level = 10;
     rngCalls = 0;
     prepareWorld();
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("f t1 st"));
@@ -300,7 +302,7 @@ void test_field_source(FxTest &test) {
     rngSlot = 9;
     rngCalls = 0;
     prepareWorld();
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("f t0 st"));
@@ -317,7 +319,7 @@ void test_field_source(FxTest &test) {
     // region and frozen/dismissed zero reads.
     rngCalls = 0;
     prepareWorld();
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::NeedLure),
                   F("f need pg"));
@@ -360,7 +362,7 @@ void test_field_source(FxTest &test) {
     fill2.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i)
         test.expectEq(storeWrite(i, fill2), true, F("f pend wr"));
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::JournalBlocked),
                   F("f jrnl pg"));
@@ -385,7 +387,7 @@ void test_field_source(FxTest &test) {
                   F("f save jrnl"));
     pressT(test); // dismisses refusal page
     prepareWorld();
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("f retry st"));
@@ -424,7 +426,7 @@ void test_field_source(FxTest &test) {
     uint8_t overflowSlot = 255;
     test.expectEq(storeAdd(fullFill, overflowSlot), false,
                   F("f full cap"));
-    triggerFish();
+    triggerFish(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::CollectionFull),
                   F("f full pg"));

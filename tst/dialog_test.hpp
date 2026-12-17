@@ -28,8 +28,10 @@ void DialogTest(TestSuite &suite) {
 
     dialog.clear();
     test.assert(dialog.peek(), false, "clear resets queue");
-    test.assert(dialog.pageIndex[0], static_cast<uint16_t>(0), "clear erases payload");
+    test.assert(dialog.dialogCount, static_cast<uint8_t>(0), "clear empties count");
     test.assert(dialog.moreMask, static_cast<uint8_t>(0), "clear resets continuation flags");
+    test.assert(dialog.pushScriptPage(200, false), true, "push after clear accepted");
+    test.assert(dialog.pageIndex[0], static_cast<uint16_t>(200), "push after clear overwrites head");
 
     // Paged script says: each entry carries its own continuation bit, one pop
     // reveals exactly the next page, and the last page carries no marker.
@@ -56,6 +58,14 @@ void DialogTest(TestSuite &suite) {
     test.assert(dialog.pushScriptPage(7, true), true, "sixth entry is a script page");
     test.assert(dialog.pushScriptPage(8, false), false, "seventh script page rejected");
     test.assert(dialog.dialogCount, static_cast<uint8_t>(6), "refused page changes nothing");
+
+    // Full 8-bit page ID range and continuation survive a single push/pop.
+    dialog.clear();
+    test.assert(dialog.pushScriptPage(255, true), true, "page 255 push accepted");
+    test.assert(dialog.pageIndex[0], static_cast<uint16_t>(255), "page 255 retained");
+    test.assert(dialog.moreMask, static_cast<uint8_t>(1), "page 255 continuation set");
+    dialog.popMenu();
+    test.assert(dialog.peek(), false, "page 255 pop empties queue");
 
     dialog.clear();
     test.assert(dialog.moreMask, static_cast<uint8_t>(0), "clear resets continuation flags");

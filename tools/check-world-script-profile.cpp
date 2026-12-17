@@ -49,6 +49,8 @@ constexpr std::size_t kMaxArenaBouts = 8;     // AR-1 arena bout ids 0..7
 constexpr std::size_t kMaxStationPhase = 4;   // empty, baited, tracks, ready, busy
 constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
+constexpr std::size_t kMaxTextPages = 256;    // uint8_t dialog page index
+constexpr std::size_t kMaxBattleBodyBytes = 24; // battle slot text buffer
 constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
 
@@ -596,14 +598,15 @@ struct PathState {
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
     uint8_t grants = 0; // heals|xp|harvest
+    bool plotPending = false; // Plant/Harvest request awaiting End/Stop
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
                         stageKnown, stageValue, stationKnown, stationValue,
-                        ok, queue, grants) <
+                        ok, queue, grants, plotPending) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
                         other.trainerValue, other.stageKnown, other.stageValue,
                         other.stationKnown, other.stationValue, other.ok,
-                        other.queue, other.grants);
+                        other.queue, other.grants, other.plotPending);
     }
 };
 
@@ -642,7 +645,9 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                   triggerName(trigger));
             }
             if (battleHook && (guard.kind == EventOpcode::IfTrainer ||
-                               guard.kind == EventOpcode::IfStage)) {
+                               guard.kind == EventOpcode::IfStage ||
+                               guard.kind == EventOpcode::IfOk ||
+                               guard.kind == EventOpcode::IfNotOk)) {
                 return failAt(error, slot, guard.offset,
                               std::string(opcodeName(guard.kind)) +
                                   " is not legal in battle text on " +
@@ -955,6 +960,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                       std::string(opcodeName(op.kind)) +
                                           " after a queued message is illegal");
                     }
+                    if (advanced.plotPending) {
+                        return failAt(error, slot, op.offset,
+                                      std::string(opcodeName(op.kind)) +
+                                          " follows a pending plot effect");
+                    }
                     terminal = true;
                     break;
                 case EventOpcode::GiveLure:
@@ -970,6 +980,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     break;
                 case EventOpcode::Harvest:
                     if (!noteGrant(0x08)) return false;
+                    if (advanced.plotPending) {
+                        return failAt(error, slot, op.offset,
+                                      "harvest follows a pending plot effect");
+                    }
+                    advanced.plotPending = true;
                     advanced.ok = kOkUnknown;
                     for (std::size_t i = 0; i < stagePairs.size(); ++i) {
                         if (stagePairs[i].first == op.a) {
@@ -979,16 +994,33 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     }
                     break;
                 case EventOpcode::Plant:
+                    if (advanced.plotPending) {
+                        return failAt(error, slot, op.offset,
+                                      "plant follows a pending plot effect");
+                    }
+                    advanced.plotPending = true;
+                    // Runtime plant moves the local stage fact to 1 for
+                    // this plot; keep guarded stage facts consistent.
                     for (std::size_t i = 0; i < stagePairs.size(); ++i) {
                         if (stagePairs[i].first == op.a) {
-                            advanced.stageKnown &= ~(1ULL << i);
-                            advanced.stageValue &= ~(1ULL << i);
+                            advanced.stageKnown |= 1ULL << i;
+                            if (stagePairs[i].second == 1)
+                                advanced.stageValue |= 1ULL << i;
+                            else
+                                advanced.stageValue &= ~(1ULL << i);
                         }
                     }
                     break;
                 case EventOpcode::Stop:
+                    terminal = true;
+                    break;
                 case EventOpcode::Warp:
                 case EventOpcode::Move:
+                    if (advanced.plotPending) {
+                        return failAt(error, slot, op.offset,
+                                      std::string(opcodeName(op.kind)) +
+                                          " follows a pending plot effect");
+                    }
                     terminal = true;
                     break;
                 default:
@@ -1017,6 +1049,11 @@ bool validateText(const std::vector<uint8_t>& text, std::size_t& textCount,
     }
     textCount = static_cast<std::size_t>(text[0]) |
                 (static_cast<std::size_t>(text[1]) << 8);
+    if (textCount > kMaxTextPages) {
+        error = "text.bin declares " + std::to_string(textCount) +
+                " pages; maximum " + std::to_string(kMaxTextPages);
+        return false;
+    }
     const std::size_t blobStart = 2 + textCount * 2;
     if (text.size() < blobStart) {
         error = "text.bin is truncated before its string offsets";
@@ -1203,6 +1240,18 @@ bool validateGlobalSlot(const std::vector<uint8_t>& image, std::size_t slot,
         return failAt(error, slot, 0,
                       std::string("missing global handler 'on ") +
                           triggerName(trigger) + "' in global slot");
+    }
+    const bool battleHook = trigger == Trigger::BattleOpen ||
+                            trigger == Trigger::DrawHit ||
+                            trigger == Trigger::DrawMiss ||
+                            trigger == Trigger::DrawFull;
+    if (battleHook && endOffset + 1 > kMaxBattleBodyBytes) {
+        return failAt(error, slot, endOffset,
+                      "battle text body length " +
+                          std::to_string(endOffset + 1) +
+                          " exceeds the " +
+                          std::to_string(kMaxBattleBodyBytes) +
+                          "-byte bound (including End)");
     }
     const std::size_t base = slot * kSlotSize;
     for (std::size_t i = endOffset + 1; i < kSlotSize; ++i) {

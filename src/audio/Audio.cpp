@@ -32,7 +32,7 @@ namespace {
 // Four bytes of routing state. The pause flag lives in the decoder, so the
 // countdown asks it directly instead of duplicating it here.
 MusicTrack current = MusicTrack_Overworld;
-uint16_t resultFrames = 0;
+uint8_t resultFrames = 0;
 bool ready = false;
 
 } // namespace
@@ -70,7 +70,7 @@ void playTrack(MusicTrack track) {
     atm_fx_compact_play(entry.address, entry.length);
 }
 
-void playResult(MusicTrack track, uint16_t frames) {
+void playResult(MusicTrack track, uint8_t frames) {
     if (!ready) return;
     playTrack(track);
     resultFrames = frames;

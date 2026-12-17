@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest test-music test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest test-music music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -113,6 +113,7 @@ WORLD_TEST_BIN ?= $(BUILD_DIR)/tests/world
 VM_TEST_BIN ?= $(BUILD_DIR)/tests/vm
 GENERATED_TEST_BIN ?= $(BUILD_DIR)/tests/generated
 MUSIC_TEST_BIN ?= $(BUILD_DIR)/tests/music
+MUSIC_PLAYBACK_BIN ?= $(BUILD_DIR)/tests/music-playback
 WORLD_SCRIPT_PROFILE_BIN ?= $(BUILD_DIR)/tools/check-world-script-profile
 WORLD_SCRIPT_PROFILE_TEST_BIN ?= $(BUILD_DIR)/tests/world-script-profile
 WORLD_SCRIPT_PROFILE_INPUT ?= fxdata/generated/scripts.bin
@@ -157,7 +158,7 @@ help:
 		'  dev      regenerate FX data, rebuild with CGFX_DEV (8-step plant growth), then launch Ardens' \
 		'  check    run generation, host tests, VM tests, then optional FX runtime tests' \
 		'  test-manifest run permanent generated-artifact tests' \
-		'  test-music verify the packaged FX theme streams and their catalog' \
+		'  test-music verify the packaged FX theme streams, catalog, and reference playback traces' \
 		'  test-generated-libs check generated libs against the packed image; prerequisite: $(CXX)' \
 		'  test-pack-parity verify equivalent packing layouts with current generated inputs' \
 		'  spec     regenerate docs/game-design-spec.html from docs/game-design-spec/*.md' \
@@ -169,7 +170,7 @@ help:
 		'  test-contracts run the fast Make/runner contract tests used by push CI' \
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
 		'  fxtest-headless  run FX device sketches through Ardens serial capture; fails without ARDENS' \
-		'  fxtest-spike  run one selected FX suite plus test_stack; set FXTEST_SPIKE_INO and ARDENS' \
+		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
 		'  fxtest-build  compile device suites through one persistent stage per flag profile' \
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
 		'  fxtest-compile-all  compile every tst/fxdatatest/*.ino without Ardens' \
@@ -273,6 +274,12 @@ define run_test
 endef
 
 full: gen build
+
+# AUDIO=1 firmware runs the compact stream contract directly without runtime
+# preflight, so validate every packaged song on the host before compiling.
+ifeq ($(AUDIO),1)
+build fxtest-build: music-catalog-check
+endif
 
 build: world-script-profile-check encounter-packed-profile-check
 	@mkdir -p "$(BUILD_DIR)"
@@ -621,12 +628,25 @@ test-manifest:
 	./tools/tests/fxdata-manifest_test.sh
 	./tools/tests/ensure-generated_test.sh
 
-# Packaged Creature Gatherer theme streams: exact catalogued sizes, 0xC1
-# streaming-loop framing, and the music_* FX symbol for each theme.
-test-music:
-	@mkdir -p "$(dir $(MUSIC_TEST_BIN))"
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tst/audio/music_catalog_test.cpp -o "$(MUSIC_TEST_BIN)"
+$(MUSIC_TEST_BIN): tst/audio/music_catalog_test.cpp
+	@mkdir -p "$(dir $@)"
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o "$@"
+
+# Host catalog/profile validation: packed stream contract, catalog.tsv rows,
+# MusicCatalog.hpp entries and published music_* symbols. AUDIO=1 builds and
+# test-music both run it before firmware or playback regression.
+music-catalog-check: $(MUSIC_TEST_BIN)
 	"$(MUSIC_TEST_BIN)" .
+
+# Host playback regression: real C engine against a mock oscillator/timer and
+# the music-specific C pgmspace shim; 11 songs x 20000 ticks with looping and
+# pause/resume hashed against the pre-fork reference trace.
+$(MUSIC_PLAYBACK_BIN): tst/audio/playback_test.c tst/audio/host/avr/pgmspace.h $(wildcard src/audio/atm/*.c src/audio/atm/*.h) Makefile
+	@mkdir -p "$(dir $@)"
+	$(CC) -std=gnu11 -O2 -Itst/audio/host -Isrc/audio/atm $(AVR_AUDIO_DEFINES) -DATM_FX_COMPACT_DIAG=1 tst/audio/playback_test.c src/audio/atm/atm_synth.c -o "$@"
+
+test-music: music-catalog-check $(MUSIC_PLAYBACK_BIN)
+	"$(MUSIC_PLAYBACK_BIN)" .
 
 # Generated-library integration tests: packed image <-> src/fxdata.h <-> the
 # generated sources, plus generated-header drift and text-block framing.
@@ -736,8 +756,13 @@ testvm-debug:
 
 FXTEST_INOS ?= $(wildcard tst/fxdatatest/*.ino)
 FXTEST_NAMES = $(basename $(notdir $(FXTEST_INOS)))
+# Split instrumented suites keep their companion checks in the spike selection:
+# the wildcard targets already pick up every new .ino automatically.
+FXTEST_STACK_INOS = tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino
+FXTEST_READCOUNTER_INOS = tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_audio.ino tst/fxdatatest/test_readcounter_battle.ino
 FXTEST_SPIKE_INO ?=
-FXTEST_SPIKE_INOS = $(sort $(FXTEST_SPIKE_INO) tst/fxdatatest/test_stack.ino)
+FXTEST_SPIKE_COMPANIONS = $(if $(filter $(FXTEST_SPIKE_INO),$(FXTEST_READCOUNTER_INOS)),$(FXTEST_READCOUNTER_INOS)) $(FXTEST_STACK_INOS)
+FXTEST_SPIKE_INOS = $(sort $(FXTEST_SPIKE_INO) $(FXTEST_SPIKE_COMPANIONS))
 # `make check` is the optional path: it may skip device suites when ARDENS is
 # unset. Every direct device target is required and rejects a missing runner,
 # empty selection, or a nonexistent suite instead of reporting a green run with
@@ -801,7 +826,7 @@ fxtest-build: fxtest-selection
 		case "$$ino" in \
 			test_battle_compact) profile=compact ;; \
 			test_battle_facts) profile=facts ;; \
-			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
+			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_stack_arena|test_stack_shop|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
 			test_two_area_prod|test_two_area_stack|test_shellstone_journey) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \

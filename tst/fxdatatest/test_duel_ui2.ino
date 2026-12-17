@@ -3,7 +3,7 @@
 #include "duel_ui_test.hpp"
 
 // Packet P08 split: the second half of the duel HUD device proof (action
-// pages, guided cue matrix, lesson gathers, feedback captions and the
+// pages, the retired-guided cue-free matrix, feedback captions and the
 // capture-progress track) lives in its own sketch so both sketches keep
 // flash margin; test_duel_ui.ino carries the first half.
 void setup() {
