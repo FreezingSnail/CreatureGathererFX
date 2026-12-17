@@ -54,20 +54,20 @@ void closeWorldMenu() {
 }
 
 // --- Full-world dialogs ----------------------------------------------------
-// Push resolves the head once; queued pushes resolve nothing until the pop that
-// promotes them. Drawing the resident text is raster-only. The empty script
-// index is the real "no authored text" state: one bound read, width zero.
+// The u8 page queue is RAM-only: push/pop perform no metadata reads, page ID
+// 255 is a live entry distinct from an empty queue, and drawing the resident
+// panel is raster-only (no program-data lookup).
 void menuRunDialogs(FxTest &test) {
     dialogMenu.clear();
     FxReadCounter::resetFrame();
     test.expectEq(dialogMenu.pushScriptPage(0, false),
                   true, F("world dialog push accepted"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("dialog push resolves one head"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("dialog push reads no metadata"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("dialog push is a transition"));
+                  F("dialog push stays steady"));
     for (uint8_t frame = 0; frame < 3; ++frame) dialogMenu.drawPopMenu();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("dialog draw is raster only"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("dialog render reads no metadata"));
@@ -76,12 +76,12 @@ void menuRunDialogs(FxTest &test) {
     test.expectEq(dialogMenu.pushScriptPage(1, false),
                   true, F("queued dialog accepted"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("queued push resolves nothing"));
+                  F("queued push reads nothing"));
     dialogMenu.popMenu();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("pop resolves the promoted head"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("pop reads no metadata"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("dialog pop is a transition"));
+                  F("dialog pop stays steady"));
     FxReadCounter::resetFrame();
     dialogMenu.popMenu();
     test.expectEq(dialogMenu.peek(), false, F("last dialog closes"));
@@ -91,17 +91,24 @@ void menuRunDialogs(FxTest &test) {
                   F("empty dialog close stays steady"));
 
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.pushScriptPage(0xFFFF, false),
-                  true, F("empty script dialog accepted"));
-    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(0xFFFF),
-                  F("empty script index has no panel"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("script bound resolves once"));
+    test.expectEq(dialogMenu.peek(), false, F("empty queue has no head"));
+    test.expectEq(dialogMenu.pushScriptPage(255, false), true,
+                  F("max page dialog accepted"));
+    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(255),
+                  F("max page id retained"));
+    test.expectEq(dialogMenu.peek(), true,
+                  F("max page id is not the empty queue"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("max page push reads no metadata"));
     test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("empty script is a transition"));
+                  F("max page push stays steady"));
+    dialogMenu.clear();
+    test.expectEq(dialogMenu.peek(), false, F("clear empties the queue"));
     dialogMenu.drawPopMenu();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("empty script draw reads nothing"));
+    test.expectEq(FxReadCounter::renderExact(0), true,
+                  F("empty queue renders no metadata"));
     dialogMenu.clear();
 }
 

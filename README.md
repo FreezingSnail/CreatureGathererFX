@@ -23,9 +23,11 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
-is available. `fxtest` delegates only to the `fxtest-headless` serial harness: every concrete
-`tst/fxdatatest/*.ino` suite (including future save suites) must emit an exact `P` or `F` serial
-marker. Set `ARDENS=/path/to/Ardens` to run the device stage. `make check` can skip that stage
+is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected
+concrete `tst/fxdatatest/*.ino` suite must emit an exact `P` or `F` serial marker with a matched,
+non-empty executed check count. The default selection is 44 silent sketches; `make fxtest-demo`
+runs the 3 demo sketches and `make audio-smoke` runs the opt-in audio sketch (48 total). Set
+`ARDENS=/path/to/Ardens` to run the device stage. `make check` can skip that stage
 when Ardens is unavailable. An Ardens binary without `captureserial` is blocked (the
 installed 0.24.4 bundle is incompatible). CI builds the pinned headless Ardens source with
 `captureserial`; use that runner for device-suite execution rather than a graphical/manual Ardens
@@ -35,6 +37,9 @@ that build-directory runner is the supported local headless binary on this host,
 `/Applications/Ardens.app` (0.24.4) has no `captureserial`.
 
 `cgfx-tools` must be available on `PATH`. Run `make doctor` to verify the selected executable.
+Run `make gen` before `make test`, `make testvm` or `make test-contracts` on a clean checkout:
+those suites read ignored generated fixtures (`scripts.hpp`, `arena_demo_ids.hpp`,
+`scripts.bin`, `text.bin`) that generation produces.
 
 Run `make ram` to build the FX sketch and print stable flash/static-RAM totals, free static RAM, and
 the 15 largest `.data`/`.bss` symbols. `RAM_STATIC_BYTES` comes from the linker section total and
@@ -62,8 +67,13 @@ static RAM, so shipping images are byte-identical with or without this feature p
 soundtrack with `AUDIO=1 make build` or inspect it with `AUDIO=1 make ram`. `AUDIO=1 make
 battle-test` starts the trainer demo with the combat theme. The runtime is FX-only;
 `make mini AUDIO=1` fails intentionally, because the 11 theme streams live in the packed FX image
-(`dist/fxdata.bin`, 42,584 B total, appended after the existing data; see `data/music/README.md`
-and `fxlayout.toml`).
+(`dist/fxdata.bin`). `make gen` converts the tracked `0xC1` score sources under
+`data/music/source/` into generated `0xD2` register-write streams under `data/music/`
+(34,447 B packed total, down from 42,584 B source; see `data/music/README.md` and `fxlayout.toml`).
+Music is under active development: there are no score regression fixtures, old-cartridge
+compatibility checks, or a `make test-music` target. Keep `make music-catalog-check` for current
+conversion/content safety (register-stream framing, ranges, loop/END boundaries, refill demand,
+catalog and generated symbol agreement); `make audio-smoke` is the opt-in audio device check.
 
 Theme routing is selected by game state (`src/engine/ModeState.cpp` and
 `src/engine/battle/BattleFlow.cpp`):
@@ -88,15 +98,16 @@ Measured with Arduino CLI 1.2.0 / AVR-GCC 7.3.0-atmel3.6.1-arduino7, `-mrelax`, 
 
 | Build | Flash | Static RAM |
 | --- | --- | --- |
-| `AUDIO=0 make ram` (default) | 23,252 B | 1,665 B |
-| `AUDIO=1 make ram` (pre-routing, 9ha9.3) | 27,204 B | 1,895 B |
-| `AUDIO=1 make ram` (routing, current) | 27,524 B | 1,898 B |
+| `AUDIO=0 make ram` (default) | 27,380 B | 1,693 B |
+| `AUDIO=1 make ram` (checked D2 streams) | 29,060 B | 1,817 B |
 
-So the whole soundtrack runtime is +4,272 B flash / +233 B static RAM over the default image, of
-which state routing is +320 B flash / +3 B static. The theme table itself is read from PROGMEM on
-each theme change, not every frame. The `AUDIO=1` device suite (`test_readcounter` +
-`test_stack`) reports 0 underruns, 0 stream errors, a maximum service gap of 2, and 373 B painted
-stack headroom.
+The music player adds 1,680 B flash / 124 B static RAM over the default image. The `AUDIO=1`
+image sits within the 29,696 B application budget with 636 B free; the theme table is read from
+PROGMEM on each theme change, not every frame. `FX_DATA_PAGE` is `0xf35c` (moved from `0xf33c`),
+so both profiles need a `dist/fxdata.bin` generated with the same firmware; save pages are
+unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
+is the opt-in `AUDIO=1` device check (live service, save/resume, underruns); physical audio
+quality is not verified by automation.
 
 ## Lure world scenery (opt-in)
 
@@ -437,10 +448,20 @@ make verify-generated    # verify generated artifacts and provenance; no regener
 make test-manifest       # manifest/provenance contract fixtures
 make test-generated-libs # generated libs vs published header vs packed image
 make test-pack-parity   # native packing layout equivalence
-make test                # host C++ tests
-make testvm              # ScriptVM host tests
+make test                # host C++ tests (requires make gen fixtures)
+make testvm              # ScriptVM host tests (requires make gen fixtures)
+make test-contracts      # runner, Make and suite-accounting contracts
+make sim-test            # self-contained duel kernel parity check
+make music-catalog-check # current music conversion/catalog safety validation
+make audio-smoke         # opt-in AUDIO=1 audio device check
+make fxtest-compile-all  # compile all device suites without Ardens
+make fxtest-demo         # run the 3 demo device sketches
 make check               # gen, host tests, VM tests, manifest, generated libs, optional fxtest
 ```
+
+The default device selection runs 44 silent sketches; the full set is 48, including three demo
+sketches (`make fxtest-demo`) and one opt-in audio smoke sketch (`make audio-smoke`). The
+`make test-music` target is retired while music is in active development.
 
 `make gen` and `make pack` invoke `cgfx-tools` from `PATH`. To use a specific installation,
 place its bin directory first in `PATH`:
@@ -454,10 +475,12 @@ PATH=/absolute/path/to/bin:$PATH make gen
 `make fxtest` is an alias for `make fxtest-headless`. It requires an Ardens executable with
 `captureserial` and a generated FX image. The installed 0.24.4 bundle lacks this capability.
 
-The harness compiles every `tst/fxdatatest/*.ino` suite, runs each through
+The harness compiles the 44 default silent `tst/fxdatatest/*.ino` suites, runs each through
 `ARDENS captureserial=... fxport=d1 display=ssd1306`, and accepts only an exact normalized serial
-`P` or `F` marker. Empty output, a failing marker, a non-zero Ardens exit, or any other output is
-failure. This applies to existing and future suites, including save tests.
+`P` or `F` marker with a matched, non-empty executed assertion count. Empty output, a failing
+marker, a non-zero Ardens exit, or any other output is failure. The three demo sketches and the
+opt-in audio smoke sketch are selected separately (`make fxtest-demo`, `make audio-smoke`), 48
+sketches in total.
 
 The CI workflow builds the pinned Ardens source with SDL/player/flashcart disabled, verifies the
 resulting headless binary, runs `make gen` with `cgfx-tools` built from the CreatureGathererTools

@@ -8,6 +8,10 @@
 
 #include "atm_synth.h"
 
+#ifndef ATM_FX_COMPACT_SFX
+#define ATM_FX_COMPACT_SFX (0)
+#endif
+
 /* #define log_cmd() to oblivion */
 #define log_cmd(a,b,c,d)
 
@@ -18,6 +22,9 @@ struct atm_synth_state atmlib_state;
 #define ATMLIB_TICKRATE_MAX (255)
 #define MAX_VOLUME (127)
 #define LAST_NOTE (63)
+/* Compact music without the SFX overlay resolves notes offline, so the note
+ * table, channel shadows and score command helpers are compiled out. */
+#if !ATM_HAS_FX_COMPACT || ATM_FX_COMPACT_SFX
 const uint16_t noteTable[64] PROGMEM = {
 	0,
 	268,  284,  301,  319,  338,  358,  379,  401,  425,  451,  477,  506,
@@ -34,6 +41,7 @@ static uint16_t note_index_2_phase_inc(const uint8_t note_idx)
 }
 
 struct atm_channel_state channels[OSC_CH_COUNT];
+#endif
 
 static void atm_synth_score_tick_handler(uint8_t cb_index, void *priv);
 static void atm_synth_sfx_tick_handler(uint8_t cb_index, void *priv);
@@ -131,10 +139,12 @@ void atm_synth_setup(void)
 	atmlib_state.channel_active_mute = 0;
 	/* no cue pending */
 	atmlib_state.cue = 0;
+#if !ATM_HAS_FX_COMPACT || ATM_FX_COMPACT_SFX
 	/* take over all oscillators */
 	for (unsigned n = 0; n < ARRAY_SIZE(channels); n++) {
 		channels[n].dst_osc_params = &osc_params_array[n];
 	}
+#endif
 }
 
 #if !ATM_HAS_FX_STREAM_BACKEND

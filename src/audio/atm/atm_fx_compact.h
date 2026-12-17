@@ -3,15 +3,19 @@
  * CreatureGathererFX local ATMlib2FX fork.
  *
  * Derived from upstream ATMlib2FX-hlh.5/.9/.16 (see README.md), but the shipping
- * player is specialized for this game's validated 0xC1 streaming-loop scores.
+ * player is specialized for this game's validated 0xD2 register-write
+ * streaming-loop streams (converted offline from authored 0xC1 scores).
  * Accepted streams (enforced by tst/audio/music_catalog_test.cpp):
- *   byte 0   0xC1 magic
+ *   byte 0   0xD2 magic
  *   u24 LE   loop_start_rel (record boundary; upper byte 0)
- *   records  <len> <single-byte gap> <bitmap> (per set channel <glen> <cmds>)*
+ *   records  <len even 2..64> <single-byte gap> (offset,value)*
+ *   offset 0..15 addresses flat osc_params_array bytes (mod, vol, phase
+ *   lo/hi per channel); offset 0xFF writes tempo (>0; authored >= 8)
  *   0x00     END, the loop boundary, at the final stream byte
- * Commands are only notes (0..63), STOP 0x61, SET_TEMPO 0x72, SET_VOLUME 0x74
- * and SET_MOD 0x76; the score effects (slides, LFO, glissando, arpeggio/note
- * cut, noise retrigger) and pattern stacks are compiled out.
+ * The score commands, note table and channel shadows are resolved at packing
+ * time; slides/LFO/glissando/arpeggio/retrigger and pattern stacks are compiled
+ * out. The timer path validates the D2 marker, loop bounds, even pair lengths,
+ * bounded register destinations and nonzero tempo before applying writes.
  *
  * The timer consumer applies a record directly from the 64-byte ring after the
  * foreground producer has fetched it; it never touches SPI. The platform
@@ -19,9 +23,10 @@
  *   void atm_fx_compact_fetch(uint32_t offset, uint8_t *dst, uint8_t n);
  *
  * Ownership and API surface match upstream ATMlib2FX-hlh.9. The library owns
- * the music ring + decoder state (atm_fx_compact_state), the four music
- * channel states (channels[]) and their oscillator params
- * (osc_params_array[]). The caller owns the FX data page (FX::begin), the
+ * the music ring + decoder state (atm_fx_compact_state) and the four
+ * oscillator param records (osc_params_array[]); channel shadows are only
+ * present for the optional SFX overlay. The caller owns the FX data page
+ * (FX::begin), the
  * compact byte streams (their lifetime must extend from play/play_sfx to
  * completion or the matching stop) and the foreground service call.
  *
@@ -55,9 +60,11 @@
 #define ATM_FX_COMPACT_SFX (0)
 #endif
 
-/* The specialized player handles only magic-0xC1 streaming-loop streams: the
- * foreground producer fetches the loop region through the ring and re-fetches
- * it at the wrap so the timer never sees END. The Makefile must keep
+/* The specialized player handles only magic-0xD2 register-write streaming-loop
+ * streams: the foreground producer fetches the loop region through the ring
+ * and re-fetches it at the wrap so the timer never sees END. Positions are
+ * 16-bit stream_base-relative; the base is widened in foreground fill before
+ * the FX fetch, including 64 KiB address crossings. The Makefile must keep
  * ATM_FX_COMPACT_LOOP and ATM_FX_COMPACT_LOOP_STREAMING enabled (the
  * preprocessor names are retained for build-flag compatibility). */
 #ifndef ATM_FX_COMPACT_LOOP
@@ -65,7 +72,7 @@
 #endif
 
 /* Largest streamed region the 16-bit refill remainder can track; the host
- * validator rejects streams/regions above this bound. */
+ * validator rejects streams/regions (and catalog lengths) above this bound. */
 #ifndef ATM_FX_COMPACT_LOOP_MAX_REGION
 #define ATM_FX_COMPACT_LOOP_MAX_REGION (0xFFFF)
 #endif
@@ -99,11 +106,12 @@ struct atm_fx_compact_state {
 	uint8_t buf[ATM_FX_COMPACT_RING];
 	uint8_t head;          /* consumer read index (timer)       */
 	uint8_t tail;          /* producer write index (foreground) */
-	uint32_t next_offset;  /* next FX stream byte to fetch      */
-	uint32_t stream_end;   /* absolute offset of final END byte  */
-	uint32_t loop_start;   /* absolute offset of loop region start */
-	uint8_t active;        /* music player armed                 */
-	uint16_t gap;          /* effect-only ticks until the next pass */
+	uint32_t stream_base;  /* absolute base widened only in foreground fill */
+	uint16_t next_offset;  /* stream_base-relative next FX stream byte */
+	uint16_t stream_end;   /* stream_base-relative final END byte       */
+	uint16_t loop_start;   /* stream_base-relative loop region start    */
+	uint8_t active;        /* music player armed                        */
+	uint8_t gap;           /* effect-only ticks (validated < 0x80)      */
 	uint8_t error;         /* sticky 1=format 2=oversize (0 = none) */
 	uint8_t paused;        /* music paused, position/live state kept */
 	uint8_t paused_vol[4]; /* saved music osc vols while paused  */
@@ -146,10 +154,11 @@ extern struct atm_fx_compact_state atm_fx_compact_state;
 /* Platform byte source (implemented by the sketch / host harness). */
 void atm_fx_compact_fetch(uint32_t offset, uint8_t *dst, uint8_t n);
 
-/* Replace the current track atomically with the stream at `offset`
+/* Replace the current track atomically with the D2 stream at `offset`
  * (FX-section relative), `length` bytes long. Stops/mutes any previous
- * playback, resets the channels, prefills the first record, then arms. The
- * first due tick therefore cannot underrun. */
+ * playback, validates the D2 marker and loop bounds before arming, prefills
+ * the first record, then arms. A stale/malformed stream fails safely with
+ * error=1 and stays unarmed. The first due tick therefore cannot underrun. */
 void atm_fx_compact_play(uint32_t offset, uint32_t length);
 
 /* Foreground refill. Call when no FX/OLED transaction is in progress. */

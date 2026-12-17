@@ -310,8 +310,8 @@ __attribute__((noinline)) inline void measureModeTransition(FxTest &test)
     const uint16_t low = lowWater(base, top);
     const uint16_t headroom = low - base;
     printAddress(F("mode transition headroom"), headroom);
-    test.expectEq(headroom >= 150, true,
-                  F("mode transition >= 150 B"));
+    test.expectEq(headroom >= MIN_HEADROOM, true,
+                  F("mode transition >= 219 B"));
 }
 } // namespace stack_fx_test_detail
 

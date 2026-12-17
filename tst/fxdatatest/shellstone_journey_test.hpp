@@ -29,7 +29,7 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
-#include "src/vm/ScriptVm.hpp"
+#include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;

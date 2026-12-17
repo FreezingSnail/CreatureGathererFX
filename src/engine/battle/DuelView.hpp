@@ -77,14 +77,8 @@ inline bool livingBench(const battle::BattleState &state, uint8_t side)
 {
     const uint8_t count = state.partyCount[side] > PARTY_SIZE
         ? PARTY_SIZE : state.partyCount[side];
-    const uint8_t active = state.activeSlot[side];
-    for (uint8_t original = 0; original < count; ++original) {
-        if (original == active) continue;
-        const uint8_t bench = original < active ? original
-                                                : static_cast<uint8_t>(original - 1);
-        if (state.bench[side][bench].hp != 0) return true;
-    }
-    return false;
+    if (count >= 2 && state.bench[side][0].hp != 0) return true;
+    return count >= 3 && state.bench[side][1].hp != 0;
 }
 
 // Bonus marker for a cell: up (1) when the move's type beats any defender type,
@@ -181,23 +175,21 @@ inline void clearDrawLure()
 inline uint8_t lurePartWidth(uint8_t id, uint8_t part)
 {
 #ifdef __AVR__
-    static const uint8_t tierChars[] PROGMEM = {5, 4, 4};
-    static const uint8_t typeChars[] PROGMEM = {6, 5, 4, 5, 4, 9, 5, 5};
+    static const uint8_t tierWidths[] PROGMEM = {30, 25, 25};
+    static const uint8_t typeWidths[] PROGMEM = {35, 30, 25, 30, 25, 50, 30, 30};
     if (id >= 24) return 0;
     const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
     const uint8_t tier = static_cast<uint8_t>(id - type * 3);
-    const uint8_t chars = part == 0
-        ? pgm_read_byte(tierChars + tier)
-        : pgm_read_byte(typeChars + type);
+    return part == 0 ? pgm_read_byte(tierWidths + tier)
+                      : pgm_read_byte(typeWidths + type);
 #else
-    static const uint8_t tierChars[] = {5, 4, 4};
-    static const uint8_t typeChars[] = {6, 5, 4, 5, 4, 9, 5, 5};
+    static const uint8_t tierWidths[] = {30, 25, 25};
+    static const uint8_t typeWidths[] = {35, 30, 25, 30, 25, 50, 30, 30};
     if (id >= 24) return 0;
     const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
     const uint8_t tier = static_cast<uint8_t>(id - type * 3);
-    const uint8_t chars = part == 0 ? tierChars[tier] : typeChars[type];
+    return part == 0 ? tierWidths[tier] : typeWidths[type];
 #endif
-    return static_cast<uint8_t>((chars + 1) * 5);
 }
 
 // Caption for an attacking trade/win/lose round: the player's move relation

@@ -28,15 +28,13 @@ uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
 
 void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
     Blit::fillRect(48, y, 32, 20, BLACK);
-    static const uint16_t labels[] PROGMEM = {
-        9389, 31599, 31597
-    };
     // The duel HUD shows numerals on both sides; the foe panel drops the FOE
     // label and hugs its numerals to the top so they stay disjoint from the
     // y=10 bar.
     if (y != 0) {
-        for (uint8_t i = 0; i < 3; ++i)
-            PpGlyph::draw(50 + i * 4, y, pgm_read_word(labels + i));
+        PpGlyph::draw(50, y, 9389);
+        PpGlyph::draw(54, y, 31599);
+        PpGlyph::draw(58, y, 31597);
     }
     const uint8_t numberY = y == 0 ? 1 : y + 7;
     const uint8_t end = PpGlyph::number(50, numberY, hp);
@@ -76,6 +74,13 @@ constexpr uint8_t DUEL_MARK_DOWN_WHITE = 6;
 constexpr uint8_t DUEL_MARK_UP_DARK = 12;
 constexpr uint8_t DUEL_MARK_DOWN_DARK = 13;
 
+#ifdef __AVR__
+__attribute__((noinline))
+#endif
+void drawDuelIcon(uint8_t x, uint8_t y, uint8_t frame) {
+    Blit::draw(x, y, 8, 8, duelIcons + 4, frame, Blit::PLUSMASK);
+}
+
 // Type badges pinned to each creature art: white 12x12 frame, black 10x10 inner,
 // 8x8 type icon. The player creature sits at the right (Side::Player == 0), so
 // player chips read bottom-right and foe chips bottom-left (mock).
@@ -92,7 +97,7 @@ void drawBadges(const BattleState &state) {
                                        : static_cast<uint8_t>(1 + i * 12);
             Blit::fillRect(static_cast<int16_t>(x) - 1, 36, 12, 12, WHITE);
             Blit::fillRect(x, 37, 10, 10, BLACK);
-            Blit::draw(x + 1, 38, 8, 8, duelIcons + 4, types[i], Blit::PLUSMASK);
+            drawDuelIcon(static_cast<uint8_t>(x + 1), 38, types[i]);
         }
     }
 }
@@ -100,7 +105,7 @@ void drawBadges(const BattleState &state) {
 void drawTypeIcon(uint8_t x, uint8_t y, uint8_t type, bool selected) {
     const uint8_t frame = selected
         ? static_cast<uint8_t>(DUEL_ICON_DARK + type) : type;
-    Blit::draw(x, y, 8, 8, duelIcons + 4, frame, Blit::PLUSMASK);
+    drawDuelIcon(x, y, frame);
 }
 
 // A text string raster retains one leading blank glyph slot (5 bytes for the
@@ -118,17 +123,20 @@ void drawMarker(uint8_t x, uint8_t y, uint8_t marker, bool selected) {
     const uint8_t frame = marker == 1
         ? (selected ? DUEL_MARK_UP_DARK : DUEL_MARK_UP_WHITE)
         : (selected ? DUEL_MARK_DOWN_DARK : DUEL_MARK_DOWN_WHITE);
-    Blit::draw(x, y, 8, 8, duelIcons + 4, frame, Blit::PLUSMASK);
+    drawDuelIcon(x, y, frame);
 }
 
 // Compact pick row + centre strip (mock drawDuelMoveRow / choice centre).
 void drawDuelChoice(const BattleState &state, int8_t cursor) {
     duel::Cells cells;
     duel::buildCells(state, 0, cells);
+    static const uint8_t kCellWidths[7] PROGMEM = {
+        0, 120, 60, 40, 30, 24, 20
+    };
     const uint8_t count = cells.count;
-    const uint8_t cell = static_cast<uint8_t>(120 / count);
+    const uint8_t cell = pgm_read_byte(kCellWidths + count);
+    uint8_t x = 4;
     for (uint8_t index = 0; index < count; ++index) {
-        const uint8_t x = static_cast<uint8_t>(4 + index * cell);
         const bool selected = cursor >= 0 && static_cast<uint8_t>(cursor) == index;
         if (selected) Blit::fillRect(x, 48, static_cast<uint8_t>(cell - 2), 14, WHITE);
         if (index < cells.options) {
@@ -144,6 +152,7 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
             const uint8_t labelX = static_cast<uint8_t>(x + (cell - 2 - 20) / 2);
             drawDuelLabel(labelX, 53, duelWait, 20, selected);
         }
+        x = static_cast<uint8_t>(x + cell);
     }
 
     // Centre: R# then the selected cell's type icon (or SWAP label). The visible
@@ -168,8 +177,7 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
     if (onSwap) {
         drawDuelLabel(contentX, 41, duelSwap, 20, false);
     } else if (cursor >= 0 && static_cast<uint8_t>(cursor) < cells.options) {
-        Blit::draw(contentX, 40, 8, 8, duelIcons + 4, cells.types[cursor],
-                   Blit::PLUSMASK);
+        drawDuelIcon(contentX, 40, cells.types[cursor]);
     }
 }
 
@@ -233,9 +241,9 @@ void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
 void drawDuelFeedback(const BattleState &state) {
     Blit::fillRect(0, 48, 128, 16, BLACK);
     if (state.reveal[0] != duel::NO_TYPE)
-        Blit::draw(6, 50, 8, 8, duelIcons + 4, state.reveal[0], Blit::PLUSMASK);
+        drawDuelIcon(6, 50, state.reveal[0]);
     if (state.reveal[1] != duel::NO_TYPE)
-        Blit::draw(30, 50, 8, 8, duelIcons + 4, state.reveal[1], Blit::PLUSMASK);
+        drawDuelIcon(30, 50, state.reveal[1]);
     if (state.reveal[0] != duel::NO_TYPE || state.reveal[1] != duel::NO_TYPE)
         drawDuelLabel(18, 51, duelVs, 10, false);
 

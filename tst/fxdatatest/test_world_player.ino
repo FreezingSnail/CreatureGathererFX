@@ -25,7 +25,7 @@ extern uint16_t flag_started;
 // The host world/interaction/step/duel suites own the full logic matrix. This
 // device suite keeps the world/player/plot/box checks that are not host-proven:
 // pixel rendering, stack reserves, the real frame budget, the real A-button
-// plant path with no FX metadata reads, and the faced boss trigger/ending.
+// plant path's declared transition slot read, and the faced boss trigger/ending.
 static bool pocketFramePixelsMatch(uint8_t frame) {
     for (uint8_t page = 0; page < 2; ++page)
         for (uint8_t col = 0; col < 16; ++col) {
@@ -194,9 +194,9 @@ void setup() {
     // native property intercept with the compiled face record (the old
     // synthetic far-cell window fixture read no record: its chunk slot is
     // empty). The full stage/full-bag/retry matrix is host-proven; keep
-    // the empty-plant and mature-harvest device proof. The press reads
-    // are transition reads (plot slot + say text-count), declared as
-    // such -- there is no longer a zero-read native path.
+    // the empty-plant and mature-harvest device proof. The press read is
+    // the declared script-slot transition; stage guards and say enqueue
+    // are RAM-only -- there is no zero-read native path.
     {
         auto facePlant = []() {
             gameState.playerLocation = static_cast<uint16_t>((2u << 8) | 13u);
@@ -228,10 +228,13 @@ void setup() {
         test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                            item::lureId(0, 1)), 0,
                       F("device planting costs no lure"));
-        // A13 bakes each dialog page as one 384 B panel, so a prepared page
-        // costs one metadata read instead of two (3 pages -> 3 reads).
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(3),
-                      F("device plant press transition reads"));
+        // One press read: the declared 128-byte slot transition in
+        // readInteractionScript. Stage guards, the plant fact and the
+        // Growing say enqueue are RAM-only; panels draw as raster later.
+        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(1),
+                      F("device plant press reads its script slot once"));
+        test.expectEq(FxReadCounter::markUpdate(), true,
+                      F("device plant press read is transition-declared"));
         dialogMenu.clear(); // dismiss the Growing say before the harvest press
 
         plants = PlantGameState{};

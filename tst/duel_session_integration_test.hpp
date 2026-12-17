@@ -2858,260 +2858,260 @@ void duelTrainerItemPageFlow(Test &test) {
 inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace duel_session_test_detail;
     TestSuite suite("Duel session integration");
 
-    Test commit(__func__);
+    Test commit("duelCommitBeforeSubmission");
     duelCommitBeforeSubmission(commit);
     suite.addTest(commit);
 
-    Test flow(__func__);
+    Test flow("duelConcealAndDwellFlow");
     duelConcealAndDwellFlow(flow);
     suite.addTest(flow);
 
-    Test entries(__func__);
+    Test entries("duelEntryFlagsConsumedSameFrame");
     duelEntryFlagsConsumedSameFrame(entries);
     suite.addTest(entries);
 
-    Test escapeEntry(__func__);
+    Test escapeEntry("duelEscapeEntryConsumedSameFrame");
     duelEscapeEntryConsumedSameFrame(escapeEntry);
     suite.addTest(escapeEntry);
 
-    Test round(__func__);
+    Test round("duelAtomicAttackRound");
     duelAtomicAttackRound(round);
     suite.addTest(round);
 
-    Test draw(__func__);
+    Test draw("duelSimultaneousDraw");
     duelSimultaneousDraw(draw);
     suite.addTest(draw);
 
-    Test wait(__func__);
+    Test wait("duelWaitReceivesDefaultWin");
     duelWaitReceivesDefaultWin(wait);
     suite.addTest(wait);
 
-    Test swapKo(__func__);
+    Test swapKo("duelSwapKoRevertsToOutgoing");
     duelSwapKoRevertsToOutgoing(swapKo);
     suite.addTest(swapKo);
 
-    Test promote(__func__);
+    Test promote("duelOrdinaryKoPromotesFirstLiving");
     duelOrdinaryKoPromotesFirstLiving(promote);
     suite.addTest(promote);
 
-    Test gatherKo(__func__);
+    Test gatherKo("duelGatherHitKoReplyStillGrants");
     duelGatherHitKoReplyStillGrants(gatherKo);
     suite.addTest(gatherKo);
 
-    Test gatherPause(__func__);
+    Test gatherPause("duelGatherHitPromotesReserve");
     duelGatherHitPromotesReserve(gatherPause);
     suite.addTest(gatherPause);
 
-    Test gather(__func__);
+    Test gather("duelGatherHitGrantsAndBattleContinues");
     duelGatherHitGrantsAndBattleContinues(gather);
     suite.addTest(gather);
 
-    Test gather50(__func__);
+    Test gather50("duelGatherBoundary50AndRetry");
     duelGatherBoundary50AndRetry(gather50);
     suite.addTest(gather50);
 
-    Test gather75Miss(__func__);
+    Test gather75Miss("duelGatherBoundary75Miss");
     duelGatherBoundary75Miss(gather75Miss);
     suite.addTest(gather75Miss);
 
-    Test gatherFull(__func__);
+    Test gatherFull("duelGatherFullStackBlocks");
     duelGatherFullStackBlocks(gatherFull);
     suite.addTest(gatherFull);
 
-    Test gatherUnavail(__func__);
+    Test gatherUnavail("duelGatherUnavailableRefusals");
     duelGatherUnavailableRefusals(gatherUnavail);
     suite.addTest(gatherUnavail);
 
-    Test gatherReplay(__func__);
+    Test gatherReplay("duelGatherReplayNeverRegrants");
     duelGatherReplayNeverRegrants(gatherReplay);
     suite.addTest(gatherReplay);
 
-    Test flee(__func__);
+    Test flee("duelFleeCaption");
     duelFleeCaption(flee);
     suite.addTest(flee);
 
-    Test escape(__func__);
+    Test escape("duelEscapeCancelsRound");
     duelEscapeCancelsRound(escape);
     suite.addTest(escape);
 
-    Test sync(__func__);
+    Test sync("duelOriginalSlotHpSync");
     duelOriginalSlotHpSync(sync);
     suite.addTest(sync);
 
-    Test exhausted(__func__);
+    Test exhausted("duelExhaustedEntryIsLose");
     duelExhaustedEntryIsLose(exhausted);
     suite.addTest(exhausted);
 
-    Test persona(__func__);
+    Test persona("duelAuthoredPersonaRows");
     duelAuthoredPersonaRows(persona);
     suite.addTest(persona);
-    Test benchMask(__func__);
+    Test benchMask("duelBenchMaskSkipsEmptySlots");
     duelBenchMaskSkipsEmptySlots(benchMask);
     suite.addTest(benchMask);
 
-    Test gapped(__func__);
+    Test gapped("duelGappedPartyEntryAndSync");
     duelGappedPartyEntryAndSync(gapped);
     suite.addTest(gapped);
 
-    Test trade(__func__);
+    Test trade("duelTradeScalesOutgoing");
     duelTradeScalesOutgoing(trade);
     suite.addTest(trade);
 
-    Test gatherCommit(__func__);
+    Test gatherCommit("duelGatherHitGrantsLureNoStore");
     duelGatherHitGrantsLureNoStore(gatherCommit);
     suite.addTest(gatherCommit);
-    Test commitFull(__func__);
+    Test commitFull("duelGatherMissFlowNoGrant");
     duelGatherMissFlowNoGrant(commitFull);
     suite.addTest(commitFull);
 
-    Test persistence(__func__);
+    Test persistence("duelGatherHitSurvivesCheckpoint");
     duelGatherHitSurvivesCheckpoint(persistence);
     suite.addTest(persistence);
 
-    Test commitFullStore(__func__);
+    Test commitFullStore("duelGatherHitNoStoreWriteFullStore");
     duelGatherHitNoStoreWriteFullStore(commitFullStore);
     suite.addTest(commitFullStore);
 
-    Test journalRefusal(__func__);
+    Test journalRefusal("duelGatherHitNoStoreWriteJournal");
     duelGatherHitNoStoreWriteJournal(journalRefusal);
     suite.addTest(journalRefusal);
 
-    Test drawDefeat(__func__);
+    Test drawDefeat("duelDrawQueuesDefeatOnce");
     duelDrawQueuesDefeatOnce(drawDefeat);
     suite.addTest(drawDefeat);
 
-    Test callbackOwns(__func__);
+    Test callbackOwns("duelCallbackOwnsTerminal");
     duelCallbackOwnsTerminal(callbackOwns);
     suite.addTest(callbackOwns);
 
-    Test interrupted(__func__);
+    Test interrupted("duelInterruptedBattleQueuesNothing");
     duelInterruptedBattleQueuesNothing(interrupted);
     suite.addTest(interrupted);
 
-    Test incomplete(__func__);
+    Test incomplete("duelGatherMissThenEscapeNoStore");
     duelGatherMissThenEscapeNoStore(incomplete);
     suite.addTest(incomplete);
 
-    Test koAward(__func__);
+    Test koAward("duelWildKoAwardsNoLureOnce");
     duelWildKoAwardsNoLureOnce(koAward);
     suite.addTest(koAward);
 
-    Test koSentinel(__func__);
+    Test koSentinel("duelWildKoSentinelAwardsNothing");
     duelWildKoSentinelAwardsNothing(koSentinel);
     suite.addTest(koSentinel);
 
-    Test koGatherable(__func__);
+    Test koGatherable("duelGatherableKoIsOrdinaryWin");
     duelGatherableKoIsOrdinaryWin(koGatherable);
     suite.addTest(koGatherable);
 
-    Test koTrainer(__func__);
+    Test koTrainer("duelTrainerWinAwardsNothing");
     duelTrainerWinAwardsNothing(koTrainer);
     suite.addTest(koTrainer);
 
-    Test koNonWin(__func__);
+    Test koNonWin("duelNonWinTerminalAwardsNothing");
     duelNonWinTerminalAwardsNothing(koNonWin);
     suite.addTest(koNonWin);
 
-    Test koFullBag(__func__);
+    Test koFullBag("duelFullBagSaturatesOnAward");
     duelFullBagSaturatesOnAward(koFullBag);
     suite.addTest(koFullBag);
 
-    Test xpExact(__func__);
+    Test xpExact("duelWildWinAwardsExactExp");
     duelWildWinAwardsExactExp(xpExact);
-    Test xpGap(__func__);
+    Test xpGap("duelWildWinXpWithGap");
     duelWildWinXpWithGap(xpGap);
     suite.addTest(xpGap);
     suite.addTest(xpExact);
 
-    Test xpBoundary(__func__);
+    Test xpBoundary("duelWildWinLevelUpBoundaries");
     duelWildWinLevelUpBoundaries(xpBoundary);
     suite.addTest(xpBoundary);
 
-    Test xpCap(__func__);
+    Test xpCap("duelWildWinLevelCapAt31");
     duelWildWinLevelCapAt31(xpCap);
     suite.addTest(xpCap);
 
-    Test xpOnce(__func__);
+    Test xpOnce("duelWildWinAwardsOnce");
     duelWildWinAwardsOnce(xpOnce);
     suite.addTest(xpOnce);
 
-    Test wildWinQueue(__func__);
+    Test wildWinQueue("duelWildWinQueuesScriptResultOnce");
     duelWildWinQueuesScriptResultOnce(wildWinQueue);
     suite.addTest(wildWinQueue);
 
-    Test wildWinRefusedXp(__func__);
+    Test wildWinRefusedXp("duelWildWinRefusedXpKeepsAcceptedState");
     duelWildWinRefusedXpKeepsAcceptedState(wildWinRefusedXp);
     suite.addTest(wildWinRefusedXp);
 
-    Test xpNonWin(__func__);
+    Test xpNonWin("duelNonWinAwardsNoExp");
     duelNonWinAwardsNoExp(xpNonWin);
     suite.addTest(xpNonWin);
 
-    Test xpKo(__func__);
+    Test xpKo("duelWildWinKoMemberAwardsNothing");
     duelWildWinKoMemberAwardsNothing(xpKo);
     suite.addTest(xpKo);
 
-    Test xpSave(__func__);
+    Test xpSave("duelWildWinExpSurvivesSave");
     duelWildWinExpSurvivesSave(xpSave);
     suite.addTest(xpSave);
 
-    Test evoEdge(__func__);
+    Test evoEdge("duelWildWinEvolvesAtEdge");
     duelWildWinEvolvesAtEdge(evoEdge);
     suite.addTest(evoEdge);
 
-    Test evoChain(__func__);
+    Test evoChain("duelWildWinEvolutionChainMask");
     duelWildWinEvolutionChainMask(evoChain);
     suite.addTest(evoChain);
 
-    Test evoNone(__func__);
+    Test evoNone("duelWildWinNoEdgeNoEvolution");
     duelWildWinNoEdgeNoEvolution(evoNone);
     suite.addTest(evoNone);
 
-    Test evoOnce(__func__);
+    Test evoOnce("duelWildWinEvolutionOnce");
     duelWildWinEvolutionOnce(evoOnce);
     suite.addTest(evoOnce);
 
-    Test evoHp(__func__);
+    Test evoHp("duelWildWinEvolutionPreservesHP");
     duelWildWinEvolutionPreservesHP(evoHp);
     suite.addTest(evoHp);
 
-    Test evoSave(__func__);
+    Test evoSave("duelWildWinEvolutionSurvivesSave");
     duelWildWinEvolutionSurvivesSave(evoSave);
     suite.addTest(evoSave);
 
-    Test itemHeal(__func__);
+    Test itemHeal("duelItemHealBeforeOpponent");
     duelItemHealBeforeOpponent(itemHeal);
     suite.addTest(itemHeal);
 
-    Test itemOnce(__func__);
+    Test itemOnce("duelItemOnePerTurn");
     duelItemOnePerTurn(itemOnce);
     suite.addTest(itemOnce);
 
-    Test itemFull(__func__);
+    Test itemFull("duelItemFullHpRefuses");
     duelItemFullHpRefuses(itemFull);
     suite.addTest(itemFull);
 
-    Test itemEmptyKo(__func__);
+    Test itemEmptyKo("duelItemEmptyAndKoRefuse");
     duelItemEmptyAndKoRefuse(itemEmptyKo);
     suite.addTest(itemEmptyKo);
 
-    Test itemUnsupported(__func__);
+    Test itemUnsupported("duelItemUnsupportedRefuses");
     duelItemUnsupportedRefuses(itemUnsupported);
     suite.addTest(itemUnsupported);
 
-    Test itemMissing(__func__);
+    Test itemMissing("duelItemMissingTargetRefuses");
     duelItemMissingTargetRefuses(itemMissing);
     suite.addTest(itemMissing);
 
-    Test itemSave(__func__);
+    Test itemSave("duelItemHealPersists");
     duelItemHealPersists(itemSave);
     suite.addTest(itemSave);
 
-    Test itemPage(__func__);
+    Test itemPage("duelItemPageFlow");
     duelItemPageFlow(itemPage);
     suite.addTest(itemPage);
 
-    Test itemTrainer(__func__);
+    Test itemTrainer("duelTrainerItemPageFlow");
     duelTrainerItemPageFlow(itemTrainer);
     suite.addTest(itemTrainer);
 

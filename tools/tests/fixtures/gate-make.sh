@@ -4,7 +4,7 @@ set -eu
 printf '%s\n' "$*" >>"$GATE_CALL_LOG"
 for argument do
     case "$argument" in
-        check|gen|gen-if-needed|ram|ram-report|fxtest-headless) stage=$argument ;;
+        check|gen|gen-if-needed|ram|ram-report|fxtest-headless|fxtest-build) stage=$argument ;;
     esac
 done
 if [ "$stage" = gen-if-needed ]; then

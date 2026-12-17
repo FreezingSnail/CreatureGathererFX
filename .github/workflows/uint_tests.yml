@@ -1,7 +1,7 @@
 name: Unit Tests
 on:
   push:
-    branches: [ '*' ]
+    branches: [ '**' ]
 
 jobs:
   Unit_Tests:
@@ -10,19 +10,9 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    # Host and ScriptVM suites compile the committed generated mirrors under
-    # src/ (flags, opcodes), so they need no generator run and no FX tooling.
-    - name: Host C++ suites
-      run: make test
-
-    - name: ScriptVM suites
-      run: make testvm
-
-    # Fast native contracts: no AVR compile and no Ardens launch. These cover
-    # strict device-target failures, serial outcome handling, prerequisite
-    # ordering, and the public Make command API.
-    - name: Runner and Make contracts
-      run: make test-contracts
-
+    # The duel kernel parity check is self-contained: no generated FX assets,
+    # generator tooling or device runner are needed here. Host, ScriptVM and
+    # contract jobs that read generated fixtures run in build.yml after
+    # make gen.
     - name: Duel kernel parity
       run: make sim-test

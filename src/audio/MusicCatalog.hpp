@@ -1,7 +1,7 @@
 #pragma once
 
 // Creature Gatherer theme streams packaged as raw FX data entries.
-// 0xC1 streaming-loop compact streams (ring 64); see data/music/README.md.
+// 0xD2 register-write streaming-loop compact streams (ring 64); see data/music/README.md.
 // Device-only: the addresses come from the generated src/fxdata.h symbols.
 
 #include <stdint.h>
@@ -27,15 +27,15 @@ struct MusicTrackEntry {
 };
 
 const MusicTrackEntry kMusicTracks[MusicTrack_Count] PROGMEM = {
-    {music_overworld, 6328},
-    {music_combat, 5772},
-    {music_victory, 1338},
-    {music_defeat, 674},
-    {music_opening, 7208},
-    {music_village, 1660},
-    {music_forest, 6204},
-    {music_coast, 2964},
-    {music_marsh, 1452},
-    {music_ruins, 7056},
-    {music_exploration, 1928},
+    {music_overworld, 5187},
+    {music_combat, 4811},
+    {music_victory, 1083},
+    {music_defeat, 551},
+    {music_opening, 5929},
+    {music_village, 1305},
+    {music_forest, 4783},
+    {music_coast, 2417},
+    {music_marsh, 1147},
+    {music_ruins, 5703},
+    {music_exploration, 1531},
 };

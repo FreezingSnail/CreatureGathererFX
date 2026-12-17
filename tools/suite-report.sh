@@ -46,6 +46,7 @@ status_field() {
 suite_files=$(find "$root/tst/fxdatatest" -maxdepth 1 -type f -name '*.ino' -print | wc -l | tr -d ' ')
 printf 'device suite files: %s\n' "$suite_files"
 
+
 if test -z "$log" || test ! -f "$log"; then
     printf 'gate log: none found; pass a run directory or check.log path, or run make final-gate\n'
     exit 0
@@ -72,7 +73,21 @@ test -z "$run_dir" || printf 'run directory: %s\n' "$run_dir"
 run_id=$(env_field RUN_ID)
 test -z "$run_id" || printf 'run id: %s\n' "$run_id"
 test -z "$run_dir" || test ! -f "$run_dir/commands.txt" || printf 'run commands: %s\n' "$run_dir/commands.txt"
-printf 'selected suites: %s\n' "$selected_count"
+printf 'selected suites: %s of %s available\n' "$selected_count" "$suite_files"
+
+ram_log=
+ram_present=0
+ram_state=
+ram_run=
+if test -n "$run_dir" && test -f "$run_dir/ram.log"; then
+    ram_log=$run_dir/ram.log
+    ram_present=1
+    ram_status_file=$ram_log.status
+    if test -f "$ram_status_file"; then
+        ram_state=$(status_field STATUS "$ram_status_file")
+        ram_run=$(status_field RUN_ID "$ram_status_file")
+    fi
+fi
 
 state=
 reason=
@@ -128,9 +143,38 @@ done <<EOF
 $selected
 EOF
 
+if test "$fail" -ne 0 && test "$state" = PASS; then
+    state=FAIL
+    reason="$fail selected suite(s) reported FAIL"
+fi
 if test "$missing" -ne 0 && test "$state" = PASS; then
     state=INCOMPLETE
     reason="missing results for $missing selected suite(s)"
+fi
+if test -n "$run_env"; then
+    final_status=$(env_field STATUS)
+    if test "$final_status" = FAIL; then
+        state=FAIL
+        reason='run.env reports FAIL'
+    elif test "$state" = PASS && test "$final_status" != PASS; then
+        state=INCOMPLETE
+        reason="run.env status '${final_status:-missing}' is not PASS"
+    fi
+fi
+if test -n "$run_env" && test "$state" = PASS; then
+    if test "$ram_present" -eq 0; then
+        state=INCOMPLETE
+        reason='RAM log is missing'
+    elif test -z "$ram_state" || test "$ram_run" != "$run_id"; then
+        state=INCOMPLETE
+        reason='RAM log is missing, interrupted, or belongs to another run'
+    elif test "$ram_state" = FAIL; then
+        state=FAIL
+        reason='RAM report failed'
+    elif test "$ram_state" != PASS; then
+        state=INCOMPLETE
+        reason="RAM report status '${ram_state}' is not PASS"
+    fi
 fi
 
 case "$state" in
@@ -179,18 +223,14 @@ frame_lines=$(grep -E '^worst frame us=[0-9]+$' "$parsed" | sed 's/^worst frame 
     | sed 's/$/ us/' | sort -u || true)
 test -z "$frame_lines" || printf '%s\n' "$frame_lines"
 
-ram_log=$run_dir/ram.log
-if test -f "$ram_log"; then
-    ram_status_file=$ram_log.status
-    ram_state=
-    ram_run=
-    if test -f "$ram_status_file"; then
-        ram_state=$(status_field STATUS "$ram_status_file")
-        ram_run=$(status_field RUN_ID "$ram_status_file")
-    fi
+if test "$ram_present" -eq 1; then
     if test -n "$run_id"; then
         if test "$state" != PASS; then
-            printf 'shipping RAM: not reported (check run is not PASS)\n'
+            if test "$ram_state" = FAIL; then
+                printf 'shipping RAM: not reported (RAM report failed)\n'
+            else
+                printf 'shipping RAM: not reported (check run is not PASS)\n'
+            fi
         elif test -z "$ram_state" || test "$ram_run" != "$run_id"; then
             printf 'shipping RAM: not reported (RAM log is missing or belongs to another run)\n'
         elif test "$ram_state" != PASS; then

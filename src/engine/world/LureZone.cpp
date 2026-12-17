@@ -291,8 +291,20 @@ __attribute__((noinline)) void cacheOfferNames() {
         *name++ = readCreatureNameAddress(gOfferSpecies[i]);
 }
 
+__attribute__((noinline)) uint8_t selectedLureId() {
+    const uint8_t row =
+        static_cast<uint8_t>(gPickerCursor - gPickerWindow);
+    return worldOverlayRows.lure.id[row];
+}
+
+__attribute__((noinline)) void beginOfferPreview(uint8_t lure, bool starter) {
+    boxReset();
+    gPickerStarter = starter;
+    gOfferLure = lure;
+    gOfferCursor = 0;
+}
+
 void loadOffers(uint8_t group) {
-    gStationSite = STATION_NONE;
     readBytes(Rewards::offerSpecies +
                   static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
               gOfferSpecies, BOX_OFFER_CHOICES);
@@ -304,18 +316,11 @@ void enterOffers() {
     // Cursor is clamped inside the count by clampPicker/openPicker, so
     // only the empty bag needs its own guard here.
     if (gPickerCount == 0) return;
-    const uint8_t row =
-        static_cast<uint8_t>(gPickerCursor - gPickerWindow);
-    const uint8_t itemId = worldOverlayRows.lure.id[row];
     // One box session per preview entry (refusals never set the guard, so
     // a refusal retry re-entering here starts clean).
-    boxReset();
-    gOfferLure = itemId;
-    gOfferCursor = 0;
-    const uint8_t type = lureTypeOf(itemId);
-    const uint8_t group =
-        gPickerStarter ? BOX_GROUP_STARTER : static_cast<uint8_t>(type + 1);
-    if (!gPickerStarter && type >= 4) {
+    beginOfferPreview(selectedLureId(), gPickerStarter);
+    const uint8_t group = boxOfferGroup();
+    if (group >= BOX_OFFER_GROUPS) {
         // No generated offer group exists for lure types 4..7.
         gBoxResult = static_cast<uint8_t>(BoxResult::InvalidOffer);
 #if defined(TEST) || defined(FX_READ_COUNTER)
@@ -348,10 +353,7 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
     if (lureId >= item::LURE_COUNT) return false;
     const uint8_t type = lureTypeOf(lureId);
     if (type >= 4) return false;
-    boxReset();
-    gPickerStarter = false;
-    gOfferLure = lureId;
-    gOfferCursor = 0;
+    beginOfferPreview(lureId, false);
     LureStation::groupTriple(row, type, gOfferSpecies);
     if (gOfferSpecies[0] == 0xFF) {
         FxReadCounter::transitionCurrent();
@@ -383,12 +385,9 @@ bool pickerInput(uint8_t buttons) {
     if (buttons & PICKER_BTN_A) {
         if (page == BoxPage::Picker) {
             if (gStationSite != STATION_NONE) {
-                if (gPickerCount != 0) {
-                    const uint8_t row =
-                        static_cast<uint8_t>(gPickerCursor - gPickerWindow);
+                if (gPickerCount != 0)
                     LureStation::placeSelected(gStationSite, gStationRow,
-                                               worldOverlayRows.lure.id[row]);
-                }
+                                               selectedLureId());
                 closePicker();
             } else {
                 enterOffers();

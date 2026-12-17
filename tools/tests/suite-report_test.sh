@@ -34,6 +34,7 @@ run_report() {
     out=$2
     "$report" "$dir" >"$out" 2>&1
 }
+available=$(find tst/fxdatatest -maxdepth 1 -type f -name '*.ino' -print | wc -l | tr -d ' ')
 
 expect_line() {
     file=$1
@@ -94,7 +95,8 @@ printf 'RUN_ID=run-complete\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/ram.log.statu
 
 run_report "$run" "$base/complete.out"
 expect_line "$base/complete.out" 'run status: PASS'
-expect_line "$base/complete.out" 'selected suites: 36'
+expect_line "$base/complete.out" "device suite files: $available"
+expect_line "$base/complete.out" "selected suites: 36 of $available available"
 expect_line "$base/complete.out" 'device PASS: 36'
 expect_line "$base/complete.out" 'accounted: 36/36 selected suites'
 expect_line "$base/complete.out" 'stack: save chain=359 B (0x167)'
@@ -115,10 +117,116 @@ marker_series fxdatatest >"$run/check.log"
 printf 'RUN_ID=fx-only\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
 printf 'RUN_ID=fx-only\n' >"$run/run.env"
 printf 'STATUS=PASS\n' >>"$run/run.env"
+printf 'RAM_STATIC_BYTES=1234\n' >"$run/ram.log"
+printf 'RUN_ID=fx-only\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/ram.log.status"
 run_report "$run" "$base/fxdatatest-only.out"
-expect_line "$base/fxdatatest-only.out" 'selected suites: 1'
+expect_line "$base/fxdatatest-only.out" 'run status: PASS'
+expect_line "$base/fxdatatest-only.out" "selected suites: 1 of $available available"
 expect_line "$base/fxdatatest-only.out" 'device PASS: 1'
 expect_line "$base/fxdatatest-only.out" 'accounted: 1/1 selected suites'
+
+# Default silent selection: wildcard minus the named opt-ins; the opt-ins are
+# not required to report in a default gate run.
+run=$base/default-selection
+mkdir -p "$run"
+default_names=()
+for ino in tst/fxdatatest/*.ino; do
+    case "$ino" in
+        tst/fxdatatest/test_arenacatalog.ino|tst/fxdatatest/test_arenademo.ino|tst/fxdatatest/test_arenaview.ino|tst/fxdatatest/test_readcounter_audio.ino)
+            continue
+            ;;
+    esac
+    default_names+=("$(basename "$ino" .ino)")
+done
+default_selected=${#default_names[@]}
+suite_list "$default_selected" "${default_names[@]}"
+marker_series "${default_names[@]}" >"$run/check.log"
+printf 'RUN_ID=run-default-selection\n' >"$run/run.env"
+printf 'STATUS=PASS\n' >>"$run/run.env"
+printf 'RUN_ID=run-default-selection\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+printf 'RAM_STATIC_BYTES=5678\n' >"$run/ram.log"
+printf 'RUN_ID=run-default-selection\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/ram.log.status"
+run_report "$run" "$base/default-selection.out"
+expect_line "$base/default-selection.out" 'run status: PASS'
+expect_line "$base/default-selection.out" "selected suites: $default_selected of $available available"
+expect_line "$base/default-selection.out" "device PASS: $default_selected"
+expect_line "$base/default-selection.out" "accounted: $default_selected/$default_selected selected suites"
+expect_absent "$base/default-selection.out" 'device MISSING'
+expect_absent "$base/default-selection.out" 'missing suites:'
+
+# A selected suite failure must fail the run even if the command status file
+# and run metadata claim PASS, and the unpaired RAM report is withheld.
+run=$base/suite-fail
+mkdir -p "$run"
+suite_list 2 test_alpha test_beta
+marker_series test_alpha >"$run/check.log"
+printf '=== test_beta ===\n' >>"$run/check.log"
+printf 'test_beta: FAIL\n' >>"$run/check.log"
+printf 'RUN_ID=run-suite-fail\n' >"$run/run.env"
+printf 'STATUS=PASS\n' >>"$run/run.env"
+printf 'RUN_ID=run-suite-fail\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+printf 'RAM_STATIC_BYTES=1111\n' >"$run/ram.log"
+printf 'RUN_ID=run-suite-fail\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/ram.log.status"
+run_report "$run" "$base/suite-fail.out"
+expect_line "$base/suite-fail.out" 'run status: FAIL'
+expect_absent "$base/suite-fail.out" 'run status: PASS'
+expect_line "$base/suite-fail.out" 'device FAIL: 1'
+expect_line "$base/suite-fail.out" 'shipping RAM: not reported'
+expect_absent "$base/suite-fail.out" 'RAM_STATIC_BYTES=1111'
+
+# run.env STATUS=FAIL overrides a green check log/status file.
+run=$base/run-env-fail
+mkdir -p "$run"
+suite_list 1 test_alpha
+marker_series test_alpha >"$run/check.log"
+printf 'RUN_ID=run-env-fail\n' >"$run/run.env"
+printf 'STATUS=FAIL\n' >>"$run/run.env"
+printf 'RUN_ID=run-env-fail\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+printf 'RAM_STATIC_BYTES=2222\n' >"$run/ram.log"
+printf 'RUN_ID=run-env-fail\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/ram.log.status"
+run_report "$run" "$base/run-env-fail.out"
+expect_line "$base/run-env-fail.out" 'run status: FAIL (run.env reports FAIL)'
+expect_absent "$base/run-env-fail.out" 'run status: PASS'
+expect_line "$base/run-env-fail.out" 'shipping RAM: not reported'
+expect_absent "$base/run-env-fail.out" 'RAM_STATIC_BYTES=2222'
+
+# RAM report failure or interruption must not leave the overall run PASS.
+run=$base/ram-fail
+mkdir -p "$run"
+suite_list 1 test_alpha
+marker_series test_alpha >"$run/check.log"
+printf 'RUN_ID=run-ram-fail\nSTATUS=PASS\n' >"$run/run.env"
+printf 'RUN_ID=run-ram-fail\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+printf 'RAM_STATIC_BYTES=3333\n' >"$run/ram.log"
+printf 'RUN_ID=run-ram-fail\nSTATUS=FAIL\nCOMMAND_EXIT=7\n' >"$run/ram.log.status"
+run_report "$run" "$base/ram-fail.out"
+expect_line "$base/ram-fail.out" 'run status: FAIL (RAM report failed)'
+expect_absent "$base/ram-fail.out" 'run status: PASS'
+expect_line "$base/ram-fail.out" 'shipping RAM: not reported (RAM report failed)'
+expect_absent "$base/ram-fail.out" 'RAM_STATIC_BYTES=3333'
+
+run=$base/ram-interrupted
+mkdir -p "$run"
+suite_list 1 test_alpha
+marker_series test_alpha >"$run/check.log"
+printf 'RUN_ID=run-ram-interrupted\nSTATUS=PASS\n' >"$run/run.env"
+printf 'RUN_ID=run-ram-interrupted\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+printf 'RAM_STATIC_BYTES=4444\n' >"$run/ram.log"
+run_report "$run" "$base/ram-interrupted.out"
+expect_line "$base/ram-interrupted.out" 'run status: INCOMPLETE'
+expect_absent "$base/ram-interrupted.out" 'run status: PASS'
+expect_line "$base/ram-interrupted.out" 'shipping RAM: not reported'
+expect_absent "$base/ram-interrupted.out" 'RAM_STATIC_BYTES=4444'
+
+run=$base/ram-missing
+mkdir -p "$run"
+suite_list 1 test_alpha
+marker_series test_alpha >"$run/check.log"
+printf 'RUN_ID=run-ram-missing\nSTATUS=PASS\n' >"$run/run.env"
+printf 'RUN_ID=run-ram-missing\nSTATUS=PASS\nCOMMAND_EXIT=0\n' >"$run/check.log.status"
+run_report "$run" "$base/ram-missing.out"
+expect_line "$base/ram-missing.out" 'run status: INCOMPLETE (RAM log is missing)'
+expect_absent "$base/ram-missing.out" 'run status: PASS'
 
 # Failed run: the FAIL is counted, the run is FAIL, and a RAM log from the same
 # directory is not attributed.
@@ -209,7 +317,7 @@ expect_line "$base/legacy.out" 'RAM_STATIC_BYTES=7777'
 archived=$ROOT/build/reports/rhs7/final-gate-nsv1/check.log
 if test -f "$archived"; then
     "$report" "$archived" >"$base/archived.out" 2>&1
-    expect_line "$base/archived.out" 'selected suites: 36'
+    expect_line "$base/archived.out" "selected suites: 36 of $available available"
     expect_line "$base/archived.out" 'device PASS: 36'
 fi
 

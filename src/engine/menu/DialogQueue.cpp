@@ -11,8 +11,6 @@ bool DialogMenu::pushScriptPage(uint8_t index, bool morePages) {
     pageIndex[dialogCount] = index;
     if (morePages) {
         moreMask = static_cast<uint8_t>(moreMask | (1u << dialogCount));
-    } else {
-        moreMask = static_cast<uint8_t>(moreMask & ~(1u << dialogCount));
     }
     ++dialogCount;
     return true;
@@ -27,9 +25,9 @@ void DialogMenu::popMenu() {
     if (dialogCount == 0) {
         return;
     }
-    for (uint8_t i = 0; i + 1 < dialogCount; ++i) {
+    --dialogCount;
+    for (uint8_t i = 0; i < dialogCount; ++i) {
         pageIndex[i] = pageIndex[i + 1];
     }
     moreMask = static_cast<uint8_t>(moreMask >> 1);
-    --dialogCount;
 }

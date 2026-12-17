@@ -16,7 +16,6 @@
 
 namespace {
 constexpr uint8_t kVisibleRows = 4;
-constexpr uint8_t kRowY[kVisibleRows] = {12, 24, 36, 48};
 // BAG=0, COLLECTION=1, SAVE=2.
 constexpr uint8_t kRootItems = 3;
 constexpr uint8_t kRootBag = 0;
@@ -145,9 +144,9 @@ void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
 
 void drawList(const CollectionMenu &m) {
     drawLabel(0, 0, collectionLabel);
-    for (uint8_t row = 0; row < kVisibleRows; ++row) {
+    uint8_t y = 12;
+    for (uint8_t row = 0; row < kVisibleRows; ++row, y += 12) {
         if (m.rowSlot[row] == kNoSlot) continue;
-        const uint8_t y = kRowY[row];
         const bool selected =
             listViewItemAt(m.view, row) == m.view.cursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);

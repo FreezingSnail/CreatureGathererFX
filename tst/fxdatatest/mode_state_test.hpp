@@ -242,86 +242,61 @@ inline void testBattleText(FxTest &test) {
                       F("duplicate keeps the round"));
     }
 
-    // --- Custom RAM bodies: subset executes, everything else rejects -----
+    // --- Custom RAM bodies: accepted battle subset executes --------------
+    // Illegal battle bodies (non-text opcodes, non-battle guards,
+    // guard-before-guard/End, out-of-range pages) are rejected at host
+    // ingestion by check-world-script-profile and its permanent suite
+    // (tools/tests/world-script-profile_test.cpp); the shared interpreter
+    // decodes only the accepted subset here.
     {
         ScriptVm vm;
         const uint8_t say = static_cast<uint8_t>(EventOpcode::Say);
         const uint8_t setF = static_cast<uint8_t>(EventOpcode::SetFlag);
         const uint8_t stop = static_cast<uint8_t>(EventOpcode::Stop);
         const uint8_t end = static_cast<uint8_t>(EventOpcode::End);
-        // Valid text-only body: say {text0}, set flag 2, stop.
-        const uint8_t valid[] = {say, 1, 0, 0, setF, 0, 4, stop, end};
-        clearFlagById(gameState, 2);
+        // Valid text-only body: say {text0}, set flag_gift, stop.
+        const uint8_t valid[] = {say, 1, 0, 0, setF, flagByte(flag_gift),
+                                 flagMask(flag_gift), stop, end};
+        clearFlagById(gameState, flag_gift);
         dialogMenu.clear();
         test.expectEq(vm.runBattleBody(valid, sizeof(valid)),
                       static_cast<uint8_t>(1), F("valid battle body queues"));
         test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                       F("valid battle body page"));
-        test.expectEq(getFlagById(gameState, 2), true, F("lesson flag set"));
+        test.expectEq(getFlagById(gameState, flag_gift), true,
+                      F("flag_gift set"));
         dialogMenu.clear();
         // Duplicate RAM delivery: same result, flag already set.
         test.expectEq(vm.runBattleBody(valid, sizeof(valid)),
                       static_cast<uint8_t>(1), F("duplicate RAM body queues"));
         dialogMenu.clear();
-        clearFlagById(gameState, 2);
+        clearFlagById(gameState, flag_gift);
 
-        // Every rejected op behind a valid say: no partial enqueue and no
-        // flag write before it (validate-first), however it is reached.
-        const uint8_t warp = static_cast<uint8_t>(EventOpcode::Warp);
-        const uint8_t heal = static_cast<uint8_t>(EventOpcode::Heal);
-        const uint8_t picker = static_cast<uint8_t>(EventOpcode::Picker);
-        const uint8_t train = static_cast<uint8_t>(EventOpcode::Train);
-        const uint8_t clearLure = static_cast<uint8_t>(EventOpcode::ClearLure);
-        const uint8_t plant = static_cast<uint8_t>(EventOpcode::Plant);
-        const uint8_t harvest = static_cast<uint8_t>(EventOpcode::Harvest);
-        const uint8_t heals = static_cast<uint8_t>(EventOpcode::Heals);
-        const uint8_t xp = static_cast<uint8_t>(EventOpcode::Xp);
-        const uint8_t rejected[] = {warp, heal, picker, train, clearLure,
-                                    plant, harvest, heals, xp};
-        for (uint8_t i = 0; i < sizeof(rejected); ++i) {
-            // [set flag2 = byte 0 mask 4][say {0}][op, operand padding][end]
-            uint8_t body[17] = {setF, 0, 4, say, 1, 0, 0, rejected[i],
-                                0,    0, 0, 0, 0, end};
-            dialogMenu.clear();
-            test.expectEq(vm.runBattleBody(body, sizeof(body)),
-                          static_cast<uint8_t>(0), F("battle op rejected"));
-            test.expectEq(dialogMenu.peek(), false,
-                          F("rejected battle body enqueues nothing"));
-            test.expectEq(getFlagById(gameState, 2), false,
-                          F("rejected battle body writes no flag"));
-        }
-        // Illegal guards reject the whole body too.
-        const uint8_t ifTrainer = static_cast<uint8_t>(EventOpcode::IfTrainer);
-        const uint8_t ifStage = static_cast<uint8_t>(EventOpcode::IfStage);
-        const uint8_t ifOk = static_cast<uint8_t>(EventOpcode::IfOk);
-        const uint8_t ifFlag = static_cast<uint8_t>(EventOpcode::IfFlag);
-        const uint8_t guardBodies[][8] = {
-            {ifTrainer, 0, 4, say, 1, 0, 0, end},
-            {ifStage, 0, 0, 5, say, 1, 0, 0},
-            {ifOk, 4, say, 1, 0, 0, end, 0},
-            {ifFlag, 0, 3, ifFlag, 0, 4, say, 1},
-            {ifFlag, 0, 1, end, 0, 0, 0, 0},
-        };
-        for (uint8_t i = 0; i < sizeof(guardBodies) / sizeof(guardBodies[0]);
-             ++i) {
-            dialogMenu.clear();
-            test.expectEq(vm.runBattleBody(guardBodies[i], 8),
-                          static_cast<uint8_t>(0), F("battle guard rejected"));
-            test.expectEq(dialogMenu.peek(), false,
-                          F("rejected guard queues nothing"));
-        }
         // False flag guard skips its say; the following say still queues.
-        // Flag 3 is flag_lesson, set by the entry leg above; clear it so
-        // the guard deterministically starts false.
+        // flag_lesson is set by the entry leg above; clear it so the guard
+        // deterministically starts false.
         clearFlagById(gameState, flag_lesson);
-        const uint8_t guarded[] = {ifFlag, 0, 8, 4, say, 1, 0, 1,
-                                   say,    1, 0, 2, end};
+        const uint8_t ifFlag = static_cast<uint8_t>(EventOpcode::IfFlag);
+        const uint8_t guarded[] = {ifFlag, flagByte(flag_lesson),
+                                   flagMask(flag_lesson), 4, say, 1, 0, 1,
+                                   say, 1, 0, 2, end};
         dialogMenu.clear();
         test.expectEq(vm.runBattleBody(guarded, sizeof(guarded)),
                       static_cast<uint8_t>(1), F("false guard skips one say"));
         test.expectEq(dialogMenu.pageIndex[0],
                       static_cast<uint16_t>(2), F("unguarded say queues"));
         dialogMenu.clear();
+        // True guard runs both says in authored order; clear the flag again
+        // for the reload-state leg below.
+        setFlagById(gameState, flag_lesson);
+        test.expectEq(vm.runBattleBody(guarded, sizeof(guarded)),
+                      static_cast<uint8_t>(2), F("true guard runs both says"));
+        test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(1),
+                      F("true guard first say"));
+        test.expectEq(dialogMenu.pageIndex[1], static_cast<uint16_t>(2),
+                      F("true guard second say"));
+        dialogMenu.clear();
+        clearFlagById(gameState, flag_lesson);
     }
     finishByLoop();
     test.expectEq(gameState.state, GameState_t::WORLD, F("entry battle exits"));

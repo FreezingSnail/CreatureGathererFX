@@ -22,7 +22,6 @@
 #include "fx_read_counter_test.hpp"
 #include "battle_view_test.hpp"
 #include "battle_presentation_test.hpp"
-#include "battle_hp_spike_test.hpp"
 #include "renderer_test.hpp"
 #include "blit_test.hpp"
 
@@ -35,7 +34,6 @@
 #include "arena_view_test.hpp"
 #include "arena_flow_test.hpp"
 #include "battle_presets_test.hpp"
-#include "battle_slim_test.hpp"
 #include "beta_area_flow_test.hpp"
 #include "lure_station_test.hpp"
 #include "field_source_test.hpp"
@@ -45,7 +43,6 @@
 #ifdef CGFX_DUEL_BATTLE
 #include "duel_kernel_test.hpp"
 #include "duel_session_integration_test.hpp"
-#include "duel_pick_row_test.hpp"
 #include "duel_view_contract_test.hpp"
 #include "duel_menu_test.hpp"
 #endif
@@ -203,7 +200,6 @@ int main() {
     BattleViewSuite(tests);
     std::cout << "BattleViewSuite finished" << std::endl;
     BattlePresentationSuite(tests);
-    BattleHpSpikeSuite(tests);
     std::cout << "BattlePresentationSuite finished" << std::endl;
     ArenaLifecycleSuite(tests);
     ArenaCatalogSuite(tests);
@@ -211,7 +207,6 @@ int main() {
     ArenaViewSuite(tests);
     ArenaFlowSuite(tests);
     BattlePresetsSuite(tests);
-    battle_slim_fixture::BattleSlimScaffoldSuite(tests);
     std::cout << "FirstBetaAreaFlowSuite" << std::endl;
     LureStationSuite(tests);
     FieldSourceSuite(tests);
@@ -229,8 +224,6 @@ int main() {
     DuelKernelSuite(tests);
     std::cout << "DuelSessionIntegrationSuite" << std::endl;
     DuelSessionIntegrationSuite(tests);
-    std::cout << "DuelPickRowSuite" << std::endl;
-    DuelPickRowSuite(tests);
     std::cout << "DuelViewContractSuite" << std::endl;
     {
         TestSuite duelViewSuite("Duel view contract");

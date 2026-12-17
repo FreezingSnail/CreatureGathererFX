@@ -42,32 +42,52 @@ inline void test_plant_stage(FxTest &test)
     test.expectEq(FIRST_BETA_PLOT_INDEX, static_cast<uint8_t>(0),
                   F("authored first-beta plot is packed plant stage index 0"));
 
-    // Exhaustive packed-byte coverage: every one of the 256 byte values at every
-    // byte position, with mixed surrounding bytes and packed boundaries.
+    // AVR boundary and mixed-neighbor coverage: representative packed bytes
+    // covering every two-bit slot stage (empty, planted, growing, mature) and
+    // mixed transitions at all eight byte positions plus the first/last bytes,
+    // checked against the independent per-slot oracle. The host suite retains
+    // the exhaustive 256-value oracle.
     const uint8_t backgrounds[2][8] = {
         {0x00, 0xFF, 0xAA, 0x55, 0x33, 0xCC, 0x0F, 0xF0},
         {0xFF, 0x00, 0x55, 0xAA, 0xCC, 0x33, 0xF0, 0x0F},
     };
-    for (uint8_t backgroundIndex = 0; backgroundIndex < 2; ++backgroundIndex) {
-        for (uint8_t position = 0; position < byteCount; ++position) {
-            for (uint16_t packed = 0; packed < 256; ++packed) {
-                uint8_t input[8] = {};
-                for (uint8_t byte = 0; byte < byteCount; ++byte) {
-                    input[byte] = byte == position
-                                      ? static_cast<uint8_t>(packed)
-                                      : backgrounds[backgroundIndex][byte];
-                }
+    const uint8_t edgePatterns[8] = {
+        0x00, 0x55, 0xAA, 0xFF, 0xE4, 0x1B, 0x33, 0xCC,
+    };
+    for (uint8_t row = 0; row < 2; ++row) {
+        uint8_t input[8] = {};
+        for (uint8_t byte = 0; byte < byteCount; ++byte) {
+            input[byte] = edgePatterns[(byte + row * 3u) & 7u];
+        }
+        PlantStage stage = PlantStage();
+        stage.restore(input);
+        stage.incrementAll();
+        uint8_t output[8] = {};
+        stage.serialize(output);
+        for (uint8_t byte = 0; byte < byteCount; ++byte) {
+            test.expectEq(output[byte], advanceByte(input[byte]),
+                          F("mixed neighbors advance every slot"));
+        }
+    }
+    for (uint8_t patternIndex = 0; patternIndex < 8; ++patternIndex) {
+        for (uint8_t edge = 0; edge < 2; ++edge) {
+            const uint8_t position = edge == 0 ? 0
+                                                : static_cast<uint8_t>(byteCount - 1);
+            uint8_t input[8] = {};
+            for (uint8_t byte = 0; byte < byteCount; ++byte) {
+                input[byte] = backgrounds[edge][byte];
+            }
+            input[position] = edgePatterns[patternIndex];
 
-                PlantStage stage = PlantStage();
-                stage.restore(input);
-                stage.incrementAll();
-                uint8_t output[8] = {};
-                stage.serialize(output);
+            PlantStage stage = PlantStage();
+            stage.restore(input);
+            stage.incrementAll();
+            uint8_t output[8] = {};
+            stage.serialize(output);
 
-                for (uint8_t byte = 0; byte < byteCount; ++byte) {
-                    test.expectEq(output[byte], advanceByte(input[byte]),
-                                  F("all 256 packed byte patterns advance every slot"));
-                }
+            for (uint8_t byte = 0; byte < byteCount; ++byte) {
+                test.expectEq(output[byte], advanceByte(input[byte]),
+                              F("edge packed byte advances every slot"));
             }
         }
     }

@@ -4,46 +4,45 @@
 #include "../fxdata.h"
 
 namespace {
-// Character counts in data/text/strings.txt. The legacy string parser keeps
-// one leading space, so generated bitmaps are five pixels wider than the text.
-const uint8_t creatureNameLengths[] PROGMEM = {
-    13, 12, 13, 11, 11, 11, 5, 8, 12, 4, 5, 8, 5, 5, 4, 10,
-    10, 9, 7, 6, 4, 4, 5, 3, 3, 8, 6, 10, 7, 7, 5, 4,
+// Precomputed exact bitmap pixel widths: five pixels per glyph, retaining the
+// leading blank cell the legacy string parser keeps; 0 for an empty entry.
+const uint8_t creatureNameWidths[] PROGMEM = {
+    70, 65, 70, 60, 60, 60, 30, 45, 65, 25, 30, 45, 30, 30, 25, 55,
+    55, 50, 40, 35, 25, 25, 30, 20, 20, 45, 35, 55, 40, 40, 30, 25,
 };
 #ifdef CGFX_TRAINER_DEMO_EXPANSION
-const uint8_t expansionCreatureNameLengths[] PROGMEM = {
-    9, 10, 13, 6, 11, 9, 11, 8,
-    7, 10, 9, 10, 9, 10, 8, 10,
-    8, 12, 13, 9, 10, 8, 8, 10,
-    9, 9, 9, 9, 11, 11, 11, 10,
+const uint8_t expansionCreatureNameWidths[] PROGMEM = {
+    50, 55, 70, 35, 60, 50, 60, 45,
+    40, 55, 50, 55, 50, 55, 45, 55,
+    45, 65, 70, 50, 55, 45, 45, 55,
+    50, 50, 50, 50, 60, 60, 60, 55,
 };
 #endif
-const uint8_t moveNameLengths[] PROGMEM = {
-    5, 7, 6, 5, 6, 6, 4, 7, 6, 6, 7, 4, 9, 8, 8, 7, 4,
-    4, 5, 5, 4, 6, 4, 3, 6, 11, 8, 4, 5, 10, 4, 9, 0,
-    7, 4, 0, 7, 7, 7, 5, 9, 8, 11, 10, 6,
+const uint8_t moveNameWidths[] PROGMEM = {
+    30, 40, 35, 30, 35, 35, 25, 40, 35, 35, 40, 25, 50, 45, 45, 40, 25,
+    25, 30, 30, 25, 35, 25, 20, 35, 60, 45, 25, 30, 55, 25, 50, 0,
+    40, 25, 0, 40, 40, 40, 30, 50, 45, 60, 55, 35,
 };
 
-uint8_t bitmapWidth(const uint8_t *lengths, uint8_t count, uint16_t id) {
+uint8_t bitmapWidth(const uint8_t *widths, uint8_t count, uint16_t id) {
     if (id >= count) {
         return 0;
     }
-    const uint8_t characters = pgm_read_byte(lengths + id);
-    return characters == 0 ? 0 : static_cast<uint8_t>(5 * (characters + 1));
+    return pgm_read_byte(widths + id);
 }
 } // namespace
 
 uint8_t readCreatureNameWidth(uint8_t id) {
 #ifdef CGFX_TRAINER_DEMO_EXPANSION
     if (id >= 32 && id < 64)
-        return bitmapWidth(expansionCreatureNameLengths,
-                           sizeof(expansionCreatureNameLengths), id - 32);
+        return bitmapWidth(expansionCreatureNameWidths,
+                           sizeof(expansionCreatureNameWidths), id - 32);
 #endif
-    return bitmapWidth(creatureNameLengths, sizeof(creatureNameLengths), id);
+    return bitmapWidth(creatureNameWidths, sizeof(creatureNameWidths), id);
 }
 
 uint8_t readMoveNameWidth(uint16_t id) {
-    return bitmapWidth(moveNameLengths, sizeof(moveNameLengths), id);
+    return bitmapWidth(moveNameWidths, sizeof(moveNameWidths), id);
 }
 
 uint8_t readEffectStringWidth() {

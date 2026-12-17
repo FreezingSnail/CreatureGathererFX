@@ -14,9 +14,24 @@ mkdir -p "$fixture"/tools "$fixture"/bin "$fixture"/src "$fixture"/.git "$fixtur
 printf '%s\n' authored >"$fixture/authored.txt"
 printf '%s\n' required >"$fixture/fxlayout.toml"
 printf '%s\n' required >"$fixture/cgfx-project.json"
-# The pack target validates the authored encounter profile before staging.
-# Provide a host stub so this staging contract does not need packed game data.
+# The pack target validates the authored encounter profile and converts the
+# tracked music sources before staging. Provide lightweight host stubs/sources
+# so this staging contract does not need real authoring data.
 printf '%s\n' 'int main() { return 0; }' >"$fixture/tools/check-encounter-profile.cpp"
+cat >"$fixture/tools/convert-music.c" <<'MOCK'
+#include <stdio.h>
+int main(int argc, char **argv) {
+    if (argc != 3) return 2;
+    FILE *out = fopen(argv[2], "wb");
+    if (!out) return 1;
+    fclose(out);
+    return 0;
+}
+MOCK
+mkdir -p "$fixture/data/music/source"
+for theme in overworld combat victory defeat opening village forest coast marsh ruins exploration; do
+    : >"$fixture/data/music/source/$theme.bin"
+done
 mkdir -p "$fixture/src/engine/world"
 : >"$fixture/src/engine/world/Encounter.hpp"
 : >"$fixture/src/engine/world/Chunk.hpp"

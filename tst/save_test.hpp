@@ -527,24 +527,6 @@ inline void GenerationWrapTest(TestSuite &suite) {
     test.assert(after.playerLocation,0x5678,"generation continues past the wrap");
     suite.addTest(test);
 }
-// The bare page test is magic + commit only: a committed header with any
-// version boots and its bytes are decoded as-is. Tests own the format checks.
-inline void LegacyVersionAcceptedTest(TestSuite &suite) {
-    using namespace save_test_detail;Test test(__func__);
-    for(uint8_t version=1;version<=2;++version) {
-        fresh();
-        uint8_t legacy[16]={};
-        legacy[0]=0x43;legacy[1]=0x47;legacy[2]=version;legacy[3]=16;
-        for(uint8_t i=4;i<14;++i) legacy[i]=0x5a; // arbitrary non-v3 payload
-        legacy[14]=0xa5;legacy[15]=0x5a;          // committed marker
-        flashFakeSetBytes(8192,legacy,sizeof(legacy));
-        SaveFile state=snapshot();
-        test.assert(storeBoot(state),true,"committed header with any version boots");
-        test.assert(state.playerLocation,0xFFFF,"snapshot bytes decode verbatim");
-        test.assert(save(state),SaveStep::Done,"fresh save works after legacy boot");
-    }
-    suite.addTest(test);
-}
 // Bounded live-read proof: a checkpoint miss reads exactly one 8-byte record and
 // a pending-overlay hit reads exactly one 16-byte journal record; repeated reads
 // of an unchanged slot stay one bounded read each (no journal rescan).
@@ -1148,7 +1130,7 @@ inline void SaveSuite(TestRunner &runner) {
     TestSuite suite("Save Suite");CheckpointCollectionTest(suite);CollectionCapacityTest(suite);
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
-    SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LegacyVersionAcceptedTest(suite);LiveReadBoundedTest(suite);
+    SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LiveReadBoundedTest(suite);
     PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);

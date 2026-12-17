@@ -7,6 +7,10 @@ build/*
 *.eep
 *.elf
 *.bin
+# Immutable authored C1 score streams for offline conversion to the packed D2
+# streams under data/music/*.bin (which remain ignored generated outputs).
+!data/music/source/
+!data/music/source/*.bin
 .DS_Store
 1.8.6
 libraries
@@ -49,6 +53,8 @@ harness/workspaces/shiva/
 !tools/tests/fixtures/fxdata-manifest/**/fxdata/generated/data.bin
 !tools/tests/fixtures/fxdata-manifest/*/dist/
 !tools/tests/fixtures/fxdata-manifest/*/dist/**
+# Raw-input fixture required by make test-pack-parity on clean checkouts
+!tools/tests/fixtures/moves.bin
 
 # Doctor fixture installed-core metadata (selected-core bundled libraries)
 !tools/tests/fixtures/doctor/core-data/**/libraries/

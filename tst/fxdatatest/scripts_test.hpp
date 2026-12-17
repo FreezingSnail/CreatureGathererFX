@@ -286,7 +286,7 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
     releaseButtons();
 
     // Rest (packet .9): the face script owns the tile now — one slot
-    // read, heal of the occupied party via the Heal request, and the
+    // read, the direct in-dispatch heal of the occupied party, and the
     // scripted Party rested dialog queued by the same dispatch.
     player.basic();
     player.creatureHPs[0] = 0;
@@ -330,10 +330,10 @@ inline void testNativeLandmarkPrecedence(FxTest &test) {
 }
 
 // VM-level semantics for records World also dispatches live: picker/train
-// return typed requests, rest heal yields a Heal request after queuing
-// its say, the plot record yields Plant/Harvest requests with the stage
-// guards and ok says driven by caller-supplied facts (packet .10), and
-// the boss record's guarded say+stop runs on real bytes.
+// return typed requests, rest applies a direct party heal during dispatch
+// while queueing its say, the plot record yields Plant/Harvest requests with
+// the stage guards and ok says driven by caller-supplied facts (packet .10),
+// and the boss record's guarded say+stop runs on real bytes.
 inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                                        uint8_t *slot) {
     const uint16_t chunk1 = Chunk::chunkOfLocation(To1D(9, 2));
@@ -356,16 +356,16 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     player.creatureHPs[0] = 0;
     request = vm.runLocal(slot, To1D(9, 4), To1D(10, 4), EventFacts());
     test.expectEq(request.kind,
-                  static_cast<uint8_t>(EventRequestKind::Heal),
-                  F("rest face record yields a Heal request"));
+                  static_cast<uint8_t>(EventRequestKind::None),
+                  F("rest heal ends with no request"));
     test.expectEq(dialogMenu.peek(), true,
                   F("rest heal continues to its say"));
     expectDialogText(test, 7, F("rest VM queues Party rested"));
     dialogMenu.clear();
-    // The VM itself does not heal on the Heal-request path; World applies
-    // it (proven end-to-end in the precedence case above).
-    test.expectEq(player.creatureHPs[0], static_cast<uint8_t>(0),
-                  F("VM leaves the heal to its consumer"));
+    // The shared VM executes Heal immediately on the occupied party during
+    // dispatch; no Heal request reaches World.
+    test.expectEq(player.creatureHPs[0], player.party[0].hp,
+                  F("VM heals the occupied party directly"));
 
     // Default facts supply no plot stage: every stage guard is false,
     // the unguarded harvest executes, probes not-ok, queues Bag full,
@@ -380,6 +380,9 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                   F("default facts harvest plot 0"));
     test.expectEq(request.b, static_cast<uint8_t>(0),
                   F("default facts harvest not-ok"));
+    test.expectEq(request.c,
+                  static_cast<uint8_t>(FIRST_BETA_HARVEST_ITEM + 1),
+                  F("harvest encodes reward item + 1"));
     expectDialogText(test, 13, F("default facts queue Bag full"));
     dialogMenu.clear();
 
@@ -412,6 +415,9 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
                       F("mature plot yields Harvest"));
         test.expectEq(request.b, static_cast<uint8_t>(1),
                       F("mature harvest with room is ok"));
+        test.expectEq(request.c,
+                      static_cast<uint8_t>(FIRST_BETA_HARVEST_ITEM + 1),
+                      F("mature harvest encodes reward item + 1"));
         expectDialogText(test, 12, F("mature harvest queues Lure picked"));
         dialogMenu.clear();
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
@@ -451,15 +457,22 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     expectDialogText(test, 14, F("boss text"));
     clearFlags();
 
-    // An out-of-range paged say index queues nothing and ends cleanly.
+    // A paged say with the maximum u8 page ID (255, encoded as BE-u16
+    // 0x00FF) queues it intact; out-of-range indices are rejected by the
+    // host profile before packing (world-script-profile-test).
     memset(slot, 0, 128);
-    const uint8_t invalidSay[] = {2, 16, 4, 5, 1, 1, 0xFF, 0xFF, 0};
-    memcpy(slot, invalidSay, sizeof(invalidSay));
+    const uint8_t maxPageSay[] = {2, 16, 4, 5, 1, 1, 0, 255, 0};
+    memcpy(slot, maxPageSay, sizeof(maxPageSay));
     request = vm.runLocal(slot, To1D(15, 4), To1D(16, 4), EventFacts());
     test.expectEq(request.kind, static_cast<uint8_t>(EventRequestKind::None),
-                  F("invalid say ends with no request"));
+                  F("max-page say ends with no request"));
+    test.expectEq(dialogMenu.peek(), true,
+                  F("max-page say queues one page"));
+    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(255),
+                  F("max page id retained"));
+    dialogMenu.clear();
     test.expectEq(dialogMenu.peek(), false,
-                  F("say past the text table queues nothing"));
+                  F("max-page queue clears to empty"));
     test.expectEq(readScriptTextCount() > 6, true,
                   F("generated text table is populated"));
 }

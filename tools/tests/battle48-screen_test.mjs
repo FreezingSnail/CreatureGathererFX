@@ -38,6 +38,19 @@ const authored = (key) => {
   assert.ok(strings.has(key), `missing authored string ${key}`);
   return strings.get(key);
 };
+const authoredNamespaceWidths = (namespace) => {
+  const keys = [...strings.keys()]
+    .filter((key) => key.startsWith(`${namespace}.`))
+    .sort((a, b) => {
+      const ia = Number(a.match(/(\d+)$/)[1]);
+      const ib = Number(b.match(/(\d+)$/)[1]);
+      return ia - ib;
+    });
+  assert.ok(keys.length > 0, `authored ${namespace} names present`);
+  return keys.map((key) => textWidth(strings.get(key)));
+};
+const parseByteTable = (text) =>
+  text.split(',').map((value) => Number(value.trim()));
 const symbolOf = (key) => key.split('.').pop();
 const entryOf = (symbol) => {
   const key = [...strings.keys()].find((candidate) => symbolOf(candidate) === symbol);
@@ -222,24 +235,48 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
-  // DuelView's lurePartWidth and InventoryMenu share the crafted lure/consumable
-  // charset (lures delegate to duel::lurePartWidth).
+  // DuelView's lurePartWidth and InventoryMenu carry the authored width tables.
+  // Every current tier/type/consumable name must match its generated pixel
+  // width including the retained leading blank formatting cell.
+  const tierWidths = authoredNamespaceWidths('LureTierNames');
+  const typeWidths = authoredNamespaceWidths('LureTypeNames');
+  const consumableWidths = authoredNamespaceWidths('ConsumableNames');
   const lureView = read('src/engine/battle/DuelView.hpp');
-  const lureTiers = lureView.match(/tierChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
-  const lureTypes = lureView.match(/typeChars\[\](?: PROGMEM)? = \{([^}]*)\};/);
-  assert.ok(lureTiers && lureTypes, 'lure picker charset tables present');
-  assert.deepEqual(lureTiers[1].split(',').map(Number),
-    [0, 1, 2].map((tier) => authored(`LureTierNames.lureTier${tier}`).length));
-  assert.deepEqual(lureTypes[1].split(',').map(Number),
-    [0, 1, 2, 3, 4, 5, 6, 7].map((type) => authored(`LureTypeNames.lureType${type}`).length));
+  const lureTierTables = [...lureView.matchAll(
+    /static const uint8_t tierWidths\[\](?: PROGMEM)? = \{([^}]*)\};/g)];
+  const lureTypeTables = [...lureView.matchAll(
+    /static const uint8_t typeWidths\[\](?: PROGMEM)? = \{([^}]*)\};/g)];
+  assert.equal(lureTierTables.length, 2, 'tierWidths tables present for AVR and host');
+  assert.equal(lureTypeTables.length, 2, 'typeWidths tables present for AVR and host');
+  for (const [, table] of lureTierTables)
+    assert.deepEqual(parseByteTable(table), tierWidths,
+      'tierWidths match authored tier name pixels');
+  for (const [, table] of lureTypeTables)
+    assert.deepEqual(parseByteTable(table), typeWidths,
+      'typeWidths match authored type name pixels');
 
   const inventory = read('src/engine/menu/InventoryMenu.cpp');
-  const consumables = inventory.match(/const uint8_t consumableChars\[\] PROGMEM = \{([^}]*)\};/);
-  assert.ok(consumables, 'bag charset tables present');
-  assert.deepEqual(consumables[1].split(',').map(Number),
-    [0, 1, 2, 3, 4, 5, 6, 7].map((id) => authored(`ConsumableNames.consumable${id}`).length));
+  const consumableTables = [...inventory.matchAll(
+    /const uint8_t consumableWidths\[\] PROGMEM = \{([^}]*)\};/g)];
+  assert.equal(consumableTables.length, 1, 'consumableWidths table present');
+  assert.deepEqual(parseByteTable(consumableTables[0][1]), consumableWidths,
+    'consumableWidths match authored consumable name pixels');
+  for (const key of strings.keys()) {
+    const width = textWidth(authored(key));
+    if (key.startsWith('LureTierNames.'))
+      assert.ok(17 + width <= 66, `${key} (${width}px) fits the tier column`);
+    else if (key.startsWith('LureTypeNames.'))
+      assert.ok(66 + width <= WIDTH, `${key} (${width}px) fits the type column`);
+    else if (key.startsWith('ConsumableNames.'))
+      assert.ok(17 + width <= WIDTH, `${key} (${width}px) fits the bag row`);
+  }
   assert.match(inventory, /return duel::lurePartWidth\(id, part\);/);
-  assert.match(inventory, /constexpr uint8_t kRowY\[kVisibleRows\] = \{8, 21, 34, 47\};/);
+  const inventoryRows = inventory.match(
+    /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \([^\n]*>= m\.view\.itemCount\)\s*continue;/);
+  assert.ok(inventoryRows, 'bag rows step y and skip absent rows without resetting');
+  assert.deepEqual([0, 1, 2, 3].map((row) =>
+    Number(inventoryRows[1]) + row * Number(inventoryRows[2])), [8, 21, 34, 47],
+    'bag row positions from the stepped loop');
   assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], itemPartWidth\(kind, id, 0\),\s*selected \? 1 : 0\);/);
   assert.match(inventory, /drawText\(66, y, m\.rowName\[row\]\[1\], itemPartWidth\(kind, id, 1\),\s*selected \? 1 : 0\);/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
@@ -247,7 +284,12 @@ test('pinned label widths match authored text and source constants', () => {
 
   // Collection view: rows, 80-px name cell, level/marker gutter, feedback line.
   const collection = read('src/engine/menu/CollectionMenu.cpp');
-  assert.match(collection, /constexpr uint8_t kRowY\[kVisibleRows\] = \{12, 24, 36, 48\};/);
+  const collectionRows = collection.match(
+    /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \(m\.rowSlot\[row\] == kNoSlot\) continue;/);
+  assert.ok(collectionRows, 'collection rows step y and skip empty slots without resetting');
+  assert.deepEqual([0, 1, 2, 3].map((row) =>
+    Number(collectionRows[1]) + row * Number(collectionRows[2])), [12, 24, 36, 48],
+    'collection row positions from the stepped loop');
   assert.match(collection, /constexpr uint8_t kNameMaxWidth = 80;/);
   assert.match(collection, /fillRect\(nameX, y, kNameMaxWidth, 8, WHITE\)/);
   assert.match(collection, /FRAME\(invert \? 1 : 0\)/);

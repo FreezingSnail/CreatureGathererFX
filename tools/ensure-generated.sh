@@ -73,9 +73,10 @@ fingerprint() {
         printf 'schema=1\n'
         printf 'tool-path=%s\n' "$tool"
         printf 'tool-sha256=%s\n' "$(sha256_file "$tool")"
-        for file in Makefile tools/ensure-generated.sh tools/emit-rust-teams.sh \
-            tools/emit-tool-version-stamp.sh tools/record-fxdata-manifest.sh \
-            tools/assert-fxdata-manifest.sh tools/fxdata-manifest-lib.sh; do
+        for file in Makefile tools/ensure-generated.sh tools/convert-music.c \
+            tools/emit-rust-teams.sh tools/emit-tool-version-stamp.sh \
+            tools/record-fxdata-manifest.sh tools/assert-fxdata-manifest.sh \
+            tools/fxdata-manifest-lib.sh; do
             test -f "$file" || return 1
             printf '%s\t%s\n' "$file" "$(sha256_file "$file")"
         done

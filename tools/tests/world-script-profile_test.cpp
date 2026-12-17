@@ -241,6 +241,9 @@ int main() {
         putBody(image, 2048, sayBody(256));
         rejectsAt(image, oneText, 2048, 0, "Say text index 256");
         image = templateImage();
+        putBody(image, 2048, sayBody(65535));
+        rejectsAt(image, oneText, 2048, 0, "Say text index 65535");
+        image = templateImage();
         putBody(image, 2048,
                 {oc(EventOpcode::SetFlag), static_cast<uint8_t>(kFlagBytes), 1,
                  oc(EventOpcode::End)});
@@ -914,8 +917,8 @@ int main() {
         rejectsAt(image, makeTextTable(5), 2054, 24, "exceeds the 24-byte bound");
     }
 
-    // Battle text guards are limited to IfFlag/IfNotFlag; IfOk/IfNotOk are
-    // rejected as non-battle guards.
+    // Battle text guards are limited to IfFlag/IfNotFlag; IfOk/IfNotOk and
+    // IfTrainer are rejected as non-battle guards.
     {
         Bytes image = templateImage();
         putBody(image, 2054,
@@ -927,6 +930,13 @@ int main() {
                 {oc(EventOpcode::IfNotOk), 4, oc(EventOpcode::Say), 1, 0, 0,
                  oc(EventOpcode::End)});
         rejectsAt(image, makeTextTable(1), 2055, 0, "not legal in battle text");
+        // IfTrainer is trainer_win-only; even a well-formed guard skip is
+        // rejected in a battle text hook.
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::IfTrainer), 0, 4, oc(EventOpcode::Say), 1, 0,
+                 0, oc(EventOpcode::End)});
+        rejectsAt(image, oneText, 2054, 0, "if trainer is only legal");
     }
     // Every ordinary opcode outside say/set/clear/stop is rejected in a
     // battle body, even as the only instruction before End.
@@ -962,6 +972,21 @@ int main() {
             body.push_back(oc(EventOpcode::End));
             putBody(image, 2054, body);
             rejectsAt(image, {0, 0}, 2054, 0, "not legal in battle text");
+        }
+        // A legal flag/say prefix does not hide a following non-battle op:
+        // the whole image is rejected at the illegal opcode's offset.
+        for (EventOpcode op : {EventOpcode::Warp, EventOpcode::Heal,
+                               EventOpcode::Picker, EventOpcode::Train,
+                               EventOpcode::ClearLure, EventOpcode::Plant,
+                               EventOpcode::Harvest, EventOpcode::Heals,
+                               EventOpcode::Xp}) {
+            Bytes image = templateImage();
+            Bytes body = {oc(EventOpcode::SetFlag), 0, 4,
+                          oc(EventOpcode::Say), 1, 0, 0, oc(op), 0, 0,
+                          oc(EventOpcode::End)};
+            putBody(image, 2054, body);
+            rejectsAt(image, oneText, 2054, 7,
+                      "not legal in battle text");
         }
         // A battle span that queues a seventh page is rejected even though
         // the body fits the 24-byte reader bound.

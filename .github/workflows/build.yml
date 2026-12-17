@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [ '*' ]
+    branches: [ '**' ]
 
 jobs:
   Build:
@@ -68,6 +68,18 @@ jobs:
         make test-manifest
         make test-generated-libs
         make test-pack-parity
+
+    # Host, ScriptVM and contract checks need the ignored generated fixtures
+    # (scripts.hpp, arena_demo_ids.hpp, scripts.bin, text.bin), so they run in
+    # this workspace after make gen rather than in a tool-less unit job.
+    - name: Host C++ suites
+      run: make test
+
+    - name: ScriptVM suites
+      run: make testvm
+
+    - name: Runner and Make contracts
+      run: make test-contracts
 
     - name: Build FX and report flash/RAM
       run: make ram

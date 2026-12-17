@@ -97,11 +97,13 @@ inline uint8_t scaleDamage(uint8_t base, uint8_t modifier10)
 inline uint8_t creatureModifier(uint8_t moveType, const uint8_t *types,
                                 uint8_t typeCount)
 {
-    for (uint8_t i = 0; i < typeCount; ++i)
-        if (relation(moveType, types[i]) == REL_WIN) return MOD_BONUS;
-    for (uint8_t i = 0; i < typeCount; ++i)
-        if (relation(moveType, types[i]) == REL_LOSE) return MOD_HALF;
-    return MOD_SAME;
+    uint8_t mod = MOD_SAME;
+    for (uint8_t i = 0; i < typeCount; ++i) {
+        const uint8_t rel = relation(moveType, types[i]);
+        if (rel == REL_WIN) return MOD_BONUS;
+        if (rel == REL_LOSE) mod = MOD_HALF;
+    }
+    return mod;
 }
 
 struct Member {

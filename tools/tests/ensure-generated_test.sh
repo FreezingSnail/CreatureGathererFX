@@ -11,9 +11,10 @@ fixture=$(CDPATH= cd -- "$fixture" && pwd -P)
 mkdir -p "$fixture"/bin "$fixture"/build/gen-cache "$fixture"/data \
     "$fixture"/maps "$fixture"/images "$fixture"/fxdata/generated \
     "$fixture"/src/vm "$fixture"/src/flags "$fixture"/dist "$fixture"/tools
-for path in Makefile tools/ensure-generated.sh tools/fxdata-manifest-lib.sh \
-    tools/record-fxdata-manifest.sh tools/assert-fxdata-manifest.sh \
-    tools/emit-rust-teams.sh tools/emit-tool-version-stamp.sh; do
+for path in Makefile tools/ensure-generated.sh tools/convert-music.c \
+    tools/fxdata-manifest-lib.sh tools/record-fxdata-manifest.sh \
+    tools/assert-fxdata-manifest.sh tools/emit-rust-teams.sh \
+    tools/emit-tool-version-stamp.sh; do
     cp -f "$root/$path" "$fixture/$path"
 done
 printf '%s\n' '{}' >"$fixture/cgfx-project.json"
@@ -154,6 +155,9 @@ must_be_stale 'Makefile changed'
 record_stamp
 printf '\n# generation script change\n' >>"$fixture/tools/emit-rust-teams.sh"
 must_be_stale 'generation script changed'
+record_stamp
+printf '\n/* music converter change */\n' >>"$fixture/tools/convert-music.c"
+must_be_stale 'music converter changed'
 record_stamp
 printf '\n# freshness policy change\n' >>"$fixture/tools/ensure-generated.sh"
 must_be_stale 'freshness helper changed'

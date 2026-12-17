@@ -16,20 +16,6 @@ uint8_t sideIndex(Side side)
     return static_cast<uint8_t>(side);
 }
 
-uint8_t benchIndexForOriginalSlot(const BattleState &state, Side side,
-                                  uint8_t originalSlot)
-{
-    const uint8_t index = sideIndex(side);
-    uint8_t bench = 0;
-    for (uint8_t slot = 0; slot < state.partyCount[index] &&
-         slot < PARTY_LIMIT; ++slot) {
-        if (slot == state.activeSlot[index]) continue;
-        if (slot == originalSlot) return bench;
-        ++bench;
-    }
-    return PARTY_LIMIT;
-}
-
 } // namespace
 
 bool sideDefeated(const BattleState &state, Side side)
@@ -60,9 +46,9 @@ bool canSwitch(const BattleState &state, Side side, uint8_t originalSlot)
         originalSlot == state.activeSlot[index]) {
         return false;
     }
-    const uint8_t benchSlot = benchIndexForOriginalSlot(state, side, originalSlot);
-    return benchSlot < static_cast<uint8_t>(count - 1) &&
-           state.bench[index][benchSlot].hp != 0;
+    const uint8_t benchSlot = originalSlot < state.activeSlot[index]
+        ? originalSlot : static_cast<uint8_t>(originalSlot - 1);
+    return state.bench[index][benchSlot].hp != 0;
 }
 
 } // namespace battle

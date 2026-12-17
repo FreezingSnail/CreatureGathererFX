@@ -4,6 +4,7 @@
 
 #include "atm_cmd_constants.h"
 
+#if !ATM_HAS_FX_COMPACT || ATM_FX_COMPACT_SFX
 static void trigger_note(const uint8_t note, struct atm_channel_state *ch)
 {
 	ch->dst_osc_params->phase_increment = note_index_2_phase_inc(note + ch->trans_config);
@@ -44,6 +45,7 @@ trigger_both:
 	ch->dst_osc_params->vol = ch->vol;
 	ch->dst_osc_params->mod = ch->mod;
 }
+#endif
 
 static void process_immediate_cmd(const uint8_t ch_index, const uint8_t cmd_id, struct atm_synth_state *score_state, struct atm_channel_state *ch)
 {
@@ -251,6 +253,7 @@ static void process_np_cmd(const struct atm_cmd_data *cmd, const uint8_t csz, st
 }
 
 #if ATM_HAS_FX_STREAM_BACKEND
+#if !ATM_HAS_FX_COMPACT || ATM_FX_COMPACT_SFX
 /* Apply one already-fetched command without touching a traversal pointer. Only
  * the compiled-stream decoder needs this form; the PROGMEM path keeps its exact
  * original process_cmd() below so ordinary library builds are unchanged. */
@@ -282,6 +285,7 @@ static void apply_cmd(const uint8_t ch_index, const struct atm_cmd_data *cmd, st
 		process_np_cmd(cmd, csz, score_state, ch);
 	}
 }
+#endif
 #else
 static void process_cmd(const uint8_t ch_index, const struct atm_cmd_data *cmd, struct atm_synth_state *score_state, struct atm_channel_state *ch)
 {

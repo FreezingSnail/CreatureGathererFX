@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <cstring>
 
 #include "test.hpp"
 #include "../src/common.hpp"
@@ -23,38 +24,71 @@ inline uint16_t litPixels()
     return count;
 }
 
-inline void assertPpGlyph(Test &test, uint16_t bits, uint8_t x, uint8_t y,
-                          const char *message)
+inline void expectedGlyphBuffer(uint8_t expected[Arduboy2Base::BUFFER_BYTES],
+                                uint16_t bits, uint8_t x, uint8_t y)
 {
-    Arduboy2Base::clear();
-    PpGlyph::draw(x, y, bits);
-    for (uint8_t py = 0; py < HEIGHT; ++py) {
-        for (uint8_t px = 0; px < WIDTH; ++px) {
-            bool expected = false;
-            if (px >= x && px < x + 3 && py >= y && py < y + 5) {
-                const uint8_t bit = static_cast<uint8_t>((py - y) * 3 + px - x);
-                expected = (bits & (1u << bit)) != 0;
-            }
-            test.assert(Arduboy2Base::getPixel(px, py), expected, message);
+    std::memset(expected, 0, Arduboy2Base::BUFFER_BYTES);
+    for (uint8_t row = 0; row < 5; ++row) {
+        for (uint8_t col = 0; col < 3; ++col) {
+            if ((bits & (1u << (row * 3 + col))) == 0) continue;
+            const uint8_t px = static_cast<uint8_t>(x + col);
+            const uint8_t py = static_cast<uint8_t>(y + row);
+            expected[static_cast<uint16_t>(py >> 3) * WIDTH + px] |=
+                static_cast<uint8_t>(1u << (py & 7));
         }
     }
 }
 
-inline void assertPpDigit(Test &test, uint8_t digit, uint16_t bits)
+inline void compareGlyphBuffer(Test &test, const uint8_t *expected,
+                               uint16_t bits, uint8_t x, uint8_t y,
+                               const char *message)
 {
-    Arduboy2Base::clear();
-    PpGlyph::digit(12, 4, digit);
-    for (uint8_t y = 0; y < HEIGHT; ++y) {
-        for (uint8_t x = 0; x < WIDTH; ++x) {
-            bool expected = false;
-            if (x >= 12 && x < 15 && y >= 4 && y < 9) {
-                const uint8_t bit = static_cast<uint8_t>((y - 4) * 3 + x - 12);
-                expected = (bits & (1u << bit)) != 0;
+    const uint8_t *actual = Arduboy2Base::sBuffer;
+    if (std::memcmp(actual, expected, Arduboy2Base::BUFFER_BYTES) == 0) {
+        test.assert(true, true, message);
+        return;
+    }
+    for (uint8_t py = 0; py < HEIGHT; ++py) {
+        for (uint8_t px = 0; px < WIDTH; ++px) {
+            const uint8_t mask = static_cast<uint8_t>(1u << (py & 7));
+            const uint16_t index =
+                static_cast<uint16_t>(py >> 3) * WIDTH + px;
+            const bool have = (actual[index] & mask) != 0;
+            const bool want = (expected[index] & mask) != 0;
+            if (have != want) {
+                std::string detail = std::string(message) +
+                                     " first mismatch at pixel (" +
+                                     std::to_string(px) + "," +
+                                     std::to_string(py) + ") for bits=" +
+                                     std::to_string(bits) + " x=" +
+                                     std::to_string(x) + " y=" +
+                                     std::to_string(y);
+                test.assert(have ? 1 : 0, want ? 1 : 0, detail);
+                return;
             }
-            test.assert(Arduboy2Base::getPixel(x, y), expected,
-                        "compact digit selector matches authored pixels");
         }
     }
+    test.assert(1, 0, message);
+}
+
+inline void assertPpGlyph(Test &test, uint16_t bits, uint8_t x, uint8_t y,
+                          const char *message)
+{
+    uint8_t expected[Arduboy2Base::BUFFER_BYTES];
+    expectedGlyphBuffer(expected, bits, x, y);
+    Arduboy2Base::clear();
+    PpGlyph::draw(x, y, bits);
+    compareGlyphBuffer(test, expected, bits, x, y, message);
+}
+
+inline void assertPpDigit(Test &test, uint8_t digit, uint16_t bits)
+{
+    uint8_t expected[Arduboy2Base::BUFFER_BYTES];
+    expectedGlyphBuffer(expected, bits, 12, 4);
+    Arduboy2Base::clear();
+    PpGlyph::digit(12, 4, digit);
+    compareGlyphBuffer(test, expected, bits, 12, 4,
+                       "compact digit selector matches authored pixels");
 }
 
 inline void PpGlyphPixelEquivalenceTest(TestSuite &suite)

@@ -167,8 +167,10 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
         if (buttons & (NAV_LEFT | NAV_UP))
             cursor_ = cursor_ == 0 ? static_cast<uint8_t>(bounded - 1)
                                    : static_cast<uint8_t>(cursor_ - 1);
-        else if (buttons & (NAV_RIGHT | NAV_DOWN))
-            cursor_ = static_cast<uint8_t>((cursor_ + 1) % bounded);
+        else if (buttons & (NAV_RIGHT | NAV_DOWN)) {
+            const uint8_t next = static_cast<uint8_t>(cursor_ + 1);
+            cursor_ = next >= bounded ? 0 : next;
+        }
 
         if (buttons & EDGE_B) {
             // Every duel offers ITEMS on the B page, so B always opens it.
@@ -203,8 +205,10 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
             if (buttons & (NAV_UP | NAV_LEFT))
                 cursor_ = cursor_ == 0 ? static_cast<uint8_t>(rows - 1)
                                        : static_cast<uint8_t>(cursor_ - 1);
-            else if (buttons & (NAV_DOWN | NAV_RIGHT))
-                cursor_ = static_cast<uint8_t>((cursor_ + 1) % rows);
+            else if (buttons & (NAV_DOWN | NAV_RIGHT)) {
+                const uint8_t next = static_cast<uint8_t>(cursor_ + 1);
+                cursor_ = next >= rows ? 0 : next;
+            }
         }
         if (buttons & EDGE_B) {
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) | PAGE_DUEL_PICK);

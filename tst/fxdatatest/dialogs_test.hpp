@@ -138,19 +138,27 @@ inline void test_dialogs(FxTest &test) {
         dialogMenu.clear();
     }
 
-    // Invalid authored index draws nothing (the VM validates before enqueue;
-    // this keeps a direct API caller from streaming an out-of-range panel).
+    // Queue edge: page ID 255 is a live u8 entry (the host profile bounds
+    // authored pages to 256), distinct from an actually empty queue. An
+    // empty queue streams no panel and leaves the framebuffer untouched;
+    // out-of-range indices are rejected before packing, so no runtime bound.
     {
         dialogMenu.clear();
-        test.expectEq(dialogMenu.pushScriptPage(0xFFFF, false), true,
-                      F("unbound page index queued"));
-        test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(0xFFFF),
-                      F("unbound index retained"));
-        arduboy.clear();
+        test.expectEq(dialogMenu.peek(), false, F("cleared queue is empty"));
+        memset(arduboy.getBuffer() + 5 * 128, 0xA5, 3 * 128);
         dialogMenu.drawPopMenu();
-        test.expectEq(screenBlank(), true,
-                      F("unbound page leaves the framebuffer untouched"));
-        dialogMenu.clear();
+        bool untouched = true;
+        for (uint16_t i = 0; i < 3 * 128u; ++i)
+            if (screen()[i] != 0xA5) untouched = false;
+        test.expectEq(untouched, true, F("empty queue leaves panel untouched"));
+        test.expectEq(dialogMenu.pushScriptPage(255, false), true,
+                      F("max page id queued"));
+        test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(255),
+                      F("max page id retained"));
+        test.expectEq(dialogMenu.peek(), true,
+                      F("max page id is not the empty queue"));
+        dialogMenu.popMenu();
+        test.expectEq(dialogMenu.peek(), false, F("max page pop empties queue"));
     }
 
     // Final dismissal: the queue empties and the next frame paints nothing.

@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest test-music music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -9,6 +9,10 @@ MINI_FQBN ?= arduboy-homemade:avr:arduboy-mini
 # linking plus shared function prologues save flash without changing measured
 # static RAM or painted stack. Shipping builds add the no-USB entry separately.
 AVR_RELAX_FLAGS ?= -mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X
+# Link-only -fno-gcse for shipping FX and matched device links (confirmed on
+# compiler.c.elf.extra_flags; C/C++ compile flags and AVR_RELAX_FLAGS stay
+# unchanged). Mini uses AVR_MINI_BUILD_PROPERTIES to keep its baseline link.
+AVR_LINK_GCSE_FLAGS ?= -fno-gcse
 # Propagate only battle-profile selection to tests, preserving their USB entry.
 # There is no world-VM profile selector anymore (packet .8): the single
 # event VM is always compiled, and the world-script guard always runs.
@@ -25,19 +29,13 @@ AVR_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES))
 AVR_FXTEST_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES) -DATM_FX_COMPACT_DIAG=1)
 AVR_FXTEST_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
-AVR_FXTEST_NO_FACTS_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_BATTLE_NO_FACTS $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
-AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # The dedicated duel suite must compile every TU with the compact duel profile;
 # a sketch-local define alone would not reach separately compiled TUs and could
 # silently build a legacy implementation. Selected for test_battle_duel only.
 AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Production-data device suites run without TEST/FX_READ_COUNTER so
 # LureStation/PlotReward read the actual packed cart rows instead of fixture
 # substitutions. Keep the duel compact profile and shipping arena symbols so
@@ -45,7 +43,7 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_PROD_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Music runtime toggle. AUDIO=0 is the zero-cost default: no engine flags, and
 # the vendored C translation units compile empty. AUDIO=1 enables the compact
 # ATMlib2FX backend, and the ring/loop flags must match data/music/*.bin
@@ -55,6 +53,10 @@ AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # sketches keep the stock core main so Serial P/F output remains available.
 AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
+	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
+# Mini keeps its original link flags (no FX-only link flag).
+AVR_MINI_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
 # Development-only iteration profile. `make dev` adds CGFX_DEV, which shortens
@@ -66,7 +68,7 @@ DEV_CPP_FLAGS ?= $(AVR_SHIPPING_CPP_FLAGS) -DCGFX_DEV
 # compact diagnostics.
 AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Use the physical application flash limit. Keep 400 B static free as an
 # independent guard; it does not measure painted stack.
 AVR_FLASH_BUDGET ?= 29696
@@ -113,7 +115,9 @@ WORLD_TEST_BIN ?= $(BUILD_DIR)/tests/world
 VM_TEST_BIN ?= $(BUILD_DIR)/tests/vm
 GENERATED_TEST_BIN ?= $(BUILD_DIR)/tests/generated
 MUSIC_TEST_BIN ?= $(BUILD_DIR)/tests/music
-MUSIC_PLAYBACK_BIN ?= $(BUILD_DIR)/tests/music-playback
+MUSIC_CONVERTER_BIN ?= $(BUILD_DIR)/tools/convert-music
+MUSIC_SOURCE_DIR ?= data/music/source
+MUSIC_THEMES ?= overworld combat victory defeat opening village forest coast marsh ruins exploration
 WORLD_SCRIPT_PROFILE_BIN ?= $(BUILD_DIR)/tools/check-world-script-profile
 WORLD_SCRIPT_PROFILE_TEST_BIN ?= $(BUILD_DIR)/tests/world-script-profile
 WORLD_SCRIPT_PROFILE_INPUT ?= fxdata/generated/scripts.bin
@@ -158,7 +162,7 @@ help:
 		'  dev      regenerate FX data, rebuild with CGFX_DEV (8-step plant growth), then launch Ardens' \
 		'  check    run generation, host tests, VM tests, then optional FX runtime tests' \
 		'  test-manifest run permanent generated-artifact tests' \
-		'  test-music verify the packaged FX theme streams, catalog, and reference playback traces' \
+		'  music-catalog-check validate current generated music streams and catalog' \
 		'  test-generated-libs check generated libs against the packed image; prerequisite: $(CXX)' \
 		'  test-pack-parity verify equivalent packing layouts with current generated inputs' \
 		'  spec     regenerate docs/game-design-spec.html from docs/game-design-spec/*.md' \
@@ -169,13 +173,15 @@ help:
 		'  test-fxtest-ram exercise the fail-closed device ELF static-RAM guard' \
 		'  test-contracts run the fast Make/runner contract tests used by push CI' \
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
-		'  fxtest-headless  run FX device sketches through Ardens serial capture; fails without ARDENS' \
+		'  fxtest-headless  run the 44 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
+		'  fxtest-demo  run the 3 opt-in arena demo FX sketches through Ardens serial capture' \
+		'  audio-smoke  run the opt-in AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
 		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
 		'  fxtest-build  compile device suites through one persistent stage per flag profile' \
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
-		'  fxtest-compile-all  compile every tst/fxdatatest/*.ino without Ardens' \
+		'  fxtest-compile-all  compile every applicable tst/fxdatatest/*.ino without Ardens' \
 		'' \
-		'Overrides: CXX, ARDUINO_CLI, FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_NO_FACTS_BUILD_PROPERTIES, AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO.'
+		'Overrides: CXX, ARDUINO_CLI, FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO.'
 
 setup:
 	@printf '%s\n' \
@@ -333,7 +339,7 @@ mini: world-script-profile-check encounter-packed-profile-check
 	@mkdir -p "$(ARDUINO_BUILD_PATH)/mini"
 	@set -eu; \
 	log="$(BUILD_DIR)/mini-build.log"; \
-	if ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(MINI_FQBN)" $(AVR_SHIPPING_BUILD_PROPERTIES) --build-path "$(ARDUINO_BUILD_PATH)/mini" --output-dir "$(BUILD_DIR)" . >"$$log" 2>&1; then \
+	if ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(MINI_FQBN)" $(AVR_MINI_BUILD_PROPERTIES) --build-path "$(ARDUINO_BUILD_PATH)/mini" --output-dir "$(BUILD_DIR)" . >"$$log" 2>&1; then \
 		cat "$$log"; \
 	else \
 		cat "$$log"; exit 1; \
@@ -472,7 +478,7 @@ lure-demo:
 	    file="$(LURE_DEMO_CART_DIR)/fxdata-data.bin" \
 	    save="$(LURE_DEMO_CART_DIR)/fxdata-save.bin"
 
-gen: gen-data gen-sprites gen-fixtures pack
+gen: music-convert gen-data gen-sprites gen-fixtures pack
 	@$(MAKE) --no-print-directory -j1 world-script-profile-check
 	@./tools/ensure-generated.sh --record . "$(GEN_CACHE_STAMP)" \
 	    "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)" "$(FXDATA_DIST_DIR)" \
@@ -509,7 +515,7 @@ gen-sprites:
 	@set -e; \
 	cgfx-tools --sprite-config fxsprites.toml
 
-pack: encounter-profile-check
+pack: music-convert encounter-profile-check
 	@set -e; \
 	mkdir -p "$(BUILD_DIR)" "$(DIST_DIR)"; \
 	stage="$$(cd "$$(mktemp -d "$(BUILD_DIR)/cgfx-pack.XXXXXX")" && pwd -P)"; \
@@ -528,7 +534,7 @@ pack: encounter-profile-check
 	./tools/assert-fxdata-manifest.sh "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)"; \
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
-check: gen test testvm test-beta-area test-world-script-profile world-script-profile-check test-encounter-profile test-manifest test-music test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
+check: gen test testvm test-beta-area test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
 	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
 
 # Authored first-beta contract (CreatureGathererFX-o845). The node suites pin the
@@ -554,7 +560,7 @@ final-gate:
 	run_id="$$(date -u +%Y%m%dT%H%M%SZ)-$$$$"; \
 	run="$(FINAL_GATE_LOG_DIR)/$$run_id"; \
 	mkdir -p "$$run"; \
-	suites="$(wildcard tst/fxdatatest/*.ino)"; \
+	suites="$(FXTEST_DEFAULT_INOS)"; \
 	printf '%s\n' $$suites >"$$run/suites.txt"; \
 	suite_count=$$(printf '%s\n' $$suites | grep -c . || true); \
 	if [ -f "$(FXDATA_BIN)" ]; then \
@@ -605,11 +611,12 @@ final-gate:
 	echo "final-gate: $$final_status; run $$run_id (check $${check_seconds}s, ram $${ram_seconds}s)"; \
 	test "$$check_ok" = 1 && test "$$ram_ok" = 1
 
-# Compile every device suite without launching Ardens. Use after editing a
-# shared tst/fxdatatest/*.hpp or a packed fixture; focused spikes do not prove
-# the other suites still compile.
+# Compile every applicable device suite without launching Ardens. Use after
+# editing a shared tst/fxdatatest/*.hpp or a packed fixture; focused spikes do
+# not prove the other suites still compile. Opt-in demos compile in both
+# profiles; the audio-only suite is skipped in silent builds where it is a stub.
 fxtest-compile-all:
-	@$(MAKE) --no-print-directory -j1 fxtest-build FXTEST_INOS="$(wildcard tst/fxdatatest/*.ino)"
+	@$(MAKE) --no-print-directory -j1 fxtest-build FXTEST_INOS="$(if $(filter 1,$(AUDIO)),$(FXTEST_ALL_INOS),$(filter-out $(FXTEST_AUDIO_SMOKE_INOS),$(FXTEST_ALL_INOS)))"
 
 # Authoritative suite/margin summary from the most recent gate check.log (or
 # pass SUITE_REPORT_LOG=<path>).
@@ -628,25 +635,35 @@ test-manifest:
 	./tools/tests/fxdata-manifest_test.sh
 	./tools/tests/ensure-generated_test.sh
 
+$(MUSIC_CONVERTER_BIN): tools/convert-music.c
+	@mkdir -p "$(dir $@)"
+	$(CC) -std=gnu11 -O2 -Wall -Wextra $< -o "$@"
+
+# Convert the immutable tracked C1 sources to the generated D2 packed streams.
+# The source directory is separate so an already-converted stream is never
+# fed back into the converter; outputs write atomically per theme.
+music-convert: $(MUSIC_CONVERTER_BIN)
+	@set -e; \
+	for theme in $(MUSIC_THEMES); do \
+		src="$(MUSIC_SOURCE_DIR)/$$theme.bin"; \
+		dst="data/music/$$theme.bin"; \
+		test -f "$$src" || { echo "music-convert: missing source $$src" >&2; exit 1; }; \
+		tmp="$$dst.tmp.$$$$"; \
+		trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+		"$(MUSIC_CONVERTER_BIN)" "$$src" "$$tmp"; \
+		mv -f "$$tmp" "$$dst"; \
+		trap - EXIT HUP INT TERM; \
+	done
+
 $(MUSIC_TEST_BIN): tst/audio/music_catalog_test.cpp
 	@mkdir -p "$(dir $@)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o "$@"
 
-# Host catalog/profile validation: packed stream contract, catalog.tsv rows,
-# MusicCatalog.hpp entries and published music_* symbols. AUDIO=1 builds and
-# test-music both run it before firmware or playback regression.
-music-catalog-check: $(MUSIC_TEST_BIN)
+# Host current-content safety validation: packed D2 stream contract, catalog.tsv
+# rows, MusicCatalog.hpp entries and published music_* symbols. Generated
+# content checks, default gate and AUDIO=1 builds run it after fresh conversion.
+music-catalog-check: $(MUSIC_TEST_BIN) music-convert
 	"$(MUSIC_TEST_BIN)" .
-
-# Host playback regression: real C engine against a mock oscillator/timer and
-# the music-specific C pgmspace shim; 11 songs x 20000 ticks with looping and
-# pause/resume hashed against the pre-fork reference trace.
-$(MUSIC_PLAYBACK_BIN): tst/audio/playback_test.c tst/audio/host/avr/pgmspace.h $(wildcard src/audio/atm/*.c src/audio/atm/*.h) Makefile
-	@mkdir -p "$(dir $@)"
-	$(CC) -std=gnu11 -O2 -Itst/audio/host -Isrc/audio/atm $(AVR_AUDIO_DEFINES) -DATM_FX_COMPACT_DIAG=1 tst/audio/playback_test.c src/audio/atm/atm_synth.c -o "$@"
-
-test-music: music-catalog-check $(MUSIC_PLAYBACK_BIN)
-	"$(MUSIC_PLAYBACK_BIN)" .
 
 # Generated-library integration tests: packed image <-> src/fxdata.h <-> the
 # generated sources, plus generated-header drift and text-block framing.
@@ -716,7 +733,7 @@ test-avr-build-budget:
 test-contracts:
 	sh tools/tests/make-contract-test.sh
 	sh tools/tests/fxtest-runner_test.sh
-	sh tools/tests/suite-report_test.sh
+	bash tools/tests/suite-report_test.sh
 
 # The legacy ordered-turn batch simulator (tools/battle-sim/) was retired after
 # the 5-type duel migration; its source and provenance live under
@@ -754,12 +771,22 @@ testvm:
 testvm-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
 
-FXTEST_INOS ?= $(wildcard tst/fxdatatest/*.ino)
+# The default silent selection is the 44 ordinary sketches. The three arena
+# demos and the AUDIO=1 audio smoke suite are opt-in: run them via
+# fxtest-demo/audio-smoke or an explicit FXTEST_INOS selection.
+FXTEST_DEMO_INOS = tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino
+FXTEST_AUDIO_SMOKE_INOS = tst/fxdatatest/test_readcounter_audio.ino
+FXTEST_OPT_IN_INOS = $(FXTEST_DEMO_INOS) $(FXTEST_AUDIO_SMOKE_INOS)
+FXTEST_ALL_INOS = $(wildcard tst/fxdatatest/*.ino)
+FXTEST_DEFAULT_INOS = $(filter-out $(FXTEST_OPT_IN_INOS),$(FXTEST_ALL_INOS))
+FXTEST_INOS ?= $(FXTEST_DEFAULT_INOS)
 FXTEST_NAMES = $(basename $(notdir $(FXTEST_INOS)))
 # Split instrumented suites keep their companion checks in the spike selection:
-# the wildcard targets already pick up every new .ino automatically.
+# the wildcard targets already pick up every new .ino automatically. The audio
+# smoke companion joins a readcounter spike only when AUDIO=1 is enabled.
 FXTEST_STACK_INOS = tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino
-FXTEST_READCOUNTER_INOS = tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_audio.ino tst/fxdatatest/test_readcounter_battle.ino
+FXTEST_READCOUNTER_BASE_INOS = tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_battle.ino
+FXTEST_READCOUNTER_INOS = $(FXTEST_READCOUNTER_BASE_INOS) $(if $(filter 1,$(AUDIO)),$(FXTEST_AUDIO_SMOKE_INOS))
 FXTEST_SPIKE_INO ?=
 FXTEST_SPIKE_COMPANIONS = $(if $(filter $(FXTEST_SPIKE_INO),$(FXTEST_READCOUNTER_INOS)),$(FXTEST_READCOUNTER_INOS)) $(FXTEST_STACK_INOS)
 FXTEST_SPIKE_INOS = $(sort $(FXTEST_SPIKE_INO) $(FXTEST_SPIKE_COMPANIONS))
@@ -782,6 +809,12 @@ fxtest-selection:
 		echo "fxtest: suite is outside tst/fxdatatest/*.ino: $$ino" >&2; \
 		exit 1; \
 	done
+	@for ino in $(FXTEST_INOS); do \
+		case "$${ino##*/}" in \
+			test_readcounter_audio.ino) \
+				test "$(AUDIO)" = "1" || { echo "fxtest: test_readcounter_audio requires AUDIO=1; use make audio-smoke" >&2; exit 1; } ;; \
+		esac; \
+	done
 
 # Early device spike: pair the selected feature suite with the painted stack
 # budget suite so increased call depth is caught before the full gate.
@@ -790,6 +823,15 @@ fxtest-spike:
 	@test -f "$(FXTEST_SPIKE_INO)" || { echo "fxtest-spike: suite not found at $(FXTEST_SPIKE_INO)" >&2; exit 1; }
 	@test -n "$(ARDENS)" || { echo "fxtest-spike: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
+
+# Opt-in device selections excluded from the default 44-suite silent gate.
+fxtest-demo:
+	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
+	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"
+
+audio-smoke:
+	@test -n "$(ARDENS)" || { echo "audio-smoke: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
+	@$(MAKE) --no-print-directory -j1 fxtest-headless AUDIO=1 FXTEST_INOS="$(FXTEST_AUDIO_SMOKE_INOS)"
 
 fxtest-headless:
 	@if [ -z "$(ARDENS)" ] && [ "$(FXTEST_OPTIONAL)" = "1" ]; then \
@@ -824,8 +866,6 @@ fxtest-build: fxtest-selection
 	refreshed=" "; \
 	for ino in $(FXTEST_NAMES); do \
 		case "$$ino" in \
-			test_battle_compact) profile=compact ;; \
-			test_battle_facts) profile=facts ;; \
 			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_stack_arena|test_stack_shop|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
 			test_two_area_prod|test_two_area_stack|test_shellstone_journey) profile=prod ;; \
 			*) profile=default ;; \
@@ -853,15 +893,7 @@ fxtest-build: fxtest-selection
 		mkdir -p "$$outdir"; \
 		cp -f "tst/fxdatatest/$$ino.ino" "$$stage/suite.ino"; \
 		echo $$ino; \
-		if [ "$$profile" = "compact" ]; then \
-		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
-		        $(AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES) \
-		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
-		elif [ "$$profile" = "facts" ]; then \
-		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
-		        $(AVR_FXTEST_NO_FACTS_BUILD_PROPERTIES) \
-		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
-		elif [ "$$profile" = "duel" ]; then \
+		if [ "$$profile" = "duel" ]; then \
 		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
 		        $(AVR_FXTEST_DUEL_BUILD_PROPERTIES) \
 		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
@@ -912,11 +944,40 @@ fxtest-run: fxtest-selection
 		elif [ "$$runner_status" -ne 0 ]; then \
 			echo "$$name: FAIL (Ardens exited $$runner_status)"; \
 			failed=1; \
-		elif printf '%s\n' "$$normalized_out" | grep -qx 'P'; then \
-			echo "$$name: PASS"; \
-		else \
+		elif ! printf '%s\n' "$$normalized_out" | grep -qx 'P'; then \
 			echo "$$name: FAIL (missing P/F marker; capture may be truncated, raise FXTEST_MS)"; \
 			failed=1; \
+		else \
+			counts="$$(printf '%s\n' "$$normalized_out" | awk -v suite="$$name" '\
+				{ \
+					if (index($$0, " PASSED=") == 0) next; \
+					summaries++; \
+					if (index($$0, suite " PASSED=") != 1) next; \
+					rest = substr($$0, length(suite) + 9); \
+					if (split(rest, parts, " ") != 2) next; \
+					if (parts[1] == "" || parts[1] ~ /[^0-9]/) next; \
+					if (index(parts[2], "FAILED=") != 1) next; \
+					failed_count = substr(parts[2], 8); \
+					if (failed_count == "" || failed_count ~ /[^0-9]/) next; \
+					passed = parts[1]; valid = 1 \
+				} \
+				END { if (summaries != 1 || !valid) exit 1; print passed, failed_count }' || true)"; \
+			if [ -z "$$counts" ]; then \
+				echo "$$name: FAIL (missing matched suite result or counts; duplicate/contradictory summary rejected)"; \
+				failed=1; \
+			else \
+				passed="$${counts%% *}"; \
+				failed_checks="$${counts#* }"; \
+				if [ "$$failed_checks" -ne 0 ]; then \
+					echo "$$name: FAIL ($$failed_checks failed checks)"; \
+					failed=1; \
+				elif [ "$$passed" -le 0 ]; then \
+					echo "$$name: FAIL (zero executed checks)"; \
+					failed=1; \
+				else \
+					echo "$$name: PASS"; \
+				fi; \
+			fi; \
 		fi; \
 	done; \
 	test "$$failed" -eq 0

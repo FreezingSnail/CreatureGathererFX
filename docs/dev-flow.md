@@ -5,21 +5,26 @@ agent. `AGENTS.md` carries the short list.
 
 ## Inner loop vs full gate
 
-- Host: `make test`; ScriptVM: `make testvm`.
+- Host: `make test`; ScriptVM: `make testvm`; Make/runner contracts: `make test-contracts`;
+  self-contained duel kernel parity: `make sim-test`. The first three read ignored generated
+  fixtures and require `make gen` on a clean checkout (CI runs them in the generated workspace).
 - `make dev` builds with `-DCGFX_DEV` and advances plant growth every 8 overworld steps instead of
   the authored 128. `make run`, `build`, mini, demo and gate builds keep 128; do not use the dev
   profile as acceptance evidence.
 - One device suite while iterating:
   `make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_save.ino` (`FXTEST_INOS` is a `?=` override;
-  the default is the whole wildcard).
+  the default selection is the 44 default silent sketches; demos and audio smoke run separately).
 - First device spike for work that can affect call depth or stack use:
   `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino`; this runs the selected suite
   with `test_stack`. Set `ARDENS=/path/to/Ardens`; the target errors instead of silently skipping.
-- Full device gate: `make fxtest-headless` compiles every `tst/fxdatatest/*.ino` suite and
-  requires each to print an exact `P` or `F` marker. Direct device targets are required: unset or
-  unusable `ARDENS`, an empty selection, or a nonexistent suite fails. Only `make check` takes the
-  optional device skip (`FXTEST_OPTIONAL=1`); an Ardens without `captureserial` is BLOCKED, never a
-  pass.
+- Full device gate: `make fxtest-headless` compiles the 44 default silent device suites and
+  requires each to print an exact `P` or `F` marker with a matched, non-empty executed check count.
+  Direct device targets are required: unset or unusable `ARDENS`, an empty selection, a nonexistent
+  suite, or an unexecuted check fails. Only `make check` takes the optional device skip
+  (`FXTEST_OPTIONAL=1`); an Ardens without `captureserial` is BLOCKED, never a pass. `make
+  fxtest-demo` runs the 3 demo sketches and `make audio-smoke` runs the opt-in audio smoke sketch;
+  the full set is 48 sketches (44 default + 3 demos + 1 audio). `make fxtest-compile-all` compiles
+  every suite without Ardens.
 - Device compilation (`fxtest-build`) uses one persistent stage per flag profile
   (`build/fxtest/profiles/<profile>/suite`) with a stable `suite.ino` whose content is swapped per
   suite. Only the sketch TU recompiles and relinks per later suite (~1.4-2.3 s); the first suite
@@ -56,42 +61,40 @@ agent. `AGENTS.md` carries the short list.
   `test_duel_resources` and `test_win_exp` outside the touched suite.
 - Use `make suite-report` (or pass a gate run directory/`check.log`) for the authoritative suite
   count, per-suite accounting, named save/menu/mode stack figures, and flash/static margins. It
-  counts all 36 sketches including `fxdatatest.ino`, marks missing/interrupted/mismatched runs
-  INCOMPLETE, and withholds RAM that is not paired to the same run. Do not carry worker summary
-  counts into reports without checking the gate log.
+  accounts for the 44 default silent sketches (48 including the 3 demos and 1 audio smoke), marks
+  missing/interrupted/mismatched/unexecuted runs INCOMPLETE, and withholds RAM that is not paired
+  to the same run. Do not carry worker summary counts into reports without checking the gate log.
 
 ## AUDIO builds
 
 - `AUDIO=0` is the default and the shipping image: no engine translation units, no theme table, no
-  runtime state — the flash image is byte-identical to a build that never had audio. `AUDIO=1` adds
-  the compact ATMlib2FX runtime and the packed theme streams; it is FX-only (`make mini AUDIO=1`
-  fails intentionally). `AUDIO=1` is not part of `make check` or `final-gate`, so a bead touching
-  audio must run both profiles explicitly.
-- `AUDIO=1 make build` and `AUDIO=1 make fxtest-build` run the host catalog validator
-  (`tst/audio/music_catalog_test.cpp .`) before compiling any audio firmware, rejecting streams
-  outside the compact player's validated command/stream contract. `AUDIO=0` keeps its previous
-  build path with no music validation.
+  runtime state. `AUDIO=1` adds the compact ATMlib2FX runtime and the packed theme streams; it is
+  FX-only (`make mini AUDIO=1` fails intentionally). `AUDIO=1` is not part of `make check` or
+  `final-gate`, so a bead touching audio must run both profiles explicitly.
+- `make gen` / `make music-convert` convert the tracked `0xC1` sources in `data/music/source/`
+  to the generated `0xD2` streams in `data/music/`; `music-catalog-check`, `AUDIO=1 make build`
+  and `AUDIO=1 make fxtest-build` depend on that conversion. The host catalog validator
+  (`tst/audio/music_catalog_test.cpp .`) enforces the D2 register-stream contract needed for
+  current authored-data safety (ranges, loop/END boundaries, refill demand, catalog and generated
+  `music_*` agreement) and rejects stale C1/malformed streams before compiling audio firmware.
+  Music is under active development: there are no score regression hashes or playback traces and
+  no backward-compatibility requirement; `make test-music` is retired. `AUDIO=0` keeps its build
+  path with no music validation or engine code.
 - Focused verification:
-  - `AUDIO=1 make ram` and `AUDIO=0 make ram` (link + flash/static delta).
-  - `AUDIO=1 make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter.ino` — proves the
-    service path, save pause/resume, state routing, stream health (`underruns`, `error`,
-    `max_service_gap`) and painted stack headroom in one run. `fxtest-spike` expands a
-    `test_readcounter*` selection to `test_readcounter`, `test_readcounter_audio` and
-    `test_readcounter_battle`, and always includes the stack group (`test_stack`,
-    `test_stack_arena`, `test_stack_shop`). The wildcard device gate selects all split sketches
-    automatically.
-  - `AUDIO=0` spike of the same suite as the control: the binary must stay identical and the suite
-    must still pass.
-  - `AUDIO=1 make battle-test` boots the trainer demo on the combat theme; `AUDIO=0` keeps it
-    silent. The battle-test build now uses the shipping profile plus `CGFX_TRAINER_DEMO`.
-- Theme data: `make test-music` runs the strengthened host catalog validator (exact catalogued
-  sizes, 0xC1 streaming-loop framing, command/operand and stream-bound restrictions,
-  `data/music/catalog.tsv`, `src/audio/MusicCatalog.hpp`, and `music_*` symbols) and the host
-  playback regression. The regression compiles the real C engine with the music-specific C
-  `pgmspace.h` shim under `tst/audio/host` and a mock oscillator/timer, then plays all 11 songs
-  for 20,000 ticks each with looping and two pause/resume cycles and matches hashed tempo and
-  four-oscillator traces against the pre-fork reference player. Never hand-edit a theme `.bin`;
-  follow `data/music/README.md`.
+  - `AUDIO=1 make ram` and `AUDIO=0 make ram` (link + flash/static delta). Fresh measured results:
+    `AUDIO=1` 29,060 B flash / 1,817 B static (636 B flash free); `AUDIO=0` 27,380 B flash /
+    1,693 B static; delta 1,680 B flash / 124 B static. `FX_DATA_PAGE` moved from `0xf33c` to
+    `0xf35c`, so both profiles require a `dist/fxdata.bin` generated with the same firmware; save
+    pages are unchanged.
+  - `make music-catalog-check` runs the host current-content validation after conversion.
+  - `make audio-smoke` is the opt-in `AUDIO=1` audio device check (live service, save/resume,
+    underruns). Physical audio quality remains unverified.
+  - `make fxtest-demo` runs the 3 demo device sketches; demos and `make audio-smoke` are separate
+    from the 44-sketch default silent device selection (48 sketches in total).
+- Theme data: `make music-catalog-check` validates current conversion output and generated symbol
+  agreement; never hand-edit a theme `.bin`. Music is under active development, with no fixed
+  score hashes, playback traces, or old-cartridge compatibility requirement; `make test-music` is
+  retired. Change a tracked source and follow `data/music/README.md`.
 - Routing lives at the state edges (`ModeState::enterBattle`/`exitBattle`,
   `BattleFlow::finishBattle`); keep transitions off the per-frame path so FX reads only happen on
   changes. The theme table is PROGMEM-resident and read once per change.

@@ -24,10 +24,17 @@
 #include "stack_test.hpp"
 #include "duel_session_fixture.hpp"
 #include "generated/opponent_data.hpp"
+#include "src/engine/draw.h"
 #include "src/engine/battle/BattleFlow.hpp"
 #include "src/engine/battle/BattlePresets.hpp"
 #include "src/engine/battle/BattleScene.hpp"
+#include "src/engine/world/FieldSource.hpp"
+#include "src/engine/world/LureStation.hpp"
+#include "src/engine/world/LureZone.hpp"
 #include "src/lib/ReadData.hpp"
+#if defined(CGFX_ARENA_SHIPPING)
+#include "src/engine/arena/ArenaShipping.hpp"
+#endif
 
 namespace duel_resource_detail {
 
@@ -53,6 +60,8 @@ const __FlashStringHelper *phaseName(uint8_t phase)
 uint32_t worstByPhase[PH_COUNT];
 uint32_t worstOverall;
 uint8_t worstPhase;
+uint8_t phaseSeen;
+bool pickRowSeen;
 
 inline uint8_t phaseOf()
 {
@@ -66,6 +75,7 @@ inline uint8_t phaseOf()
 
 inline void record(uint8_t phase, uint32_t dt)
 {
+    phaseSeen = static_cast<uint8_t>(phaseSeen | (1u << phase));
     if (dt > worstByPhase[phase]) worstByPhase[phase] = dt;
     if (dt > worstOverall) {
         worstOverall = dt;
@@ -73,54 +83,84 @@ inline void record(uint8_t phase, uint32_t dt)
     }
 }
 
-// Draw exactly like CreatureGathererFX.ino: scene, then the feedback arm while
-// the duel result dwell/terminal is active, otherwise the (concealed or choice)
-// menu arm.
-inline void renderFrame()
+// Match the shipping run()/render()/display path for the active mode. The
+// union's active member is the menu (BattleFlow never constructs feedback);
+// the battle scene reads feedback from resident state. The exit frame renders
+// the restored world before display, exactly like CreatureGathererFX.ino.
+inline void renderCurrent()
 {
-    battle::BattleScene::draw(battleSession().state(), -1,
-                              battleSession().duelResultTick(),
-                              battleSession().result().flags);
-    if (battleSession().duelFeedbackActive())
-        modeState.battle.ui.feedback.draw();
-    else if (modeState.battle.ui.menu.initialized())
-        modeState.battle.ui.menu.draw();
+    if (gameState.state == GameState_t::BATTLE) {
+        battle::BattleMode &mode = modeState.battle;
+        battle::BattleScene::draw(battleSession().state(),
+                                  mode.ui.menu.duelCursor(),
+                                  battleSession().duelResultTick(),
+                                  battleSession().result().flags);
+        if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
+            mode.ui.menu.draw();
+#if CGFX_DIALOG_QUEUE_ENABLED
+        if (dialogMenu.peek()) dialogMenu.drawPopMenu();
+#endif
+    } else if (gameState.state == GameState_t::WORLD) {
+        if (collectionMenuWorldOpen()) {
+            collectionMenuWorldDraw(LureZone::inventory());
+            return;
+        }
+        drawMapFast(worldState());
+        drawPlayer(worldState());
+        LureZone::drawOverlay();
+        LureStation::drawOverlay();
+        FieldSource::drawOverlay();
+        drawShopMenu();
+#if defined(CGFX_ARENA_SHIPPING)
+        arena::shipping::worldOverlayDraw();
+#endif
+#if CGFX_DIALOG_QUEUE_ENABLED
+        if (dialogMenu.peek()) dialogMenu.drawPopMenu();
+#endif
+    }
 }
 
-// Every timed frame goes through BattleFlow::update so the feedback/menu union
-// is constructed exactly as in shipping. Render/session reads are guarded by
-// the BATTLE game state: after finishBattle the battle union is inactive World.
+// One full shipped frame: update (BATTLE mode), render the current mode, and
+// display. Every timed observation is a complete frame.
 inline void timeFlowFrame(uint8_t edges)
 {
     const uint8_t phase = phaseOf();
+    if (phase == PH_NEWCHOICE && battleSession().awaitingPlayer() &&
+        modeState.battle.ui.menu.duelCursor() >= 0)
+        pickRowSeen = true;
     const unsigned long t0 = micros();
-    BattleFlow::update(edges);
-    if (gameState.state == GameState_t::BATTLE) {
-        renderFrame();
-        FX::display(CLEAR_BUFFER);
-    }
+    if (gameState.state == GameState_t::BATTLE)
+        BattleFlow::update(edges);
+    renderCurrent();
+    FX::display(CLEAR_BUFFER);
     record(phase, static_cast<uint32_t>(micros() - t0));
 }
 
-// Timed trainer setup transition (beginTrainer + first-choice commit).
+// Timed trainer setup frame (beginTrainer + the first Choice update/render/display).
 inline void beginTrainerTimed(uint8_t trainerId)
 {
     const unsigned long t0 = micros();
     battleSession().beginTrainer(trainerId);
-    const uint32_t dt = static_cast<uint32_t>(micros() - t0);
-    record(PH_NEWCHOICE, dt);
+    BattleFlow::update(0);
+    renderCurrent();
+    FX::display(CLEAR_BUFFER);
+    record(PH_NEWCHOICE, static_cast<uint32_t>(micros() - t0));
+}
+
+inline bool roundStopped()
+{
+    if (gameState.state != GameState_t::BATTLE) return true;
+    return !battleSession().isActive() || battleSession().exitReady() ||
+           battleSession().awaitingPlayer();
 }
 
 // Drive a submitted round through BattleFlow until the next Choice/terminal.
-inline void driveRound()
+// Returns false if the bounded loop timed out without reaching a stop state.
+inline bool driveRound()
 {
-    for (uint16_t i = 0; i < 400; ++i) {
-        if (gameState.state != GameState_t::BATTLE) break;
-        if (!battleSession().isActive() || battleSession().exitReady() ||
-            battleSession().awaitingPlayer())
-            break;
+    for (uint16_t i = 0; i < 400 && !roundStopped(); ++i)
         timeFlowFrame(0);
-    }
+    return roundStopped();
 }
 
 } // namespace duel_resource_detail
@@ -138,6 +178,8 @@ inline void duel_resource_test(FxTest &test)
     for (uint8_t i = 0; i < PH_COUNT; ++i) worstByPhase[i] = 0;
     worstOverall = 0;
     worstPhase = 255;
+    phaseSeen = 0;
+    pickRowSeen = false;
 
     const uint16_t base =
         reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
@@ -170,23 +212,29 @@ inline void duel_resource_test(FxTest &test)
         FxReadCounter::resetFrame();
         beginTrainerTimed(personaTrainerId[group]);
 
-        timeFlowFrame(0); // newChoice: AI commit + menu text cache
         uint8_t revealed = 0;
+        bool ok = true;
         for (uint8_t round = 0; round < 8; ++round) {
-            timeFlowFrame(0);           // choice rebuild (edge ignored)
-            timeFlowFrame(MENU_EDGE_A); // open the move page
-            timeFlowFrame(MENU_EDGE_A); // submit the lowest usable move
-            uint16_t guard = 0;
-            while (gameState.state == GameState_t::BATTLE &&
-                   battleSession().isActive() &&
-                   !battleSession().awaitingPlayer() &&
-                   !battleSession().exitReady() && guard++ < 200)
-                timeFlowFrame(0);
+            if (!battleSession().awaitingPlayer()) { ok = false; break; }
+            const uint8_t beforeRound = battleSession().state().round;
+            timeFlowFrame(MENU_EDGE_A); // pick-row A submits the lowest usable move
             if (gameState.state != GameState_t::BATTLE ||
-                !battleSession().isActive() || battleSession().exitReady())
+                !battleSession().isActive() ||
+                battleSession().awaitingPlayer() || battleSession().exitReady()) {
+                ok = false;
                 break;
+            }
+            if (!driveRound()) { ok = false; break; }
+            if (gameState.state != GameState_t::BATTLE) break;
+            if (!battleSession().isActive() || battleSession().exitReady()) break;
+            if (battleSession().state().round !=
+                static_cast<uint8_t>(beforeRound + 1u)) {
+                ok = false;
+                break;
+            }
             ++revealed;
         }
+        test.expectEq(ok, true, F("round submissions complete"));
         test.expectEq(revealed, static_cast<uint8_t>(8),
                       F("8 revealed rounds completed for the persona group"));
         if (gameState.state == GameState_t::BATTLE && battleSession().isActive())
@@ -224,8 +272,10 @@ inline void duel_resource_test(FxTest &test)
         state.moveUsesSpent[1][1] = EarthDuelBit;
 
         // Round 1: attack with plant (records plant history).
-        battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
-        driveRound();
+        const bool firstAccepted =
+            battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
+        test.expectEq(firstAccepted, true, F("switch fixture round 1 accepted"));
+        test.expectEq(driveRound(), true, F("switch fixture round 1 completes"));
 
         const uint8_t foeActiveBefore = state.activeSlot[1];
         const uint8_t playerActiveBefore = state.activeSlot[0];
@@ -241,7 +291,7 @@ inline void duel_resource_test(FxTest &test)
         const bool playerSwitchOk =
             battleSession().submitIntent({MenuIntentKind::SelectParty, playerTarget});
         test.expectEq(playerSwitchOk, true, F("player switch accepted"));
-        driveRound();
+        test.expectEq(driveRound(), true, F("switch fixture round 2 completes"));
         test.expectEq(state.activeSlot[1] != foeActiveBefore, true,
                       F("foe original slot changed (AI committed switch)"));
         test.expectEq(state.activeSlot[0] != playerActiveBefore, true,
@@ -271,8 +321,10 @@ inline void duel_resource_test(FxTest &test)
         state.active[1].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
         state.active[1].hp = state.active[1].maxHp = 1;
         // beginTrainer gave the foe real bench members (living).
-        battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
-        driveRound();
+        const bool koAccepted =
+            battleSession().submitIntent({MenuIntentKind::SelectMove, 0});
+        test.expectEq(koAccepted, true, F("KO fixture attack accepted"));
+        test.expectEq(driveRound(), true, F("KO fixture round completes"));
         test.expectEq(state.activeSlot[1], 1,
                       F("ordinary KO promotes first living original slot"));
         exitBattle();
@@ -283,15 +335,29 @@ inline void duel_resource_test(FxTest &test)
         preparePlayer();
         beginWildDuel(false, 0);
         configureMatchup(FireAuthored, SpiritAuthored, FireAuthored, FireAuthored, 100, 5);
-        BattleFlow::update(0);
-        BattleFlow::update(MENU_EDGE_A);
-        BattleFlow::update(MENU_EDGE_A);
-        for (uint16_t i = 0; i < 400 && gameState.state == GameState_t::BATTLE &&
-                            battleSession().isActive() &&
-                            !battleSession().exitReady(); ++i)
-            timeFlowFrame(0);
-        // One more Flow update includes finishBattle/exit and its world restore.
-        if (gameState.state == GameState_t::BATTLE) timeFlowFrame(0);
+        timeFlowFrame(0);           // Choice entry builds the pick row
+        timeFlowFrame(MENU_EDGE_A); // submit the lowest usable move
+        const bool submitted =
+            gameState.state == GameState_t::BATTLE &&
+            battleSession().isActive() &&
+            !battleSession().awaitingPlayer() &&
+            !battleSession().exitReady();
+        test.expectEq(submitted, true, F("terminal attack submitted"));
+        if (submitted) {
+            uint16_t guard = 0;
+            while (guard < 400 && gameState.state == GameState_t::BATTLE &&
+                   battleSession().isActive() &&
+                   !battleSession().exitReady()) {
+                timeFlowFrame(0);
+                ++guard;
+            }
+        }
+        const bool exitReadyNow =
+            gameState.state == GameState_t::BATTLE &&
+            battleSession().isActive() && battleSession().exitReady();
+        test.expectEq(exitReadyNow, true, F("terminal reaches exitReady"));
+        // The exit frame runs finishBattle and renders the restored world.
+        if (exitReadyNow) timeFlowFrame(0);
         // After the world restore only the world state is valid to read.
         test.expectEq(gameState.state == GameState_t::WORLD, true,
                       F("terminal reaches the world restore"));
@@ -309,6 +375,9 @@ inline void duel_resource_test(FxTest &test)
     test.expectEq(headroom >= 219, true, F("duel session headroom >= 219 B"));
     test.expectEq(static_cast<uint8_t>(step), static_cast<uint8_t>(SaveStep::Done),
                   F("save chain completes"));
+    test.expectEq(phaseSeen, static_cast<uint8_t>((1u << PH_COUNT) - 1u),
+                  F("all duel phases timed"));
+    test.expectEq(pickRowSeen, true, F("choice pick row active"));
     test.expectEq(worstOverall <= frame_budget_test_detail::FRAME_BUDGET_US, true,
                   F("worst frame <= 19230 us"));
 }

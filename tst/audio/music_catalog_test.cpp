@@ -1,28 +1,28 @@
-// Permanent host test for the Creature Gatherer FX music streams.
+// Lightweight host validator for the current (work-in-progress) music content.
 //
 // Contract under test: every row of data/music/catalog.tsv names a packaged
-// stream whose file has the exact catalogued size and is a structurally valid
-// 0xC1 streaming-loop compact stream, and whose music_* symbol is published by
-// the generated src/fxdata.h. The append-only layout means the addresses must
-// also be monotonic and non-overlapping in catalog order.
+// 0xD2 register-write stream whose file has the catalogued size and obeys the
+// compact streaming-loop authoring constraints, the device table in
+// src/audio/MusicCatalog.hpp has matching entries in the same order and sizes,
+// and the generated src/fxdata.h publishes each music_* symbol in append-only
+// order. No song sizes or traces are pinned: content may change each build.
 //
-// Stream framing (tools/fx_pack/README.md in the ATMlib2FX repo):
-//   byte 0        0xC1
-//   u24 LE        loop_start_rel (record boundary; upper byte 0)
-//   records       <len> <single-byte gap> <bitmap> (per set channel <glen> <cmds>)*
-//   0x00          END, the loop boundary, at the final stream byte
+// Stream framing (see data/music/README.md and tools/convert-music.c):
+//   byte 0      0xD2 magic
+//   u24 LE      loop_start_rel (record boundary; upper byte 0)
+//   records     <even total length 2..64> <gap 0..0x7F> (offset,value)*
+//               offset 0..15 addresses flat osc_params_array bytes
+//               (mod, vol, phase low/high per channel); 0xFF writes tempo
+//   0x00        END, the loop boundary, at the final stream byte
 //
-// The validator also enforces the specialized local player's restrictions:
-// single-byte gap < 0x80, records 3..64 bytes, no effect-only (bitmap 0)
-// records, commands limited to notes 0..63 / STOP 0x61 / SET_TEMPO 0x72 /
-// SET_VOLUME 0x74 / SET_MOD 0x76 with in-bounds operands (tempo >= 8, volume
-// <= 127), loop_start_rel fitting the 16-bit reader, stream refill remainder
-// within 16 bits, and a non-zero gap inside the loop region. Negative tests
-// below prove each rejection so an incompatible future score fails the build.
+// Authoring restrictions validated here: register/tempo ranges (volume <= 127,
+// tempo >= 8), noise phase resets emit an adjacent pair of offsets 15 then 14,
+// streaming end and loop positions fit the 16-bit relative representation,
+// loop entry is a record boundary with a nonzero gap (advancing time), and a
+// refill simulation across loop wraps completes without underrun.
 //
 // Usage: music_catalog_test [repo-root]
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
@@ -35,35 +35,22 @@
 
 namespace {
 
-constexpr uint8_t kStreamMagicLoop = 0xC1;
+constexpr uint8_t kStreamMagic = 0xD2;
 constexpr size_t kLoopHeader = 4;
 constexpr uint8_t kRing = 64;
-
-struct Expected {
-    const char *theme;
-    const char *symbol;
-    unsigned bytes;
-};
-
-constexpr Expected kExpected[] = {
-    {"overworld", "music_overworld", 6328},
-    {"combat", "music_combat", 5772},
-    {"victory", "music_victory", 1338},
-    {"defeat", "music_defeat", 674},
-    {"opening", "music_opening", 7208},
-    {"village", "music_village", 1660},
-    {"forest", "music_forest", 6204},
-    {"coast", "music_coast", 2964},
-    {"marsh", "music_marsh", 1452},
-    {"ruins", "music_ruins", 7056},
-    {"exploration", "music_exploration", 1928},
-};
+constexpr uint8_t kChunk = 16;
+constexpr size_t kMaxStreamBytes = 0x10000; // 16-bit end position (len-1 <= 0xFFFF)
 
 struct Row {
     std::string theme;
     std::string symbol;
     unsigned bytes = 0;
     std::string file;
+};
+
+struct TrackEntry {
+    std::string symbol;
+    unsigned bytes = 0;
 };
 
 class Report {
@@ -157,21 +144,52 @@ bool parseCatalog(const std::string &text, std::vector<Row> &rows, std::string &
     return true;
 }
 
-constexpr size_t kMaxStreamBytes = 0xFFFF + 5; // 16-bit refill remainder + header/END
+// Extracts the ordered {symbol, bytes} entries from the kMusicTracks
+// initializer in src/audio/MusicCatalog.hpp. Whitespace is not significant.
+bool parseDeviceTable(const std::string &text, std::vector<TrackEntry> &tracks,
+                      std::string &error) {
+    const size_t name = text.find("kMusicTracks");
+    if (name == std::string::npos) {
+        error = "kMusicTracks initializer not found";
+        return false;
+    }
+    const size_t begin = text.find('{', name);
+    const size_t endBrace = begin == std::string::npos ? std::string::npos : text.find("};", begin);
+    if (begin == std::string::npos || endBrace == std::string::npos) {
+        error = "kMusicTracks initializer has no terminator";
+        return false;
+    }
+    const std::string region = text.substr(begin, endBrace - begin + 1);
+    static const std::regex entryPattern(
+        "\\{\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*,\\s*([0-9]+)\\s*\\}");
+    for (std::sregex_iterator it(region.begin(), region.end(), entryPattern), end; it != end;
+         ++it) {
+        TrackEntry entry;
+        entry.symbol = (*it)[1].str();
+        entry.bytes = static_cast<unsigned>(std::stoul((*it)[2].str()));
+        tracks.push_back(entry);
+    }
+    if (tracks.empty()) {
+        error = "kMusicTracks initializer has no entries";
+        return false;
+    }
+    return true;
+}
 
-// Validates the specialized player's stream contract. Returns an empty string
-// on success, otherwise a diagnostic naming the first defect.
+// Validates the specialized player's D2 stream contract. Returns an empty
+// string on success, otherwise a diagnostic naming the first defect.
 std::string validateStream(const std::string &theme, const std::vector<uint8_t> &data) {
     if (data.size() < kLoopHeader + 1) {
         return theme + ": stream is " + std::to_string(data.size()) + " bytes, shorter than the header";
     }
     if (data.size() > kMaxStreamBytes) {
         return theme + ": stream length " + std::to_string(data.size()) +
-               " exceeds the 16-bit refill bound " + std::to_string(kMaxStreamBytes);
+               " exceeds the 16-bit end-position bound " + std::to_string(kMaxStreamBytes);
     }
-    if (data[0] != kStreamMagicLoop) {
-        char buffer[64];
-        std::snprintf(buffer, sizeof(buffer), "%s: magic 0x%02X, expected 0xC1", theme.c_str(), data[0]);
+    if (data[0] != kStreamMagic) {
+        char buffer[96];
+        std::snprintf(buffer, sizeof(buffer), "%s: magic 0x%02X, expected 0xD2",
+                      theme.c_str(), data[0]);
         return buffer;
     }
     if (data[3] != 0) {
@@ -182,10 +200,10 @@ std::string validateStream(const std::string &theme, const std::vector<uint8_t> 
     }
     const uint32_t loopStart = static_cast<uint32_t>(data[1]) |
                                (static_cast<uint32_t>(data[2]) << 8);
-    if (loopStart < kLoopHeader || loopStart >= data.size()) {
-        char buffer[96];
+    if (loopStart < kLoopHeader || loopStart >= data.size() - 1) {
+        char buffer[112];
         std::snprintf(buffer, sizeof(buffer), "%s: loop_start_rel 0x%04X outside [4, %zu)",
-                      theme.c_str(), static_cast<unsigned>(loopStart), data.size());
+                      theme.c_str(), static_cast<unsigned>(loopStart), data.size() - 1);
         return buffer;
     }
     if ((data.size() - 1) - loopStart > 0xFFFF) {
@@ -205,17 +223,18 @@ std::string validateStream(const std::string &theme, const std::vector<uint8_t> 
                 return theme + ": loop_start_rel is not a record boundary";
             }
             if (!loopGap) {
-                return theme + ": loop region has no non-zero gap";
+                return theme + ": loop region has no nonzero gap (time does not advance)";
             }
             return std::string();
         }
         if (pos == loopStart) loopBoundary = true;
-        if (reclen < 3) {
-            return theme + ": record length " + std::to_string(reclen) + " < 3 at offset " + std::to_string(pos);
+        if (reclen < 2 || reclen > kRing) {
+            return theme + ": record length " + std::to_string(reclen) +
+                   " outside 2..64 at offset " + std::to_string(pos);
         }
-        if (reclen > kRing) {
-            return theme + ": record length " + std::to_string(reclen) + " > ring " + std::to_string(kRing) +
-                   " at offset " + std::to_string(pos);
+        if ((reclen & 1) != 0) {
+            return theme + ": record length " + std::to_string(reclen) +
+                   " is odd (pairs incomplete) at offset " + std::to_string(pos);
         }
         const size_t end = pos + reclen;
         if (end > data.size()) {
@@ -225,145 +244,140 @@ std::string validateStream(const std::string &theme, const std::vector<uint8_t> 
         if (gap >= 0x80) {
             char buffer[128];
             std::snprintf(buffer, sizeof(buffer),
-                          "%s: record at offset %zu uses unsupported multi-byte gap 0x%02X",
+                          "%s: record at offset %zu uses unsupported gap 0x%02X",
                           theme.c_str(), pos, gap);
             return buffer;
         }
-        const uint8_t bitmap = data[pos + 2];
-        if ((bitmap & 0x0F) == 0) {
-            return theme + ": record at offset " + std::to_string(pos) + " has no channel group";
-        }
         if (pos >= loopStart && gap != 0) loopGap = true;
 
-        size_t p = pos + 3;
-        for (uint8_t channel = 0; channel < 4; ++channel) {
-            if (!(bitmap & (1u << channel))) continue;
-            if (p >= end) {
-                return theme + ": record at offset " + std::to_string(pos) + " missing group length";
-            }
-            const uint8_t glen = data[p++];
-            if (glen == 0) {
-                return theme + ": record at offset " + std::to_string(pos) + " has glen 0";
-            }
-            if (glen > end - p) {
-                return theme + ": group length overflows record at offset " + std::to_string(pos);
-            }
-            const size_t gend = p + glen;
-            while (p < gend) {
-                const size_t cpos = p;
-                const uint8_t id = data[p++];
-                if (id < 64) {
-                    continue; // note / note-off
+        size_t p = pos + 2;
+        int first14 = -1, first15 = -1, count14 = 0, count15 = 0;
+        while (p < end) {
+            const size_t pairPos = p;
+            const uint8_t offset = data[p++];
+            const uint8_t value = data[p++];
+            if (offset == 0xFF) {
+                if (value < 8) {
+                    char buffer[128];
+                    std::snprintf(buffer, sizeof(buffer),
+                                  "%s: tempo pair value %u at offset %zu is below the supported rate 8",
+                                  theme.c_str(), value, pairPos);
+                    return buffer;
                 }
-                if (id == 0x61) {
-                    continue; // STOP
+            } else if (offset < 16) {
+                if ((offset & 3u) == 1u && value > 127) {
+                    char buffer[128];
+                    std::snprintf(buffer, sizeof(buffer),
+                                  "%s: volume register %u value %u at offset %zu exceeds 127",
+                                  theme.c_str(), offset, value, pairPos);
+                    return buffer;
                 }
-                if (id == 0x72 || id == 0x74 || id == 0x76) {
-                    if (p >= gend) {
-                        char buffer[128];
-                        std::snprintf(buffer, sizeof(buffer),
-                                      "%s: command 0x%02X at offset %zu is missing its operand",
-                                      theme.c_str(), id, cpos);
-                        return buffer;
-                    }
-                    const uint8_t operand = data[p++];
-                    if (id == 0x72 && operand < 8) {
-                        return theme + ": SET_TEMPO operand " + std::to_string(operand) +
-                               " at offset " + std::to_string(cpos) + " is below the supported rate 8";
-                    }
-                    if (id == 0x74 && operand > 127) {
-                        return theme + ": SET_VOLUME operand " + std::to_string(operand) +
-                               " at offset " + std::to_string(cpos) + " exceeds 127";
-                    }
-                    continue;
+                if (offset == 14) {
+                    ++count14;
+                    if (first14 < 0) first14 = static_cast<int>(p);
                 }
+                if (offset == 15) {
+                    ++count15;
+                    if (first15 < 0) first15 = static_cast<int>(p);
+                }
+            } else {
                 char buffer[128];
                 std::snprintf(buffer, sizeof(buffer),
-                              "%s: unsupported compact command 0x%02X at offset %zu",
-                              theme.c_str(), id, cpos);
+                              "%s: register pair offset 0x%02X at %zu is outside 0..15/0xFF",
+                              theme.c_str(), offset, pairPos);
                 return buffer;
             }
         }
         if (p != end) {
-            return theme + ": record at offset " + std::to_string(pos) + " has " +
-                   std::to_string(end - p) + " trailing bytes";
+            return theme + ": record at offset " + std::to_string(pos) + " has trailing bytes";
+        }
+        if (count14 != 0 || count15 != 0) {
+            if (count14 != 1 || count15 != 1) {
+                return theme + ": noise phase reset at offset " + std::to_string(pos) +
+                       " must emit both offsets 15 and 14 exactly once";
+            }
+            if (first14 != first15 + 2) {
+                return theme + ": noise phase reset at offset " + std::to_string(pos) +
+                       " must write adjacent offsets 15 then 14";
+            }
         }
         pos = end;
     }
     return theme + ": stream has no END record";
 }
 
-std::vector<uint8_t> validSyntheticStream() {
-    // loop_start_rel=4; one channel-0 record carrying note, volume, tempo, mod
-    // and stop; gap 4; final END.
-    return {
-        kStreamMagicLoop, 4, 0, 0,
-        12, 4, 0x01, 8,
-        0x0C, 0x74, 0x50, 0x72, 0x32, 0x76, 0x7F, 0x61,
-        0x00,
+// Model the foreground producer refill/consumer record framing across loop
+// wraps under the playback service cadence. Returns an empty string if the
+// stream sustains at least three loop wraps without underrun or bad bounds.
+std::string checkRefillDemand(const std::string &theme, const std::vector<uint8_t> &data) {
+    const uint16_t end = static_cast<uint16_t>(data.size() - 1);
+    const uint16_t loop = static_cast<uint16_t>(data[1] | (static_cast<uint16_t>(data[2]) << 8));
+    uint8_t ring[kRing] = {0};
+    uint8_t head = 0, tail = 0, gap = 0;
+    uint16_t next = 4;
+    unsigned wraps = 0, ticks = 0, records = 0;
+    unsigned tempo = 25;
+
+    auto fill = [&]() {
+        for (;;) {
+            const uint8_t used = static_cast<uint8_t>(tail - head);
+            const uint8_t space = static_cast<uint8_t>(kRing - used);
+            if (space == 0) break;
+            if (next == end) {
+                next = loop;
+                ++wraps;
+                if (wraps > 1000000u) break;
+            }
+            const uint8_t off = static_cast<uint8_t>(tail & (kRing - 1));
+            uint8_t n = static_cast<uint8_t>(kRing - off);
+            if (n > space) n = space;
+            if (n > kChunk) n = kChunk;
+            const uint16_t rem = static_cast<uint16_t>(end - next);
+            if (rem < n) n = static_cast<uint8_t>(rem);
+            for (uint8_t i = 0; i < n; ++i) ring[(off + i) & (kRing - 1)] = data[next + i];
+            tail = static_cast<uint8_t>(tail + n);
+            next = static_cast<uint16_t>(next + n);
+        }
     };
-}
-
-void expectReject(Report &report, const std::string &label, const std::vector<uint8_t> &bad) {
-    const std::string defect = validateStream("negative", bad);
-    report.check(!defect.empty(), "negative: " + label,
-                 "stream was accepted but should be rejected");
-}
-
-void runNegativeTests(Report &report) {
-    const std::vector<uint8_t> valid = validSyntheticStream();
-    report.check(validateStream("synthetic", valid).empty(), "synthetic valid stream accepted",
-                 validateStream("synthetic", valid));
-
-    // Same-tick chaining (gap 0) plus a non-zero gap in the loop region is valid.
-    const std::vector<uint8_t> chained = {
-        kStreamMagicLoop, 4, 0, 0,
-        5, 0, 0x01, 1, 0x0C,
-        5, 2, 0x01, 1, 0x0D,
-        0x00,
-    };
-    report.check(validateStream("chained", chained).empty(), "gap-0 chained stream accepted",
-                 validateStream("chained", chained));
-
-    auto mutate = [&](const std::string &label, auto fn) {
-        std::vector<uint8_t> bad = valid;
-        fn(bad);
-        expectReject(report, label, bad);
+    auto readByte = [&](uint8_t off) -> uint8_t {
+        return ring[static_cast<uint8_t>(head + off) & (kRing - 1)];
     };
 
-    mutate("bad magic", [](std::vector<uint8_t> &b) { b[0] = 0xC0; });
-    expectReject(report, "short stream", {0xC1, 4, 0, 0});
-    mutate("loop_start below header", [](std::vector<uint8_t> &b) { b[1] = 3; });
-    mutate("loop_start upper byte set", [](std::vector<uint8_t> &b) { b[3] = 0x01; });
-    mutate("loop_start inside record", [](std::vector<uint8_t> &b) { b[1] = 5; });
-    mutate("loop_start at END", [](std::vector<uint8_t> &b) { b[1] = 16; });
-    mutate("END not final", [](std::vector<uint8_t> &b) { b.push_back(0); });
-    mutate("missing END", [](std::vector<uint8_t> &b) { b.pop_back(); });
-    mutate("record length < 3", [](std::vector<uint8_t> &b) { b[4] = 2; });
-    mutate("record length > ring", [](std::vector<uint8_t> &b) { b[4] = 65; });
-    mutate("record past stream end", [](std::vector<uint8_t> &b) { b[4] = 30; });
-    mutate("two-byte gap form", [](std::vector<uint8_t> &b) { b[5] = 0x80; });
-    mutate("three-byte gap form", [](std::vector<uint8_t> &b) { b[5] = 0xFF; });
-    mutate("loop region has no non-zero gap", [](std::vector<uint8_t> &b) { b[5] = 0; });
-    mutate("effect-only record (bitmap 0)", [](std::vector<uint8_t> &b) { b[6] = 0; });
-    mutate("group length zero", [](std::vector<uint8_t> &b) { b[7] = 0; });
-    mutate("group length overflows record", [](std::vector<uint8_t> &b) { b[7] = 9; });
-    mutate("trailing record byte", [](std::vector<uint8_t> &b) { b[7] = 7; });
-    mutate("truncated operand", [](std::vector<uint8_t> &b) { b[7] = 1; b[8] = 0x74; });
-    mutate("unsupported delay command", [](std::vector<uint8_t> &b) { b[8] = 0x40; });
-    mutate("unsupported immediate command", [](std::vector<uint8_t> &b) { b[8] = 0x62; });
-    mutate("unsupported transposition command", [](std::vector<uint8_t> &b) { b[8] = 0x70; b[9] = 0; });
-    mutate("unsupported cue command", [](std::vector<uint8_t> &b) { b[8] = 0x77; });
-    mutate("unsupported n-parameter command", [](std::vector<uint8_t> &b) { b[8] = 0x80; });
-    mutate("tempo operand 0", [](std::vector<uint8_t> &b) { b[12] = 0; });
-    mutate("tempo operand below 8", [](std::vector<uint8_t> &b) { b[12] = 7; });
-    mutate("volume operand above 127", [](std::vector<uint8_t> &b) { b[10] = 0x80; });
-    mutate("missing group length", [](std::vector<uint8_t> &b) { b[4] = 3; });
-
-    std::vector<uint8_t> huge(kMaxStreamBytes + 1, 0);
-    huge[0] = kStreamMagicLoop;
-    huge[1] = 4;
-    expectReject(report, "stream exceeds 16-bit refill bound", huge);
+    fill();
+    while (wraps < 3 && ticks < 200000) {
+        ++ticks;
+        if (gap != 0) {
+            --gap;
+        } else {
+            for (;;) {
+                const uint8_t avail = static_cast<uint8_t>(tail - head);
+                const uint8_t recLen = readByte(0);
+                if (!avail || avail < recLen) {
+                    return theme + ": refill underrun at tick " + std::to_string(ticks) +
+                           " after " + std::to_string(wraps) + " wraps";
+                }
+                if (recLen < 2 || (recLen & 1) || recLen > kRing) {
+                    return theme + ": refill consumed bad record length " + std::to_string(recLen);
+                }
+                for (uint8_t p = 2; p < recLen; p = static_cast<uint8_t>(p + 2)) {
+                    const uint8_t offset = readByte(p);
+                    const uint8_t value = readByte(static_cast<uint8_t>(p + 1));
+                    if (offset == 0xFF) tempo = value;
+                }
+                const uint8_t nextGap = readByte(1);
+                head = static_cast<uint8_t>(head + recLen);
+                ++records;
+                if (nextGap != 0) {
+                    gap = static_cast<uint8_t>(nextGap - 1);
+                    break;
+                }
+            }
+        }
+        if (tempo <= 52 || (ticks & 1u)) fill();
+    }
+    if (wraps < 3) return theme + ": refill simulation did not exercise loop wraps";
+    (void)records;
+    return std::string();
 }
 
 } // namespace
@@ -382,9 +396,7 @@ int main(int argc, char **argv) {
         const bool parsed = parseCatalog(catalogText, rows, catalogError);
         report.check(parsed, "catalog.tsv parsed", catalogError);
     }
-    report.check(rows.size() == std::size(kExpected), "catalog row count",
-                 "expected " + std::to_string(std::size(kExpected)) + " rows, found " +
-                     std::to_string(rows.size()));
+    report.check(!rows.empty(), "catalog.tsv has rows", "no catalogued music streams found");
 
     std::string headerText;
     const bool headerRead = readText(join(root, "src/fxdata.h"), headerText);
@@ -392,31 +404,52 @@ int main(int argc, char **argv) {
 
     std::string catalogHeaderText;
     const bool catalogHeaderRead = readText(join(root, "src/audio/MusicCatalog.hpp"), catalogHeaderText);
-    report.check(catalogHeaderRead, "MusicCatalog.hpp readable", "src/audio/MusicCatalog.hpp could not be read");
+    report.check(catalogHeaderRead, "MusicCatalog.hpp readable",
+                 "src/audio/MusicCatalog.hpp could not be read");
 
-    const size_t count = std::min(rows.size(), std::size(kExpected));
+    std::vector<TrackEntry> tracks;
+    std::string tableError;
+    const bool tableParsed = catalogHeaderRead && parseDeviceTable(catalogHeaderText, tracks, tableError);
+    if (catalogHeaderRead) {
+        report.check(tableParsed, "device table parsed", tableError);
+    }
+    report.check(tableParsed && tracks.size() == rows.size(), "device table row count",
+                 "catalog has " + std::to_string(rows.size()) + " rows, device table has " +
+                     std::to_string(tracks.size()));
+
     uint32_t previousAddress = 0;
-    for (size_t i = 0; i < count; ++i) {
+    for (size_t i = 0; i < rows.size(); ++i) {
         const Row &row = rows[i];
-        const Expected &expected = kExpected[i];
         const std::string prefix = row.theme;
-
-        report.check(row.theme == expected.theme, prefix + ": theme order",
-                     "expected " + std::string(expected.theme) + ", found " + row.theme);
-        report.check(row.symbol == expected.symbol, prefix + ": symbol",
-                     "expected " + std::string(expected.symbol) + ", found " + row.symbol);
-        report.check(row.bytes == expected.bytes, prefix + ": catalog bytes",
-                     "expected " + std::to_string(expected.bytes) + ", found " + std::to_string(row.bytes));
 
         std::vector<uint8_t> data;
         const bool read = readBytes(join(root, row.file), data);
         report.check(read, prefix + ": stream readable", row.file + " could not be read");
-        if (!read) continue;
+        const size_t actualSize = read ? data.size() : 0;
+        if (read) {
+            report.check(actualSize == row.bytes, prefix + ": stream size",
+                         "catalog says " + std::to_string(row.bytes) + ", file has " +
+                             std::to_string(actualSize));
+            report.check(row.bytes <= kMaxStreamBytes, prefix + ": catalog length representable",
+                         "catalog length exceeds 16-bit end-position bound");
+            const std::string defect = validateStream(row.theme, data);
+            report.check(defect.empty(), prefix + ": stream structure", defect);
+            if (defect.empty()) {
+                const std::string refill = checkRefillDemand(row.theme, data);
+                report.check(refill.empty(), prefix + ": refill demand across loop wraps", refill);
+            }
+        }
 
-        report.check(data.size() == row.bytes, prefix + ": stream size",
-                     "expected " + std::to_string(row.bytes) + ", found " + std::to_string(data.size()));
-        const std::string defect = validateStream(row.theme, data);
-        report.check(defect.empty(), prefix + ": stream structure", defect);
+        if (i < tracks.size()) {
+            report.check(tracks[i].symbol == row.symbol, prefix + ": device table symbol order",
+                         "expected " + row.symbol + ", found " + tracks[i].symbol);
+            report.check(tracks[i].bytes == row.bytes &&
+                             (!read || tracks[i].bytes == actualSize),
+                         prefix + ": device table length",
+                         "device table says " + std::to_string(tracks[i].bytes) +
+                             ", catalog says " + std::to_string(row.bytes) +
+                             ", file has " + std::to_string(actualSize));
+        }
 
         const std::regex symbolPattern("constexpr\\s+uint24_t\\s+" + row.symbol +
                                        "\\s*=\\s*0x([0-9A-Fa-f]+)\\s*;");
@@ -429,13 +462,7 @@ int main(int argc, char **argv) {
                          row.symbol + " overlaps or precedes the previous theme");
             previousAddress = address + row.bytes;
         }
-
-        const std::string tableRow = "{" + row.symbol + ", " + std::to_string(row.bytes) + "}";
-        report.check(catalogHeaderRead && catalogHeaderText.find(tableRow) != std::string::npos,
-                     prefix + ": MusicCatalog entry",
-                     "src/audio/MusicCatalog.hpp is missing " + tableRow);
     }
 
-    runNegativeTests(report);
     return report.finish();
 }

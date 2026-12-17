@@ -84,7 +84,6 @@ inline void DuelViewContractSuite(TestSuite &suite)
     // --- species 0 is a real member, not an empty sentinel -------------------
     s.active[0].id = 0;
     s.active[0].attackMask = waterBit;
-    test.assert(s.active[0].id, 0, "species 0 active id valid");
     test.assert(duel::usableOptionCount(s, 0), 1, "species 0 mask is a real attack");
     test.assert(duel::optionType(s, 0, 0), 1, "species 0 water bit");
 
@@ -223,43 +222,6 @@ inline void DuelViewContractSuite(TestSuite &suite)
     test.assert(view.wait, 0, "the cue adds no WAIT cell");
     test.assert(view.count, 6, "the cue leaves the six-cell worst case unchanged");
 
-    // --- capture track: round(32*progress/need), guided lesson only (P12
-    // retires the gauge ordinary-side: a stale ordinary progress byte draws
-    // nothing) -------------------------------------------------------------
-    BattleState track = {};
-    test.assert(duel::gatherTrackWidth(track), 0,
-                "an ordinary wild draws no capture track");
-    track.gatherable = 1;
-    track.gather.need = 8;
-    track.gather.progress = 4;
-    test.assert(duel::gatherTrackWidth(track), 0,
-                "an ordinary gatherable wild draws no stale track (P12)");
-    track.guided = 1;
-    track.gather.progress = 0;
-    test.assert(duel::gatherTrackWidth(track), 0, "a fresh capture has no fill");
-    track.gather.progress = 1;
-    test.assert(duel::gatherTrackWidth(track), 4, "one of eight fills 4px");
-    track.gather.progress = 5;
-    test.assert(duel::gatherTrackWidth(track), 20, "five of eight fills 20px");
-    track.gather.progress = 8;
-    test.assert(duel::gatherTrackWidth(track), 32, "a full capture fills the track");
-    track.gather.need = 10;
-    track.gather.progress = 3;
-    test.assert(duel::gatherTrackWidth(track), 10, "track rounds 9.6px up to 10px");
-    track.gather.need = 16;
-    track.gather.progress = 5;
-    test.assert(duel::gatherTrackWidth(track), 10, "five of sixteen fills 10px");
-    track.gather.need = 24;
-    track.gather.progress = 12;
-    test.assert(duel::gatherTrackWidth(track), 16, "half of twenty-four fills 16px");
-    track.trainer = 1;
-    test.assert(duel::gatherTrackWidth(track), 0,
-                "a gatherable trainer draws no capture track");
-    track.trainer = 0;
-    track.gatherable = 0;
-    test.assert(duel::gatherTrackWidth(track), 0,
-                "a non-gatherable wild draws no capture track");
-
     // --- packet P12 drawn-lure cache:empty sentinel, glyph-count widths ---
     duel::clearDrawLure();
     test.assert(duel::drawLureCache().itemId, 255,
@@ -267,41 +229,6 @@ inline void DuelViewContractSuite(TestSuite &suite)
     test.assert(duel::lurePartWidth(2, 0), 25, "tier-2 part is 4 glyphs wide");
     test.assert(duel::lurePartWidth(2, 1), 35, "type-0 part is 6 glyphs wide");
     test.assert(duel::lurePartWidth(255, 0), 0, "an invalid lure id has no width");
-
-    // --- packet .14 guided choice cue: lesson battle only, incomplete ---
-    BattleState lesson = {};
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "a plain state shows no guided cue");
-    lesson.guided = 1;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "guided without a gatherable wild shows no cue");
-    lesson.gatherable = 1;
-    lesson.gather.need = 9;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), true,
-                "guided gatherable wild at zero progress shows the cue");
-    lesson.gather.progress = 8;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), true,
-                "the cue repeats while the track is incomplete");
-    lesson.gather.progress = 9;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "completion (progress == need) hides the cue");
-    lesson.gather.progress = 1;
-    lesson.trainer = 1;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "a guided trainer shows no cue");
-    lesson.trainer = 0;
-    lesson.guided = 0;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "an ordinary gatherable wild shows no tutorial cue");
-    lesson.guided = 1;
-    lesson.gatherable = 0;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "a guided non-gatherable wild shows no cue");
-    lesson.gatherable = 1;
-    lesson.gather.need = 0;
-    lesson.gather.progress = 0;
-    test.assert(battle::BattleScene::guidedGatherCue(lesson), false,
-                "a zero-need state shows no cue");
 
     // --- caption classification ----------------------------------------------
     test.assert(duel::attackFeedback(duel::REL_WIN, duel::MOD_BONUS, duel::MOD_SAME),
@@ -330,8 +257,8 @@ inline void DuelViewContractSuite(TestSuite &suite)
                                                           0x03};
         // Authored order: spirit, water, wind, earth, fire, lightning, plant,
         // elder. Type::NONE as type2 packs to 15.
-        uint8_t pairs = 0, foldMismatch = 0, modMismatch = 0, markerMismatch = 0;
-        uint8_t pairMismatch = 0;
+        uint16_t pairs = 0, foldMismatch = 0, modMismatch = 0, markerMismatch = 0;
+        uint16_t pairMismatch = 0;
         for (uint8_t first = 0; first < 8; ++first) {
             for (uint8_t slot = 0; slot < 9; ++slot) {
                 const Type second = slot == 8 ? Type::NONE

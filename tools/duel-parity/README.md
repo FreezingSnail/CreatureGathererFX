@@ -16,9 +16,13 @@ bit order.
 Build (one small reuse of the shared host lane, no AVR):
 
 ```sh
-c++ -std=c++17 -w -O0 -I . tools/duel-parity/duel_kernel_driver.cpp -o build/duel-sim/duel_kernel_driver
-node --test tools/tests/duel-kernel-parity_test.mjs   # compiles the driver if stale
+c++ -std=c++17 -w -O0 -DTEST -I . tools/duel-parity/duel_kernel_driver.cpp -o build/duel-sim/duel_kernel_driver
+node --test tools/tests/duel-kernel-parity_test.mjs   # always rebuilds the driver
 ```
+
+`-DTEST` enables the supported instrumented `battle::Rng` callback seam; the
+driver injects its xorshift32 draw and compares the current production kernel
+rules against the canonical mock.
 
 The bounded draw is xorshift32 with an integer floor stream: advance the state, then
 `(state * bound) >> 32`. That is bit-for-bit equal to the mock's

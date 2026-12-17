@@ -31,7 +31,7 @@ export const SWITCH_BASE = mock.SWITCH_BASE;
 // Always rebuild the small host driver so a modified DuelKernel.hpp (or its
 // BattleRng.hpp include) is picked up — never trust a stale binary.
 fs.mkdirSync(BUILD_DIR, { recursive: true });
-execFileSync('c++', ['-std=c++17', '-w', '-O0', '-I', repo, DRIVER_SRC, '-o', DRIVER_BIN], {
+execFileSync('c++', ['-std=c++17', '-w', '-O0', '-DTEST', '-I', repo, DRIVER_SRC, '-o', DRIVER_BIN], {
   cwd: repo, stdio: 'inherit',
 });
 

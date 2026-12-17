@@ -1,5 +1,63 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-17 · qu9.14–27 · FX flash and test review
+
+All 11 songs fit. FX flash with music fell from 33,714 B at `5190ef7`
+to 30,084 B at `df98a6c`, then to 29,514 B after D2 and 29,060 B with
+the nine-file patch. The reductions were 3,630 B, 570 B and 454 B, for
+4,654 B total. D2 alone fell 30 B short of its target. The last two steps
+saved 1,024 B and leave 636 B free, or 486 B after a 150 B reserve.
+Silent firmware uses 27,380 B with 2,316 B free. Static RAM is 1,817 B
+with audio and 1,693 B without. Both profiles need matching FX data at
+`0xf35c`. Conversion saves 8,137 B on the cart. No physical listening test.
+
+DeepSeek implementation and independent acceptance are recorded under
+`build/reports/qu9-adopt/resume/` in `review.md` and `approvals.md`.
+The earlier measurements live under `build/reports/music-adoption/`,
+`qu9.17/`, `qu9.18-review/` and `qu9.20/`. The riskier extra 28 B
+variant remains excluded. Music is in development. The host validates
+current streams, with no golden scores or old-format regression gate.
+
+- qu9.14–17 landed in `df98a6c`. Rechecked the earlier measurements and
+  test evidence. qu9.18–19 fixed six stale device fixtures after the 48/54
+  run `20261217T152552Z-71065`. The restored 54/54 gate passed in 145 s
+  at `20261217T161900Z-38793`. The subsequent suite cleanup is deliberate.
+- qu9.20–22 and .25–27 used cgfx-tools 0.3.0+gfa97b6fc. From clean inputs,
+  `make sim-test` passed 6/6 before generation. Then `make -j1 gen`,
+  `make -j1 verify-generated test-manifest test-generated-libs test-pack-parity`,
+  `make test`, `make testvm`, `make test-contracts` and `make ram AUDIO=0`
+  passed locally. Repeat generation matched the cart, header and 11 streams.
+  Host assertions fell from 234,420 to 53,912. World 346 and VM 932 passed.
+  Fixed the injected RNG build flag, missing raw packing fixture, fake build
+  stage, shell selection and false passes. No hosted Actions run.
+- qu9.23–27 used `BUILD_DIR=build/qu9.18-lane` and serial Make with
+  `ARDENS=$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens`.
+  Both `make ram AUDIO=0` and `make ram AUDIO=1` matched the measured
+  program sections byte for byte. `make fxtest-compile-all AUDIO=0` compiled
+  47 sketches. `make fxtest-demo` passed all three and `make audio-smoke`
+  passed 39/39. `make fxtest-spike AUDIO=1 FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter_audio.ino`
+  passed 98 checks across six suites, 107 ticks, zero errors or underruns
+  and 343 B minimum painted headroom. The duel resource test exercised full
+  frames through world restore, worst 8,416 µs against 19,230 µs.
+- Gate `20261217T222038Z-51723` stopped after 14 s on old character counts
+  and row arrays. Updated the screen check for authored pixel widths and
+  stepped rows. `node --test tools/tests/battle48-screen_test.mjs` passed 7/7.
+- `make -j1 final-gate AUDIO=0 ARDENS="$ARDENS" FINAL_GATE_LOG_DIR=build/reports/qu9.18-review/gate`
+  and `make suite-report SUITE_REPORT_LOG=build/reports/qu9.18-review/gate/latest`
+  passed at `20261217T222439Z-68196` in 127 s. Ardens passed 44/44 suites
+  and 14,203 checks. Minimum painted headroom was 287 B against 219 B.
+  The final silent ELF matched the selected program bytes.
+
+Approximate worker wall times in minutes were 26 + 10 for qu9.18, 9 for
+.19, 9 in parallel for .20, 2 for .22 plus a minute of repairs, 10 for
+.23, 3 for the .24 test repair, 19 for .25 plus 3 for repairs, 3 for .26
+and 9 for .27. The coordinator reviewed the earlier .14–17 batch alongside
+this work. The .20 and .21 research reports were complete by 16:22 UTC.
+The .24 adoption and initial builds began at 19:55 UTC. Resumed integration
+and review took about 16 minutes from 22:12 UTC including the final gate.
+The shared lane used 150 MB with 53 GiB disk free. The isolated checkout
+moved to temporary storage after verification. No pack stages remained.
+
 ## 2026-12-16 avp6 — save devlog
 
 Added `docs/save-devlog.md` and aligned the save reference and design spec

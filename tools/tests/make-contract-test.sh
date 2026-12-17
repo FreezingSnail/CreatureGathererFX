@@ -5,13 +5,27 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
 cd "$ROOT"
 
+optin_ino_pattern='test_arenacatalog|test_arenademo|test_arenaview|test_readcounter_audio'
+all_inos=$(printf '%s\n' tst/fxdatatest/*.ino)
+all_ino_count=$(printf '%s\n' "$all_inos" | grep -c . || true)
+default_inos=$(printf '%s\n' "$all_inos" | grep -vE "/($optin_ino_pattern)\.ino$" || true)
+default_expected=$(printf '%s\n' "$default_inos" | grep -c . || true)
+audio_optin_expected=0
+if test -f tst/fxdatatest/test_readcounter_audio.ino; then audio_optin_expected=1; fi
+silent_compile_expected=$((all_ino_count - audio_optin_expected))
+audio_compile_expected=$all_ino_count
+
 help=$(make --no-print-directory help)
-for target in setup doctor gen gen-if-needed test testvm build ram run dev arena-demo check final-gate fxtest fxtest-headless fxtest-spike test-fxtest-ram test-avr-build-budget; do
+for target in setup doctor gen gen-if-needed test testvm build ram run dev arena-demo check final-gate fxtest fxtest-headless fxtest-demo audio-smoke music-catalog-check fxtest-spike test-fxtest-ram test-avr-build-budget; do
     printf '%s\n' "$help" | grep -Fq "  $target " || {
         printf 'missing help entry: %s\n' "$target" >&2
         exit 1
     }
 done
+if printf '%s\n' "$help" | grep -Fq 'test-music'; then
+    printf 'help retains the retired test-music target\n' >&2
+    exit 1
+fi
 
 case $help in
     *'/Users/'*|*'/home/'*)
@@ -24,6 +38,74 @@ esac
 gate_dir="$ROOT/build/contract/gate"
 true_bin=/usr/bin/true
 mkdir -p "$gate_dir"
+
+# Fake compiler/size tools capture the actual fxtest-build arguments instead of
+# grepping shell branches from a make dry run.
+probe_dir="$ROOT/build/contract/probes"
+mkdir -p "$probe_dir"
+fake_arduino="$probe_dir/arduino-cli"
+cat >"$fake_arduino" <<'FAKE_ARDUINO'
+#!/bin/sh
+set -eu
+log=${FAKE_ARDUINO_LOG:?}
+printf 'CACHE=%s\n' "${ARDUINO_BUILD_CACHE_PATH:-}" >>"$log"
+for arg in "$@"; do
+    printf 'ARG=%s\n' "$arg" >>"$log"
+done
+prev=
+for arg in "$@"; do
+    case "$prev" in
+        --output-dir) outdir=$arg ;;
+        --build-path) buildpath=$arg ;;
+    esac
+    prev=$arg
+done
+[ -n "${outdir:-}" ] && [ -n "${buildpath:-}" ] || { echo 'fake arduino-cli missing output/build dir' >&2; exit 2; }
+mkdir -p "$outdir" "$buildpath"
+: >"$outdir/suite.ino.hex"
+: >"$buildpath/suite.ino.elf"
+FAKE_ARDUINO
+chmod +x "$fake_arduino"
+fake_size="$probe_dir/avr-size"
+cat >"$fake_size" <<'FAKE_SIZE'
+#!/bin/sh
+[ "$#" -eq 2 ] && [ "$1" = -A ] || exit 2
+printf '%s\n' 'fixture.elf:' 'section size addr' '.data 20 8388864' '.bss 80 8388884'
+FAKE_SIZE
+chmod +x "$fake_size"
+probe_field() {
+    sed -n "s/^ARG=$2=//p" "$1" | head -n 1
+}
+probe_fail() {
+    printf 'fxtest-build probe failed (%s): %s\n' "$1" "$2" >&2
+    exit 1
+}
+probe_suite() {
+    label=$1
+    suite=$2
+    probe_log="$probe_dir/$label.log"
+    : >"$probe_log"
+    FAKE_ARDUINO_LOG="$probe_log" make --no-print-directory fxtest-build \
+        ARDUINO_CLI="$fake_arduino" FQBN=fixture:fx BUILD_DIR=build/contract \
+        FXTEST_BUILD_DIR="build/contract/fxtest-probe" AUDIO=0 \
+        FXTEST_INOS="tst/fxdatatest/$suite.ino" AVR_SIZE="$fake_size" \
+        >"$probe_dir/$label.make.log" 2>&1 || {
+        cat "$probe_dir/$label.make.log" >&2
+        probe_fail "$label" 'fxtest-build failed'
+    }
+    test "$(sed -n 's/^CACHE=//p' "$probe_log" | head -n 1)" = "build/contract/arduino-cache" \
+        || probe_fail "$label" 'unexpected Arduino cache path'
+    cpp=$(probe_field "$probe_log" compiler.cpp.extra_flags)
+    c=$(probe_field "$probe_log" compiler.c.extra_flags)
+    elf=$(probe_field "$probe_log" compiler.c.elf.extra_flags)
+    test -n "$cpp" && test -n "$c" && test -n "$elf" \
+        || probe_fail "$label" 'missing build-property arguments'
+    printf '%s\n' "$elf" | grep -Fq -- '-fno-gcse' \
+        || probe_fail "$label" 'link-only -fno-gcse missing from link flags'
+    if printf '%s\n' "$cpp" | grep -Fq -- '-fno-gcse' || printf '%s\n' "$c" | grep -Fq -- '-fno-gcse'; then
+        probe_fail "$label" '-fno-gcse leaked into compile flags'
+    fi
+}
 GATE_CALL_LOG="$gate_dir/calls.log"
 export GATE_CALL_LOG
 fixture_make="$ROOT/tools/tests/fixtures/gate-make.sh"
@@ -38,13 +120,48 @@ grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatates
 : >"$GATE_CALL_LOG"
 make --no-print-directory fxtest-spike MAKE="$fixture_make" \
     FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter.ino ARDENS=fixture-ardens >/dev/null
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_battle.ino tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino' "$GATE_CALL_LOG"
+: >"$GATE_CALL_LOG"
+make --no-print-directory fxtest-spike MAKE="$fixture_make" \
+    FXTEST_SPIKE_INO=tst/fxdatatest/test_readcounter.ino ARDENS=fixture-ardens AUDIO=1 >/dev/null
 grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_audio.ino tst/fxdatatest/test_readcounter_battle.ino tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino' "$GATE_CALL_LOG"
+: >"$GATE_CALL_LOG"
+make --no-print-directory fxtest-demo MAKE="$fixture_make" ARDENS=fixture-ardens >/dev/null
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless FXTEST_INOS=tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino' "$GATE_CALL_LOG"
+: >"$GATE_CALL_LOG"
+make --no-print-directory audio-smoke MAKE="$fixture_make" ARDENS=fixture-ardens >/dev/null
+grep -Fxq -- '--no-print-directory -j1 fxtest-headless AUDIO=1 FXTEST_INOS=tst/fxdatatest/test_readcounter_audio.ino' "$GATE_CALL_LOG"
 for arguments in '' 'FXTEST_SPIKE_INO=missing.ino' 'FXTEST_SPIKE_INO=tst/fxdatatest/test_dialog.ino'; do
     if make --no-print-directory fxtest-spike MAKE="$fixture_make" ARDENS= $arguments >"$gate_dir/error.log" 2>&1; then
         echo 'spike accepted missing suite or Ardens' >&2
         exit 1
     fi
 done
+for optin_target in fxtest-demo audio-smoke; do
+    if make --no-print-directory "$optin_target" MAKE="$fixture_make" ARDENS= >"$gate_dir/error.log" 2>&1; then
+        echo "$optin_target accepted missing Ardens" >&2
+        exit 1
+    fi
+done
+: >"$GATE_CALL_LOG"
+make --no-print-directory fxtest-compile-all MAKE="$fixture_make" AUDIO=0 >/dev/null
+compile_silent=$(sed -n 's/^.* FXTEST_INOS=//p' "$GATE_CALL_LOG")
+for demo in test_arenacatalog test_arenademo test_arenaview; do
+    printf '%s\n' "$compile_silent" | grep -Fq "tst/fxdatatest/$demo.ino" || {
+        printf 'fxtest-compile-all omitted demo suite: %s\n' "$demo" >&2
+        exit 1
+    }
+done
+if printf '%s\n' "$compile_silent" | grep -Fq 'test_readcounter_audio'; then
+    printf 'fxtest-compile-all compiled the silent audio stub\n' >&2
+    exit 1
+fi
+test "$(printf '%s\n' "$compile_silent" | wc -w | tr -d ' ')" -eq "$silent_compile_expected"
+: >"$GATE_CALL_LOG"
+make --no-print-directory fxtest-compile-all MAKE="$fixture_make" AUDIO=1 >/dev/null
+compile_audio=$(sed -n 's/^.* FXTEST_INOS=//p' "$GATE_CALL_LOG")
+printf '%s\n' "$compile_audio" | grep -Fq 'tst/fxdatatest/test_readcounter_audio.ino'
+test "$(printf '%s\n' "$compile_audio" | wc -w | tr -d ' ')" -eq "$audio_compile_expected"
 if make --no-print-directory final-gate ARDENS= >"$gate_dir/error.log" 2>&1; then
     echo 'final gate accepted missing Ardens' >&2
     exit 1
@@ -69,15 +186,29 @@ if grep -Eq '(^| )ram( |$)' "$GATE_CALL_LOG"; then
     echo 'final gate invoked the building ram target a second time' >&2
     exit 1
 fi
-for suite in tst/fxdatatest/*.ino; do
-    head -n 1 "$GATE_CALL_LOG" | grep -Fq "$suite"
-done
 success_run=$(ls -dt "$gate_dir"/logs/*/ | head -n 1)
 test -f "$success_run/run.env"
 run_id=$(sed -n 's/^RUN_ID=//p' "$success_run/run.env" | head -n 1)
 test -n "$run_id"
-test "$(sed -n 's/^SUITE_COUNT=//p' "$success_run/run.env" | head -n 1)" -eq "$(ls tst/fxdatatest/*.ino | wc -l | tr -d ' ')"
-test "$(wc -l <"$success_run/suites.txt" | tr -d ' ')" -eq "$(ls tst/fxdatatest/*.ino | wc -l | tr -d ' ')"
+default_count=$default_expected
+test "$(sed -n 's/^SUITE_COUNT=//p' "$success_run/run.env" | head -n 1)" -eq "$default_count"
+test "$(wc -l <"$success_run/suites.txt" | tr -d ' ')" -eq "$default_count"
+for suite in $default_inos; do
+    head -n 1 "$GATE_CALL_LOG" | grep -Fq "$suite" || {
+        echo "final gate omitted default suite: $suite" >&2
+        exit 1
+    }
+done
+for suite in $all_inos; do
+    case "$suite" in
+        *"/test_arenacatalog.ino"|*"/test_arenademo.ino"|*"/test_arenaview.ino"|*"/test_readcounter_audio.ino")
+            if head -n 1 "$GATE_CALL_LOG" | grep -Fq "$suite"; then
+                echo "final gate selected opt-in suite by default: $suite" >&2
+                exit 1
+            fi
+            ;;
+    esac
+done
 test "$(sed -n 's/^RUN_ID=//p' "$success_run/check.log.status" | head -n 1)" = "$run_id"
 test "$(sed -n 's/^STATUS=//p' "$success_run/check.log.status" | head -n 1)" = PASS
 test "$(sed -n 's/^RUN_ID=//p' "$success_run/ram.log.status" | head -n 1)" = "$run_id"
@@ -166,13 +297,30 @@ lure_dry=$(make --no-print-directory -n lure-demo BUILD_DIR=build/ignored \
     LURE_DEMO_BUILD_DIR=build/lure-contract ARDENS="$true_bin" MAKE="$fixture_make")
 printf '%s\n' "$lure_dry" | grep -Fq -- '-j1 gen-if-needed'
 
-music=$(make --no-print-directory -B -n test-music BUILD_DIR=build/contract)
+if make --no-print-directory -n test-music BUILD_DIR=build/contract >"$gate_dir/error.log" 2>&1; then
+    printf 'retired test-music target still exists\n' >&2
+    exit 1
+fi
+music=$(make --no-print-directory -B -n music-catalog-check BUILD_DIR=build/contract)
 printf '%s\n' "$music" | grep -Fq 'tst/audio/music_catalog_test.cpp'
 printf '%s\n' "$music" | grep -Fq '"build/contract/tests/music" .'
-printf '%s\n' "$music" | grep -Fq 'tst/audio/playback_test.c'
-printf '%s\n' "$music" | grep -Fq -- '-Itst/audio/host'
-printf '%s\n' "$music" | grep -Fq 'src/audio/atm/atm_synth.c'
-printf '%s\n' "$music" | grep -Fq '"build/contract/tests/music-playback" .'
+printf '%s\n' "$music" | grep -Fq 'tools/convert-music.c'
+printf '%s\n' "$music" | grep -Fq 'data/music/source/$theme.bin'
+if printf '%s\n' "$music" | grep -Eq 'playback_test|noise_reset_test|convert-music_test|music-playback|music-noise'; then
+    printf 'music-catalog-check retains retired music regression tests\n' >&2
+    exit 1
+fi
+gen_music=$(make --no-print-directory -B -n gen BUILD_DIR=build/contract DIST_DIR=dist/contract)
+printf '%s\n' "$gen_music" | grep -Fq 'tools/convert-music.c'
+printf '%s\n' "$gen_music" | grep -Fq 'data/music/source/$theme.bin'
+if printf '%s\n' "$gen_music" | grep -Eq 'playback_test|noise_reset_test|convert-music_test|music-playback|music-noise'; then
+    printf 'gen retains retired music regression tests\n' >&2
+    exit 1
+fi
+grep -Eq '^check:.* music-catalog-check ' Makefile || {
+    printf 'default check does not run music-catalog-check directly\n' >&2
+    exit 1
+}
 build=$(make --no-print-directory -n build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
 if printf '%s\n' "$build" | grep -Fq 'music_catalog_test.cpp'; then
@@ -183,6 +331,10 @@ audio_build=$(make --no-print-directory -B -n build AUDIO=1 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
 printf '%s\n' "$audio_build" | grep -Fq 'tst/audio/music_catalog_test.cpp'
 printf '%s\n' "$audio_build" | grep -Fq '"build/contract/tests/music" .'
+printf '%s\n' "$audio_build" | grep -Fq 'tools/convert-music.c'
+printf '%s\n' "$audio_build" | grep -Fq 'data/music/source/$theme.bin'
+printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
+printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64"'
 audio_fxtest=$(make --no-print-directory -B -n fxtest-build AUDIO=1 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_dialog.ino)
@@ -192,7 +344,6 @@ printf '%s\n' "$build" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 printf '%s\n' "$build" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$build" | grep -Fq -- '--build-path "build/contract/arduino-build/fx"'
 printf '%s\n' "$build" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
 if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_COMPACT_WARP_VM'; then
     printf 'shipping build retains the retired compact-warp VM selector\n' >&2
     exit 1
@@ -201,9 +352,9 @@ if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_FULL_WORLD_VM'; then
     printf 'shipping build retains the retired full-world VM selector\n' >&2
     exit 1
 fi
-for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
-    printf '%s\n' "$build" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
-done
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
 printf '%s\n' "$build" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" FX'
 grep -Fq 'if (initVariant != nullptr)' CreatureGathererFX.ino
 grep -Fq 'Arduboy2Core::exitToBootloader()' CreatureGathererFX.ino
@@ -220,47 +371,49 @@ printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
-for property in compiler.c.extra_flags compiler.c.elf.extra_flags; do
-    printf '%s\n' "$mini" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"'
+if printf '%s\n' "$mini" | grep -Fq -- '-fno-gcse'; then
+    printf 'Mini build retains the FX-only link flag\n' >&2
+    exit 1
+fi
+# Capture actual fxtest-build arguments for a real default, duel and production
+# suite through the fake compiler; profile branches cannot hide behind dry-run
+# output. probe_suite also asserts the link-only -fno-gcse placement.
+probe_suite default test_dialog
+printf '%s\n' "$cpp" | grep -Fq -- '-DFX_READ_COUNTER' || probe_fail default 'missing -DFX_READ_COUNTER'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_DUEL_BATTLE' || probe_fail default 'missing -DCGFX_DUEL_BATTLE'
+for flag in -DCGFX_SHIPPING_NO_USB -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_ARENA_SHIPPING -DCGFX_AUDIO=1; do
+    if printf '%s\n' "$cpp" | grep -Fq -- "$flag"; then
+        probe_fail default "unexpected $flag"
+    fi
 done
-facts_device=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_battle_facts.ino)
-printf '%s\n' "$facts_device" | grep -Fq -- '-DFX_READ_COUNTER'
-printf '%s\n' "$facts_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS'
-facts_override=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_battle_facts.ino \
-    AVR_FXTEST_NO_FACTS_BUILD_PROPERTIES='--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS"')
-printf '%s\n' "$facts_override" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS"'
-compact_device=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_battle_compact.ino)
-printf '%s\n' "$compact_device" | grep -Fq -- '-DFX_READ_COUNTER'
-printf '%s\n' "$compact_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT'
-compact_override=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_battle_compact.ino \
-    AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES='--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"')
-printf '%s\n' "$compact_override" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-DLOCAL -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT"'
-# The split first-beta device suites (route + independent refusal/replay cases)
-# must share the duel profile; a default-profile build would link a different
-# game and silently void the shared beta_area_fixture gate.
-beta_area_pair=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS='tst/fxdatatest/test_beta_area.ino tst/fxdatatest/test_beta_area_refusals.ino')
-printf '%s\n' "$beta_area_pair" | grep -Fq 'test_beta_area test_beta_area_refusals'
-printf '%s\n' "$beta_area_pair" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
-stack_split=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS='tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino')
-printf '%s\n' "$stack_split" | grep -Fq 'test_stack_arena test_stack_shop'
-printf '%s\n' "$stack_split" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
-arena_device=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_arena.ino)
-printf '%s\n' "$arena_device" | grep -Fq 'test_arena'
-printf '%s\n' "$arena_device" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE'
+test -f build/contract/fxtest-probe/test_dialog/output/test_dialog.ino.elf \
+    || probe_fail default 'missing compiled ELF output'
+
+probe_suite duel test_beta_area
+printf '%s\n' "$cpp" | grep -Fq -- '-DFX_READ_COUNTER' || probe_fail duel 'missing -DFX_READ_COUNTER'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS' || probe_fail duel 'missing -DCGFX_BATTLE_NO_FACTS'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_BATTLE_COMPACT_RESULT' || probe_fail duel 'missing -DCGFX_BATTLE_COMPACT_RESULT'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_DUEL_BATTLE' || probe_fail duel 'missing -DCGFX_DUEL_BATTLE'
+for flag in -DCGFX_SHIPPING_NO_USB -DCGFX_ARENA_SHIPPING -DCGFX_AUDIO=1; do
+    if printf '%s\n' "$cpp" | grep -Fq -- "$flag"; then
+        probe_fail duel "unexpected $flag"
+    fi
+done
+
+probe_suite prod test_two_area_prod
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_BATTLE_NO_FACTS' || probe_fail prod 'missing -DCGFX_BATTLE_NO_FACTS'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_BATTLE_COMPACT_RESULT' || probe_fail prod 'missing -DCGFX_BATTLE_COMPACT_RESULT'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_DUEL_BATTLE' || probe_fail prod 'missing -DCGFX_DUEL_BATTLE'
+printf '%s\n' "$cpp" | grep -Fq -- '-DCGFX_ARENA_SHIPPING' || probe_fail prod 'missing -DCGFX_ARENA_SHIPPING'
+for flag in -DFX_READ_COUNTER -DCGFX_SHIPPING_NO_USB -DCGFX_AUDIO=1; do
+    if printf '%s\n' "$cpp" | grep -Fq -- "$flag"; then
+        probe_fail prod "unexpected $flag"
+    fi
+done
+
 # Arena shipping and demo defines are mutually exclusive at compile time.
 for define in -DCGFX_ARENA_SHIPPING -DCGFX_ARENA_DEMO; do
     printf '#include "src/engine/arena/ArenaTypes.hpp"\n' | ${CXX:-c++} -std=c++17 -I. -x c++ "$define" -fsyntax-only - || {
@@ -283,14 +436,21 @@ if printf '%s\n' "$override" | grep -Fq -- 'CGFX_SHIPPING_NO_USB'; then
     exit 1
 fi
 
-device_override=$(make --no-print-directory -n fxtest-build \
-    ARDUINO_CLI=fixture-arduino BUILD_DIR=build/contract \
-    FXTEST_INOS=tst/fxdatatest/test_dialog.ino \
-    AVR_FXTEST_BUILD_PROPERTIES='--build-property compiler.cpp.extra_flags=-DLOCAL')
-printf '%s\n' "$device_override" | grep -Fq -- '--build-property compiler.cpp.extra_flags=-DLOCAL'
-if printf '%s\n' "$device_override" | grep -Fq -- 'CGFX_SHIPPING_NO_USB'; then
-    printf 'shipping USB-free flags leaked into FX device-test builds\n' >&2
-    exit 1
+device_override_log="$probe_dir/override.log"
+: >"$device_override_log"
+FAKE_ARDUINO_LOG="$device_override_log" make --no-print-directory fxtest-build \
+    ARDUINO_CLI="$fake_arduino" BUILD_DIR=build/contract \
+    FXTEST_BUILD_DIR="build/contract/fxtest-probe" AUDIO=0 \
+    FXTEST_INOS=tst/fxdatatest/test_dialog.ino AVR_SIZE="$fake_size" \
+    AVR_FXTEST_BUILD_PROPERTIES='--build-property compiler.cpp.extra_flags=-DLOCAL' \
+    >"$probe_dir/override.make.log" 2>&1 || {
+    cat "$probe_dir/override.make.log" >&2
+    probe_fail override 'fxtest-build failed'
+}
+grep -Fxq -- 'ARG=compiler.cpp.extra_flags=-DLOCAL' "$device_override_log" \
+    || probe_fail override 'build property override was ignored'
+if grep -Fq -- 'CGFX_SHIPPING_NO_USB' "$device_override_log"; then
+    probe_fail override 'shipping USB-free flags leaked into FX device-test builds'
 fi
 
 ram=$(make --no-print-directory -n ram \
@@ -321,14 +481,8 @@ printf '%s\n' "$fxtest" | grep -Fq -- '--fqbn "fixture:fx"'
 printf '%s\n' "$fxtest" | grep -Fq -- '--build-path "$stage/build"'
 printf '%s\n' "$fxtest" | grep -Fq 'ARDUINO_BUILD_CACHE_PATH="build/contract/arduino-cache" fixture-arduino compile'
 printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$outdir/$ino.ino.elf"'
-printf '%s\n' "$fxtest" | grep -Fq 'check-fxtest-ram.sh "$outdir/$ino.ino.elf"'
-for property in compiler.cpp.extra_flags compiler.c.extra_flags compiler.c.elf.extra_flags; do
-    if [ "$property" = compiler.cpp.extra_flags ]; then
-        printf '%s\n' "$fxtest" | grep -Fq -- '-DFX_READ_COUNTER'
-    else
-        printf '%s\n' "$fxtest" | grep -Fq -- "--build-property \"$property=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"
-    fi
-done
+grep -Fxq 'FXTEST_DEFAULT_INOS = $(filter-out $(FXTEST_OPT_IN_INOS),$(FXTEST_ALL_INOS))' Makefile
+grep -Fxq 'FXTEST_AUDIO_SMOKE_INOS = tst/fxdatatest/test_readcounter_audio.ino' Makefile
 
 grep -Fxq 'fxtest: fxtest-headless' Makefile
 
@@ -340,7 +494,7 @@ printf '%s\n' "$dev" | grep -Fq 'cgfx-tools --project cgfx-project.json'
 printf '%s\n' "$dev" | grep -Fq 'fixture-arduino compile'
 printf '%s\n' "$dev" | grep -Fq 'file="build/contract/CreatureGathererFX.ino.elf"'
 printf '%s\n' "$dev" | grep -Fq 'save="dist/fxdata-save.bin"'
-grep -Fxq 'FXTEST_INOS ?= $(wildcard tst/fxdatatest/*.ino)' Makefile
+grep -Fxq 'FXTEST_INOS ?= $(FXTEST_DEFAULT_INOS)' Makefile
 grep -Fxq 'fxtest-headless:' Makefile
 grep -Fq 'strings "$(ARDENS)" | grep -Fxq captureserial' Makefile
 
@@ -381,6 +535,11 @@ sh tools/tests/pack-stage-contract.sh
 printf '%s\n' "$host" | grep -Fq -- '-o "build/contract/tests/host"'
 if printf '%s\n' "$host" | grep -Fq -- '-I/src'; then
     printf 'host build retains machine-root include path\n' >&2
+    exit 1
+fi
+
+if grep -Eq 'test_battle_(facts|compact)|profile=(facts|compact)|MUSIC_PLAYBACK_BIN|MUSIC_NOISE_TEST_BIN|^test-music:|convert-music_test' Makefile; then
+    printf 'Makefile retains retired test or music rules\n' >&2
     exit 1
 fi
 

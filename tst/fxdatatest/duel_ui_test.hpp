@@ -1202,8 +1202,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
 // Capture-progress track (CreatureGathererFX-jp8.11.32, retired by packet
 // P12): the gauge fill is gone on every side, so a stale progress byte --
 // ordinary, guided, trainer or fresh -- never lights the y47 row below the
-// GATHER cue, and the y48 pick row stays clear. The DuelView width
-// predicate itself stays host-contracted in duel_view_contract_test.
+// GATHER cue, and the y48 pick row stays clear.
 __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
     duelPrep(SpiritAuthored, SpiritAuthored, static_cast<uint8_t>(Type::WATER),
              SpiritAuthored, 52, 52);

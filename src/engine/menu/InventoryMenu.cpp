@@ -21,13 +21,12 @@ extern Player player;
 
 namespace {
 constexpr uint8_t kVisibleRows = 4;
-constexpr uint8_t kRowY[kVisibleRows] = {8, 21, 34, 47};
 
 // Character counts from data/text/strings.txt. The string parser keeps one
 // leading space, so every generated name bitmap is (characters + 1) * 5 wide.
 // Kept in program memory: draw never resolves item metadata. Lure part widths
 // share the battle footer's authored count tables via duel::lurePartWidth.
-const uint8_t consumableChars[] PROGMEM = {5, 5, 6, 6, 4, 6, 7, 7};
+const uint8_t consumableWidths[] PROGMEM = {30, 30, 35, 35, 25, 35, 40, 40};
 } // namespace
 
 #ifdef __AVR__
@@ -36,8 +35,7 @@ __attribute__((noinline))
 uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part) {
     if (kind == item::ItemKind::Lure)
         return duel::lurePartWidth(id, part);
-    return static_cast<uint8_t>(
-        (pgm_read_byte(consumableChars + id) + 1) * 5);
+    return pgm_read_byte(consumableWidths + id);
 }
 
 namespace {
@@ -175,12 +173,12 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
         drawGlyph(0, 0, 'C', Blit::OVERWRITE);
         PpGlyph::number(8, 1, player.coins);
     }
-    for (uint8_t row = 0; row < kVisibleRows; ++row) {
+    uint8_t y = 8;
+    for (uint8_t row = 0; row < kVisibleRows; ++row, y += 13) {
         if (static_cast<uint8_t>(m.view.windowStart + row) >= m.view.itemCount)
             continue;
         const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
         const uint8_t id = m.rowId[row];
-        const uint8_t y = kRowY[row];
         PpGlyph::number(
             1, static_cast<uint8_t>(y + 1),
             shop ? m.rowPrice[row]
