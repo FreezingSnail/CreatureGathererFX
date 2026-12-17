@@ -108,6 +108,7 @@ function parseToml(text) {
 // Canonical authored data.
 // ---------------------------------------------------------------------------
 const contract = parseToml(readText('data/beta-area.toml'));
+const bayContract = parseToml(readText('data/areas/shellstone-bay.toml'));
 const area = contract.area;
 const encounters = contract.encounters;
 const starter = contract.starter;
@@ -730,8 +731,8 @@ test('starter attack types are the species authored type list', () => {
 const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
-const ENCOUNTER_ZONE_COUNT = 8;
-const ENCOUNTER_TABLE_COUNT = 5;
+const ENCOUNTER_ZONE_COUNT = 17; // 6 first-beta + 9 Shellstone Bay active zones + 2 sentinels
+const ENCOUNTER_TABLE_COUNT = 10; // 5 first-beta tables + 5 W2-A fixture-backed Bay tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -762,30 +763,37 @@ function inArea(x, y) {
   return x >= area.min_x && x <= area.max_x && y >= area.min_y && y <= area.max_y;
 }
 
-test('packed encounter tables equal the five authored contract groups in order', () => {
+test('packed encounter tables equal the five beta groups and the five fixture-backed Bay groups', () => {
   const { tables } = parseEncounterSource();
-  const expectedTables = [-1, 0, 1, 2, 3]
-    .map((lureType) => encounters.table.find((t) => t.lure_type === lureType));
-  assert.equal(expectedTables.filter(Boolean).length, ENCOUNTER_TABLE_COUNT,
-    'the contract authors the base table plus lure groups 0..3');
   assert.equal(tables.length, ENCOUNTER_TABLE_COUNT * ENCOUNTER_TABLE_BYTES,
-    'encounters.txt packs exactly five tables');
-  for (let index = 0; index < ENCOUNTER_TABLE_COUNT; index += 1) {
-    const table = expectedTables[index];
-    const base = index * ENCOUNTER_TABLE_BYTES;
-    assert.deepEqual(tables.slice(base, base + ENCOUNTER_SLOT_COUNT), table.species,
-      `packed table ${index} (${table.name}) species match the contract`);
-    assert.equal(tables[base + ENCOUNTER_SLOT_COUNT], encounters.level_min,
-      `packed table ${table.name} floor is the authored level_min`);
-    assert.equal(tables[base + ENCOUNTER_SLOT_COUNT + 1], encounters.level_max,
-      `packed table ${table.name} ceil is the authored level_max`);
+    'encounters.txt packs the beta and W2-A fixture-backed Bay table sets');
+  const groups = [
+    { contract: contract.encounters, offset: 0, levels: [contract.encounters.level_min, contract.encounters.level_max] },
+    { contract: bayContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 5,
+      levels: [bayContract.encounters.level_min, bayContract.encounters.level_max] },
+  ];
+  for (const group of groups) {
+    const expectedTables = [-1, 0, 1, 2, 3]
+      .map((lureType) => group.contract.table.find((t) => t.lure_type === lureType));
+    assert.equal(expectedTables.filter(Boolean).length, 5,
+      'each contract authors the base table plus lure groups 0..3');
+    for (let index = 0; index < 5; index += 1) {
+      const table = expectedTables[index];
+      const base = group.offset + index * ENCOUNTER_TABLE_BYTES;
+      assert.deepEqual(tables.slice(base, base + ENCOUNTER_SLOT_COUNT), table.species,
+        `packed table ${base} (${table.name}) species match the contract`);
+      assert.equal(tables[base + ENCOUNTER_SLOT_COUNT], group.levels[0],
+        `packed table ${table.name} floor is the authored level_min`);
+      assert.equal(tables[base + ENCOUNTER_SLOT_COUNT + 1], group.levels[1],
+        `packed table ${table.name} ceil is the authored level_max`);
+    }
   }
 });
 
-test('authored zone defs cover every reachable chunk and map each lure type to its themed table', () => {
+test('authored zone defs cover every beta and Bay chunk and map each lure type to its themed table', () => {
   const { zones } = parseEncounterSource();
   assert.equal(zones.length, ENCOUNTER_ZONE_COUNT * ENCOUNTER_ZONE_BYTES,
-    'encounters.txt packs exactly the fixed zone slots');
+    'encounters.txt packs 15 active zones plus the sentinel tail');
 
   // Encounter tiles come from the tileset property, so the zone coverage is
   // derived from the authored tiles, not from the map's (unpacked) grids.
@@ -815,14 +823,14 @@ test('authored zone defs cover every reachable chunk and map each lure type to i
     }
   }
   assert.deepEqual([...wildChunks].sort((a, b) => a - b), [34, 66],
-    'wild encounter tiles sit in the grove and route-track chunks');
+    'first-beta wild encounter tiles sit in the grove and route-track chunks');
   let encounterCells = 0;
   for (let y = area.min_y; y <= area.max_y; y += 1) {
     for (let x = area.min_x; x <= area.max_x; x += 1) {
       if (encounterGids.has(worldMap.tiles[y][x])) encounterCells += 1;
     }
   }
-  assert.equal(encounterCells, 11, 'the authored area carries exactly eleven wild cells');
+  assert.equal(encounterCells, 11, 'the authored first area carries exactly eleven wild cells');
 
   const activeZones = [];
   let sentinelSeen = false;
@@ -847,35 +855,52 @@ test('authored zone defs cover every reachable chunk and map each lure type to i
   }
 
   const covered = new Set(activeZones.map((zone) => zone.chunk));
+  const bayChunks = [67, 68, 69, 99, 100, 101, 131, 132, 133];
+  const expectedZones = [...routeChunks, ...bayChunks].sort((a, b) => a - b);
+  assert.deepEqual([...covered].sort((a, b) => a - b), expectedZones,
+    'the authored zones are exactly the six beta and nine Bay reachable chunks');
   for (const chunk of routeChunks) {
     assert.ok(covered.has(chunk),
       `route chunk ${chunk} holds encounter tiles and must have an authored zone`);
   }
-  assert.deepEqual([...covered].sort((a, b) => a - b),
-    [...routeChunks].sort((a, b) => a - b),
-    'the authored zones are exactly the route chunks');
+  for (const chunk of bayChunks) {
+    assert.ok(covered.has(chunk), `Bay chunk ${chunk} carries an authored zone`);
+  }
 
-  const groupByLureType = new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
-    encounters.table.find((t) => t.lure_type === lureType)]));
-  const startAverage = starter.level;
+  const betaGroup = new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
+    contract.encounters.table.find((t) => t.lure_type === lureType)]));
+  const bayGroup = new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
+    bayContract.encounters.table.find((t) => t.lure_type === lureType)]));
+  const betaStartAverage = starter.level;
   for (const zone of activeZones) {
-    assert.equal(zone.tableBase, 0, `zone ${zone.chunk} base is the first packed table`);
-    assert.equal(zone.tableCount, ENCOUNTER_TABLE_COUNT,
+    const isBay = bayChunks.includes(zone.chunk);
+    const expectedBase = isBay ? 5 : 0;
+    const groups = isBay ? bayGroup : betaGroup;
+    const levels = isBay ? bayContract.encounters : contract.encounters;
+    assert.equal(zone.tableBase, expectedBase,
+      `zone ${zone.chunk} base is the first packed table of its area`);
+    assert.equal(zone.tableCount, 5,
       `zone ${zone.chunk} spans all five authored tables`);
     assert.equal(zone.typeMask & ~((1 << ENCOUNTER_NIBBLE_COUNT) - 1), 0,
       `zone ${zone.chunk} type mask names only supported lure types`);
     for (let lureType = 0; lureType < ENCOUNTER_NIBBLE_COUNT; lureType += 1) {
       assert.equal(zone.nibbles[lureType], lureType + 1,
         `zone ${zone.chunk} lure type ${lureType} selects its themed table offset`);
-      const themed = groupByLureType.get(lureType);
+      const themed = groups.get(lureType);
       assert.ok(themed, `the contract authors lure group ${lureType}`);
-      assert.equal(zone.tableBase + zone.nibbles[lureType],
+      assert.equal(zone.tableBase + zone.nibbles[lureType], expectedBase +
         [-1, 0, 1, 2, 3].indexOf(themed.lure_type),
         `zone ${zone.chunk} lure type ${lureType} maps to the ${themed.name} table bytes`);
     }
-    const level = startAverage + zone.levelOffset;
-    assert.ok(level >= encounters.level_min && level <= encounters.level_max,
-      `zone ${zone.chunk} level offset keeps the fresh party inside the authored 2..5 band`);
+    assert.equal(zone.levelOffset, 0, `zone ${zone.chunk} level offset is zero`);
+    if (!isBay) {
+      const level = betaStartAverage + zone.levelOffset;
+      assert.ok(level >= levels.level_min && level <= levels.level_max,
+        `zone ${zone.chunk} level offset keeps the fresh party inside the authored 2..5 band`);
+    } else {
+      assert.deepEqual([levels.level_min, levels.level_max], [4, 6],
+        'fixture-backed Bay zone level band is 4..6');
+    }
   }
 });
 
@@ -973,7 +998,7 @@ test('only the in-bounds beta door pair warps, and the authored area stays close
     'every walkable cell of the authored area is reachable and none outside is');
 });
 
-test('every reachable chunk stays zoned and only the eleven wild cells roll encounters', () => {
+test('every reachable chunk stays zoned and only the eleven beta wild cells roll encounters', () => {
   const word = loadGeneratedCollision();
   const reach = bfsReachable(word, area.start_x, area.start_y);
   const reachChunks = new Set();
@@ -993,8 +1018,8 @@ test('every reachable chunk stays zoned and only the eleven wild cells roll enco
       `reachable chunk ${chunk} must have an authored zone so a deposited lure survives`);
   }
   assert.deepEqual([...covered].sort((a, b) => a - b),
-    [...reachChunks].sort((a, b) => a - b),
-    'the six reachable chunks keep their existing authored zones');
+    [1, 2, 33, 34, 65, 66, 67, 68, 69, 99, 100, 101, 131, 132, 133],
+    'beta and Bay reachable chunks keep their authored zones');
   const wildReach = [...reach].filter((key) => {
     const [x, y] = key.split(',').map(Number);
     return ((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT) !== 0;
@@ -1023,3 +1048,188 @@ test('the unpacked map encounter grids stay inert sentinels', () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------
+// W2-A · Shellstone Bay terrain, landmarks and two-way boarding
+// (CreatureGathererFX-jp8.12.4.5).
+// ---------------------------------------------------------------------------
+test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', () => {
+  const bay = bayContract;
+  assert.equal(bay.contract, 'area');
+  assert.equal(bay.slug, 'shellstone-bay');
+  assert.equal(bay.encounters_source, '../../fxdata/data/encounters.txt');
+  assert.deepEqual(
+    [bay.area.min_x, bay.area.max_x, bay.area.min_y, bay.area.max_y],
+    [24, 47, 8, 19],
+  );
+  assert.deepEqual(
+    [bay.area.start_x, bay.area.start_y, bay.area.rest_x, bay.area.rest_y,
+      bay.area.box_x, bay.area.box_y, bay.area.plant_x, bay.area.plant_y,
+      bay.area.boss_x, bay.area.boss_y],
+    [24, 10, 28, 11, 27, 10, 28, 12, 44, 16],
+  );
+  assert.deepEqual(
+    [bay.plant_source.plot_index, bay.plant_source.lure_type, bay.plant_source.lure_tier,
+      bay.plant_source.item_id, bay.plant_source.count],
+    [1, 1, 1, 4, 1],
+  );
+  assert.equal(bay.boss.victory_flag, 'flag_shellstone_complete');
+  const links = bay.link;
+  assert.equal(links.length, 2, 'exactly the two-way boarding links are declared');
+  assert.deepEqual(links[0], {
+    from: 'beta', x: 20, y: 10, to: 'shellstone-bay', arrive_x: 24, arrive_y: 10,
+    flag: 'flag_beta_complete',
+  }, 'post-boss departure is gated by flag_beta_complete');
+  assert.deepEqual(links[1], {
+    from: 'shellstone-bay', x: 24, y: 11, to: 'beta', arrive_x: 20, arrive_y: 9,
+  }, 'return is ungated');
+  // Station site 1 shares the box face tile (27,10); plot 1 is (28,12).
+  assert.equal(bay.station.length, 1);
+  assert.deepEqual([bay.station[0].id, bay.station[0].x, bay.station[0].y], [1, 27, 10]);
+
+  const word = loadGeneratedCollision();
+  const tileAt = (x, y) => tileIdOf(word(x, y));
+  const safeWalkable = (x, y) => {
+    if (!isWalkableWord(word(x, y))) return false;
+    return ((word(x, y) >> PROP_SHIFT) & (1 << 4)) === 0;
+  };
+  const wildWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) !== 0;
+  // A1: the single extra walkable cell is the safe boarding mark (20,10).
+  assert.equal(tileAt(20, 10), 803, 'A1 boarding mark is shared dry jetty GID 803');
+  assert.equal(safeWalkable(20, 10), true, 'boarding mark is safe walkable');
+  for (const [x, y] of [[19, 10], [21, 10], [20, 11]]) {
+    assert.equal(isWalkableWord(word(x, y)), false, `boarding boundary (${x},${y}) stays solid`);
+  }
+  const betaReach = bfsReachable(word, area.start_x, area.start_y);
+  assert.equal(betaReach.size, 94, 'A1 keeps 94 walkable cells including the board');
+  assert.ok(betaReach.has('20,10'), 'board is reachable on foot');
+  for (const key of betaReach) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok(x <= 23, `ordinary beta walking stays inside A1: (${x},${y})`);
+  }
+  // Boundary walking is rejected everywhere along x=23|x=24; and no Bay
+  // walkable cell touches x=23 of A1.
+  for (let y = 8; y <= 19; y += 1) {
+    assert.equal(isWalkableWord(word(23, y)) && isWalkableWord(word(24, y)), false,
+      `no walkable A1/Bay boundary pair on row ${y}`);
+  }
+  for (let y = 0; y <= 11; y += 1) {
+    for (let x = 0; x <= 23; x += 1) {
+      if (isWalkableWord(word(x, y))) {
+        assert.ok(x < 23 || y < 8 || [8, 9, 10, 11].every((yy) =>
+          !isWalkableWord(word(24, yy))),
+        'A1 walking cannot cross the area boundary');
+      }
+    }
+  }
+
+  // Bay terrain and landmarks.
+  assert.equal(tileAt(24, 10), 803, 'dry landing (24,10) is safe jetty');
+  assert.equal(tileAt(24, 11), 803, 'ungated return tile (24,11) is safe jetty');
+  assert.equal(safeWalkable(24, 10), true, 'arrival (24,10) is safe walkable');
+  assert.equal(safeWalkable(24, 11), true, 'return (24,11) is safe walkable');
+  assert.equal(tileAt(28, 11), 805, 'rest (28,11) carries dry shell ground');
+  assert.equal(safeWalkable(28, 11), true, 'rest cell is safe walkable');
+  assert.equal(tileAt(27, 10), 545, 'box/station prop (27,10) is the spare box GID');
+  assert.equal((word(27, 10) >> PROP_SHIFT) & (1 << 5), 1 << 5, 'box carries compiled spare bit');
+  assert.equal(isWalkableWord(word(27, 10)), false, 'box prop is non-walkable');
+  assert.equal(tileAt(28, 12), 551, 'plot 1 (28,12) is the plantable plot GID');
+  assert.equal((word(28, 12) >> PROP_SHIFT) & (1 << 2), 1 << 2, 'plot carries compiled plantable bit');
+  assert.equal(isWalkableWord(word(28, 12)), false, 'plot prop is non-walkable');
+  assert.equal(tileAt(44, 16), 840, 'boss (44,16) is the ammonite landmark top-left');
+  assert.equal(isWalkableWord(word(44, 16)), false, 'boss tile is non-walkable');
+  assert.equal(safeWalkable(43, 16), true, 'boss approach (43,16) is safe walkable');
+  // Reserved FF-4 targets: fishing water target (25,9) above jetty (25,10);
+  // fossil ammonite target (34,17) above path access (34,18).
+  assert.equal(tileAt(25, 9), 799, 'reserved fishing target is blocked sea water');
+  assert.equal((word(25, 9) >> PROP_SHIFT) & (1 << 1), 1 << 1, 'fishing target keeps water property');
+  assert.equal(safeWalkable(25, 10), true, 'fishing target has walkable dry jetty access');
+  assert.equal(tileAt(34, 17), 842, 'reserved fossil target is ammonite bottom-left');
+  assert.equal(isWalkableWord(word(34, 17)), false, 'fossil landmark is non-walkable');
+  assert.equal(safeWalkable(34, 18), true, 'fossil target has walkable dry path access');
+
+  // Bay walking graph: 88 walkable cells (6 wild), all reachable from the
+  // quiet landing, spanning all nine chunks; safe route reaches landmarks.
+  const bayReach = bfsReachable(word, 24, 10);
+  assert.ok(bayReach.has('24,10') && bayReach.has('24,11'));
+  let bayWalkable = 0;
+  let bayWild = 0;
+  const bayChunks = new Set();
+  const bayTiles = new Set();
+  for (let y = 8; y <= 19; y += 1) {
+    for (let x = 24; x <= 47; x += 1) {
+      if (!isWalkableWord(word(x, y))) continue;
+      bayWalkable += 1;
+      bayTiles.add(tileAt(x, y));
+      if (wildWalkable(x, y)) bayWild += 1;
+      bayChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+    }
+  }
+  assert.equal(bayWalkable, 88, 'Bay has 88 walkable cells');
+  assert.equal(bayWild, 6, 'Bay has six marked wild cells (tracks pair + tidal pool)');
+  assert.equal(bayReach.size, bayWalkable, 'all Bay walkable cells connect to the landing');
+  assert.deepEqual([...bayChunks].sort((a, b) => a - b),
+    [67, 68, 69, 99, 100, 101, 131, 132, 133], 'Bay reaches all nine chunks');
+  for (const key of bayReach) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok(x >= 24 && x <= 47 && y >= 8 && y <= 19,
+      `Bay walking stays inside its bounds: (${x},${y})`);
+  }
+  // Sealed east edge: no walkable cell on x=47 (no A3 exit), and no warp
+  // leaves A1/A2 bounds.
+  for (let y = 8; y <= 19; y += 1) {
+    assert.equal(isWalkableWord(word(47, y)), false, `east edge (47,${y}) stays solid`);
+  }
+  assert.equal(mapInBounds(24, 10) && !mapInBounds(48, 10), true);
+  for (const script of worldMap.scripts) {
+    for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
+      const x = Number(match[1]); const y = Number(match[2]);
+      if (!((x >= 8 && x <= 23 && y <= 11) || (x >= 24 && x <= 47 && y >= 8 && y <= 19))) {
+        assert.ok(script.x < 8 && script.y < 8,
+          `only dormant pre-area west-room demo warps leave A1/A2 bounds (${x},${y})`);
+        continue;
+      }
+      assert.ok(x <= 47 && y <= 19, 'no warp opens the later A3 region');
+    }
+  }
+
+  // Local face/stand scripts and quiet arrivals.
+  const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
+  const oneAt = (x, y) => {
+    const found = scriptsAt(x, y);
+    assert.equal(found.length, 1, `one script at (${x},${y})`);
+    return found[0].script;
+  };
+  assert.equal(oneAt(20, 10), 'on stand; if flag_beta_complete warp 24 10;',
+    'A1 board fresh-A departure is guarded by flag_beta_complete');
+  assert.equal(oneAt(24, 11), 'on stand; warp 20 9;', 'A2 return is ungated');
+  assert.equal(oneAt(28, 11), 'on face; heal; say {Party rested};');
+  assert.equal(oneAt(27, 10),
+    'on face; if station 1 busy say {Another box|holds your lure}; if station 1 busy stop; station 1;');
+  assert.equal(oneAt(28, 12),
+    'on face; if stage 1 0 plant 1; if stage 1 1 say {Growing}; if stage 1 1 stop; if stage 1 2 say {Growing}; if stage 1 2 stop; harvest 1; if ok say {Lure picked}; if !ok say {Bag full};');
+  assert.equal(oneAt(44, 16), 'on face; train 25;',
+    'boss face starts fixture-backed trainer row 25 (W2-G completes repeat-safe progression)');
+  for (const [x, y] of [[20, 9], [24, 10]]) {
+    assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
+    assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
+      `arrival (${x},${y}) has no NPC script`);
+  }
+  // No field scripts are authored in W2-A (FF-4 owns transactions).
+  assert.ok(![...worldMap.scripts, ...worldMap.npcs]
+    .some((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script)),
+    'no field scripts duplicated in W2-A');
+
+  // Trainer 25 is the fixture-backed BiggestSquid level 10 row (W2-G owns its
+  // final verification and trainer_win victory branch).
+  const opponents = fs.readFileSync(path.join(ROOT, 'data/opponents.csv'), 'utf8').trim().split(/\r?\n/);
+  assert.equal(opponents.length - 1, 26, 'opponents.csv has rows 0..25');
+  assert.match(opponents.at(-1), /^biggestsquid,none,none,10,0,0,/,
+    'row 25 is BiggestSquid level 10 fixture-backed');
+});
+
+function mapInBounds(x, y) {
+  return (x >= 8 && x <= 23 && y >= 0 && y <= 11) ||
+    (x >= 24 && x <= 47 && y >= 8 && y <= 19);
+}

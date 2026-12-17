@@ -1,6 +1,6 @@
 {
   "reviewOnly": false,
-  "description": "First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 93 walkable cells with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 81 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.",
+  "description": "First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 94 walkable cells (93 first-area plus the safe jetty boarding mark at (20,10)) with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 82 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.",
   "artSource": "docs/assets/habitat-tiles/atlas.png",
   "artSha256": "13260319ae81310fc5065888350dee8d5a3ac6e89f0f7dda8de6d20ef2935137",
   "area": {
@@ -29,10 +29,15 @@
     "eastWall": 261,
     "rest": 625
   },
-  "walkableCells": 93,
+  "walkableCells": 94,
   "wildCells": 11,
-  "safeCells": 82,
-  "safePlayerCells": 81,
+  "safeCells": 83,
+  "safePlayerCells": 82,
+  "boarding": {
+    "x": 20,
+    "y": 10,
+    "gid": 803
+  },
   "wildPositions": [
     {
       "x": 18,
@@ -290,7 +295,7 @@
         0,
         0,
         0,
-        0,
+        1,
         0,
         0,
         0
@@ -1914,10 +1919,6 @@
         ],
         [
           9,
-          10
-        ],
-        [
-          12,
           10
         ]
       ]

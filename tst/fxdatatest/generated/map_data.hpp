@@ -11,7 +11,7 @@ const MapWordFixture mapWordFixtures[] PROGMEM = {
     { 521, 0x8221 },
     { 526, 0x1227 },
     { 1042, 0x466E },
-    { 65533, 0x0A0F },
+    { 2072, 0x0B1F },
     { 65534, 0x0E10 },
 };
 constexpr uint8_t mapWordFixtureCount = 8;

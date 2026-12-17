@@ -59,7 +59,7 @@ const walkRows = [
   '0000101100000000',
   '0000101111111000',
   '0000111111111000',
-  '0000000000000000',
+  '0000000000001000',
   '0000000000000000',
 ];
 const walk = walkRows.map((row) => [...row].map((c) => c === '1'));
@@ -79,6 +79,10 @@ const wildRows = [
 ];
 const wild = wildRows.map((row) => [...row].map((c) => c === '1'));
 const GUIDE_CELL = { x: 8, y: 4 }; // local; world (16,4)
+// Post-boss boarding mark (W2-A): local (12,10) world (20,10) uses the shared
+// dry-walkable jetty GID 803; walkable safe, no encounter, single extra town cell.
+const BOARDING_CELL = { x: 12, y: 10 };
+const BOARDING_GID = 803;
 
 // Ground: 0 grass, 1 dirt, 3 paving. These are catalog tile ids from the
 // fresh atlas (not shipping GIDs); the flattener owns the GID mapping.
@@ -210,7 +214,14 @@ const seen = bfs(walkable);
 if (seen.size !== walkable.size) throw Error(`walkable graph splits: ${seen.size}/${walkable.size}`);
 const safePlayerCells = new Set([...walkable].filter((key) => key !== guideKey && !wildCells.has(key)));
 const safeSeen = bfs(safePlayerCells);
-if (safeSeen.size !== 81) throw Error(`safe player graph splits: ${safeSeen.size}/${safePlayerCells.size}`);
+if (safeSeen.size !== 82) throw Error(`safe player graph splits: ${safeSeen.size}/${safePlayerCells.size}`);
+if (walkable.size !== 94) throw Error(`expected 94 walkable cells including the boarding mark, found ${walkable.size}`);
+if (!walk[BOARDING_CELL.y][BOARDING_CELL.x] || wild[BOARDING_CELL.y][BOARDING_CELL.x]) {
+  throw Error('boarding mark must be walkable safe ground');
+}
+if (object[BOARDING_CELL.y][BOARDING_CELL.x] !== null && !walk[BOARDING_CELL.y][BOARDING_CELL.x]) {
+  throw Error('boarding mark cannot retain a blocking object');
+}
 // Safe access to every service, both doors, the boss approach and each wild
 // patch boundary before boarding.
 const safeTargets = {
@@ -227,6 +238,7 @@ const safeTargets = {
   guideEast: [9, 4],
   groveEntry: [9, 4],
   trackBypass: [8, 8],
+  boarding: [BOARDING_CELL.x, BOARDING_CELL.y],
 };
 for (const [name, [u, v]] of Object.entries(safeTargets)) {
   if (!safeSeen.has(`${u},${v}`)) throw Error(`safe route misses ${name} (${u},${v})`);
@@ -705,6 +717,12 @@ for (let v = 0; v < AREA.height; v += 1) {
       cells.push({ u, v, gid: 0, ground: null, object: null, walkable: false, wild: false });
       continue;
     }
+    if (u === BOARDING_CELL.x && v === BOARDING_CELL.y) {
+      // The boarding mark replaces the old solid border cell with the shared
+      // dry jetty library GID; no authored ground/object combo leaks into it.
+      cells.push({ u, v, gid: BOARDING_GID, ground: null, object: null, walkable: true, wild: false });
+      continue;
+    }
     const combo = { ground: ground[v][u], object: object[v][u], walkable: walk[v][u], wild: wild[v][u] };
     const key = `${combo.ground}:${combo.object ?? -1}:${combo.walkable ? 1 : 0}:${combo.wild ? 1 : 0}`;
     if (!combos.has(key)) combos.set(key, { ...combo, cells: [] });
@@ -749,7 +767,7 @@ for (const [key, combo] of combos) {
   nextGid += 1;
 }
 for (const cell of cells) {
-  if (cell.gid === 0) continue;
+  if (cell.gid === 0 || cell.gid === BOARDING_GID) continue;
   cell.gid = combos.get(cell.key).gid;
 }
 const byGid = new Map([...combos.values()].map((combo) => [combo.gid, combo]));
@@ -793,9 +811,10 @@ const baseSheet = decodedBaseSheet.height === librarySheetHeight
       expanded.pixels.set(decodedBaseSheet.pixels, 0);
       return expanded;
     })();
+const isLibraryGid = (gid) => gid >= LIBRARY_FIRST_GID && gid <= LIBRARY_LAST_GID;
 const mapGids = new Set();
 for (const row of world.tiles) {
-  for (const gid of row) if (gid) mapGids.add(gid);
+  for (const gid of row) if (gid && !isLibraryGid(gid)) mapGids.add(gid);
 }
 for (const gid of mapGids) {
   if (!SHIPPING_ART[gid]) throw Error(`shipping map GID ${gid} has no Six Habitats mapping`);
@@ -1071,7 +1090,7 @@ const views = [
 ];
 const manifest = {
   reviewOnly: false,
-  description: 'First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 93 walkable cells with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 81 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.',
+  description: 'First-beta starter town, first route and collection area on the owner-approved Six Habitats art: 94 walkable cells (93 first-area plus the safe jetty boarding mark at (20,10)) with 11 marked wild encounter cells (grove cap x18-20/y4-6, tracked sand (16,9)/(17,9)) and 82 connected safe player positions. Noir and etched sheets keep the light-shadow fresh composition for comparison.',
   artSource: 'docs/assets/habitat-tiles/atlas.png',
   artSha256: HABITAT_SHA256,
   area: { x: AREA.x, y: AREA.y, width: AREA.width, height: AREA.height },
@@ -1085,6 +1104,7 @@ const manifest = {
   wildCells: wildCells.size,
   safeCells: walkable.size - wildCells.size,
   safePlayerCells: safeSeen.size,
+  boarding: { x: AREA.x + BOARDING_CELL.x, y: AREA.y + BOARDING_CELL.y, gid: BOARDING_GID },
   wildPositions,
   guide: { x: AREA.x + GUIDE_CELL.x, y: AREA.y + GUIDE_CELL.y },
   start: { x: AREA.x + start.x, y: AREA.y + start.y },
@@ -1182,4 +1202,4 @@ manifest.editorSheet = 'images/tiles-editor.png';
 manifest.editorSheetSize = [COLUMNS * TILE, editorRows * TILE];
 manifest.editorIndexing = 'editor index N displays and writes shipping GID N art; frame 0 is blank';
 fs.writeFileSync(path.join(OUT, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(`PASS: ${walkable.size} walkable cells (${wildCells.size} wild, ${safeSeen.size} connected safe player positions), ${byGid.size} combos, ${mapGids.size} mapped GIDs; habitat library GIDs ${LIBRARY_FIRST_GID}-${LIBRARY_LAST_GID} (${habitatLibrary.length} atlas cells); fixture ${fixtureWalkable} walkable/${fixtureWild} wild; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);
+console.log(`PASS: ${walkable.size} walkable cells (${wildCells.size} wild, ${safeSeen.size} connected safe player positions), boarding GID ${BOARDING_GID} at (${AREA.x + BOARDING_CELL.x},${AREA.y + BOARDING_CELL.y}), ${byGid.size} combos, ${mapGids.size} mapped GIDs; habitat library GIDs ${LIBRARY_FIRST_GID}-${LIBRARY_LAST_GID} (${habitatLibrary.length} atlas cells); fixture ${fixtureWalkable} walkable/${fixtureWild} wild; shipping rounded = Six Habitats; sheets ${DIRECTIONS.join('/')} + editor`);

@@ -133,6 +133,7 @@ const map = readJson('maps/world_map.json');
 const tsx = readText('maps/tiles.tsx');
 const blocks = readJson('blocks.json');
 const contract = parseTomlSubset(readText('data/beta-area.toml'));
+const bayContract = parseTomlSubset(readText('data/areas/shellstone-bay.toml'));
 const area = contract.area;
 // The encounter C arrays are parsed independently from their authored text.
 const encounterSource = readText('fxdata/data/encounters.txt');
@@ -357,8 +358,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(maskAt(area.rest_x, area.rest_y), PROP.walkable);
   assert.equal(maskAt(area.boss_x, area.boss_y), 0);
   assert.equal(gidAt(area.boss_x, area.boss_y), 631);
+  assert.equal(gidAt(20, 10), 803, 'A1 boarding mark uses shared dry jetty GID 803');
+  assert.equal(maskAt(20, 10), PROP.walkable, 'A1 boarding mark is walkable safe ground');
 
-  // Static movement: all 93 walkable in-bounds cells are reachable from start.
+  // Static movement: all 94 walkable in-bounds cells (93 first-area cells plus
+  // the safe jetty boarding mark at (20,10)) are reachable from start.
   // Eleven marked cells carry encounter; the guide cell is walkable safe
   // ground occupied by the guide. Chunk ids follow Chunk.hpp.
   const WILD_WORLD = new Set([
@@ -378,7 +382,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
         `walkable (${x},${y}) encounter role`);
     }
   }
-  assert.equal(walkable.length, 93);
+  assert.equal(walkable.length, 94);
   assert.deepEqual(wildCells.sort(), [...WILD_WORLD].sort(), 'exactly eleven wild cells');
   assert.equal(wildCells.length, 11);
   assert.equal((maskAt(area.npc_x, area.npc_y) & PROP.encounter), 0, 'guide cell is safe');
@@ -397,9 +401,9 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     }
   }
   assert.equal(seen.size, walkable.length, 'all beta walkable cells reachable from start');
-  // Safe player connectivity: exclude wild ground and the guide cell; 81
-  // positions stay connected and reach services, both doors, boss approach
-  // and both wild-patch entries.
+  // Safe player connectivity: exclude wild ground and the guide cell; 82
+  // positions stay connected and reach services, both doors, boss approach,
+  // both wild-patch entries and the post-boss boarding mark.
   const safeAllowed = new Set(walkable.filter((key) => key !== GUIDE && !WILD_WORLD.has(key)));
   const safeSeen = new Set([`${area.start_x},${area.start_y}`]);
   const safeQueue = [[area.start_x, area.start_y]];
@@ -416,8 +420,8 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
       safeQueue.push([nx, ny]);
     }
   }
-  assert.equal(safeAllowed.size, 81, '81 safe player positions excluding the guide');
-  assert.equal(safeSeen.size, 81, 'all safe positions connected from start');
+  assert.equal(safeAllowed.size, 82, '82 safe player positions excluding the guide');
+  assert.equal(safeSeen.size, 82, 'all safe positions connected from start');
   for (const [name, x, y] of [
     ['box approach', area.box_x + 1, area.box_y + 1],
     ['plant approach', area.plant_x - 1, area.plant_y + 1],
@@ -429,6 +433,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     ['guide west', area.npc_x - 1, area.npc_y],
     ['guide east', area.npc_x + 1, area.npc_y],
     ['grove entry', 17, 4], ['track bypass', 16, 8], ['track bypass', 17, 8],
+    ['boarding mark', 20, 10],
   ]) {
     assert.ok(safeSeen.has(`${x},${y}`), `safe route reaches ${name} (${x},${y})`);
   }
@@ -450,10 +455,10 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.zoneBytes, 10);
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
-  // First-beta source keeps its legacy 8 zone slots (6 active + 2 sentinels)
-  // and 5 tables; variable-length multi-area sources are validated by Tools.
-  assert.equal(zoneBytes.length, 8 * ENCOUNTER.zoneBytes);
-  assert.equal(tableBytes.length, 5 * ENCOUNTER.tableBytes);
+  // Shared multi-area source holds 17 zone slots (6 beta + 9 Bay active +
+  // 2 sentinels) and 10 tables (5 beta + 5 W2-A fixture-backed Bay tables).
+  assert.equal(zoneBytes.length, 17 * ENCOUNTER.zoneBytes);
+  assert.equal(tableBytes.length, 10 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
   const tableCount = tableBytes.length / ENCOUNTER.tableBytes;
   const activeChunkIds = [];
@@ -469,15 +474,21 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     assert.equal(sentinelSeen, false, 'active zones precede sentinel tail');
     activeChunkIds.push(chunk);
   }
-  assert.deepEqual(activeChunkIds, reachableChunks);
+  const BAY_CHUNKS = [67, 68, 69, 99, 100, 101, 131, 132, 133];
+  assert.deepEqual(activeChunkIds, [...reachableChunks, ...BAY_CHUNKS]);
   const tableSpecies = [];
   for (let table = 0; table < tableCount; table += 1) {
     const base = table * ENCOUNTER.tableBytes;
-    tableSpecies.push(tableBytes.slice(base, base + ENCOUNTER.slotCount));
-    assert.equal(tableBytes[base + ENCOUNTER.slotCount], contract.encounters.level_min);
-    assert.equal(tableBytes[base + ENCOUNTER.slotCount + 1], contract.encounters.level_max);
+    const species = tableBytes.slice(base, base + ENCOUNTER.slotCount);
+    tableSpecies.push(species);
+    const source = table < 5 ? contract.encounters : bayContract.encounters;
+    assert.equal(tableBytes[base + ENCOUNTER.slotCount], source.level_min);
+    assert.equal(tableBytes[base + ENCOUNTER.slotCount + 1], source.level_max);
   }
-  assert.deepEqual(tableSpecies, contract.encounters.table.map((table) => table.species));
+  assert.deepEqual(tableSpecies.slice(0, 5), contract.encounters.table.map((table) => table.species),
+    'first five packed tables remain the beta contract tables');
+  assert.deepEqual(tableSpecies.slice(5), bayContract.encounters.table.map((table) => table.species),
+    'next five packed tables are the W2-A fixture-backed Bay tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...contract.encounters.allowed_species].sort((a, b) => a - b),

@@ -995,7 +995,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     constexpr int BOX_X = 9, BOX_Y = 2;
     constexpr int PLANT_X = 14, PLANT_Y = 2;
     constexpr int WIDTH = 256, HEIGHT = 256;
-    constexpr std::size_t CLEARING_CELLS = 93; // authored sealed pocket, all walkable
+    constexpr std::size_t CLEARING_CELLS = 94; // authored pocket incl. W2-A safe boarding mark
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1043,6 +1043,15 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         report.pass();
     else
         report.fail("beta plant", "(14,2) plantable prop or its (13,2) approach changed");
+
+    const uint16_t boarding = wordAt(20, 10);
+    if (TileProps::tileId(boarding) == 803 &&
+        TileProps::hasTileProp(boarding, TileProps::PROP_WALKABLE) &&
+        !TileProps::hasTileProp(boarding, TileProps::PROP_ENCOUNTER) &&
+        walkableAt(20, 9))
+        report.pass();
+    else
+        report.fail("beta boarding mark", "(20,10) safe jetty mark or its (20,9) approach changed");
 
     auto search = [&](int sx, int sy) {
         std::vector<char> visited(static_cast<std::size_t>(WIDTH) * HEIGHT, 0);

@@ -7,23 +7,17 @@
 // the lure-biased table, while an inert lure (no deposited charge) selects
 // table offset 0, the base wild table.
 //
-// First-beta authored content (data/beta-area.toml [encounters]): the five
-// tables in contract order base, spirit(0), water(1), wind(2), earth(3), so
-// lure type t selects tableBase + (t + 1) through nibbles 1..4. Every table
-// keeps floor 2 / ceil 5, the authored inclusive level bounds (party average 3
-// sits inside them, so an authored encounter spawns at level 3).
+// First-beta authored content (data/beta-area.toml [encounters]): the first
+// five tables in contract order base, spirit(0), water(1), wind(2), earth(3),
+// floor 2 / ceil 5. W2-A Shellstone Bay adds its nine reachable chunks
+// (67..69, 99..101, 131..133) against the W0-3 fixture-backed second five-table
+// set at table base 5 (levels 4..6); W2-G replaces those Bay tables/draw facts
+// with the shipping water-weighted roster.
 namespace EncounterFXData {
-    // Every walkable cell of the authored area (x8..23, y0..11) is an
-    // encounter tile, so each of the six chunks the starter town, route and
-    // collection area cross carries the same zone: 1 (town west), 2
-    // (collection north-west), 33 (town east and the (12,7) doorway), 34
-    // (collection south-west), 65 (the (12,8) doorway and route x12..15,y9)
-    // and 66 (route x16..20,y9 and the boss approach). A chunk with encounter
-    // tiles but no zone would clear an active lure on entry
-    // (WorldEngine::onChunkChange), so every reachable chunk must be authored.
-    // The remaining entries are the inert 255 sentinels; the layout stays at
-    // the fixed eight zones. typeMask bit t marks lure group t supported
-    // (stored, not read at runtime).
+    // Every reachable chunk carries a zone so an active lure survives travel:
+    // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
+    // Bay chunks 67, 68, 69, 99, 100, 101, 131, 132, 133. The trailing entries
+    // are inert 255 sentinels. typeMask bit t marks lure group t supported.
     uint8_t zoneDefs[] = {
         1, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         2, 0, 0, 5, 15, 1, 2, 3, 4, 0,
@@ -31,19 +25,34 @@ namespace EncounterFXData {
         34, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         65, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         66, 0, 0, 5, 15, 1, 2, 3, 4, 0,
+        67, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        68, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        69, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        99, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        100, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        101, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        131, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        132, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        133, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0
     };
 
-    // Authored tables, contract order, ten slots plus floor/ceil (2/5). Only
-    // first-area species are used; the material derivation and the beta-area
-    // host test pin the same IDs.
+    // Authored tables in contract order, ten slots plus floor/ceil. The first
+    // five rows are the pinned first-area tables (2/5); rows 5..9 are the W2-A
+    // fixture-backed Shellstone Bay schema minimum (4/6), to be replaced by
+    // W2-G with the final shipping water-weighted tables.
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
         6, 6, 3, 6, 9, 6, 14, 6, 0, 6, 2, 5,
         0, 13, 0, 13, 9, 0, 13, 6, 0, 13, 2, 5,
-        3, 14, 3, 14, 9, 3, 14, 6, 3, 14, 2, 5
+        3, 14, 3, 14, 9, 3, 14, 6, 3, 14, 2, 5,
+        0, 3, 6, 9, 14, 0, 3, 6, 9, 14, 4, 6,
+        9, 9, 0, 6, 9, 14, 3, 9, 14, 9, 4, 6,
+        6, 6, 3, 6, 9, 6, 14, 6, 0, 6, 4, 6,
+        0, 0, 9, 0, 14, 0, 6, 0, 3, 0, 4, 6,
+        3, 14, 3, 14, 9, 3, 14, 6, 3, 14, 4, 6
     };
 }
 namespace_end

@@ -41,16 +41,17 @@ const WILD_WORLD = [
 ].sort();
 const GUIDE = { x: 16, y: 4 };
 
-test('manifest pins the authored area, six chunks, 93 walkable cells and 11 wild cells', () => {
+test('manifest pins the authored area, six chunks, 94 walkable cells and 11 wild cells', () => {
   assert.equal(manifest.reviewOnly, false);
   assert.deepEqual(manifest.area, { x: 8, y: 0, width: 16, height: 12 });
   assert.equal(manifest.treatment, 'light');
   assert.equal(manifest.shippingDirection, 'rounded');
   assert.deepEqual(manifest.directions, ['rounded', 'noir', 'etched']);
-  assert.equal(manifest.walkableCells, 93);
+  assert.equal(manifest.walkableCells, 94);
   assert.equal(manifest.wildCells, 11);
-  assert.equal(manifest.safeCells, 82);
-  assert.equal(manifest.safePlayerCells, 81);
+  assert.equal(manifest.safeCells, 83);
+  assert.equal(manifest.safePlayerCells, 82);
+  assert.deepEqual(manifest.boarding, { x: 20, y: 10, gid: 803 });
   assert.deepEqual(manifest.guide, GUIDE);
   assert.deepEqual(
     manifest.wildPositions.map(({ x, y }) => `${x},${y}`).sort(),
@@ -60,7 +61,7 @@ test('manifest pins the authored area, six chunks, 93 walkable cells and 11 wild
   assert.deepEqual(manifest.pinnedGids, { floor: 275, box: 545, plant: 551, westWall: 262, eastWall: 261, rest: 625 });
   const walkGrid = manifest.layout.walk.flat();
   const wildGrid = manifest.layout.wild.flat();
-  assert.equal(walkGrid.reduce((a, b) => a + b, 0), 93);
+  assert.equal(walkGrid.reduce((a, b) => a + b, 0), 94);
   assert.equal(wildGrid.reduce((a, b) => a + b, 0), 11);
   for (let i = 0; i < wildGrid.length; i += 1) {
     if (wildGrid[i]) assert.equal(walkGrid[i], 1, `wild grid cell ${i} stays walkable`);
@@ -89,6 +90,10 @@ test('shipping map cells use the generated combos and preserve pinned fixtures',
   assert.equal(map.tiles[7][11], 262, 'west wall pin');
   assert.equal(map.tiles[7][13], 261, 'east wall pin');
   assert.equal(map.tiles[4][12], 275, 'spawn floor');
+  assert.equal(map.tiles[10][20], 803, 'W2-A safe jetty boarding mark at (20,10)');
+  const boardProps = tsxProps(803);
+  assert.equal(boardProps.walkable, 'true', 'boarding GID 803 is walkable');
+  assert.equal(boardProps.encounter, 'false', 'boarding GID 803 is safe non-encounter');
   // Unrelated authored fixtures outside the starter area are preserved.
   assert.equal(map.tiles[2][3], 8, 'west-room demo cell preserved');
   assert.equal(map.tiles[255][252], 530, 'sealed border fixture preserved');
@@ -120,6 +125,7 @@ test('TSX properties match every generated combo and separate encounters from wa
     assert.equal(props?.walkable, 'true', `safe GID ${gid} stays walkable`);
     assert.equal(props.encounter, undefined, `safe GID ${gid} stays non-encounter`);
   }
+  assert.equal(manifest.boarding.gid, 803, 'shared library jetty owns the safe boarding mark');
 });
 
 test('wild cells use continuous cap/track motifs and safe cells never wear them', () => {
@@ -250,9 +256,19 @@ test('shipping sheet uses the approved Six Habitats atlas', () => {
 test('every shipping map GID is mapped to one atlas cell or allowlisted drawn gap', () => {
   const used = new Set();
   for (const row of map.tiles) for (const gid of row) if (gid) used.add(gid);
+  const libraryEntries = new Map(manifest.habitatLibrary.entries.map((entry) => [entry.gid, entry]));
+  const firstAreaUsed = new Set([...used].filter((gid) => !libraryEntries.has(gid)));
   const mapping = new Map(manifest.habitatMapping.map((entry) => [entry.gid, entry]));
   assert.equal(mapping.size, manifest.habitatMapping.length, 'one mapping row per GID');
-  assert.deepEqual([...mapping.keys()].sort((a, b) => a - b), [...used].sort((a, b) => a - b));
+  assert.deepEqual([...mapping.keys()].sort((a, b) => a - b), [...firstAreaUsed].sort((a, b) => a - b));
+  // Shellstone Bay uses only shared library frames plus the pinned box/plant props.
+  for (const gid of used) {
+    if (libraryEntries.has(gid)) continue;
+    assert.ok(mapping.has(gid) || [545, 551].includes(gid), `non-library map GID ${gid} is mapped`);
+  }
+  for (const gid of [803, 796, 797, 798, 799, 800, 801, 802, 794, 805, 806, 807, 840, 841, 842, 843, 848]) {
+    assert.ok(libraryEntries.has(gid), `Bay GID ${gid} is a shared library frame`);
+  }
   const drawnNames = new Set();
   for (const [gid, entry] of mapping) {
     assert.ok(entry.role && entry.role.length > 0, `GID ${gid} has a role`);
@@ -389,7 +405,7 @@ test('builder preview metadata uses the authored live start (12,4)', () => {
     'town preview camera is anchored on the live start, not the old (11,5) preview');
 });
 
-test('compiled map keeps 93 authored walkable cells and blocks the review barriers from adjacent cells', () => {
+test('compiled map keeps 94 authored walkable cells and blocks the review barriers from adjacent cells', () => {
   const file = path.join(ROOT, 'fxdata/generated/raw_map.bin');
   assert.ok(fs.existsSync(file), 'run make gen before the compiled movement audit');
   const raw = fs.readFileSync(file);
@@ -408,8 +424,8 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
       if (canEnter(x, y)) authored.add(`${x},${y}`);
     }
   }
-  assert.equal(authored.size, 93, '93 authored walkable cells');
-  assert.equal(manifest.walkableCells, 93);
+  assert.equal(authored.size, 94, '94 authored walkable cells');
+  assert.equal(manifest.walkableCells, 94);
   const wildCells = [...authored].filter((key) => encounterAt(...key.split(',').map(Number)));
   assert.deepEqual(wildCells.sort(), WILD_WORLD, 'exactly eleven packed wild encounter cells');
   assert.equal(manifest.wildCells, 11);
@@ -432,7 +448,7 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
   // service, both doors, the boss approach and both wild-patch boundaries.
   const wildSet = new Set(WILD_WORLD);
   const safeAllowed = new Set([...authored].filter((key) => key !== `${GUIDE.x},${GUIDE.y}` && !wildSet.has(key)));
-  assert.equal(safeAllowed.size, 81, '81 safe player positions excluding the guide');
+  assert.equal(safeAllowed.size, 82, '82 safe player positions excluding the guide');
   const safeReach = new Set(['12,4']);
   const safeQueue = [[12, 4]];
   while (safeQueue.length) {
@@ -452,9 +468,16 @@ test('compiled map keeps 93 authored walkable cells and blocks the review barrie
     ['boss approach', 20, 9], ['guide north', 16, 3], ['guide south', 16, 5],
     ['guide west', 15, 4], ['guide east', 17, 4], ['grove entry', 17, 4],
     ['track bypass', 16, 8], ['track bypass', 17, 8],
+    ['boarding mark', 20, 10],
   ]) {
     assert.ok(safeReach.has(`${x},${y}`), `safe route reaches ${name} (${x},${y})`);
   }
+  assert.equal(tileAt(20, 10), 803, 'boarding mark uses the shared jetty GID');
+  assert.equal(canEnter(20, 10), true, 'boarding mark is walkable');
+  assert.equal(encounterAt(20, 10), false, 'boarding mark is safe non-encounter');
+  assert.equal(canEnter(21, 10), false, 'boarding east wall stays solid');
+  assert.equal(canEnter(19, 10), false, 'boarding west wall stays solid');
+  assert.equal(canEnter(20, 11), false, 'boarding south wall stays solid');
   for (const [name, x, y] of [['box', 9, 2], ['plant', 14, 2], ['rest', 10, 4], ['guide', 16, 4]]) {
     assert.equal(encounterAt(x, y), false, `${name} cell never rolls an encounter`);
   }
