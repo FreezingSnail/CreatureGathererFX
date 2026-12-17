@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overworld tile playground</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+  body { max-width: 850px; margin: 2rem auto; padding: 0 1rem; background: #17191c; color: #f2f2f2; }
+  h1 { margin-bottom: .3rem; } p { line-height: 1.5; color: #c9cdd0; }
+  .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 1rem; margin: 1.2rem 0; }
+  label { display: grid; gap: .35rem; }
+  select, button { font: inherit; color: inherit; background: #30343a; border: 1px solid #69717a; border-radius: .35rem; padding: .5rem .7rem; }
+  button { cursor: pointer; touch-action: none; }
+  button:focus-visible, select:focus-visible { outline: 2px solid #ffe180; }
+  canvas { display: block; width: min(100%, 768px); height: auto; aspect-ratio: 2 / 1; image-rendering: pixelated; background: white; border: 2px solid #747b82; }
+  .pad { display: grid; grid-template-columns: repeat(3, 3.5rem); gap: .3rem; margin-top: 1rem; }
+  .pad button { min-height: 3rem; }
+  .up { grid-column: 2; } .left { grid-column: 1; } 
+  #status { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<h1>Overworld tile playground</h1>
+<p>Start in town and follow the route east to the gathering clearing. Move one tile at a time with arrow keys or WASD, or hold the buttons below.</p>
+<div class="controls">
+  <label>Map <select id="map">
+    <option value="opening">Opening town, route and gathering zone · light shadow</option>
+    <option value="mixed">Mixed styles · heavy shadow</option>
+    <option value="mixed-clean">Mixed styles · clean</option>
+    <option value="native-town">Native-pixel opening town study</option>
+    <option value="rounded">Soft blocks · heavy shadow world</option>
+    <option value="noir">Ink silhouettes · heavy shadow world</option>
+  </select></label>
+  <label>Start at <select id="start">
+    <option value="town">Opening town</option><option value="city">City</option><option value="waterfront">Waterfront</option><option value="desert">Desert</option>
+  </select></label>
+  <button id="reset" type="button">Reset position</button>
+</div>
+<canvas id="screen" width="128" height="64" aria-label="Overworld preview showing the player and surrounding terrain"></canvas>
+<div class="pad" aria-label="Movement controls">
+  <button class="up" data-dir="up" aria-label="Move up">▲</button>
+  <button class="left" data-dir="left" aria-label="Move left">◀</button>
+  <button data-dir="down" aria-label="Move down">▼</button>
+  <button data-dir="right" aria-label="Move right">▶</button>
+</div>
+<p id="status" role="status">Loading artwork…</p>
+<p>These art studies use provisional collision; they are not the game’s authored map. Gathering markers are visual only: encounters, gathering interactions, elevation and gameplay are not simulated.</p>
+<script src="assets/overworld-fresh/transition-study/collision.js"></script>
+<script src="assets/overworld-fresh/transition-study/native-town-collision.js"></script>
+<script src="assets/overworld-fresh/opening-area/collision.js"></script>
+<script>
+(() => {
+  const screen = document.querySelector('#screen'), ctx = screen.getContext('2d');
+  const mapSelect = document.querySelector('#map'), startSelect = document.querySelector('#start');
+  const status = document.querySelector('#status'), held = new Set();
+  const maps = {
+    opening: { src: 'assets/overworld-fresh/opening-area/world.png', start: [8, 11], width: 48, height: 24, collision: window.openingAreaCollision },
+    'native-town': { src: 'assets/overworld-fresh/transition-study/native-town-world.png', start: [15, 10], width: 32, height: 20, collision: window.nativeTownCollision },
+    'mixed-clean': { src: 'assets/overworld-fresh/transition-study/mixed-world-clean.png', start: [8, 14] },
+    mixed: { src: 'assets/overworld-fresh/transition-study/mixed-world.png', start: [8, 14] },
+    rounded: { src: 'assets/overworld-fresh/rounded/heavy/world.png', start: [8, 14] },
+    noir: { src: 'assets/overworld-fresh/noir/heavy/world.png', start: [8, 14] },
+  };
+  const starts = { town: [8, 14], city: [45, 13], waterfront: [8, 28], desert: [40, 28] };
+  const player = new Image(), world = new Image();
+  player.src = '../images/Playerchibi_16x16.png';
+  let x = 0, y = 0, last = 0, elapsed = 0, ready = false, step = 0, direction = 'down';
+  const directions = { left: [-1, 0, 3], right: [1, 0, 1], up: [0, -1, 0], down: [0, 1, 2] };
+  function canEnter(tx, ty) {
+    const map = maps[mapSelect.value], width = map.width || 96, height = map.height || 60;
+    const collision = map.collision || window.overworldCollision;
+    return tx >= 0 && ty >= 0 && tx < width && ty < height && collision[ty * width + tx] === '0';
+  }
+  function nearestOpen(tx, ty) {
+    for (let radius = 0; radius < 96; radius++) for (let dy = -radius; dy <= radius; dy++) for (let dx = -radius; dx <= radius; dx++) {
+      if (Math.abs(dx) + Math.abs(dy) === radius && canEnter(tx + dx, ty + dy)) return [tx + dx, ty + dy];
+    }
+    return [0, 0];
+  }
+  function reset() {
+    const point = ['opening', 'native-town'].includes(mapSelect.value) ? maps[mapSelect.value].start : starts[startSelect.value] || maps[mapSelect.value].start;
+    [x, y] = nearestOpen(...point); step = 0; direction = 'down'; elapsed = 0; held.clear(); draw();
+  }
+  function load() {
+    ready = false; status.textContent = 'Loading artwork…';
+    startSelect.disabled = ['opening', 'native-town'].includes(mapSelect.value);
+    world.src = maps[mapSelect.value].src;
+  }
+  world.onload = () => { ready = true; reset(); status.textContent = 'Ready. Use arrow keys or WASD to move.'; };
+  world.onerror = () => { status.textContent = 'Could not load the map image.'; };
+  player.onload = draw;
+  player.onerror = () => { status.textContent = 'Could not load the player sprite.'; };
+  function draw() {
+    if (!ready) return;
+    ctx.imageSmoothingEnabled = false;
+    const [dx, dy, base] = directions[direction];
+    const cameraX = Math.round(x * 16 + dx * step - 56);
+    const cameraY = Math.round(y * 16 + dy * step - 24);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 128, 64);
+    ctx.drawImage(world, -cameraX, -cameraY);
+    const frame = base * 3 + (step === 0 ? 0 : step < 8 ? 1 : 2);
+    if (player.complete && player.naturalWidth) ctx.drawImage(player, (frame % 6) * 16, Math.floor(frame / 6) * 16, 16, 16, 56, 24, 16, 16);
+  }
+  const keys = { ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right' };
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('select, button, input')) return;
+    const dir = keys[e.key] || keys[e.key.toLowerCase()];
+    if (dir) { e.preventDefault(); held.add(dir); }
+  });
+  document.addEventListener('keyup', e => { const dir = keys[e.key] || keys[e.key.toLowerCase()]; if (dir) held.delete(dir); });
+  window.addEventListener('blur', () => held.clear());
+  document.querySelectorAll('[data-dir]').forEach(button => {
+    const dir = button.dataset.dir;
+    button.addEventListener('pointerdown', e => { e.preventDefault(); button.setPointerCapture(e.pointerId); held.add(dir); });
+    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(event, () => held.delete(dir));
+  });
+  mapSelect.addEventListener('change', load);
+  startSelect.addEventListener('change', reset);
+  document.querySelector('#reset').addEventListener('click', reset);
+  function tick() {
+    if (!step) {
+      const requested = ['left', 'right', 'up', 'down'].find(dir => held.has(dir));
+      if (!requested) return;
+      direction = requested;
+      const [dx, dy] = directions[direction];
+      if (!canEnter(x + dx, y + dy)) { draw(); return; }
+    }
+    step++;
+    if (step === 16) {
+      const [dx, dy] = directions[direction]; x += dx; y += dy; step = 0;
+    }
+    draw();
+  }
+  function frame(time) {
+    const dt = last ? Math.min(time - last, 100) : 0; last = time;
+    if (ready) {
+      elapsed += dt;
+      while (elapsed >= 1000 / 52) { tick(); elapsed -= 1000 / 52; }
+    }
+    requestAnimationFrame(frame);
+  }
+  load(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
