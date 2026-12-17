@@ -8,8 +8,11 @@
 #include "../globals.hpp"
 #include "../flags/flag_bit_array.hpp"
 #include "../item/Inventory.hpp"
+#include "../plants/PlantGamestate.hpp"
+#include "../plants/PlotReward.hpp"
 #include <stdint.h>
 
+extern PlantGameState plants;
 #ifdef TEST
 extern uint16_t readScriptTextCountForTest();
 #else
@@ -119,6 +122,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
     bool harvestPending = false;
     uint8_t harvestPlot = 0;
     uint8_t harvestOk = 0;
+    uint8_t harvestReward = 0;
+    const bool dynamicStage = facts.stagePlot == PLOT_STAGE_DYNAMIC;
     while (offset < length) {
         const uint8_t raw = body[offset++];
         // Sparse LS6 station guard/request assignments: IfStation=28 is a
@@ -162,6 +167,11 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
                 passes = facts.trainer == body[offset];
                 break;
             case EventOpcode::IfStage:
+                if (facts.stagePlot == PLOT_STAGE_DYNAMIC) {
+                    facts.stagePlot = body[offset];
+                    facts.stage =
+                        plants.plantStages.getStage(body[offset]);
+                }
                 passes = facts.stagePlot == body[offset] &&
                          facts.stage == body[offset + 1];
                 break;
@@ -218,7 +228,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
                 if (healPending) player.healParty();
                 if (harvestPending)
                     return makeRequest(EventRequestKind::Harvest, harvestPlot,
-                                       harvestOk);
+                                       harvestOk, harvestReward);
                 return makeRequest(EventRequestKind::Plant, plantPlot);
             }
             return healPending ? makeRequest(EventRequestKind::Heal)
@@ -322,17 +332,19 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
                 facts.stage = 1;
             }
             break;
-        case EventOpcode::Harvest:
+        case EventOpcode::Harvest: {
             // Try the authored harvest reward for a mature plot (design
             // §4.3): ok is true only when the bag can actually take the
             // item (the same saturation inventoryAdd applies). World
             // adds the item and resets the plot on a Harvest request
             // with ok set; a refused harvest leaves maturity in place.
             // Only harvest writes ok.
+            const uint8_t reward = PlotReward::item(a);
+            harvestReward = dynamicStage ? static_cast<uint8_t>(reward + 1) : 0;
             harvestOk =
                 (facts.stagePlot == a && facts.stage == 3 &&
                  item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                      FIRST_BETA_HARVEST_ITEM) < item::COUNT_MAX)
+                                      reward) < item::COUNT_MAX)
                     ? 1
                     : 0;
             facts.ok = harvestOk;
@@ -340,6 +352,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             harvestPlot = a;
             if (harvestOk) facts.stage = 1;
             break;
+        }
         case EventOpcode::Heals:
             // Packet .12: grant the authored heal drops with their
             // per-entry saturation. Does not write ok.

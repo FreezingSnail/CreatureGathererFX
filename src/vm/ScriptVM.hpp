@@ -103,6 +103,12 @@ struct EventRequest {
 // chosen/refused dispatch (P11 producer decision). §2 defines no refusal
 // predicate syntax, so no guard reads it yet; it is carried so a future
 // predicate can, without a per-frame metadata read.
+// W0-4: World sets stagePlot to this sentinel for local dispatch; the first
+// stage guard loads the live plant stage for its plot operand (one plot per
+// compiled body, every authored plot record starts with stage guards) instead
+// of receiving a fixed plot 0 fact.
+constexpr uint8_t PLOT_STAGE_DYNAMIC = 0xFE;
+
 struct EventFacts {
     uint8_t trainer;
     uint8_t stagePlot;

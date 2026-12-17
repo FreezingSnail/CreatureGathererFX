@@ -541,9 +541,13 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.equal(captureNumber(windowHpp, 'WINDOW_WIDTH', 'window width'), 9);
   assert.match(drawH, /uint24_t image = tiles;/);
   assert.match(drawH, /uint16_t frame = static_cast<uint16_t>\(tileId - 1\);/);
-  assert.match(drawH, /if \(tileId == 551 \|\| tileId == 545\)/);
+  assert.match(drawH, /if \(tileId == 551\) \{/);
+  assert.match(drawH, /else if \(tileId == 545\) \{/);
   assert.match(drawH, /image = pocketProps \+ 4;/);
-  assert.match(drawH, /frame = pocketPropsFrame\(tileId, plotStage\);/);
+  assert.match(drawH, /SECOND_BETA_PLOT_X && mapY == SECOND_BETA_PLOT_Y/);
+  assert.match(drawH, /SECOND_BETA_BOX_X && mapY == SECOND_BETA_BOX_Y/);
+  assert.match(drawH, /frame = plants\.plantStages\.getStage\(plot\);/);
+  assert.match(drawH, /frame = LureStation::boxFrameForSite\(site\);/);
   assert.match(drawH, /Blit::draw\(x, y, 16, 16, image, FRAME\(frame\), Blit::OVERWRITE\);/);
   assert.match(drawH, /Blit::draw\(PLAYER_DRAW_X, PLAYER_DRAW_Y, 16, 16, worldPlayerSprites \+ 4,\s*FRAME\(WorldEngine::playerFrame\(world\)\), Blit::PLUSMASK\)/);
   assert.match(drawH, /const bool npc = mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y;/);
@@ -556,10 +560,19 @@ test('idle raster constants and source sheets agree with draw.h/World.cpp', () =
   assert.ok(terrainDraw >= 0 && terrainDraw < npcDraw && npcDraw < playerDraw,
     'terrain draws before masked NPC guide/boss and player');
   assert.match(plantHpp, /tileId == 551 \? plotStage\s*:\s*\(tileId == 545 \? LureStation::boxFrame\(\) : POCKET_PROPS_NONE\)/);
+  assert.match(plantHpp, /namespace LureStation \{ uint8_t boxFrame\(\); uint8_t boxFrameForSite\(uint8_t site\); \}/);
   assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_X', 'FIRST_BETA_NPC_X'), area.npc_x);
   assert.equal(captureNumber(worldHpp, 'FIRST_BETA_NPC_Y', 'FIRST_BETA_NPC_Y'), area.npc_y);
   assert.equal(captureNumber(drawH, 'FIRST_BETA_BOSS_X', 'FIRST_BETA_BOSS_X'), area.boss_x);
   assert.equal(captureNumber(drawH, 'FIRST_BETA_BOSS_Y', 'FIRST_BETA_BOSS_Y'), area.boss_y);
+  // Two-site mapping keeps the production map GIDs 545/551 and resolves the
+  // Bay plot/site by the authored shellstone-bay cells.
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_BOX_X', 'SECOND_BETA_BOX_X'), bayContract.area.box_x);
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_BOX_Y', 'SECOND_BETA_BOX_Y'), bayContract.area.box_y);
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_PLOT_X', 'SECOND_BETA_PLOT_X'), bayContract.area.plant_x);
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_PLOT_Y', 'SECOND_BETA_PLOT_Y'), bayContract.area.plant_y);
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_PLOT_INDEX', 'SECOND_BETA_PLOT_INDEX'), bayContract.plant_source.plot_index);
+  assert.equal(captureNumber(drawH, 'SECOND_BETA_SITE', 'SECOND_BETA_SITE'), bayContract.station[0].id);
 
   const directionBlock = capture(worldHpp, /enum class Direction[^{]*\{([\s\S]*?)\};/, 'Direction enum');
   const directions = directionBlock.match(/\b(UP|RIGHT|DOWN|LEFT)\b/g);

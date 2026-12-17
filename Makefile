@@ -38,6 +38,14 @@ AVR_FXTEST_COMPACT_RESULT_BUILD_PROPERTIES ?= --build-property "compiler.cpp.ext
 AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
+# Production-data device suites run without TEST/FX_READ_COUNTER so
+# LureStation/PlotReward read the actual packed cart rows instead of fixture
+# substitutions. Keep the duel compact profile and shipping arena symbols so
+# World.cpp links the same consumers as shipping.
+AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
+AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_PROD_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
+	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
 # Music runtime toggle. AUDIO=0 is the zero-cost default: no engine flags, and
 # the vendored C translation units compile empty. AUDIO=1 enables the compact
 # ATMlib2FX backend, and the ring/loop flags must match data/music/*.bin
@@ -245,6 +253,7 @@ TEST_SOURCES = src/lib/Blit.cpp \
 # creature/read-data chain the Player constructor pulls in.
 TESTVM_SOURCES = src/vm/ScriptVM.cpp \
 	src/engine/menu/DialogQueue.cpp \
+	src/plants/PlantStage.cpp \
 	src/item/Inventory.cpp \
 	src/item/KeyItems.cpp \
 	src/creature/Creature.cpp \
@@ -792,7 +801,8 @@ fxtest-build: fxtest-selection
 		case "$$ino" in \
 			test_battle_compact) profile=compact ;; \
 			test_battle_facts) profile=facts ;; \
-			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth) profile=duel ;; \
+			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
+			test_two_area_prod|test_two_area_stack) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \
@@ -829,6 +839,10 @@ fxtest-build: fxtest-selection
 		elif [ "$$profile" = "duel" ]; then \
 		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
 		        $(AVR_FXTEST_DUEL_BUILD_PROPERTIES) \
+		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
+		elif [ "$$profile" = "prod" ]; then \
+		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
+		        $(AVR_FXTEST_PROD_BUILD_PROPERTIES) \
 		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
 		else \
 		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \

@@ -16,6 +16,7 @@
 #include "../../player/Player.hpp"
 #include "../../flags/flags.hpp"
 #include "../../fxdata.h"
+#include "../../plants/PlotReward.hpp"
 #include "../../vm/ScriptVM.hpp"
 
 #ifndef TEST
@@ -211,10 +212,11 @@ EventRequest runInteractionScript(uint8_t *script, uint16_t currentTile, uint16_
     // staging wrapper applies a Warp or discards Picker/Train/Wild here.
     // Packet .10 supplies the one plot fact the plot record's stage
     // guards and plant/harvest operations read: the authored plot's
-    // live stage. Other records claim no stage fact.
+    // live stage. W0-4: the VM resolves the plot operand at the first
+    // stage guard instead of receiving a fixed plot 0 fact. Other
+    // records claim no stage fact.
     EventFacts facts;
-    facts.stagePlot = FIRST_BETA_PLOT_INDEX;
-    facts.stage = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX);
+    facts.stagePlot = PLOT_STAGE_DYNAMIC;
 #if defined(FX_READ_COUNTER)
     if (testInteractionRequestArmed) {
         testInteractionRequestArmed = false;
@@ -824,8 +826,12 @@ void WorldEngine::interact() {
         // authored say already queued in dispatch either way.
         if (request.b != 0 &&
             plants.plantStages.getStage(request.a) == 3) {
+            const uint8_t itemId =
+                request.c != 0 ? static_cast<uint8_t>(request.c - 1)
+                               : FIRST_BETA_HARVEST_ITEM;
+            const uint8_t count = PlotReward::count(request.a);
             item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
-                               FIRST_BETA_HARVEST_ITEM, 1);
+                               itemId, count);
             plants.plantStages.increment(request.a);
             plants.plantStages.increment(request.a);
         }

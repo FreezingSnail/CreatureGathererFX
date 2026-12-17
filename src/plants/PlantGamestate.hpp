@@ -41,7 +41,7 @@ class PlantGameState {
 // the LS4 station four-frame base (4 empty, 5 baited, 6 tracks, 7 ready). Any
 // other tile keeps the shared tile sheet.
 constexpr uint8_t POCKET_PROPS_NONE = 0xFF;
-namespace LureStation { uint8_t boxFrame(); }
+namespace LureStation { uint8_t boxFrame(); uint8_t boxFrameForSite(uint8_t site); }
 constexpr uint8_t pocketPropsFrame(uint16_t tileId, uint8_t plotStage) {
     return tileId == 551 ? plotStage
                          : (tileId == 545 ? LureStation::boxFrame() : POCKET_PROPS_NONE);

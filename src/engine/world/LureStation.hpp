@@ -46,6 +46,7 @@ uint8_t activeLure();
 uint8_t activeSteps();
 bool active();
 uint8_t boxFrame();
+uint8_t boxFrameForSite(uint8_t site);
 void onManualStep();
 
 void open(uint8_t siteId);

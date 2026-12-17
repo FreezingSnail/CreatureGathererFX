@@ -259,6 +259,10 @@ inline void LureStationStateTest(TestSuite &suite) {
     test.assert(LureStation::page(), LureStation::Page::Busy,
                 "second site busy page");
     test.assert(LureStation::activeSite(), 0, "second site does not replace");
+    test.assert(LureStation::boxFrameForSite(0), static_cast<uint8_t>(5),
+                "site 0 prop shows active progress");
+    test.assert(LureStation::boxFrameForSite(1), static_cast<uint8_t>(4),
+                "site 1 prop stays empty while site 0 is active");
 
     // Step boundaries 5/6/11/12 and saturation under default site 0.
     for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
@@ -414,6 +418,10 @@ inline void LureStationCompetingSitesTest(TestSuite &suite) {
     test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Ready), "site 1 restored ready");
     test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Busy), "site 0 restored busy");
     test.assert(LureStation::boxFrame(), 7, "site 1 restored frame");
+    test.assert(LureStation::boxFrameForSite(1), static_cast<uint8_t>(7),
+                "site 1 prop shows restored ready progress");
+    test.assert(LureStation::boxFrameForSite(0), static_cast<uint8_t>(4),
+                "site 0 prop stays empty while site 1 is active");
     LureStation::withdraw();
     suite.addTest(test);
 }

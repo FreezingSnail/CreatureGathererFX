@@ -350,6 +350,15 @@ constexpr uint8_t PLAYER_DRAW_Y = PLAYER_VIEW_TILE_Y * 16;
 // Authored first-beta boss NPC cell (data/beta-area.toml [area] boss_x/boss_y).
 constexpr uint8_t FIRST_BETA_BOSS_X = 21;
 constexpr uint8_t FIRST_BETA_BOSS_Y = 9;
+// Authored Shellstone Bay prop cells (data/areas/shellstone-bay.toml [area]
+// box_x/box_y and plant_x/plant_y). The production map keeps the shared town
+// prop GIDs 545/551, so the second plot/site is resolved by its cell.
+constexpr uint8_t SECOND_BETA_BOX_X = 27;
+constexpr uint8_t SECOND_BETA_BOX_Y = 10;
+constexpr uint8_t SECOND_BETA_PLOT_X = 28;
+constexpr uint8_t SECOND_BETA_PLOT_Y = 12;
+constexpr uint8_t SECOND_BETA_PLOT_INDEX = 1;
+constexpr uint8_t SECOND_BETA_SITE = 1;
 
 static uint8_t drawMapFast(WorldTransient &world) {
     const uint16_t loc = WorldEngine::location();
@@ -433,10 +442,18 @@ static uint8_t drawMapFast(WorldTransient &world) {
             uint16_t frame = static_cast<uint16_t>(tileId - 1);
             if (tileId == 551) {
                 image = pocketProps + 4;
-                frame = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX);
+                const uint8_t plot =
+                    (mapX == SECOND_BETA_PLOT_X && mapY == SECOND_BETA_PLOT_Y)
+                        ? SECOND_BETA_PLOT_INDEX
+                        : FIRST_BETA_PLOT_INDEX;
+                frame = plants.plantStages.getStage(plot);
             } else if (tileId == 545) {
                 image = pocketProps + 4;
-                frame = LureStation::boxFrame();
+                const uint8_t site =
+                    (mapX == SECOND_BETA_BOX_X && mapY == SECOND_BETA_BOX_Y)
+                        ? SECOND_BETA_SITE
+                        : 0;
+                frame = LureStation::boxFrameForSite(site);
             }
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
             // Masked NPCs draw over their terrain cell, before the player

@@ -65,8 +65,12 @@ void cacheSite(uint8_t row) {
     sTracks = kFixtureTracks[row];
     sReady = kFixtureReady[row];
 #else
-    readBytes(Stations::tracks + row, &sTracks, 1);
-    readBytes(Stations::ready + row, &sReady, 1);
+    constexpr uint8_t kReadyGap =
+        static_cast<uint8_t>(Stations::ready - Stations::tracks);
+    readBytes(Stations::tracks + row, sRowBuf,
+              static_cast<uint8_t>(kReadyGap + 1));
+    sTracks = sRowBuf[0];
+    sReady = sRowBuf[kReadyGap];
 #endif
 }
 
@@ -103,16 +107,16 @@ void place(uint8_t site, uint8_t row, uint8_t lureId) {
 void commitChoice() {
     uint8_t result = static_cast<uint8_t>(LureZone::BoxResult::StaleOffer);
     const uint8_t cursor = LureZone::boxOfferCursor();
-    uint8_t species = 0;
-    uint24_t name = 0;
     if (sSite == sOpenSite && sSteps >= sReady && cursor < 3 &&
         item::heldLure() == sLure && LureZone::boxOfferLure() == sLure) {
         // Offer cache was populated by openStationOffers with a generated
         // nonzero species/name triple; the cursor is clamped to 0..2.
+        uint8_t species;
+        uint24_t name;
         LureZone::boxOfferName(cursor, species, name);
         const LureZone::BoxOffer offer{
             sLure, LureZone::boxOfferGroup(), cursor, species};
-        uint8_t slot = 255;
+        uint8_t slot;
         item::setHeldLure(LURE_NONE);
         result = static_cast<uint8_t>(LureZone::boxCommit(offer, slot));
         if (result != static_cast<uint8_t>(LureZone::BoxResult::Stored))
@@ -207,6 +211,11 @@ bool active() { return sSite != NO_SITE; }
 uint8_t boxFrame() {
     return sSite == NO_SITE ? 4 : static_cast<uint8_t>(4 + phase(sSite));
 }
+// Per-site map prop: an active visit draws progress only on its own box;
+// every other site's box keeps the shared empty frame.
+uint8_t boxFrameForSite(uint8_t site) {
+    return sSite == site ? boxFrame() : 4;
+}
 
 void onManualStep() {
     if (sSite == NO_SITE || sSteps >= sReady) return;
@@ -217,20 +226,18 @@ void open(uint8_t siteId) {
     sPendingResult = LureZone::BOX_RESULT_NONE;
     sPage = Page::Closed;
     sOpenSite = siteId;
-    if (sSite != NO_SITE) {
-        if (sSite != siteId)
-            sPage = Page::Busy;
-        else if (sSteps < sReady)
-            sPage = Page::Status;
-        else if (LureZone::openStationOffers(sOpenRow, siteId, sLure)) {
-            LureZone::setBoxOfferCursor(0);
-            sTick = 0;
-            sPage = Page::Reveal;
-        }
-    } else {
+    if (sSite == NO_SITE) {
         const uint8_t row = rowForSite(siteId);
         if (row != NO_ROW)
             LureZone::openStationPicker(siteId, row, groupMask(row));
+    } else if (sSite != siteId) {
+        sPage = Page::Busy;
+    } else if (sSteps < sReady) {
+        sPage = Page::Status;
+    } else if (LureZone::openStationOffers(sOpenRow, siteId, sLure)) {
+        LureZone::setBoxOfferCursor(0);
+        sTick = 0;
+        sPage = Page::Reveal;
     }
     FxReadCounter::transitionCurrent();
 }
