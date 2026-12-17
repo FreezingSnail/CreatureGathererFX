@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xf33c;
-constexpr uint24_t FX_DATA_BYTES = 803690;
+constexpr uint24_t FX_DATA_BYTES = 803744;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -644,18 +644,18 @@ namespace FieldSources
 {
   constexpr uint24_t count = 0x0C4363;
   constexpr uint24_t fieldSourceDefs = 0x0C4364;
-  constexpr uint24_t fieldSourceTables = 0x0C4365;
+  constexpr uint24_t fieldSourceTables = 0x0C436C;
 }
 
 namespace Shops
 {
-  constexpr uint24_t count = 0x0C4366;
-  constexpr uint24_t rows = 0x0C4367;
+  constexpr uint24_t count = 0x0C439C;
+  constexpr uint24_t rows = 0x0C439D;
 }
 
 namespace ArenaBouts
 {
-  constexpr uint24_t count = 0x0C4368;
-  constexpr uint24_t rows = 0x0C4369;
+  constexpr uint24_t count = 0x0C439E;
+  constexpr uint24_t rows = 0x0C439F;
 }
 

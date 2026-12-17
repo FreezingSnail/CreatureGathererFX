@@ -4,8 +4,10 @@
 # W2-A owns the bounds, landmarks, plot identity, station site identity, map
 # terrain and gated/ungated links. W2-G owns the shipping roster tables, draw
 # facts, station offer triples, trainer row 25 progression and final Bay copy.
-# FF-4 owns fishing/fossil `field` scripts and field-source tables; map target
-# tiles are reserved without field scripts.
+# FF-4 authors the fishing/fossil `field` scripts and field-source rows:
+# sources 0 (jetty fish) and 1 (tide fossil), levels 4..6, on reserved map
+# targets fishing (25,9) above dry jetty (25,10) and fossil (34,17) above
+# dry path (34,18).
 contract = "area"
 revision = "2026-12-16"
 scope = "post-beta"
@@ -150,3 +152,24 @@ y = 11
 to = "beta"
 arrive_x = 20
 arrive_y = 9
+
+# FF-4 field sources: global stable ids 0..1 contiguous (FF-5 later appends
+# 2..3 in data/areas/fossil-grotto.toml). Source 0 is the jetty fishing roll
+# with three water-lure-tier rows; source 1 is the tide fossil roll with one
+# row. Levels 4..6, species within the shipping cap and never placeholder
+# 21/22; each ten-slot row is equally weighted.
+[[field_source]]
+id = 0
+kind = "fish"
+level_min = 4
+level_max = 6
+tier0 = [6, 6, 3, 6, 17, 6, 17, 3, 6, 14]
+tier1 = [6, 6, 17, 17, 24, 18, 6, 17, 24, 18]
+tier2 = [7, 18, 24, 6, 17, 18, 7, 24, 18, 17]
+
+[[field_source]]
+id = 1
+kind = "fossil"
+level_min = 4
+level_max = 6
+tier0 = [3, 14, 15, 3, 14, 15, 9, 3, 14, 15]

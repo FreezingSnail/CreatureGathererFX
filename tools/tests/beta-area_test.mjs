@@ -1078,6 +1078,36 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     [1, 1, 1, 4, 1],
   );
   assert.equal(bay.boss.victory_flag, 'flag_shellstone_complete');
+  // FF-4 field sources: contiguous global ids 0..1, levels 4..6, exact design
+  // rows, shipping-cap species and no placeholder 21/22.
+  assert.deepEqual(bay.field_source, [
+    {
+      id: 0, kind: 'fish', level_min: 4, level_max: 6,
+      tier0: [6, 6, 3, 6, 17, 6, 17, 3, 6, 14],
+      tier1: [6, 6, 17, 17, 24, 18, 6, 17, 24, 18],
+      tier2: [7, 18, 24, 6, 17, 18, 7, 24, 18, 17],
+    },
+    {
+      id: 1, kind: 'fossil', level_min: 4, level_max: 6,
+      tier0: [3, 14, 15, 3, 14, 15, 9, 3, 14, 15],
+    },
+  ]);
+  for (const source of bay.field_source) {
+    const tiers = source.kind === 'fish' ? ['tier0', 'tier1', 'tier2'] : ['tier0'];
+    assert.deepEqual(Object.keys(source).filter((key) => /^tier\d$/.test(key)).sort(), tiers,
+      `field source ${source.id} rows match its kind`);
+    for (const tier of tiers) {
+      assert.equal(source[tier].length, 10, `field source ${source.id} ${tier} has ten slots`);
+      for (const species of source[tier]) {
+        assert.ok(Number.isInteger(species) && species >= 0 && species <= 31,
+          `field source ${source.id} species ${species} is within the shipping cap`);
+        assert.ok(species !== 21 && species !== 22,
+          `field source ${source.id} avoids placeholder species ${species}`);
+        assert.ok(creaturesById.has(species),
+          `field source ${source.id} species ${species} exists in the canonical roster`);
+      }
+    }
+  }
   const links = bay.link;
   assert.equal(links.length, 2, 'exactly the two-way boarding links are declared');
   assert.deepEqual(links[0], {
@@ -1157,6 +1187,8 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   // quiet landing, spanning all nine chunks; safe route reaches landmarks.
   const bayReach = bfsReachable(word, 24, 10);
   assert.ok(bayReach.has('24,10') && bayReach.has('24,11'));
+  assert.ok(bayReach.has('25,10'), 'fishing target access (25,10) reaches from the landing');
+  assert.ok(bayReach.has('34,18'), 'fossil target access (34,18) reaches from the landing');
   let bayWalkable = 0;
   let bayWild = 0;
   const bayChunks = new Set();
@@ -1221,10 +1253,17 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `arrival (${x},${y}) has no NPC script`);
   }
-  // No field scripts are authored here (FF-4 owns transactions).
-  assert.ok(![...worldMap.scripts, ...worldMap.npcs]
-    .some((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script)),
-    'no field scripts duplicated in the Bay candidate');
+  // FF-4: explicit field face scripts at the two reserved targets only.
+  assert.equal(oneAt(25, 9), 'on face; field 0;',
+    'fishing target (25,9) faces the jetty fish source');
+  assert.equal(oneAt(34, 17), 'on face; field 1;',
+    'fossil target (34,17) faces the tide fossil source');
+  const fieldObjects = [...worldMap.scripts, ...worldMap.npcs]
+    .filter((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script));
+  assert.deepEqual(
+    fieldObjects.map((obj) => [obj.x, obj.y, obj.script]).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+    [[25, 9, 'on face; field 0;'], [34, 17, 'on face; field 1;']],
+    'only the two reserved Bay face targets carry field scripts');
 
   // Trainer 25 is the shipping BiggestSquid level 10 row, appended after the
   // unchanged 0..24 beta rows (trainer 24 remains ardu at level 8).

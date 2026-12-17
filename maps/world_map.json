@@ -66243,6 +66243,18 @@
       "x": 44,
       "y": 16,
       "script": "on face; if flag_shellstone_complete say {Bay cleared}; if flag_shellstone_complete stop; train 25;"
+    },
+    {
+      "id": 38,
+      "x": 25,
+      "y": 9,
+      "script": "on face; field 0;"
+    },
+    {
+      "id": 39,
+      "x": 34,
+      "y": 17,
+      "script": "on face; field 1;"
     }
   ],
   "collision": [
