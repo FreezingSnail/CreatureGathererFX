@@ -13,7 +13,7 @@ constexpr uint8_t fieldSourceRowBytes = 12;
 constexpr uint8_t fieldSourceDefBytes = 4;
 constexpr uint8_t fieldSourceKindFish = 0;
 constexpr uint8_t fieldSourceKindFossil = 1;
-constexpr uint8_t fieldSourceShippingSpeciesMax = 31;
+constexpr uint8_t fieldSourceShippingSpeciesMax = 63;
 const uint8_t fieldSourceDefs[] PROGMEM = { 0, 0, 3, 0, 1, 3, 1, 0 };
 const uint8_t fieldSourceTables[] PROGMEM = { 6, 6, 3, 6, 17, 6, 17, 3, 6, 14, 4, 6, 6, 6, 17, 17, 24, 18, 6, 17, 24, 18, 4, 6, 7, 18, 24, 6, 17, 18, 7, 24, 18, 17, 4, 6, 3, 14, 15, 3, 14, 15, 9, 3, 14, 15, 4, 6 };
 } // namespace FieldSourceFixture
