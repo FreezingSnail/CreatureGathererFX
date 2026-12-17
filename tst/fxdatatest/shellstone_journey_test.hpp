@@ -5,7 +5,8 @@
 // safe bypass and tidal wild entry, plot 1 -> item 4, station site 1 offer/
 // reservation/readiness, defeat recovery, repeat-safe bosses, explicit SAVE
 // on both shores with v3 offset checks and reboot/reload, ungated return and
-// sealed east frontier. No fixture property windows or synthetic tables.
+// the W3-A A2/A3 additive frontier (only named boundary cells walkable; no
+// ordinary walkable crossing). No fixture property windows or synthetic tables.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -551,7 +552,7 @@ inline void test_shellstone_journey(FxTest &test) {
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
     test.expectEq(ok, true, F("Bay reboot restores v3"));
 
-    // --- sealed east frontier (packed x47/x48 not walkable) ----------------
+    // --- A2/A3 frontier: named W3-A boundary tiles, no ordinary crossing --
     ok = walk(Direction::UP, 5) && walk(Direction::RIGHT, 2);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(45, 11) && !dialogMenu.peek();
@@ -564,18 +565,34 @@ inline void test_shellstone_journey(FxTest &test) {
     test.expectEq(gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(45, 11) &&
                   !dialogMenu.peek(), true, F("east frontier quiet"));
-    bool sealed = true;
+    auto packedWord = [](uint8_t x, uint8_t y) -> uint16_t {
+        const uint32_t offset =
+            (static_cast<uint32_t>(y) * 256u + x) * 2u;
+        return ReadFXu16(raw_map_data + static_cast<uint24_t>(offset));
+    };
+    auto packedWalkable = [&](uint8_t x, uint8_t y) -> bool {
+        return TileProps::hasTileProp(packedWord(x, y), TileProps::PROP_WALKABLE);
+    };
+    auto packedSafeWalkable = [&](uint8_t x, uint8_t y) -> bool {
+        const uint16_t word = packedWord(x, y);
+        return TileProps::hasTileProp(word, TileProps::PROP_WALKABLE) &&
+               !TileProps::hasTileProp(word, TileProps::PROP_ENCOUNTER);
+    };
+    bool frontierOk = true;
+    // W3-A additive boundary cells are safe walkable ground: A2 arrival
+    // (46,10), A2 departure (47,10), A3 arrival (49,10) and A3 return (48,11).
+    frontierOk &= packedSafeWalkable(46, 10) && packedSafeWalkable(47, 10);
+    frontierOk &= packedSafeWalkable(49, 10) && packedSafeWalkable(48, 11);
+    // Every other x=47/x=48 cell stays solid, including (48,10) beside the A2
+    // departure and (47,11) beside the A3 return, so ordinary walking cannot
+    // cross A2<->A3 on any row.
+    frontierOk &= !packedWalkable(48, 10) && !packedWalkable(47, 11);
     for (uint8_t y = 8; y <= 19; ++y) {
-        for (uint8_t x = 47; x <= 48; ++x) {
-            const uint32_t offset =
-                (static_cast<uint32_t>(y) * 256u + x) * 2u;
-            const uint16_t word = ReadFXu16(
-                raw_map_data + static_cast<uint24_t>(offset));
-            if (TileProps::hasTileProp(word, TileProps::PROP_WALKABLE))
-                sealed = false;
-        }
+        if (y != 10) frontierOk &= !packedWalkable(47, y);
+        if (y != 11) frontierOk &= !packedWalkable(48, y);
+        frontierOk &= !(packedWalkable(47, y) && packedWalkable(48, y));
     }
-    test.expectEq(sealed, true, F("packed east edge sealed"));
+    test.expectEq(frontierOk, true, F("packed A2/A3 boundary sealed except named"));
 
     // --- ungated return (24,11) -> A1 (20,9), state preserved --------------
     ok = walk(Direction::LEFT, 21);

@@ -45,7 +45,11 @@ constexpr uint8_t BAY_BOSS_X = 44;
 constexpr uint8_t BAY_BOSS_Y = 16;
 constexpr uint8_t PLOT0_ITEM = 1;
 constexpr uint8_t PLOT1_ITEM = 4;
+constexpr uint8_t PLOT2_ITEM = 10;
 constexpr uint8_t SITE_BAY = 1;
+constexpr uint8_t HUSK_BOX_X = 52;
+constexpr uint8_t HUSK_BOX_Y = 10;
+constexpr uint8_t SITE_HUSK = 2;
 
 uint8_t readByte(uint24_t address) {
     uint8_t value = 0;
@@ -161,37 +165,46 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (production W2-G values) --------------------------
+    // --- actual packed rows (W2-G shipping + W3-A appended Huskfield rows) --
     uint8_t bytes[4] = {};
     bool ok = true;
-    FX::readDataBytes(Rewards::plotItem, bytes, 2);
-    ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM;
-    FX::readDataBytes(Rewards::plotCount, bytes, 2);
-    ok &= bytes[0] == 1 && bytes[1] == 1;
+    FX::readDataBytes(Rewards::plotItem, bytes, 3);
+    ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM &&
+          bytes[2] == PLOT2_ITEM;
+    FX::readDataBytes(Rewards::plotCount, bytes, 3);
+    ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1;
     test.expectEq(ok, true, F("packed plot rewards"));
 
-    ok = readByte(Stations::count) == 2;
-    FX::readDataBytes(Stations::siteId, bytes, 2);
-    ok &= bytes[0] == 0 && bytes[1] == 1;
-    FX::readDataBytes(Stations::siteX, bytes, 2);
-    ok &= bytes[0] == TOWN_BOX_X && bytes[1] == BAY_BOX_X;
-    FX::readDataBytes(Stations::siteY, bytes, 2);
-    ok &= bytes[0] == TOWN_BOX_Y && bytes[1] == BAY_BOX_Y;
-    FX::readDataBytes(Stations::tracks, bytes, 2);
-    ok &= bytes[0] == 6 && bytes[1] == 6;
-    FX::readDataBytes(Stations::ready, bytes, 2);
-    ok &= bytes[0] == 12 && bytes[1] == 12;
-    FX::readDataBytes(Stations::frameBase, bytes, 2);
-    ok &= bytes[0] == 4 && bytes[1] == 4;
-    FX::readDataBytes(Stations::groupMask, bytes, 2);
-    ok &= bytes[0] == 0x0F && bytes[1] == 0x0F;
+    ok = readByte(Stations::count) == 3;
+    FX::readDataBytes(Stations::siteId, bytes, 3);
+    ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK;
+    FX::readDataBytes(Stations::siteX, bytes, 3);
+    ok &= bytes[0] == TOWN_BOX_X && bytes[1] == BAY_BOX_X &&
+          bytes[2] == HUSK_BOX_X;
+    FX::readDataBytes(Stations::siteY, bytes, 3);
+    ok &= bytes[0] == TOWN_BOX_Y && bytes[1] == BAY_BOX_Y &&
+          bytes[2] == HUSK_BOX_Y;
+    FX::readDataBytes(Stations::tracks, bytes, 3);
+    ok &= bytes[0] == 6 && bytes[1] == 6 && bytes[2] == 6;
+    FX::readDataBytes(Stations::ready, bytes, 3);
+    ok &= bytes[0] == 12 && bytes[1] == 12 && bytes[2] == 12;
+    FX::readDataBytes(Stations::frameBase, bytes, 3);
+    ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4;
+    FX::readDataBytes(Stations::groupMask, bytes, 3);
+    ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x01;
     test.expectEq(ok, true, F("packed station rows"));
 
-    // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9].
+    // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
+    // W3-A appended site 2 keeps only its fixture lure group 0 [9,3,14] with
+    // absent group bytes 0xFF.
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
     ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 9;
+    FX::readDataBytes(Stations::groupSpecies + 24, bytes, 3);
+    ok &= bytes[0] == 9 && bytes[1] == 3 && bytes[2] == 14;
+    FX::readDataBytes(Stations::groupSpecies + 27, bytes, 3);
+    ok &= bytes[0] == 0xFF && bytes[1] == 0xFF && bytes[2] == 0xFF;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------

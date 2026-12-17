@@ -12,11 +12,17 @@
 // floor 2 / ceil 5. Shellstone Bay (data/areas/shellstone-bay.toml [encounters])
 // adds its nine reachable chunks (67..69, 99..101, 131..133) against the second
 // five-table shipping roster at table base 5 (levels 4..6; species 0,3,6,9,14).
+// Huskfield Village (data/areas/huskfield-village.toml [encounters]) adds its
+// nine reachable chunks (70..72, 102..104, 134..136) against the W0-3
+// fixture-backed five-table roster at table base 10 (levels 6..8; species
+// 3,9,12,14); W3-G replaces those fixture rows with the shipping roster.
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
-    // Bay chunks 67, 68, 69, 99, 100, 101, 131, 132, 133. The trailing entries
-    // are inert 255 sentinels. typeMask bit t marks lure group t supported.
+    // Bay chunks 67, 68, 69, 99, 100, 101, 131, 132, 133 and the nine
+    // Huskfield Village chunks 70, 71, 72, 102, 103, 104, 134, 135, 136. The
+    // trailing entries are inert 255 sentinels. typeMask bit t marks lure
+    // group t supported.
     uint8_t zoneDefs[] = {
         1, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         2, 0, 0, 5, 15, 1, 2, 3, 4, 0,
@@ -27,19 +33,30 @@ namespace EncounterFXData {
         67, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         68, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         69, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        70, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        71, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        72, 0, 10, 5, 15, 1, 2, 3, 4, 0,
         99, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         100, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         101, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        102, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        103, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        104, 0, 10, 5, 15, 1, 2, 3, 4, 0,
         131, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         132, 0, 5, 5, 15, 1, 2, 3, 4, 0,
         133, 0, 5, 5, 15, 1, 2, 3, 4, 0,
+        134, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        135, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        136, 0, 10, 5, 15, 1, 2, 3, 4, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0
     };
 
-    // Authored tables in contract order, ten slots plus floor/ceil. The first
-    // five rows are the pinned first-area tables (2/5); rows 5..9 are the
-    // shipping Shellstone Bay water-weighted roster (4/6, species 0,3,6,9,14).
+    // Authored tables in contract order, ten slots plus floor/ceil. Rows 0..4
+    // are the pinned first-area tables (2/5); rows 5..9 are the shipping
+    // Shellstone Bay water-weighted roster (4/6, species 0,3,6,9,14); rows
+    // 10..14 are the W3-A fixture-backed Huskfield Village schema minimum
+    // (6/8, species 3,9,12,14), to be replaced by W3-G.
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
@@ -50,7 +67,12 @@ namespace EncounterFXData {
         9, 9, 0, 9, 14, 9, 6, 9, 3, 14, 4, 6,
         6, 6, 3, 6, 14, 6, 3, 14, 9, 6, 4, 6,
         0, 0, 3, 0, 6, 0, 9, 0, 14, 6, 4, 6,
-        14, 14, 3, 14, 0, 3, 14, 6, 9, 3, 4, 6
+        14, 14, 3, 14, 0, 3, 14, 6, 9, 3, 4, 6,
+        3, 9, 12, 14, 3, 9, 12, 14, 3, 9, 6, 8,
+        9, 9, 12, 9, 3, 9, 14, 9, 12, 3, 6, 8,
+        3, 3, 9, 3, 12, 3, 14, 3, 9, 3, 6, 8,
+        9, 12, 9, 12, 3, 9, 12, 9, 14, 12, 6, 8,
+        14, 14, 3, 14, 12, 3, 14, 9, 3, 14, 6, 8
     };
 }
 namespace_end

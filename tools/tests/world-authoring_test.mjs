@@ -134,6 +134,7 @@ const tsx = readText('maps/tiles.tsx');
 const blocks = readJson('blocks.json');
 const contract = parseTomlSubset(readText('data/beta-area.toml'));
 const bayContract = parseTomlSubset(readText('data/areas/shellstone-bay.toml'));
+const huskfieldContract = parseTomlSubset(readText('data/areas/huskfield-village.toml'));
 const area = contract.area;
 // The encounter C arrays are parsed independently from their authored text.
 const encounterSource = readText('fxdata/data/encounters.txt');
@@ -455,10 +456,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.zoneBytes, 10);
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
-  // Shared multi-area source holds 17 zone slots (6 beta + 9 Bay active +
-  // 2 sentinels) and 10 tables (5 beta + 5 Shellstone Bay tables).
-  assert.equal(zoneBytes.length, 17 * ENCOUNTER.zoneBytes);
-  assert.equal(tableBytes.length, 10 * ENCOUNTER.tableBytes);
+  // Shared multi-area source holds 26 zone slots (6 beta + 9 Bay + 9
+  // Huskfield active + 2 sentinels) and 15 tables (5 beta + 5 Bay + 5
+  // Huskfield fixture-backed tables).
+  assert.equal(zoneBytes.length, 26 * ENCOUNTER.zoneBytes);
+  assert.equal(tableBytes.length, 15 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
   const tableCount = tableBytes.length / ENCOUNTER.tableBytes;
   const activeChunkIds = [];
@@ -475,28 +477,34 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     activeChunkIds.push(chunk);
   }
   const BAY_CHUNKS = [67, 68, 69, 99, 100, 101, 131, 132, 133];
-  assert.deepEqual(activeChunkIds, [...reachableChunks, ...BAY_CHUNKS]);
+  const HUSKFIELD_CHUNKS = [70, 71, 72, 102, 103, 104, 134, 135, 136];
+  assert.deepEqual(activeChunkIds,
+    [...reachableChunks, ...BAY_CHUNKS, ...HUSKFIELD_CHUNKS].sort((a, b) => a - b));
   const tableSpecies = [];
   for (let table = 0; table < tableCount; table += 1) {
     const base = table * ENCOUNTER.tableBytes;
     const species = tableBytes.slice(base, base + ENCOUNTER.slotCount);
     tableSpecies.push(species);
-    const source = table < 5 ? contract.encounters : bayContract.encounters;
+    const source = table < 5 ? contract.encounters
+      : (table < 10 ? bayContract.encounters : huskfieldContract.encounters);
     assert.equal(tableBytes[base + ENCOUNTER.slotCount], source.level_min);
     assert.equal(tableBytes[base + ENCOUNTER.slotCount + 1], source.level_max);
   }
   assert.deepEqual(tableSpecies.slice(0, 5), contract.encounters.table.map((table) => table.species),
     'first five packed tables remain the beta contract tables');
-  assert.deepEqual(tableSpecies.slice(5), bayContract.encounters.table.map((table) => table.species),
+  assert.deepEqual(tableSpecies.slice(5, 10), bayContract.encounters.table.map((table) => table.species),
     'next five packed tables are the Shellstone Bay shipping tables');
+  assert.deepEqual(tableSpecies.slice(10), huskfieldContract.encounters.table.map((table) => table.species),
+    'final five packed tables are the W3-A Huskfield fixture-backed tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...contract.encounters.allowed_species].sort((a, b) => a - b),
   );
 
-  // Script handers at landmarks and append-only flag allocation: base flags
-  // sort lexically, then discovered area victory flags follow in area order
-  // (Shellstone Bay appends flag_shellstone_complete after the base flags).
+  // Script handlers at landmarks and append-only flag allocation: base flags
+  // sort lexically, then discovered area victory flags follow in fixed order
+  // (Shellstone Bay appends flag_shellstone_complete, then Huskfield Village
+  // appends flag_huskfield_complete, after the base flags).
   const allScripts = [
     ...map.npcs.map((npc) => ({ x: npc.x, y: npc.y, source: npc.script })),
     ...map.scripts.map((script) => ({ x: script.x, y: script.y, source: script.script })),
@@ -510,24 +518,92 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.match(faceAt(area.boss_x, area.boss_y).source, /train 24/);
   const flagNames = [...new Set(allScripts.flatMap((s) => s.source.match(/\bflag_[a-z_]+\b/g) ?? []))]
     .sort();
-  const areaFlagNames = [bayContract.boss.victory_flag];
+  const areaFlagNames = [bayContract.boss.victory_flag, huskfieldContract.boss.victory_flag];
   const baseFlagNames = flagNames.filter((name) => !areaFlagNames.includes(name));
   const expectedFlagOrder = [...baseFlagNames, ...areaFlagNames];
   const generatedFlags = [...flagsHpp.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
     .map((match) => [match[1], Number(match[2])]);
   assert.deepEqual(generatedFlags, expectedFlagOrder.map((name, index) => [name, index]),
-    'base flags emit lexically and appended area victory flags follow in area order');
+    'base flags emit lexically and appended area victory flags follow in fixed area order');
   assert.equal(contract.boss.victory_flag, 'flag_beta_complete');
   assert.equal(bayContract.boss.victory_flag, 'flag_shellstone_complete');
+  assert.equal(huskfieldContract.boss.victory_flag, 'flag_huskfield_complete');
   assert.equal(generatedFlags[0][0], 'flag_beta_complete');
-  assert.deepEqual(generatedFlags.at(-1), ['flag_shellstone_complete', 5],
+  assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_shellstone_complete'),
+    ['flag_shellstone_complete', 5],
     'Shellstone victory flag appends at id 5 without renumbering the base flags');
+  assert.deepEqual(generatedFlags.at(-1), ['flag_huskfield_complete', 6],
+    'Huskfield victory flag appends at id 6 without renumbering the base or Bay flags');
   assert.equal(CHUNK.slotBytes, 128);
   assert.equal(CHUNK.localSlots, 2048);
   assert.equal(CHUNK.globalSlots, 12);
   assert.equal(captureNumber(generatedScriptData, 'scriptSlotCount', 'EventFixture slot count'),
     CHUNK.localSlots + CHUNK.globalSlots);
   assert.equal(captureNumber(generatedScriptData, 'scriptSlotBytes', 'EventFixture slot bytes'), 128);
+});
+
+test('Huskfield Village terrain and A2 boundary use shared library GIDs with explicit roles', () => {
+  const h = huskfieldContract;
+  assert.equal(h.slug, 'huskfield-village');
+  assert.deepEqual([h.area.min_x, h.area.max_x, h.area.min_y, h.area.max_y], [48, 71, 8, 19]);
+  // A2 additive boundary: four dry sand cells connect (46,10) arrival and
+  // (47,10) departure to the Bay route; every other x=47 cell stays solid.
+  for (const x of [44, 45, 46, 47]) {
+    assert.equal(map.tiles[10][x], 807, `A2 boundary (${x},10) uses dry sand GID 807`);
+    assert.equal(gidMask(807) & PROP.walkable, PROP.walkable);
+    assert.equal(gidMask(807) & PROP.encounter, 0);
+  }
+  for (let y = 8; y <= 19; y += 1) {
+    if (y === 10) continue;
+    assert.equal(gidMask(map.tiles[y][47]) & PROP.walkable, 0, `A2 east edge (47,${y}) stays solid`);
+  }
+  assert.equal(gidMask(776) & PROP.walkable, 0, 'A3 entry gatepost (48,10) is solid sign art');
+  assert.equal(map.tiles[10][48], 776);
+  assert.equal(gidMask(778) & PROP.walkable, PROP.walkable, 'A3 return lane (48,11) is walkable');
+  assert.equal(gidMask(778) & PROP.encounter, 0, 'A3 return lane is safe');
+  // Authored 24x12 Huskfield region uses only shared library GIDs 769..848
+  // plus the pinned spare box/plant props, and no south-edge cell is walkable.
+  const used = new Set();
+  let walkable = 0;
+  let wild = 0;
+  for (let y = 8; y <= 19; y += 1) {
+    for (let x = 48; x <= 71; x += 1) {
+      const gid = map.tiles[y][x];
+      assert.ok((gid >= 769 && gid <= 848) || gid === 545 || gid === 551,
+        `Huskfield (${x},${y}) uses shared library GID or pinned prop, got ${gid}`);
+      used.add(gid);
+      const mask = gidMask(gid);
+      if (mask & PROP.walkable) {
+        walkable += 1;
+        if (mask & PROP.encounter) wild += 1;
+      }
+      if (y === 19) assert.equal(mask & PROP.walkable, 0, `south edge (${x},19) stays solid`);
+    }
+  }
+  assert.equal(walkable, 82);
+  assert.equal(wild, 6);
+  assert.equal(used.size, 18, 'Huskfield uses 16 library GIDs plus the two pinned props');
+  assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
+    for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
+      if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
+    }
+    return true;
+  }), 'every Huskfield library GID has explicit TSX role properties');
+  // Landmark cells: rest/plot/box/door/boss and the single wheat patch.
+  assert.equal(map.tiles[11][53], 771);
+  assert.equal(gidMask(771) & PROP.walkable, PROP.walkable);
+  assert.equal(map.tiles[12][53], 551);
+  assert.equal(gidMask(551) & PROP.plantable, PROP.plantable);
+  assert.equal(map.tiles[10][52], 545);
+  assert.equal(gidMask(545) & PROP.spare, PROP.spare);
+  assert.equal(map.tiles[9][51], 783, 'granary door landmark sits near entry');
+  assert.equal(gidMask(783) & PROP.walkable, 0);
+  assert.equal(map.tiles[10][64], 785, 'boss landmark is a solid husk pod');
+  assert.equal(gidMask(785) & PROP.walkable, 0);
+  for (let y = 14; y <= 15; y += 1) for (let x = 57; x <= 59; x += 1) {
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, PROP.encounter,
+      `Huskfield wild patch (${x},${y}) is marked encounter`);
+  }
 });
 
 test('idle raster constants and source sheets agree with draw.h/World.cpp', () => {
