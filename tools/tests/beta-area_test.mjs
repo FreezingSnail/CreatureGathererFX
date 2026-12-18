@@ -3970,6 +3970,82 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     `trainer_win global slot uses ${trainerWinBytes}/128 bytes`);
 });
 
+test('all four field faces have safe dry approaches, packed face records and packed source operands', () => {
+  const word = loadGeneratedCollision();
+  const safeWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) === 0;
+  const safeReach = (startX, startY) => {
+    const visited = new Set();
+    if (!safeWalkable(startX, startY)) return visited;
+    const queue = [[startX, startY]];
+    visited.add(`${startX},${startY}`);
+    while (queue.length) {
+      const [x, y] = queue.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const key = `${nx},${ny}`;
+        if (visited.has(key) || !safeWalkable(nx, ny)) continue;
+        visited.add(key);
+        queue.push([nx, ny]);
+      }
+    }
+    return visited;
+  };
+  const baySafe = safeReach(24, 10);
+  const fossilSafe = safeReach(49, 38);
+  const fieldDescriptor = readText('fxdata/generated/fieldSources.txt');
+  const countMatch = fieldDescriptor.match(/uint8_t count\[\] = \{([^}]*)\};/);
+  assert.ok(countMatch, 'fieldSources.txt declares count');
+  const fieldSourceCount = Number(countMatch[1].trim());
+  assert.equal(fieldSourceCount, 4, 'packed field source count is four');
+  const scriptsHeader = readText('fxdata/generated/scripts.hpp');
+  const slots = new Map();
+  for (const match of scriptsHeader.matchAll(/uint8_t blob(\d+)\[\] = \{([^}]*)\};/g)) {
+    const bytes = match[2].split(',').map((v) => v.trim()).filter((v) => v !== '').map(Number);
+    slots.set(Number(match[1]), bytes);
+  }
+  const includesRecord = (slot, record) => {
+    const bytes = slots.get(slot);
+    if (!bytes) return false;
+    for (let i = 0; i + record.length <= bytes.length; i += 1) {
+      if (record.every((value, offset) => bytes[i + offset] === value)) return true;
+    }
+    return false;
+  };
+  const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
+  const faces = [
+    { source: 0, target: [25, 9], approach: [25, 10], reach: baySafe },
+    { source: 1, target: [34, 17], approach: [34, 18], reach: baySafe },
+    { source: 2, target: [62, 37], approach: [62, 38], reach: fossilSafe },
+    { source: 3, target: [56, 39], approach: [56, 40], reach: fossilSafe },
+  ];
+  for (const { source, target, approach, reach } of faces) {
+    const [x, y] = target;
+    const [ax, ay] = approach;
+    assert.equal(scriptsAt(x, y).length, 1, `one field face script at (${x},${y})`);
+    assert.equal(scriptsAt(x, y)[0].script, `on face; field ${source};`);
+    assert.ok(source < fieldSourceCount, `field ${source} names a packed field source`);
+    assert.equal(isWalkableWord(word(x, y)), false, `field target (${x},${y}) is blocked`);
+    assert.equal(safeWalkable(ax, ay), true,
+      `field ${source} approach (${ax},${ay}) is dry safe walkable`);
+    assert.ok(reach.has(`${ax},${ay}`),
+      `field ${source} approach (${ax},${ay}) connects to the area entry over safe ground`);
+    const record = [2, x, y, 3, 24, source, 0];
+    const addressableChunks = new Set();
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= 256 || ny >= 256) continue;
+      addressableChunks.add(Math.floor(ny / 4) * 32 + Math.floor(nx / 8));
+    }
+    for (const chunk of addressableChunks) {
+      assert.equal(includesRecord(chunk, record), true,
+        `field ${source} face record is packed in adjacent player chunk ${chunk}`);
+    }
+  }
+});
+
 function mapInBounds(x, y) {
   return (x >= 8 && x <= 23 && y >= 0 && y <= 11) ||
     (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||

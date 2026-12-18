@@ -845,7 +845,8 @@ int main() {
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::Field), 16,
                               oc(EventOpcode::End)})});
-        rejectsAt(image, {0, 0}, 5, 4, "field source 16 is outside 0..15");
+        rejectsAt(image, {0, 0}, 5, 4,
+                  "field source 16 is outside packed field source count 16");
         image = templateImage();
         putBody(image, 2048,
                 {oc(EventOpcode::Field), 0, oc(EventOpcode::End)});
@@ -868,6 +869,48 @@ int main() {
                              {oc(EventOpcode::Field), 0,
                               oc(EventOpcode::Heal), oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional field");
+
+        // Packed count integration: the generated fieldSources.txt count
+        // bounds every compiled Field operand, not merely the 16-id cap.
+        Bytes atCount = templateImage();
+        putLocal(atCount, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Field), 4,
+                              oc(EventOpcode::End)})});
+        std::string diagnostic;
+        require(!validateWorldScriptProfile(atCount, {0, 0}, diagnostic,
+                                            kFlagCount, 4),
+                "field source at packed count accepted");
+        require(diagnostic.find(
+                    "field source 4 is outside packed field source count 4") !=
+                    std::string::npos,
+                "packed field count diagnostic mismatch");
+        Bytes inCount = templateImage();
+        putLocal(inCount, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Field), 3,
+                              oc(EventOpcode::End)})});
+        require(validateWorldScriptProfile(inCount, {0, 0}, diagnostic,
+                                           kFlagCount, 4),
+                "field source 3 within packed count rejected");
+        require(!validateWorldScriptProfile(inCount, {0, 0}, diagnostic,
+                                            kFlagCount, 0),
+                "zero packed field sources accepted a Field operand");
+        std::size_t parsedCount = 0;
+        std::string parseError;
+        require(parseFieldSourceCount(
+                    "namespace FieldSources {\nuint8_t count[] = { 4 };\n}\n",
+                    parsedCount, parseError) && parsedCount == 4,
+                "packed fieldSources.txt count parse failed");
+        require(!parseFieldSourceCount(
+                    "uint8_t count[] = { 4, 5 };\n", parsedCount, parseError),
+                "invalid packed fieldSources.txt count accepted");
+        require(!parseFieldSourceCount(
+                    "uint8_t count[] = { 17 };\n", parsedCount, parseError),
+                "over-cap packed fieldSources.txt count accepted");
+        require(!parseFieldSourceCount(
+                    "uint8_t count[] = { 0x4 };\n", parsedCount, parseError),
+                "non-decimal packed fieldSources.txt count accepted");
     }
 
     // Compact dialog queue page bound: 256 distinct u8 page IDs are

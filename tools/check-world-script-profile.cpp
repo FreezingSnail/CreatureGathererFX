@@ -65,6 +65,10 @@ static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
 // base bits 0..=8 plus arena bits 12..=14, with holes at 9..=11). The active
 // range is max index + 1 (up to the 48-bit saved capacity).
 std::size_t activeFlagCount = kFlagCount;
+// Packed field-source count: defaults to the FF-1 planning cap for unit
+// fixtures; main() reads the generated fieldSources.txt count so every
+// compiled Field operand names an actually packed source (not merely <= 15).
+std::size_t activeFieldSourceCount = kMaxFieldSources;
 
 enum class Trigger : uint8_t {
     Stand,
@@ -521,11 +525,11 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 break;
             case EventOpcode::Field:
                 op.a = image[base + pos];
-                if (op.a >= kMaxFieldSources) {
+                if (op.a >= activeFieldSourceCount) {
                     return failAt(error, slot, commandOffset,
                                   "field source " + std::to_string(op.a) +
-                                      " is outside 0.." +
-                                      std::to_string(kMaxFieldSources - 1));
+                                      " is outside packed field source count " +
+                                      std::to_string(activeFieldSourceCount));
                 }
                 break;
             case EventOpcode::Shop:
@@ -1268,13 +1272,21 @@ bool validateGlobalSlot(const std::vector<uint8_t>& image, std::size_t slot,
 bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
                                 const std::vector<uint8_t>& text,
                                 std::string& error,
-                                std::size_t flagCount = kFlagCount) {
+                                std::size_t flagCount = kFlagCount,
+                                std::size_t fieldSourceCount = kMaxFieldSources) {
     if (flagCount == 0 || flagCount > kMaxFlags) {
         error = "declared flag count " + std::to_string(flagCount) +
                 " is outside 1.." + std::to_string(kMaxFlags);
         return false;
     }
+    if (fieldSourceCount > kMaxFieldSources) {
+        error = "declared field source count " +
+                std::to_string(fieldSourceCount) + " is outside 0.." +
+                std::to_string(kMaxFieldSources);
+        return false;
+    }
     activeFlagCount = flagCount;
+    activeFieldSourceCount = fieldSourceCount;
     if (image.size() != kSlotCount * kSlotSize) {
         if (image.size() < kSlotCount * kSlotSize) {
             const std::size_t slot = image.size() / kSlotSize;
@@ -1355,6 +1367,50 @@ bool parseFlagCountHeader(const std::string& header, std::size_t& flagCount,
     return true;
 }
 
+bool parseFieldSourceCount(const std::string& descriptor,
+                           std::size_t& fieldSourceCount,
+                           std::string& error) {
+    // Generated fieldSources.txt declares `uint8_t count[] = { N };`. Only
+    // the single count byte is needed here; the packed descriptor bytes are
+    // validated by the manifest/generated-libs checks.
+    const std::string prefix = "uint8_t count[]";
+    const std::size_t at = descriptor.find(prefix);
+    if (at == std::string::npos) {
+        error = "fieldSources.txt does not declare uint8_t count[]";
+        return false;
+    }
+    const std::size_t open = descriptor.find('{', at);
+    const std::size_t close = open == std::string::npos
+                                  ? std::string::npos
+                                  : descriptor.find('}', open);
+    if (open == std::string::npos || close == std::string::npos) {
+        error = "fieldSources.txt count declaration is malformed";
+        return false;
+    }
+    const std::string body = descriptor.substr(open + 1, close - open - 1);
+    const std::size_t first = body.find_first_not_of(" \t\r\n");
+    const std::size_t last = body.find_last_not_of(" \t\r\n");
+    if (first == std::string::npos || last == std::string::npos) {
+        error = "fieldSources.txt count declaration is empty";
+        return false;
+    }
+    const std::string number = body.substr(first, last - first + 1);
+    if (number.find_first_not_of("0123456789") != std::string::npos) {
+        error = "fieldSources.txt count is not a single decimal byte";
+        return false;
+    }
+    char* parsedEnd = nullptr;
+    const unsigned long value = std::strtoul(number.c_str(), &parsedEnd, 10);
+    if (parsedEnd == number.c_str() || *parsedEnd != '\0' ||
+        value > kMaxFieldSources) {
+        error = "field source count is outside 0.." +
+                std::to_string(kMaxFieldSources);
+        return false;
+    }
+    fieldSourceCount = static_cast<std::size_t>(value);
+    return true;
+}
+
 bool readImage(const std::string& path, std::vector<uint8_t>& image) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
@@ -1369,8 +1425,8 @@ bool readImage(const std::string& path, std::vector<uint8_t>& image) {
 
 #ifndef WORLD_SCRIPT_PROFILE_TEST
 int main(int argc, char** argv) {
-    if (argc != 3) {
-        std::cerr << "usage: check-world-script-profile <scripts.bin> <text.bin>\n";
+    if (argc != 3 && argc != 4) {
+        std::cerr << "usage: check-world-script-profile <scripts.bin> <text.bin> [fieldSources.txt]\n";
         return 2;
     }
     std::vector<uint8_t> image, text;
@@ -1379,9 +1435,9 @@ int main(int argc, char** argv) {
     std::size_t flagCount = kFlagCount;
     const std::string scriptsPath = argv[1];
     const std::size_t slash = scriptsPath.find_last_of('/');
-    const std::string flagsPath =
-        (slash == std::string::npos ? std::string() : scriptsPath.substr(0, slash + 1)) +
-        "flags.hpp";
+    const std::string directory =
+        slash == std::string::npos ? std::string() : scriptsPath.substr(0, slash + 1);
+    const std::string flagsPath = directory + "flags.hpp";
     std::string flagsHeader;
     {
         std::ifstream flagsInput(flagsPath);
@@ -1395,14 +1451,34 @@ int main(int argc, char** argv) {
             }
         }
     }
-    if (!validateWorldScriptProfile(image, text, error, flagCount)) {
+    const std::string fieldSourcesPath =
+        argc == 4 ? std::string(argv[3]) : directory + "fieldSources.txt";
+    std::string fieldSourcesDescriptor;
+    {
+        std::ifstream fieldInput(fieldSourcesPath);
+        if (!fieldInput) {
+            std::cerr << "world-script-profile: cannot open " << fieldSourcesPath << '\n';
+            return 2;
+        }
+        fieldSourcesDescriptor.assign(std::istreambuf_iterator<char>(fieldInput),
+                                      std::istreambuf_iterator<char>());
+    }
+    std::size_t fieldSourceCount = 0;
+    if (!parseFieldSourceCount(fieldSourcesDescriptor, fieldSourceCount, error)) {
+        std::cerr << "world-script-profile: " << fieldSourcesPath << ": "
+                  << error << '\n';
+        return 1;
+    }
+    if (!validateWorldScriptProfile(image, text, error, flagCount,
+                                    fieldSourceCount)) {
         std::cerr << "world-script-profile: " << error << '\n';
         return 1;
     }
     std::cout << "world-script-profile: " << kSlotCount << " slots ("
               << kLocalSlotCount << " local + " << kGlobalSlotCount
               << " global), " << flagCount
-              << " flags, event profile valid\n";
+              << " flags, " << fieldSourceCount
+              << " field sources, event profile valid\n";
     return 0;
 }
 #endif
