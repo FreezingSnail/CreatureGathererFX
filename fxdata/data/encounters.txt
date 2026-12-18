@@ -27,8 +27,8 @@
 // five-table roster at table base 25 (levels 12..14; earth/spirit/fire-
 // weighted species 9,10,14,15). Fossil Grotto (data/areas/fossil-grotto.toml
 // [encounters]) adds its nine reachable chunks (262..264, 294..296, 326..328)
-// against the W7-A fixture-backed seventh five-table roster at table base 30
-// (levels 14..16; species 9,14,15,3); W7-G finalizes those rows.
+// against the shipping seventh five-table roster at table base 30 (levels
+// 14..16; water/earth/spirit-weighted species 9,14,15,3).
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
@@ -113,8 +113,8 @@ namespace EncounterFXData {
     // 20..24 are the shipping Market City wind/spirit-weighted roster (10/12,
     // species 9,10,11,13,24); rows 25..29 are the shipping Crystal Cavern
     // earth/spirit/fire-weighted roster (12/14, species 9,10,14,15); rows
-    // 30..34 are the W7-A fixture-backed Fossil Grotto schema minimum
-    // (14/16, species 9,14,15,3), to be finalized by W7-G.
+    // 30..34 are the shipping Fossil Grotto water/earth/spirit-weighted
+    // roster (14/16, species 9,14,15,3).
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
@@ -146,11 +146,11 @@ namespace EncounterFXData {
         14, 10, 15, 14, 14, 10, 9, 14, 15, 10, 12, 14,
         9, 10, 15, 9, 10, 14, 15, 9, 10, 14, 12, 14,
         15, 14, 9, 15, 14, 15, 9, 10, 15, 14, 12, 14,
-        9, 14, 15, 3, 9, 14, 15, 3, 9, 14, 14, 16,
-        9, 9, 14, 9, 15, 9, 3, 9, 14, 15, 14, 16,
-        15, 15, 14, 15, 9, 15, 3, 15, 14, 9, 14, 16,
-        14, 14, 9, 14, 15, 14, 3, 14, 9, 15, 14, 16,
-        3, 3, 14, 3, 15, 3, 9, 3, 14, 15, 14, 16
+        14, 3, 15, 9, 14, 3, 15, 14, 9, 3, 14, 16,
+        9, 15, 14, 3, 9, 15, 14, 9, 3, 14, 14, 16,
+        14, 3, 15, 14, 9, 3, 14, 15, 9, 3, 14, 16,
+        3, 9, 15, 14, 3, 9, 15, 3, 14, 9, 14, 16,
+        14, 9, 3, 15, 14, 9, 3, 14, 15, 3, 14, 16
     };
 }
 namespace_end

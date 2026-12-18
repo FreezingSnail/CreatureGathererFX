@@ -771,7 +771,7 @@ const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
 const ENCOUNTER_ZONE_COUNT = 62; // 6 beta + 9 Bay + 9 Huskfield + 9 Dewcap + 9 Market + 9 Crystal + 9 Fossil active zones + 2 sentinels
-const ENCOUNTER_TABLE_COUNT = 35; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal + 5 Fossil fixture tables
+const ENCOUNTER_TABLE_COUNT = 35; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal + 5 Fossil shipping tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -980,7 +980,7 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market, Cryst
     assert.equal(zone.levelOffset, 0, `zone ${zone.chunk} level offset is zero`);
     if (isFossil) {
       assert.deepEqual([levels.level_min, levels.level_max], [14, 16],
-        'Fossil fixture zone level band is 14..16');
+        'Fossil zone level band is 14..16');
     } else if (isCrystal) {
       assert.deepEqual([levels.level_min, levels.level_max], [12, 14],
         'Crystal zone level band is 12..14');
@@ -1418,7 +1418,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   assert.match(opponents[30], /^skull,none,none,18,0,0,/,
     'row 29 is the shipping Crystal skull at level 18');
   assert.match(opponents[31], /^shattercrab,none,none,20,0,0,/,
-    'row 30 is the W7-A fixture shattercrab at level 20');
+    'row 30 is the shipping Fossil shattercrab at level 20');
 });
 
 test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
@@ -1602,7 +1602,7 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.ok(opponentsSource.includes('opponent_seed_29['),
     'shipping Crystal opponent row 29 appends after row 28');
   assert.ok(opponentsSource.includes('opponent_seed_30['),
-    'W7-A fixture opponent row 30 appends after row 29');
+    'shipping Fossil opponent row 30 appends after row 29');
   assert.ok(!opponentsSource.includes('opponent_seed_31['), 'no opponent rows after 30');
   const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
   assert.ok(opponentFixture.includes('opponentSeedCount = 31;'),
@@ -2626,8 +2626,8 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3, 4, 5, 6]);
   assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57, 40, 40, 53]);
   assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21, 24, 33, 38]);
-  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 15, 15, 1],
-    'sites 4/5 offer four groups and fixture site 6 offers one');
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 15, 15, 15],
+    'sites 4/5/6 each offer all four lure groups');
   assert.deepEqual(stationArray('groupSpecies').slice(36, 48),
     [9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13],
     'packed site 3 group triples stay the final Dewcap table offers');
@@ -2637,10 +2637,9 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.deepEqual(stationArray('groupSpecies').slice(60, 72),
     [9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9],
     'packed site 5 group triples match the final Crystal table offers');
-  assert.deepEqual(stationArray('groupSpecies').slice(72, 75), [9, 14, 15],
-    'packed site 6 fixture group matches the Fossil contract');
-  assert.ok(stationArray('groupSpecies').slice(75).every((byte) => byte === 0xFF),
-    'site 6 unsupported fixture groups stay 0xFF');
+  assert.deepEqual(stationArray('groupSpecies').slice(72, 84),
+    [9, 15, 14, 14, 3, 15, 3, 9, 15, 14, 9, 3],
+    'packed site 6 group triples match the final Fossil table offers');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -3505,7 +3504,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
   }
   const allowed = new Set(m.encounters.allowed_species);
   assert.deepEqual(m.encounters.allowed_species, [9, 14, 15, 3],
-    'Fossil fixture roster is the shipping-safe [9,14,15,3]');
+    'Fossil roster is the shipping-safe [9,14,15,3]');
   for (const species of m.encounters.allowed_species) {
     assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 in Fossil');
   }
@@ -3514,21 +3513,40 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
   assert.equal(m.encounters.slots_per_table, 10);
   assert.deepEqual(m.encounters.table.map((t) => [t.name, t.lure_type]),
     [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
-  const fixtureFossilTables = [
-    [9, 14, 15, 3, 9, 14, 15, 3, 9, 14],
-    [9, 9, 14, 9, 15, 9, 3, 9, 14, 15],
-    [15, 15, 14, 15, 9, 15, 3, 15, 14, 9],
-    [14, 14, 9, 14, 15, 14, 3, 14, 9, 15],
-    [3, 3, 14, 3, 15, 3, 9, 3, 14, 15],
+  const finalFossilTables = [
+    [14, 3, 15, 9, 14, 3, 15, 14, 9, 3],
+    [9, 15, 14, 3, 9, 15, 14, 9, 3, 14],
+    [14, 3, 15, 14, 9, 3, 14, 15, 9, 3],
+    [3, 9, 15, 14, 3, 9, 15, 3, 14, 9],
+    [14, 9, 3, 15, 14, 9, 3, 14, 15, 3],
   ];
-  assert.deepEqual(m.encounters.table.map((t) => t.species), fixtureFossilTables,
-    'Fossil fixture tables match encounters.txt rows 30..34');
+  assert.deepEqual(m.encounters.table.map((t) => t.species), finalFossilTables,
+    'Fossil ships the final water/earth/spirit-weighted tables');
+  const earthSpirit = new Set([9, 14, 15, 3]);
   for (const table of m.encounters.table) {
     assert.equal(table.species.length, 10, `Fossil table ${table.name} has ten slots`);
+    let weighted = 0;
+    let earth = 0;
     for (const species of table.species) {
       assert.ok(allowed.has(species), `Fossil table ${table.name} uses roster species`);
+      if (earthSpirit.has(species)) weighted += 1;
+      if (species === 14 || species === 15 || species === 3) earth += 1;
+    }
+    assert.ok(weighted >= 8, `Fossil table ${table.name} is water/earth/spirit weighted (${weighted}/10)`);
+    assert.ok(earth >= 7 && table.species.includes(9),
+      `Fossil table ${table.name} keeps earth weight with spirit present`);
+    for (const species of allowed) {
+      assert.ok(table.species.includes(species), `Fossil table ${table.name} includes species ${species}`);
     }
   }
+  const baseCounts = new Map();
+  for (const species of m.encounters.table[0].species) {
+    baseCounts.set(species, (baseCounts.get(species) ?? 0) + 1);
+  }
+  assert.ok((baseCounts.get(14) ?? 0) >= 3 && (baseCounts.get(3) ?? 0) >= 3 &&
+    (baseCounts.get(15) ?? 0) >= 2 && (baseCounts.get(9) ?? 0) >= 2,
+    'Fossil base favors earth rock/SkitterCrab and spirit bell');
+  for (const species of allowed) assert.ok(baseCounts.has(species), `base includes species ${species}`);
   const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
   const expectedFossilRates = new Map([[9, 75], [14, 50], [15, 50], [3, 75]]);
   assert.equal(m.draw.chance.length, m.encounters.allowed_species.length);
@@ -3544,17 +3562,53 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
   const site = m.station[0];
   assert.deepEqual([site.id, site.x, site.y, site.habitat, site.tracks, site.ready,
     site.frame_base, site.reveal], [6, 53, 38, 'fossil', 6, 12, 4, 'visitor']);
-  assert.equal(site.group.length, 1, 'W7-A fixture site 6 carries one valid group');
-  assert.deepEqual(site.group[0], { lure_type: 0, species: [9, 14, 15] });
+  const tripleOf = (table) => {
+    const out = [];
+    for (const species of table.species) {
+      if (!out.includes(species)) out.push(species);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  const fossilThemed = new Map(m.encounters.table.filter((t) => t.lure_type >= 0)
+    .map((t) => [t.lure_type, t]));
+  const fossilTableOffers = [0, 1, 2, 3].map((type) => tripleOf(fossilThemed.get(type)));
+  assert.deepEqual(fossilTableOffers,
+    [[9, 15, 14], [14, 3, 15], [3, 9, 15], [14, 9, 3]],
+    'Fossil table-derived station offers pin final triples');
+  assert.equal(new Set(fossilTableOffers.map((t) => t.join(','))).size, 4,
+    'four Fossil table offer triples are distinct ordered triples');
+  assert.equal(new Set(fossilTableOffers.map((t) => [...t].sort((a, b) => a - b).join(','))).size, 4,
+    'four Fossil table offer triples are distinct species sets');
+  assert.equal(site.group.length, 4, 'site 6 offers all four lure groups');
+  assert.deepEqual(site.group.map((g) => g.lure_type), [0, 1, 2, 3]);
   const labelSpecies = new Set([
     ...labels.map((label) => label.species),
     ...((huskfieldContract.labels && huskfieldContract.labels.creature) || []).map((label) => label.species),
     ...((marketCityContract.labels && marketCityContract.labels.creature) || []).map((label) => label.species),
     ...((crystalContract.labels && crystalContract.labels.creature) || []).map((label) => label.species),
   ]);
-  for (const species of site.group[0].species) {
-    assert.ok(allowed.has(species), 'fixture station offer uses the Fossil roster');
-    assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+  for (let type = 0; type < 4; type += 1) {
+    assert.deepEqual(site.group[type].species, fossilTableOffers[type],
+      `station lure group ${type} matches its Fossil table offer triple`);
+    for (const species of site.group[type].species) {
+      assert.ok(allowed.has(species), 'station offer uses the Fossil roster');
+      assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 offered');
+    }
+  }
+  assert.equal(new Set(site.group.map((g) => g.species.join(','))).size, 4,
+    'no duplicate local Fossil station triple');
+  assert.equal(new Set(site.group.map((g) => [...g.species].sort((a, b) => a - b).join(','))).size, 4,
+    'no duplicate local Fossil station species set');
+  for (const group of site.group) {
+    for (const [name, other] of [['town', contract.station[0]], ['Bay', bayContract.station[0]],
+      ['Huskfield', huskfieldContract.station[0]], ['Dewcap', dewcapContract.station[0]],
+      ['Market', marketCityContract.station[0]], ['Crystal', crystalContract.station[0]]]) {
+      const previous = other.group.find((g) => g.lure_type === group.lure_type);
+      assert.notDeepEqual(group.species, previous.species,
+        `Fossil lure group ${group.lure_type} differs from the ${name} triple`);
+    }
   }
   assert.match(readText('src/flags/flags.hpp'), /uint16_t flag_fossil_complete = 10;/,
     'flag_fossil_complete takes reserved base bit 10 without moving arena flags');
@@ -3562,6 +3616,13 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
   assert.match(readText('src/flags/flags.hpp'), /uint16_t flag_arena_market_2 = 14;/);
   assert.ok(!/uint16_t flag_[a-z0-9_]+ = 11;/.test(readText('src/flags/flags.hpp')),
     'reserved base bit 11 remains a hole');
+  const opponentsSource = readText('fxdata/generated/opponents.txt');
+  const row30 = opponentsSource.match(/uint8_t opponent_seed_30\[\] = \{([^}]*)\};/);
+  assert.ok(row30, 'opponents.txt declares row 30');
+  const seed30 = row30[1].split(',').map((v) => Number(v.trim()));
+  assert.equal(seed30[0], 5, 'row 30 species is shattercrab (5)');
+  assert.equal(seed30[1], 20, 'row 30 level is 20');
+  assert.equal(seed30[3], 255, 'row 30 is a single creature');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));

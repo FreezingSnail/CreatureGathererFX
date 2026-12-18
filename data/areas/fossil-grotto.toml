@@ -1,11 +1,11 @@
 # Fossil Grotto (A7) connected-area contract
-# (CreatureGathererFX-jp8.12.17 / W7-A).
+# (CreatureGathererFX-jp8.12.17 / W7-A; shipping data jp8.12.18 / W7-G).
 #
 # W7-A owns the bounds, landmarks, plot identity, station site identity, map
 # terrain, gated/ungated links and reserved FF-5 field face targets. W7-G owns
-# the final shipping roster tables, draw facts, station offer triples, trainer
-# row 30 progression and final grotto copy. The south exit to A8 stays sealed
-# until W8-A; no A8 link or warp is authored here.
+# the shipping roster tables, draw facts, station offer triples, trainer row 30
+# progression and final grotto copy. The south exit to A8 stays sealed until
+# W8-A; no A8 link or warp is authored here.
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
@@ -46,11 +46,14 @@ lure_tier = 2
 item_id = 5
 count = 1
 
-# W7-A fixture-backed roster minimum: shipping-safe species [9,14,15,3] (no
-# expansion 32..63 and no placeholder 21/22), levels 14..16, five ten-slot
-# tables in base/spirit/water/wind/earth order and shared draw rates
-# (9:75, 14:50, 15:50, 3:75). W7-G replaces these fixture rows with final
-# water/earth/spirit-weighted shipping tables and station offers.
+# Shipping roster: shipping-safe species 9,14,15,3 (no expansion 32..63 and no
+# placeholder 21/22), levels 14..16, five ten-slot tables in base/spirit/water/
+# wind/earth order, weighted to earth rock/wiggleworm/SkitterCrab (14/15/3) and
+# spirit bell (9), with the water table earth-heavy. Each lure group's first
+# three distinct species form its local station offer triple; the four triples
+# are distinct ordered triples and distinct species sets, and differ from the
+# town, Bay, Huskfield, Dewcap, Market and Crystal site offers for the same
+# lure type.
 [encounters]
 allowed_species = [9, 14, 15, 3]
 level_min = 14
@@ -61,27 +64,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [9, 14, 15, 3, 9, 14, 15, 3, 9, 14]
+species = [14, 3, 15, 9, 14, 3, 15, 14, 9, 3]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 9, 14, 9, 15, 9, 3, 9, 14, 15]
+species = [9, 15, 14, 3, 9, 15, 14, 9, 3, 14]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [15, 15, 14, 15, 9, 15, 3, 15, 14, 9]
+species = [14, 3, 15, 14, 9, 3, 14, 15, 9, 3]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [14, 14, 9, 14, 15, 14, 3, 14, 9, 15]
+species = [3, 9, 15, 14, 3, 9, 15, 3, 14, 9]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [3, 3, 14, 3, 15, 3, 9, 3, 14, 15]
+species = [14, 9, 3, 15, 14, 9, 3, 14, 15, 3]
 
 [[draw.chance]]
 species = 9
@@ -99,10 +102,9 @@ percent = 50
 species = 3
 percent = 75
 
-# Fixture single shattercrab (species 5) level-20 trainer row 30 at the boss
-# face; W7-G finalizes progression. The trainer_win global sets
-# flag_fossil_complete under `if trainer 30` and the boss face repeats the
-# cleared line once the flag is set.
+# Single level-20 shattercrab (species 5) trainer row 30 at the boss face. The
+# trainer_win global sets flag_fossil_complete under `if trainer 30` and the
+# boss face repeats the cleared line once the flag is set.
 [boss]
 species = 5
 level = 20
@@ -113,9 +115,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_fossil_complete"
 
-# Fixture site 6 grotto station at the shared box/station tile (53,38); one
-# valid fixture group keeps the schema/script-valid until W7-G authors all four
-# final table-derived offers.
+# Site 6 grotto station at the shared box/station tile (53,38). Each lure
+# group offers the first three distinct species of its corresponding Fossil
+# table; the four local triples are distinct from each other and from the town,
+# Bay, Huskfield, Dewcap, Market and Crystal sites for the same lure type.
 [[station]]
 id = 6
 x = 53
@@ -127,7 +130,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 14, 15]
+species = [9, 15, 14]
+[[station.group]]
+lure_type = 1
+species = [14, 3, 15]
+[[station.group]]
+lure_type = 2
+species = [3, 9, 15]
+[[station.group]]
+lure_type = 3
+species = [14, 9, 3]
 
 # Two-way link: A6 (47,38) fresh A after flag_crystal_complete arrives at the
 # quiet safe entry (49,38); A7 (48,39) fresh A returns ungated to A6 (46,38).

@@ -463,7 +463,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   // Shared multi-area source holds 62 zone slots (6 beta + 9 Bay + 9
   // Huskfield + 9 Dewcap + 9 Market + 9 Crystal + 9 Fossil active + 2
   // sentinels) and 35 tables (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5
-  // Market + 5 Crystal + 5 Fossil fixture).
+  // Market + 5 Crystal + 5 Fossil shipping).
   assert.equal(zoneBytes.length, 62 * ENCOUNTER.zoneBytes);
   assert.equal(tableBytes.length, 35 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
@@ -517,7 +517,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(tableSpecies.slice(25, 30), crystalContract.encounters.table.map((table) => table.species),
     'packed tables 25..29 are the shipping Crystal Cavern tables');
   assert.deepEqual(tableSpecies.slice(30), fossilContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the W7-A fixture Fossil Grotto tables');
+    'final five packed tables are the shipping Fossil Grotto tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...new Set([

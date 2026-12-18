@@ -225,7 +225,7 @@ void test_two_area_prod(FxTest &test) {
     FX::readDataBytes(Stations::groupMask, bytes, 7);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
           bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x0F &&
-          bytes[6] == 0x01;
+          bytes[6] == 0x0F;
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
     // shipping site 2 carries all four Huskfield table-derived triples:
@@ -236,7 +236,8 @@ void test_two_area_prod(FxTest &test) {
     // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24];
     // shipping site 5 carries all four Crystal table-derived triples:
     // spirit [9,14,10], water [14,10,15], wind [9,10,15], earth [15,14,9];
-    // fixture site 6 carries its one spirit group [9,14,15] plus sentinels.
+    // shipping site 6 carries all four Fossil table-derived triples:
+    // spirit [9,15,14], water [14,3,15], wind [3,9,15], earth [14,9,3].
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
@@ -261,7 +262,7 @@ void test_two_area_prod(FxTest &test) {
         static const uint8_t expectedOffers[36] PROGMEM = {
             13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24,
             9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9,
-            9, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255
+            9, 15, 14, 14, 3, 15, 3, 9, 15, 14, 9, 3
         };
         uint8_t offers[36] = {};
         FX::readDataBytes(Stations::groupSpecies + 48, offers,
