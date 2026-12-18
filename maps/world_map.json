@@ -66447,6 +66447,18 @@
       "x": 64,
       "y": 38,
       "script": "on face; if flag_fossil_complete say {Grotto cleared}; if flag_fossil_complete stop; train 30;"
+    },
+    {
+      "id": 72,
+      "x": 62,
+      "y": 37,
+      "script": "on face; field 2;"
+    },
+    {
+      "id": 73,
+      "x": 56,
+      "y": 39,
+      "script": "on face; field 3;"
     }
   ],
   "collision": [

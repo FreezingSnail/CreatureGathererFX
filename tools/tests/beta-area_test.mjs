@@ -1396,8 +1396,11 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     'fossil target (34,17) faces the tide fossil source');
   const fieldObjects = [...worldMap.scripts, ...worldMap.npcs]
     .filter((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script));
+  const bayFieldObjects = fieldObjects.filter((obj) =>
+    obj.x >= bay.area.min_x && obj.x <= bay.area.max_x &&
+    obj.y >= bay.area.min_y && obj.y <= bay.area.max_y);
   assert.deepEqual(
-    fieldObjects.map((obj) => [obj.x, obj.y, obj.script]).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+    bayFieldObjects.map((obj) => [obj.x, obj.y, obj.script]).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
     [[25, 9, 'on face; field 0;'], [34, 17, 'on face; field 1;']],
     'only the two reserved Bay face targets carry field scripts');
 
@@ -3485,7 +3488,54 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     [5, 20, 30, true, false, false, false, 'flag_fossil_complete'],
     'Fossil boss is single shattercrab level 20 on trainer row 30',
   );
-  assert.equal(m.field_source, undefined, 'W7-A authors no field source rows');
+  assert.deepEqual(m.field_source, [
+    {
+      id: 2, kind: 'fish', level_min: 14, level_max: 16,
+      tier0: [6, 6, 17, 6, 17, 18, 6, 24, 17, 18],
+      tier1: [6, 17, 18, 24, 7, 17, 18, 24, 17, 18],
+      tier2: [7, 18, 24, 17, 18, 7, 24, 18, 7, 24],
+    },
+    {
+      id: 3, kind: 'fossil', level_min: 14, level_max: 16,
+      tier0: [14, 15, 3, 9, 14, 15, 3, 14, 15, 9],
+    },
+  ], 'FF-5 authors contiguous Fossil field sources 2 (fish) and 3 (fossil)');
+  const allFieldSources = [...bayContract.field_source, ...m.field_source];
+  assert.deepEqual(allFieldSources.map((source) => source.id), [0, 1, 2, 3],
+    'field sources are contiguous global ids 0..3');
+  for (const other of [contract, huskfieldContract, dewcapContract, marketCityContract, crystalContract]) {
+    assert.equal(other.field_source, undefined, 'only Shellstone and Fossil author field sources');
+  }
+  const expectedSource0 = {
+    id: 0, kind: 'fish', level_min: 4, level_max: 6,
+    tier0: [6, 6, 3, 6, 17, 6, 17, 3, 6, 14],
+    tier1: [6, 6, 17, 17, 24, 18, 6, 17, 24, 18],
+    tier2: [7, 18, 24, 6, 17, 18, 7, 24, 18, 17],
+  };
+  const expectedSource1 = {
+    id: 1, kind: 'fossil', level_min: 4, level_max: 6,
+    tier0: [3, 14, 15, 3, 14, 15, 9, 3, 14, 15],
+  };
+  assert.deepEqual(bayContract.field_source, [expectedSource0, expectedSource1],
+    'FF-4 Shellstone field sources 0/1 stay unchanged');
+  for (const source of allFieldSources) {
+    assert.deepEqual([source.level_min, source.level_max], source.id < 2 ? [4, 6] : [14, 16],
+      `field source ${source.id} level band`);
+    const tiers = source.kind === 'fish' ? ['tier0', 'tier1', 'tier2'] : ['tier0'];
+    assert.deepEqual(Object.keys(source).filter((key) => /^tier\d$/.test(key)).sort(), tiers,
+      `field source ${source.id} rows match its kind`);
+    for (const tier of tiers) {
+      assert.equal(source[tier].length, 10, `field source ${source.id} ${tier} has ten slots`);
+      for (const species of source[tier]) {
+        assert.ok(Number.isInteger(species) && species >= 0 && species <= 31,
+          `field source ${source.id} species ${species} is within the shipping cap`);
+        assert.ok(species !== 21 && species !== 22,
+          `field source ${source.id} avoids placeholder species ${species}`);
+        assert.ok(creaturesById.has(species),
+          `field source ${source.id} species ${species} exists in the canonical roster`);
+      }
+    }
+  }
   assert.equal(m.shop, undefined, 'Fossil contract authors no shop rows');
   assert.equal(m.arena, undefined, 'Fossil contract authors no arena rows');
   const links = m.link;
@@ -3812,12 +3862,20 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
       assert.equal(y >= 56, false, 'no warp opens a later region');
     }
   }
-  for (const field of [...worldMap.scripts, ...worldMap.npcs]) {
-    if (typeof field.script === 'string') {
-      assert.ok(!/\bfield\s+[23]\b/.test(field.script),
-        'W7-A authors no field 2/3 scripts (FF-5 owns them)');
-    }
-  }
+  const fieldObjects = [...worldMap.scripts, ...worldMap.npcs]
+    .filter((obj) => typeof obj.script === 'string' && /\bfield\s+\d+/.test(obj.script));
+  const a7FieldObjects = fieldObjects.filter((obj) =>
+    obj.x >= m.area.min_x && obj.x <= m.area.max_x &&
+    obj.y >= m.area.min_y && obj.y <= m.area.max_y);
+  assert.deepEqual(
+    a7FieldObjects.map((obj) => [obj.x, obj.y, obj.script]).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+    [[62, 37, 'on face; field 2;'], [56, 39, 'on face; field 3;']],
+    'only the two reserved Fossil face targets carry FF-5 field scripts');
+  assert.deepEqual(
+    fieldObjects.map((obj) => [obj.x, obj.y, obj.script]).sort((a, b) => a[1] - b[1] || a[0] - b[0]),
+    [[25, 9, 'on face; field 0;'], [34, 17, 'on face; field 1;'],
+      [62, 37, 'on face; field 2;'], [56, 39, 'on face; field 3;']],
+    'the four field face scripts are exactly the reserved Bay and Fossil targets');
   const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
   const oneAt = (x, y) => {
     const found = scriptsAt(x, y);
@@ -3825,6 +3883,10 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     return found[0].script;
   };
   assert.equal(oneAt(48, 39), 'on stand; warp 46 38;', 'A7 return trigger is ungated');
+  assert.equal(oneAt(62, 37), 'on face; field 2;',
+    'lake fishing target (62,37) faces the Fossil fish source');
+  assert.equal(oneAt(56, 39), 'on face; field 3;',
+    'ammonite fossil target (56,39) faces the Fossil fossil source');
   assert.equal(oneAt(53, 39), 'on face; heal; say {Party rested};');
   assert.equal(oneAt(53, 38),
     'on face; if station 6 busy say {Another box|holds your lure}; if station 6 busy stop; station 6;');
@@ -3834,7 +3896,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     'on face; if flag_fossil_complete say {Grotto cleared}; if flag_fossil_complete stop; train 30;',
     'Fossil boss face is repeat-safe with Grotto cleared before train 30');
   for (const [x, y] of [[46, 38], [49, 38], [48, 38], [53, 40], [54, 40],
-    [56, 39], [56, 40], [62, 37], [62, 38], [63, 38], [60, 43]]) {
+    [56, 40], [62, 38], [63, 38], [60, 43]]) {
     assert.equal(scriptsAt(x, y).length, 0, `quiet/reserved cell (${x},${y}) has no script`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `quiet/reserved cell (${x},${y}) has no NPC script`);
@@ -3851,13 +3913,56 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
   assert.deepEqual(worldMap.scripts.filter((s) => /\bset flag_fossil_complete\b/.test(s.script)),
     [fossilTrainerWin], 'only trainer_win sets flag_fossil_complete');
   const scriptsHeader = readText('fxdata/generated/scripts.hpp');
-  for (const [slot, limit] of [[294, 89], [295, 20], [296, 20], [326, 61]]) {
+  const slotBytes = (slot) => {
     const match = scriptsHeader.match(new RegExp(`uint8_t blob${slot}\\[\\] = \\{([^}]*)\\};`));
     assert.ok(match, `generated scripts.hpp declares Fossil chunk ${slot} slot`);
-    const bytes = match[1].split(',').filter((v) => v.trim() !== '').length;
+    return match[1].split(',').map((v) => v.trim()).filter((v) => v !== '').map(Number);
+  };
+  for (const [slot, limit] of [[294, 89], [295, 20], [296, 20], [326, 61], [327, 7]]) {
+    const bytes = slotBytes(slot).length;
     assert.ok(bytes > 0 && bytes <= 128, `Fossil chunk ${slot} slot uses ${bytes}/128 bytes`);
     assert.ok(bytes >= limit, `Fossil chunk ${slot} slot size ${bytes} >= expected ${limit}`);
   }
+  // FF-5 local-only face records: field2 at (62,37) in chunk 295, field3 at
+  // (56,39) in chunks 294/295/327; body length 3 is [Field=24, source, End],
+  // so each record has zero say pages and each slot stays <=128 B.
+  const field2Record = [2, 62, 37, 3, 24, 2, 0];
+  const field3Record = [2, 56, 39, 3, 24, 3, 0];
+  const includesRecord = (slot, record) => {
+    const bytes = slotBytes(slot);
+    for (let i = 0; i + record.length <= bytes.length; i += 1) {
+      if (record.every((value, offset) => bytes[i + offset] === value)) return true;
+    }
+    return false;
+  };
+  assert.equal(includesRecord(295, field2Record), true,
+    'field 2 record is packed in chunk 295 with source operand 2 and no say pages');
+  assert.equal(includesRecord(294, field3Record), true,
+    'field 3 record is packed in chunk 294 with source operand 3 and no say pages');
+  assert.equal(includesRecord(295, field3Record), true,
+    'field 3 record is packed in chunk 295 with source operand 3 and no say pages');
+  assert.deepEqual(slotBytes(327), field3Record,
+    'field 3 approach chunk 327 carries only the 7-byte field 3 face record');
+  const fieldSourceDescriptor = readText('fxdata/generated/fieldSources.txt');
+  const fieldArray = (name) => {
+    const match = fieldSourceDescriptor.match(new RegExp(`uint8_t ${name}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `fieldSources.txt declares ${name}`);
+    return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
+  };
+  assert.deepEqual(fieldArray('count'), [4], 'packed fieldSources count is four');
+  assert.deepEqual(fieldArray('fieldSourceDefs'),
+    [0, 0, 3, 0, 1, 3, 1, 0, 0, 4, 3, 0, 1, 7, 1, 0],
+    'packed field source defs preserve Shellstone 0/1 and append Fossil 2/3');
+  assert.deepEqual(fieldArray('fieldSourceTables'), [
+    6, 6, 3, 6, 17, 6, 17, 3, 6, 14, 4, 6,
+    6, 6, 17, 17, 24, 18, 6, 17, 24, 18, 4, 6,
+    7, 18, 24, 6, 17, 18, 7, 24, 18, 17, 4, 6,
+    3, 14, 15, 3, 14, 15, 9, 3, 14, 15, 4, 6,
+    6, 6, 17, 6, 17, 18, 6, 24, 17, 18, 14, 16,
+    6, 17, 18, 24, 7, 17, 18, 24, 17, 18, 14, 16,
+    7, 18, 24, 17, 18, 7, 24, 18, 7, 24, 14, 16,
+    14, 15, 3, 9, 14, 15, 3, 14, 15, 9, 14, 16,
+  ], 'packed field source rows match the four authored sources');
   const trainerWinBlob = scriptsHeader.match(/uint8_t blob2051\[\] = \{([^}]*)\};/);
   assert.ok(trainerWinBlob, 'generated scripts.hpp declares global slot 2051');
   const trainerWinBytes = trainerWinBlob[1].split(',').filter((v) => v.trim() !== '').length;
