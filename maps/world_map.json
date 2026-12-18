@@ -66363,6 +66363,12 @@
       "x": 30,
       "y": 26,
       "script": "on face; if flag_market_complete say {Market cleared}; if flag_market_complete stop; train 28;"
+    },
+    {
+      "id": 58,
+      "x": 35,
+      "y": 22,
+      "script": "on face; shop 0;"
     }
   ],
   "collision": [

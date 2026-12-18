@@ -161,6 +161,52 @@ species = 24
 text = "zap"
 width = 15
 
+# Site 4 market shop 0 at the reserved shop-front face target (35,22): eight
+# pinned rows in authored order (Heal 16/32/64 and spirit/wind crude/fine
+# lures). The local face script at (35,22) is `on face; shop 0;`; the dry safe
+# approach (35,23) remains walkable and the reserved arena landmarks are
+# untouched (AR-3 owns arena rows/scripts).
+[[shop]]
+id = 0
+kind = "consumable"
+item_id = 0
+price = 10
+[[shop]]
+id = 0
+kind = "consumable"
+item_id = 1
+price = 20
+[[shop]]
+id = 0
+kind = "consumable"
+item_id = 2
+price = 35
+[[shop]]
+id = 0
+kind = "lure"
+item_id = 0
+price = 10
+[[shop]]
+id = 0
+kind = "lure"
+item_id = 1
+price = 25
+[[shop]]
+id = 0
+kind = "lure"
+item_id = 2
+price = 50
+[[shop]]
+id = 0
+kind = "lure"
+item_id = 6
+price = 10
+[[shop]]
+id = 0
+kind = "lure"
+item_id = 7
+price = 25
+
 # Two-way link: A4 (48,26) fresh A after flag_dewcap_complete arrives at the
 # quiet safe entry (46,26); A5 (47,27) fresh A returns ungated to A4 (49,26).
 # No link or warp opens the unbuilt A6 region; the south boundary stays sealed.

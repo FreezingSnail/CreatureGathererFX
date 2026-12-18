@@ -820,10 +820,11 @@ test('Market City terrain and A4/A5 boundary use shared library GIDs with explic
   assert.equal(map.tiles[26][29], 826, 'boss approach (29,26) is dry street');
   assert.equal(gidMask(826) & PROP.walkable, PROP.walkable);
   assert.equal(gidMask(826) & PROP.encounter, 0);
-  // Reserved SS-3/AR-3 face targets and dry approaches, distinct and unscripted.
-  assert.equal(map.tiles[22][35], 813, 'reserved shop target is sprout-shop door GID 813');
+  // SS-3 shop face target/dry approach and reserved AR-3 arena target/dry
+  // approach: authored tiles stay explicit while only shop 0 is scripted.
+  assert.equal(map.tiles[22][35], 813, 'shop face target is sprout-shop door GID 813');
   assert.equal(gidMask(813) & PROP.walkable, 0);
-  assert.equal(map.tiles[23][35], 825, 'reserved shop approach is safe pavers');
+  assert.equal(map.tiles[23][35], 825, 'shop face approach is safe pavers');
   assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
   assert.equal(map.tiles[22][42], 817, 'reserved arena target is market-hall tile GID 817');
   assert.equal(gidMask(817) & PROP.walkable, 0);

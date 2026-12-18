@@ -5,12 +5,12 @@
 
 // Model fixture for the authored shop table (SS-1).
 namespace ShopFixture {
-constexpr uint8_t shopCount = 0;
-constexpr uint8_t rowCount = 0;
+constexpr uint8_t shopCount = 1;
+constexpr uint8_t rowCount = 8;
 constexpr uint8_t maxShops = 8;
 constexpr uint8_t maxRowsPerShop = 8;
 constexpr uint8_t rowBytes = 4;
 constexpr uint8_t kindConsumable = 0;
 constexpr uint8_t kindLure = 1;
-const uint8_t rows[] PROGMEM = { 0 };
+const uint8_t rows[] PROGMEM = { 0, 0, 0, 10, 0, 0, 1, 20, 0, 0, 2, 35, 0, 1, 0, 10, 0, 1, 1, 25, 0, 1, 2, 50, 0, 1, 6, 10, 0, 1, 7, 25 };
 } // namespace ShopFixture

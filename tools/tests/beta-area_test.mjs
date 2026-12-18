@@ -2608,12 +2608,12 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.equal(isWalkableWord(word(30, 26)), false, 'boss tile is non-walkable');
   assert.equal(tileAt(29, 26), 826, 'boss approach (29,26) is safe street');
   assert.equal(safeWalkable(29, 26), true, 'boss approach (29,26) is safe walkable');
-  // Reserved SS-3/AR-3 face targets: shop door (35,22) with approach (35,23);
-  // arena right market-hall tile (42,22) with approach (42,23).
-  assert.equal(tileAt(35, 22), 813, 'reserved shop face target is the sprout-shop door GID 813');
-  assert.equal(isWalkableWord(word(35, 22)), false, 'reserved shop target is non-walkable');
-  assert.equal(tileAt(35, 23), 825, 'reserved shop approach is safe pavers GID 825');
-  assert.equal(safeWalkable(35, 23), true, 'reserved shop approach is safe walkable');
+  // SS-3 shop face target (script authored at (35,22)) with dry approach
+  // (35,23); reserved AR-3 arena target (42,22) with approach (42,23).
+  assert.equal(tileAt(35, 22), 813, 'shop face target is the sprout-shop door GID 813');
+  assert.equal(isWalkableWord(word(35, 22)), false, 'shop face target is non-walkable');
+  assert.equal(tileAt(35, 23), 825, 'shop face approach is safe pavers GID 825');
+  assert.equal(safeWalkable(35, 23), true, 'shop face approach is safe walkable');
   assert.equal(tileAt(42, 22), 817, 'reserved arena face target is the market-hall tile GID 817');
   assert.equal(isWalkableWord(word(42, 22)), false, 'reserved arena target is non-walkable');
   assert.equal(tileAt(42, 23), 825, 'reserved arena approach is safe pavers GID 825');
@@ -2691,7 +2691,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     ['arrival', 46, 26], ['return', 47, 27], ['rest', 40, 26],
     ['box approach', 40, 25], ['plant approach', 39, 25],
     ['boss approach', 29, 26],
-    ['reserved shop approach', 35, 23], ['reserved arena approach', 42, 23],
+    ['shop face approach', 35, 23], ['reserved arena approach', 42, 23],
     ['crossing bypass', 35, 24],
   ]) {
     assert.ok(safeSeen.has(`${x},${y}`), `safe Market route reaches ${name} (${x},${y})`);
@@ -2738,26 +2738,93 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.equal(oneAt(30, 26),
     'on face; if flag_market_complete say {Market cleared}; if flag_market_complete stop; train 28;',
     'boss face is repeat-safe: cleared line and stop under flag_market_complete, otherwise train row 28');
-  for (const [x, y] of [[46, 26], [49, 26], [35, 22], [35, 23], [42, 22], [42, 23]]) {
+  // SS-3 shop 0 face script at the reserved shop-front door target; approach
+  // (35,23) stays script-free safe pavers. AR-3 arena targets stay unscripted.
+  for (const [x, y] of [[46, 26], [49, 26], [35, 23], [42, 22], [42, 23]]) {
     assert.equal(scriptsAt(x, y).length, 0,
       `arrival/reserved cell (${x},${y}) has no trigger/auto-warp/script`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `arrival/reserved cell (${x},${y}) has no NPC script`);
   }
+  assert.equal(oneAt(35, 22), 'on face; shop 0;',
+    'SS-3 shop face at reserved door (35,22) opens shop 0');
+  assert.ok(!worldMap.npcs.some((npc) => npc.x === 35 && npc.y === 22),
+    'shop face target has no NPC script');
   const bossFace = worldMap.scripts.find((s) => s.x === 30 && s.y === 26).script;
   assert.ok(bossFace.indexOf('if flag_market_complete say {Market cleared};') <
     bossFace.indexOf('if flag_market_complete stop;') &&
     bossFace.indexOf('if flag_market_complete stop;') < bossFace.indexOf('train 28;'),
     'Market boss face clears/stops under the flag before train 28');
   assert.ok(bossFace.endsWith('train 28;'));
-  // No shop/arena opcode scripts or rows are authored here.
   const allHandlers = [...worldMap.npcs, ...worldMap.scripts]
     .map((obj) => obj.script).filter((text) => typeof text === 'string');
-  assert.ok(!allHandlers.some((text) => /\b(shop|arena)\s+\d+;/.test(text)),
-    'W5-A authors no shop/arena opcode scripts');
-  for (const key of ['shop', 'arena', 'field']) {
-    assert.equal(m[key], undefined, `W5-A authors no ${key} rows in the contract`);
+  const shopScripts = worldMap.scripts.filter((s) =>
+    typeof s.script === 'string' && /\bshop\s+\d+;/.test(s.script));
+  assert.deepEqual(shopScripts.map((s) => [s.x, s.y, s.script]),
+    [[35, 22, 'on face; shop 0;']],
+    'only the A5 shop-front face script invokes shop 0');
+  assert.ok(!allHandlers.some((text) => /\barena\s+\d+;/.test(text)),
+    'AR-3 arena opcode scripts remain unwritten');
+  assert.equal(m.arena, undefined, 'AR-3 arena rows remain unwritten');
+  assert.equal(m.field, undefined, 'no A5 field rows');
+  assert.equal(shopScripts.some((s) => s.script.includes('say {')), false,
+    'shop face script queues no dialog pages');
+  const shopScriptsHeader = readText('fxdata/generated/scripts.hpp');
+  const shopSlotMatch = shopScriptsHeader.match(/uint8_t blob164\[\] = \{([^}]*)\};/);
+  assert.ok(shopSlotMatch, 'generated scripts.hpp declares chunk 164 slot');
+  const shopSlotBytes = shopSlotMatch[1].split(',')
+    .map((v) => v.trim()).filter((v) => v !== '').map(Number);
+  assert.deepEqual(shopSlotBytes.slice(0, 7), [2, 35, 22, 3, 25, 0, 0],
+    'chunk 164 opens with the (35,22) face record [Shop=25, shop 0, End]');
+  assert.ok(shopSlotBytes.length > 0 && shopSlotBytes.length <= 128,
+    `shop face chunk slot uses ${shopSlotBytes.length}/128 bytes`);
+
+  // SS-3 shop 0 rows: exact pinned order, Tools schema/caps, no other shops.
+  const shopRows = m.shop;
+  assert.ok(Array.isArray(shopRows), 'Market contract authors [[shop]] rows');
+  assert.deepEqual(shopRows, [
+    { id: 0, kind: 'consumable', item_id: 0, price: 10 },
+    { id: 0, kind: 'consumable', item_id: 1, price: 20 },
+    { id: 0, kind: 'consumable', item_id: 2, price: 35 },
+    { id: 0, kind: 'lure', item_id: 0, price: 10 },
+    { id: 0, kind: 'lure', item_id: 1, price: 25 },
+    { id: 0, kind: 'lure', item_id: 2, price: 50 },
+    { id: 0, kind: 'lure', item_id: 6, price: 10 },
+    { id: 0, kind: 'lure', item_id: 7, price: 25 },
+  ], 'shop 0 preserves the pinned eight rows and authored order');
+  assert.equal(shopRows.length, 8, 'shop 0 is at the 8-row cap');
+  assert.equal(new Set(shopRows.map((row) => row.id)).size, 1, 'all rows belong to shop 0');
+  const shopKeys = new Set();
+  for (const row of shopRows) {
+    assert.equal(row.id, 0, 'shop row id is 0');
+    assert.ok(row.kind === 'consumable' || row.kind === 'lure', 'shop row kind is valid');
+    const maxItem = row.kind === 'consumable' ? 7 : 23;
+    assert.ok(Number.isInteger(row.item_id) && row.item_id >= 0 && row.item_id <= maxItem,
+      `shop row ${row.kind} item id is within Tools schema`);
+    assert.ok(Number.isInteger(row.price) && row.price >= 1 && row.price <= 255,
+      'shop row price is within 1..255');
+    const key = `${row.kind}:${row.item_id}`;
+    assert.ok(!shopKeys.has(key), `shop row ${key} is unique`);
+    shopKeys.add(key);
   }
+  for (const [name, other] of [['beta', contract], ['Bay', bayContract],
+    ['Huskfield', huskfieldContract], ['Dewcap', dewcapContract]]) {
+    assert.equal(other.shop, undefined, `${name} authors no shop rows`);
+  }
+  const shopsSource = readText('fxdata/generated/shops.txt');
+  assert.match(shopsSource, /uint8_t count\[\] = \{ 8 \};/,
+    'packed shops descriptor count is 8');
+  assert.match(shopsSource,
+    /uint8_t rows\[\] = \{ 0, 0, 0, 10, 0, 0, 1, 20, 0, 0, 2, 35, 0, 1, 0, 10, 0, 1, 1, 25, 0, 1, 2, 50, 0, 1, 6, 10, 0, 1, 7, 25 \};/,
+    'packed shops descriptor matches contract row order and values');
+  const shopFixture = readText('tst/fxdatatest/generated/shop_data.hpp');
+  assert.match(shopFixture, /constexpr uint8_t shopCount = 1;/,
+    'generated shop fixture declares one shop');
+  assert.match(shopFixture, /constexpr uint8_t rowCount = 8;/,
+    'generated shop fixture declares eight rows');
+  assert.match(shopFixture,
+    /const uint8_t rows\[\] PROGMEM = \{ 0, 0, 0, 10, 0, 0, 1, 20, 0, 0, 2, 35, 0, 1, 0, 10, 0, 1, 1, 25, 0, 1, 2, 50, 0, 1, 6, 10, 0, 1, 7, 25 \};/,
+    'generated shop fixture rows match the packed descriptor');
 
   // Shipping trainer row 28 (zap species 24 level 16) and flags id 8.
   const opponentsSource = readText('fxdata/generated/opponents.txt');
