@@ -110,6 +110,7 @@ function parseToml(text) {
 const contract = parseToml(readText('data/beta-area.toml'));
 const bayContract = parseToml(readText('data/areas/shellstone-bay.toml'));
 const huskfieldContract = parseToml(readText('data/areas/huskfield-village.toml'));
+const dewcapContract = parseToml(readText('data/areas/dewcap-grove.toml'));
 const area = contract.area;
 const encounters = contract.encounters;
 const starter = contract.starter;
@@ -738,8 +739,8 @@ test('starter attack types are the species authored type list', () => {
 const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
-const ENCOUNTER_ZONE_COUNT = 26; // 6 beta + 9 Bay + 9 Huskfield active zones + 2 sentinels
-const ENCOUNTER_TABLE_COUNT = 15; // 5 beta + 5 Bay + 5 Huskfield fixture-backed tables
+const ENCOUNTER_ZONE_COUNT = 35; // 6 beta + 9 Bay + 9 Huskfield + 9 Dewcap active zones + 2 sentinels
+const ENCOUNTER_TABLE_COUNT = 20; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap fixture-backed tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -770,16 +771,18 @@ function inArea(x, y) {
   return x >= area.min_x && x <= area.max_x && y >= area.min_y && y <= area.max_y;
 }
 
-test('packed encounter tables equal the beta, Bay and Huskfield table groups', () => {
+test('packed encounter tables equal the beta, Bay, Huskfield and Dewcap table groups', () => {
   const { tables } = parseEncounterSource();
   assert.equal(tables.length, ENCOUNTER_TABLE_COUNT * ENCOUNTER_TABLE_BYTES,
-    'encounters.txt packs the beta, Bay and Huskfield table sets');
+    'encounters.txt packs the beta, Bay, Huskfield and Dewcap table sets');
   const groups = [
     { contract: contract.encounters, offset: 0, levels: [contract.encounters.level_min, contract.encounters.level_max] },
     { contract: bayContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 5,
       levels: [bayContract.encounters.level_min, bayContract.encounters.level_max] },
     { contract: huskfieldContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 10,
       levels: [huskfieldContract.encounters.level_min, huskfieldContract.encounters.level_max] },
+    { contract: dewcapContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 15,
+      levels: [dewcapContract.encounters.level_min, dewcapContract.encounters.level_max] },
   ];
   for (const group of groups) {
     const expectedTables = [-1, 0, 1, 2, 3]
@@ -799,10 +802,10 @@ test('packed encounter tables equal the beta, Bay and Huskfield table groups', (
   }
 });
 
-test('authored zone defs cover every beta, Bay and Huskfield chunk and map each lure type to its themed table', () => {
+test('authored zone defs cover every beta, Bay, Huskfield and Dewcap chunk and map each lure type to its themed table', () => {
   const { zones } = parseEncounterSource();
   assert.equal(zones.length, ENCOUNTER_ZONE_COUNT * ENCOUNTER_ZONE_BYTES,
-    'encounters.txt packs 24 active zones plus the sentinel tail');
+    'encounters.txt packs 33 active zones plus the sentinel tail');
 
   // Encounter tiles come from the tileset property, so the zone coverage is
   // derived from the authored tiles, not from the map's (unpacked) grids.
@@ -866,10 +869,11 @@ test('authored zone defs cover every beta, Bay and Huskfield chunk and map each 
   const covered = new Set(activeZones.map((zone) => zone.chunk));
   const bayChunks = [67, 68, 69, 99, 100, 101, 131, 132, 133];
   const huskfieldChunks = [70, 71, 72, 102, 103, 104, 134, 135, 136];
-  const expectedZones = [...routeChunks, ...bayChunks, ...huskfieldChunks]
+  const dewcapChunks = [166, 167, 168, 198, 199, 200, 230, 231, 232];
+  const expectedZones = [...routeChunks, ...bayChunks, ...huskfieldChunks, ...dewcapChunks]
     .sort((a, b) => a - b);
   assert.deepEqual([...covered].sort((a, b) => a - b), expectedZones,
-    'the authored zones are exactly the six beta, nine Bay and nine Huskfield reachable chunks');
+    'the authored zones are exactly the six beta, nine Bay, nine Huskfield and nine Dewcap reachable chunks');
   for (const chunk of routeChunks) {
     assert.ok(covered.has(chunk),
       `route chunk ${chunk} holds encounter tiles and must have an authored zone`);
@@ -880,20 +884,26 @@ test('authored zone defs cover every beta, Bay and Huskfield chunk and map each 
   for (const chunk of huskfieldChunks) {
     assert.ok(covered.has(chunk), `Huskfield chunk ${chunk} carries an authored zone`);
   }
+  for (const chunk of dewcapChunks) {
+    assert.ok(covered.has(chunk), `Dewcap chunk ${chunk} carries an authored zone`);
+  }
 
   const groupMap = (source) => new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
     source.table.find((t) => t.lure_type === lureType)]));
   const betaGroup = groupMap(contract.encounters);
   const bayGroup = groupMap(bayContract.encounters);
   const huskfieldGroup = groupMap(huskfieldContract.encounters);
+  const dewcapGroup = groupMap(dewcapContract.encounters);
   const betaStartAverage = starter.level;
   for (const zone of activeZones) {
     const isBay = bayChunks.includes(zone.chunk);
     const isHuskfield = huskfieldChunks.includes(zone.chunk);
-    const expectedBase = isHuskfield ? 10 : (isBay ? 5 : 0);
-    const groups = isHuskfield ? huskfieldGroup : (isBay ? bayGroup : betaGroup);
-    const levels = isHuskfield ? huskfieldContract.encounters
-      : (isBay ? bayContract.encounters : contract.encounters);
+    const isDewcap = dewcapChunks.includes(zone.chunk);
+    const expectedBase = isDewcap ? 15 : (isHuskfield ? 10 : (isBay ? 5 : 0));
+    const groups = isDewcap ? dewcapGroup : (isHuskfield ? huskfieldGroup : (isBay ? bayGroup : betaGroup));
+    const levels = isDewcap ? dewcapContract.encounters
+      : (isHuskfield ? huskfieldContract.encounters
+        : (isBay ? bayContract.encounters : contract.encounters));
     assert.equal(zone.tableBase, expectedBase,
       `zone ${zone.chunk} base is the first packed table of its area`);
     assert.equal(zone.tableCount, 5,
@@ -910,7 +920,10 @@ test('authored zone defs cover every beta, Bay and Huskfield chunk and map each 
         `zone ${zone.chunk} lure type ${lureType} maps to the ${themed.name} table bytes`);
     }
     assert.equal(zone.levelOffset, 0, `zone ${zone.chunk} level offset is zero`);
-    if (isHuskfield) {
+    if (isDewcap) {
+      assert.deepEqual([levels.level_min, levels.level_max], [8, 10],
+        'Dewcap fixture zone level band is 8..10');
+    } else if (isHuskfield) {
       assert.deepEqual([levels.level_min, levels.level_max], [6, 8],
         'Huskfield fixture zone level band is 6..8');
     } else if (isBay) {
@@ -1039,8 +1052,8 @@ test('every reachable chunk stays zoned and only the eleven beta wild cells roll
   }
   assert.deepEqual([...covered].sort((a, b) => a - b),
     [1, 2, 33, 34, 65, 66, 67, 68, 69, 70, 71, 72, 99, 100, 101, 102, 103, 104,
-      131, 132, 133, 134, 135, 136],
-    'beta, Bay and Huskfield reachable chunks keep their authored zones');
+      131, 132, 133, 134, 135, 136, 166, 167, 168, 198, 199, 200, 230, 231, 232],
+    'beta, Bay, Huskfield and Dewcap reachable chunks keep their authored zones');
   const wildReach = [...reach].filter((key) => {
     const [x, y] = key.split(',').map(Number);
     return ((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT) !== 0;
@@ -1256,13 +1269,15 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   const declaredWarps = new Set([
     '20,10->24,10', '24,11->20,9', // A1<->A2 two-way boarding
     '47,10->49,10', '48,11->46,10', // A2<->A3 W3-A gated entry / ungated return
+    '60,19->60,21', '61,20->60,18', // A3<->A4 W4-A gated entry / ungated return
   ]);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
       const targetKnown = (x >= 8 && x <= 23 && y <= 11) ||
         (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
-        (x >= 48 && x <= 71 && y >= 8 && y <= 19);
+        (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
+        (x >= 48 && x <= 71 && y >= 20 && y <= 31);
       if (!targetKnown) {
         assert.ok(script.x < 8 && script.y < 8,
           `only dormant pre-area west-room demo warps leave known areas (${x},${y})`);
@@ -1313,13 +1328,15 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   // Trainer 25 is the shipping BiggestSquid level 10 row, appended after the
   // unchanged 0..24 beta rows (trainer 24 remains ardu at level 8).
   const opponents = fs.readFileSync(path.join(ROOT, 'data/opponents.csv'), 'utf8').trim().split(/\r?\n/);
-  assert.equal(opponents.length - 1, 27, 'opponents.csv has rows 0..26');
+  assert.equal(opponents.length - 1, 28, 'opponents.csv has rows 0..27');
   assert.match(opponents[25], /^ardu,ardu,ardu,8,0,0,/,
     'row 24 stays the Beta boss ardu at level 8');
   assert.match(opponents[26], /^biggestsquid,none,none,10,0,0,/,
     'row 25 is the single BiggestSquid at level 10');
   assert.match(opponents[27], /^scattercrab,none,none,12,0,0,/,
     'row 26 is the single shipping ScatterCrab at level 12');
+  assert.match(opponents[28], /^dragon,none,none,14,0,0,/,
+    'row 27 is the W4-A fixture dragon at level 14');
 });
 
 test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
@@ -1440,12 +1457,14 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.deepEqual(plotCount.slice(0, 2), [1, 1], 'both plots yield one lure');
   assert.deepEqual(plotItem.slice(2, 3), [10], 'Huskfield shipping plot 2 yields item 10');
   assert.deepEqual(plotCount.slice(2, 3), [1], 'Huskfield plot yields one lure');
-  assert.ok(plotItem.slice(3).every((byte) => byte === 255), 'unused plots stay sentinel 255');
-  assert.ok(plotCount.slice(3).every((byte) => byte === 0), 'unused plot counts stay zero');
+  assert.deepEqual(plotItem.slice(3, 4), [2], 'Dewcap fixture plot 3 yields item 2');
+  assert.deepEqual(plotCount.slice(3, 4), [1], 'Dewcap plot yields one lure');
+  assert.ok(plotItem.slice(4).every((byte) => byte === 255), 'unused plots stay sentinel 255');
+  assert.ok(plotCount.slice(4).every((byte) => byte === 0), 'unused plot counts stay zero');
   const rewardFixture = readText('tst/fxdatatest/generated/reward_data.hpp');
   assert.ok(rewardFixture.includes('plotSlotCount = 8;'), 'reward fixture publishes eight plot slots');
-  assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 10'),
-    'reward fixture publishes the beta, Bay and Huskfield shipping plot rewards');
+  assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 10, 2'),
+    'reward fixture publishes the beta, Bay, Huskfield and Dewcap plot rewards');
   const drawPair = array('drawPair');
   const materialItem = array('materialItem');
   for (const row of bay.draw.chance) {
@@ -1484,10 +1503,10 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.equal(row26[0], 4, 'row 26 shipping species is ScatterCrab (4)');
   assert.equal(row26[1], 12, 'row 26 shipping level is 12');
   assert.equal(row26[3], 255, 'row 26 is a single creature');
-  assert.ok(!opponentsSource.includes('opponent_seed_27['), 'no opponent rows after 26');
+  assert.ok(!opponentsSource.includes('opponent_seed_28['), 'no opponent rows after 27');
   const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
-  assert.ok(opponentFixture.includes('opponentSeedCount = 27;'),
-    'packed opponent fixture keeps rows 0..26');
+  assert.ok(opponentFixture.includes('opponentSeedCount = 28;'),
+    'packed opponent fixture keeps rows 0..27');
 
   const flagsHeader = readText('src/flags/flags.hpp');
   const generatedFlags = [...flagsHeader.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
@@ -1495,8 +1514,8 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.deepEqual(generatedFlags, [
     ['flag_beta_complete', 0], ['flag_door', 1], ['flag_gift', 2],
     ['flag_lesson', 3], ['flag_started', 4], ['flag_shellstone_complete', 5],
-    ['flag_huskfield_complete', 6],
-  ], 'base flags 0..4 stay put and Shellstone/Huskfield flags append at ids 5 and 6');
+    ['flag_huskfield_complete', 6], ['flag_dewcap_complete', 7],
+  ], 'base flags 0..4 stay put and Shellstone/Huskfield/Dewcap flags append at ids 5..7');
 
   // Repeat-safe victory: trainer_win guards trainer 24 before 25, only
   // trainer_win sets flag_shellstone_complete, and the boss face prints the
@@ -1679,15 +1698,16 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     assert.ok(match, `stations.txt declares ${name}`);
     return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
   };
-  assert.deepEqual(stationArray('count'), [3], 'station descriptor keeps three sites');
-  assert.deepEqual(stationArray('siteId'), [0, 1, 2]);
-  assert.deepEqual(stationArray('siteX'), [9, 27, 52]);
-  assert.deepEqual(stationArray('siteY'), [2, 10, 10]);
-  assert.deepEqual(stationArray('groupMask'), [15, 15, 15],
+  assert.deepEqual(stationArray('count'), [4], 'station descriptor keeps four sites');
+  assert.deepEqual(stationArray('siteId').slice(0, 3), [0, 1, 2]);
+  assert.deepEqual(stationArray('siteX').slice(0, 3), [9, 27, 52]);
+  assert.deepEqual(stationArray('siteY').slice(0, 3), [2, 10, 10]);
+  assert.deepEqual(stationArray('groupMask').slice(0, 3), [15, 15, 15],
     'site 2 offers all four lure groups in the packed descriptor');
-  assert.deepEqual(stationArray('groupSpecies').slice(24),
+  assert.deepEqual(stationArray('groupSpecies').slice(24, 36),
     [9, 12, 3, 12, 14, 3, 14, 9, 3, 14, 12, 9],
     'packed site 2 group triples match the final Huskfield table offers');
+  assert.deepEqual(stationArray('siteId').slice(3), [3], 'W4-A site 3 appends');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -1741,7 +1761,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
       huskChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(huskWalkable, 82, 'Huskfield has 82 walkable cells');
+  assert.equal(huskWalkable, 85, 'Huskfield has 85 walkable cells (82 original plus 3 A3/A4 boundary cells)');
   assert.equal(huskWild, 6, 'Huskfield has one six-cell marked encounter patch');
   assert.equal(huskReach.size, huskWalkable, 'all Huskfield walkable cells connect to the entry');
   const expectedWild = [];
@@ -1773,12 +1793,13 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
       }
     }
   }
-  assert.equal(safeSeen.size, safeHusk.size, 'all 76 safe Huskfield cells connect to the entry');
+  assert.equal(safeSeen.size, safeHusk.size, 'all 79 safe Huskfield cells connect to the entry');
   for (const [name, x, y] of [
     ['arrival', 49, 10], ['return', 48, 11], ['rest', 53, 11],
     ['box approach', 52, 11], ['plant approach', 52, 12],
     ['boss approach', 63, 10], ['door approach', 51, 10],
     ['wild patch north approach', 58, 13], ['wild patch south approach', 58, 16],
+    ['A4 connector', 60, 17], ['A4 arrival', 60, 18], ['A4 departure', 60, 19],
   ]) {
     assert.ok(safeSeen.has(`${x},${y}`), `safe Huskfield route reaches ${name} (${x},${y})`);
   }
@@ -1804,15 +1825,38 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
   assert.equal(props.get(785).walkable, false);
   assert.equal(props.get(783).walkable, false);
 
-  // Sealed south edge: no walkable cell on y=19 and no A4 warp/link exists.
-  for (let x = 48; x <= 71; x += 1) {
-    assert.equal(isWalkableWord(word(x, 19)), false, `south edge (${x},19) stays solid`);
+  // A3/A4 additive boundary: (60,17) connector, (60,18) arrival and
+  // (60,19) departure are safe walkable A3 cells; every other y=19 cell stays
+  // solid, A4 (60,20) stays solid beside the departure and A4 (61,20) is the
+  // return trigger beside solid A3 (61,19); no ordinary walkable crossing.
+  for (const [x, y] of [[60, 17], [60, 18], [60, 19]]) {
+    assert.equal(isWalkableWord(word(x, y)), true, `A3 boundary (${x},${y}) is walkable`);
+    assert.equal(safeWalkable(x, y), true, `A3 boundary (${x},${y}) is safe non-encounter`);
   }
+  for (let x = 48; x <= 71; x += 1) {
+    if (x !== 60) assert.equal(isWalkableWord(word(x, 19)), false, `south edge (${x},19) stays solid`);
+    assert.equal(isWalkableWord(word(x, 19)) && isWalkableWord(word(x, 20)), false,
+      `no walkable A3/A4 boundary pair on column ${x}`);
+  }
+  assert.equal(isWalkableWord(word(61, 19)), false, 'A3 (61,19) stays solid beside A4 return');
+  assert.equal(isWalkableWord(word(60, 20)), false, 'A4 (60,20) stays solid beside A3 departure');
+  assert.equal(isWalkableWord(word(61, 20)), true, 'A4 return (61,20) is walkable');
+  const declaredA4Warps = new Set(['60,19->60,21', '61,20->60,18']);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
-      assert.equal(y >= 20, false, 'no warp opens the unbuilt A4 region');
-      assert.equal(x === 60 && y === 19, false, 'the A3 (60,19) exit stays sealed');
+      if (x >= 24 && x <= 47 && y >= 20 && y <= 31) {
+        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A5 region`);
+      }
+      if (y >= 32) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
+      const targetKnown = (x >= 8 && x <= 23 && y <= 11) ||
+        (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
+        (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
+        (x >= 48 && x <= 71 && y >= 20 && y <= 31);
+      if (targetKnown && x >= 48 && y >= 20) {
+        assert.ok(declaredA4Warps.has(`${script.x},${script.y}->${x},${y}`),
+          `only declared A3<->A4 links cross the boundary: (${script.x},${script.y})->(${x},${y})`);
+      }
     }
   }
   const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
@@ -1830,7 +1874,9 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
   assert.equal(oneAt(64, 10),
     'on face; if flag_huskfield_complete say {Village cleared}; if flag_huskfield_complete stop; train 26;',
     'boss face is repeat-safe: cleared line and stop under flag_huskfield_complete, otherwise train row 26');
-  for (const [x, y] of [[49, 10], [46, 10]]) {
+  assert.equal(oneAt(60, 19), 'on stand; if flag_huskfield_complete warp 60 21;',
+    'A3 departure to Dewcap Grove is guarded by flag_huskfield_complete');
+  for (const [x, y] of [[49, 10], [46, 10], [60, 18]]) {
     assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `arrival (${x},${y}) has no NPC script`);
@@ -1881,8 +1927,299 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     `trainer_win global slot uses ${trainerWinBytes}/128 bytes`);
 });
 
+
+// ---------------------------------------------------------------------------
+// W4-A · Dewcap Grove terrain, landmarks and gated two-way link
+// (CreatureGathererFX-jp8.12.8).
+// ---------------------------------------------------------------------------
+test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', () => {
+  const d = dewcapContract;
+  assert.equal(d.contract, 'area');
+  assert.equal(d.slug, 'dewcap-grove');
+  assert.equal(d.encounters_source, '../../fxdata/data/encounters.txt');
+  assert.deepEqual(
+    [d.area.min_x, d.area.max_x, d.area.min_y, d.area.max_y],
+    [48, 71, 20, 31],
+  );
+  assert.deepEqual(
+    [d.area.start_x, d.area.start_y, d.area.rest_x, d.area.rest_y,
+      d.area.box_x, d.area.box_y, d.area.plant_x, d.area.plant_y,
+      d.area.boss_x, d.area.boss_y],
+    [60, 21, 56, 23, 57, 21, 56, 24, 52, 26],
+  );
+  assert.deepEqual(
+    [d.plant_source.plot_index, d.plant_source.lure_type, d.plant_source.lure_tier,
+      d.plant_source.item_id, d.plant_source.count],
+    [3, 0, 2, 2, 1],
+    'Dewcap plot index 3 yields spirit tier-2 item 2',
+  );
+  assert.equal(d.boss.victory_flag, 'flag_dewcap_complete');
+  const links = d.link;
+  assert.equal(links.length, 2, 'exactly the two A3<->A4 links are declared; no A5 link');
+  assert.deepEqual(links[0], {
+    from: 'huskfield-village', x: 60, y: 19, to: 'dewcap-grove',
+    arrive_x: 60, arrive_y: 21, flag: 'flag_huskfield_complete',
+  }, 'A3->A4 departure is gated by flag_huskfield_complete');
+  assert.deepEqual(links[1], {
+    from: 'dewcap-grove', x: 61, y: 20, to: 'huskfield-village',
+    arrive_x: 60, arrive_y: 18,
+  }, 'A4->A3 return is ungated');
+  for (const link of links) {
+    assert.notEqual(link.to, 'market-city', 'exit west to A5 stays sealed');
+    assert.ok(link.arrive_x >= 48, 'no A3/A4 link arrives west into A5 bounds');
+  }
+  assert.equal(d.station.length, 1);
+  const allowed = new Set(d.encounters.allowed_species);
+  assert.deepEqual(d.encounters.allowed_species, [0, 6, 9, 12, 13],
+    'Dewcap roster is the shipping-safe [0,6,9,12,13]');
+  for (const species of d.encounters.allowed_species) {
+    assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 in Dewcap');
+  }
+  assert.deepEqual([d.encounters.level_min, d.encounters.level_max], [8, 10]);
+  assert.equal(d.encounters.table_count, 5);
+  assert.equal(d.encounters.slots_per_table, 10);
+  assert.deepEqual(d.encounters.table.map((t) => [t.name, t.lure_type]),
+    [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
+  for (const table of d.encounters.table) {
+    assert.equal(table.species.length, 10, `Dewcap table ${table.name} has ten slots`);
+    for (const species of table.species) {
+      assert.ok(allowed.has(species), `Dewcap table ${table.name} uses roster species`);
+    }
+  }
+  assert.equal(d.draw.chance.length, d.encounters.allowed_species.length);
+  const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
+  assert.deepEqual(d.draw.chance.map((row) => row.species), d.encounters.allowed_species);
+  for (const row of d.draw.chance) {
+    assert.equal(row.percent, betaRates.get(row.species),
+      `Dewcap shared species ${row.species} keeps its beta draw rate`);
+  }
+  const site = d.station[0];
+  assert.deepEqual([site.id, site.x, site.y, site.habitat, site.tracks, site.ready,
+    site.frame_base, site.reveal], [3, 57, 21, 'grove', 6, 12, 4, 'visitor']);
+  assert.equal(site.group.length, 1, 'W4-A fixture site 3 carries one valid lure group');
+  const labelSpecies = new Set([
+    ...labels.map((label) => label.species),
+    ...((huskfieldContract.labels && huskfieldContract.labels.creature) || []).map((label) => label.species),
+  ]);
+  for (const group of site.group) {
+    assert.equal(group.species.length, 3);
+    assert.equal(new Set(group.species).size, 3);
+    for (const species of group.species) {
+      assert.ok(allowed.has(species), 'fixture station offer uses the Dewcap roster');
+      assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+    }
+  }
+  const stationsSource = readText('fxdata/generated/stations.txt');
+  const stationArray = (name) => {
+    const match = stationsSource.match(new RegExp(`uint8_t ${name}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `stations.txt declares ${name}`);
+    return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
+  };
+  assert.deepEqual(stationArray('count'), [4], 'station descriptor keeps four sites');
+  assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3]);
+  assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57]);
+  assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21]);
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 1]);
+  assert.deepEqual(stationArray('groupSpecies').slice(36, 39), site.group[0].species,
+    'site 3 fixture group matches the packed descriptor');
+  assert.ok(stationArray('groupSpecies').slice(39).every((byte) => byte === 0xFF),
+    'site 3 unsupported fixture groups stay 0xFF');
+
+  const word = loadGeneratedCollision();
+  const tileAt = (x, y) => tileIdOf(word(x, y));
+  const safeWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) === 0;
+  const wildWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) !== 0;
+  const props = new Map();
+  for (const match of readText('maps/tiles.tsx')
+    .matchAll(/<tile id="(\d+)"[^>]*>([\s\S]*?)<\/tile>/g)) {
+    const values = {};
+    for (const prop of match[2].matchAll(/name="(\w+)" type="bool" value="(true|false)"/g)) {
+      values[prop[1]] = prop[2] === 'true';
+    }
+    props.set(Number(match[1]) + 1, values);
+  }
+  const waterBit = (x, y) => ((word(x, y) >> PROP_SHIFT) & (1 << 1)) !== 0;
+
+  // Named landmarks and additive A3/A4 boundary cells.
+  assert.equal(tileAt(60, 21), 777, 'entry/start (60,21) is dry trail');
+  assert.equal(safeWalkable(60, 21), true, 'A4 arrival (60,21) is safe walkable');
+  assert.equal(tileAt(61, 20), 778, 'A4 return trigger (61,20) is dry lane');
+  assert.equal(safeWalkable(61, 20), true, 'A4 return trigger is safe walkable');
+  assert.equal(tileAt(60, 20), 787, 'A4 (60,20) is solid canopy beside A3 departure');
+  assert.equal(isWalkableWord(word(60, 20)), false, 'A4 (60,20) stays solid');
+  assert.equal(tileAt(60, 19), 778, 'A3 departure (60,19) is walkable lane');
+  assert.equal(tileAt(60, 18), 778, 'A3 arrival (60,18) is walkable lane');
+  assert.equal(safeWalkable(60, 19) && safeWalkable(60, 18), true);
+  assert.equal(tileAt(56, 23), 771, 'rest (56,23) is quiet safe ground');
+  assert.equal(safeWalkable(56, 23), true, 'rest cell is safe walkable');
+  assert.equal(tileAt(57, 21), 545, 'box/station prop (57,21) is the spare box GID');
+  assert.equal((word(57, 21) >> PROP_SHIFT) & (1 << 5), 1 << 5, 'box carries compiled spare bit');
+  assert.equal(isWalkableWord(word(57, 21)), false, 'box prop is non-walkable');
+  assert.equal(tileAt(56, 24), 551, 'plot 3 (56,24) is the plantable plot GID');
+  assert.equal((word(56, 24) >> PROP_SHIFT) & (1 << 2), 1 << 2, 'plot carries compiled plantable bit');
+  assert.equal(isWalkableWord(word(56, 24)), false, 'plot prop is non-walkable');
+  assert.equal(tileAt(52, 26), 790, 'boss (52,26) is a giant dewcap landmark tile');
+  assert.equal(isWalkableWord(word(52, 26)), false, 'boss tile is non-walkable');
+  assert.equal(tileAt(53, 26), 777, 'boss approach (53,26) is dry trail');
+  assert.equal(safeWalkable(53, 26), true, 'boss approach (53,26) is safe walkable');
+  // Giant spotted cap pond landmark: giant 2x2 cap at (58,25)..(59,26), pond
+  // water non-walkable with white ripples/lilies only on water.
+  assert.deepEqual(
+    [tileAt(58, 25), tileAt(59, 25), tileAt(58, 26), tileAt(59, 26)],
+    [789, 790, 791, 792], 'pond giant dewcap 2x2 landmark');
+  for (let y = 25; y <= 27; y += 1) {
+    for (let x = 60; x <= 62; x += 1) {
+      assert.equal(isWalkableWord(word(x, y)), false, `pond water (${x},${y}) is non-walkable`);
+      assert.equal(waterBit(x, y), true, `pond water (${x},${y}) has the water property`);
+      assert.ok([794, 795].includes(tileAt(x, y)), `pond cell (${x},${y}) is ripples/lily water`);
+    }
+  }
+  // Smaller caps beside a gap in the canopy are wild cap cells, and the
+  // mossy encounter patch sits away from the entry path.
+  for (const [x, y] of [[65, 25], [65, 26]]) {
+    assert.equal(tileAt(x, y), 788, `smaller cap wild cell (${x},${y})`);
+    assert.equal(wildWalkable(x, y), true, `smaller cap (${x},${y}) is wild encounter`);
+  }
+  const mossCells = [];
+  for (let y = 27; y <= 28; y += 1) for (let x = 55; x <= 57; x += 1) mossCells.push(`${x},${y}`);
+  for (const key of mossCells) {
+    const [x, y] = key.split(',').map(Number);
+    assert.equal(tileAt(x, y), 786, `moss patch cell ${key} is GID 786`);
+    assert.equal(wildWalkable(x, y), true, `moss patch cell ${key} is wild encounter`);
+  }
+
+  // Dewcap walking graph: 61 walkable cells (8 wild: 6 moss + 2 caps), all
+  // reachable from entry, spanning all nine chunks; safe route reaches
+  // landmarks and bypasses the wild patches.
+  const dewReach = bfsReachable(word, 60, 21);
+  assert.ok(dewReach.has('61,20') && dewReach.has('53,26'));
+  let dewWalkable = 0;
+  let dewWild = 0;
+  const dewChunks = new Set();
+  const dewTiles = new Set();
+  const wildCells = [];
+  for (let y = 20; y <= 31; y += 1) {
+    for (let x = 48; x <= 71; x += 1) {
+      if (!isWalkableWord(word(x, y))) continue;
+      dewWalkable += 1;
+      dewTiles.add(tileAt(x, y));
+      if (wildWalkable(x, y)) {
+        dewWild += 1;
+        wildCells.push(`${x},${y}`);
+      }
+      dewChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+    }
+  }
+  assert.equal(dewWalkable, 61, 'Dewcap has 61 walkable cells');
+  assert.equal(dewWild, 8, 'Dewcap has eight wild cells (6 moss + 2 caps)');
+  assert.equal(dewReach.size, dewWalkable, 'all Dewcap walkable cells connect to the entry');
+  assert.deepEqual(wildCells.sort(), [...mossCells, '65,25', '65,26'].sort(),
+    'Dewcap wild cells are exactly the moss patch and smaller cap gap');
+  assert.deepEqual([...dewChunks].sort((a, b) => a - b),
+    [166, 167, 168, 198, 199, 200, 230, 231, 232], 'Dewcap reaches all nine chunks');
+  for (const key of dewReach) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok(x >= 48 && x <= 71 && y >= 20 && y <= 31,
+      `Dewcap walking stays inside its bounds: (${x},${y})`);
+  }
+  const safeDew = new Set([...dewReach].filter((key) => {
+    const [x, y] = key.split(',').map(Number);
+    return !wildWalkable(x, y);
+  }));
+  const safeSeen = new Set(['60,21']);
+  const queue = [[60, 21]];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const key = `${x + dx},${y + dy}`;
+      if (safeDew.has(key) && !safeSeen.has(key)) {
+        safeSeen.add(key);
+        queue.push([x + dx, y + dy]);
+      }
+    }
+  }
+  assert.equal(safeSeen.size, safeDew.size, 'all 53 safe Dewcap cells connect to the entry');
+  for (const [name, x, y] of [
+    ['arrival', 60, 21], ['return', 61, 20], ['rest', 56, 23],
+    ['box approach', 57, 22], ['plant approach', 55, 24],
+    ['boss approach', 53, 26], ['moss south approach', 56, 29],
+    ['smaller cap approach', 64, 25],
+  ]) {
+    assert.ok(safeSeen.has(`${x},${y}`), `safe Dewcap route reaches ${name} (${x},${y})`);
+  }
+  for (const gid of dewTiles) {
+    assert.ok((gid >= 769 && gid <= 848) || gid === 545 || gid === 551,
+      `Dewcap terrain GID ${gid} is shared library art or a pinned prop`);
+    assert.ok(props.has(gid), `Dewcap terrain GID ${gid} has explicit TSX properties`);
+  }
+  assert.equal(props.get(786).walkable, true);
+  assert.equal(props.get(786).encounter, true);
+  assert.equal(props.get(788).encounter, true);
+  assert.equal(props.get(794).water, true);
+  assert.equal(props.get(795).water, true);
+  assert.equal(props.get(794).walkable, false);
+  assert.equal(props.get(787).walkable, false);
+  assert.equal(props.get(789).walkable, false);
+
+  // Sealed west/A5 boundary: no walkable x=48 cell in A4, (48,26) solid, and
+  // no warp or link targets A5 bounds x24..47 y20..31.
+  for (let y = 20; y <= 31; y += 1) {
+    assert.equal(isWalkableWord(word(48, y)), false, `west edge (48,${y}) stays solid`);
+  }
+  assert.equal(isWalkableWord(word(48, 26)), false, 'A4 (48,26) exit to A5 stays sealed');
+  assert.equal(isWalkableWord(word(60, 20)), false, 'A4 (60,20) seals the A3 departure below');
+  for (const script of worldMap.scripts) {
+    for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
+      const x = Number(match[1]); const y = Number(match[2]);
+      assert.equal(x >= 24 && x <= 47 && y >= 20 && y <= 31, false,
+        'no warp opens the unbuilt A5 region');
+    }
+  }
+  const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
+  const oneAt = (x, y) => {
+    const found = scriptsAt(x, y);
+    assert.equal(found.length, 1, `one script at (${x},${y})`);
+    return found[0].script;
+  };
+  assert.equal(oneAt(61, 20), 'on stand; warp 60 18;', 'A4 return is ungated');
+  assert.equal(oneAt(56, 23), 'on face; heal; say {Party rested};');
+  assert.equal(oneAt(57, 21),
+    'on face; if station 3 busy say {Another box|holds your lure}; if station 3 busy stop; station 3;');
+  assert.equal(oneAt(56, 24),
+    'on face; if stage 3 0 plant 3; if stage 3 1 say {Growing}; if stage 3 1 stop; if stage 3 2 say {Growing}; if stage 3 2 stop; harvest 3; if ok say {Lure picked}; if !ok say {Bag full};');
+  assert.equal(oneAt(52, 26),
+    'on face; if flag_dewcap_complete say {Grove cleared}; if flag_dewcap_complete stop; train 27;',
+    'boss face is repeat-safe: cleared line and stop under flag_dewcap_complete, otherwise train row 27 fixture');
+  for (const [x, y] of [[60, 21]]) {
+    assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
+    assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
+      `arrival (${x},${y}) has no NPC script`);
+  }
+  const bossFace = worldMap.scripts.find((s) => s.x === 52 && s.y === 26).script;
+  assert.ok(bossFace.indexOf('if flag_dewcap_complete say {Grove cleared};') <
+    bossFace.indexOf('if flag_dewcap_complete stop;') &&
+    bossFace.indexOf('if flag_dewcap_complete stop;') < bossFace.indexOf('train 27;'),
+    'Dewcap boss face clears/stops under the flag before train 27');
+  assert.ok(bossFace.endsWith('train 27;'));
+
+  // Fixture trainer row 27 (dragon species 29 level 14) and flag id 7.
+  const opponentsSource = readText('fxdata/generated/opponents.txt');
+  const row27 = opponentsSource.match(/uint8_t opponent_seed_27\[\] = \{([^}]*)\};/);
+  assert.ok(row27, 'opponents.txt declares row 27');
+  const seed27 = row27[1].split(',').map((v) => Number(v.trim()));
+  assert.equal(seed27[0], 29, 'row 27 fixture species is dragon (29)');
+  assert.equal(seed27[1], 14, 'row 27 fixture level is 14');
+  assert.equal(seed27[3], 255, 'row 27 is a single creature');
+  const flagsHeader = readText('src/flags/flags.hpp');
+  assert.match(flagsHeader, /uint16_t flag_dewcap_complete = 7;/,
+    'flag_dewcap_complete appends at id 7 after Huskfield');
+});
+
 function mapInBounds(x, y) {
   return (x >= 8 && x <= 23 && y >= 0 && y <= 11) ||
     (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
-    (x >= 48 && x <= 71 && y >= 8 && y <= 19);
+    (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
+    (x >= 48 && x <= 71 && y >= 20 && y <= 31);
 }

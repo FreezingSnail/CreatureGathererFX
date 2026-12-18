@@ -9,3 +9,4 @@ uint16_t flag_lesson = 3;
 uint16_t flag_started = 4;
 uint16_t flag_shellstone_complete = 5;
 uint16_t flag_huskfield_complete = 6;
+uint16_t flag_dewcap_complete = 7;

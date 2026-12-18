@@ -33,6 +33,7 @@ constexpr uint16_t slotDrawFull = 2057;
 constexpr uint16_t slotMoved = 2058;
 constexpr uint16_t slotBlocked = 2059;
 constexpr uint8_t flag_beta_complete = 0;
+constexpr uint8_t flag_dewcap_complete = 7;
 constexpr uint8_t flag_door = 1;
 constexpr uint8_t flag_gift = 2;
 constexpr uint8_t flag_huskfield_complete = 6;
