@@ -4,7 +4,7 @@
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
-// appended Huskfield/Dewcap/Market site, plot and trainer rows.
+// appended Huskfield/Dewcap/Market/Crystal site, plot and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -182,7 +182,7 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (W2/W3/W4/W5 shipping) --------------------------
+    // --- actual packed rows (W2..W6 shipping) -------------------------------
     uint8_t bytes[6] = {};
     bool ok = true;
     FX::readDataBytes(Rewards::plotItem, bytes, 6);
@@ -218,7 +218,7 @@ void test_two_area_prod(FxTest &test) {
           bytes[4] == 4 && bytes[5] == 4;
     FX::readDataBytes(Stations::groupMask, bytes, 6);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x01;
+          bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x0F;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
@@ -227,7 +227,9 @@ void test_two_area_prod(FxTest &test) {
     // shipping site 3 carries all four Dewcap table-derived triples:
     // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13];
     // shipping site 4 carries all four Market table-derived triples:
-    // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24].
+    // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24];
+    // shipping site 5 carries all four Crystal table-derived triples:
+    // spirit [9,14,10], water [14,10,15], wind [9,10,15], earth [15,14,9].
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
@@ -249,17 +251,16 @@ void test_two_area_prod(FxTest &test) {
     FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
     ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
     {
-        static const uint8_t expectedMarketOffer[12] PROGMEM = {
-            13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24
+        static const uint8_t expectedOffers[24] PROGMEM = {
+            13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24,
+            9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9
         };
-        uint8_t marketOffer[12] = {};
-        FX::readDataBytes(Stations::groupSpecies + 48, marketOffer,
-                          sizeof(marketOffer));
-        for (uint8_t i = 0; i < sizeof(marketOffer); ++i)
-            ok &= marketOffer[i] == pgm_read_byte(expectedMarketOffer + i);
+        uint8_t offers[24] = {};
+        FX::readDataBytes(Stations::groupSpecies + 48, offers,
+                          sizeof(offers));
+        for (uint8_t i = 0; i < sizeof(offers); ++i)
+            ok &= offers[i] == pgm_read_byte(expectedOffers + i);
     }
-    FX::readDataBytes(Stations::groupSpecies + 60, bytes, 3);
-    ok &= bytes[0] == 9 && bytes[1] == 10 && bytes[2] == 14;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------

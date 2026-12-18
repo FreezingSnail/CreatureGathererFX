@@ -530,7 +530,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(
                     textString(dialogText(0)).compare(0, 14, "Market cleared"),
                     0, "market trainer_win text resolves");
-                // Crystal fixture: trainer 29 sets flag_crystal_complete and
+                // Crystal: trainer 29 sets flag_crystal_complete and
                 // queues the Cavern cleared page (text 31) without touching
                 // the earlier 24..28 outcomes.
                 dialogMenu.clear();

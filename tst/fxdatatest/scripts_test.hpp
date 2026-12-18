@@ -459,8 +459,8 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     expectDialogText(test, 14, F("boss text"));
     clearFlags();
 
-    // W6-A packed records: A5 departure gate, A6 return, Crystal station5,
-    // plot5 and repeat-safe boss row 29.
+    // Crystal packed records: A5 departure gate, A6 return, station5, plot5
+    // and repeat-safe boss row 29.
     FX::readDataBytes(Chunk::scriptSlotAddr(scripts,
         Chunk::chunkOfLocation(To1D(36, 31))), slot, 128);
     request = vm.runLocal(slot, To1D(36, 31), To1D(36, 32), EventFacts());

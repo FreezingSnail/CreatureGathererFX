@@ -23,9 +23,9 @@
 // (163..165, 195..197, 227..229) against the fifth five-table shipping roster
 // at table base 20 (levels 10..12; wind/spirit-weighted species 9,10,11,13,24).
 // Crystal Cavern (data/areas/crystal-cavern.toml [encounters]) adds its nine
-// reachable chunks (259..261, 291..293, 323..325) against the W0-3 fixture-
-// backed sixth five-table roster at table base 25 (levels 12..14; species
-// 9,10,14,15); W6-G replaces those fixture rows.
+// reachable chunks (259..261, 291..293, 323..325) against the shipping sixth
+// five-table roster at table base 25 (levels 12..14; earth/spirit/fire-
+// weighted species 9,10,14,15).
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
@@ -98,8 +98,8 @@ namespace EncounterFXData {
     // (6/8, species 3,9,12,14); rows 15..19 are the shipping Dewcap Grove
     // spirit/water/plant-weighted roster (8/10, species 0,6,9,12,13); rows
     // 20..24 are the shipping Market City wind/spirit-weighted roster (10/12,
-    // species 9,10,11,13,24); rows 25..29 are the W6-A fixture-backed Crystal
-    // Cavern schema minimum (12/14, species 9,10,14,15), to be replaced by W6-G.
+    // species 9,10,11,13,24); rows 25..29 are the shipping Crystal Cavern
+    // earth/spirit/fire-weighted roster (12/14, species 9,10,14,15).
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
@@ -126,11 +126,11 @@ namespace EncounterFXData {
         9, 10, 11, 13, 9, 13, 9, 13, 9, 13, 10, 12,
         13, 11, 9, 13, 9, 13, 13, 9, 13, 9, 10, 12,
         10, 13, 24, 13, 9, 13, 9, 13, 9, 13, 10, 12,
-        9, 10, 14, 15, 9, 10, 14, 15, 9, 10, 12, 14,
-        9, 9, 10, 9, 14, 9, 15, 9, 14, 10, 12, 14,
-        14, 14, 9, 14, 10, 14, 15, 14, 9, 10, 12, 14,
-        10, 10, 9, 10, 14, 10, 15, 10, 9, 14, 12, 14,
-        15, 15, 14, 15, 9, 15, 10, 15, 14, 9, 12, 14
+        14, 9, 15, 14, 10, 9, 14, 15, 9, 10, 12, 14,
+        9, 14, 10, 9, 14, 15, 9, 10, 14, 15, 12, 14,
+        14, 10, 15, 14, 14, 10, 9, 14, 15, 10, 12, 14,
+        9, 10, 15, 9, 10, 14, 15, 9, 10, 14, 12, 14,
+        15, 14, 9, 15, 14, 15, 9, 10, 15, 14, 12, 14
     };
 }
 namespace_end

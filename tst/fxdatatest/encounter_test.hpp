@@ -5,6 +5,7 @@
 #include "src/engine/world/Chunk.hpp"
 #include "src/fxdata.h"
 #include "src/lib/FxReadCounter.hpp"
+#include "src/lib/ReadData.hpp"
 
 // Focused packed-device coverage for the validated wild-encounter path. It
 // reads the real cart through Encounter::load/select and proves the runtime
@@ -131,16 +132,29 @@ inline void test_encounter(FxTest &test) {
                   false, F("empty party has no encounter"));
     test.expectEq(rngCalls, static_cast<uint8_t>(0), F("empty party has no roll"));
 
-    // W6-A fixture chunk 259: Crystal base table row 25, party level 12
-    // stays in the authored 12..14 band and the first slot is species 9.
+    // Crystal chunk 259: shipping base table row 25, party level 12 stays in
+    // the authored 12..14 band and the first slot is earth rock (species 14).
     party[0].level = 12;
     test.expectEq(Encounter::load(cache, 259), true,
-                  F("Crystal fixture chunk loads"));
+                  F("Crystal chunk loads"));
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
                                     decision),
-                  true, F("Crystal fixture chunk selects"));
-    test.expectEq(decision.creatureId, static_cast<uint8_t>(9),
-                  F("Crystal base row species 9"));
+                  true, F("Crystal chunk selects"));
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(14),
+                  F("Crystal base row species 14"));
     test.expectEq(decision.level, static_cast<uint8_t>(12),
-                  F("Crystal fixture level band 12"));
+                  F("Crystal level band 12"));
+    // Shipping Crystal draw pairs: species 9 (spirit) and 10 (fire) draw
+    // material item 2 at 75/50%; species 14/15 (earth) draw item 11 at 50%.
+    uint8_t draws[14] = {};
+    FX::readDataBytes(Rewards::drawPair + 18, draws, sizeof(draws));
+    test.expectEq(draws[0] == 2 && draws[1] == 75 && draws[2] == 2 &&
+                  draws[3] == 50 && draws[10] == 11 && draws[11] == 50 &&
+                  draws[12] == 11 && draws[13] == 50,
+                  true, F("Crystal draw pairs"));
+    const OpponentSeed row29 = readOpponentSeed(29);
+    test.expectEq(row29.firstCreature.id == 30 &&
+                  row29.firstCreature.lvl == 18 &&
+                  row29.secondCreature.id == 255, true,
+                  F("Crystal boss row29"));
 }

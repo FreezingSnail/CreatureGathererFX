@@ -511,7 +511,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(tableSpecies.slice(20, 25), marketContract.encounters.table.map((table) => table.species),
     'packed tables 20..24 remain the shipping Market City tables');
   assert.deepEqual(tableSpecies.slice(25), crystalContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the W6-A fixture Crystal Cavern tables');
+    'final five packed tables are the shipping Crystal Cavern tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...new Set([
