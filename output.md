@@ -1,5 +1,89 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-17 · n8h7 · Music handoff
+
+[Eight editable scores and preview instructions](examples/music_authoring/README.md)
+are in the game tree. Integration remains open under `CreatureGathererFX-jp8.12.23`,
+linked to qv47, kf00 and awxd. All eight source hashes and loop lengths matched
+the player, including the revised Dewcap event digest. The reference C1 matched
+`data/music/source/combat.bin`. All eight `python3.12 tools/atm-music validate
+<score> --json` checks, `node --check tools/preview-combat.mjs` and
+`make verify-generated` passed. No game build or scratch outputs. About 2 min,
+53 GiB free, 1.3 GiB shared build including 19 MiB preview.
+
+## 2026-12-17 · awxd · Dewcap Grove opening
+
+The first eight bars introduce the closing E–C–A figure on one pipe over a steady bass.
+The first drop reply comes in bar four. Matched expanded notes, volume commands and
+patterns in bars 9–16 against kf00, and all eight other player entries matched exactly.
+Open `build/combat-preview/dewcap-grove-legato.html` for the individual audition.
+The shared `player.html` includes the same revision. The A4 figures below are historical.
+
+`python3.12 tools/atm-music validate <score> --json` and
+`PYTHON=python3.12 node tools/preview-combat.mjs` passed with no diagnostics.
+Source SHA-256 `f9995474bb549fa0e318ccfb33f75bcabdd2bf5d15e74d9c5566be5a0dc7d17c`,
+event SHA-256 `f2879e0658a235a930ca42ded24ddabb7b475c61fc415781ece94cae2292ec80`.
+0xC1 streaming loop 6,172 B, D2 4,759 B. `tools/compact_trace songs/dewcap_grove/stream.bin 10752 2`
+under the preview directory passed three cycles with zero errors or underruns.
+Archived viewer suites, transport on the direct preview, ffmpeg decode (573,440 samples),
+and `make verify-generated` passed. Web only, no live listening or device run.
+About 2 min elapsed. Shared build 1.3 GiB, preview 19 MiB, 53 GiB free. No scratch files.
+
+## 2026-12-17 · kf00 · Seven region auditions
+
+Open `build/combat-preview/player.html` and choose Areas for W2–W8 in route order.
+Combat keeps both qv47 entries. The landmarks come from jp8.12.2 and
+`docs/planning/2026-12-14-seven-regions/design.md` §4. The Bay whistle returns in
+minor at the ammonite. A8 is a study that leaves the capstone decision open.
+
+Rebuilt with `PYTHON=python3.12 node tools/preview-combat.mjs` after
+`python3.12 tools/atm-music validate <absolute-song.json> --json` from ATMlib2FX
+for each area. Seven clean 0xC1 streaming loops at 100 Hz, 262.72 s total.
+No warnings. See `build/combat-preview/songs/<id>/report.json` for the full reports.
+
+| Area | Ticks | C1 bytes | D2 bytes | Source SHA-256 | Event SHA-256 |
+| --- | ---: | ---: | ---: | --- | --- |
+| A2 | 3168 | 8252 | 6647 | `afe63f4d456ea4b611fa1b77e689d0606a479138c1fa7e4a91a8e3c4a4ccfe07` | `0c879bb2d897c47e1de49cdba82472a2ecf5c6eb98e0b89677fd4e5ba162b013` |
+| A3 | 3888 | 6608 | 5193 | `617b5de16ae0dfa1f4f9c5cee3c9fe14984717a5a1388c7606d386b6e429867b` | `4d494fa3cbe8ebc659ec594f8bc22e5e9844092da636f82ae079eac98c39319d` |
+| A4 | 3584 | 6484 | 5113 | `3a5e9ba5d4798a7c1a34a2ecec2a9611ee01a061a1aa57277fe40c8839ed9f3b` | `c28e62bd74c9351761068edf9b177e3163c5ff4267c21a74e52de82a5ce39de3` |
+| A5 | 3840 | 11354 | 9747 | `af691785f1bb18cf5c21e31b101c1c87d2bd67e4a17ac1d36aa1dd5cf8846e99` | `5af7e85ecd65d403e65364b6d7f8465efd862ef8ea1f18a45a310aafe3ecf4ec` |
+| A6 | 3600 | 5026 | 4003 | `53c827312fd449762a1aa0ff124fff4a55d860f4ada4422faa93e4690cf06c76` | `3313092e908effc24f408ef3907d560f2e5596b170f7799de60c436813f94410` |
+| A7 | 4352 | 8330 | 6561 | `5f3851dacf2dbec514463f7b7c7f1f341467227c2e360d76b102e701affa1fb4` | `2376c355b87c86fa048d3fbc209e2b2897b5389496107d92eede95d959c33c9b` |
+| A8 | 3840 | 9392 | 7623 | `e95227393207ca19ba5389bb5d6d7fe21c5662bdd1ade3699a6564964ffccd5f` | `d9c46aa811e2abd2f29de1ab48e109b6cbd53b05b182486c4d41f70ce86fd5de` |
+
+`build/combat-preview/tools/compact_trace <stream.bin> <3 × ticks> 2` ran 78,816
+area ticks with zero underruns and errors. Largest record 25 B, window 32/64 B.
+Reran after adding the last chime pickup in A8, reducing loop silence from 500 to
+20 ms. The archived viewer suites passed, including transport on all nine payloads.
+Checked jsdom folder and track switching, hashes, ffmpeg decoding and sample counts.
+Using ffmpeg with the viewer's approximate piezo filters, the lead averaged 8.7–10.9 dB
+above the backing during lead notes across the seven mixes. No live browser or device
+listening test. `make verify-generated` passed. No cart changes, AVR build or batch gate.
+About 10 min elapsed. Preview and reports retained in `build/combat-preview` (17 MiB),
+shared build 1.3 GiB, 53 GiB free. All audio analysis stayed in memory.
+
+## 2026-12-17 · qv47 · Combat music audition
+
+The Combat folder contains Feint & Pounce followed by Clash of Gatherers.
+The original ATMlib2FX viewer and library player from c3d5e7c are staged under
+`build/combat-preview/ATMlib2FX-c3d5e7c`. The current library removed the web assets.
+Rebuild with `PYTHON=python3.12 node tools/preview-combat.mjs` (or point
+`ATMLIB_VIEWER_ROOT` at that revision). Both tracks use a 16 kHz mono mix of D2 writes,
+embedded in the page. No shipping changes. The earlier emulator trial was removed.
+
+The 24-bar E minor loop lasts 34.56 s. ATMlib2FX validate/build passed without diagnostics
+with `--backend fx --ring 64 --streaming-loops`. C1 14,188 B, D2 11,783 B.
+Source SHA-256 `a28851234069685cf56b124e95f9760f66f8da063611eaa00820170fd52b7c95`,
+event digest `c091a78bd3ead18fe76ad76cdc68c4c7d5670e87b55e3428bc24090023e074a7`.
+The upstream compact trace ran 10,368 ticks with zero errors or underruns. Differences
+across passes were delay fields and muted channel state. All five archived
+`node tests/music_authoring/viewer/test_*.mjs` suites ran individually and passed.
+Also verified transport on both payloads, decoded 552,960 and 348,160 samples with ffmpeg,
+checked page navigation in jsdom and passed `make verify-generated`. Chrome and Firefox
+aborted at launch. No live browser or physical listening claim. Approx. 20 min elapsed
+including discussion and recovery, no batch gate. Preview 4.1 MiB, build 1.3 GiB,
+53 GiB free after preview/apply cleanup of the trial build and removal of its scratch files.
+
 ## 2026-12-17 · qu9.14–27 · FX flash and test review
 
 All 11 songs fit. FX flash with music fell from 33,714 B at `5190ef7`
@@ -283,3 +367,56 @@ outputs control and candidate; `make fxtest-spike` ran candidate and control
 both (logs in `build/reports/vxr9/gbda/`). Patch `candidate.patch`, logs and
 ELFs under `build/reports/vxr9/gbda/`. Not closed/committed. Storage: ~42 GiB
 free, lane 123 MiB, evidence 712 KiB. Elapsed wall time ~4 min (14:48–14:52).
+
+## 2026-12-17 · Seven-regions roadmap orchestration (A3–A8, ed7.2, A5/A7 dependencies)
+
+Base `8bd5ca3`, local main. Producer resumed `CreatureGathererFX-ed7.2` (in_progress): working tree
+and Tools tree were clean; no uncommitted ed7.2 WIP or conflicting generated set; no duplicate live
+worker found. Producer owns orchestration/closure; implementation via project DeepSeek roles.
+
+Baseline/current state:
+- `data/areas/` has only `shellstone-bay.toml`; A1+Shellstone (W2) and FF-4 sources 0/1 are landed.
+- Tools validators reject species 32–63 (`areas.rs`, `rewards.rs`, `field_sources.rs`, `growth.rs`);
+  shipping runtime caps remain 32 (ed7.3 owns runtime integration). ed7.1 proved 32/63 boundaries/art.
+- Fresh `make ram` at `8bd5ca3` with `BUILD_DIR=build/qu9.18-lane` and
+  `ARDUINO_DIRECTORIES_USER=$PWD/build/empty-sketchbook`: AUDIO=1 29,060 B flash / 1,817 B static
+  (636 free); AUDIO=0 27,380 B / 1,693 B (2,316 free). The env override is required locally because
+  `~/Documents/Arduino/libraries/Arduboy2` 6.0.0 shadows the platform library. Disk 54 GiB free.
+
+Roadmap bead graph filed (full IDs):
+- Region initial playable (<=31 rosters): A3 jp8.12.5/.6/.7 (W3-A/G/R); A4 jp8.12.8/.9/.10;
+  A5 jp8.12.11/.12/.13; A6 jp8.12.14/.15/.16; A7 jp8.12.17/.18/.19; A8 jp8.12.20/.21/.22.
+- Missing map prerequisites wired: FF-5 jp8.12.1.6 -> W7-G jp8.12.18; SS-3 jp8.12.3.6 and AR-3
+  jp8.12.3.9 -> W5-G jp8.12.12. A5/A7 routes marked P2; A8 gated by human gate `jjzz` for owner
+  theme/capstone/final-ending decision.
+- ed7.2 children: ED7.2-CAP `ed7.2.1` (Tools cap lift, cg-tooling); WX-V `ed7.2.2` (acquisition
+  coverage proof); WX2..WX8 `ed7.2.3`..`ed7.2.9` (per-area expansion rosters). Acquisition matrix:
+  A2 40–44; A3 32,33,34,39; A4 35,36,37,38,60,61; A5 53–57; A6 48–52; A7 45,46,47,58,59,62;
+  A8 59,62,63 — every species pinned to its area station-box offer with renewable lures; FF-8
+  remains separate (`jp8.12.1.9` depends on ed7.2, so no reverse dependency).
+
+Single lane: `BUILD_DIR=build/qu9.18-lane`. First dispatch: `cg-tooling` for ED7.2-CAP. Next
+dispatches in order: W3-A (cg-world, after lane release), W3-G, W4-A/G, W5-A/G, W6-A/G, W7-A/G,
+then SS-3/AR-3/FF-5 and W3–W7 R proofs; reviewer after each revision.
+- ED7.2-CAP `CreatureGathererFX-ed7.2.1` (cg-tooling): APPROVED. Tools cap 0..=63 shared across areas/rewards/field_sources/growth with 21/22/64 negatives; cargo cgfx-core 631/0/1 ignored; CLI 0.3.0+gbd2ab8bf sha256 49e11a2a…; make gen/verify/test-beta-area 63/0/host 346/VM 932/pack-parity/manifest/generated-libs PASS; fxtest-compile-all 47 suites; ram AUDIO=0 27,380/1,693, AUDIO=1 29,060/1,817 (baseline match). Review `build/reports/roadmap/ed7.2.1/review` supplied inline APPROVED. Committed locally; closed.
+- W3-A `CreatureGathererFX-jp8.12.5` (cg-world): APPROVED after repair re-review. A3 Huskfield 24x12 authored (82 walk/6 wild/76 safe; nine chunks), A2 boundary additive row10 x44..47; gated A2→A3, ungated return, no A4 exit. Host 53,912+346, VM 932, Tools 631, beta-area 65/65, encounter/generated-libs, pack-parity, profile checks; device repaired legacy suites journey 55/0, prod 33/0, reads 50/0, stack 5/0, beta_area 40/0, encounter 24/0, lure_station 140/0; compile-all 47; RAM delta 0 both profiles. Review APPROVED; repair diff test-only APPROVED. Committed locally; closed. Handoff: W3-G finalizes roster/station/plot/boss and updates generated fixture values.
+- W3-G `CreatureGathererFX-jp8.12.6` (cg-world): APPROVED. Final A3 tables/rates, site2 four groups triples, plot2 item10, boss row26 species4 Lv12 flag_huskfield_complete, trainer_win 40/128 B (24/25 preserved); A1/A2 rows unchanged. All host/VM/profile/pack checks; device beta_area 40/0, two_area_prod 36/0, journey 55/0, encounter 24/0, lure_station 140/0, reads 50/0, stack 10/0 headroom 541; RAM delta 0. Committed locally; closed.
+- W4-A `CreatureGathererFX-jp8.12.8` (cg-world): APPROVED. A4 Dewcap 24x12 (61 walk/8 wild/53 safe), pond blocked water, A3 additive boundary 3 cells (85/6/79), gated A3↔A4/ungated return, sealed A5; fixture site3/plot3 item2/row27; checks Tools631, beta-area67/67, host/VM/profiles/pack, device beta_area40, two_area_prod37, journey55, encounter24, lure_station140, scripts180, reads50, stack10 h541, compile-all; RAM delta0. Committed locally; closed.
+- W4-G `CreatureGathererFX-jp8.12.9` (cg-world): APPROVED. Final A4 tables/rates (0/6/9:75,12/13:50), site3 four triples, plot3 item2, boss row27 species29 Lv14 flag_dewcap_complete, trainer_win 53/128 B; A1–A3 rows unchanged. Host/VM/profile/pack PASS; device beta_area40, two_area_prod39, journey55, encounter24, lure_station140, scripts180, reads50, stack10; RAM delta0. Committed locally; closed.
+- W5-A `CreatureGathererFX-jp8.12.11` (cg-world): APPROVED after repair re-review. A5 Market City 24x12 87 walk/3 wild/84 safe; A4 additive 69/8/61; gated A4↔A5/ungated return, sealed A6; reserved shop (35,22)/(35,23) & arena (42,22)/(42,23) dry targets documented; trainer_win trainer28 branch sets flag_market_complete (66/128 B, 24–27 preserved), device GLOBAL_TRAINER_WIN proof; checks Tools631, beta-area69/69, host53909+346, VM981, device beta_area40, two_area_prod46, journey55, encounter24, lure_station140, scripts183, reads50, two_area_stack5, stack10 h540; RAM AUDIO0 27,392/1,694 AUDIO1 29,072/1,818 (+12/+1 vs W4); compile-all 47. Committed locally; closed.
+- W5-G `CreatureGathererFX-jp8.12.12` (cg-world): APPROVED. Final A5 roster [9,10,11,13,24] Lv10–12 tables/rates (9:75, rest50), site4 mask15 four triples, plot4 item7, boss row28 zap Lv16 flag_market_complete; trainer_win 66/128 preserved; reserved shop/arena targets/no shop-arena scripts preserved. Host/VM/profile/pack PASS; device beta_area40, two_area_prod46, journey55, encounter24, lure_station140, scripts183, reads50, two_area_stack5, stack10; RAM delta0. Committed locally; closed.
+- SS-3 `CreatureGathererFX-jp8.12.3.6` (cg-world): APPROVED. A5 shop0 8 pinned rows, face script (35,22) `shop 0` 58/128B 0 pages, approach script-free, arena unscripted; packed shops.txt/shop_data.hpp; host tests; new prod-profile test_market_shop 12/0 (21,994B/7,702 free; 290B test-RAM) proves packed rows/open/scroll/buy/refusal/exit/save-reload; existing test_shop 52/0 & test_stack_shop 1/0 headroom 886 pass; host/VM/profile/gen PASS; RAM delta0. Committed locally; closed.
+- AR-1b `CreatureGathererFX-jp8.12.3.10` (cg-tooling): APPROVED. Arena flags fixed after reserved base bits 0–11 (start at 12); later area flags 9–11 don't move them; bit-array sizing/validation aligned; no-arena outputs byte-identical except tool stamp; cargo 636/0/1ignored; CLI g65d5e80c sha ab5848fb…; FX verify/manifest/generated-libs62/pack-parity/beta-area69/profile/VM981/host346 PASS; compile-all48; RAM unchanged 27,392/1,694 & 29,072/1,818. Committed locally (Tools + FX stamp); closed.
+- AR-3 `CreatureGathererFX-jp8.12.3.9` (cg-world): APPROVED. A5 arena rows id0/1/2 trainers26/27/28 rewards20/30/60 flags flag_arena_market_0..2 at bits12/13/14 (holes9..11), face script (42,22) 45/128B 0 pages sequential-first-unbeaten/rematch; approach script-free; arenaBouts count3 exact; check-world-script-profile sparse-flag fix + tests; new prod-profile test_market_arena 19/0 (22,556B/7,140 free; 286B test-RAM) proves packed rows/entry/refusals/sequential/rewards+clamp/rematch/save/defeat; existing test_arena97, test_stack_arena1 headroom900, market_shop12; host/VM/profiles/gen/test-contracts PASS; compile-all49; RAM delta0. Committed locally; closed.
+- W6-A `CreatureGathererFX-jp8.12.14` (cg-world): APPROVED. A6 Crystal Cavern 24x12 (90 safe cells, nine chunks), dry-only wild patch, blocked water pool, A5 additive connector cells/no walkable pair, gated A5→A6/ungated return, sealed A7; fixture site5/plot5/row29; trainer_win trainer29 branch 78/128 B preserving24–28; flag_crystal_complete=9 holes filled, arena bits12–14 unchanged; 13 device suites pass incl market_shop/arena/arena; host beta-area 71/71, VM991, profiles/gen; margins near limit disclosed; RAM delta0. Committed locally; closed.
+- W6-G `CreatureGathererFX-jp8.12.15` (cg-world): APPROVED. Final A6 roster [9,10,14,15] Lv12–14 tables/rates 9:75, 10/14/15:50, site5 four triples, plot5 item11, boss row29 skull Lv18 flag_crystal_complete; trainer_win preserved 24–29 79/128B; A1–A5 rows unchanged; host beta-area71/VM991/host346/profiles/gen PASS; 13 device suites pass; margins two_area_prod 324 free, scripts 306 free; RAM delta0. Committed locally; closed.
+- W7-A `CreatureGathererFX-jp8.12.17` (cg-world): APPROVED. A7 Fossil Grotto 24x12 (176 walk/3 wild/173 safe, 32 blocked water, nine chunks), four-tile ammonite, dry-only wild patch, sealed A8; additive A6 boundary 2 cells (95/3/92) no walkable pair; reserved FF-5 targets (62,37)/(62,38) and (56,39)/(56,40) documented; trainer_win trainer30 branch 92/128 B preserving24–29; flag_fossil_complete=10 bit11 hole, arena12–14 fixed; fixture site6/plot6/row30; 13 device suites pass, margins two_area_prod 458 free/scripts334 free; RAM delta0. Committed locally; closed.
+- W7-G `CreatureGathererFX-jp8.12.18` (cg-world): APPROVED. Final A7 roster [9,14,15,3] Lv14–16 tables/rates (9:75,3:75,14/15:50), site6 four triples, plot6 item5, boss row30 shattercrab Lv20 flag_fossil_complete; trainer_win 92/128 B 24–30 preserved; reserved FF-5 targets untouched/no A8; A1–A6 rows unchanged; host beta-area73/VM1002/profiles/gen/pack PASS; 13 device suites pass; margins 458/334; RAM delta0. Committed locally; closed.
+- FF-5 `CreatureGathererFX-jp8.12.1.6` (cg-world): APPROVED. A7 field sources 2 fish/3 fossil lv14–16 appended after sources0/1; exact rows/defs; face scripts field2 at (62,37) chunk295 34/128B and field3 at (56,39) chunks294/295/327 96/34/7B zero pages, dry approaches script-free, lake/ammonite preserved; fieldSources count4/header/fixture; cart +256B, data +56B; host beta-area73/Tools/VM1002/host346/profiles/gen PASS; device field_source147, beta_area40, two_area_prod45, scripts189, market_shop12, market_arena19, stack10; compile-all PASS; RAM delta0 stack field/fish286, test_stack540. Committed locally; closed.
+- FF-6 `CreatureGathererFX-jp8.12.1.7` (cg-tooling): APPROVED. world-script-profile-check validates compiled Field operands against actual packed count4 with negatives; Tools area validation checks field face/stand handler known source/compiled record/safe dry reachable under flags with positive/walled/wild negatives; test-beta-area adds all-four field faces permanent packed reachability test; world validate ok 0 diagnostics; gen deterministic, first-beta bytes equal pre-FF-5 9fc05ab, cart831,744 sha c0031a33, data798,745 +56B, packer margin15,945,472B, no staging; host beta-area74/VM1002/Tools cargo/profiles PASS; device field_source147, beta_area40, two_area_prod45, scripts189; RAM delta0. Committed locally (Tools + FX); closed.
+- FF-7 `CreatureGathererFX-jp8.12.1.8` (cg-world): APPROVED. Host FieldSourceSuite adds explicit reload persistence (fossil+fish/consumed+kept lures/location/no page), box exchange regression after field, gather lure-zone preservation. New prod-profile test_field_prod 13/0 over real packed sources0..3/authored faces (25,10)/(34,18)/(62,38)/(56,40), fish tiers/missing/exact consume+refund, fossil store, level clamps, full/journal SAVE/retry, reload; RNG validated via row membership/levels. No runtime/content changes. Host346/VM1002/profiles/beta-area74/contracts PASS; fxtest-spike field147+stack10/arena1/shop1; device field_source147, field_prod13, two_area_prod45, market_shop12, market_arena19, stack10; compile-all50; RAM delta0; margins field_prod 8344 free, field_source1850, near-limit 458/334. Committed locally; closed.
+
+### 2026-12-18 settled batch final gate
+- `make final-gate ARDENS="$ARDENS"` with env `PATH` Tools, `ARDUINO_DIRECTORIES_USER=$PWD/build/empty-sketchbook`, `BUILD_DIR=build/qu9.18-lane`, `FINAL_GATE_LOG_DIR=build/reports/roadmap/final-gate`: **PASS**, run `20261218T131700Z-80626`; 47/47 default silent device suites + host/VM/profile/generated checks; check 109 s, ram 0 s; shipping AUDIO=0 27,392 B flash / 1,694 B static (866 full-RAM free); paired AUDIO=1 evidence 29,072 B / 1,818 B (624 flash free); cart `dist/fxdata.bin` sha256 `c0031a33…7927d` 831,744 B. Disk 52 GiB free; lane 153 MiB; reports 4.5 MiB; no `cgfx-pack.*` staging.
+- Commits this wave (local main, no push): Tools `65d5e80`, `6dd40de`, `e22b39f`; FX `d500db4`, `ba15e88`, `e0e9927`, `4de6a3f`, `15ecbb1`, `3fd3781`, `d0718bf`, `a779a6c`, `6dd…`? (see git log); `1e8d378` head after FF-7. Reviewed/approved completed IDs: `ed7.2.1`, `jp8.12.5/.6`, `jp8.12.8/.9`, `jp8.12.11/.12`, `jp8.12.14/.15`, `jp8.12.17/.18`, `jp8.12.3.6`, `jp8.12.3.9`, `jp8.12.3.10`, `jp8.12.1.6/.7/.8`.
+- Remaining open: W3-R/W4-R/W5-R/W6-R/W7-R permanent journey proofs (`jp8.12.7/.10/.13/.16/.19`); A8 W-A/G/R (`jp8.12.20/.21/.22`) blocked by human gate `CreatureGathererFX-jjzz`; ed7.2 expansion roster children WX2–WX8 (`ed7.2.3`–`.9`) and WX-V (`ed7.2.2`) — expansion roster activation needs ed7.3 runtime species support (shipping caps still 32; only demo define 64) and A8 owner decision for species 63; ed7.3 runtime integration blocked by ed7.2; FF-8 `jp8.12.1.9` blocked by ed7.2; all remaining user/human gates and untracked other-session files (`examples/`, `tools/preview-combat.mjs`) untouched.
