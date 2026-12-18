@@ -32,6 +32,7 @@ extern uint16_t flag_started;
 extern uint16_t flag_lesson;
 extern uint16_t flag_market_complete;
 extern uint16_t flag_crystal_complete;
+extern uint16_t flag_fossil_complete;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -50,7 +51,7 @@ inline uint16_t readScriptTextCount() {
 }
 
 inline void clearFlags() {
-    for (uint8_t flag = 0; flag < 9; ++flag) clearFlagById(gameState, flag);
+    for (uint8_t flag = 0; flag <= 10; ++flag) clearFlagById(gameState, flag);
     dialogMenu.clear();
 }
 
@@ -551,9 +552,9 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         {static_cast<uint8_t>(EventOpcode::IfFlag), 21, 2}, // chosen
         {static_cast<uint8_t>(EventOpcode::Say), 23, 2},    // refused
         {static_cast<uint8_t>(EventOpcode::IfFlag), 17, 3}, // battle_open lesson (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 32, 3},    // draw_hit (shifted by Bay..Crystal cleared)
+        {static_cast<uint8_t>(EventOpcode::Say), 33, 3},    // draw_hit (shifted by Bay..Fossil cleared)
         {static_cast<uint8_t>(EventOpcode::Say), 25, 1},    // draw_miss (LS8)
-        {static_cast<uint8_t>(EventOpcode::Say), 35, 1},    // draw_full (shifted by Bay..Crystal cleared)
+        {static_cast<uint8_t>(EventOpcode::Say), 36, 1},    // draw_full (shifted by Bay..Fossil cleared)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
@@ -613,24 +614,26 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             EventFacts marketFacts;
             marketFacts.trainer = 28;
             vm.runGlobal(slot, marketFacts);
-            test.expectEq(getFlagById(gameState, flag_market_complete), true,
-                          F("tw market sets"));
-            test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                          F("tw market page"));
-            test.expectEq(
-                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
-                static_cast<uint8_t>(30), F("tw market text"));
+            test.expectEq(getFlagById(gameState, flag_market_complete) &&
+                          dialogMenu.dialogCount == static_cast<uint8_t>(1) &&
+                          dialogMenu.pageIndex[0] == static_cast<uint16_t>(30),
+                          true, F("tw market branch"));
             dialogMenu.clear();
             EventFacts crystalFacts;
             crystalFacts.trainer = 29;
             vm.runGlobal(slot, crystalFacts);
-            test.expectEq(getFlagById(gameState, flag_crystal_complete), true,
-                          F("tw crystal sets"));
-            test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                          F("tw crystal page"));
-            test.expectEq(
-                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
-                static_cast<uint8_t>(31), F("tw crystal text"));
+            test.expectEq(getFlagById(gameState, flag_crystal_complete) &&
+                          dialogMenu.dialogCount == static_cast<uint8_t>(1) &&
+                          dialogMenu.pageIndex[0] == static_cast<uint16_t>(31),
+                          true, F("tw crystal branch"));
+            dialogMenu.clear();
+            EventFacts fossilFacts;
+            fossilFacts.trainer = 30;
+            vm.runGlobal(slot, fossilFacts);
+            test.expectEq(getFlagById(gameState, flag_fossil_complete) &&
+                          dialogMenu.dialogCount == static_cast<uint8_t>(1) &&
+                          dialogMenu.pageIndex[0] == static_cast<uint16_t>(32),
+                          true, F("tw fossil branch"));
         }
         dialogMenu.clear();
     }

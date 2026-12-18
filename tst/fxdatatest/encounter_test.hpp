@@ -157,4 +157,26 @@ inline void test_encounter(FxTest &test) {
                   row29.firstCreature.lvl == 18 &&
                   row29.secondCreature.id == 255, true,
                   F("Crystal boss row29"));
+
+    // W7-A fixture chunk 262: Fossil base table row 30 (levels 14..16,
+    // species [9,14,15,3]); party level 14 selects species 9 at level 14.
+    party[0].level = 14;
+    test.expectEq(Encounter::load(cache, 262), true,
+                  F("Fossil chunk loads"));
+    test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
+                                    decision),
+                  true, F("Fossil chunk selects"));
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(9),
+                  F("Fossil base row species 9"));
+    test.expectEq(decision.level, static_cast<uint8_t>(14),
+                  F("Fossil level band 14"));
+    uint8_t draw3[2] = {};
+    FX::readDataBytes(Rewards::drawPair + 6, draw3, sizeof(draw3));
+    test.expectEq(draw3[0] == 11 && draw3[1] == 75, true,
+                  F("Fossil shared draw pair species 3"));
+    const OpponentSeed row30 = readOpponentSeed(30);
+    test.expectEq(row30.firstCreature.id == 5 &&
+                  row30.firstCreature.lvl == 20 &&
+                  row30.secondCreature.id == 255, true,
+                  F("Fossil boss row30"));
 }

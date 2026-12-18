@@ -4,7 +4,7 @@
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
-// appended Huskfield/Dewcap/Market/Crystal site, plot and trainer rows.
+// appended Huskfield/Dewcap/Market/Crystal/Fossil site, plot and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -67,6 +67,10 @@ constexpr uint8_t CRYSTAL_BOX_X = 40;
 constexpr uint8_t CRYSTAL_BOX_Y = 33;
 constexpr uint8_t PLOT5_ITEM = 11;
 constexpr uint8_t SITE_CRYSTAL = 5;
+constexpr uint8_t FOSSIL_BOX_X = 53;
+constexpr uint8_t FOSSIL_BOX_Y = 38;
+constexpr uint8_t PLOT6_ITEM = 5;
+constexpr uint8_t SITE_FOSSIL = 6;
 
 uint8_t readByte(uint24_t address) {
     uint8_t value = 0;
@@ -182,44 +186,46 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (W2..W6 shipping) -------------------------------
-    uint8_t bytes[6] = {};
+    // --- actual packed rows (W2..W7 shipping) -------------------------------
+    uint8_t bytes[7] = {};
     bool ok = true;
-    FX::readDataBytes(Rewards::plotItem, bytes, 6);
+    FX::readDataBytes(Rewards::plotItem, bytes, 7);
     ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM &&
           bytes[2] == PLOT2_ITEM && bytes[3] == PLOT3_ITEM &&
-          bytes[4] == PLOT4_ITEM && bytes[5] == PLOT5_ITEM;
-    FX::readDataBytes(Rewards::plotCount, bytes, 6);
+          bytes[4] == PLOT4_ITEM && bytes[5] == PLOT5_ITEM &&
+          bytes[6] == PLOT6_ITEM;
+    FX::readDataBytes(Rewards::plotCount, bytes, 7);
     ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1 && bytes[3] == 1 &&
-          bytes[4] == 1 && bytes[5] == 1;
-    test.expectEq(ok, true, F("packed plot rewards"));
+          bytes[4] == 1 && bytes[5] == 1 && bytes[6] == 1;
 
-    ok = readByte(Stations::count) == 6;
-    FX::readDataBytes(Stations::siteId, bytes, 6);
+    ok = readByte(Stations::count) == 7;
+    FX::readDataBytes(Stations::siteId, bytes, 7);
     ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK &&
           bytes[3] == SITE_DEWCAP && bytes[4] == SITE_MARKET &&
-          bytes[5] == SITE_CRYSTAL;
-    FX::readDataBytes(Stations::siteX, bytes, 6);
+          bytes[5] == SITE_CRYSTAL && bytes[6] == SITE_FOSSIL;
+    FX::readDataBytes(Stations::siteX, bytes, 7);
     ok &= bytes[0] == TOWN_BOX_X && bytes[1] == BAY_BOX_X &&
           bytes[2] == HUSK_BOX_X && bytes[3] == DEWCAP_BOX_X &&
-          bytes[4] == MARKET_BOX_X && bytes[5] == CRYSTAL_BOX_X;
-    FX::readDataBytes(Stations::siteY, bytes, 6);
+          bytes[4] == MARKET_BOX_X && bytes[5] == CRYSTAL_BOX_X &&
+          bytes[6] == FOSSIL_BOX_X;
+    FX::readDataBytes(Stations::siteY, bytes, 7);
     ok &= bytes[0] == TOWN_BOX_Y && bytes[1] == BAY_BOX_Y &&
           bytes[2] == HUSK_BOX_Y && bytes[3] == DEWCAP_BOX_Y &&
-          bytes[4] == MARKET_BOX_Y && bytes[5] == CRYSTAL_BOX_Y;
-    FX::readDataBytes(Stations::tracks, bytes, 6);
+          bytes[4] == MARKET_BOX_Y && bytes[5] == CRYSTAL_BOX_Y &&
+          bytes[6] == FOSSIL_BOX_Y;
+    FX::readDataBytes(Stations::tracks, bytes, 7);
     ok &= bytes[0] == 6 && bytes[1] == 6 && bytes[2] == 6 && bytes[3] == 6 &&
-          bytes[4] == 6 && bytes[5] == 6;
-    FX::readDataBytes(Stations::ready, bytes, 6);
+          bytes[4] == 6 && bytes[5] == 6 && bytes[6] == 6;
+    FX::readDataBytes(Stations::ready, bytes, 7);
     ok &= bytes[0] == 12 && bytes[1] == 12 && bytes[2] == 12 && bytes[3] == 12 &&
-          bytes[4] == 12 && bytes[5] == 12;
-    FX::readDataBytes(Stations::frameBase, bytes, 6);
+          bytes[4] == 12 && bytes[5] == 12 && bytes[6] == 12;
+    FX::readDataBytes(Stations::frameBase, bytes, 7);
     ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4 && bytes[3] == 4 &&
-          bytes[4] == 4 && bytes[5] == 4;
-    FX::readDataBytes(Stations::groupMask, bytes, 6);
+          bytes[4] == 4 && bytes[5] == 4 && bytes[6] == 4;
+    FX::readDataBytes(Stations::groupMask, bytes, 7);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x0F;
-    test.expectEq(ok, true, F("packed station rows"));
+          bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x0F &&
+          bytes[6] == 0x01;
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
     // shipping site 2 carries all four Huskfield table-derived triples:
@@ -229,9 +235,10 @@ void test_two_area_prod(FxTest &test) {
     // shipping site 4 carries all four Market table-derived triples:
     // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24];
     // shipping site 5 carries all four Crystal table-derived triples:
-    // spirit [9,14,10], water [14,10,15], wind [9,10,15], earth [15,14,9].
+    // spirit [9,14,10], water [14,10,15], wind [9,10,15], earth [15,14,9];
+    // fixture site 6 carries its one spirit group [9,14,15] plus sentinels.
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
-    ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
+    ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
     ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 9;
     FX::readDataBytes(Stations::groupSpecies + 24, bytes, 3);
@@ -251,17 +258,18 @@ void test_two_area_prod(FxTest &test) {
     FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
     ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
     {
-        static const uint8_t expectedOffers[24] PROGMEM = {
+        static const uint8_t expectedOffers[36] PROGMEM = {
             13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24,
-            9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9
+            9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9,
+            9, 14, 15, 255, 255, 255, 255, 255, 255, 255, 255, 255
         };
-        uint8_t offers[24] = {};
+        uint8_t offers[36] = {};
         FX::readDataBytes(Stations::groupSpecies + 48, offers,
                           sizeof(offers));
         for (uint8_t i = 0; i < sizeof(offers); ++i)
             ok &= offers[i] == pgm_read_byte(expectedOffers + i);
     }
-    test.expectEq(ok, true, F("packed station offers"));
+    test.expectEq(ok, true, F("packed A6/A7 rows"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
     freshBoot();

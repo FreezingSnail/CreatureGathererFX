@@ -1,0 +1,150 @@
+# Fossil Grotto (A7) connected-area contract
+# (CreatureGathererFX-jp8.12.17 / W7-A).
+#
+# W7-A owns the bounds, landmarks, plot identity, station site identity, map
+# terrain, gated/ungated links and reserved FF-5 field face targets. W7-G owns
+# the final shipping roster tables, draw facts, station offer triples, trainer
+# row 30 progression and final grotto copy. The south exit to A8 stays sealed
+# until W8-A; no A8 link or warp is authored here.
+contract = "area"
+revision = "2026-12-18"
+scope = "post-beta"
+slug = "fossil-grotto"
+encounters_source = "../../fxdata/data/encounters.txt"
+
+# Bounds x48..71, y32..43: chunks 262..264, 294..296, 326..328.
+# Reserved FF-5 field face targets (scripts/field_source rows are authored by
+# FF-5, not W7-A; both have dry safe walkable approaches and no current
+# scripts/NPCs):
+# - lake-edge fishing target: water tile (62,37) GID 846, approached from dry
+#   safe grit (62,38) GID 832.
+# - four-tile ammonite fossil target: bottom-left ammonite tile (56,39)
+#   GID 842, approached from dry safe grit (56,40) GID 832.
+# The four-tile ammonite landmark occupies (56,38),(57,38),(56,39),(57,39)
+# GIDs 840..843.
+[area]
+min_x = 48
+max_x = 71
+min_y = 32
+max_y = 43
+start_x = 49
+start_y = 38
+rest_x = 53
+rest_y = 39
+box_x = 53
+box_y = 38
+plant_x = 54
+plant_y = 39
+boss_x = 64
+boss_y = 38
+
+# Water tier-2 lure plot (index 6 -> item 5).
+[plant_source]
+plot_index = 6
+lure_type = 1
+lure_tier = 2
+item_id = 5
+count = 1
+
+# W7-A fixture-backed roster minimum: shipping-safe species [9,14,15,3] (no
+# expansion 32..63 and no placeholder 21/22), levels 14..16, five ten-slot
+# tables in base/spirit/water/wind/earth order and shared draw rates
+# (9:75, 14:50, 15:50, 3:75). W7-G replaces these fixture rows with final
+# water/earth/spirit-weighted shipping tables and station offers.
+[encounters]
+allowed_species = [9, 14, 15, 3]
+level_min = 14
+level_max = 16
+table_count = 5
+slots_per_table = 10
+
+[[encounters.table]]
+name = "base"
+lure_type = -1
+species = [9, 14, 15, 3, 9, 14, 15, 3, 9, 14]
+
+[[encounters.table]]
+name = "spirit"
+lure_type = 0
+species = [9, 9, 14, 9, 15, 9, 3, 9, 14, 15]
+
+[[encounters.table]]
+name = "water"
+lure_type = 1
+species = [15, 15, 14, 15, 9, 15, 3, 15, 14, 9]
+
+[[encounters.table]]
+name = "wind"
+lure_type = 2
+species = [14, 14, 9, 14, 15, 14, 3, 14, 9, 15]
+
+[[encounters.table]]
+name = "earth"
+lure_type = 3
+species = [3, 3, 14, 3, 15, 3, 9, 3, 14, 15]
+
+[[draw.chance]]
+species = 9
+percent = 75
+
+[[draw.chance]]
+species = 14
+percent = 50
+
+[[draw.chance]]
+species = 15
+percent = 50
+
+[[draw.chance]]
+species = 3
+percent = 75
+
+# Fixture single shattercrab (species 5) level-20 trainer row 30 at the boss
+# face; W7-G finalizes progression. The trainer_win global sets
+# flag_fossil_complete under `if trainer 30` and the boss face repeats the
+# cleared line once the flag is set.
+[boss]
+species = 5
+level = 20
+trainer_row = 30
+trainer = true
+gather_allowed = false
+escape_allowed = false
+repeat_reward = false
+victory_flag = "flag_fossil_complete"
+
+# Fixture site 6 grotto station at the shared box/station tile (53,38); one
+# valid fixture group keeps the schema/script-valid until W7-G authors all four
+# final table-derived offers.
+[[station]]
+id = 6
+x = 53
+y = 38
+habitat = "fossil"
+tracks = 6
+ready = 12
+frame_base = 4
+reveal = "visitor"
+[[station.group]]
+lure_type = 0
+species = [9, 14, 15]
+
+# Two-way link: A6 (47,38) fresh A after flag_crystal_complete arrives at the
+# quiet safe entry (49,38); A7 (48,39) fresh A returns ungated to A6 (46,38).
+# No link or warp opens the unbuilt A8 region; the south boundary stays sealed.
+[[link]]
+from = "crystal-cavern"
+x = 47
+y = 38
+to = "fossil-grotto"
+arrive_x = 49
+arrive_y = 38
+flag = "flag_crystal_complete"
+
+[[link]]
+from = "fossil-grotto"
+x = 48
+y = 39
+to = "crystal-cavern"
+arrive_x = 46
+arrive_y = 38

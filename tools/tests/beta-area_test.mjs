@@ -113,6 +113,7 @@ const huskfieldContract = parseToml(readText('data/areas/huskfield-village.toml'
 const dewcapContract = parseToml(readText('data/areas/dewcap-grove.toml'));
 const marketCityContract = parseToml(readText('data/areas/market-city.toml'));
 const crystalContract = parseToml(readText('data/areas/crystal-cavern.toml'));
+const fossilContract = parseToml(readText('data/areas/fossil-grotto.toml'));
 const area = contract.area;
 const encounters = contract.encounters;
 const starter = contract.starter;
@@ -407,8 +408,8 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
   assert.equal(trainerWin.script,
-    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared}; if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared}; if trainer 28 set flag_market_complete; if trainer 28 say {Market cleared}; if trainer 29 set flag_crystal_complete; if trainer 29 say {Cavern cleared};',
-    'trainer_win: trainer 24 ending preserved; trainer 25/26/27/28/29 set Bay/Huskfield/Dewcap/Market/Crystal completion and clear pages, no loot ops');
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared}; if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared}; if trainer 28 set flag_market_complete; if trainer 28 say {Market cleared}; if trainer 29 set flag_crystal_complete; if trainer 29 say {Cavern cleared}; if trainer 30 set flag_fossil_complete; if trainer 30 say {Grotto cleared};',
+    'trainer_win: trainer 24 ending preserved; trainer 25/26/27/28/29/30 set Bay/Huskfield/Dewcap/Market/Crystal/Fossil completion and clear pages, no loot ops');
   assert.ok(trainerWin.script.startsWith('on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};'),
     'trainer_win trainer 24 prefix is byte-identical to the A1 outcome');
   assert.ok(trainerWin.script.includes('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
@@ -419,8 +420,10 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     'trainer_win trainer 27 branch follows the trainer 24/25/26 branches');
   assert.ok(trainerWin.script.includes('if trainer 28 set flag_market_complete; if trainer 28 say {Market cleared};'),
     'trainer_win trainer 28 branch follows the trainer 24/25/26/27 branches');
-  assert.ok(trainerWin.script.endsWith('if trainer 29 set flag_crystal_complete; if trainer 29 say {Cavern cleared};'),
-    'trainer_win trainer 29 branch appends after the trainer 24..28 branches');
+  assert.ok(trainerWin.script.includes('if trainer 29 set flag_crystal_complete; if trainer 29 say {Cavern cleared};'),
+    'trainer_win trainer 29 branch follows the trainer 24..28 branches');
+  assert.ok(trainerWin.script.endsWith('if trainer 30 set flag_fossil_complete; if trainer 30 say {Grotto cleared};'),
+    'trainer_win trainer 30 branch appends after the trainer 24..29 branches');
   assert.ok(!/\b(material|heals|xp)\b/.test(trainerWin.script),
     'trainer_win grants no ordinary wild loot');
   // The train row and both guards name the same authored trainer; the
@@ -767,8 +770,8 @@ test('starter attack types are the species authored type list', () => {
 const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
-const ENCOUNTER_ZONE_COUNT = 53; // 6 beta + 9 Bay + 9 Huskfield + 9 Dewcap + 9 Market + 9 Crystal active zones + 2 sentinels
-const ENCOUNTER_TABLE_COUNT = 30; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal shipping tables
+const ENCOUNTER_ZONE_COUNT = 62; // 6 beta + 9 Bay + 9 Huskfield + 9 Dewcap + 9 Market + 9 Crystal + 9 Fossil active zones + 2 sentinels
+const ENCOUNTER_TABLE_COUNT = 35; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal + 5 Fossil fixture tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -799,10 +802,10 @@ function inArea(x, y) {
   return x >= area.min_x && x <= area.max_x && y >= area.min_y && y <= area.max_y;
 }
 
-test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market and Crystal table groups', () => {
+test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil table groups', () => {
   const { tables } = parseEncounterSource();
   assert.equal(tables.length, ENCOUNTER_TABLE_COUNT * ENCOUNTER_TABLE_BYTES,
-    'encounters.txt packs the beta, Bay, Huskfield, Dewcap, Market and Crystal table sets');
+    'encounters.txt packs the beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil table sets');
   const groups = [
     { contract: contract.encounters, offset: 0, levels: [contract.encounters.level_min, contract.encounters.level_max] },
     { contract: bayContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 5,
@@ -815,6 +818,8 @@ test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market and
       levels: [marketCityContract.encounters.level_min, marketCityContract.encounters.level_max] },
     { contract: crystalContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 25,
       levels: [crystalContract.encounters.level_min, crystalContract.encounters.level_max] },
+    { contract: fossilContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 30,
+      levels: [fossilContract.encounters.level_min, fossilContract.encounters.level_max] },
   ];
   for (const group of groups) {
     const expectedTables = [-1, 0, 1, 2, 3]
@@ -834,10 +839,10 @@ test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market and
   }
 });
 
-test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Crystal chunk and map each lure type to its themed table', () => {
+test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil chunk and map each lure type to its themed table', () => {
   const { zones } = parseEncounterSource();
   assert.equal(zones.length, ENCOUNTER_ZONE_COUNT * ENCOUNTER_ZONE_BYTES,
-    'encounters.txt packs 51 active zones plus the sentinel tail');
+    'encounters.txt packs 60 active zones plus the sentinel tail');
 
   // Encounter tiles come from the tileset property, so the zone coverage is
   // derived from the authored tiles, not from the map's (unpacked) grids.
@@ -904,10 +909,11 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Cr
   const dewcapChunks = [166, 167, 168, 198, 199, 200, 230, 231, 232];
   const marketChunks = [163, 164, 165, 195, 196, 197, 227, 228, 229];
   const crystalChunks = [259, 260, 261, 291, 292, 293, 323, 324, 325];
-  const expectedZones = [...routeChunks, ...bayChunks, ...huskfieldChunks, ...dewcapChunks, ...marketChunks, ...crystalChunks]
+  const fossilChunks = [262, 263, 264, 294, 295, 296, 326, 327, 328];
+  const expectedZones = [...routeChunks, ...bayChunks, ...huskfieldChunks, ...dewcapChunks, ...marketChunks, ...crystalChunks, ...fossilChunks]
     .sort((a, b) => a - b);
   assert.deepEqual([...covered].sort((a, b) => a - b), expectedZones,
-    'the authored zones are exactly the six beta, nine Bay, nine Huskfield, nine Dewcap, nine Market and nine Crystal reachable chunks');
+    'the authored zones are exactly the six beta, nine Bay, nine Huskfield, nine Dewcap, nine Market, nine Crystal and nine Fossil reachable chunks');
   for (const chunk of routeChunks) {
     assert.ok(covered.has(chunk),
       `route chunk ${chunk} holds encounter tiles and must have an authored zone`);
@@ -927,6 +933,9 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Cr
   for (const chunk of crystalChunks) {
     assert.ok(covered.has(chunk), `Crystal chunk ${chunk} carries an authored zone`);
   }
+  for (const chunk of fossilChunks) {
+    assert.ok(covered.has(chunk), `Fossil chunk ${chunk} carries an authored zone`);
+  }
 
   const groupMap = (source) => new Map([-1, 0, 1, 2, 3].map((lureType) => [lureType,
     source.table.find((t) => t.lure_type === lureType)]));
@@ -936,6 +945,7 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Cr
   const dewcapGroup = groupMap(dewcapContract.encounters);
   const marketGroup = groupMap(marketCityContract.encounters);
   const crystalGroup = groupMap(crystalContract.encounters);
+  const fossilGroup = groupMap(fossilContract.encounters);
   const betaStartAverage = starter.level;
   for (const zone of activeZones) {
     const isBay = bayChunks.includes(zone.chunk);
@@ -943,14 +953,15 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Cr
     const isDewcap = dewcapChunks.includes(zone.chunk);
     const isMarket = marketChunks.includes(zone.chunk);
     const isCrystal = crystalChunks.includes(zone.chunk);
-    const expectedBase = isCrystal ? 25 : (isMarket ? 20 : (isDewcap ? 15 : (isHuskfield ? 10 : (isBay ? 5 : 0))));
-    const groups = isCrystal ? crystalGroup : (isMarket ? marketGroup : (isDewcap ? dewcapGroup
-      : (isHuskfield ? huskfieldGroup : (isBay ? bayGroup : betaGroup))));
-    const levels = isCrystal ? crystalContract.encounters
+    const isFossil = fossilChunks.includes(zone.chunk);
+    const expectedBase = isFossil ? 30 : (isCrystal ? 25 : (isMarket ? 20 : (isDewcap ? 15 : (isHuskfield ? 10 : (isBay ? 5 : 0)))));
+    const groups = isFossil ? fossilGroup : (isCrystal ? crystalGroup : (isMarket ? marketGroup : (isDewcap ? dewcapGroup
+      : (isHuskfield ? huskfieldGroup : (isBay ? bayGroup : betaGroup)))));
+    const levels = isFossil ? fossilContract.encounters : (isCrystal ? crystalContract.encounters
       : (isMarket ? marketCityContract.encounters
         : (isDewcap ? dewcapContract.encounters
           : (isHuskfield ? huskfieldContract.encounters
-            : (isBay ? bayContract.encounters : contract.encounters))));
+            : (isBay ? bayContract.encounters : contract.encounters)))));
     assert.equal(zone.tableBase, expectedBase,
       `zone ${zone.chunk} base is the first packed table of its area`);
     assert.equal(zone.tableCount, 5,
@@ -967,7 +978,10 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap, Market and Cr
         `zone ${zone.chunk} lure type ${lureType} maps to the ${themed.name} table bytes`);
     }
     assert.equal(zone.levelOffset, 0, `zone ${zone.chunk} level offset is zero`);
-    if (isCrystal) {
+    if (isFossil) {
+      assert.deepEqual([levels.level_min, levels.level_max], [14, 16],
+        'Fossil fixture zone level band is 14..16');
+    } else if (isCrystal) {
       assert.deepEqual([levels.level_min, levels.level_max], [12, 14],
         'Crystal zone level band is 12..14');
     } else if (isMarket) {
@@ -1107,8 +1121,9 @@ test('every reachable chunk stays zoned and only the eleven beta wild cells roll
     [1, 2, 33, 34, 65, 66, 67, 68, 69, 70, 71, 72, 99, 100, 101, 102, 103, 104,
       131, 132, 133, 134, 135, 136, 163, 164, 165, 166, 167, 168,
       195, 196, 197, 198, 199, 200, 227, 228, 229, 230, 231, 232,
-      259, 260, 261, 291, 292, 293, 323, 324, 325],
-    'beta, Bay, Huskfield, Dewcap, Market and Crystal reachable chunks keep their authored zones');
+      259, 260, 261, 291, 292, 293, 323, 324, 325,
+      262, 263, 264, 294, 295, 296, 326, 327, 328].sort((a, b) => a - b),
+    'beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil reachable chunks keep their authored zones');
   const wildReach = [...reach].filter((key) => {
     const [x, y] = key.split(',').map(Number);
     return ((word(x, y) >> PROP_SHIFT) & PROP_ENCOUNTER_BIT) !== 0;
@@ -1327,6 +1342,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     '60,19->60,21', '61,20->60,18', // A3<->A4 W4-A gated entry / ungated return
     '48,26->46,26', '47,27->49,26', // A4<->A5 W5-A gated entry / ungated return
     '36,31->36,33', '37,32->36,30', // A5<->A6 W6-A gated entry / ungated return
+    '47,38->49,38', '48,39->46,38', // A6<->A7 W7-A gated entry / ungated return
   ]);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
@@ -1336,7 +1352,8 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
         (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 20 && y <= 31) ||
         (x >= 24 && x <= 47 && y >= 20 && y <= 31) ||
-        (x >= 24 && x <= 47 && y >= 32 && y <= 43);
+        (x >= 24 && x <= 47 && y >= 32 && y <= 43) ||
+        (x >= 48 && x <= 71 && y >= 32 && y <= 43);
       if (!targetKnown) {
         assert.ok(script.x < 8 && script.y < 8,
           `only dormant pre-area west-room demo warps leave known areas (${x},${y})`);
@@ -1387,7 +1404,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   // Trainer 25 is the shipping BiggestSquid level 10 row, appended after the
   // unchanged 0..24 beta rows (trainer 24 remains ardu at level 8).
   const opponents = fs.readFileSync(path.join(ROOT, 'data/opponents.csv'), 'utf8').trim().split(/\r?\n/);
-  assert.equal(opponents.length - 1, 30, 'opponents.csv has rows 0..29');
+  assert.equal(opponents.length - 1, 31, 'opponents.csv has rows 0..30');
   assert.match(opponents[25], /^ardu,ardu,ardu,8,0,0,/,
     'row 24 stays the Beta boss ardu at level 8');
   assert.match(opponents[26], /^biggestsquid,none,none,10,0,0,/,
@@ -1400,6 +1417,8 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     'row 28 is the final single zap at level 16');
   assert.match(opponents[30], /^skull,none,none,18,0,0,/,
     'row 29 is the shipping Crystal skull at level 18');
+  assert.match(opponents[31], /^shattercrab,none,none,20,0,0,/,
+    'row 30 is the W7-A fixture shattercrab at level 20');
 });
 
 test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
@@ -1526,12 +1545,14 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.deepEqual(plotCount.slice(4, 5), [1], 'Market plot yields one lure');
   assert.deepEqual(plotItem.slice(5, 6), [11], 'Crystal plot 5 yields item 11');
   assert.deepEqual(plotCount.slice(5, 6), [1], 'Crystal plot yields one lure');
-  assert.ok(plotItem.slice(6).every((byte) => byte === 255), 'unused plots stay sentinel 255');
-  assert.ok(plotCount.slice(6).every((byte) => byte === 0), 'unused plot counts stay zero');
+  assert.deepEqual(plotItem.slice(6, 7), [5], 'Fossil plot 6 yields water tier-2 item 5');
+  assert.deepEqual(plotCount.slice(6, 7), [1], 'Fossil plot yields one lure');
+  assert.ok(plotItem.slice(7).every((byte) => byte === 255), 'unused plots stay sentinel 255');
+  assert.ok(plotCount.slice(7).every((byte) => byte === 0), 'unused plot counts stay zero');
   const rewardFixture = readText('tst/fxdatatest/generated/reward_data.hpp');
   assert.ok(rewardFixture.includes('plotSlotCount = 8;'), 'reward fixture publishes eight plot slots');
-  assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 10, 2, 7, 11'),
-    'reward fixture publishes the beta, Bay, Huskfield, Dewcap, Market and Crystal plot rewards');
+  assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 10, 2, 7, 11, 5'),
+    'reward fixture publishes the beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil plot rewards');
   const drawPair = array('drawPair');
   const materialItem = array('materialItem');
   for (const row of bay.draw.chance) {
@@ -1580,10 +1601,12 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
     'final opponent row 28 appends after row 27');
   assert.ok(opponentsSource.includes('opponent_seed_29['),
     'shipping Crystal opponent row 29 appends after row 28');
-  assert.ok(!opponentsSource.includes('opponent_seed_30['), 'no opponent rows after 29');
+  assert.ok(opponentsSource.includes('opponent_seed_30['),
+    'W7-A fixture opponent row 30 appends after row 29');
+  assert.ok(!opponentsSource.includes('opponent_seed_31['), 'no opponent rows after 30');
   const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
-  assert.ok(opponentFixture.includes('opponentSeedCount = 30;'),
-    'packed opponent fixture keeps rows 0..29');
+  assert.ok(opponentFixture.includes('opponentSeedCount = 31;'),
+    'packed opponent fixture keeps rows 0..30');
 
   const flagsHeader = readText('src/flags/flags.hpp');
   const generatedFlags = [...flagsHeader.matchAll(/uint16_t (flag_[a-z0-9_]+) = (\d+);/g)]
@@ -1593,9 +1616,10 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
     ['flag_lesson', 3], ['flag_started', 4], ['flag_shellstone_complete', 5],
     ['flag_huskfield_complete', 6], ['flag_dewcap_complete', 7],
     ['flag_market_complete', 8], ['flag_crystal_complete', 9],
+    ['flag_fossil_complete', 10],
     ['flag_arena_market_0', 12], ['flag_arena_market_1', 13],
     ['flag_arena_market_2', 14],
-  ], 'base/area flags 0..9 stay put and arena flags stay fixed at 12..14');
+  ], 'base/area flags 0..10 stay put and arena flags stay fixed at 12..14');
 
   // Repeat-safe victory: trainer_win guards trainer 24 before 25, only
   // trainer_win sets flag_shellstone_complete, and the boss face prints the
@@ -1778,7 +1802,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     assert.ok(match, `stations.txt declares ${name}`);
     return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
   };
-  assert.deepEqual(stationArray('count'), [6], 'station descriptor keeps six sites');
+  assert.deepEqual(stationArray('count'), [7], 'station descriptor keeps seven sites');
   assert.deepEqual(stationArray('siteId').slice(0, 3), [0, 1, 2]);
   assert.deepEqual(stationArray('siteX').slice(0, 3), [9, 27, 52]);
   assert.deepEqual(stationArray('siteY').slice(0, 3), [2, 10, 10]);
@@ -1789,7 +1813,8 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     'packed site 2 group triples match the final Huskfield table offers');
   assert.deepEqual(stationArray('siteId').slice(3, 4), [3], 'W4-A site 3 appends');
   assert.deepEqual(stationArray('siteId').slice(4, 5), [4], 'W5-A site 4 appends');
-  assert.deepEqual(stationArray('siteId').slice(5), [5], 'W6-A site 5 appends');
+  assert.deepEqual(stationArray('siteId').slice(5, 6), [5], 'W6-A site 5 appends');
+  assert.deepEqual(stationArray('siteId').slice(6), [6], 'W7-A site 6 appends');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -1929,20 +1954,22 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     '60,19->60,21', '61,20->60,18',
     '48,26->46,26', '47,27->49,26',
     '36,31->36,33', '37,32->36,30',
+    '47,38->49,38', '48,39->46,38', // A6<->A7 W7-A gated entry / ungated return
   ]);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
-      if (x >= 48 && x <= 71 && y >= 32 && y <= 43) {
-        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A7 region`);
+      if (x >= 48 && x <= 71 && y >= 44 && y <= 55) {
+        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A8 region`);
       }
-      if (y >= 44) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
+      if (y >= 56) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
       const targetKnown = (x >= 8 && x <= 23 && y <= 11) ||
         (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 20 && y <= 31) ||
         (x >= 24 && x <= 47 && y >= 20 && y <= 31) ||
-        (x >= 24 && x <= 47 && y >= 32 && y <= 43);
+        (x >= 24 && x <= 47 && y >= 32 && y <= 43) ||
+        (x >= 48 && x <= 71 && y >= 32 && y <= 43);
       if (targetKnown) {
         assert.ok(declaredKnownWarps.has(`${script.x},${script.y}->${x},${y}`),
           `only declared links cross area boundaries: (${script.x},${script.y})->(${x},${y})`);
@@ -2165,7 +2192,7 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     assert.ok(match, `stations.txt declares ${name}`);
     return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
   };
-  assert.deepEqual(stationArray('count'), [6], 'station descriptor keeps six sites');
+  assert.deepEqual(stationArray('count'), [7], 'station descriptor keeps seven sites');
   assert.deepEqual(stationArray('siteId').slice(0, 4), [0, 1, 2, 3]);
   assert.deepEqual(stationArray('siteX').slice(0, 4), [9, 27, 52, 57]);
   assert.deepEqual(stationArray('siteY').slice(0, 4), [2, 10, 10, 21]);
@@ -2175,7 +2202,8 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     [9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13],
     'packed site 3 group triples match the final Dewcap table offers');
   assert.deepEqual(stationArray('siteId').slice(4, 5), [4], 'W5-A site 4 appends');
-  assert.deepEqual(stationArray('siteId').slice(5), [5], 'W6-A site 5 appends');
+  assert.deepEqual(stationArray('siteId').slice(5, 6), [5], 'W6-A site 5 appends');
+  assert.deepEqual(stationArray('siteId').slice(6), [6], 'W7-A site 6 appends');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -2343,20 +2371,22 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     '60,19->60,21', '61,20->60,18',
     '48,26->46,26', '47,27->49,26',
     '36,31->36,33', '37,32->36,30',
+    '47,38->49,38', '48,39->46,38', // A6<->A7 W7-A gated entry / ungated return
   ]);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
-      if (x >= 48 && x <= 71 && y >= 32 && y <= 43) {
-        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A7 region`);
+      if (x >= 48 && x <= 71 && y >= 44 && y <= 55) {
+        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A8 region`);
       }
-      if (y >= 44) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
+      if (y >= 56) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
       const targetKnown = (x >= 8 && x <= 23 && y <= 11) ||
         (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 20 && y <= 31) ||
         (x >= 24 && x <= 47 && y >= 20 && y <= 31) ||
-        (x >= 24 && x <= 47 && y >= 32 && y <= 43);
+        (x >= 24 && x <= 47 && y >= 32 && y <= 43) ||
+        (x >= 48 && x <= 71 && y >= 32 && y <= 43);
       if (targetKnown) {
         assert.ok(declaredKnownWarps.has(`${script.x},${script.y}->${x},${y}`),
           `only declared links cross area boundaries: (${script.x},${script.y})->(${x},${y})`);
@@ -2592,12 +2622,12 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     assert.ok(match, `stations.txt declares ${name}`);
     return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
   };
-  assert.deepEqual(stationArray('count'), [6], 'station descriptor keeps six sites');
-  assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3, 4, 5]);
-  assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57, 40, 40]);
-  assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21, 24, 33]);
-  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 15, 15],
-    'site 4 and site 5 each offer all four lure groups');
+  assert.deepEqual(stationArray('count'), [7], 'station descriptor keeps seven sites');
+  assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57, 40, 40, 53]);
+  assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21, 24, 33, 38]);
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 15, 15, 1],
+    'sites 4/5 offer four groups and fixture site 6 offers one');
   assert.deepEqual(stationArray('groupSpecies').slice(36, 48),
     [9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13],
     'packed site 3 group triples stay the final Dewcap table offers');
@@ -2607,6 +2637,10 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.deepEqual(stationArray('groupSpecies').slice(60, 72),
     [9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9],
     'packed site 5 group triples match the final Crystal table offers');
+  assert.deepEqual(stationArray('groupSpecies').slice(72, 75), [9, 14, 15],
+    'packed site 6 fixture group matches the Fossil contract');
+  assert.ok(stationArray('groupSpecies').slice(75).every((byte) => byte === 0xFF),
+    'site 6 unsupported fixture groups stay 0xFF');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -2779,20 +2813,22 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     '60,19->60,21', '61,20->60,18',
     '48,26->46,26', '47,27->49,26',
     '36,31->36,33', '37,32->36,30',
+    '47,38->49,38', '48,39->46,38', // A6<->A7 W7-A gated entry / ungated return
   ]);
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
-      if (x >= 48 && x <= 71 && y >= 32 && y <= 43) {
-        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A7 region`);
+      if (x >= 48 && x <= 71 && y >= 44 && y <= 55) {
+        assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens the unbuilt A8 region`);
       }
-      if (y >= 44) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
+      if (y >= 56) assert.fail(`warp (${script.x},${script.y})->(${x},${y}) opens a later region`);
       const targetKnown = (x >= 8 && x <= 23 && y <= 11) ||
         (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
         (x >= 48 && x <= 71 && y >= 20 && y <= 31) ||
         (x >= 24 && x <= 47 && y >= 20 && y <= 31) ||
-        (x >= 24 && x <= 47 && y >= 32 && y <= 43);
+        (x >= 24 && x <= 47 && y >= 32 && y <= 43) ||
+        (x >= 48 && x <= 71 && y >= 32 && y <= 43);
       if (targetKnown) {
         assert.ok(declaredKnownWarps.has(`${script.x},${script.y}->${x},${y}`),
           `only declared links cross area boundaries: (${script.x},${script.y})->(${x},${y})`);
@@ -2936,7 +2972,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.deepEqual(arenaRows.map((row) => row.id), [0, 1, 2],
     'arena ids are contiguous from 0');
   const opponentCount = readText('data/opponents.csv').trim().split(/\r?\n/).length - 1;
-  assert.equal(opponentCount, 30, 'opponents 0..29 bound arena trainers');
+  assert.equal(opponentCount, 31, 'opponents 0..30 bound arena trainers');
   const reservedBaseFlags = new Set([
     'flag_beta_complete', 'flag_door', 'flag_gift', 'flag_lesson',
     'flag_started', 'flag_shellstone_complete', 'flag_huskfield_complete',
@@ -2959,8 +2995,9 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.match(arenaFlagsHeader, /uint16_t flag_arena_market_1 = 13;/);
   assert.match(arenaFlagsHeader, /uint16_t flag_arena_market_2 = 14;/);
   assert.match(arenaFlagsHeader, /uint16_t flag_crystal_complete = 9;/);
-  assert.ok(!/uint16_t flag_[a-z0-9_]+ = (10|11);/.test(arenaFlagsHeader),
-    'reserved base bits 10..11 remain holes');
+  assert.match(arenaFlagsHeader, /uint16_t flag_fossil_complete = 10;/);
+  assert.ok(!/uint16_t flag_[a-z0-9_]+ = 11;/.test(arenaFlagsHeader),
+    'reserved base bit 11 remains a hole');
   const flagArrayHeader = readText('src/flags/flag_bit_array.hpp');
   assert.match(flagArrayHeader, /FLAG_BIT_ARRAY\[2\]/,
     'flag bit array spans through arena bit 14');
@@ -3025,7 +3062,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
 // W6-A · Crystal Cavern terrain, landmarks and gated two-way link
 // (CreatureGathererFX-jp8.12.14).
 // ---------------------------------------------------------------------------
-test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary', () => {
+test('Crystal Cavern contract, terrain, landmarks, links and A6/A7 boundary', () => {
   const m = crystalContract;
   assert.equal(m.contract, 'area');
   assert.equal(m.slug, 'crystal-cavern');
@@ -3054,7 +3091,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
     'Crystal boss is single skull level 18 on trainer row 29',
   );
   const links = m.link;
-  assert.equal(links.length, 2, 'exactly the two A5<->A6 links are declared; no A7 link');
+  assert.equal(links.length, 2, 'Crystal declares its two A5<->A6 links; A6/A7 links live in Fossil Grotto');
   assert.deepEqual(links[0], {
     from: 'market-city', x: 36, y: 31, to: 'crystal-cavern',
     arrive_x: 36, arrive_y: 33, flag: 'flag_market_complete',
@@ -3063,8 +3100,9 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
     from: 'crystal-cavern', x: 37, y: 32, to: 'market-city',
     arrive_x: 36, arrive_y: 30,
   }, 'A6->A5 return is ungated');
+  assert.ok(!links.some((link) => link.to === 'fossil-grotto'),
+    'A6/A7 links live in the Fossil Grotto contract');
   for (const link of links) {
-    assert.notEqual(link.to, 'fossil-grotto', 'exit east to A7 stays sealed');
     assert.ok(link.arrive_x >= 24, 'no arrival outside A5/A6');
   }
   assert.equal(m.station.length, 1);
@@ -3217,10 +3255,17 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
     assert.equal(isWalkableWord(word(x, 31)) && isWalkableWord(word(x, 32)), false,
       `no walkable A5/A6 boundary pair on column ${x}`);
   }
+  assert.equal(tileAt(46, 38), 832, 'A6 arrival (46,38) is safe grit floor');
+  assert.equal(safeWalkable(46, 38), true, 'A6 arrival is safe walkable');
+  assert.equal(tileAt(47, 38), 832, 'A6 departure (47,38) is safe grit floor');
+  assert.equal(safeWalkable(47, 38), true, 'A6 departure is walkable non-encounter');
+  assert.equal(isWalkableWord(word(47, 39)), false, 'A6 (47,39) stays solid beside A7 return');
   for (let y = 32; y <= 43; y += 1) {
-    assert.equal(isWalkableWord(word(47, y)), false, `A6 east edge (47,${y}) stays solid`);
+    if (y !== 38) assert.equal(isWalkableWord(word(47, y)), false, `A6 east edge (47,${y}) stays solid`);
+    assert.equal(isWalkableWord(word(47, y)) && isWalkableWord(word(48, y)), false,
+      `no walkable A6/A7 boundary pair on row ${y}`);
   }
-  assert.equal(isWalkableWord(word(47, 38)), false, 'A6 (47,38) A7 exit stays sealed');
+  assert.equal(isWalkableWord(word(48, 38)), false, 'A7 (48,38) stays solid beside A6 departure');
 
   // Landmarks and terrain roles.
   assert.equal(tileAt(36, 33), 832, 'entry/start is safe floor');
@@ -3267,8 +3312,9 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
     [tileAt(36, 41), tileAt(37, 41), tileAt(38, 41)],
     [833, 833, 833], 'wild patch GID 833 flecks');
 
-  // Walking graph: 93 walkable / 3 wild / 90 safe, all reachable, all nine
-  // chunks; safe route reaches every landmark and reserved approach.
+  // Walking graph: 95 walkable / 3 wild / 92 safe (two additive A6/A7
+  // boundary cells), all reachable, all nine chunks; safe route reaches every
+  // landmark and reserved approach.
   const crystalReach = bfsReachable(word, 36, 33);
   let crystalWalkable = 0;
   let crystalWild = 0;
@@ -3283,7 +3329,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
       crystalChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(crystalWalkable, 93, 'Crystal has 93 walkable cells');
+  assert.equal(crystalWalkable, 95, 'Crystal has 95 walkable cells including two A6/A7 boundary cells');
   assert.equal(crystalWild, 3, 'Crystal has one three-cell dry cave wild patch');
   assert.equal(crystalReach.size, crystalWalkable, 'all Crystal walkable cells connect to entry');
   assert.deepEqual([...crystalChunks].sort((a, b) => a - b),
@@ -3309,11 +3355,12 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
       }
     }
   }
-  assert.equal(safeSeen.size, safeCrystal.size, 'all 90 safe Crystal cells connect to entry');
+  assert.equal(safeSeen.size, safeCrystal.size, 'all 92 safe Crystal cells connect to entry');
   for (const [name, x, y] of [
     ['arrival', 36, 33], ['return', 37, 32], ['rest approach', 40, 35],
     ['box approach', 40, 34], ['plant approach', 41, 35],
     ['boss approach', 29, 38], ['wild entry', 39, 41],
+    ['A6/A7 arrival', 46, 38], ['A6/A7 departure', 47, 38],
   ]) {
     assert.ok(safeSeen.has(`${x},${y}`), `safe Crystal route reaches ${name} (${x},${y})`);
   }
@@ -3349,9 +3396,9 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
   for (const script of worldMap.scripts) {
     for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
       const x = Number(match[1]); const y = Number(match[2]);
-      assert.equal(x >= 48 && x <= 71 && y >= 32 && y <= 43, false,
-        'no warp opens the unbuilt A7 region');
-      assert.equal(y >= 44, false, 'no warp opens a later region');
+      assert.equal(x >= 48 && x <= 71 && y >= 44 && y <= 55, false,
+        'no warp opens the unbuilt A8 region');
+      assert.equal(y >= 56, false, 'no warp opens a later region');
     }
   }
   const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
@@ -3363,6 +3410,8 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
   assert.equal(oneAt(36, 31), 'on stand; if flag_market_complete warp 36 33;',
     'A5 departure is gated by flag_market_complete');
   assert.equal(oneAt(37, 32), 'on stand; warp 36 30;', 'A6 return trigger is ungated');
+  assert.equal(oneAt(47, 38), 'on stand; if flag_crystal_complete warp 49 38;',
+    'A6 departure to Fossil Grotto is guarded by flag_crystal_complete');
   assert.equal(oneAt(40, 34), 'on face; heal; say {Party rested};');
   assert.equal(oneAt(40, 33),
     'on face; if station 5 busy say {Another box|holds your lure}; if station 5 busy stop; station 5;');
@@ -3371,7 +3420,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
   assert.equal(oneAt(30, 38),
     'on face; if flag_crystal_complete say {Cavern cleared}; if flag_crystal_complete stop; train 29;',
     'Crystal boss face is repeat-safe with Cavern cleared before train 29');
-  for (const [x, y] of [[36, 30], [36, 33], [40, 32], [40, 35], [41, 35], [29, 38], [36, 32], [47, 38]]) {
+  for (const [x, y] of [[36, 30], [36, 33], [40, 32], [40, 35], [41, 35], [29, 38], [36, 32], [46, 38]]) {
     assert.equal(scriptsAt(x, y).length, 0, `quiet/reserved cell (${x},${y}) has no script`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
       `quiet/reserved cell (${x},${y}) has no NPC script`);
@@ -3383,16 +3432,19 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
   const crystalTrainerWin = worldMap.scripts.find(
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(crystalTrainerWin, 'trainer_win global handler exists');
-  assert.ok(crystalTrainerWin.script.endsWith(
+  assert.ok(crystalTrainerWin.script.includes(
     'if trainer 29 set flag_crystal_complete; if trainer 29 say {Cavern cleared};'),
   'trainer 29 sets flag_crystal_complete and the Cavern cleared page');
+  assert.ok(crystalTrainerWin.script.endsWith(
+    'if trainer 30 set flag_fossil_complete; if trainer 30 say {Grotto cleared};'),
+  'trainer 30 appends after the trainer 29 cleared branch');
   assert.ok(crystalTrainerWin.script.indexOf('if trainer 28 set flag_market_complete;') <
     crystalTrainerWin.script.indexOf('if trainer 29 set flag_crystal_complete;'),
     'trainer 29 follows trainer 28 in the trainer_win guard order');
   assert.deepEqual(worldMap.scripts.filter((s) => /\bset flag_crystal_complete\b/.test(s.script)),
     [crystalTrainerWin], 'only trainer_win sets flag_crystal_complete');
   const scriptsHeader = readText('fxdata/generated/scripts.hpp');
-  for (const [slot, limit] of [[228, 12], [260, 38], [261, 81], [291, 20]]) {
+  for (const [slot, limit] of [[228, 12], [260, 38], [261, 81], [291, 20], [293, 12]]) {
     const match = scriptsHeader.match(new RegExp(`uint8_t blob${slot}\\[\\] = \\{([^}]*)\\};`));
     assert.ok(match, `generated scripts.hpp declares Crystal chunk ${slot} slot`);
     const bytes = match[1].split(',').filter((v) => v.trim() !== '').length;
@@ -3401,11 +3453,363 @@ test('Crystal Cavern contract, terrain, landmarks, links and sealed A7 boundary'
   }
 });
 
+
+// ---------------------------------------------------------------------------
+// W7-A · Fossil Grotto terrain, landmarks, reserved FF-5 targets and link
+// (CreatureGathererFX-jp8.12.17).
+// ---------------------------------------------------------------------------
+test('Fossil Grotto contract, terrain, reserved field targets, links and sealed A8 boundary', () => {
+  const m = fossilContract;
+  assert.equal(m.contract, 'area');
+  assert.equal(m.slug, 'fossil-grotto');
+  assert.equal(m.encounters_source, '../../fxdata/data/encounters.txt');
+  assert.deepEqual(
+    [m.area.min_x, m.area.max_x, m.area.min_y, m.area.max_y],
+    [48, 71, 32, 43],
+  );
+  assert.deepEqual(
+    [m.area.start_x, m.area.start_y, m.area.rest_x, m.area.rest_y,
+      m.area.box_x, m.area.box_y, m.area.plant_x, m.area.plant_y,
+      m.area.boss_x, m.area.boss_y],
+    [49, 38, 53, 39, 53, 38, 54, 39, 64, 38],
+  );
+  assert.deepEqual(
+    [m.plant_source.plot_index, m.plant_source.lure_type, m.plant_source.lure_tier,
+      m.plant_source.item_id, m.plant_source.count],
+    [6, 1, 2, 5, 1],
+    'Fossil plot index 6 yields water tier-2 item 5',
+  );
+  assert.deepEqual(
+    [m.boss.species, m.boss.level, m.boss.trainer_row, m.boss.trainer,
+      m.boss.gather_allowed, m.boss.escape_allowed, m.boss.repeat_reward,
+      m.boss.victory_flag],
+    [5, 20, 30, true, false, false, false, 'flag_fossil_complete'],
+    'Fossil boss is single shattercrab level 20 on trainer row 30',
+  );
+  assert.equal(m.field_source, undefined, 'W7-A authors no field source rows');
+  assert.equal(m.shop, undefined, 'Fossil contract authors no shop rows');
+  assert.equal(m.arena, undefined, 'Fossil contract authors no arena rows');
+  const links = m.link;
+  assert.equal(links.length, 2, 'exactly the two A6<->A7 links are declared; no A8 link');
+  assert.deepEqual(links[0], {
+    from: 'crystal-cavern', x: 47, y: 38, to: 'fossil-grotto',
+    arrive_x: 49, arrive_y: 38, flag: 'flag_crystal_complete',
+  }, 'A6->A7 departure is gated by flag_crystal_complete');
+  assert.deepEqual(links[1], {
+    from: 'fossil-grotto', x: 48, y: 39, to: 'crystal-cavern',
+    arrive_x: 46, arrive_y: 38,
+  }, 'A7->A6 return is ungated');
+  for (const link of links) {
+    assert.notEqual(link.to, 'reliquary-steps', 'exit south to A8 stays sealed');
+    assert.notEqual(link.from, 'reliquary-steps', 'no return link from unbuilt A8');
+  }
+  const allowed = new Set(m.encounters.allowed_species);
+  assert.deepEqual(m.encounters.allowed_species, [9, 14, 15, 3],
+    'Fossil fixture roster is the shipping-safe [9,14,15,3]');
+  for (const species of m.encounters.allowed_species) {
+    assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 in Fossil');
+  }
+  assert.deepEqual([m.encounters.level_min, m.encounters.level_max], [14, 16]);
+  assert.equal(m.encounters.table_count, 5);
+  assert.equal(m.encounters.slots_per_table, 10);
+  assert.deepEqual(m.encounters.table.map((t) => [t.name, t.lure_type]),
+    [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
+  const fixtureFossilTables = [
+    [9, 14, 15, 3, 9, 14, 15, 3, 9, 14],
+    [9, 9, 14, 9, 15, 9, 3, 9, 14, 15],
+    [15, 15, 14, 15, 9, 15, 3, 15, 14, 9],
+    [14, 14, 9, 14, 15, 14, 3, 14, 9, 15],
+    [3, 3, 14, 3, 15, 3, 9, 3, 14, 15],
+  ];
+  assert.deepEqual(m.encounters.table.map((t) => t.species), fixtureFossilTables,
+    'Fossil fixture tables match encounters.txt rows 30..34');
+  for (const table of m.encounters.table) {
+    assert.equal(table.species.length, 10, `Fossil table ${table.name} has ten slots`);
+    for (const species of table.species) {
+      assert.ok(allowed.has(species), `Fossil table ${table.name} uses roster species`);
+    }
+  }
+  const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
+  const expectedFossilRates = new Map([[9, 75], [14, 50], [15, 50], [3, 75]]);
+  assert.equal(m.draw.chance.length, m.encounters.allowed_species.length);
+  assert.deepEqual(m.draw.chance.map((row) => row.species), m.encounters.allowed_species);
+  for (const row of m.draw.chance) {
+    assert.equal(row.percent, expectedFossilRates.get(row.species));
+    if (betaRates.has(row.species)) {
+      assert.equal(row.percent, betaRates.get(row.species),
+        `Fossil shared species ${row.species} keeps its shared draw rate`);
+    }
+  }
+  assert.equal(m.station.length, 1);
+  const site = m.station[0];
+  assert.deepEqual([site.id, site.x, site.y, site.habitat, site.tracks, site.ready,
+    site.frame_base, site.reveal], [6, 53, 38, 'fossil', 6, 12, 4, 'visitor']);
+  assert.equal(site.group.length, 1, 'W7-A fixture site 6 carries one valid group');
+  assert.deepEqual(site.group[0], { lure_type: 0, species: [9, 14, 15] });
+  const labelSpecies = new Set([
+    ...labels.map((label) => label.species),
+    ...((huskfieldContract.labels && huskfieldContract.labels.creature) || []).map((label) => label.species),
+    ...((marketCityContract.labels && marketCityContract.labels.creature) || []).map((label) => label.species),
+    ...((crystalContract.labels && crystalContract.labels.creature) || []).map((label) => label.species),
+  ]);
+  for (const species of site.group[0].species) {
+    assert.ok(allowed.has(species), 'fixture station offer uses the Fossil roster');
+    assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+  }
+  assert.match(readText('src/flags/flags.hpp'), /uint16_t flag_fossil_complete = 10;/,
+    'flag_fossil_complete takes reserved base bit 10 without moving arena flags');
+  assert.match(readText('src/flags/flags.hpp'), /uint16_t flag_arena_market_0 = 12;/);
+  assert.match(readText('src/flags/flags.hpp'), /uint16_t flag_arena_market_2 = 14;/);
+  assert.ok(!/uint16_t flag_[a-z0-9_]+ = 11;/.test(readText('src/flags/flags.hpp')),
+    'reserved base bit 11 remains a hole');
+
+  const word = loadGeneratedCollision();
+  const tileAt = (x, y) => tileIdOf(word(x, y));
+  const safeWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) === 0;
+  const wildWalkable = (x, y) => isWalkableWord(word(x, y)) &&
+    ((word(x, y) >> PROP_SHIFT) & (1 << 4)) !== 0;
+  const props = new Map();
+  for (const match of readText('maps/tiles.tsx')
+    .matchAll(/<tile id="(\d+)"[^>]*>([\s\S]*?)<\/tile>/g)) {
+    const values = {};
+    for (const prop of match[2].matchAll(/name="(\w+)" type="bool" value="(true|false)"/g)) {
+      values[prop[1]] = prop[2] === 'true';
+    }
+    props.set(Number(match[1]) + 1, values);
+  }
+
+  // A6/A7 boundary: A6 arrival/departure safe floor; A7 arrival/return safe
+  // floor; no ordinary walkable pair across x47/x48; A7 (48,38) solid.
+  assert.equal(tileAt(46, 38), 832, 'A6 arrival (46,38) is safe grit floor');
+  assert.equal(safeWalkable(46, 38), true, 'A6 arrival is safe walkable');
+  assert.equal(tileAt(47, 38), 832, 'A6 departure (47,38) is safe grit floor');
+  assert.equal(safeWalkable(47, 38), true, 'A6 departure is walkable non-encounter');
+  assert.equal(tileAt(48, 38), 770, 'A7 (48,38) is solid shade beside A6 departure');
+  assert.equal(isWalkableWord(word(48, 38)), false, 'A7 (48,38) stays solid');
+  assert.equal(tileAt(48, 39), 832, 'A7 return trigger (48,39) is safe grit floor');
+  assert.equal(safeWalkable(48, 39), true, 'A7 return trigger is safe walkable');
+  assert.equal(tileAt(49, 38), 832, 'A7 arrival (49,38) is safe grit floor');
+  assert.equal(safeWalkable(49, 38), true, 'A7 arrival is safe walkable');
+  assert.equal(isWalkableWord(word(47, 39)), false, 'A6 (47,39) stays solid beside A7 return');
+  for (let y = 32; y <= 43; y += 1) {
+    assert.equal(isWalkableWord(word(47, y)) && isWalkableWord(word(48, y)), false,
+      `no walkable A6/A7 boundary pair on row ${y}`);
+  }
+  for (let y = 32; y <= 43; y += 1) {
+    assert.equal(isWalkableWord(word(71, y)), false, `Fossil east edge (71,${y}) stays solid`);
+  }
+  for (let x = 48; x <= 71; x += 1) {
+    assert.equal(isWalkableWord(word(x, 43)), false, `Fossil south edge (${x},43) stays solid`);
+  }
+  assert.equal(tileAt(60, 43), 845, 'A8-exit arch (60,43) is solid fossil ribs GID 845');
+  assert.equal(isWalkableWord(word(60, 43)), false, 'Fossil (60,43) A8 exit stays sealed');
+
+  // Terrain roles and landmarks.
+  assert.equal(tileAt(49, 38), 832, 'entry/start is safe grit floor');
+  assert.equal(tileAt(53, 39), 832, 'rest (53,39) is safe grit floor');
+  assert.equal(safeWalkable(53, 39), true, 'rest cell is safe walkable');
+  assert.equal(tileAt(53, 38), 545, 'box/station (53,38) is spare box GID 545');
+  assert.equal((word(53, 38) >> PROP_SHIFT) & (1 << 5), 1 << 5, 'box carries spare bit');
+  assert.equal(isWalkableWord(word(53, 38)), false, 'box prop is non-walkable');
+  assert.equal(tileAt(54, 39), 551, 'plant plot 6 (54,39) is plantable plot GID 551');
+  assert.equal((word(54, 39) >> PROP_SHIFT) & (1 << 2), 1 << 2, 'plot carries plantable bit');
+  assert.equal(isWalkableWord(word(54, 39)), false, 'plot prop is non-walkable');
+  assert.equal(tileAt(64, 38), 845, 'boss tile (64,38) is solid fossil ribs GID 845');
+  assert.equal(isWalkableWord(word(64, 38)), false, 'boss tile is non-walkable');
+  assert.equal(tileAt(63, 38), 832, 'boss approach (63,38) is safe grit floor');
+  assert.equal(safeWalkable(63, 38), true, 'boss approach is safe walkable');
+  assert.deepEqual(
+    [tileAt(56, 38), tileAt(57, 38), tileAt(56, 39), tileAt(57, 39)],
+    [840, 841, 842, 843], 'four-tile ammonite landmark GIDs 840..843');
+  for (const [x, y] of [[56, 38], [57, 38], [56, 39], [57, 39]]) {
+    assert.equal(isWalkableWord(word(x, y)), false, `ammonite (${x},${y}) is blocked`);
+    assert.equal(props.get(tileAt(x, y)).water ?? false, false, 'ammonite is dry landmark');
+  }
+  assert.equal(tileAt(62, 37), 846, 'lake-edge fishing target (62,37) is blocked lake GID 846');
+  assert.equal(isWalkableWord(word(62, 37)), false, 'lake fishing target is non-walkable');
+  assert.equal(props.get(846).water, true, 'lake target has water role');
+  assert.equal(safeWalkable(62, 38), true, 'lake fishing approach (62,38) is dry safe floor');
+  assert.equal(tileAt(62, 38), 832, 'lake fishing approach GID 832');
+  assert.equal(tileAt(56, 39), 842, 'ammonite fossil target (56,39) is GID 842');
+  assert.equal(isWalkableWord(word(56, 39)), false, 'ammonite fossil target is non-walkable');
+  assert.equal(safeWalkable(56, 40), true, 'ammonite fossil approach (56,40) is dry safe floor');
+  assert.equal(tileAt(56, 40), 832, 'ammonite fossil approach GID 832');
+  let fossilWater = 0;
+  for (let y = 32; y <= 43; y += 1) {
+    for (let x = 48; x <= 71; x += 1) {
+      if (props.get(tileAt(x, y)).water) {
+        fossilWater += 1;
+        assert.equal(isWalkableWord(word(x, y)), false, `lake water (${x},${y}) is blocked`);
+        assert.equal(wildWalkable(x, y), false, `lake water (${x},${y}) has no encounter`);
+        assert.ok([846, 847].includes(tileAt(x, y)), `lake water (${x},${y}) uses lake/spring GIDs`);
+      }
+    }
+  }
+  assert.equal(fossilWater, 32, 'Fossil lake spans 32 blocked water tiles');
+  // Dry fossil-floor encounter patch (GID 839 bones), not water.
+  const wildCells = [];
+  for (let y = 32; y <= 43; y += 1) {
+    for (let x = 48; x <= 71; x += 1) {
+      if (wildWalkable(x, y)) {
+        wildCells.push(`${x},${y}`);
+        assert.equal(tileAt(x, y), 839, `wild cell (${x},${y}) is dry fossil bones`);
+        assert.equal(props.get(839).water ?? false, false, 'wild floor is not water');
+      }
+    }
+  }
+  assert.deepEqual(wildCells.sort(), ['67,40', '68,40', '69,40'],
+    'Fossil wild cells are exactly the three-cell dry fossil-floor patch');
+  assert.deepEqual(
+    [tileAt(67, 40), tileAt(68, 40), tileAt(69, 40)],
+    [839, 839, 839], 'wild patch GID 839 bones');
+
+  // Walking graph: 176 walkable / 3 wild / 173 safe, all reachable, all nine
+  // chunks; dry safe route reaches every landmark, reserved field approach
+  // and wild-patch entry without crossing water or wild ground.
+  const fossilReach = bfsReachable(word, 49, 38);
+  let fossilWalkable = 0;
+  let fossilWild = 0;
+  const fossilChunks = new Set();
+  const fossilTiles = new Set();
+  for (let y = 32; y <= 43; y += 1) {
+    for (let x = 48; x <= 71; x += 1) {
+      fossilTiles.add(tileAt(x, y));
+      if (!isWalkableWord(word(x, y))) continue;
+      fossilWalkable += 1;
+      if (wildWalkable(x, y)) fossilWild += 1;
+      fossilChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
+    }
+  }
+  assert.equal(fossilWalkable, 176, 'Fossil has 176 walkable cells');
+  assert.equal(fossilWild, 3, 'Fossil has one three-cell dry fossil-floor wild patch');
+  assert.equal(fossilReach.size, fossilWalkable, 'all Fossil walkable cells connect to entry');
+  assert.deepEqual([...fossilChunks].sort((a, b) => a - b),
+    [262, 263, 264, 294, 295, 296, 326, 327, 328], 'Fossil reaches all nine chunks');
+  for (const key of fossilReach) {
+    const [x, y] = key.split(',').map(Number);
+    assert.ok(x >= 48 && x <= 71 && y >= 32 && y <= 43,
+      `Fossil walking stays inside its bounds: (${x},${y})`);
+  }
+  const safeFossil = new Set([...fossilReach].filter((key) => {
+    const [x, y] = key.split(',').map(Number);
+    return !wildWalkable(x, y);
+  }));
+  const safeSeen = new Set(['49,38']);
+  const queue = [[49, 38]];
+  while (queue.length) {
+    const [x, y] = queue.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const key = `${x + dx},${y + dy}`;
+      if (safeFossil.has(key) && !safeSeen.has(key)) {
+        safeSeen.add(key);
+        queue.push([x + dx, y + dy]);
+      }
+    }
+  }
+  assert.equal(safeSeen.size, safeFossil.size, 'all 173 safe Fossil cells connect to entry');
+  for (const [name, x, y] of [
+    ['arrival', 49, 38], ['return', 48, 39], ['rest approach', 53, 40],
+    ['box approach', 53, 39], ['plant approach', 54, 40],
+    ['ammonite fossil approach', 56, 40], ['lake fishing approach', 62, 38],
+    ['boss approach', 63, 38], ['wild entry', 66, 40],
+  ]) {
+    assert.ok(safeSeen.has(`${x},${y}`), `safe Fossil route reaches ${name} (${x},${y})`);
+  }
+  for (const gid of fossilTiles) {
+    assert.ok((gid >= 769 && gid <= 848) || gid === 545 || gid === 551,
+      `Fossil terrain GID ${gid} is shared library art or a pinned prop`);
+    assert.ok(props.has(gid), `Fossil terrain GID ${gid} has explicit TSX properties`);
+  }
+  assert.deepEqual([...fossilTiles].sort((a, b) => a - b),
+    [545, 551, 770, 805, 828, 829, 832, 837, 839, 840, 841, 842, 843, 844, 845, 846, 847],
+    'Fossil uses 15 shared library GIDs plus the two pinned props');
+  for (const gid of [...fossilTiles].filter((v) => v >= 769 && v <= 848)) {
+    for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
+      assert.equal(typeof props.get(gid)[name], 'boolean',
+        `Fossil library GID ${gid} has explicit TSX role ${name}`);
+    }
+  }
+  assert.equal(props.get(832).walkable, true);
+  assert.equal(props.get(832).encounter, false);
+  assert.equal(props.get(839).walkable, true);
+  assert.equal(props.get(839).encounter, true);
+  assert.equal(props.get(846).water, true);
+  assert.equal(props.get(847).water, true);
+  assert.equal(props.get(846).walkable, false);
+  assert.equal(props.get(847).walkable, false);
+  for (const gid of [770, 828, 829, 837, 840, 841, 842, 843, 844, 845]) {
+    assert.equal(props.get(gid).walkable, false, `Fossil solid GID ${gid} is blocked`);
+  }
+
+  // Sealed A8 boundary: no warp/link opens A8 bounds x48..71 y44..55 or later.
+  for (const script of worldMap.scripts) {
+    for (const match of script.script.matchAll(/\bwarp\s+(\d+)\s+(\d+);/g)) {
+      const x = Number(match[1]); const y = Number(match[2]);
+      assert.equal(x >= 48 && x <= 71 && y >= 44 && y <= 55, false,
+        'no warp opens the unbuilt A8 region');
+      assert.equal(y >= 56, false, 'no warp opens a later region');
+    }
+  }
+  for (const field of [...worldMap.scripts, ...worldMap.npcs]) {
+    if (typeof field.script === 'string') {
+      assert.ok(!/\bfield\s+[23]\b/.test(field.script),
+        'W7-A authors no field 2/3 scripts (FF-5 owns them)');
+    }
+  }
+  const scriptsAt = (x, y) => worldMap.scripts.filter((s) => s.x === x && s.y === y);
+  const oneAt = (x, y) => {
+    const found = scriptsAt(x, y);
+    assert.equal(found.length, 1, `one script at (${x},${y})`);
+    return found[0].script;
+  };
+  assert.equal(oneAt(48, 39), 'on stand; warp 46 38;', 'A7 return trigger is ungated');
+  assert.equal(oneAt(53, 39), 'on face; heal; say {Party rested};');
+  assert.equal(oneAt(53, 38),
+    'on face; if station 6 busy say {Another box|holds your lure}; if station 6 busy stop; station 6;');
+  assert.equal(oneAt(54, 39),
+    'on face; if stage 6 0 plant 6; if stage 6 1 say {Growing}; if stage 6 1 stop; if stage 6 2 say {Growing}; if stage 6 2 stop; harvest 6; if ok say {Lure picked}; if !ok say {Bag full};');
+  assert.equal(oneAt(64, 38),
+    'on face; if flag_fossil_complete say {Grotto cleared}; if flag_fossil_complete stop; train 30;',
+    'Fossil boss face is repeat-safe with Grotto cleared before train 30');
+  for (const [x, y] of [[46, 38], [49, 38], [48, 38], [53, 40], [54, 40],
+    [56, 39], [56, 40], [62, 37], [62, 38], [63, 38], [60, 43]]) {
+    assert.equal(scriptsAt(x, y).length, 0, `quiet/reserved cell (${x},${y}) has no script`);
+    assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
+      `quiet/reserved cell (${x},${y}) has no NPC script`);
+  }
+  const fossilTrainerWin = worldMap.scripts.find(
+    (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
+  assert.ok(fossilTrainerWin, 'trainer_win global handler exists');
+  assert.ok(fossilTrainerWin.script.endsWith(
+    'if trainer 30 set flag_fossil_complete; if trainer 30 say {Grotto cleared};'),
+  'trainer 30 sets flag_fossil_complete and the Grotto cleared page');
+  assert.ok(fossilTrainerWin.script.indexOf('if trainer 29 set flag_crystal_complete;') <
+    fossilTrainerWin.script.indexOf('if trainer 30 set flag_fossil_complete;'),
+    'trainer 30 follows trainer 29 in the trainer_win guard order');
+  assert.deepEqual(worldMap.scripts.filter((s) => /\bset flag_fossil_complete\b/.test(s.script)),
+    [fossilTrainerWin], 'only trainer_win sets flag_fossil_complete');
+  const scriptsHeader = readText('fxdata/generated/scripts.hpp');
+  for (const [slot, limit] of [[294, 89], [295, 20], [296, 20], [326, 61]]) {
+    const match = scriptsHeader.match(new RegExp(`uint8_t blob${slot}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `generated scripts.hpp declares Fossil chunk ${slot} slot`);
+    const bytes = match[1].split(',').filter((v) => v.trim() !== '').length;
+    assert.ok(bytes > 0 && bytes <= 128, `Fossil chunk ${slot} slot uses ${bytes}/128 bytes`);
+    assert.ok(bytes >= limit, `Fossil chunk ${slot} slot size ${bytes} >= expected ${limit}`);
+  }
+  const trainerWinBlob = scriptsHeader.match(/uint8_t blob2051\[\] = \{([^}]*)\};/);
+  assert.ok(trainerWinBlob, 'generated scripts.hpp declares global slot 2051');
+  const trainerWinBytes = trainerWinBlob[1].split(',').filter((v) => v.trim() !== '').length;
+  assert.ok(trainerWinBytes > 0 && trainerWinBytes <= 128,
+    `trainer_win global slot uses ${trainerWinBytes}/128 bytes`);
+});
+
 function mapInBounds(x, y) {
   return (x >= 8 && x <= 23 && y >= 0 && y <= 11) ||
     (x >= 24 && x <= 47 && y >= 8 && y <= 19) ||
     (x >= 48 && x <= 71 && y >= 8 && y <= 19) ||
     (x >= 48 && x <= 71 && y >= 20 && y <= 31) ||
     (x >= 24 && x <= 47 && y >= 20 && y <= 31) ||
-    (x >= 24 && x <= 47 && y >= 32 && y <= 43);
+    (x >= 24 && x <= 47 && y >= 32 && y <= 43) ||
+        (x >= 48 && x <= 71 && y >= 32 && y <= 43);
 }

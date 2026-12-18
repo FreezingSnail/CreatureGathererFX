@@ -39,6 +39,7 @@ constexpr uint8_t flag_beta_complete = 0;
 constexpr uint8_t flag_crystal_complete = 9;
 constexpr uint8_t flag_dewcap_complete = 7;
 constexpr uint8_t flag_door = 1;
+constexpr uint8_t flag_fossil_complete = 10;
 constexpr uint8_t flag_gift = 2;
 constexpr uint8_t flag_huskfield_complete = 6;
 constexpr uint8_t flag_lesson = 3;
