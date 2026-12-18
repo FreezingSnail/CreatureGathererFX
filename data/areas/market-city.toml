@@ -1,12 +1,12 @@
 # Market City (A5) connected-area contract
-# (CreatureGathererFX-jp8.12.11 / W5-A; shipping data jp8.12.12 / W5-G).
+# (CreatureGathererFX-jp8.12.11 / W5-A; shipping data jp8.12.12 / W5-G;
+# SS-3 shop jp8.12.3.6; AR-3 arena jp8.12.3.9).
 #
 # W5-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain, reserved shop/arena face targets and gated/ungated links. W5-G owns
-# the shipping roster tables, draw facts, station offer triples, trainer row 28
-# progression and final city copy. SS-3/AR-3 later add the shop/arena rows and
-# face scripts at the reserved landmarks below; no shop or arena rows/scripts
-# are authored here.
+# terrain and gated/ungated links. W5-G owns the shipping roster tables, draw
+# facts, station offer triples, trainer row 28 progression and final city copy.
+# SS-3 authors shop 0 rows and its face script at the shop-front landmark; AR-3
+# authors the three arena bouts and their face script at the arena landmark.
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
@@ -161,11 +161,11 @@ species = 24
 text = "zap"
 width = 15
 
-# Site 4 market shop 0 at the reserved shop-front face target (35,22): eight
+# Site 4 market shop 0 at the authored shop-front face target (35,22): eight
 # pinned rows in authored order (Heal 16/32/64 and spirit/wind crude/fine
 # lures). The local face script at (35,22) is `on face; shop 0;`; the dry safe
-# approach (35,23) remains walkable and the reserved arena landmarks are
-# untouched (AR-3 owns arena rows/scripts).
+# approach (35,23) remains walkable; the arena landmark is authored separately
+# below.
 [[shop]]
 id = 0
 kind = "consumable"
@@ -206,6 +206,27 @@ id = 0
 kind = "lure"
 item_id = 7
 price = 25
+
+# AR-3 Market arena bouts at the authored arena-landmark face target (42,22).
+# The local face script at (42,22) is `on face; if !flag_arena_market_0 arena
+# 0; if !flag_arena_market_1 arena 1; if !flag_arena_market_2 arena 2; arena
+# 2;`: sequential first-unbeaten bouts, with bout 2 as rematch after all
+# cleared. The dry safe approach (42,23) remains walkable and script-free.
+[[arena]]
+id = 0
+trainer = 26
+reward = 20
+flag = "flag_arena_market_0"
+[[arena]]
+id = 1
+trainer = 27
+reward = 30
+flag = "flag_arena_market_1"
+[[arena]]
+id = 2
+trainer = 28
+reward = 60
+flag = "flag_arena_market_2"
 
 # Two-way link: A4 (48,26) fresh A after flag_dewcap_complete arrives at the
 # quiet safe entry (46,26); A5 (47,27) fresh A returns ungated to A4 (49,26).

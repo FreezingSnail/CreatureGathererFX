@@ -5,11 +5,11 @@
 
 // Model fixture for the authored arena bout table (AR-1).
 namespace ArenaBoutFixture {
-constexpr uint8_t arenaBoutCount = 0;
+constexpr uint8_t arenaBoutCount = 3;
 constexpr uint8_t maxArenaBouts = 8;
 constexpr uint8_t maxArenaBoutId = 7;
 constexpr uint8_t arenaBoutRowBytes = 4;
 constexpr uint8_t minReward = 1;
 constexpr uint8_t maxReward = 100;
-const uint8_t arenaBoutRows[] PROGMEM = { 0 };
+const uint8_t arenaBoutRows[] PROGMEM = { 26, 20, 1, 16, 27, 30, 1, 32, 28, 60, 1, 64 };
 } // namespace ArenaBoutFixture

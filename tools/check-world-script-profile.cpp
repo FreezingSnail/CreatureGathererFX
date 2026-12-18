@@ -59,9 +59,11 @@ static_assert(kSlotCount == kLocalSlotCount + kGlobalSlotCount,
 static_assert(kFlagCount <= kMaxFlags, "flag count within saved capacity");
 static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
               "flag count fits the emitted FLAG_BIT_ARRAY");
-// Runtime flag count: defaults to the five first-beta flags for unit tests;
-// main() reads the sibling generated flags.hpp so later connected areas can
-// allocate appended flags 5..11 (up to the 48-bit saved capacity).
+// Runtime flag range: defaults to the five first-beta flags for unit tests;
+// main() reads the sibling generated flags.hpp so later connected areas and
+// fixed arena flags can occupy sparse appended bits (for example reserved
+// base bits 0..=8 plus arena bits 12..=14, with holes at 9..=11). The active
+// range is max index + 1 (up to the 48-bit saved capacity).
 std::size_t activeFlagCount = kFlagCount;
 
 enum class Trigger : uint8_t {
@@ -1304,7 +1306,11 @@ bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
 
 bool parseFlagCountHeader(const std::string& header, std::size_t& flagCount,
                           std::string& error) {
-    std::size_t count = 0;
+    // Generated flags.hpp is sorted by numeric id. Fixed reserved base/arena
+    // holes are legal (for example 0..=8 followed by 12..=14); the active
+    // validated range covers the highest allocated bit.
+    std::size_t maxIndex = 0;
+    bool haveId = false;
     bool found = false;
     std::size_t position = 0;
     while (position < header.size()) {
@@ -1328,13 +1334,14 @@ bool parseFlagCountHeader(const std::string& header, std::size_t& flagCount,
                 return false;
             }
             const std::size_t id = static_cast<std::size_t>(value);
-            if (id != count) {
-                error = "flag ids in flags.hpp must be contiguous from 0 (found " +
-                        std::to_string(id) + " at position " +
-                        std::to_string(count) + ")";
+            if (haveId && id <= maxIndex) {
+                error = "flag ids in flags.hpp must be unique and ascending (found " +
+                        std::to_string(id) + " after " +
+                        std::to_string(maxIndex) + ")";
                 return false;
             }
-            count += 1;
+            maxIndex = id;
+            haveId = true;
             found = true;
         }
         if (end == std::string::npos) break;
@@ -1344,7 +1351,7 @@ bool parseFlagCountHeader(const std::string& header, std::size_t& flagCount,
         error = "flags.hpp declares no flags";
         return false;
     }
-    flagCount = count;
+    flagCount = maxIndex + 1;
     return true;
 }
 

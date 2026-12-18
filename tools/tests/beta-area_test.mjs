@@ -1558,14 +1558,16 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
     'packed opponent fixture keeps rows 0..28');
 
   const flagsHeader = readText('src/flags/flags.hpp');
-  const generatedFlags = [...flagsHeader.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
+  const generatedFlags = [...flagsHeader.matchAll(/uint16_t (flag_[a-z0-9_]+) = (\d+);/g)]
     .map((match) => [match[1], Number(match[2])]);
   assert.deepEqual(generatedFlags, [
     ['flag_beta_complete', 0], ['flag_door', 1], ['flag_gift', 2],
     ['flag_lesson', 3], ['flag_started', 4], ['flag_shellstone_complete', 5],
     ['flag_huskfield_complete', 6], ['flag_dewcap_complete', 7],
     ['flag_market_complete', 8],
-  ], 'base flags 0..4 stay put and Shellstone/Huskfield/Dewcap/Market flags append at ids 5..8');
+    ['flag_arena_market_0', 12], ['flag_arena_market_1', 13],
+    ['flag_arena_market_2', 14],
+  ], 'base/area flags 0..8 stay put and arena flags append at fixed bits 12..14');
 
   // Repeat-safe victory: trainer_win guards trainer 24 before 25, only
   // trainer_win sets flag_shellstone_complete, and the boss face prints the
@@ -2609,15 +2611,16 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.equal(tileAt(29, 26), 826, 'boss approach (29,26) is safe street');
   assert.equal(safeWalkable(29, 26), true, 'boss approach (29,26) is safe walkable');
   // SS-3 shop face target (script authored at (35,22)) with dry approach
-  // (35,23); reserved AR-3 arena target (42,22) with approach (42,23).
+  // (35,23); AR-3 arena face target (script authored at (42,22)) with dry
+  // approach (42,23).
   assert.equal(tileAt(35, 22), 813, 'shop face target is the sprout-shop door GID 813');
   assert.equal(isWalkableWord(word(35, 22)), false, 'shop face target is non-walkable');
   assert.equal(tileAt(35, 23), 825, 'shop face approach is safe pavers GID 825');
   assert.equal(safeWalkable(35, 23), true, 'shop face approach is safe walkable');
-  assert.equal(tileAt(42, 22), 817, 'reserved arena face target is the market-hall tile GID 817');
-  assert.equal(isWalkableWord(word(42, 22)), false, 'reserved arena target is non-walkable');
-  assert.equal(tileAt(42, 23), 825, 'reserved arena approach is safe pavers GID 825');
-  assert.equal(safeWalkable(42, 23), true, 'reserved arena approach is safe walkable');
+  assert.equal(tileAt(42, 22), 817, 'arena face target is the market-hall tile GID 817');
+  assert.equal(isWalkableWord(word(42, 22)), false, 'arena target is non-walkable');
+  assert.equal(tileAt(42, 23), 825, 'arena face approach is safe pavers GID 825');
+  assert.equal(safeWalkable(42, 23), true, 'arena face approach is safe walkable');
   // Market style landmarks: sprout shop 3x2, left flats, glass tower, crossing
   // patch aligned with the shop door on the main street row.
   assert.deepEqual(
@@ -2691,7 +2694,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     ['arrival', 46, 26], ['return', 47, 27], ['rest', 40, 26],
     ['box approach', 40, 25], ['plant approach', 39, 25],
     ['boss approach', 29, 26],
-    ['shop face approach', 35, 23], ['reserved arena approach', 42, 23],
+    ['shop face approach', 35, 23], ['arena face approach', 42, 23],
     ['crossing bypass', 35, 24],
   ]) {
     assert.ok(safeSeen.has(`${x},${y}`), `safe Market route reaches ${name} (${x},${y})`);
@@ -2738,18 +2741,24 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.equal(oneAt(30, 26),
     'on face; if flag_market_complete say {Market cleared}; if flag_market_complete stop; train 28;',
     'boss face is repeat-safe: cleared line and stop under flag_market_complete, otherwise train row 28');
-  // SS-3 shop 0 face script at the reserved shop-front door target; approach
-  // (35,23) stays script-free safe pavers. AR-3 arena targets stay unscripted.
-  for (const [x, y] of [[46, 26], [49, 26], [35, 23], [42, 22], [42, 23]]) {
+  // SS-3 shop 0 and AR-3 arena face scripts at their authored targets; both
+  // approach pavers stay script-free safe walkable cells.
+  for (const [x, y] of [[46, 26], [49, 26], [35, 23], [42, 23]]) {
     assert.equal(scriptsAt(x, y).length, 0,
-      `arrival/reserved cell (${x},${y}) has no trigger/auto-warp/script`);
+      `arrival/approach cell (${x},${y}) has no trigger/auto-warp/script`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
-      `arrival/reserved cell (${x},${y}) has no NPC script`);
+      `arrival/approach cell (${x},${y}) has no NPC script`);
   }
-  assert.equal(oneAt(35, 22), 'on face; shop 0;',
-    'SS-3 shop face at reserved door (35,22) opens shop 0');
+  const shopFaceText = 'on face; shop 0;';
+  const arenaFaceText = 'on face; if !flag_arena_market_0 arena 0; if !flag_arena_market_1 arena 1; if !flag_arena_market_2 arena 2; arena 2;';
+  assert.equal(oneAt(35, 22), shopFaceText,
+    'SS-3 shop face at door (35,22) opens shop 0');
+  assert.equal(oneAt(42, 22), arenaFaceText,
+    'AR-3 arena face at market-hall (42,22) selects sequential bouts');
   assert.ok(!worldMap.npcs.some((npc) => npc.x === 35 && npc.y === 22),
     'shop face target has no NPC script');
+  assert.ok(!worldMap.npcs.some((npc) => npc.x === 42 && npc.y === 22),
+    'arena face target has no NPC script');
   const bossFace = worldMap.scripts.find((s) => s.x === 30 && s.y === 26).script;
   assert.ok(bossFace.indexOf('if flag_market_complete say {Market cleared};') <
     bossFace.indexOf('if flag_market_complete stop;') &&
@@ -2761,14 +2770,18 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   const shopScripts = worldMap.scripts.filter((s) =>
     typeof s.script === 'string' && /\bshop\s+\d+;/.test(s.script));
   assert.deepEqual(shopScripts.map((s) => [s.x, s.y, s.script]),
-    [[35, 22, 'on face; shop 0;']],
+    [[35, 22, shopFaceText]],
     'only the A5 shop-front face script invokes shop 0');
-  assert.ok(!allHandlers.some((text) => /\barena\s+\d+;/.test(text)),
-    'AR-3 arena opcode scripts remain unwritten');
-  assert.equal(m.arena, undefined, 'AR-3 arena rows remain unwritten');
+  const arenaScripts = worldMap.scripts.filter((s) =>
+    typeof s.script === 'string' && /\barena\s+\d+;/.test(s.script));
+  assert.deepEqual(arenaScripts.map((s) => [s.x, s.y, s.script]),
+    [[42, 22, arenaFaceText]],
+    'only the A5 arena-landmark face script invokes arena bouts');
   assert.equal(m.field, undefined, 'no A5 field rows');
   assert.equal(shopScripts.some((s) => s.script.includes('say {')), false,
     'shop face script queues no dialog pages');
+  assert.equal(arenaScripts.some((s) => s.script.includes('say {')), false,
+    'arena face script queues no dialog pages');
   const shopScriptsHeader = readText('fxdata/generated/scripts.hpp');
   const shopSlotMatch = shopScriptsHeader.match(/uint8_t blob164\[\] = \{([^}]*)\};/);
   assert.ok(shopSlotMatch, 'generated scripts.hpp declares chunk 164 slot');
@@ -2778,6 +2791,15 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     'chunk 164 opens with the (35,22) face record [Shop=25, shop 0, End]');
   assert.ok(shopSlotBytes.length > 0 && shopSlotBytes.length <= 128,
     `shop face chunk slot uses ${shopSlotBytes.length}/128 bytes`);
+  const arenaSlotMatch = shopScriptsHeader.match(/uint8_t blob165\[\] = \{([^}]*)\};/);
+  assert.ok(arenaSlotMatch, 'generated scripts.hpp declares chunk 165 slot');
+  const arenaSlotBytes = arenaSlotMatch[1].split(',')
+    .map((v) => v.trim()).filter((v) => v !== '').map(Number);
+  assert.deepEqual(arenaSlotBytes.slice(0, 10),
+    [2, 42, 22, 21, 15, 1, 16, 2, 26, 0],
+    'chunk 165 opens with the (42,22) face record and guarded arena 0');
+  assert.ok(arenaSlotBytes.length > 0 && arenaSlotBytes.length <= 128,
+    `arena face chunk slot uses ${arenaSlotBytes.length}/128 bytes`);
 
   // SS-3 shop 0 rows: exact pinned order, Tools schema/caps, no other shops.
   const shopRows = m.shop;
@@ -2810,6 +2832,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   for (const [name, other] of [['beta', contract], ['Bay', bayContract],
     ['Huskfield', huskfieldContract], ['Dewcap', dewcapContract]]) {
     assert.equal(other.shop, undefined, `${name} authors no shop rows`);
+    assert.equal(other.arena, undefined, `${name} authors no arena rows`);
   }
   const shopsSource = readText('fxdata/generated/shops.txt');
   assert.match(shopsSource, /uint8_t count\[\] = \{ 8 \};/,
@@ -2825,6 +2848,58 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.match(shopFixture,
     /const uint8_t rows\[\] PROGMEM = \{ 0, 0, 0, 10, 0, 0, 1, 20, 0, 0, 2, 35, 0, 1, 0, 10, 0, 1, 1, 25, 0, 1, 2, 50, 0, 1, 6, 10, 0, 1, 7, 25 \};/,
     'generated shop fixture rows match the packed descriptor');
+
+  // AR-3 arena rows: exact pinned order, Tools schema/caps, fixed flag bits.
+  const arenaRows = m.arena;
+  assert.ok(Array.isArray(arenaRows), 'Market contract authors [[arena]] rows');
+  assert.deepEqual(arenaRows, [
+    { id: 0, trainer: 26, reward: 20, flag: 'flag_arena_market_0' },
+    { id: 1, trainer: 27, reward: 30, flag: 'flag_arena_market_1' },
+    { id: 2, trainer: 28, reward: 60, flag: 'flag_arena_market_2' },
+  ], 'arena rows preserve pinned ids, trainers, rewards and flags');
+  assert.ok(arenaRows.length >= 1 && arenaRows.length <= 8, 'arena bouts fit the 8-bout cap');
+  assert.deepEqual(arenaRows.map((row) => row.id), [0, 1, 2],
+    'arena ids are contiguous from 0');
+  const opponentCount = readText('data/opponents.csv').trim().split(/\r?\n/).length - 1;
+  assert.equal(opponentCount, 29, 'opponents 0..28 bound arena trainers');
+  const reservedBaseFlags = new Set([
+    'flag_beta_complete', 'flag_door', 'flag_gift', 'flag_lesson',
+    'flag_started', 'flag_shellstone_complete', 'flag_huskfield_complete',
+    'flag_dewcap_complete', 'flag_market_complete', 'flag_crystal_complete',
+    'flag_fossil_complete', 'flag_reliquary_complete',
+  ]);
+  const arenaFlagKeys = new Set();
+  for (const row of arenaRows) {
+    assert.ok(Number.isInteger(row.trainer) && row.trainer >= 0 &&
+      row.trainer < opponentCount, `arena trainer ${row.trainer} is within packed rows`);
+    assert.ok(Number.isInteger(row.reward) && row.reward >= 1 && row.reward <= 100,
+      'arena reward is within 1..100');
+    assert.match(row.flag, /^flag_[a-z0-9_]+$/, 'arena flag is a lowercase flag name');
+    assert.ok(!reservedBaseFlags.has(row.flag), 'arena flag is outside reserved base bits 0..11');
+    assert.ok(!arenaFlagKeys.has(row.flag), 'arena flag is unique');
+    arenaFlagKeys.add(row.flag);
+  }
+  const arenaFlagsHeader = readText('src/flags/flags.hpp');
+  assert.match(arenaFlagsHeader, /uint16_t flag_arena_market_0 = 12;/);
+  assert.match(arenaFlagsHeader, /uint16_t flag_arena_market_1 = 13;/);
+  assert.match(arenaFlagsHeader, /uint16_t flag_arena_market_2 = 14;/);
+  assert.ok(!/uint16_t flag_[a-z0-9_]+ = (9|10|11);/.test(arenaFlagsHeader),
+    'reserved base bits 9..11 remain holes');
+  const flagArrayHeader = readText('src/flags/flag_bit_array.hpp');
+  assert.match(flagArrayHeader, /FLAG_BIT_ARRAY\[2\]/,
+    'flag bit array spans through arena bit 14');
+  const arenaSource = readText('fxdata/generated/arenaBouts.txt');
+  assert.match(arenaSource, /uint8_t count\[\] = \{ 3 \};/,
+    'packed arenaBouts descriptor count is 3');
+  assert.match(arenaSource,
+    /uint8_t rows\[\] = \{ 26, 20, 1, 16, 27, 30, 1, 32, 28, 60, 1, 64 \};/,
+    'packed arenaBouts rows match fixed trainer/reward/flag bytes');
+  const arenaFixture = readText('tst/fxdatatest/generated/arena_bout_data.hpp');
+  assert.match(arenaFixture, /constexpr uint8_t arenaBoutCount = 3;/,
+    'generated arena fixture declares three bouts');
+  assert.match(arenaFixture,
+    /const uint8_t arenaBoutRows\[\] PROGMEM = \{ 26, 20, 1, 16, 27, 30, 1, 32, 28, 60, 1, 64 \};/,
+    'generated arena fixture rows match the packed descriptor');
 
   // Shipping trainer row 28 (zap species 24 level 16) and flags id 8.
   const opponentsSource = readText('fxdata/generated/opponents.txt');

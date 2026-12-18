@@ -1061,6 +1061,27 @@ int main() {
         require(accepts(image, {0, 0}), "plant then guarded stop rejected");
     }
 
+    // Sparse generated flag headers (reserved base/arena bit holes) are valid
+    // when ids are unique and ascending; the active range is max index + 1.
+    {
+        std::size_t count = 0;
+        std::string error;
+        const std::string sparse =
+            "uint16_t flag_a = 0;\nuint16_t flag_b = 8;\n"
+            "uint16_t flag_arena = 12;\nuint16_t flag_arena1 = 14;\n";
+        require(parseFlagCountHeader(sparse, count, error),
+                "sparse flag header rejected");
+        require(count == 15, "sparse flag header must validate through max bit");
+        const std::string duplicate =
+            "uint16_t flag_a = 0;\nuint16_t flag_b = 0;\n";
+        require(!parseFlagCountHeader(duplicate, count, error),
+                "duplicate flag ids accepted");
+        const std::string descending =
+            "uint16_t flag_a = 12;\nuint16_t flag_b = 0;\n";
+        require(!parseFlagCountHeader(descending, count, error),
+                "descending flag ids accepted");
+    }
+
     std::cout << "world-script-profile-test: event records, guards, contexts, "
                  "references, padding and text framing cases passed\n";
 }

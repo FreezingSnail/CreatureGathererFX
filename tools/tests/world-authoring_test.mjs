@@ -537,12 +537,23 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     .sort();
   const areaFlagNames = [bayContract.boss.victory_flag, huskfieldContract.boss.victory_flag,
     dewcapContract.boss.victory_flag, marketContract.boss.victory_flag];
-  const baseFlagNames = flagNames.filter((name) => !areaFlagNames.includes(name));
+  const arenaFlagNames = (marketContract.arena || []).map((row) => row.flag);
+  const baseFlagNames = flagNames.filter((name) =>
+    !areaFlagNames.includes(name) && !arenaFlagNames.includes(name));
   const expectedFlagOrder = [...baseFlagNames, ...areaFlagNames];
-  const generatedFlags = [...flagsHpp.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
+  const generatedFlags = [...flagsHpp.matchAll(/uint16_t (flag_[a-z0-9_]+) = (\d+);/g)]
     .map((match) => [match[1], Number(match[2])]);
-  assert.deepEqual(generatedFlags, expectedFlagOrder.map((name, index) => [name, index]),
-    'base flags emit lexically and appended area victory flags follow in fixed area order');
+  const expectedFlags = [
+    ...expectedFlagOrder.map((name, index) => [name, index]),
+    ...arenaFlagNames.map((name, index) => [name, 12 + index]),
+  ];
+  assert.deepEqual(generatedFlags, expectedFlags,
+    'base/area flags emit at 0..8 and arena flags stay fixed at 12..14');
+  assert.ok(!generatedFlags.some(([, id]) => id >= 9 && id <= 11),
+    'reserved base bits 9..11 stay holes');
+  const flagArrayHeader = readText('src/flags/flag_bit_array.hpp');
+  assert.match(flagArrayHeader, /FLAG_BIT_ARRAY\[2\]/,
+    'flag bit array spans through arena bit 14');
   assert.equal(contract.boss.victory_flag, 'flag_beta_complete');
   assert.equal(bayContract.boss.victory_flag, 'flag_shellstone_complete');
   assert.equal(huskfieldContract.boss.victory_flag, 'flag_huskfield_complete');
@@ -557,7 +568,8 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_dewcap_complete'),
     ['flag_dewcap_complete', 7],
     'Dewcap victory flag appends at id 7 without renumbering earlier flags');
-  assert.deepEqual(generatedFlags.at(-1), ['flag_market_complete', 8],
+  assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_market_complete'),
+    ['flag_market_complete', 8],
     'Market victory flag appends at id 8 without renumbering earlier flags');
   assert.equal(CHUNK.slotBytes, 128);
   assert.equal(CHUNK.localSlots, 2048);
@@ -820,15 +832,15 @@ test('Market City terrain and A4/A5 boundary use shared library GIDs with explic
   assert.equal(map.tiles[26][29], 826, 'boss approach (29,26) is dry street');
   assert.equal(gidMask(826) & PROP.walkable, PROP.walkable);
   assert.equal(gidMask(826) & PROP.encounter, 0);
-  // SS-3 shop face target/dry approach and reserved AR-3 arena target/dry
-  // approach: authored tiles stay explicit while only shop 0 is scripted.
+  // SS-3 shop and AR-3 arena face targets/dry approaches: authored tiles stay
+  // explicit with shop 0 and arena bouts scripted at their face targets.
   assert.equal(map.tiles[22][35], 813, 'shop face target is sprout-shop door GID 813');
   assert.equal(gidMask(813) & PROP.walkable, 0);
   assert.equal(map.tiles[23][35], 825, 'shop face approach is safe pavers');
   assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
-  assert.equal(map.tiles[22][42], 817, 'reserved arena target is market-hall tile GID 817');
+  assert.equal(map.tiles[22][42], 817, 'arena face target is market-hall tile GID 817');
   assert.equal(gidMask(817) & PROP.walkable, 0);
-  assert.equal(map.tiles[23][42], 825, 'reserved arena approach is safe pavers');
+  assert.equal(map.tiles[23][42], 825, 'arena face approach is safe pavers');
   assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
   // Sealed south/A6 boundary: all y=31 cells stay solid including (36,31).
   for (let x = 24; x <= 47; x += 1) {

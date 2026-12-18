@@ -66369,6 +66369,12 @@
       "x": 35,
       "y": 22,
       "script": "on face; shop 0;"
+    },
+    {
+      "id": 59,
+      "x": 42,
+      "y": 22,
+      "script": "on face; if !flag_arena_market_0 arena 0; if !flag_arena_market_1 arena 1; if !flag_arena_market_2 arena 2; arena 2;"
     }
   ],
   "collision": [
