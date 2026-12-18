@@ -458,7 +458,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.nibbleCount, 4);
   // Shared multi-area source holds 26 zone slots (6 beta + 9 Bay + 9
   // Huskfield active + 2 sentinels) and 15 tables (5 beta + 5 Bay + 5
-  // Huskfield fixture-backed tables).
+  // Huskfield shipping tables).
   assert.equal(zoneBytes.length, 26 * ENCOUNTER.zoneBytes);
   assert.equal(tableBytes.length, 15 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
@@ -495,7 +495,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(tableSpecies.slice(5, 10), bayContract.encounters.table.map((table) => table.species),
     'next five packed tables are the Shellstone Bay shipping tables');
   assert.deepEqual(tableSpecies.slice(10), huskfieldContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the W3-A Huskfield fixture-backed tables');
+    'final five packed tables are the shipping Huskfield tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...contract.encounters.allowed_species].sort((a, b) => a - b),

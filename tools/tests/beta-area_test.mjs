@@ -404,12 +404,14 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
   assert.equal(trainerWin.script,
-    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};',
-    'trainer_win: trainer 24 ending preserved; trainer 25 sets Bay completion and clear page, no loot ops');
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};',
+    'trainer_win: trainer 24 ending preserved; trainer 25/26 set Bay/Huskfield completion and clear pages, no loot ops');
   assert.ok(trainerWin.script.startsWith('on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};'),
     'trainer_win trainer 24 prefix is byte-identical to the A1 outcome');
-  assert.ok(trainerWin.script.endsWith('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
+  assert.ok(trainerWin.script.includes('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
     'trainer_win trainer 25 branch follows the trainer 24 guards');
+  assert.ok(trainerWin.script.endsWith('if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
+    'trainer_win trainer 26 branch appends after the trainer 24/25 branches');
   assert.ok(!/\b(material|heals|xp)\b/.test(trainerWin.script),
     'trainer_win grants no ordinary wild loot');
   // The train row and both guards name the same authored trainer; the
@@ -1317,7 +1319,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   assert.match(opponents[26], /^biggestsquid,none,none,10,0,0,/,
     'row 25 is the single BiggestSquid at level 10');
   assert.match(opponents[27], /^scattercrab,none,none,12,0,0,/,
-    'row 26 is the W3-A fixture ScatterCrab at level 12');
+    'row 26 is the single shipping ScatterCrab at level 12');
 });
 
 test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
@@ -1436,14 +1438,14 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.equal(plotCount.length, 8);
   assert.deepEqual(plotItem.slice(0, 2), [1, 4], 'plot rewards pin beta item 1 and Bay item 4');
   assert.deepEqual(plotCount.slice(0, 2), [1, 1], 'both plots yield one lure');
-  assert.deepEqual(plotItem.slice(2, 3), [10], 'W3-A Huskfield plot 2 fixture yields item 10');
+  assert.deepEqual(plotItem.slice(2, 3), [10], 'Huskfield shipping plot 2 yields item 10');
   assert.deepEqual(plotCount.slice(2, 3), [1], 'Huskfield plot yields one lure');
   assert.ok(plotItem.slice(3).every((byte) => byte === 255), 'unused plots stay sentinel 255');
   assert.ok(plotCount.slice(3).every((byte) => byte === 0), 'unused plot counts stay zero');
   const rewardFixture = readText('tst/fxdatatest/generated/reward_data.hpp');
   assert.ok(rewardFixture.includes('plotSlotCount = 8;'), 'reward fixture publishes eight plot slots');
   assert.ok(rewardFixture.includes('plotItem[] PROGMEM = { 1, 4, 10'),
-    'reward fixture publishes the beta, Bay and Huskfield fixture plot rewards');
+    'reward fixture publishes the beta, Bay and Huskfield shipping plot rewards');
   const drawPair = array('drawPair');
   const materialItem = array('materialItem');
   for (const row of bay.draw.chance) {
@@ -1479,9 +1481,9 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.equal(row25[1], 10, 'row 25 level is 10');
   assert.equal(row25[3], 255, 'row 25 is a single creature');
   const row26 = seedBytes(26);
-  assert.equal(row26[0], 4, 'row 26 fixture species is ScatterCrab (4)');
-  assert.equal(row26[1], 12, 'row 26 fixture level is 12');
-  assert.equal(row26[3], 255, 'row 26 fixture is a single creature');
+  assert.equal(row26[0], 4, 'row 26 shipping species is ScatterCrab (4)');
+  assert.equal(row26[1], 12, 'row 26 shipping level is 12');
+  assert.equal(row26[3], 255, 'row 26 is a single creature');
   assert.ok(!opponentsSource.includes('opponent_seed_27['), 'no opponent rows after 26');
   const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
   assert.ok(opponentFixture.includes('opponentSeedCount = 27;'),
@@ -1557,7 +1559,12 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     [2, 3, 1, 10, 1],
     'Huskfield plot index 2 yields earth tier-1 item 10',
   );
-  assert.equal(h.boss.victory_flag, 'flag_huskfield_complete');
+  assert.deepEqual(
+    [h.boss.species, h.boss.level, h.boss.trainer_row, h.boss.trainer,
+      h.boss.gather_allowed, h.boss.escape_allowed, h.boss.repeat_reward,
+      h.boss.victory_flag],
+    [4, 12, 26, true, false, false, false, 'flag_huskfield_complete'],
+    'Huskfield boss is single ScatterCrab level 12 on trainer row 26');
   const links = h.link;
   assert.equal(links.length, 2, 'exactly the two A2<->A3 links are declared');
   assert.deepEqual(links[0], {
@@ -1569,7 +1576,6 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     arrive_x: 46, arrive_y: 10,
   }, 'A3->A2 return is ungated');
   assert.equal(h.station.length, 1);
-  assert.deepEqual([h.station[0].id, h.station[0].x, h.station[0].y], [2, 52, 10]);
   const allowed = new Set(h.encounters.allowed_species);
   assert.deepEqual(h.encounters.allowed_species, [3, 9, 12, 14],
     'Huskfield roster is the shipping-safe [3,9,12,14]');
@@ -1581,12 +1587,32 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
   assert.equal(h.encounters.slots_per_table, 10);
   assert.deepEqual(h.encounters.table.map((t) => [t.name, t.lure_type]),
     [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
+  const finalHuskTables = [
+    [3, 12, 14, 3, 12, 14, 3, 12, 9, 3],
+    [9, 12, 3, 12, 3, 14, 12, 3, 9, 14],
+    [12, 14, 3, 12, 14, 3, 12, 14, 9, 3],
+    [14, 9, 3, 14, 12, 3, 14, 12, 9, 3],
+    [14, 12, 9, 14, 12, 3, 14, 12, 14, 9],
+  ];
+  assert.deepEqual(h.encounters.table.map((t) => t.species), finalHuskTables,
+    'Huskfield ships the final earth/plant-weighted tables');
+  const earthPlant = new Set([3, 12, 14]);
   for (const table of h.encounters.table) {
     assert.equal(table.species.length, 10, `Huskfield table ${table.name} has ten slots`);
+    let weighted = 0;
     for (const species of table.species) {
       assert.ok(allowed.has(species), `Huskfield table ${table.name} uses roster species`);
+      if (earthPlant.has(species)) weighted += 1;
     }
+    assert.ok(weighted >= 8, `Huskfield table ${table.name} is earth/plant weighted`);
   }
+  const baseCounts = new Map();
+  for (const species of h.encounters.table[0].species) {
+    baseCounts.set(species, (baseCounts.get(species) ?? 0) + 1);
+  }
+  assert.ok((baseCounts.get(3) ?? 0) >= 3 && (baseCounts.get(12) ?? 0) >= 3,
+    'Huskfield base table favors SkitterCrab (3) and hedge (12)');
+  for (const species of allowed) assert.ok(baseCounts.has(species), `base includes species ${species}`);
   assert.equal(h.draw.chance.length, h.encounters.allowed_species.length);
   const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
   assert.deepEqual(h.draw.chance.map((row) => row.species), h.encounters.allowed_species);
@@ -1594,6 +1620,74 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     assert.equal(row.percent, betaRates.get(row.species),
       `Huskfield shared species ${row.species} keeps its beta draw rate`);
   }
+  const tripleOf = (table) => {
+    const out = [];
+    for (const species of table.species) {
+      if (!out.includes(species)) out.push(species);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  const huskThemed = new Map(h.encounters.table.filter((t) => t.lure_type >= 0)
+    .map((t) => [t.lure_type, t]));
+  const huskTableOffers = [0, 1, 2, 3].map((type) => tripleOf(huskThemed.get(type)));
+  assert.deepEqual(huskTableOffers,
+    [[9, 12, 3], [12, 14, 3], [14, 9, 3], [14, 12, 9]],
+    'Huskfield table-derived station offers pin final triples');
+  assert.equal(new Set(huskTableOffers.map((t) => t.join(','))).size, 4,
+    'four Huskfield table offer triples are distinct ordered triples');
+  assert.equal(new Set(huskTableOffers.map((t) => [...t].sort((a, b) => a - b).join(','))).size, 4,
+    'four Huskfield table offer triples are distinct species sets');
+  const site = h.station[0];
+  assert.deepEqual(
+    [site.id, site.x, site.y, site.habitat, site.tracks, site.ready, site.frame_base, site.reveal],
+    [2, 52, 10, 'village', 6, 12, 4, 'visitor'],
+    'site 2 keeps the W3-A village station identity, thresholds and reveal');
+  assert.equal(site.group.length, 4, 'site 2 offers all four lure groups');
+  assert.deepEqual(site.group.map((g) => g.lure_type), [0, 1, 2, 3]);
+  const labelSpecies = new Set([
+    ...labels.map((label) => label.species),
+    ...((h.labels && h.labels.creature) || []).map((label) => label.species),
+  ]);
+  assert.ok(h.labels && h.labels.creature.some((label) => label.species === 12 &&
+    label.text === 'hedge' && label.width === 25),
+  'Huskfield contract supplies the hedge display width for site 2');
+  for (let type = 0; type < 4; type += 1) {
+    assert.deepEqual(site.group[type].species, huskTableOffers[type],
+      `station lure group ${type} matches its Huskfield table offer triple`);
+    for (const species of site.group[type].species) {
+      assert.ok(allowed.has(species), 'station offer uses the Huskfield roster');
+      assert.ok(labelSpecies.has(species), `station species ${species} has a display label row`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 offered');
+    }
+  }
+  assert.equal(new Set(site.group.map((g) => g.species.join(','))).size, 4,
+    'no duplicate local Huskfield station triple');
+  assert.equal(new Set(site.group.map((g) => [...g.species].sort((a, b) => a - b).join(','))).size, 4,
+    'no duplicate local Huskfield station species set');
+  for (const group of site.group) {
+    const town = contract.station[0].group.find((g) => g.lure_type === group.lure_type);
+    const bay = bayContract.station[0].group.find((g) => g.lure_type === group.lure_type);
+    assert.notDeepEqual(group.species, town.species,
+      `Huskfield lure group ${group.lure_type} differs from the town triple`);
+    assert.notDeepEqual(group.species, bay.species,
+      `Huskfield lure group ${group.lure_type} differs from the Bay triple`);
+  }
+  const stationsSource = readText('fxdata/generated/stations.txt');
+  const stationArray = (name) => {
+    const match = stationsSource.match(new RegExp(`uint8_t ${name}\\[\\] = \\{([^}]*)\\};`));
+    assert.ok(match, `stations.txt declares ${name}`);
+    return match[1].trim() === '' ? [] : match[1].split(',').map((v) => Number(v.trim()));
+  };
+  assert.deepEqual(stationArray('count'), [3], 'station descriptor keeps three sites');
+  assert.deepEqual(stationArray('siteId'), [0, 1, 2]);
+  assert.deepEqual(stationArray('siteX'), [9, 27, 52]);
+  assert.deepEqual(stationArray('siteY'), [2, 10, 10]);
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15],
+    'site 2 offers all four lure groups in the packed descriptor');
+  assert.deepEqual(stationArray('groupSpecies').slice(24),
+    [9, 12, 3, 12, 14, 3, 14, 9, 3, 14, 12, 9],
+    'packed site 2 group triples match the final Huskfield table offers');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -1735,7 +1829,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     'on face; if stage 2 0 plant 2; if stage 2 1 say {Growing}; if stage 2 1 stop; if stage 2 2 say {Growing}; if stage 2 2 stop; harvest 2; if ok say {Lure picked}; if !ok say {Bag full};');
   assert.equal(oneAt(64, 10),
     'on face; if flag_huskfield_complete say {Village cleared}; if flag_huskfield_complete stop; train 26;',
-    'boss face is repeat-safe: cleared line and stop under flag_huskfield_complete, otherwise train row 26 fixture');
+    'boss face is repeat-safe: cleared line and stop under flag_huskfield_complete, otherwise train row 26');
   for (const [x, y] of [[49, 10], [46, 10]]) {
     assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
@@ -1748,17 +1842,43 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
     'Huskfield boss face clears/stops under the flag before train 26');
   assert.ok(bossFace.endsWith('train 26;'));
 
-  // Fixture-backed row 26 and append-only flag id 6.
+  // Shipping trainer row 26 and append-only flag id 6.
   const opponentsSource = readText('fxdata/generated/opponents.txt');
   const row26 = opponentsSource.match(/uint8_t opponent_seed_26\[\] = \{([^}]*)\};/);
   assert.ok(row26, 'opponents.txt declares row 26');
   const seed26 = row26[1].split(',').map((v) => Number(v.trim()));
-  assert.equal(seed26[0], 4);
-  assert.equal(seed26[1], 12);
-  assert.equal(seed26[3], 255);
+  assert.equal(seed26[0], 4, 'row 26 species is ScatterCrab (4)');
+  assert.equal(seed26[1], 12, 'row 26 level is 12');
+  assert.equal(seed26[3], 255, 'row 26 is a single creature');
   const flagsHeader = readText('src/flags/flags.hpp');
   assert.match(flagsHeader, /uint16_t flag_huskfield_complete = 6;/,
     'flag_huskfield_complete appends at id 6 after Shellstone');
+
+  // trainer_win global: preserve trainer 24/25 branches, append trainer 26
+  // completion branch within the existing 128-byte global slot.
+  const handlers = [...worldMap.npcs, ...worldMap.scripts]
+    .map((obj) => obj.script).filter((text) => typeof text === 'string');
+  const trainerWin = handlers.find((text) => text.startsWith('on trainer_win;'));
+  assert.ok(trainerWin, 'trainer_win global handler exists');
+  assert.ok(trainerWin.startsWith(
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
+  'trainer 24 and trainer 25 branches are preserved exactly');
+  assert.ok(trainerWin.endsWith(
+    'if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
+  'trainer 26 sets flag_huskfield_complete and the cleared page after trainer 24/25');
+  assert.ok(trainerWin.indexOf('if trainer 24 set flag_beta_complete;') <
+    trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') &&
+    trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') <
+    trainerWin.indexOf('if trainer 26 set flag_huskfield_complete;'),
+    'trainer 24, 25 and 26 guard branches stay in order');
+  assert.deepEqual(handlers.filter((text) => /\bset flag_huskfield_complete\b/.test(text)),
+    [trainerWin], 'only trainer_win sets flag_huskfield_complete');
+  const scriptsHeader = readText('fxdata/generated/scripts.hpp');
+  const trainerWinBlob = scriptsHeader.match(/uint8_t blob2051\[\] = \{([^}]*)\};/);
+  assert.ok(trainerWinBlob, 'generated scripts.hpp declares global slot 2051');
+  const trainerWinBytes = trainerWinBlob[1].split(',').filter((v) => v.trim() !== '').length;
+  assert.ok(trainerWinBytes > 0 && trainerWinBytes <= 128,
+    `trainer_win global slot uses ${trainerWinBytes}/128 bytes`);
 });
 
 function mapInBounds(x, y) {

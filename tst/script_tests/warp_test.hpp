@@ -586,9 +586,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                // Indices shifted by the appended Bay cleared page (27) in
-                // trainer_win: draw_hit 28/29/30, draw_miss 25, draw_full 31.
-                const uint16_t head = index == 7 ? 28 : index == 8 ? 25 : 31;
+                // Indices shifted by the appended Bay (27) and Huskfield (28)
+                // cleared pages in trainer_win: draw_hit 29/30/31, draw_miss 25,
+                // draw_full 32.
+                const uint16_t head = index == 7 ? 29 : index == 8 ? 25 : 32;
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -600,9 +601,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(29),
+                    globals.assert(dialogText(1), static_cast<uint16_t>(30),
                                    "shipped draw_hit walk text");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(30),
+                    globals.assert(dialogText(2), static_cast<uint16_t>(31),
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

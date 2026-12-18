@@ -3,7 +3,8 @@
 // Shellstone Bay plot and lure station, on the actual packed cart. Verifies
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
-// exact save/reload (v3 offsets, HP/progress/coins) and trainer 25.
+// exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
+// appended Huskfield site/plot/trainer-26 rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -30,6 +31,7 @@ extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
+extern uint16_t flag_huskfield_complete;
 
 namespace two_area_prod_detail {
 
@@ -165,7 +167,7 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (W2-G shipping + W3-A appended Huskfield rows) --
+    // --- actual packed rows (W2-G shipping + W3-G appended Huskfield rows) --
     uint8_t bytes[4] = {};
     bool ok = true;
     FX::readDataBytes(Rewards::plotItem, bytes, 3);
@@ -191,20 +193,24 @@ void test_two_area_prod(FxTest &test) {
     FX::readDataBytes(Stations::frameBase, bytes, 3);
     ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4;
     FX::readDataBytes(Stations::groupMask, bytes, 3);
-    ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x01;
+    ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
-    // W3-A appended site 2 keeps only its fixture lure group 0 [9,3,14] with
-    // absent group bytes 0xFF.
+    // shipping site 2 carries all four Huskfield table-derived triples:
+    // spirit [9,12,3], water [12,14,3], wind [14,9,3], earth [14,12,9].
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
     ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 9;
     FX::readDataBytes(Stations::groupSpecies + 24, bytes, 3);
-    ok &= bytes[0] == 9 && bytes[1] == 3 && bytes[2] == 14;
+    ok &= bytes[0] == 9 && bytes[1] == 12 && bytes[2] == 3;
     FX::readDataBytes(Stations::groupSpecies + 27, bytes, 3);
-    ok &= bytes[0] == 0xFF && bytes[1] == 0xFF && bytes[2] == 0xFF;
+    ok &= bytes[0] == 12 && bytes[1] == 14 && bytes[2] == 3;
+    FX::readDataBytes(Stations::groupSpecies + 30, bytes, 3);
+    ok &= bytes[0] == 14 && bytes[1] == 9 && bytes[2] == 3;
+    FX::readDataBytes(Stations::groupSpecies + 33, bytes, 3);
+    ok &= bytes[0] == 14 && bytes[1] == 12 && bytes[2] == 9;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
@@ -500,7 +506,8 @@ void test_two_area_prod(FxTest &test) {
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 0});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_shellstone_complete) &&
-         getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
+         getFlagById(gameState, flag_beta_complete) &&
+         !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
     test.expectEq(ok, true, F("trainer25 win flag preserves beta"));
     pressA(); // dismiss Bay cleared
     placeAt(BAY_BOSS_X - 1, BAY_BOSS_Y, Direction::RIGHT);
@@ -508,6 +515,29 @@ void test_two_area_prod(FxTest &test) {
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
     test.expectEq(ok, true, F("repeat-safe boss face"));
+    pressA(); // dismiss cleared page
+
+    // --- trainer 26 row (ScatterCrab species 4 level 12) victory flag --------
+    placeAt(63, 10, Direction::RIGHT);
+    pressA();
+    ok = gameState.state == GameState_t::BATTLE &&
+         battleSession().state().active[1].id == 4 &&
+         battleSession().state().active[1].level == 12;
+    test.expectEq(ok, true, F("Huskfield boss starts trainer 26"));
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 26, 0});
+    WorldEngine::runMap(worldState());
+    ok = getFlagById(gameState, flag_huskfield_complete) &&
+         getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
+    test.expectEq(ok, true, F("trainer26 win sets huskfield flag"));
+    pressA(); // dismiss Village cleared
+    placeAt(63, 10, Direction::RIGHT);
+    pressA();
+    ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
+         getFlagById(gameState, flag_huskfield_complete);
+    test.expectEq(ok, true, F("repeat-safe Huskfield boss face"));
     pressA(); // dismiss cleared page
     test.report(F("test_two_area_prod"));
 }
