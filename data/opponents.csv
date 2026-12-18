@@ -30,3 +30,14 @@ dragon,none,none,14,0,0,jimbo,spirit,none,none,none,none,none,none,none,none,non
 zap,none,none,16,0,0,jimbo,fire,none,none,none,none,none,none,none,none,none,none,none
 skull,none,none,18,0,0,jimbo,spirit,none,none,none,none,none,none,none,none,none,none,none
 shattercrab,none,none,20,0,0,jimbo,earth,none,none,none,none,none,none,none,none,none,none,none
+hedge,skittercrab,none,7,8,0,Farmhand Pip,plant,none,none,none,earth,none,none,none,none,none,none,none
+squid,bell,none,9,10,0,Ranger Fern,water,none,none,none,spirit,none,none,none,none,none,none,none
+rock,none,none,8,0,0,Coach Moss,earth,none,none,none,none,none,none,none,none,none,none,none
+cloud,ember,none,11,12,0,Courier Gale,wind,none,none,none,fire,none,none,none,none,none,none,none
+hedge,none,none,4,0,0,Scout Wren,plant,none,none,none,none,none,none,none,none,none,none,none
+hedge,rock,none,6,7,0,Orchardist Bea,plant,none,none,none,earth,none,none,none,none,none,none,none
+squid,none,none,8,0,0,Fisher Sol,water,none,none,none,none,none,none,none,none,none,none,none
+rock,hedge,none,10,10,0,Forester Ash,earth,none,none,none,plant,none,none,none,none,none,none,none
+bell,squid,none,12,12,0,Forager Rue,spirit,none,none,none,water,none,none,none,none,none,none,none
+rock,skull,none,15,16,0,Climber Nell,earth,none,none,none,spirit,none,none,none,none,none,none,none
+squid,skittercrab,none,5,6,0,Angler Kit,water,none,none,none,earth,none,none,none,none,none,none,none

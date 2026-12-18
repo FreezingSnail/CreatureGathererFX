@@ -46,15 +46,6 @@ constexpr uint8_t MOVING_MASK = 0x04;
 constexpr uint8_t WALK_MASK_BITS = 0x38;
 constexpr uint8_t WALK_SHIFT = 3;
 
-// First-beta authored start from data/beta-area.toml (start_x/start_y =
-// 12/4; the native authoring test pins this literal to the contract).
-// Fresh seeding (CreatureGathererFX.ino) lands here; defeat recovery lands
-// here through the defeat global's compiler-resolved `warp start` operand
-// (packet .11), so no coordinate literal remains in this file. The (12,4)
-// camera window x9..16/y2..5 shows box, plot, rest and guide on the first
-// idle frame. The rest point needs no coordinate constant: its face script
-// (id14 at 10,4) owns the interaction since packet .9, like the guide/door
-// records.
 #ifndef WORLD_TEST
 // One by-value battle result awaiting dispatch, kept outside the ModeState
 // union because exitBattle reconstructs that union. Consumed exactly once
@@ -736,7 +727,6 @@ void WorldEngine::fireStart() {
 bool WorldEngine::moveable(const WorldTransient &world) {
     int16_t x, y;
     stepXY(gameState.playerLocation, direction(world.motion), x, y);
-    if (x == FIRST_BETA_NPC_X && y == FIRST_BETA_NPC_Y) return false;
     return WorldCollision::canEnter(x, y, Chunk::MAP_WIDTH_TILES,
                                     Chunk::MAP_HEIGHT_TILES, world.propertyWindow);
 }

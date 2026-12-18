@@ -1,34 +1,26 @@
-# Huskfield Village (A3) connected-area contract
-# (CreatureGathererFX-jp8.12.5 / W3-A; shipping data jp8.12.6 / W3-G).
-#
-# W3-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W3-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 26 progression and final village
-# copy.
+# Huskfield Village and River Forks
 contract = "area"
-revision = "2026-12-17"
+revision = "2026-12-18"
 scope = "post-beta"
 slug = "huskfield-village"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x48..71, y8..19: chunks 70..72, 102..104, 134..136.
 [area]
-min_x = 48
-max_x = 71
-min_y = 8
-max_y = 19
-start_x = 49
-start_y = 10
-rest_x = 53
-rest_y = 11
-box_x = 52
-box_y = 10
-plant_x = 53
-plant_y = 12
-boss_x = 64
-boss_y = 10
+min_x = 16
+max_x = 63
+min_y = 20
+max_y = 35
+start_x = 28
+start_y = 34
+rest_x = 22
+rest_y = 26
+box_x = 20
+box_y = 26
+plant_x = 21
+plant_y = 28
+boss_x = 32
+boss_y = 26
 
-# Earth tier-1 lure plot (index 2 -> item 10).
 [plant_source]
 plot_index = 2
 lure_type = 3
@@ -36,13 +28,6 @@ lure_tier = 1
 item_id = 10
 count = 1
 
-# Shipping roster: shipping-safe species 3,9,12,14 (no expansion 32..63 and no
-# placeholder 21/22), levels 6..8, five ten-slot tables in base/spirit/water/
-# wind/earth order. Tables are weighted to earth species SkitterCrab (3) /
-# rock (14) and plant species hedge (12). Each lure group's first three
-# distinct species form its local station offer triple; the four triples are
-# distinct ordered triples and distinct species sets, and differ from the town
-# and Bay site offers for the same lure type.
 [encounters]
 allowed_species = [3, 9, 12, 14]
 level_min = 6
@@ -91,9 +76,6 @@ percent = 50
 species = 14
 percent = 50
 
-# Single level-12 ScatterCrab (species 4) trainer row 26 at the boss face.
-# The trainer_win global sets flag_huskfield_complete under `if trainer 26`
-# and the boss face repeats the cleared line once the flag is set.
 [boss]
 species = 4
 level = 12
@@ -104,14 +86,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_huskfield_complete"
 
-# Site 2 village station at the shared box/station tile (52,10). Each lure
-# group offers the first three distinct species of its corresponding Huskfield
-# table; the four local triples are distinct from each other and from the town
-# and Bay sites.
 [[station]]
 id = 2
-x = 52
-y = 10
+x = 20
+y = 26
 habitat = "village"
 tracks = 6
 ready = 12
@@ -130,8 +108,6 @@ species = [14, 9, 3]
 lure_type = 3
 species = [14, 12, 9]
 
-# Site 2 offers hedge (species 12), which is absent from the first-area and
-# Bay station offer rows; display width uses the shared 5-pixel glyph stride.
 [labels]
 glyph_width = 5
 
@@ -140,22 +116,19 @@ species = 12
 text = "hedge"
 width = 25
 
-# Two-way link: A2 (47,10) fresh A after flag_shellstone_complete arrives at
-# the quiet safe entry (49,10); A3 (48,11) fresh A returns ungated to A2
-# (46,10). No link or warp opens the unbuilt A4 region.
 [[link]]
 from = "shellstone-bay"
-x = 47
-y = 10
+x = 28
+y = 37
 to = "huskfield-village"
-arrive_x = 49
-arrive_y = 10
+arrive_x = 28
+arrive_y = 34
 flag = "flag_shellstone_complete"
 
 [[link]]
 from = "huskfield-village"
-x = 48
-y = 11
+x = 28
+y = 35
 to = "shellstone-bay"
-arrive_x = 46
-arrive_y = 10
+arrive_x = 28
+arrive_y = 38

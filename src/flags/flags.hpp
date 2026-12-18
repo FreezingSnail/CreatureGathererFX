@@ -3,7 +3,7 @@
 // Auto-generated – DO NOT EDIT
 
 uint16_t flag_beta_complete = 0;
-uint16_t flag_door = 1;
+uint16_t flag_coast = 1;
 uint16_t flag_gift = 2;
 uint16_t flag_lesson = 3;
 uint16_t flag_started = 4;

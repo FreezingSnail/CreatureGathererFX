@@ -5,13 +5,13 @@
 
 struct MapWordFixture { uint16_t index; uint16_t word; };
 const MapWordFixture mapWordFixtures[] PROGMEM = {
-    { 0, 0x0007 },
-    { 8, 0x0258 },
-    { 268, 0x0663 },
-    { 521, 0x8221 },
-    { 526, 0x1227 },
-    { 1042, 0x466E },
-    { 2072, 0x0B1F },
+    { 4108, 0x000E },
+    { 6473, 0x8221 },
+    { 5681, 0x041C },
+    { 6473, 0x8221 },
+    { 6685, 0x4554 },
+    { 7189, 0x1227 },
+    { 65533, 0x0A0F },
     { 65534, 0x0E10 },
 };
 constexpr uint8_t mapWordFixtureCount = 8;

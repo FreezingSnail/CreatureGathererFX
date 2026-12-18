@@ -347,18 +347,18 @@ constexpr uint8_t PLAYER_VIEW_TILE_X = 3;
 constexpr uint8_t PLAYER_VIEW_TILE_Y = 2;
 constexpr uint8_t PLAYER_DRAW_X = PLAYER_VIEW_TILE_X * 16;
 constexpr uint8_t PLAYER_DRAW_Y = PLAYER_VIEW_TILE_Y * 16;
-// Authored first-beta boss NPC cell (data/beta-area.toml [area] boss_x/boss_y).
-constexpr uint8_t FIRST_BETA_BOSS_X = 21;
-constexpr uint8_t FIRST_BETA_BOSS_Y = 9;
-// Authored Shellstone Bay prop cells (data/areas/shellstone-bay.toml [area]
-// box_x/box_y and plant_x/plant_y). The production map keeps the shared town
-// prop GIDs 545/551, so the second plot/site is resolved by its cell.
-constexpr uint8_t SECOND_BETA_BOX_X = 27;
-constexpr uint8_t SECOND_BETA_BOX_Y = 10;
-constexpr uint8_t SECOND_BETA_PLOT_X = 28;
-constexpr uint8_t SECOND_BETA_PLOT_Y = 12;
-constexpr uint8_t SECOND_BETA_PLOT_INDEX = 1;
-constexpr uint8_t SECOND_BETA_SITE = 1;
+
+// Boxes and plots share art. Both props in each region use the same
+// station/plot index from data/areas. Only these two GIDs call this.
+static uint8_t stationAt(uint8_t x, uint8_t y) {
+    if (y == 73) return 0; // Starter Town
+    if (y == 75) return 1; // Shellstone
+    if (x < 32) return 2;  // Huskfield
+    if (x < 96) return 3;  // Dewcap
+    if (y == 28) return 4; // Market
+    if (y == 42) return 5; // Crystal
+    return 6;              // Fossil
+}
 
 static uint8_t drawMapFast(WorldTransient &world) {
     const uint16_t loc = WorldEngine::location();
@@ -440,29 +440,14 @@ static uint8_t drawMapFast(WorldTransient &world) {
 #endif
             uint24_t image = tiles;
             uint16_t frame = static_cast<uint16_t>(tileId - 1);
-            if (tileId == 551) {
+            if (tileId == 551 || tileId == 545) {
                 image = pocketProps + 4;
-                const uint8_t plot =
-                    (mapX == SECOND_BETA_PLOT_X && mapY == SECOND_BETA_PLOT_Y)
-                        ? SECOND_BETA_PLOT_INDEX
-                        : FIRST_BETA_PLOT_INDEX;
-                frame = plants.plantStages.getStage(plot);
-            } else if (tileId == 545) {
-                image = pocketProps + 4;
-                const uint8_t site =
-                    (mapX == SECOND_BETA_BOX_X && mapY == SECOND_BETA_BOX_Y)
-                        ? SECOND_BETA_SITE
-                        : 0;
-                frame = LureStation::boxFrameForSite(site);
+                const uint8_t site = stationAt(mapX, mapY);
+                frame = tileId == 551 ? plants.plantStages.getStage(site)
+                                      : LureStation::boxFrameForSite(site);
             }
+            // Guide and trainers are already visible on solid terrain tiles.
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
-            // Masked NPCs draw over their terrain cell, before the player
-            // (drawPlayer runs after drawMapFast); Blit clips at the edges.
-            const bool npc = mapX == FIRST_BETA_NPC_X && mapY == FIRST_BETA_NPC_Y;
-            if (npc || (mapX == FIRST_BETA_BOSS_X && mapY == FIRST_BETA_BOSS_Y)) {
-                Blit::draw(x, y, 16, 16, npcSprites + 4, FRAME(npc ? 0 : 1),
-                           Blit::PLUSMASK);
-            }
         }
     }
     return rowReads;

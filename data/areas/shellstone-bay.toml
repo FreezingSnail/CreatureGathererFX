@@ -1,38 +1,26 @@
-# Shellstone Bay (A2) connected-area contract
-# (CreatureGathererFX-jp8.12.4.5 / W2-A; shipping data jp8.12.4.6 / W2-G).
-#
-# W2-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W2-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 25 progression and final Bay copy.
-# FF-4 authors the fishing/fossil `field` scripts and field-source rows:
-# sources 0 (jetty fish) and 1 (tide fossil), levels 4..6, on reserved map
-# targets fishing (25,9) above dry jetty (25,10) and fossil (34,17) above
-# dry path (34,18).
+# Shellstone Bay and Orchard Hills
 contract = "area"
-revision = "2026-12-16"
+revision = "2026-12-18"
 scope = "post-beta"
 slug = "shellstone-bay"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x24..47, y8..19: chunks 67..69, 99..101, 131..133.
 [area]
-min_x = 24
-max_x = 47
-min_y = 8
-max_y = 19
-start_x = 24
-start_y = 10
-rest_x = 28
-rest_y = 11
-box_x = 27
-box_y = 10
-plant_x = 28
-plant_y = 12
-boss_x = 44
-boss_y = 16
+min_x = 16
+max_x = 39
+min_y = 36
+max_y = 83
+start_x = 38
+start_y = 74
+rest_x = 34
+rest_y = 75
+box_x = 30
+box_y = 75
+plant_x = 32
+plant_y = 75
+boss_x = 36
+boss_y = 80
 
-# Water tier-1 lure plot (index 1 -> item 4). W2-G verifies the final reward
-# compilation; W2-A fixes the approved plot identity.
 [plant_source]
 plot_index = 1
 lure_type = 1
@@ -40,10 +28,6 @@ lure_tier = 1
 item_id = 4
 count = 1
 
-# Shipping roster: stable species 0,3,6,9,14, levels 4..6, five ten-slot
-# tables in base/spirit/water/wind/earth order. The base table is weighted to
-# shore species squid (6) and SkitterCrab (3); each lure group's first three
-# distinct species form its local station offer triple, all distinct locally.
 [encounters]
 allowed_species = [0, 3, 6, 9, 14]
 level_min = 4
@@ -96,9 +80,6 @@ percent = 75
 species = 14
 percent = 50
 
-# Single level-10 BiggestSquid (species 8) trainer row 25 at the boss face.
-# The trainer_win global sets flag_shellstone_complete under `if trainer 25`
-# and the boss face repeats the cleared line once the flag is set.
 [boss]
 species = 8
 level = 10
@@ -109,13 +90,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_shellstone_complete"
 
-# Site 1 shore station at the shared box/station tile (27,10). Each lure group
-# offers the first three distinct species of its corresponding Bay table; the
-# four local triples are distinct from each other and from the town site.
 [[station]]
 id = 1
-x = 27
-y = 10
+x = 30
+y = 75
 habitat = "shore"
 tracks = 6
 ready = 12
@@ -134,30 +112,6 @@ species = [0, 3, 6]
 lure_type = 3
 species = [14, 3, 0]
 
-# Two-way boarding: A1 (20,10) fresh A after flag_beta_complete arrives at the
-# quiet safe landing (24,10); A2 (24,11) fresh A returns ungated to A1 (20,9).
-[[link]]
-from = "beta"
-x = 20
-y = 10
-to = "shellstone-bay"
-arrive_x = 24
-arrive_y = 10
-flag = "flag_beta_complete"
-
-[[link]]
-from = "shellstone-bay"
-x = 24
-y = 11
-to = "beta"
-arrive_x = 20
-arrive_y = 9
-
-# FF-4 field sources: global stable ids 0..1 contiguous (FF-5 later appends
-# 2..3 in data/areas/fossil-grotto.toml). Source 0 is the jetty fishing roll
-# with three water-lure-tier rows; source 1 is the tide fossil roll with one
-# row. Levels 4..6, species within the shipping cap and never placeholder
-# 21/22; each ten-slot row is equally weighted.
 [[field_source]]
 id = 0
 kind = "fish"
@@ -173,3 +127,20 @@ kind = "fossil"
 level_min = 4
 level_max = 6
 tier0 = [3, 14, 15, 3, 14, 15, 9, 3, 14, 15]
+
+[[link]]
+from = "beta"
+x = 41
+y = 74
+to = "shellstone-bay"
+arrive_x = 38
+arrive_y = 74
+flag = "flag_beta_complete"
+
+[[link]]
+from = "shellstone-bay"
+x = 39
+y = 74
+to = "beta"
+arrive_x = 42
+arrive_y = 74

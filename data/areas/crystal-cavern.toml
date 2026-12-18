@@ -1,35 +1,26 @@
-# Crystal Cavern (A6) connected-area contract
-# (CreatureGathererFX-jp8.12.14 / W6-A; shipping data jp8.12.15 / W6-G).
-#
-# W6-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W6-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 29 progression and final cavern
-# copy. The east exit to A7 stays sealed until W7-A; no A7 link or warp is
-# authored here.
+# Crystal Cavern and Cliff Walk
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
 slug = "crystal-cavern"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x24..47, y32..43: chunks 259..261, 291..293, 323..325.
 [area]
-min_x = 24
-max_x = 47
-min_y = 32
-max_y = 43
-start_x = 36
-start_y = 33
-rest_x = 40
-rest_y = 34
-box_x = 40
-box_y = 33
-plant_x = 41
-plant_y = 34
-boss_x = 30
-boss_y = 38
+min_x = 136
+max_x = 159
+min_y = 40
+max_y = 83
+start_x = 150
+start_y = 41
+rest_x = 153
+rest_y = 42
+box_x = 151
+box_y = 42
+plant_x = 152
+plant_y = 42
+boss_x = 140
+boss_y = 50
 
-# Earth tier-2 lure plot (index 5 -> item 11).
 [plant_source]
 plot_index = 5
 lure_type = 3
@@ -37,13 +28,6 @@ lure_tier = 2
 item_id = 11
 count = 1
 
-# Shipping roster: shipping-safe species 9,10,14,15 (no expansion 32..63 and
-# no placeholder 21/22), levels 12..14, five ten-slot tables in base/spirit/
-# water/wind/earth order, weighted to earth rock/wiggleworm (14/15), spirit
-# bell (9) and fire ember (10). Each lure group's first three distinct species
-# form its local station offer triple; the four triples are distinct ordered
-# triples and distinct species sets, and differ from the town, Bay, Huskfield,
-# Dewcap and Market site offers for the same lure type.
 [encounters]
 allowed_species = [9, 10, 14, 15]
 level_min = 12
@@ -92,9 +76,6 @@ percent = 50
 species = 15
 percent = 50
 
-# Single level-18 skull (species 30) trainer row 29 at the boss face. The
-# trainer_win global sets flag_crystal_complete under `if trainer 29` and the
-# boss face repeats the cleared line once the flag is set.
 [boss]
 species = 30
 level = 18
@@ -105,14 +86,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_crystal_complete"
 
-# Site 5 cavern station at the shared box/station tile (40,33). Each lure group
-# offers the first three distinct species of its corresponding Crystal table;
-# the four local triples are distinct from each other and from the town, Bay,
-# Huskfield, Dewcap and Market sites for the same lure type.
 [[station]]
 id = 5
-x = 40
-y = 33
+x = 151
+y = 42
 habitat = "crystal"
 tracks = 6
 ready = 12
@@ -131,8 +108,6 @@ species = [9, 10, 15]
 lure_type = 3
 species = [15, 14, 9]
 
-# Display width for Crystal species 15, which has no earlier station label
-# row; shared 5-pixel glyph stride.
 [labels]
 glyph_width = 5
 
@@ -141,22 +116,19 @@ species = 15
 text = "wiggleworm"
 width = 50
 
-# Two-way link: A5 (36,31) fresh A after flag_market_complete arrives at the
-# quiet safe entry (36,33); A6 (37,32) fresh A returns ungated to A5 (36,30).
-# No link or warp opens the unbuilt A7 region; the east boundary stays sealed.
 [[link]]
 from = "market-city"
-x = 36
-y = 31
+x = 150
+y = 38
 to = "crystal-cavern"
-arrive_x = 36
-arrive_y = 33
+arrive_x = 150
+arrive_y = 41
 flag = "flag_market_complete"
 
 [[link]]
 from = "crystal-cavern"
-x = 37
-y = 32
+x = 150
+y = 40
 to = "market-city"
-arrive_x = 36
-arrive_y = 30
+arrive_x = 150
+arrive_y = 37

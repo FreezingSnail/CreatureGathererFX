@@ -1,3 +1,4 @@
+# Starter Town and Meadow
 # First-beta content contract (jp8.11.2; revised loop piaw.4/P03).
 #
 # Single machine-readable source for the bounded first area: coordinates,
@@ -12,7 +13,7 @@
 # TOML parser agree. Keep new content inside this subset.
 
 contract = "first-beta"
-revision = "2026-10-12"
+revision = "2026-12-18"
 scope = "beta-area"
 
 # Runtime encounter ABI source (`EncounterFXData::zoneDefs` + `tables`).
@@ -24,23 +25,23 @@ encounters_source = "../fxdata/data/encounters.txt"
 # Bounds are inclusive tile coordinates. The area must stay self-contained:
 # empty GID 0 blocks movement, so only cells inside these bounds are authored.
 [area]
-min_x = 8
-max_x = 23
-min_y = 0
-max_y = 11
-start_x = 12
-start_y = 4
+min_x = 40
+max_x = 87
+min_y = 68
+max_y = 83
+start_x = 78
+start_y = 76
 # Visible guide NPC; its map NPC script supplies the compact Msg dialog.
-npc_x = 16
-npc_y = 4
-rest_x = 10
-rest_y = 4
-box_x = 9
-box_y = 2
-plant_x = 14
-plant_y = 2
-boss_x = 21
-boss_y = 9
+npc_x = 81
+npc_y = 77
+rest_x = 75
+rest_y = 76
+box_x = 78
+box_y = 73
+plant_x = 81
+plant_y = 73
+boss_x = 44
+boss_y = 73
 
 # Ordinary new games boot empty: no party records, no debug grants. The
 # guide gifts one lure and the box starter offer below is chosen into slot 1.
@@ -245,15 +246,15 @@ species = 14
 text = "rock"
 width = 20
 
-# LS8 first-town lure station. The pocket box face at (9,2) is site 0. The four
+# LS8 first-town lure station. The pocket box face at (78,73) is site 0. The four
 # ordered lure groups are the current regular box triples (generated
 # Rewards.offerSpecies groups 1..4, lure types 0..3); the immediate starter
 # offer stays on the existing `picker starter` face path. frame_base 4 matches
 # the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
 [[station]]
 id = 0
-x = 9
-y = 2
+x = 78
+y = 73
 habitat = "town"
 tracks = 6
 ready = 12

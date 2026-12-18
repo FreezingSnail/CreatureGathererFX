@@ -1,34 +1,26 @@
-# Dewcap Grove (A4) connected-area contract
-# (CreatureGathererFX-jp8.12.8 / W4-A; shipping data jp8.12.9 / W4-G).
-#
-# W4-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W4-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 27 progression and final grove
-# copy.
+# Dewcap Grove and High Woods
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
 slug = "dewcap-grove"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x48..71, y20..31: chunks 166..168, 198..200, 230..232.
 [area]
-min_x = 48
-max_x = 71
+min_x = 64
+max_x = 111
 min_y = 20
-max_y = 31
-start_x = 60
-start_y = 21
-rest_x = 56
-rest_y = 23
-box_x = 57
-box_y = 21
-plant_x = 56
-plant_y = 24
-boss_x = 52
-boss_y = 26
+max_y = 35
+start_x = 66
+start_y = 30
+rest_x = 72
+rest_y = 27
+box_x = 73
+box_y = 25
+plant_x = 72
+plant_y = 28
+boss_x = 68
+boss_y = 30
 
-# Spirit tier-2 lure plot (index 3 -> item 2).
 [plant_source]
 plot_index = 3
 lure_type = 0
@@ -36,13 +28,6 @@ lure_tier = 2
 item_id = 2
 count = 1
 
-# Shipping roster: shipping-safe species 0,6,9,12,13 (no expansion 32..63 and
-# no placeholder 21/22), levels 8..10, five ten-slot tables in base/spirit/
-# water/wind/earth order, weighted to spirit bell (9), water squid (6) and
-# plant hedge (12). Each lure group's first three distinct species form its
-# local station offer triple; the four triples are distinct ordered triples
-# and distinct species sets, and differ from the town, Bay and Huskfield
-# site offers for the same lure type.
 [encounters]
 allowed_species = [0, 6, 9, 12, 13]
 level_min = 8
@@ -95,9 +80,6 @@ percent = 50
 species = 13
 percent = 50
 
-# Single level-14 dragon (species 29) trainer row 27 at the boss face. The
-# trainer_win global sets flag_dewcap_complete under `if trainer 27` and the
-# boss face repeats the cleared line once the flag is set.
 [boss]
 species = 29
 level = 14
@@ -108,14 +90,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_dewcap_complete"
 
-# Site 3 grove station at the shared box/station tile (57,21). Each lure group
-# offers the first three distinct species of its corresponding Dewcap table;
-# the four local triples are distinct from each other and from the town, Bay
-# and Huskfield sites for the same lure type.
 [[station]]
 id = 3
-x = 57
-y = 21
+x = 73
+y = 25
 habitat = "grove"
 tracks = 6
 ready = 12
@@ -134,22 +112,19 @@ species = [13, 9, 6]
 lure_type = 3
 species = [12, 9, 13]
 
-# Two-way link: A3 (60,19) fresh A after flag_huskfield_complete arrives at the
-# quiet safe entry (60,21); A4 (61,20) fresh A returns ungated to A3 (60,18).
-# No link or warp opens the unbuilt A5 region; the west boundary stays sealed.
 [[link]]
 from = "huskfield-village"
-x = 60
-y = 19
+x = 62
+y = 30
 to = "dewcap-grove"
-arrive_x = 60
-arrive_y = 21
+arrive_x = 65
+arrive_y = 30
 flag = "flag_huskfield_complete"
 
 [[link]]
 from = "dewcap-grove"
-x = 61
-y = 20
+x = 64
+y = 30
 to = "huskfield-village"
-arrive_x = 60
-arrive_y = 18
+arrive_x = 61
+arrive_y = 30

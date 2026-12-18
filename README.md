@@ -11,8 +11,22 @@ in `AGENTS.md`.
 Read the devlog [How do you save 128 creatures with 2.5 KB of RAM?](docs/save-devlog.md)
 or see the [save system reference](docs/save-system.md) for the flash layout and code.
 
-The first-beta first-session script and its affordance set are pinned in
-`docs/first-beta-onboarding-brief.md`; the current guide NPC adds one compact `Msg` dialog.
+## Open Bay
+
+Run `make gen` and then `make run` to play in Ardens. The default project
+is `cgfx-project.json`. Its map includes six routes, seven gathering stations,
+nine interiors and a ferry deck.
+
+Walk southeast to the guide and face them with the D-pad. Press A for a lure,
+then use the box northwest of the guide to choose a starter. Head west past
+the windmill to challenge the Trail captain. Winning opens the bridge to
+Shellstone Bay, the two Starter Town buildings, the mill and the ferry.
+Stand on an arrow or doorway and press A to cross. Use the mat to leave a room.
+
+Each captain opens the next crossing. The Starter Town ferry serves Shellstone
+Bay and adds Dewcap Grove, Crystal Cavern and Fossil Grotto as their captains
+fall. The west pier in Fossil Grotto leads home. Saves from the previous
+map resume in Starter Town once, retaining their party and story progress.
 
 ## Generate and validate
 

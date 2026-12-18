@@ -1,41 +1,26 @@
-# Market City (A5) connected-area contract
-# (CreatureGathererFX-jp8.12.11 / W5-A; shipping data jp8.12.12 / W5-G;
-# SS-3 shop jp8.12.3.6; AR-3 arena jp8.12.3.9).
-#
-# W5-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W5-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 28 progression and final city copy.
-# SS-3 authors shop 0 rows and its face script at the shop-front landmark; AR-3
-# authors the three arena bouts and their face script at the arena landmark.
+# Market City and Moss Hollow
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
 slug = "market-city"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x24..47, y20..31: chunks 163..165, 195..197, 227..229.
-# Reserved SS-3/AR-3 face targets (dry, collision-free, no current script):
-# - shop front: sprout-shop door tile (35,22) GID 813, approach (35,23)
-#   GID 825 pavers.
-# - arena landmark: right market-hall (flats 2x2) tile (42,22) GID 817,
-#   approach (42,23) GID 825 pavers.
 [area]
-min_x = 24
-max_x = 47
+min_x = 112
+max_x = 159
 min_y = 20
-max_y = 31
-start_x = 46
-start_y = 26
-rest_x = 40
-rest_y = 26
-box_x = 40
-box_y = 24
-plant_x = 39
-plant_y = 24
-boss_x = 30
-boss_y = 26
+max_y = 39
+start_x = 114
+start_y = 28
+rest_x = 128
+rest_y = 30
+box_x = 128
+box_y = 28
+plant_x = 127
+plant_y = 28
+boss_x = 118
+boss_y = 30
 
-# Wind tier-1 lure plot (index 4 -> item 7).
 [plant_source]
 plot_index = 4
 lure_type = 2
@@ -43,13 +28,6 @@ lure_tier = 1
 item_id = 7
 count = 1
 
-# Shipping roster: shipping-safe species 9,10,11,13,24 (no expansion 32..63
-# and no placeholder 21/22), levels 10..12, five ten-slot tables in base/
-# spirit/water/wind/earth order, weighted to wind cloud (13) and spirit bell
-# (9). Each lure group's first three distinct species form its local station
-# offer triple; the four triples are distinct ordered triples and distinct
-# species sets, and differ from the town, Bay, Huskfield and Dewcap site
-# offers for the same lure type.
 [encounters]
 allowed_species = [9, 10, 11, 13, 24]
 level_min = 10
@@ -102,9 +80,6 @@ percent = 50
 species = 24
 percent = 50
 
-# Single level-16 zap (species 24) trainer row 28 at the boss face. The
-# trainer_win global sets flag_market_complete under `if trainer 28` and the
-# boss face repeats the cleared line once the flag is set.
 [boss]
 species = 24
 level = 16
@@ -115,14 +90,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_market_complete"
 
-# Site 4 market station at the shared box/station tile (40,24). Each lure
-# group offers the first three distinct species of its corresponding Market
-# table; the four local triples are distinct from each other and from the
-# town, Bay, Huskfield and Dewcap sites for the same lure type.
 [[station]]
 id = 4
-x = 40
-y = 24
+x = 128
+y = 28
 habitat = "market"
 tracks = 6
 ready = 12
@@ -141,8 +112,6 @@ species = [13, 11, 9]
 lure_type = 3
 species = [10, 13, 24]
 
-# Display widths for Market species 10/11/24, which have no earlier station
-# label rows; shared 5-pixel glyph stride.
 [labels]
 glyph_width = 5
 
@@ -161,11 +130,6 @@ species = 24
 text = "zap"
 width = 15
 
-# Site 4 market shop 0 at the authored shop-front face target (35,22): eight
-# pinned rows in authored order (Heal 16/32/64 and spirit/wind crude/fine
-# lures). The local face script at (35,22) is `on face; shop 0;`; the dry safe
-# approach (35,23) remains walkable; the arena landmark is authored separately
-# below.
 [[shop]]
 id = 0
 kind = "consumable"
@@ -207,11 +171,6 @@ kind = "lure"
 item_id = 7
 price = 25
 
-# AR-3 Market arena bouts at the authored arena-landmark face target (42,22).
-# The local face script at (42,22) is `on face; if !flag_arena_market_0 arena
-# 0; if !flag_arena_market_1 arena 1; if !flag_arena_market_2 arena 2; arena
-# 2;`: sequential first-unbeaten bouts, with bout 2 as rematch after all
-# cleared. The dry safe approach (42,23) remains walkable and script-free.
 [[arena]]
 id = 0
 trainer = 26
@@ -228,22 +187,19 @@ trainer = 28
 reward = 60
 flag = "flag_arena_market_2"
 
-# Two-way link: A4 (48,26) fresh A after flag_dewcap_complete arrives at the
-# quiet safe entry (46,26); A5 (47,27) fresh A returns ungated to A4 (49,26).
-# No link or warp opens the unbuilt A6 region; the south boundary stays sealed.
 [[link]]
 from = "dewcap-grove"
-x = 48
-y = 26
+x = 110
+y = 28
 to = "market-city"
-arrive_x = 46
-arrive_y = 26
+arrive_x = 113
+arrive_y = 28
 flag = "flag_dewcap_complete"
 
 [[link]]
 from = "market-city"
-x = 47
-y = 27
+x = 112
+y = 28
 to = "dewcap-grove"
-arrive_x = 49
-arrive_y = 26
+arrive_x = 109
+arrive_y = 28

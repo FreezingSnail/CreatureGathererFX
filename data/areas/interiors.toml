@@ -1,0 +1,246 @@
+# Building interiors and ferry deck
+contract = "area"
+revision = "2026-12-18"
+scope = "post-beta"
+slug = "interiors"
+encounters_source = "../../fxdata/data/encounters.txt"
+
+[area]
+min_x = 16
+max_x = 175
+min_y = 96
+max_y = 99
+start_x = 19
+start_y = 98
+rest_x = 17
+rest_y = 97
+box_x = 118
+box_y = 97
+plant_x = 22
+plant_y = 97
+boss_x = 116
+boss_y = 97
+
+[plant_source]
+plot_index = 7
+lure_type = 3
+lure_tier = 1
+item_id = 10
+count = 1
+
+[encounters]
+allowed_species = [3,9,12,14]
+level_min = 6
+level_max = 8
+
+[[draw.chance]]
+species = 3
+percent = 75
+[[draw.chance]]
+species = 9
+percent = 75
+[[draw.chance]]
+species = 12
+percent = 50
+[[draw.chance]]
+species = 14
+percent = 50
+
+[[link]]
+from = "beta"
+x = 75
+y = 73
+to = "interiors"
+arrive_x = 19
+arrive_y = 98
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 19
+y = 99
+to = "beta"
+arrive_x = 75
+arrive_y = 74
+
+[[link]]
+from = "beta"
+x = 83
+y = 72
+to = "interiors"
+arrive_x = 35
+arrive_y = 98
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 35
+y = 99
+to = "beta"
+arrive_x = 83
+arrive_y = 73
+
+[[link]]
+from = "beta"
+x = 53
+y = 74
+to = "interiors"
+arrive_x = 51
+arrive_y = 98
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 51
+y = 99
+to = "beta"
+arrive_x = 53
+arrive_y = 75
+
+[[link]]
+from = "shellstone-bay"
+x = 21
+y = 72
+to = "interiors"
+arrive_x = 67
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 67
+y = 99
+to = "shellstone-bay"
+arrive_x = 21
+arrive_y = 73
+
+[[link]]
+from = "shellstone-bay"
+x = 30
+y = 72
+to = "interiors"
+arrive_x = 83
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 83
+y = 99
+to = "shellstone-bay"
+arrive_x = 30
+arrive_y = 73
+
+[[link]]
+from = "huskfield-village"
+x = 19
+y = 25
+to = "interiors"
+arrive_x = 99
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 99
+y = 99
+to = "huskfield-village"
+arrive_x = 19
+arrive_y = 26
+
+[[link]]
+from = "huskfield-village"
+x = 33
+y = 29
+to = "interiors"
+arrive_x = 115
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 115
+y = 99
+to = "huskfield-village"
+arrive_x = 33
+arrive_y = 30
+
+[[link]]
+from = "market-city"
+x = 123
+y = 26
+to = "interiors"
+arrive_x = 131
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 131
+y = 99
+to = "market-city"
+arrive_x = 123
+arrive_y = 27
+
+[[link]]
+from = "market-city"
+x = 130
+y = 26
+to = "interiors"
+arrive_x = 147
+arrive_y = 98
+
+[[link]]
+from = "interiors"
+x = 147
+y = 99
+to = "market-city"
+arrive_x = 130
+arrive_y = 27
+
+[[link]]
+from = "interiors"
+x = 160
+y = 96
+to = "shellstone-bay"
+arrive_x = 21
+arrive_y = 74
+
+[[link]]
+from = "interiors"
+x = 162
+y = 96
+to = "dewcap-grove"
+arrive_x = 73
+arrive_y = 26
+flag = "flag_dewcap_complete"
+
+[[link]]
+from = "interiors"
+x = 164
+y = 96
+to = "crystal-cavern"
+arrive_x = 143
+arrive_y = 49
+flag = "flag_crystal_complete"
+
+[[link]]
+from = "interiors"
+x = 166
+y = 96
+to = "fossil-grotto"
+arrive_x = 113
+arrive_y = 80
+flag = "flag_fossil_complete"
+
+[[link]]
+from = "beta"
+x = 83
+y = 80
+to = "interiors"
+arrive_x = 163
+arrive_y = 98
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 163
+y = 99
+to = "beta"
+arrive_x = 82
+arrive_y = 79

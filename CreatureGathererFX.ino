@@ -78,7 +78,7 @@ int main(void) {
 
     bitSet(DOWN_BUTTON_PORT, DOWN_BUTTON_BIT);
     bitClear(DOWN_BUTTON_DDR, DOWN_BUTTON_BIT);
-    Arduboy2Core::delayByte(10);
+    Arduboy2Core::delayShort(10);
     if (bitRead(DOWN_BUTTON_PORTIN, DOWN_BUTTON_BIT) == 0) {
         Arduboy2Core::exitToBootloader();
     }
@@ -166,12 +166,13 @@ void setup() {
 #else
     const bool restored = SaveController::load();
 #endif
-    if (!restored) {
-        // First-beta authored start (data/beta-area.toml start_x/start_y). A
-        // restored save keeps its own playerLocation; only a fresh ordinary
-        // game enters at the pocket clearing. Byte order stays x low, y high.
-        gameState.playerLocation = static_cast<uint16_t>(12) |
-                                   (static_cast<uint16_t>(4) << 8);
+    // The old map never set bit 1 (formerly the unused door flag).
+    // Keep its party, inventory and story flags, but move old coordinates
+    // to Starter Town once. Fresh starts set flag_coast in the start event.
+    constexpr uint8_t coastMask = 1u << 1;
+    if (!restored || !gameState.getFlag(0, coastMask)) {
+        gameState.playerLocation = 78u | (76u << 8);
+        if (restored) gameState.setFlag(0, coastMask);
     }
     enterBattle();
     exitBattle();

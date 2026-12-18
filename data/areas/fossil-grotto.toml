@@ -1,49 +1,26 @@
-# Fossil Grotto (A7) connected-area contract
-# (CreatureGathererFX-jp8.12.17 / W7-A; shipping data jp8.12.18 / W7-G;
-# FF-5 field sources jp8.12.1.6).
-#
-# W7-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. W7-G owns the shipping roster tables, draw
-# facts, station offer triples, trainer row 30 progression and final grotto
-# copy. FF-5 authors the fishing/fossil `field` scripts and field-source rows:
-# sources 2 (lake fish) and 3 (ammonite fossil), levels 14..16, on reserved
-# targets fishing (62,37) above dry approach (62,38) and fossil (56,39) above
-# dry approach (56,40). The south exit to A8 stays sealed until W8-A; no A8
-# link or warp is authored here.
+# Fossil Grotto
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
 slug = "fossil-grotto"
 encounters_source = "../../fxdata/data/encounters.txt"
 
-# Bounds x48..71, y32..43: chunks 262..264, 294..296, 326..328.
-# FF-5 field face targets (W7-A reserved coordinates; FF-5 authors the face
-# scripts and field_source rows; both have dry safe walkable approaches and
-# the approaches remain script/NPC-free):
-# - lake-edge fishing target: water tile (62,37) GID 846, approached from dry
-#   safe grit (62,38) GID 832; face script `on face; field 2;`.
-# - four-tile ammonite fossil target: bottom-left ammonite tile (56,39)
-#   GID 842, approached from dry safe grit (56,40) GID 832; face script
-#   `on face; field 3;`.
-# The four-tile ammonite landmark occupies (56,38),(57,38),(56,39),(57,39)
-# GIDs 840..843.
 [area]
-min_x = 48
-max_x = 71
-min_y = 32
-max_y = 43
-start_x = 49
-start_y = 38
-rest_x = 53
-rest_y = 39
-box_x = 53
-box_y = 38
-plant_x = 54
-plant_y = 39
-boss_x = 64
-boss_y = 38
+min_x = 112
+max_x = 135
+min_y = 68
+max_y = 83
+start_x = 134
+start_y = 80
+rest_x = 132
+rest_y = 74
+box_x = 130
+box_y = 74
+plant_x = 131
+plant_y = 74
+boss_x = 117
+boss_y = 72
 
-# Water tier-2 lure plot (index 6 -> item 5).
 [plant_source]
 plot_index = 6
 lure_type = 1
@@ -51,14 +28,6 @@ lure_tier = 2
 item_id = 5
 count = 1
 
-# Shipping roster: shipping-safe species 9,14,15,3 (no expansion 32..63 and no
-# placeholder 21/22), levels 14..16, five ten-slot tables in base/spirit/water/
-# wind/earth order, weighted to earth rock/wiggleworm/SkitterCrab (14/15/3) and
-# spirit bell (9), with the water table earth-heavy. Each lure group's first
-# three distinct species form its local station offer triple; the four triples
-# are distinct ordered triples and distinct species sets, and differ from the
-# town, Bay, Huskfield, Dewcap, Market and Crystal site offers for the same
-# lure type.
 [encounters]
 allowed_species = [9, 14, 15, 3]
 level_min = 14
@@ -107,9 +76,6 @@ percent = 50
 species = 3
 percent = 75
 
-# Single level-20 shattercrab (species 5) trainer row 30 at the boss face. The
-# trainer_win global sets flag_fossil_complete under `if trainer 30` and the
-# boss face repeats the cleared line once the flag is set.
 [boss]
 species = 5
 level = 20
@@ -120,14 +86,10 @@ escape_allowed = false
 repeat_reward = false
 victory_flag = "flag_fossil_complete"
 
-# Site 6 grotto station at the shared box/station tile (53,38). Each lure
-# group offers the first three distinct species of its corresponding Fossil
-# table; the four local triples are distinct from each other and from the town,
-# Bay, Huskfield, Dewcap, Market and Crystal sites for the same lure type.
 [[station]]
 id = 6
-x = 53
-y = 38
+x = 130
+y = 74
 habitat = "fossil"
 tracks = 6
 ready = 12
@@ -146,31 +108,6 @@ species = [3, 9, 15]
 lure_type = 3
 species = [14, 9, 3]
 
-# Two-way link: A6 (47,38) fresh A after flag_crystal_complete arrives at the
-# quiet safe entry (49,38); A7 (48,39) fresh A returns ungated to A6 (46,38).
-# No link or warp opens the unbuilt A8 region; the south boundary stays sealed.
-[[link]]
-from = "crystal-cavern"
-x = 47
-y = 38
-to = "fossil-grotto"
-arrive_x = 49
-arrive_y = 38
-flag = "flag_crystal_complete"
-
-[[link]]
-from = "fossil-grotto"
-x = 48
-y = 39
-to = "crystal-cavern"
-arrive_x = 46
-arrive_y = 38
-
-# FF-5 field sources: global stable ids 2..3 contiguous after Shellstone 0..1.
-# Source 2 is the Fossil lake fishing roll with three water-lure-tier rows;
-# source 3 is the ammonite fossil roll with one row. Levels 14..16, species
-# within the shipping cap and never placeholder 21/22; each ten-slot row is
-# equally weighted. No tier1/tier2 rows are authored for the fossil source.
 [[field_source]]
 id = 2
 kind = "fish"
@@ -186,3 +123,28 @@ kind = "fossil"
 level_min = 14
 level_max = 16
 tier0 = [14, 15, 3, 9, 14, 15, 3, 14, 15, 9]
+
+[[link]]
+from = "crystal-cavern"
+x = 137
+y = 80
+to = "fossil-grotto"
+arrive_x = 134
+arrive_y = 80
+flag = "flag_crystal_complete"
+
+[[link]]
+from = "fossil-grotto"
+x = 135
+y = 80
+to = "crystal-cavern"
+arrive_x = 138
+arrive_y = 80
+
+[[link]]
+from = "fossil-grotto"
+x = 112
+y = 80
+to = "beta"
+arrive_x = 82
+arrive_y = 80
