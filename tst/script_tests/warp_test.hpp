@@ -34,6 +34,7 @@ constexpr uint8_t kFlagDoor = 1;
 constexpr uint8_t kFlagGift = 2;
 constexpr uint8_t kFlagLesson = 3;
 constexpr uint8_t kFlagStarted = 4;
+constexpr uint8_t kFlagMarketComplete = 8;
 constexpr uint16_t kGuide = To1D(16, 4);
 constexpr uint16_t kDoorOut = To1D(12, 7); // stand -> warp (12,9)
 constexpr uint16_t kDoorIn = To1D(12, 9);  // stand -> warp (12,7)
@@ -506,6 +507,28 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "You won the area"),
                     0, "boss trainer_win ending text");
+                // Market fixture: trainer 28 sets flag_market_complete and
+                // queues the Market cleared page (text 30) without touching
+                // the earlier 24..27 outcomes.
+                dialogMenu.clear();
+                EventFacts marketFacts;
+                marketFacts.trainer = 28;
+                const EventRequest marketRequest =
+                    vm.runGlobal(slot, marketFacts);
+                assertRequest(globals, marketRequest, EventRequestKind::None,
+                              0, 0, 0, "shipped trainer_win market returns none");
+                globals.assert(getFlagById(gameState, kFlagMarketComplete), true,
+                               "market trainer_win sets flag_market_complete");
+                globals.assert(getFlagById(gameState, kFlagBetaComplete), true,
+                               "market trainer_win preserves beta flag");
+                globals.assert(dialogMenu.dialogCount,
+                               static_cast<uint8_t>(1),
+                               "market trainer_win queues Market cleared");
+                globals.assert(dialogText(0), static_cast<uint16_t>(30),
+                               "market trainer_win cleared page");
+                globals.assert(
+                    textString(dialogText(0)).compare(0, 14, "Market cleared"),
+                    0, "market trainer_win text resolves");
                 continue;
             }
             if (index == 4) {
@@ -586,10 +609,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                // Indices shifted by the appended Bay (27), Huskfield (28) and
-                // Dewcap (29) cleared pages in trainer_win: draw_hit 30/31/32,
-                // draw_miss 25, draw_full 33.
-                const uint16_t head = index == 7 ? 30 : index == 8 ? 25 : 33;
+                // Indices shifted by the appended Bay (27), Huskfield (28),
+                // Dewcap (29) and Market (30) cleared pages in trainer_win:
+                // draw_hit 31/32/33, draw_miss 25, draw_full 34.
+                const uint16_t head = index == 7 ? 31 : index == 8 ? 25 : 34;
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -601,9 +624,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(31),
+                    globals.assert(dialogText(1), static_cast<uint16_t>(32),
                                    "shipped draw_hit walk text");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(32),
+                    globals.assert(dialogText(2), static_cast<uint16_t>(33),
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

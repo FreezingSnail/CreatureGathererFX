@@ -18,15 +18,19 @@
 // weighted species 3,9,12,14). Dewcap Grove (data/areas/dewcap-grove.toml
 // [encounters]) adds its nine reachable chunks (166..168, 198..200, 230..232)
 // against the fourth five-table shipping roster at table base 15 (levels
-// 8..10; spirit/water/plant-weighted species 0,6,9,12,13).
+// 8..10; spirit/water/plant-weighted species 0,6,9,12,13). Market City
+// (data/areas/market-city.toml [encounters]) adds its nine reachable chunks
+// (163..165, 195..197, 227..229) against the W0-3 fixture-backed fifth
+// five-table roster at table base 20 (levels 10..12; species 9,10,11,13,24);
+// W5-G replaces those fixture rows.
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
     // Bay chunks 67, 68, 69, 99, 100, 101, 131, 132, 133, the nine Huskfield
-    // Village chunks 70, 71, 72, 102, 103, 104, 134, 135, 136 and the nine
-    // Dewcap Grove chunks 166, 167, 168, 198, 199, 200, 230, 231, 232. The
-    // trailing entries are inert 255 sentinels. typeMask bit t marks lure
-    // group t supported.
+    // Village chunks 70, 71, 72, 102, 103, 104, 134, 135, 136, the nine Dewcap
+    // Grove chunks 166, 167, 168, 198, 199, 200, 230, 231, 232 and the nine
+    // Market City chunks 163..165, 195..197, 227..229. The trailing entries
+    // are inert 255 sentinels. typeMask bit t marks lure group t supported.
     uint8_t zoneDefs[] = {
         1, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         2, 0, 0, 5, 15, 1, 2, 3, 4, 0,
@@ -52,12 +56,21 @@ namespace EncounterFXData {
         134, 0, 10, 5, 15, 1, 2, 3, 4, 0,
         135, 0, 10, 5, 15, 1, 2, 3, 4, 0,
         136, 0, 10, 5, 15, 1, 2, 3, 4, 0,
+        163, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        164, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        165, 0, 20, 5, 15, 1, 2, 3, 4, 0,
         166, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         167, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         168, 0, 15, 5, 15, 1, 2, 3, 4, 0,
+        195, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        196, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        197, 0, 20, 5, 15, 1, 2, 3, 4, 0,
         198, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         199, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         200, 0, 15, 5, 15, 1, 2, 3, 4, 0,
+        227, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        228, 0, 20, 5, 15, 1, 2, 3, 4, 0,
+        229, 0, 20, 5, 15, 1, 2, 3, 4, 0,
         230, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         231, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         232, 0, 15, 5, 15, 1, 2, 3, 4, 0,
@@ -70,7 +83,9 @@ namespace EncounterFXData {
     // Shellstone Bay water-weighted roster (4/6, species 0,3,6,9,14); rows
     // 10..14 are the shipping Huskfield Village earth/plant-weighted roster
     // (6/8, species 3,9,12,14); rows 15..19 are the shipping Dewcap Grove
-    // spirit/water/plant-weighted roster (8/10, species 0,6,9,12,13).
+    // spirit/water/plant-weighted roster (8/10, species 0,6,9,12,13); rows
+    // 20..24 are the W5-A fixture-backed Market City schema minimum (10/12,
+    // species 9,10,11,13,24), to be replaced by W5-G.
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
@@ -91,7 +106,12 @@ namespace EncounterFXData {
         9, 12, 6, 9, 12, 9, 6, 12, 13, 0, 8, 10,
         6, 9, 0, 6, 6, 9, 12, 6, 12, 9, 8, 10,
         13, 9, 6, 9, 6, 12, 9, 6, 12, 13, 8, 10,
-        12, 9, 13, 12, 9, 12, 6, 9, 12, 6, 8, 10
+        12, 9, 13, 12, 9, 12, 6, 9, 12, 6, 8, 10,
+        9, 10, 11, 13, 24, 9, 10, 11, 13, 24, 10, 12,
+        13, 13, 9, 13, 10, 13, 11, 13, 24, 9, 10, 12,
+        24, 24, 11, 24, 9, 24, 10, 24, 13, 11, 10, 12,
+        10, 10, 13, 10, 9, 10, 11, 10, 24, 13, 10, 12,
+        11, 11, 24, 11, 13, 11, 10, 11, 9, 24, 10, 12
     };
 }
 namespace_end

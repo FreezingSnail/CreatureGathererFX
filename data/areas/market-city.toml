@@ -1,0 +1,162 @@
+# Market City (A5) connected-area contract
+# (CreatureGathererFX-jp8.12.11 / W5-A).
+#
+# W5-A owns the bounds, landmarks, plot identity, station site identity, map
+# terrain and gated/ungated links. The fixture-backed roster tables, draw
+# facts, station offer triples, trainer row 28 progression and final city copy
+# are finalized by W5-G; the schema-valid values below are the minimal W0-3
+# fixture rows required for the native loader/gen checks. SS-3/AR-3 later add
+# the shop/arena rows and face scripts at the reserved landmarks below; W5-A
+# authors no shop or arena rows/scripts.
+contract = "area"
+revision = "2026-12-18"
+scope = "post-beta"
+slug = "market-city"
+encounters_source = "../../fxdata/data/encounters.txt"
+
+# Bounds x24..47, y20..31: chunks 163..165, 195..197, 227..229.
+# Reserved SS-3/AR-3 face targets (dry, collision-free, no current script):
+# - shop front: sprout-shop door tile (35,22) GID 813, approach (35,23)
+#   GID 825 pavers.
+# - arena landmark: right market-hall (flats 2x2) tile (42,22) GID 817,
+#   approach (42,23) GID 825 pavers.
+[area]
+min_x = 24
+max_x = 47
+min_y = 20
+max_y = 31
+start_x = 46
+start_y = 26
+rest_x = 40
+rest_y = 26
+box_x = 40
+box_y = 24
+plant_x = 39
+plant_y = 24
+boss_x = 30
+boss_y = 26
+
+# Wind tier-1 lure plot (index 4 -> item 7).
+[plant_source]
+plot_index = 4
+lure_type = 2
+lure_tier = 1
+item_id = 7
+count = 1
+
+# W0-3 fixture-backed schema minimum: shipping-safe roster [9,10,11,13,24]
+# with levels 10..12, five ten-slot tables in base/spirit/water/wind/earth
+# order and shared draw rates (new species 11/24 provisionally 50% for W5-G).
+[encounters]
+allowed_species = [9, 10, 11, 13, 24]
+level_min = 10
+level_max = 12
+table_count = 5
+slots_per_table = 10
+
+[[encounters.table]]
+name = "base"
+lure_type = -1
+species = [9, 10, 11, 13, 24, 9, 10, 11, 13, 24]
+
+[[encounters.table]]
+name = "spirit"
+lure_type = 0
+species = [13, 13, 9, 13, 10, 13, 11, 13, 24, 9]
+
+[[encounters.table]]
+name = "water"
+lure_type = 1
+species = [24, 24, 11, 24, 9, 24, 10, 24, 13, 11]
+
+[[encounters.table]]
+name = "wind"
+lure_type = 2
+species = [10, 10, 13, 10, 9, 10, 11, 10, 24, 13]
+
+[[encounters.table]]
+name = "earth"
+lure_type = 3
+species = [11, 11, 24, 11, 13, 11, 10, 11, 9, 24]
+
+[[draw.chance]]
+species = 9
+percent = 75
+
+[[draw.chance]]
+species = 10
+percent = 50
+
+[[draw.chance]]
+species = 11
+percent = 50
+
+[[draw.chance]]
+species = 13
+percent = 50
+
+[[draw.chance]]
+species = 24
+percent = 50
+
+# Boss face at (30,26) starts fixture trainer row 28 once flag_market_complete
+# is clear; the existing trainer_win global appends the trainer 28 branch that
+# sets flag_market_complete and the cleared page. W5-G finalizes the row-28
+# progression details beyond this fixture-ready flag path.
+[boss]
+victory_flag = "flag_market_complete"
+
+# W5-G owns the final station offers; this single fixture-backed lure group
+# keeps site 4 schema/script-valid at the shared box/station tile (40,24).
+[[station]]
+id = 4
+x = 40
+y = 24
+habitat = "market"
+tracks = 6
+ready = 12
+frame_base = 4
+reveal = "visitor"
+[[station.group]]
+lure_type = 0
+species = [9, 10, 13]
+
+# Display widths for Market species 10/11/24, which have no earlier station
+# label rows; shared 5-pixel glyph stride.
+[labels]
+glyph_width = 5
+
+[[labels.creature]]
+species = 10
+text = "ember"
+width = 25
+
+[[labels.creature]]
+species = 11
+text = "cuircuit"
+width = 40
+
+[[labels.creature]]
+species = 24
+text = "zap"
+width = 15
+
+# Two-way link: A4 (48,26) fresh A after flag_dewcap_complete arrives at the
+# quiet safe entry (46,26); A5 (47,27) fresh A returns ungated to A4 (49,26).
+# No link or warp opens the unbuilt A6 region; the south boundary stays sealed.
+[[link]]
+from = "dewcap-grove"
+x = 48
+y = 26
+to = "market-city"
+arrive_x = 46
+arrive_y = 26
+flag = "flag_dewcap_complete"
+
+[[link]]
+from = "market-city"
+x = 47
+y = 27
+to = "dewcap-grove"
+arrive_x = 49
+arrive_y = 26

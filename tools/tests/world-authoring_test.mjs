@@ -136,6 +136,7 @@ const contract = parseTomlSubset(readText('data/beta-area.toml'));
 const bayContract = parseTomlSubset(readText('data/areas/shellstone-bay.toml'));
 const huskfieldContract = parseTomlSubset(readText('data/areas/huskfield-village.toml'));
 const dewcapContract = parseTomlSubset(readText('data/areas/dewcap-grove.toml'));
+const marketContract = parseTomlSubset(readText('data/areas/market-city.toml'));
 const area = contract.area;
 // The encounter C arrays are parsed independently from their authored text.
 const encounterSource = readText('fxdata/data/encounters.txt');
@@ -457,11 +458,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.zoneBytes, 10);
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
-  // Shared multi-area source holds 35 zone slots (6 beta + 9 Bay + 9
-  // Huskfield + 9 Dewcap active + 2 sentinels) and 20 tables (5 beta + 5 Bay
-  // + 5 Huskfield + 5 Dewcap shipping tables).
-  assert.equal(zoneBytes.length, 35 * ENCOUNTER.zoneBytes);
-  assert.equal(tableBytes.length, 20 * ENCOUNTER.tableBytes);
+  // Shared multi-area source holds 44 zone slots (6 beta + 9 Bay + 9
+  // Huskfield + 9 Dewcap + 9 Market active + 2 sentinels) and 25 tables
+  // (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market fixture tables).
+  assert.equal(zoneBytes.length, 44 * ENCOUNTER.zoneBytes);
+  assert.equal(tableBytes.length, 25 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
   const tableCount = tableBytes.length / ENCOUNTER.tableBytes;
   const activeChunkIds = [];
@@ -480,8 +481,10 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   const BAY_CHUNKS = [67, 68, 69, 99, 100, 101, 131, 132, 133];
   const HUSKFIELD_CHUNKS = [70, 71, 72, 102, 103, 104, 134, 135, 136];
   const DEWCAP_CHUNKS = [166, 167, 168, 198, 199, 200, 230, 231, 232];
+  const MARKET_CHUNKS = [163, 164, 165, 195, 196, 197, 227, 228, 229];
   assert.deepEqual(activeChunkIds,
-    [...reachableChunks, ...BAY_CHUNKS, ...HUSKFIELD_CHUNKS, ...DEWCAP_CHUNKS].sort((a, b) => a - b));
+    [...reachableChunks, ...BAY_CHUNKS, ...HUSKFIELD_CHUNKS, ...DEWCAP_CHUNKS, ...MARKET_CHUNKS]
+      .sort((a, b) => a - b));
   const tableSpecies = [];
   for (let table = 0; table < tableCount; table += 1) {
     const base = table * ENCOUNTER.tableBytes;
@@ -489,7 +492,8 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     tableSpecies.push(species);
     const source = table < 5 ? contract.encounters
       : (table < 10 ? bayContract.encounters
-        : (table < 15 ? huskfieldContract.encounters : dewcapContract.encounters));
+        : (table < 15 ? huskfieldContract.encounters
+          : (table < 20 ? dewcapContract.encounters : marketContract.encounters)));
     assert.equal(tableBytes[base + ENCOUNTER.slotCount], source.level_min);
     assert.equal(tableBytes[base + ENCOUNTER.slotCount + 1], source.level_max);
   }
@@ -499,11 +503,19 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     'next five packed tables are the Shellstone Bay shipping tables');
   assert.deepEqual(tableSpecies.slice(10, 15), huskfieldContract.encounters.table.map((table) => table.species),
     'next five packed tables are the shipping Huskfield tables');
-  assert.deepEqual(tableSpecies.slice(15), dewcapContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the shipping Dewcap tables');
+  assert.deepEqual(tableSpecies.slice(15, 20), dewcapContract.encounters.table.map((table) => table.species),
+    'packed tables 15..19 remain the shipping Dewcap tables');
+  assert.deepEqual(tableSpecies.slice(20), marketContract.encounters.table.map((table) => table.species),
+    'final five packed tables are the W5-A fixture Market City tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
-    [...contract.encounters.allowed_species].sort((a, b) => a - b),
+    [...new Set([
+      ...contract.encounters.allowed_species,
+      ...bayContract.encounters.allowed_species,
+      ...huskfieldContract.encounters.allowed_species,
+      ...dewcapContract.encounters.allowed_species,
+      ...marketContract.encounters.allowed_species,
+    ])].sort((a, b) => a - b),
   );
 
   // Script handlers at landmarks and append-only flag allocation: base flags
@@ -524,7 +536,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   const flagNames = [...new Set(allScripts.flatMap((s) => s.source.match(/\bflag_[a-z_]+\b/g) ?? []))]
     .sort();
   const areaFlagNames = [bayContract.boss.victory_flag, huskfieldContract.boss.victory_flag,
-    dewcapContract.boss.victory_flag];
+    dewcapContract.boss.victory_flag, marketContract.boss.victory_flag];
   const baseFlagNames = flagNames.filter((name) => !areaFlagNames.includes(name));
   const expectedFlagOrder = [...baseFlagNames, ...areaFlagNames];
   const generatedFlags = [...flagsHpp.matchAll(/uint16_t (flag_[a-z_]+) = (\d+);/g)]
@@ -542,8 +554,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_huskfield_complete'),
     ['flag_huskfield_complete', 6],
     'Huskfield victory flag appends at id 6 without renumbering earlier flags');
-  assert.deepEqual(generatedFlags.at(-1), ['flag_dewcap_complete', 7],
+  assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_dewcap_complete'),
+    ['flag_dewcap_complete', 7],
     'Dewcap victory flag appends at id 7 without renumbering earlier flags');
+  assert.deepEqual(generatedFlags.at(-1), ['flag_market_complete', 8],
+    'Market victory flag appends at id 8 without renumbering earlier flags');
   assert.equal(CHUNK.slotBytes, 128);
   assert.equal(CHUNK.localSlots, 2048);
   assert.equal(CHUNK.globalSlots, 12);
@@ -646,6 +661,18 @@ test('Dewcap Grove terrain and A3/A4 boundary use shared library GIDs with expli
       (gidMask(map.tiles[20][x]) & PROP.walkable) !== 0, false,
     `no walkable A3/A4 vertical pair at x=${x}`);
   }
+  // A4/A5 additive boundary: departure (48,26) is safe lane GID 778 and
+  // arrival (49,26) plus trail (49,27..28), lane (49..52,29) connect to A4;
+  // every other x=48 cell stays solid.
+  for (const [x, y, gid] of [
+    [48, 26, 778], [49, 26, 777], [49, 27, 777], [49, 28, 777],
+    [49, 29, 778], [50, 29, 778], [51, 29, 778], [52, 29, 778],
+  ]) {
+    assert.equal(map.tiles[y][x], gid, `A4 boundary connector (${x},${y}) is GID ${gid}`);
+    assert.equal(gidMask(gid) & PROP.walkable, PROP.walkable,
+      `A4 boundary connector (${x},${y}) is walkable`);
+    assert.equal(gidMask(gid) & PROP.encounter, 0, `A4 boundary connector (${x},${y}) is safe`);
+  }
   // Authored 24x12 Dewcap region uses only shared library GIDs 769..848 plus
   // pinned props; pond water cells stay blocked and carry the water property.
   const used = new Set();
@@ -662,10 +689,12 @@ test('Dewcap Grove terrain and A3/A4 boundary use shared library GIDs with expli
         walkable += 1;
         if (mask & PROP.encounter) wild += 1;
       }
-      if (x === 48) assert.equal(mask & PROP.walkable, 0, `west edge (48,${y}) stays solid`);
+      if (x === 48 && y !== 26) {
+        assert.equal(mask & PROP.walkable, 0, `west edge (48,${y}) stays solid`);
+      }
     }
   }
-  assert.equal(walkable, 61);
+  assert.equal(walkable, 69, 'Dewcap has 69 walkable cells including eight A4/A5 boundary cells');
   assert.equal(wild, 8);
   assert.equal(used.size, 17, 'Dewcap uses 15 library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
@@ -706,6 +735,107 @@ test('Dewcap Grove terrain and A3/A4 boundary use shared library GIDs with expli
     assert.equal(map.tiles[y][x], 788);
     assert.equal(gidMask(788) & PROP.encounter, PROP.encounter);
   }
+});
+
+test('Market City terrain and A4/A5 boundary use shared library GIDs with explicit roles', () => {
+  const m = marketContract;
+  assert.equal(m.slug, 'market-city');
+  assert.deepEqual([m.area.min_x, m.area.max_x, m.area.min_y, m.area.max_y], [24, 47, 20, 31]);
+  assert.deepEqual(
+    [m.area.start_x, m.area.start_y, m.area.rest_x, m.area.rest_y,
+      m.area.box_x, m.area.box_y, m.area.plant_x, m.area.plant_y,
+      m.area.boss_x, m.area.boss_y],
+    [46, 26, 40, 26, 40, 24, 39, 24, 30, 26],
+  );
+  assert.equal(m.boss.victory_flag, 'flag_market_complete');
+  assert.deepEqual(m.link, [
+    { from: 'dewcap-grove', x: 48, y: 26, to: 'market-city',
+      arrive_x: 46, arrive_y: 26, flag: 'flag_dewcap_complete' },
+    { from: 'market-city', x: 47, y: 27, to: 'dewcap-grove',
+      arrive_x: 49, arrive_y: 26 },
+  ], 'W5-A declares only the gated A4->A5 link and ungated A5->A4 return');
+  // A4/A5 boundary: A4 departure (48,26) safe; A5 arrival (46,26) and return
+  // (47,27) safe; A5 (47,26) and A4 (48,27) solid; no walkable vertical pair.
+  assert.equal(map.tiles[26][48], 778);
+  assert.equal(gidMask(778) & PROP.walkable, PROP.walkable);
+  assert.equal(gidMask(778) & PROP.encounter, 0);
+  assert.equal(map.tiles[26][47], 770);
+  assert.equal(gidMask(770) & PROP.walkable, 0, 'A5 (47,26) stays solid beside A4 departure');
+  assert.equal(map.tiles[27][48], 787);
+  assert.equal(gidMask(787) & PROP.walkable, 0, 'A4 (48,27) stays solid beside A5 return');
+  assert.deepEqual([map.tiles[26][46], map.tiles[27][47]], [826, 826]);
+  for (const [x, y] of [[46, 26], [47, 27]]) {
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, PROP.walkable);
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, 0);
+  }
+  for (let y = 20; y <= 31; y += 1) {
+    assert.equal((gidMask(map.tiles[y][48]) & PROP.walkable) !== 0 &&
+      (gidMask(map.tiles[y][47]) & PROP.walkable) !== 0, false,
+    `no walkable A4/A5 vertical pair on row ${y}`);
+  }
+  // Authored 24x12 Market region uses only shared library GIDs 769..848 plus
+  // pinned props; all library GIDs carry explicit TSX role properties.
+  const used = new Set();
+  const wildCells = [];
+  let walkable = 0;
+  let wild = 0;
+  for (let y = 20; y <= 31; y += 1) {
+    for (let x = 24; x <= 47; x += 1) {
+      const gid = map.tiles[y][x];
+      assert.ok((gid >= 769 && gid <= 848) || gid === 545 || gid === 551,
+        `Market (${x},${y}) uses shared library GID or pinned prop, got ${gid}`);
+      used.add(gid);
+      const mask = gidMask(gid);
+      if (mask & PROP.walkable) {
+        walkable += 1;
+        if (mask & PROP.encounter) {
+          wild += 1;
+          wildCells.push(`${x},${y}`);
+        }
+      }
+    }
+  }
+  assert.equal(walkable, 87, 'Market has 87 walkable cells');
+  assert.equal(wild, 3, 'Market has one three-cell wild crossing patch');
+  assert.deepEqual(wildCells.sort(), ['34,25', '35,25', '36,25']);
+  assert.deepEqual([...used].sort((a, b) => a - b),
+    [545, 551, 770, 771, 775, 776, 809, 810, 811, 812, 813, 814, 815, 816,
+      817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827],
+    'Market uses the 23 shared library GIDs plus the two pinned props');
+  assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
+    for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
+      if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
+    }
+    return true;
+  }), 'every Market library GID has explicit TSX role properties');
+  // Landmarks: entry/return, rest, box/station, plant plot and boss face.
+  assert.equal(map.tiles[26][40], 771);
+  assert.equal(gidMask(771) & PROP.walkable, PROP.walkable);
+  assert.equal(map.tiles[24][40], 545);
+  assert.equal(gidMask(545) & PROP.spare, PROP.spare);
+  assert.equal(map.tiles[24][39], 551);
+  assert.equal(gidMask(551) & PROP.plantable, PROP.plantable);
+  assert.equal(map.tiles[26][30], 815);
+  assert.equal(gidMask(815) & PROP.walkable, 0, 'boss market-hall tile is solid');
+  assert.equal(map.tiles[26][29], 826, 'boss approach (29,26) is dry street');
+  assert.equal(gidMask(826) & PROP.walkable, PROP.walkable);
+  assert.equal(gidMask(826) & PROP.encounter, 0);
+  // Reserved SS-3/AR-3 face targets and dry approaches, distinct and unscripted.
+  assert.equal(map.tiles[22][35], 813, 'reserved shop target is sprout-shop door GID 813');
+  assert.equal(gidMask(813) & PROP.walkable, 0);
+  assert.equal(map.tiles[23][35], 825, 'reserved shop approach is safe pavers');
+  assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
+  assert.equal(map.tiles[22][42], 817, 'reserved arena target is market-hall tile GID 817');
+  assert.equal(gidMask(817) & PROP.walkable, 0);
+  assert.equal(map.tiles[23][42], 825, 'reserved arena approach is safe pavers');
+  assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
+  // Sealed south/A6 boundary: all y=31 cells stay solid including (36,31).
+  for (let x = 24; x <= 47; x += 1) {
+    assert.equal(gidMask(map.tiles[31][x]) & PROP.walkable, 0,
+      `south edge (${x},31) stays solid`);
+  }
+  assert.equal(gidMask(map.tiles[31][36]) & PROP.walkable, 0,
+    'A5 (36,31) exit to A6 stays sealed');
 });
 
 test('idle raster constants and source sheets agree with draw.h/World.cpp', () => {

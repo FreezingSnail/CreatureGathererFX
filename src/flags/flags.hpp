@@ -10,3 +10,4 @@ uint16_t flag_started = 4;
 uint16_t flag_shellstone_complete = 5;
 uint16_t flag_huskfield_complete = 6;
 uint16_t flag_dewcap_complete = 7;
+uint16_t flag_market_complete = 8;

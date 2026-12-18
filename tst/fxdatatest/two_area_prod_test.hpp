@@ -4,7 +4,7 @@
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
-// appended Huskfield/Dewcap site, plot and trainer rows.
+// appended Huskfield/Dewcap/Market site, plot and fixture trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -33,6 +33,7 @@ extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
+extern uint16_t flag_market_complete;
 
 namespace two_area_prod_detail {
 
@@ -50,6 +51,7 @@ constexpr uint8_t PLOT0_ITEM = 1;
 constexpr uint8_t PLOT1_ITEM = 4;
 constexpr uint8_t PLOT2_ITEM = 10;
 constexpr uint8_t PLOT3_ITEM = 2;
+constexpr uint8_t PLOT4_ITEM = 7;
 constexpr uint8_t SITE_BAY = 1;
 constexpr uint8_t HUSK_BOX_X = 52;
 constexpr uint8_t HUSK_BOX_Y = 10;
@@ -57,6 +59,9 @@ constexpr uint8_t SITE_HUSK = 2;
 constexpr uint8_t DEWCAP_BOX_X = 57;
 constexpr uint8_t DEWCAP_BOX_Y = 21;
 constexpr uint8_t SITE_DEWCAP = 3;
+constexpr uint8_t MARKET_BOX_X = 40;
+constexpr uint8_t MARKET_BOX_Y = 24;
+constexpr uint8_t SITE_MARKET = 4;
 
 uint8_t readByte(uint24_t address) {
     uint8_t value = 0;
@@ -172,42 +177,50 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (W2/W3 shipping + W4-A appended Dewcap rows) ----
-    uint8_t bytes[4] = {};
+    // --- actual packed rows (W2/W3/W4 shipping + W5-A Market fixture rows) --
+    uint8_t bytes[5] = {};
     bool ok = true;
-    FX::readDataBytes(Rewards::plotItem, bytes, 4);
+    FX::readDataBytes(Rewards::plotItem, bytes, 5);
     ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM &&
-          bytes[2] == PLOT2_ITEM && bytes[3] == PLOT3_ITEM;
-    FX::readDataBytes(Rewards::plotCount, bytes, 4);
-    ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1 && bytes[3] == 1;
+          bytes[2] == PLOT2_ITEM && bytes[3] == PLOT3_ITEM &&
+          bytes[4] == PLOT4_ITEM;
+    FX::readDataBytes(Rewards::plotCount, bytes, 5);
+    ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1 && bytes[3] == 1 &&
+          bytes[4] == 1;
     test.expectEq(ok, true, F("packed plot rewards"));
 
-    ok = readByte(Stations::count) == 4;
-    FX::readDataBytes(Stations::siteId, bytes, 4);
+    ok = readByte(Stations::count) == 5;
+    FX::readDataBytes(Stations::siteId, bytes, 5);
     ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK &&
-          bytes[3] == SITE_DEWCAP;
-    FX::readDataBytes(Stations::siteX, bytes, 4);
+          bytes[3] == SITE_DEWCAP && bytes[4] == SITE_MARKET;
+    FX::readDataBytes(Stations::siteX, bytes, 5);
     ok &= bytes[0] == TOWN_BOX_X && bytes[1] == BAY_BOX_X &&
-          bytes[2] == HUSK_BOX_X && bytes[3] == DEWCAP_BOX_X;
-    FX::readDataBytes(Stations::siteY, bytes, 4);
+          bytes[2] == HUSK_BOX_X && bytes[3] == DEWCAP_BOX_X &&
+          bytes[4] == MARKET_BOX_X;
+    FX::readDataBytes(Stations::siteY, bytes, 5);
     ok &= bytes[0] == TOWN_BOX_Y && bytes[1] == BAY_BOX_Y &&
-          bytes[2] == HUSK_BOX_Y && bytes[3] == DEWCAP_BOX_Y;
-    FX::readDataBytes(Stations::tracks, bytes, 4);
-    ok &= bytes[0] == 6 && bytes[1] == 6 && bytes[2] == 6 && bytes[3] == 6;
-    FX::readDataBytes(Stations::ready, bytes, 4);
-    ok &= bytes[0] == 12 && bytes[1] == 12 && bytes[2] == 12 && bytes[3] == 12;
-    FX::readDataBytes(Stations::frameBase, bytes, 4);
-    ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4 && bytes[3] == 4;
-    FX::readDataBytes(Stations::groupMask, bytes, 4);
+          bytes[2] == HUSK_BOX_Y && bytes[3] == DEWCAP_BOX_Y &&
+          bytes[4] == MARKET_BOX_Y;
+    FX::readDataBytes(Stations::tracks, bytes, 5);
+    ok &= bytes[0] == 6 && bytes[1] == 6 && bytes[2] == 6 && bytes[3] == 6 &&
+          bytes[4] == 6;
+    FX::readDataBytes(Stations::ready, bytes, 5);
+    ok &= bytes[0] == 12 && bytes[1] == 12 && bytes[2] == 12 && bytes[3] == 12 &&
+          bytes[4] == 12;
+    FX::readDataBytes(Stations::frameBase, bytes, 5);
+    ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4 && bytes[3] == 4 &&
+          bytes[4] == 4;
+    FX::readDataBytes(Stations::groupMask, bytes, 5);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x0F;
+          bytes[3] == 0x0F && bytes[4] == 0x01;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
     // shipping site 2 carries all four Huskfield table-derived triples:
     // spirit [9,12,3], water [12,14,3], wind [14,9,3], earth [14,12,9];
     // shipping site 3 carries all four Dewcap table-derived triples:
-    // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13].
+    // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13];
+    // W5-A fixture site 4 carries one group: spirit [9,10,13] + 0xFF tail.
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
@@ -228,6 +241,10 @@ void test_two_area_prod(FxTest &test) {
     ok &= bytes[0] == 13 && bytes[1] == 9 && bytes[2] == 6;
     FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
     ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
+    FX::readDataBytes(Stations::groupSpecies + 48, bytes, 3);
+    ok &= bytes[0] == 9 && bytes[1] == 10 && bytes[2] == 13;
+    FX::readDataBytes(Stations::groupSpecies + 51, bytes, 2);
+    ok &= bytes[0] == 0xFF && bytes[1] == 0xFF;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
@@ -581,6 +598,57 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_dewcap_complete);
     test.expectEq(ok, true, F("repeat-safe Dewcap boss face"));
     pressA(); // dismiss cleared page
+
+    // --- W5-A A4<->A5 gated crossing and ungated return ---------------------
+    clearFlagById(gameState, flag_dewcap_complete);
+    placeAt(48, 26, Direction::LEFT);
+    pressA();
+    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 48U) &&
+         !dialogMenu.peek();
+    test.expectEq(ok, true, F("A4->A5 stays gated pre-flag"));
+    setFlagById(gameState, flag_dewcap_complete);
+    placeAt(48, 26, Direction::LEFT);
+    pressA();
+    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 46U);
+    pressA(); // arrival has no trigger
+    ok &= WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 46U) &&
+          !dialogMenu.peek();
+    test.expectEq(ok, true, F("A4->A5 gated crossing quiet arrival"));
+    placeAt(47, 27, Direction::DOWN);
+    pressA();
+    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 49U) &&
+         !dialogMenu.peek();
+    test.expectEq(ok, true, F("A5->A4 ungated return quiet arrival"));
+
+    // --- trainer 28 fixture row (zap species 24 level 16) victory flag ------
+    ok = !getFlagById(gameState, flag_market_complete);
+    placeAt(29, 26, Direction::RIGHT);
+    pressA();
+    ok &= gameState.state == GameState_t::BATTLE &&
+          battleSession().state().active[1].id == 24 &&
+          battleSession().state().active[1].level == 16;
+    test.expectEq(ok, true, F("Market boss starts trainer 28 fixture"));
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 28, 0});
+    WorldEngine::runMap(worldState());
+    ok = getFlagById(gameState, flag_market_complete) &&
+         getFlagById(gameState, flag_dewcap_complete) &&
+         getFlagById(gameState, flag_huskfield_complete) &&
+         getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
+    test.expectEq(ok, true, F("trainer28 win sets market flag"));
+    pressA(); // dismiss Market cleared
+    placeAt(29, 26, Direction::RIGHT);
+    pressA();
+    ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
+         getFlagById(gameState, flag_market_complete) &&
+         getFlagById(gameState, flag_dewcap_complete);
+    test.expectEq(ok, true, F("repeat-safe Market boss face"));
+    pressA(); // dismiss Market cleared
+    ok = !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+         getFlagById(gameState, flag_market_complete);
+    test.expectEq(ok, true, F("Market cleared page dismisses safely"));
     test.report(F("test_two_area_prod"));
 }
 
