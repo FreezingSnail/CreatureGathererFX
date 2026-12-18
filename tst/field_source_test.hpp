@@ -2,6 +2,7 @@
 
 #include "test.hpp"
 #include "src/WorldInteractionFake.hpp"
+#include "src/FXDataFake.hpp"
 #include "../src/GameState.hpp"
 #include "../src/engine/world/FieldSource.hpp"
 #include "../src/engine/world/LureStation.hpp"
@@ -643,5 +644,147 @@ inline void FieldSourceSuite(TestRunner &runner) {
     LureStation::withdraw();
 
     suite.addTest(fish);
+
+    Test regress("FF-7 field reload persistence and box/gather regression");
+    // Reload persistence: fossil + fish direct results and the post-fish bag
+    // survive an explicit WORLDS save and simulated RAM reboot through the real
+    // v3 checkpoint path; the field outcome does not persist as an open page.
+    resetAll();
+    faceField();
+    fieldRequest(0);
+    hostSlot = 2; // fixture fossil row slot 2 -> species 15
+    FieldSource::setRngForTest(hostRng);
+    freshFrame();
+    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                   "reload fixture fossil stores");
+    FieldSource::dismiss();
+    addLure(item::lureId(1, 0), 2);
+    addLure(item::lureId(1, 2), 1);
+    addLure(item::lureId(0, 2), 3);
+    hostSlot = 1; // fixture fish tier2 row slot 1 -> species 18
+    faceField();
+    fieldRequest(1);
+    FxReadCounter::resetFrame();
+    freshFrame();
+    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                   "reload fixture fish stores");
+    regress.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
+                   "reload fish consumes tier2");
+    regress.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
+                   "reload fish keeps lower tier");
+    regress.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
+                   "reload fish keeps other lure type");
+    FieldSource::dismiss();
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t frame = 0; frame < 1024 &&
+                             gameState.state == GameState_t::SAVING; ++frame)
+        SaveController::advance();
+    regress.assert(gameState.state, GameState_t::WORLD,
+                   "reload checkpoint completes");
+    const uint16_t savedLocation = gameState.playerLocation;
+    player = Player();
+    item::inventoryClear(player.inventory);
+    gameState.playerLocation = 0;
+    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    FieldSource::reset();
+    dialogMenu.clear();
+    regress.assert(SaveController::load(), true, "reload checkpoint loads");
+    regress.assert(gameState.playerLocation, savedLocation,
+                   "reload restores location");
+    regress.assert(FieldSource::dialogOpen(), false,
+                   "reload leaves no open field outcome page");
+    regress.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
+                   "reload restores spent water tier2 stack");
+    regress.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
+                   "reload restores lower water stack");
+    regress.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
+                   "reload restores other lure stack");
+    StoreRecord reloadedFossil = {};
+    StoreRecord reloadedFish = {};
+    regress.assert(storeRead(0, reloadedFossil), true, "reload restores fossil record");
+    regress.assert(reloadedFossil.id, static_cast<uint8_t>(15),
+                   "reload keeps fossil species");
+    regress.assert(reloadedFossil.exp, levelExpThreshold(4),
+                   "reload keeps fossil clamped level");
+    regress.assert(storeRead(1, reloadedFish), true, "reload restores fish record");
+    regress.assert(reloadedFish.id, static_cast<uint8_t>(18),
+                   "reload keeps fish species");
+    regress.assert(reloadedFish.exp, levelExpThreshold(4),
+                   "reload keeps fish clamped level");
+    regress.assert(player.party[0].occupied(), false,
+                   "reload keeps party empty (field never installs)");
+    regress.assert(occupiedRecords(), static_cast<uint8_t>(2),
+                   "reload restores both field records");
+
+    // Box regression: after a field direct result, a normal lure box exchange
+    // still spends exactly one selected lure and stores its generated offer,
+    // leaving the field record intact.
+    resetAll();
+    faceField();
+    fieldRequest(0);
+    hostSlot = 2;
+    FieldSource::setRngForTest(hostRng);
+    freshFrame();
+    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                   "box fixture fossil stores");
+    FieldSource::dismiss();
+    const uint24_t savedBase = fxDataFake::dataBase;
+    uint8_t savedBytes[sizeof(fxDataFake::dataBytes)];
+    memcpy(savedBytes, fxDataFake::dataBytes, sizeof(savedBytes));
+    fxDataFake::dataBase = Rewards::offerSpecies;
+    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+    const uint8_t triples[15] = {0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9};
+    memcpy(fxDataFake::dataBytes, triples, sizeof(triples));
+    fxDataFake::dataBytes[15] = 3; // generated shared offer level
+    addLure(item::lureId(0, 2), 1);
+    LureZone::boxReset();
+    uint8_t boxSlot = 255;
+    const LureZone::BoxResult boxResult = LureZone::boxCommit(
+        LureZone::BoxOffer{item::lureId(0, 2), 1, 0, LureZone::BOX_NO_SPECIES},
+        boxSlot);
+    regress.assert(static_cast<uint8_t>(boxResult),
+                   static_cast<uint8_t>(LureZone::BoxResult::Stored),
+                   "normal box exchange still stores");
+    regress.assert(boxSlot, static_cast<uint8_t>(1),
+                   "normal box exchange uses next stable slot");
+    regress.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(0),
+                   "normal box exchange spends one selected lure");
+    StoreRecord boxed = {};
+    StoreRecord fieldRecord = {};
+    regress.assert(storeRead(1, boxed), true, "normal box record readable");
+    regress.assert(boxed.id, static_cast<uint8_t>(9), "normal box stores offer species");
+    regress.assert(boxed.exp, levelExpThreshold(3), "normal box stores offer level");
+    regress.assert(storeRead(0, fieldRecord), true, "field record still readable");
+    regress.assert(fieldRecord.id, static_cast<uint8_t>(15),
+                   "normal box leaves field record intact");
+    regress.assert(occupiedRecords(), static_cast<uint8_t>(2),
+                   "field plus box records coexist");
+    fxDataFake::dataBase = savedBase;
+    memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
+
+    // Gather regression: an active lure-zone deposit and its decay state
+    // survive a field action untouched.
+    resetAll();
+    LureZone::deposit(LureZone::lureId(1, 0));
+    const uint8_t gatherCharge = LureZone::charge();
+    faceField();
+    fieldRequest(0);
+    hostSlot = 2;
+    FieldSource::setRngForTest(hostRng);
+    freshFrame();
+    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                   "gather fixture fossil stores");
+    FieldSource::dismiss();
+    regress.assert(LureZone::active(), true,
+                   "field leaves gather lure zone active");
+    regress.assert(LureZone::id(), LureZone::lureId(1, 0),
+                   "field leaves gather lure id unchanged");
+    regress.assert(LureZone::charge(), gatherCharge,
+                   "field leaves gather lure charge unchanged");
+    regress.assert(LureZone::tableOffset(), static_cast<uint8_t>(1),
+                   "field leaves gather lure type offset unchanged");
+    LureZone::clear();
+
+    suite.addTest(regress);
     runner.addTestSuite(suite);
 }
