@@ -34,6 +34,7 @@ extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
 extern uint16_t flag_market_complete;
+extern uint16_t flag_crystal_complete;
 
 namespace two_area_prod_detail {
 
@@ -62,6 +63,10 @@ constexpr uint8_t SITE_DEWCAP = 3;
 constexpr uint8_t MARKET_BOX_X = 40;
 constexpr uint8_t MARKET_BOX_Y = 24;
 constexpr uint8_t SITE_MARKET = 4;
+constexpr uint8_t CRYSTAL_BOX_X = 40;
+constexpr uint8_t CRYSTAL_BOX_Y = 33;
+constexpr uint8_t PLOT5_ITEM = 11;
+constexpr uint8_t SITE_CRYSTAL = 5;
 
 uint8_t readByte(uint24_t address) {
     uint8_t value = 0;
@@ -178,41 +183,42 @@ void grow(uint16_t windows) {
 
 void test_two_area_prod(FxTest &test) {
     // --- actual packed rows (W2/W3/W4/W5 shipping) --------------------------
-    uint8_t bytes[5] = {};
+    uint8_t bytes[6] = {};
     bool ok = true;
-    FX::readDataBytes(Rewards::plotItem, bytes, 5);
+    FX::readDataBytes(Rewards::plotItem, bytes, 6);
     ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM &&
           bytes[2] == PLOT2_ITEM && bytes[3] == PLOT3_ITEM &&
-          bytes[4] == PLOT4_ITEM;
-    FX::readDataBytes(Rewards::plotCount, bytes, 5);
+          bytes[4] == PLOT4_ITEM && bytes[5] == PLOT5_ITEM;
+    FX::readDataBytes(Rewards::plotCount, bytes, 6);
     ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1 && bytes[3] == 1 &&
-          bytes[4] == 1;
+          bytes[4] == 1 && bytes[5] == 1;
     test.expectEq(ok, true, F("packed plot rewards"));
 
-    ok = readByte(Stations::count) == 5;
-    FX::readDataBytes(Stations::siteId, bytes, 5);
+    ok = readByte(Stations::count) == 6;
+    FX::readDataBytes(Stations::siteId, bytes, 6);
     ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK &&
-          bytes[3] == SITE_DEWCAP && bytes[4] == SITE_MARKET;
-    FX::readDataBytes(Stations::siteX, bytes, 5);
+          bytes[3] == SITE_DEWCAP && bytes[4] == SITE_MARKET &&
+          bytes[5] == SITE_CRYSTAL;
+    FX::readDataBytes(Stations::siteX, bytes, 6);
     ok &= bytes[0] == TOWN_BOX_X && bytes[1] == BAY_BOX_X &&
           bytes[2] == HUSK_BOX_X && bytes[3] == DEWCAP_BOX_X &&
-          bytes[4] == MARKET_BOX_X;
-    FX::readDataBytes(Stations::siteY, bytes, 5);
+          bytes[4] == MARKET_BOX_X && bytes[5] == CRYSTAL_BOX_X;
+    FX::readDataBytes(Stations::siteY, bytes, 6);
     ok &= bytes[0] == TOWN_BOX_Y && bytes[1] == BAY_BOX_Y &&
           bytes[2] == HUSK_BOX_Y && bytes[3] == DEWCAP_BOX_Y &&
-          bytes[4] == MARKET_BOX_Y;
-    FX::readDataBytes(Stations::tracks, bytes, 5);
+          bytes[4] == MARKET_BOX_Y && bytes[5] == CRYSTAL_BOX_Y;
+    FX::readDataBytes(Stations::tracks, bytes, 6);
     ok &= bytes[0] == 6 && bytes[1] == 6 && bytes[2] == 6 && bytes[3] == 6 &&
-          bytes[4] == 6;
-    FX::readDataBytes(Stations::ready, bytes, 5);
+          bytes[4] == 6 && bytes[5] == 6;
+    FX::readDataBytes(Stations::ready, bytes, 6);
     ok &= bytes[0] == 12 && bytes[1] == 12 && bytes[2] == 12 && bytes[3] == 12 &&
-          bytes[4] == 12;
-    FX::readDataBytes(Stations::frameBase, bytes, 5);
+          bytes[4] == 12 && bytes[5] == 12;
+    FX::readDataBytes(Stations::frameBase, bytes, 6);
     ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4 && bytes[3] == 4 &&
-          bytes[4] == 4;
-    FX::readDataBytes(Stations::groupMask, bytes, 5);
+          bytes[4] == 4 && bytes[5] == 4;
+    FX::readDataBytes(Stations::groupMask, bytes, 6);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x0F && bytes[4] == 0x0F;
+          bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x01;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
@@ -252,6 +258,8 @@ void test_two_area_prod(FxTest &test) {
         for (uint8_t i = 0; i < sizeof(marketOffer); ++i)
             ok &= marketOffer[i] == pgm_read_byte(expectedMarketOffer + i);
     }
+    FX::readDataBytes(Stations::groupSpecies + 60, bytes, 3);
+    ok &= bytes[0] == 9 && bytes[1] == 10 && bytes[2] == 14;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
@@ -656,6 +664,20 @@ void test_two_area_prod(FxTest &test) {
     ok = !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
          getFlagById(gameState, flag_market_complete);
     test.expectEq(ok, true, F("Market cleared page dismisses safely"));
+
+    // --- W6-A: A5/A6 gated crossing, quiet arrival and ungated return ------
+    clearFlagById(gameState, flag_market_complete);
+    placeAt(36, 31, Direction::DOWN);
+    pressA();
+    ok = WorldEngine::location() == static_cast<uint16_t>((31U << 8) | 36U);
+    setFlagById(gameState, flag_market_complete);
+    placeAt(36, 31, Direction::DOWN);
+    pressA();
+    ok &= WorldEngine::location() == static_cast<uint16_t>((33U << 8) | 36U);
+    placeAt(37, 32, Direction::DOWN);
+    pressA();
+    ok &= WorldEngine::location() == static_cast<uint16_t>((30U << 8) | 36U);
+    test.expectEq(ok, true, F("A5/A6 gated crossing and return"));
     test.report(F("test_two_area_prod"));
 }
 

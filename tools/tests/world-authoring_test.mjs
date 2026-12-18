@@ -137,6 +137,7 @@ const bayContract = parseTomlSubset(readText('data/areas/shellstone-bay.toml'));
 const huskfieldContract = parseTomlSubset(readText('data/areas/huskfield-village.toml'));
 const dewcapContract = parseTomlSubset(readText('data/areas/dewcap-grove.toml'));
 const marketContract = parseTomlSubset(readText('data/areas/market-city.toml'));
+const crystalContract = parseTomlSubset(readText('data/areas/crystal-cavern.toml'));
 const area = contract.area;
 // The encounter C arrays are parsed independently from their authored text.
 const encounterSource = readText('fxdata/data/encounters.txt');
@@ -458,11 +459,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.zoneBytes, 10);
   assert.equal(ENCOUNTER.tableBytes, 12);
   assert.equal(ENCOUNTER.nibbleCount, 4);
-  // Shared multi-area source holds 44 zone slots (6 beta + 9 Bay + 9
-  // Huskfield + 9 Dewcap + 9 Market active + 2 sentinels) and 25 tables
-  // (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market shipping tables).
-  assert.equal(zoneBytes.length, 44 * ENCOUNTER.zoneBytes);
-  assert.equal(tableBytes.length, 25 * ENCOUNTER.tableBytes);
+  // Shared multi-area source holds 53 zone slots (6 beta + 9 Bay + 9
+  // Huskfield + 9 Dewcap + 9 Market + 9 Crystal active + 2 sentinels) and 30
+  // tables (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal).
+  assert.equal(zoneBytes.length, 53 * ENCOUNTER.zoneBytes);
+  assert.equal(tableBytes.length, 30 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
   const tableCount = tableBytes.length / ENCOUNTER.tableBytes;
   const activeChunkIds = [];
@@ -482,9 +483,10 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   const HUSKFIELD_CHUNKS = [70, 71, 72, 102, 103, 104, 134, 135, 136];
   const DEWCAP_CHUNKS = [166, 167, 168, 198, 199, 200, 230, 231, 232];
   const MARKET_CHUNKS = [163, 164, 165, 195, 196, 197, 227, 228, 229];
+  const CRYSTAL_CHUNKS = [259, 260, 261, 291, 292, 293, 323, 324, 325];
   assert.deepEqual(activeChunkIds,
-    [...reachableChunks, ...BAY_CHUNKS, ...HUSKFIELD_CHUNKS, ...DEWCAP_CHUNKS, ...MARKET_CHUNKS]
-      .sort((a, b) => a - b));
+    [...reachableChunks, ...BAY_CHUNKS, ...HUSKFIELD_CHUNKS, ...DEWCAP_CHUNKS, ...MARKET_CHUNKS,
+      ...CRYSTAL_CHUNKS].sort((a, b) => a - b));
   const tableSpecies = [];
   for (let table = 0; table < tableCount; table += 1) {
     const base = table * ENCOUNTER.tableBytes;
@@ -493,7 +495,8 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     const source = table < 5 ? contract.encounters
       : (table < 10 ? bayContract.encounters
         : (table < 15 ? huskfieldContract.encounters
-          : (table < 20 ? dewcapContract.encounters : marketContract.encounters)));
+          : (table < 20 ? dewcapContract.encounters
+            : (table < 25 ? marketContract.encounters : crystalContract.encounters))));
     assert.equal(tableBytes[base + ENCOUNTER.slotCount], source.level_min);
     assert.equal(tableBytes[base + ENCOUNTER.slotCount + 1], source.level_max);
   }
@@ -505,8 +508,10 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     'next five packed tables are the shipping Huskfield tables');
   assert.deepEqual(tableSpecies.slice(15, 20), dewcapContract.encounters.table.map((table) => table.species),
     'packed tables 15..19 remain the shipping Dewcap tables');
-  assert.deepEqual(tableSpecies.slice(20), marketContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the shipping Market City tables');
+  assert.deepEqual(tableSpecies.slice(20, 25), marketContract.encounters.table.map((table) => table.species),
+    'packed tables 20..24 remain the shipping Market City tables');
+  assert.deepEqual(tableSpecies.slice(25), crystalContract.encounters.table.map((table) => table.species),
+    'final five packed tables are the W6-A fixture Crystal Cavern tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...new Set([
@@ -515,6 +520,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
       ...huskfieldContract.encounters.allowed_species,
       ...dewcapContract.encounters.allowed_species,
       ...marketContract.encounters.allowed_species,
+      ...crystalContract.encounters.allowed_species,
     ])].sort((a, b) => a - b),
   );
 
@@ -536,7 +542,8 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   const flagNames = [...new Set(allScripts.flatMap((s) => s.source.match(/\bflag_[a-z_]+\b/g) ?? []))]
     .sort();
   const areaFlagNames = [bayContract.boss.victory_flag, huskfieldContract.boss.victory_flag,
-    dewcapContract.boss.victory_flag, marketContract.boss.victory_flag];
+    dewcapContract.boss.victory_flag, marketContract.boss.victory_flag,
+    crystalContract.boss.victory_flag];
   const arenaFlagNames = (marketContract.arena || []).map((row) => row.flag);
   const baseFlagNames = flagNames.filter((name) =>
     !areaFlagNames.includes(name) && !arenaFlagNames.includes(name));
@@ -548,9 +555,11 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
     ...arenaFlagNames.map((name, index) => [name, 12 + index]),
   ];
   assert.deepEqual(generatedFlags, expectedFlags,
-    'base/area flags emit at 0..8 and arena flags stay fixed at 12..14');
-  assert.ok(!generatedFlags.some(([, id]) => id >= 9 && id <= 11),
-    'reserved base bits 9..11 stay holes');
+    'base/area flags emit at 0..9 and arena flags stay fixed at 12..14');
+  assert.equal(generatedFlags.find(([name]) => name === 'flag_crystal_complete')[1], 9,
+    'Crystal victory flag takes reserved base bit 9 without moving arena flags');
+  assert.ok(!generatedFlags.some(([, id]) => id >= 10 && id <= 11),
+    'unassigned reserved base bits 10..11 stay holes');
   const flagArrayHeader = readText('src/flags/flag_bit_array.hpp');
   assert.match(flagArrayHeader, /FLAG_BIT_ARRAY\[2\]/,
     'flag bit array spans through arena bit 14');
@@ -571,6 +580,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(generatedFlags.find(([name]) => name === 'flag_market_complete'),
     ['flag_market_complete', 8],
     'Market victory flag appends at id 8 without renumbering earlier flags');
+  assert.equal(crystalContract.boss.victory_flag, 'flag_crystal_complete');
   assert.equal(CHUNK.slotBytes, 128);
   assert.equal(CHUNK.localSlots, 2048);
   assert.equal(CHUNK.globalSlots, 12);
@@ -807,7 +817,7 @@ test('Market City terrain and A4/A5 boundary use shared library GIDs with explic
       }
     }
   }
-  assert.equal(walkable, 87, 'Market has 87 walkable cells');
+  assert.equal(walkable, 90, 'Market has 90 walkable cells including A5/A6 boundary');
   assert.equal(wild, 3, 'Market has one three-cell wild crossing patch');
   assert.deepEqual(wildCells.sort(), ['34,25', '35,25', '36,25']);
   assert.deepEqual([...used].sort((a, b) => a - b),
@@ -842,13 +852,125 @@ test('Market City terrain and A4/A5 boundary use shared library GIDs with explic
   assert.equal(gidMask(817) & PROP.walkable, 0);
   assert.equal(map.tiles[23][42], 825, 'arena face approach is safe pavers');
   assert.equal(gidMask(825) & PROP.walkable, PROP.walkable);
-  // Sealed south/A6 boundary: all y=31 cells stay solid including (36,31).
-  for (let x = 24; x <= 47; x += 1) {
-    assert.equal(gidMask(map.tiles[31][x]) & PROP.walkable, 0,
-      `south edge (${x},31) stays solid`);
+  // Additive A5/A6 boundary: (36,29) and (36,30) are pavers 825, departure
+  // (36,31) is street 826; all other y29..y31 cells stay solid, A6 (36,32)
+  // stays solid, and no column has a walkable A5/A6 pair.
+  assert.deepEqual([map.tiles[29][36], map.tiles[30][36], map.tiles[31][36]],
+    [825, 825, 826], 'A5/A6 boundary cells use paver/street GIDs');
+  for (const [x, y] of [[36, 29], [36, 30], [36, 31]]) {
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, PROP.walkable,
+      `A5/A6 cell (${x},${y}) is walkable`);
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, 0,
+      `A5/A6 cell (${x},${y}) is safe non-encounter`);
   }
-  assert.equal(gidMask(map.tiles[31][36]) & PROP.walkable, 0,
-    'A5 (36,31) exit to A6 stays sealed');
+  for (let x = 24; x <= 47; x += 1) {
+    if (x !== 36) {
+      for (let y = 29; y <= 31; y += 1) {
+        assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, 0,
+          `A5 south cell (${x},${y}) stays solid`);
+      }
+    }
+    assert.equal((gidMask(map.tiles[31][x]) & PROP.walkable) !== 0 &&
+      (gidMask(map.tiles[32][x]) & PROP.walkable) !== 0, false,
+      `no walkable A5/A6 vertical pair at x=${x}`);
+  }
+  assert.equal(gidMask(map.tiles[32][36]) & PROP.walkable, 0,
+    'A6 (36,32) stays solid beside A5 departure');
+  assert.equal(gidMask(map.tiles[31][37]) & PROP.walkable, 0,
+    'A5 (37,31) stays solid beside A6 return');
+});
+
+
+test('Crystal Cavern terrain and A5/A6 boundary use shared library GIDs with explicit roles', () => {
+  const c = crystalContract;
+  assert.equal(c.slug, 'crystal-cavern');
+  assert.deepEqual([c.area.min_x, c.area.max_x, c.area.min_y, c.area.max_y], [24, 47, 32, 43]);
+  // A5/A6 boundary in the prior area: connector/arrival pavers and departure
+  // street; A6 arrival/return are safe and A6 (36,32) stays solid.
+  assert.equal(map.tiles[29][36], 825);
+  assert.equal(map.tiles[30][36], 825);
+  assert.equal(map.tiles[31][36], 826);
+  for (const [x, y] of [[36, 29], [36, 30], [36, 31]]) {
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, PROP.walkable);
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, 0);
+  }
+  assert.equal(map.tiles[32][36], 835);
+  assert.equal(gidMask(map.tiles[32][36]) & PROP.walkable, 0, 'A6 (36,32) stays solid');
+  assert.equal(map.tiles[33][36], 832);
+  assert.equal(gidMask(map.tiles[33][36]) & PROP.walkable, PROP.walkable);
+  assert.equal(map.tiles[32][37], 832);
+  assert.equal(gidMask(map.tiles[32][37]) & PROP.walkable, PROP.walkable);
+  for (let x = 24; x <= 47; x += 1) {
+    assert.equal((gidMask(map.tiles[31][x]) & PROP.walkable) !== 0 &&
+      (gidMask(map.tiles[32][x]) & PROP.walkable) !== 0, false,
+      `no walkable A5/A6 vertical pair at x=${x}`);
+  }
+  // Authored 24x12 Crystal region uses only shared library GIDs 769..848
+  // plus pinned props; every library GID has explicit TSX role properties.
+  const used = new Set();
+  const wildCells = [];
+  let walkable = 0;
+  let wild = 0;
+  for (let y = 32; y <= 43; y += 1) {
+    for (let x = 24; x <= 47; x += 1) {
+      const gid = map.tiles[y][x];
+      assert.ok((gid >= 769 && gid <= 848) || gid === 545 || gid === 551,
+        `Crystal (${x},${y}) uses shared library GID or pinned prop, got ${gid}`);
+      used.add(gid);
+      const mask = gidMask(gid);
+      if (mask & PROP.walkable) {
+        walkable += 1;
+        if (mask & PROP.encounter) {
+          wild += 1;
+          wildCells.push(`${x},${y}`);
+        }
+      }
+    }
+  }
+  assert.equal(walkable, 93, 'Crystal has 93 walkable cells');
+  assert.equal(wild, 3, 'Crystal has one three-cell dry cave wild patch');
+  assert.deepEqual(wildCells.sort(), ['36,41', '37,41', '38,41']);
+  assert.deepEqual([...used].sort((a, b) => a - b),
+    [545, 551, 830, 831, 832, 833, 834, 835, 836, 837, 838, 846, 847],
+    'Crystal uses 11 shared library GIDs plus the two pinned props');
+  assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
+    for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
+      if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
+    }
+    return true;
+  }), 'every Crystal library GID has explicit TSX role properties');
+  // Landmarks: entry/return, rest, box/station, plant, split geode boss,
+  // entrance lanterns, white crystal facets, water pool and sealed A7 edge.
+  assert.equal(map.tiles[33][36], 832);
+  assert.equal(map.tiles[34][40], 832);
+  assert.equal(map.tiles[33][40], 545);
+  assert.equal(gidMask(545) & PROP.spare, PROP.spare);
+  assert.equal(map.tiles[34][41], 551);
+  assert.equal(gidMask(551) & PROP.plantable, PROP.plantable);
+  assert.equal(map.tiles[38][30], 838);
+  assert.equal(gidMask(838) & PROP.walkable, 0, 'boss split geode is solid');
+  assert.equal(map.tiles[38][28], 838, 'second geode flanks boss approach');
+  assert.equal(map.tiles[38][29], 832);
+  assert.equal(gidMask(832) & PROP.walkable, PROP.walkable);
+  assert.equal(gidMask(832) & PROP.encounter, 0);
+  assert.deepEqual([map.tiles[33][35], map.tiles[33][38]], [836, 836], 'entrance lanterns');
+  assert.deepEqual([map.tiles[32][28], map.tiles[32][29]], [830, 831], 'white crystal facets');
+  assert.deepEqual(
+    [map.tiles[40][32], map.tiles[40][33], map.tiles[41][32], map.tiles[41][33]],
+    [846, 847, 846, 847], 'crystal pool water 2x2');
+  for (const [x, y] of [[32, 40], [33, 40], [32, 41], [33, 41]]) {
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, 0);
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.water, PROP.water);
+    assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, 0);
+  }
+  assert.equal(gidMask(map.tiles[41][37]) & PROP.encounter, PROP.encounter);
+  assert.equal(map.tiles[41][37], 833);
+  for (let y = 32; y <= 43; y += 1) {
+    assert.equal(gidMask(map.tiles[y][47]) & PROP.walkable, 0,
+      `A6 east edge (47,${y}) stays solid`);
+  }
+  assert.equal(gidMask(map.tiles[38][47]) & PROP.walkable, 0,
+    'A6 (47,38) A7 exit stays sealed');
 });
 
 test('idle raster constants and source sheets agree with draw.h/World.cpp', () => {

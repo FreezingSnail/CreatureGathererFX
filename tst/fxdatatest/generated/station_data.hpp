@@ -5,7 +5,7 @@
 
 // Model fixture for the authored lure-station table (LS2).
 namespace StationFixture {
-constexpr uint8_t stationCount = 5;
+constexpr uint8_t stationCount = 6;
 constexpr uint8_t maxStationSites = 8;
 constexpr uint8_t stationLureGroups = 4;
 constexpr uint8_t stationChoices = 3;
@@ -14,13 +14,13 @@ constexpr uint8_t stationRowBytes = 20;
 constexpr uint8_t revealVisitor = 0;
 constexpr uint8_t revealQuick = 1;
 constexpr uint8_t absentSpecies = 255;
-const uint8_t siteId[] PROGMEM = { 0, 1, 2, 3, 4 };
-const uint8_t siteX[] PROGMEM = { 9, 27, 52, 57, 40 };
-const uint8_t siteY[] PROGMEM = { 2, 10, 10, 21, 24 };
-const uint8_t tracks[] PROGMEM = { 6, 6, 6, 6, 6 };
-const uint8_t ready[] PROGMEM = { 12, 12, 12, 12, 12 };
-const uint8_t frameBase[] PROGMEM = { 4, 4, 4, 4, 4 };
-const uint8_t reveal[] PROGMEM = { 0, 0, 0, 0, 0 };
-const uint8_t groupMask[] PROGMEM = { 15, 15, 15, 15, 15 };
-const uint8_t groupSpecies[] PROGMEM = { 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9, 9, 0, 14, 6, 3, 14, 0, 3, 6, 14, 3, 0, 9, 12, 3, 12, 14, 3, 14, 9, 3, 14, 12, 9, 9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13, 13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24 };
+const uint8_t siteId[] PROGMEM = { 0, 1, 2, 3, 4, 5 };
+const uint8_t siteX[] PROGMEM = { 9, 27, 52, 57, 40, 40 };
+const uint8_t siteY[] PROGMEM = { 2, 10, 10, 21, 24, 33 };
+const uint8_t tracks[] PROGMEM = { 6, 6, 6, 6, 6, 6 };
+const uint8_t ready[] PROGMEM = { 12, 12, 12, 12, 12, 12 };
+const uint8_t frameBase[] PROGMEM = { 4, 4, 4, 4, 4, 4 };
+const uint8_t reveal[] PROGMEM = { 0, 0, 0, 0, 0, 0 };
+const uint8_t groupMask[] PROGMEM = { 15, 15, 15, 15, 15, 1 };
+const uint8_t groupSpecies[] PROGMEM = { 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9, 9, 0, 14, 6, 3, 14, 0, 3, 6, 14, 3, 0, 9, 12, 3, 12, 14, 3, 14, 9, 3, 14, 12, 9, 9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13, 13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24, 9, 10, 14, 255, 255, 255, 255, 255, 255, 255, 255, 255 };
 } // namespace StationFixture

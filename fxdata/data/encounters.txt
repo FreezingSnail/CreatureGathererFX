@@ -22,14 +22,19 @@
 // (data/areas/market-city.toml [encounters]) adds its nine reachable chunks
 // (163..165, 195..197, 227..229) against the fifth five-table shipping roster
 // at table base 20 (levels 10..12; wind/spirit-weighted species 9,10,11,13,24).
+// Crystal Cavern (data/areas/crystal-cavern.toml [encounters]) adds its nine
+// reachable chunks (259..261, 291..293, 323..325) against the W0-3 fixture-
+// backed sixth five-table roster at table base 25 (levels 12..14; species
+// 9,10,14,15); W6-G replaces those fixture rows.
 namespace EncounterFXData {
     // Every reachable chunk carries a zone so an active lure survives travel:
     // the six first-area chunks 1, 2, 33, 34, 65, 66 plus the nine Shellstone
     // Bay chunks 67, 68, 69, 99, 100, 101, 131, 132, 133, the nine Huskfield
     // Village chunks 70, 71, 72, 102, 103, 104, 134, 135, 136, the nine Dewcap
-    // Grove chunks 166, 167, 168, 198, 199, 200, 230, 231, 232 and the nine
-    // Market City chunks 163..165, 195..197, 227..229. The trailing entries
-    // are inert 255 sentinels. typeMask bit t marks lure group t supported.
+    // Grove chunks 166, 167, 168, 198, 199, 200, 230, 231, 232, the nine
+    // Market City chunks 163..165, 195..197, 227..229 and the nine Crystal
+    // Cavern chunks 259..261, 291..293, 323..325. The trailing entries are
+    // inert 255 sentinels. typeMask bit t marks lure group t supported.
     uint8_t zoneDefs[] = {
         1, 0, 0, 5, 15, 1, 2, 3, 4, 0,
         2, 0, 0, 5, 15, 1, 2, 3, 4, 0,
@@ -73,6 +78,15 @@ namespace EncounterFXData {
         230, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         231, 0, 15, 5, 15, 1, 2, 3, 4, 0,
         232, 0, 15, 5, 15, 1, 2, 3, 4, 0,
+        3, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        4, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        5, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        35, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        36, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        37, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        67, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        68, 1, 25, 5, 15, 1, 2, 3, 4, 0,
+        69, 1, 25, 5, 15, 1, 2, 3, 4, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0,
         255, 255, 0, 0, 0, 0, 0, 0, 0, 0
     };
@@ -84,7 +98,8 @@ namespace EncounterFXData {
     // (6/8, species 3,9,12,14); rows 15..19 are the shipping Dewcap Grove
     // spirit/water/plant-weighted roster (8/10, species 0,6,9,12,13); rows
     // 20..24 are the shipping Market City wind/spirit-weighted roster (10/12,
-    // species 9,10,11,13,24).
+    // species 9,10,11,13,24); rows 25..29 are the W6-A fixture-backed Crystal
+    // Cavern schema minimum (12/14, species 9,10,14,15), to be replaced by W6-G.
     uint8_t tables[] = {
         0, 3, 6, 9, 10, 12, 13, 14, 0, 6, 2, 5,
         9, 9, 0, 6, 9, 13, 3, 9, 14, 9, 2, 5,
@@ -110,7 +125,12 @@ namespace EncounterFXData {
         13, 9, 10, 13, 9, 13, 13, 9, 13, 9, 10, 12,
         9, 10, 11, 13, 9, 13, 9, 13, 9, 13, 10, 12,
         13, 11, 9, 13, 9, 13, 13, 9, 13, 9, 10, 12,
-        10, 13, 24, 13, 9, 13, 9, 13, 9, 13, 10, 12
+        10, 13, 24, 13, 9, 13, 9, 13, 9, 13, 10, 12,
+        9, 10, 14, 15, 9, 10, 14, 15, 9, 10, 12, 14,
+        9, 9, 10, 9, 14, 9, 15, 9, 14, 10, 12, 14,
+        14, 14, 9, 14, 10, 14, 15, 14, 9, 10, 12, 14,
+        10, 10, 9, 10, 14, 10, 15, 10, 9, 14, 12, 14,
+        15, 15, 14, 15, 9, 15, 10, 15, 14, 9, 12, 14
     };
 }
 namespace_end

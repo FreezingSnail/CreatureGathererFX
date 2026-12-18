@@ -31,6 +31,7 @@ extern uint16_t flag_door;
 extern uint16_t flag_started;
 extern uint16_t flag_lesson;
 extern uint16_t flag_market_complete;
+extern uint16_t flag_crystal_complete;
 
 #ifdef __AVR__
 // The .8 core VM is stateless: no staging cursor or borrowed-slot pointer
@@ -458,6 +459,52 @@ inline void testVmTerminalAndUnhandled(FxTest &test, ScriptVm &vm,
     expectDialogText(test, 14, F("boss text"));
     clearFlags();
 
+    // W6-A packed records: A5 departure gate, A6 return, Crystal station5,
+    // plot5 and repeat-safe boss row 29.
+    FX::readDataBytes(Chunk::scriptSlotAddr(scripts,
+        Chunk::chunkOfLocation(To1D(36, 31))), slot, 128);
+    request = vm.runLocal(slot, To1D(36, 31), To1D(36, 32), EventFacts());
+    bool w6 = request.kind == static_cast<uint8_t>(EventRequestKind::None);
+    setFlagById(gameState, flag_market_complete);
+    request = vm.runLocal(slot, To1D(36, 31), To1D(36, 32), EventFacts());
+    w6 &= request.kind == static_cast<uint8_t>(EventRequestKind::Warp) &&
+          request.a == 36 && request.b == 33;
+    test.expectEq(w6, true, F("A5/A6 departure gate"));
+    clearFlags();
+    FX::readDataBytes(Chunk::scriptSlotAddr(scripts,
+        Chunk::chunkOfLocation(To1D(37, 32))), slot, 128);
+    request = vm.runLocal(slot, To1D(37, 32), To1D(37, 33), EventFacts());
+    test.expectEq(request.kind == static_cast<uint8_t>(EventRequestKind::Warp) &&
+                  request.a == 36 && request.b == 30, true,
+                  F("A6 return warp"));
+    LureStation::reset();
+    FX::readDataBytes(Chunk::scriptSlotAddr(scripts,
+        Chunk::chunkOfLocation(To1D(40, 33))), slot, 128);
+    request = vm.runLocal(slot, To1D(40, 34), To1D(40, 33), EventFacts());
+    w6 = request.kind == static_cast<uint8_t>(EventRequestKind::Station) &&
+         request.a == 5;
+    EventFacts plotFacts;
+    plotFacts.stagePlot = 5;
+    request = vm.runLocal(slot, To1D(41, 35), To1D(41, 34), plotFacts);
+    w6 &= request.kind == static_cast<uint8_t>(EventRequestKind::Plant) &&
+          request.a == 5;
+    test.expectEq(w6, true, F("Crystal station5/plot5 records"));
+    dialogMenu.clear();
+    FX::readDataBytes(Chunk::scriptSlotAddr(scripts,
+        Chunk::chunkOfLocation(To1D(30, 38))), slot, 128);
+    request = vm.runLocal(slot, To1D(29, 38), To1D(30, 38), EventFacts());
+    w6 = request.kind == static_cast<uint8_t>(EventRequestKind::Train) &&
+         request.a == 29;
+    setFlagById(gameState, flag_crystal_complete);
+    dialogMenu.clear();
+    request = vm.runLocal(slot, To1D(29, 38), To1D(30, 38), EventFacts());
+    w6 &= request.kind == static_cast<uint8_t>(EventRequestKind::None) &&
+          dialogMenu.peek();
+    test.expectEq(w6, true, F("Crystal boss row29"));
+    expectDialogText(test, 31, F("Cavern cleared text"));
+    dialogMenu.clear();
+    clearFlags();
+
     // A paged say with the maximum u8 page ID (255, encoded as BE-u16
     // 0x00FF) queues it intact; out-of-range indices are rejected by the
     // host profile before packing (world-script-profile-test).
@@ -504,9 +551,9 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
         {static_cast<uint8_t>(EventOpcode::IfFlag), 21, 2}, // chosen
         {static_cast<uint8_t>(EventOpcode::Say), 23, 2},    // refused
         {static_cast<uint8_t>(EventOpcode::IfFlag), 17, 3}, // battle_open lesson (P12)
-        {static_cast<uint8_t>(EventOpcode::Say), 31, 3},    // draw_hit (shifted by Bay/Huskfield/Dewcap/Market cleared)
+        {static_cast<uint8_t>(EventOpcode::Say), 32, 3},    // draw_hit (shifted by Bay..Crystal cleared)
         {static_cast<uint8_t>(EventOpcode::Say), 25, 1},    // draw_miss (LS8)
-        {static_cast<uint8_t>(EventOpcode::Say), 34, 1},    // draw_full (shifted by Bay/Huskfield/Dewcap/Market cleared)
+        {static_cast<uint8_t>(EventOpcode::Say), 35, 1},    // draw_full (shifted by Bay..Crystal cleared)
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // moved stub
         {static_cast<uint8_t>(EventOpcode::Stop), 0, 0},    // blocked stub
     };
@@ -573,6 +620,17 @@ inline void testGlobalStopBodies(FxTest &test, ScriptVm &vm, uint8_t *slot) {
             test.expectEq(
                 static_cast<uint8_t>(dialogMenu.pageIndex[0]),
                 static_cast<uint8_t>(30), F("tw market text"));
+            dialogMenu.clear();
+            EventFacts crystalFacts;
+            crystalFacts.trainer = 29;
+            vm.runGlobal(slot, crystalFacts);
+            test.expectEq(getFlagById(gameState, flag_crystal_complete), true,
+                          F("tw crystal sets"));
+            test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                          F("tw crystal page"));
+            test.expectEq(
+                static_cast<uint8_t>(dialogMenu.pageIndex[0]),
+                static_cast<uint8_t>(31), F("tw crystal text"));
         }
         dialogMenu.clear();
     }

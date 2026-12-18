@@ -36,6 +36,7 @@ constexpr uint8_t flag_arena_market_0 = 12;
 constexpr uint8_t flag_arena_market_1 = 13;
 constexpr uint8_t flag_arena_market_2 = 14;
 constexpr uint8_t flag_beta_complete = 0;
+constexpr uint8_t flag_crystal_complete = 9;
 constexpr uint8_t flag_dewcap_complete = 7;
 constexpr uint8_t flag_door = 1;
 constexpr uint8_t flag_gift = 2;

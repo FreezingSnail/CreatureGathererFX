@@ -130,4 +130,17 @@ inline void test_encounter(FxTest &test) {
                                     decision),
                   false, F("empty party has no encounter"));
     test.expectEq(rngCalls, static_cast<uint8_t>(0), F("empty party has no roll"));
+
+    // W6-A fixture chunk 259: Crystal base table row 25, party level 12
+    // stays in the authored 12..14 band and the first slot is species 9.
+    party[0].level = 12;
+    test.expectEq(Encounter::load(cache, 259), true,
+                  F("Crystal fixture chunk loads"));
+    test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
+                                    decision),
+                  true, F("Crystal fixture chunk selects"));
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(9),
+                  F("Crystal base row species 9"));
+    test.expectEq(decision.level, static_cast<uint8_t>(12),
+                  F("Crystal fixture level band 12"));
 }

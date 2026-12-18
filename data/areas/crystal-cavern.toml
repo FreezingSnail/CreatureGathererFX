@@ -1,0 +1,130 @@
+# Crystal Cavern (A6) connected-area contract
+# (CreatureGathererFX-jp8.12.14 / W6-A).
+#
+# W6-A owns the bounds, landmarks, plot identity, station site identity, map
+# terrain, gated/ungated links and fixture-backed schema rows. W6-G owns the
+# final shipping roster tables, draw facts, station offer triples, trainer row
+# 29 progression and final cavern copy. The east exit to A7 stays sealed until
+# W7-A; no A7 link or warp is authored here.
+contract = "area"
+revision = "2026-12-18"
+scope = "post-beta"
+slug = "crystal-cavern"
+encounters_source = "../../fxdata/data/encounters.txt"
+
+# Bounds x24..47, y32..43: chunks 259..261, 291..293, 323..325.
+[area]
+min_x = 24
+max_x = 47
+min_y = 32
+max_y = 43
+start_x = 36
+start_y = 33
+rest_x = 40
+rest_y = 34
+box_x = 40
+box_y = 33
+plant_x = 41
+plant_y = 34
+boss_x = 30
+boss_y = 38
+
+# Earth tier-2 lure plot (index 5 -> item 11).
+[plant_source]
+plot_index = 5
+lure_type = 3
+lure_tier = 2
+item_id = 11
+count = 1
+
+# W0-3 fixture-backed schema minimum: shipping-safe roster [9,10,14,15] with
+# levels 12..14, five ten-slot tables in base/spirit/water/wind/earth order and
+# shared draw rates (new species 15 provisionally 50% for W6-G).
+[encounters]
+allowed_species = [9, 10, 14, 15]
+level_min = 12
+level_max = 14
+table_count = 5
+slots_per_table = 10
+
+[[encounters.table]]
+name = "base"
+lure_type = -1
+species = [9, 10, 14, 15, 9, 10, 14, 15, 9, 10]
+
+[[encounters.table]]
+name = "spirit"
+lure_type = 0
+species = [9, 9, 10, 9, 14, 9, 15, 9, 14, 10]
+
+[[encounters.table]]
+name = "water"
+lure_type = 1
+species = [14, 14, 9, 14, 10, 14, 15, 14, 9, 10]
+
+[[encounters.table]]
+name = "wind"
+lure_type = 2
+species = [10, 10, 9, 10, 14, 10, 15, 10, 9, 14]
+
+[[encounters.table]]
+name = "earth"
+lure_type = 3
+species = [15, 15, 14, 15, 9, 15, 10, 15, 14, 9]
+
+[[draw.chance]]
+species = 9
+percent = 75
+
+[[draw.chance]]
+species = 10
+percent = 50
+
+[[draw.chance]]
+species = 14
+percent = 50
+
+[[draw.chance]]
+species = 15
+percent = 50
+
+# Boss face at (30,38) starts fixture trainer row 29 until flag_crystal_complete
+# is set; trainer_win sets flag_crystal_complete and queues Cavern cleared for
+# row 29. W6-G owns final row 29 progression/copy; W6-A keeps the face repeat-safe.
+[boss]
+victory_flag = "flag_crystal_complete"
+
+# W6-G owns the final station offers; this single fixture-backed lure group
+# keeps site 5 schema/script-valid at the shared box/station tile (40,33).
+[[station]]
+id = 5
+x = 40
+y = 33
+habitat = "crystal"
+tracks = 6
+ready = 12
+frame_base = 4
+reveal = "visitor"
+[[station.group]]
+lure_type = 0
+species = [9, 10, 14]
+
+# Two-way link: A5 (36,31) fresh A after flag_market_complete arrives at the
+# quiet safe entry (36,33); A6 (37,32) fresh A returns ungated to A5 (36,30).
+# No link or warp opens the unbuilt A7 region; the east boundary stays sealed.
+[[link]]
+from = "market-city"
+x = 36
+y = 31
+to = "crystal-cavern"
+arrive_x = 36
+arrive_y = 33
+flag = "flag_market_complete"
+
+[[link]]
+from = "crystal-cavern"
+x = 37
+y = 32
+to = "market-city"
+arrive_x = 36
+arrive_y = 30
