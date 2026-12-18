@@ -1,11 +1,10 @@
 # Dewcap Grove (A4) connected-area contract
-# (CreatureGathererFX-jp8.12.8 / W4-A).
+# (CreatureGathererFX-jp8.12.8 / W4-A; shipping data jp8.12.9 / W4-G).
 #
 # W4-A owns the bounds, landmarks, plot identity, station site identity, map
-# terrain and gated/ungated links. The fixture-backed roster tables, draw
+# terrain and gated/ungated links. W4-G owns the shipping roster tables, draw
 # facts, station offer triples, trainer row 27 progression and final grove
-# copy are finalized by W4-G; the schema-valid values below are the minimal
-# W0-3 fixture rows required for the native loader/gen checks.
+# copy.
 contract = "area"
 revision = "2026-12-18"
 scope = "post-beta"
@@ -37,10 +36,13 @@ lure_tier = 2
 item_id = 2
 count = 1
 
-# W0-3 fixture-backed schema minimum: shipping-safe roster [0,6,9,12,13] with
-# levels 8..10, five ten-slot tables in base/spirit/water/wind/earth order and
-# draw rates shared with the first-area contract. W4-G replaces the fixture
-# table rows with the final shipping spirit/water/plant-weighted roster.
+# Shipping roster: shipping-safe species 0,6,9,12,13 (no expansion 32..63 and
+# no placeholder 21/22), levels 8..10, five ten-slot tables in base/spirit/
+# water/wind/earth order, weighted to spirit bell (9), water squid (6) and
+# plant hedge (12). Each lure group's first three distinct species form its
+# local station offer triple; the four triples are distinct ordered triples
+# and distinct species sets, and differ from the town, Bay and Huskfield
+# site offers for the same lure type.
 [encounters]
 allowed_species = [0, 6, 9, 12, 13]
 level_min = 8
@@ -51,27 +53,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [0, 6, 9, 12, 13, 0, 6, 9, 12, 13]
+species = [9, 6, 12, 9, 6, 12, 9, 13, 12, 0]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 9, 0, 12, 9, 13, 6, 9, 0, 13]
+species = [9, 12, 6, 9, 12, 9, 6, 12, 13, 0]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [6, 6, 0, 6, 9, 6, 12, 6, 13, 0]
+species = [6, 9, 0, 6, 6, 9, 12, 6, 12, 9]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [13, 13, 0, 13, 9, 13, 6, 13, 12, 0]
+species = [13, 9, 6, 9, 6, 12, 9, 6, 12, 13]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [12, 12, 9, 12, 13, 12, 6, 12, 0, 12]
+species = [12, 9, 13, 12, 9, 12, 6, 9, 12, 6]
 
 [[draw.chance]]
 species = 0
@@ -93,15 +95,23 @@ percent = 50
 species = 13
 percent = 50
 
-# Boss face at (52,26) starts fixture trainer row 27 once
-# flag_dewcap_complete is clear; W4-G completes the row-27 progression, cleared
-# copy and trainer_win branch. W4-A allocates the flag and keeps the face
-# repeat-safe.
+# Single level-14 dragon (species 29) trainer row 27 at the boss face. The
+# trainer_win global sets flag_dewcap_complete under `if trainer 27` and the
+# boss face repeats the cleared line once the flag is set.
 [boss]
+species = 29
+level = 14
+trainer_row = 27
+trainer = true
+gather_allowed = false
+escape_allowed = false
+repeat_reward = false
 victory_flag = "flag_dewcap_complete"
 
-# W4-G owns the final station offers; this single fixture-backed lure group
-# keeps site 3 schema/script-valid at the shared box/station tile (57,21).
+# Site 3 grove station at the shared box/station tile (57,21). Each lure group
+# offers the first three distinct species of its corresponding Dewcap table;
+# the four local triples are distinct from each other and from the town, Bay
+# and Huskfield sites for the same lure type.
 [[station]]
 id = 3
 x = 57
@@ -113,7 +123,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [0, 6, 13]
+species = [9, 12, 6]
+[[station.group]]
+lure_type = 1
+species = [6, 9, 0]
+[[station.group]]
+lure_type = 2
+species = [13, 9, 6]
+[[station.group]]
+lure_type = 3
+species = [12, 9, 13]
 
 # Two-way link: A3 (60,19) fresh A after flag_huskfield_complete arrives at the
 # quiet safe entry (60,21); A4 (61,20) fresh A returns ungated to A3 (60,18).

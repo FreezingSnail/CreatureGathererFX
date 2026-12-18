@@ -200,13 +200,14 @@ void test_two_area_prod(FxTest &test) {
     ok &= bytes[0] == 4 && bytes[1] == 4 && bytes[2] == 4 && bytes[3] == 4;
     FX::readDataBytes(Stations::groupMask, bytes, 4);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x01;
+          bytes[3] == 0x0F;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
     // shipping site 2 carries all four Huskfield table-derived triples:
     // spirit [9,12,3], water [12,14,3], wind [14,9,3], earth [14,12,9];
-    // W4-A fixture site 3 keeps only group 0 [0,6,13] with absent 0xFF bytes.
+    // shipping site 3 carries all four Dewcap table-derived triples:
+    // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13].
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
@@ -220,9 +221,13 @@ void test_two_area_prod(FxTest &test) {
     FX::readDataBytes(Stations::groupSpecies + 33, bytes, 3);
     ok &= bytes[0] == 14 && bytes[1] == 12 && bytes[2] == 9;
     FX::readDataBytes(Stations::groupSpecies + 36, bytes, 3);
-    ok &= bytes[0] == 0 && bytes[1] == 6 && bytes[2] == 13;
+    ok &= bytes[0] == 9 && bytes[1] == 12 && bytes[2] == 6;
     FX::readDataBytes(Stations::groupSpecies + 39, bytes, 3);
-    ok &= bytes[0] == 0xFF && bytes[1] == 0xFF && bytes[2] == 0xFF;
+    ok &= bytes[0] == 6 && bytes[1] == 9 && bytes[2] == 0;
+    FX::readDataBytes(Stations::groupSpecies + 42, bytes, 3);
+    ok &= bytes[0] == 13 && bytes[1] == 9 && bytes[2] == 6;
+    FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
+    ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
@@ -552,16 +557,30 @@ void test_two_area_prod(FxTest &test) {
     test.expectEq(ok, true, F("repeat-safe Huskfield boss face"));
     pressA(); // dismiss cleared page
 
-    // --- W4-A fixture trainer 27 row (dragon species 29 level 14) ------------
+    // --- trainer 27 row (dragon species 29 level 14) victory flag -----------
     ok = !getFlagById(gameState, flag_dewcap_complete);
     placeAt(53, 26, Direction::LEFT);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 29 &&
           battleSession().state().active[1].level == 14;
-    test.expectEq(ok, true, F("Dewcap boss starts trainer 27 fixture"));
+    test.expectEq(ok, true, F("Dewcap boss starts trainer 27"));
     exitBattle();
     gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 27, 0});
+    WorldEngine::runMap(worldState());
+    ok = getFlagById(gameState, flag_dewcap_complete) &&
+         getFlagById(gameState, flag_huskfield_complete) &&
+         getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
+    test.expectEq(ok, true, F("trainer27 win sets dewcap flag"));
+    pressA(); // dismiss Grove cleared
+    placeAt(53, 26, Direction::LEFT);
+    pressA();
+    ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
+         getFlagById(gameState, flag_dewcap_complete);
+    test.expectEq(ok, true, F("repeat-safe Dewcap boss face"));
+    pressA(); // dismiss cleared page
     test.report(F("test_two_area_prod"));
 }
 

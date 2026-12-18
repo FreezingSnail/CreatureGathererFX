@@ -405,14 +405,16 @@ test('boss face and trainer_win are the live packet .16 script bodies', () => {
     (s) => typeof s.script === 'string' && s.script.startsWith('on trainer_win;'));
   assert.ok(trainerWin, 'the map authors an on trainer_win global handler');
   assert.equal(trainerWin.script,
-    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};',
-    'trainer_win: trainer 24 ending preserved; trainer 25/26 set Bay/Huskfield completion and clear pages, no loot ops');
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared}; if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared};',
+    'trainer_win: trainer 24 ending preserved; trainer 25/26/27 set Bay/Huskfield/Dewcap completion and clear pages, no loot ops');
   assert.ok(trainerWin.script.startsWith('on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE};'),
     'trainer_win trainer 24 prefix is byte-identical to the A1 outcome');
   assert.ok(trainerWin.script.includes('if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
     'trainer_win trainer 25 branch follows the trainer 24 guards');
-  assert.ok(trainerWin.script.endsWith('if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
-    'trainer_win trainer 26 branch appends after the trainer 24/25 branches');
+  assert.ok(trainerWin.script.includes('if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
+    'trainer_win trainer 26 branch follows the trainer 24/25 branches');
+  assert.ok(trainerWin.script.endsWith('if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared};'),
+    'trainer_win trainer 27 branch appends after the trainer 24/25/26 branches');
   assert.ok(!/\b(material|heals|xp)\b/.test(trainerWin.script),
     'trainer_win grants no ordinary wild loot');
   // The train row and both guards name the same authored trainer; the
@@ -1909,9 +1911,12 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
   assert.ok(trainerWin.startsWith(
     'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared};'),
   'trainer 24 and trainer 25 branches are preserved exactly');
-  assert.ok(trainerWin.endsWith(
+  assert.ok(trainerWin.includes(
     'if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
   'trainer 26 sets flag_huskfield_complete and the cleared page after trainer 24/25');
+  assert.ok(trainerWin.endsWith(
+    'if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared};'),
+  'trainer 27 appends after trainer 26');
   assert.ok(trainerWin.indexOf('if trainer 24 set flag_beta_complete;') <
     trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') &&
     trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') <
@@ -1953,7 +1958,12 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     [3, 0, 2, 2, 1],
     'Dewcap plot index 3 yields spirit tier-2 item 2',
   );
-  assert.equal(d.boss.victory_flag, 'flag_dewcap_complete');
+  assert.deepEqual(
+    [d.boss.species, d.boss.level, d.boss.trainer_row, d.boss.trainer,
+      d.boss.gather_allowed, d.boss.escape_allowed, d.boss.repeat_reward,
+      d.boss.victory_flag],
+    [29, 14, 27, true, false, false, false, 'flag_dewcap_complete'],
+    'Dewcap boss is single dragon level 14 on trainer row 27');
   const links = d.link;
   assert.equal(links.length, 2, 'exactly the two A3<->A4 links are declared; no A5 link');
   assert.deepEqual(links[0], {
@@ -1980,12 +1990,32 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
   assert.equal(d.encounters.slots_per_table, 10);
   assert.deepEqual(d.encounters.table.map((t) => [t.name, t.lure_type]),
     [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
+  const finalDewTables = [
+    [9, 6, 12, 9, 6, 12, 9, 13, 12, 0],
+    [9, 12, 6, 9, 12, 9, 6, 12, 13, 0],
+    [6, 9, 0, 6, 6, 9, 12, 6, 12, 9],
+    [13, 9, 6, 9, 6, 12, 9, 6, 12, 13],
+    [12, 9, 13, 12, 9, 12, 6, 9, 12, 6],
+  ];
+  assert.deepEqual(d.encounters.table.map((t) => t.species), finalDewTables,
+    'Dewcap ships the final spirit/water/plant-weighted tables');
+  const spiritWaterPlant = new Set([6, 9, 12]);
   for (const table of d.encounters.table) {
     assert.equal(table.species.length, 10, `Dewcap table ${table.name} has ten slots`);
+    let weighted = 0;
     for (const species of table.species) {
       assert.ok(allowed.has(species), `Dewcap table ${table.name} uses roster species`);
+      if (spiritWaterPlant.has(species)) weighted += 1;
     }
+    assert.ok(weighted >= 8, `Dewcap table ${table.name} is spirit/water/plant weighted`);
   }
+  const baseCounts = new Map();
+  for (const species of d.encounters.table[0].species) {
+    baseCounts.set(species, (baseCounts.get(species) ?? 0) + 1);
+  }
+  assert.ok((baseCounts.get(9) ?? 0) >= 2 && (baseCounts.get(12) ?? 0) >= 2 &&
+    (baseCounts.get(6) ?? 0) >= 2, 'Dewcap base table favors bell, hedge and squid');
+  for (const species of allowed) assert.ok(baseCounts.has(species), `base includes species ${species}`);
   assert.equal(d.draw.chance.length, d.encounters.allowed_species.length);
   const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
   assert.deepEqual(d.draw.chance.map((row) => row.species), d.encounters.allowed_species);
@@ -1993,20 +2023,52 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     assert.equal(row.percent, betaRates.get(row.species),
       `Dewcap shared species ${row.species} keeps its beta draw rate`);
   }
+  const tripleOf = (table) => {
+    const out = [];
+    for (const species of table.species) {
+      if (!out.includes(species)) out.push(species);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  const dewThemed = new Map(d.encounters.table.filter((t) => t.lure_type >= 0)
+    .map((t) => [t.lure_type, t]));
+  const dewTableOffers = [0, 1, 2, 3].map((type) => tripleOf(dewThemed.get(type)));
+  assert.deepEqual(dewTableOffers,
+    [[9, 12, 6], [6, 9, 0], [13, 9, 6], [12, 9, 13]],
+    'Dewcap table-derived station offers pin final triples');
+  assert.equal(new Set(dewTableOffers.map((t) => t.join(','))).size, 4,
+    'four Dewcap table offer triples are distinct ordered triples');
+  assert.equal(new Set(dewTableOffers.map((t) => [...t].sort((a, b) => a - b).join(','))).size, 4,
+    'four Dewcap table offer triples are distinct species sets');
   const site = d.station[0];
   assert.deepEqual([site.id, site.x, site.y, site.habitat, site.tracks, site.ready,
     site.frame_base, site.reveal], [3, 57, 21, 'grove', 6, 12, 4, 'visitor']);
-  assert.equal(site.group.length, 1, 'W4-A fixture site 3 carries one valid lure group');
+  assert.equal(site.group.length, 4, 'site 3 offers all four lure groups');
+  assert.deepEqual(site.group.map((g) => g.lure_type), [0, 1, 2, 3]);
   const labelSpecies = new Set([
     ...labels.map((label) => label.species),
     ...((huskfieldContract.labels && huskfieldContract.labels.creature) || []).map((label) => label.species),
   ]);
-  for (const group of site.group) {
-    assert.equal(group.species.length, 3);
-    assert.equal(new Set(group.species).size, 3);
-    for (const species of group.species) {
-      assert.ok(allowed.has(species), 'fixture station offer uses the Dewcap roster');
+  for (let type = 0; type < 4; type += 1) {
+    assert.deepEqual(site.group[type].species, dewTableOffers[type],
+      `station lure group ${type} matches its Dewcap table offer triple`);
+    for (const species of site.group[type].species) {
+      assert.ok(allowed.has(species), 'station offer uses the Dewcap roster');
       assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 offered');
+    }
+  }
+  assert.equal(new Set(site.group.map((g) => g.species.join(','))).size, 4,
+    'no duplicate local Dewcap station triple');
+  assert.equal(new Set(site.group.map((g) => [...g.species].sort((a, b) => a - b).join(','))).size, 4,
+    'no duplicate local Dewcap station species set');
+  for (const group of site.group) {
+    for (const [name, other] of [['town', contract.station[0]], ['Bay', bayContract.station[0]],
+      ['Huskfield', huskfieldContract.station[0]]]) {
+      const previous = other.group.find((g) => g.lure_type === group.lure_type);
+      assert.notDeepEqual(group.species, previous.species,
+        `Dewcap lure group ${group.lure_type} differs from the ${name} triple`);
     }
   }
   const stationsSource = readText('fxdata/generated/stations.txt');
@@ -2019,11 +2081,11 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
   assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3]);
   assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57]);
   assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21]);
-  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 1]);
-  assert.deepEqual(stationArray('groupSpecies').slice(36, 39), site.group[0].species,
-    'site 3 fixture group matches the packed descriptor');
-  assert.ok(stationArray('groupSpecies').slice(39).every((byte) => byte === 0xFF),
-    'site 3 unsupported fixture groups stay 0xFF');
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15],
+    'site 3 offers all four lure groups in the packed descriptor');
+  assert.deepEqual(stationArray('groupSpecies').slice(36),
+    [9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13],
+    'packed site 3 group triples match the final Dewcap table offers');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -2191,7 +2253,7 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     'on face; if stage 3 0 plant 3; if stage 3 1 say {Growing}; if stage 3 1 stop; if stage 3 2 say {Growing}; if stage 3 2 stop; harvest 3; if ok say {Lure picked}; if !ok say {Bag full};');
   assert.equal(oneAt(52, 26),
     'on face; if flag_dewcap_complete say {Grove cleared}; if flag_dewcap_complete stop; train 27;',
-    'boss face is repeat-safe: cleared line and stop under flag_dewcap_complete, otherwise train row 27 fixture');
+    'boss face is repeat-safe: cleared line and stop under flag_dewcap_complete, otherwise train row 27');
   for (const [x, y] of [[60, 21]]) {
     assert.equal(scriptsAt(x, y).length, 0, `arrival (${x},${y}) has no trigger/auto-warp`);
     assert.ok(!worldMap.npcs.some((npc) => npc.x === x && npc.y === y),
@@ -2204,17 +2266,43 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     'Dewcap boss face clears/stops under the flag before train 27');
   assert.ok(bossFace.endsWith('train 27;'));
 
-  // Fixture trainer row 27 (dragon species 29 level 14) and flag id 7.
+  // Shipping trainer row 27 (dragon species 29 level 14), trainer_win branch
+  // and append-only flag id 7.
   const opponentsSource = readText('fxdata/generated/opponents.txt');
   const row27 = opponentsSource.match(/uint8_t opponent_seed_27\[\] = \{([^}]*)\};/);
   assert.ok(row27, 'opponents.txt declares row 27');
   const seed27 = row27[1].split(',').map((v) => Number(v.trim()));
-  assert.equal(seed27[0], 29, 'row 27 fixture species is dragon (29)');
-  assert.equal(seed27[1], 14, 'row 27 fixture level is 14');
+  assert.equal(seed27[0], 29, 'row 27 species is dragon (29)');
+  assert.equal(seed27[1], 14, 'row 27 level is 14');
   assert.equal(seed27[3], 255, 'row 27 is a single creature');
   const flagsHeader = readText('src/flags/flags.hpp');
   assert.match(flagsHeader, /uint16_t flag_dewcap_complete = 7;/,
     'flag_dewcap_complete appends at id 7 after Huskfield');
+  const handlers = [...worldMap.npcs, ...worldMap.scripts]
+    .map((obj) => obj.script).filter((text) => typeof text === 'string');
+  const trainerWin = handlers.find((text) => text.startsWith('on trainer_win;'));
+  assert.ok(trainerWin, 'trainer_win global handler exists');
+  assert.ok(trainerWin.startsWith(
+    'on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {You won the area|B then SAVE}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {Bay cleared}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {Village cleared};'),
+  'trainer 24, 25 and 26 branches are preserved exactly');
+  assert.ok(trainerWin.endsWith(
+    'if trainer 27 set flag_dewcap_complete; if trainer 27 say {Grove cleared};'),
+  'trainer 27 sets flag_dewcap_complete and the cleared page');
+  assert.ok(trainerWin.indexOf('if trainer 24 set flag_beta_complete;') <
+    trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') &&
+    trainerWin.indexOf('if trainer 25 set flag_shellstone_complete;') <
+    trainerWin.indexOf('if trainer 26 set flag_huskfield_complete;') &&
+    trainerWin.indexOf('if trainer 26 set flag_huskfield_complete;') <
+    trainerWin.indexOf('if trainer 27 set flag_dewcap_complete;'),
+    'trainer 24, 25, 26 and 27 guard branches stay in order');
+  assert.deepEqual(handlers.filter((text) => /\bset flag_dewcap_complete\b/.test(text)),
+    [trainerWin], 'only trainer_win sets flag_dewcap_complete');
+  const scriptsHeader = readText('fxdata/generated/scripts.hpp');
+  const trainerWinBlob = scriptsHeader.match(/uint8_t blob2051\[\] = \{([^}]*)\};/);
+  assert.ok(trainerWinBlob, 'generated scripts.hpp declares global slot 2051');
+  const trainerWinBytes = trainerWinBlob[1].split(',').filter((v) => v.trim() !== '').length;
+  assert.ok(trainerWinBytes > 0 && trainerWinBytes <= 128,
+    `trainer_win global slot uses ${trainerWinBytes}/128 bytes`);
 });
 
 function mapInBounds(x, y) {
