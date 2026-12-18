@@ -460,7 +460,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.equal(ENCOUNTER.nibbleCount, 4);
   // Shared multi-area source holds 44 zone slots (6 beta + 9 Bay + 9
   // Huskfield + 9 Dewcap + 9 Market active + 2 sentinels) and 25 tables
-  // (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market fixture tables).
+  // (5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market shipping tables).
   assert.equal(zoneBytes.length, 44 * ENCOUNTER.zoneBytes);
   assert.equal(tableBytes.length, 25 * ENCOUNTER.tableBytes);
   const zoneCount = zoneBytes.length / ENCOUNTER.zoneBytes;
@@ -506,7 +506,7 @@ test('beta landmarks, movement, encounters and scripts agree with independent so
   assert.deepEqual(tableSpecies.slice(15, 20), dewcapContract.encounters.table.map((table) => table.species),
     'packed tables 15..19 remain the shipping Dewcap tables');
   assert.deepEqual(tableSpecies.slice(20), marketContract.encounters.table.map((table) => table.species),
-    'final five packed tables are the W5-A fixture Market City tables');
+    'final five packed tables are the shipping Market City tables');
   assert.deepEqual(
     [...new Set(tableSpecies.flat())].sort((a, b) => a - b),
     [...new Set([

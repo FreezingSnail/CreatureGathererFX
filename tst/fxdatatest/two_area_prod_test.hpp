@@ -4,7 +4,7 @@
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
-// appended Huskfield/Dewcap/Market site, plot and fixture trainer rows.
+// appended Huskfield/Dewcap/Market site, plot and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -177,7 +177,7 @@ void grow(uint16_t windows) {
 }
 
 void test_two_area_prod(FxTest &test) {
-    // --- actual packed rows (W2/W3/W4 shipping + W5-A Market fixture rows) --
+    // --- actual packed rows (W2/W3/W4/W5 shipping) --------------------------
     uint8_t bytes[5] = {};
     bool ok = true;
     FX::readDataBytes(Rewards::plotItem, bytes, 5);
@@ -212,7 +212,7 @@ void test_two_area_prod(FxTest &test) {
           bytes[4] == 4;
     FX::readDataBytes(Stations::groupMask, bytes, 5);
     ok &= bytes[0] == 0x0F && bytes[1] == 0x0F && bytes[2] == 0x0F &&
-          bytes[3] == 0x0F && bytes[4] == 0x01;
+          bytes[3] == 0x0F && bytes[4] == 0x0F;
     test.expectEq(ok, true, F("packed station rows"));
 
     // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
@@ -220,7 +220,8 @@ void test_two_area_prod(FxTest &test) {
     // spirit [9,12,3], water [12,14,3], wind [14,9,3], earth [14,12,9];
     // shipping site 3 carries all four Dewcap table-derived triples:
     // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13];
-    // W5-A fixture site 4 carries one group: spirit [9,10,13] + 0xFF tail.
+    // shipping site 4 carries all four Market table-derived triples:
+    // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24].
     FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
     ok = bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
     FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
@@ -241,10 +242,16 @@ void test_two_area_prod(FxTest &test) {
     ok &= bytes[0] == 13 && bytes[1] == 9 && bytes[2] == 6;
     FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
     ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
-    FX::readDataBytes(Stations::groupSpecies + 48, bytes, 3);
-    ok &= bytes[0] == 9 && bytes[1] == 10 && bytes[2] == 13;
-    FX::readDataBytes(Stations::groupSpecies + 51, bytes, 2);
-    ok &= bytes[0] == 0xFF && bytes[1] == 0xFF;
+    {
+        static const uint8_t expectedMarketOffer[12] PROGMEM = {
+            13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24
+        };
+        uint8_t marketOffer[12] = {};
+        FX::readDataBytes(Stations::groupSpecies + 48, marketOffer,
+                          sizeof(marketOffer));
+        for (uint8_t i = 0; i < sizeof(marketOffer); ++i)
+            ok &= marketOffer[i] == pgm_read_byte(expectedMarketOffer + i);
+    }
     test.expectEq(ok, true, F("packed station offers"));
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
@@ -620,14 +627,14 @@ void test_two_area_prod(FxTest &test) {
          !dialogMenu.peek();
     test.expectEq(ok, true, F("A5->A4 ungated return quiet arrival"));
 
-    // --- trainer 28 fixture row (zap species 24 level 16) victory flag ------
+    // --- trainer 28 shipping row (zap species 24 level 16) victory flag -----
     ok = !getFlagById(gameState, flag_market_complete);
     placeAt(29, 26, Direction::RIGHT);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 24 &&
           battleSession().state().active[1].level == 16;
-    test.expectEq(ok, true, F("Market boss starts trainer 28 fixture"));
+    test.expectEq(ok, true, F("Market boss starts trainer 28"));
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 28, 0});

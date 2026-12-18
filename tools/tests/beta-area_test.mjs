@@ -583,7 +583,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   // Primary type index matches the canonical 8-type order.
   const TYPE_INDEX = { spirit: 0, water: 1, wind: 2, earth: 3, fire: 4, lightning: 5, plant: 6, elder: 7 };
   const allowed = new Set(encounters.allowed_species);
-  // W5-A Market City fixture adds species 11 and 24 to the shared field
+  // Market City adds species 11 and 24 to the shared field
   // rosters; earlier areas keep their original allowed sets.
   const fieldSpecies = new Set([
     ...encounters.allowed_species,
@@ -616,7 +616,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   // P03 golden draw pairs (P00 frozen rows 0..14): interleaved
   // (item, percent), absent 255/0. Species 10 folds fire 4&3=0 -> item 2;
   // species 11 folds lightning 5&3=1 -> item 5; species 12 folds plant
-  // 6&3=2 -> item 8. Market fixture adds species 11 and 24 draws.
+  // 6&3=2 -> item 8. Market City adds species 11 and 24 draws.
   const drawPair = array('drawPair');
   assert.equal(drawPair.length, creatures.length * 2, 'drawPair is two bytes per species');
   const chanceBySpecies = new Map([
@@ -641,7 +641,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
     }
   }
   assert.deepEqual(drawPair.slice(24 * 2, 24 * 2 + 2), [5, 50],
-    'Market fixture species 24 draws zap material at 50%');
+    'Market species 24 draws zap material at 50%');
   // Golden offer triples (P00): starter, then lure groups 0..3 = first three
   // distinct species per authored table, at the shared starter level.
   assert.deepEqual(array('offerSpecies'),
@@ -761,7 +761,7 @@ const ENCOUNTER_ZONE_BYTES = 10;
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
 const ENCOUNTER_ZONE_COUNT = 44; // 6 beta + 9 Bay + 9 Huskfield + 9 Dewcap + 9 Market active zones + 2 sentinels
-const ENCOUNTER_TABLE_COUNT = 25; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market fixture-backed tables
+const ENCOUNTER_TABLE_COUNT = 25; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market shipping tables
 const ENCOUNTER_NIBBLE_COUNT = 4;
 const ENCOUNTER_SENTINEL = 0xffff;
 // Encounter tiles are exactly the tiles whose tileset tile declares the
@@ -953,7 +953,7 @@ test('authored zone defs cover every beta, Bay, Huskfield, Dewcap and Market chu
     assert.equal(zone.levelOffset, 0, `zone ${zone.chunk} level offset is zero`);
     if (isMarket) {
       assert.deepEqual([levels.level_min, levels.level_max], [10, 12],
-        'Market fixture zone level band is 10..12');
+        'Market zone level band is 10..12');
     } else if (isDewcap) {
       assert.deepEqual([levels.level_min, levels.level_max], [8, 10],
         'Dewcap fixture zone level band is 8..10');
@@ -1375,7 +1375,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
   assert.match(opponents[28], /^dragon,none,none,14,0,0,/,
     'row 27 is the single dragon at level 14');
   assert.match(opponents[29], /^zap,none,none,16,0,0,/,
-    'row 28 is the W5-A fixture zap at level 16');
+    'row 28 is the final single zap at level 16');
 });
 
 test('Shellstone Bay ships the water-weighted roster, distinct offers, water plot and trainer 25 progression', () => {
@@ -1498,7 +1498,7 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.deepEqual(plotCount.slice(2, 3), [1], 'Huskfield plot yields one lure');
   assert.deepEqual(plotItem.slice(3, 4), [2], 'Dewcap shipping plot 3 yields item 2');
   assert.deepEqual(plotCount.slice(3, 4), [1], 'Dewcap plot yields one lure');
-  assert.deepEqual(plotItem.slice(4, 5), [7], 'Market fixture plot 4 yields item 7');
+  assert.deepEqual(plotItem.slice(4, 5), [7], 'Market plot 4 yields item 7');
   assert.deepEqual(plotCount.slice(4, 5), [1], 'Market plot yields one lure');
   assert.ok(plotItem.slice(5).every((byte) => byte === 255), 'unused plots stay sentinel 255');
   assert.ok(plotCount.slice(5).every((byte) => byte === 0), 'unused plot counts stay zero');
@@ -1551,7 +1551,7 @@ test('Shellstone Bay ships the water-weighted roster, distinct offers, water plo
   assert.equal(row26[1], 12, 'row 26 shipping level is 12');
   assert.equal(row26[3], 255, 'row 26 is a single creature');
   assert.ok(opponentsSource.includes('opponent_seed_28['),
-    'W5-A fixture opponent row 28 appends after row 27');
+    'final opponent row 28 appends after row 27');
   assert.ok(!opponentsSource.includes('opponent_seed_29['), 'no opponent rows after 28');
   const opponentFixture = readText('tst/fxdatatest/generated/opponent_data.hpp');
   assert.ok(opponentFixture.includes('opponentSeedCount = 29;'),
@@ -2421,7 +2421,12 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     [4, 2, 1, 7, 1],
     'Market plot index 4 yields wind tier-1 item 7',
   );
-  assert.equal(m.boss.victory_flag, 'flag_market_complete');
+  assert.deepEqual(
+    [m.boss.species, m.boss.level, m.boss.trainer_row, m.boss.trainer,
+      m.boss.gather_allowed, m.boss.escape_allowed, m.boss.repeat_reward,
+      m.boss.victory_flag],
+    [24, 16, 28, true, false, false, false, 'flag_market_complete'],
+    'Market boss is single zap level 16 on trainer row 28');
   const links = m.link;
   assert.equal(links.length, 2, 'exactly the two A4<->A5 links are declared; no A6 link');
   assert.deepEqual(links[0], {
@@ -2448,40 +2453,96 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.equal(m.encounters.slots_per_table, 10);
   assert.deepEqual(m.encounters.table.map((t) => [t.name, t.lure_type]),
     [['base', -1], ['spirit', 0], ['water', 1], ['wind', 2], ['earth', 3]]);
-  for (const table of m.encounters.table) {
+  const finalMarketTables = [
+    [13, 9, 13, 9, 10, 13, 9, 11, 13, 24],
+    [13, 9, 10, 13, 9, 13, 13, 9, 13, 9],
+    [9, 10, 11, 13, 9, 13, 9, 13, 9, 13],
+    [13, 11, 9, 13, 9, 13, 13, 9, 13, 9],
+    [10, 13, 24, 13, 9, 13, 9, 13, 9, 13],
+  ];
+  assert.deepEqual(m.encounters.table.map((t) => t.species), finalMarketTables,
+    'Market ships the final wind/spirit-weighted tables');
+  const windSpirit = new Set([9, 13]);
+  for (let index = 0; index < m.encounters.table.length; index += 1) {
+    const table = m.encounters.table[index];
     assert.equal(table.species.length, 10, `Market table ${table.name} has ten slots`);
+    let weighted = 0;
     for (const species of table.species) {
       assert.ok(allowed.has(species), `Market table ${table.name} uses roster species`);
+      if (windSpirit.has(species)) weighted += 1;
     }
+    const minimum = index === 0 ? 7 : 8;
+    assert.ok(weighted >= minimum,
+      `Market table ${table.name} is wind/spirit weighted (${weighted}/10)`);
   }
+  const baseCounts = new Map();
+  for (const species of m.encounters.table[0].species) {
+    baseCounts.set(species, (baseCounts.get(species) ?? 0) + 1);
+  }
+  for (const species of allowed) assert.ok(baseCounts.has(species), `Market base includes species ${species}`);
   assert.equal(m.draw.chance.length, m.encounters.allowed_species.length);
   assert.deepEqual(m.draw.chance.map((row) => row.species), m.encounters.allowed_species);
   const betaRates = new Map(contract.draw.chance.map((row) => [row.species, row.percent]));
+  const expectedMarketRates = new Map([[9, 75], [10, 50], [11, 50], [13, 50], [24, 50]]);
   for (const row of m.draw.chance) {
     assert.ok(row.percent >= 1 && row.percent <= 100);
+    assert.equal(row.percent, expectedMarketRates.get(row.species),
+      `Market species ${row.species} ships its authored draw rate`);
     if (betaRates.has(row.species)) {
       assert.equal(row.percent, betaRates.get(row.species),
         `Market shared species ${row.species} keeps its beta draw rate`);
     } else {
       assert.equal(row.percent, 50,
-        `Market new fixture species ${row.species} uses the 50% fixture draw rate`);
+        `Market new species ${row.species} uses the shared-safe 50% rate`);
     }
   }
+  const tripleOf = (table) => {
+    const out = [];
+    for (const species of table.species) {
+      if (!out.includes(species)) out.push(species);
+      if (out.length === 3) break;
+    }
+    return out;
+  };
+  const marketThemed = new Map(m.encounters.table.filter((t) => t.lure_type >= 0)
+    .map((t) => [t.lure_type, t]));
+  const marketTableOffers = [0, 1, 2, 3].map((type) => tripleOf(marketThemed.get(type)));
+  assert.deepEqual(marketTableOffers,
+    [[13, 9, 10], [9, 10, 11], [13, 11, 9], [10, 13, 24]],
+    'Market table-derived station offers pin final triples');
+  assert.equal(new Set(marketTableOffers.map((t) => t.join(','))).size, 4,
+    'four Market table offer triples are distinct ordered triples');
+  assert.equal(new Set(marketTableOffers.map((t) => [...t].sort((a, b) => a - b).join(','))).size, 4,
+    'four Market table offer triples are distinct species sets');
   const site = m.station[0];
   assert.deepEqual([site.id, site.x, site.y, site.habitat, site.tracks, site.ready,
     site.frame_base, site.reveal], [4, 40, 24, 'market', 6, 12, 4, 'visitor']);
-  assert.equal(site.group.length, 1, 'W5-A fixture site 4 carries one valid lure group');
+  assert.equal(site.group.length, 4, 'site 4 offers all four lure groups');
+  assert.deepEqual(site.group.map((g) => g.lure_type), [0, 1, 2, 3]);
   const labelSpecies = new Set([
     ...labels.map((label) => label.species),
     ...((huskfieldContract.labels && huskfieldContract.labels.creature) || []).map((label) => label.species),
     ...((m.labels && m.labels.creature) || []).map((label) => label.species),
   ]);
-  for (const g of site.group) {
-    assert.equal(g.species.length, 3);
-    assert.equal(new Set(g.species).size, 3);
-    for (const species of g.species) {
-      assert.ok(allowed.has(species), 'fixture station offer uses the Market roster');
+  for (let type = 0; type < 4; type += 1) {
+    assert.deepEqual(site.group[type].species, marketTableOffers[type],
+      `station lure group ${type} matches its Market table offer triple`);
+    for (const species of site.group[type].species) {
+      assert.ok(allowed.has(species), 'station offer uses the Market roster');
       assert.ok(labelSpecies.has(species), `station species ${species} has a label row`);
+      assert.ok(species >= 0 && species < 32, 'no expansion species 32..63 offered');
+    }
+  }
+  assert.equal(new Set(site.group.map((g) => g.species.join(','))).size, 4,
+    'no duplicate local Market station triple');
+  assert.equal(new Set(site.group.map((g) => [...g.species].sort((a, b) => a - b).join(','))).size, 4,
+    'no duplicate local Market station species set');
+  for (const group of site.group) {
+    for (const [name, other] of [['town', contract.station[0]], ['Bay', bayContract.station[0]],
+      ['Huskfield', huskfieldContract.station[0]], ['Dewcap', dewcapContract.station[0]]]) {
+      const previous = other.group.find((g) => g.lure_type === group.lure_type);
+      assert.notDeepEqual(group.species, previous.species,
+        `Market lure group ${group.lure_type} differs from the ${name} triple`);
     }
   }
   assert.ok(m.labels && m.labels.creature.some((label) => label.species === 10 &&
@@ -2500,12 +2561,14 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   assert.deepEqual(stationArray('siteId'), [0, 1, 2, 3, 4]);
   assert.deepEqual(stationArray('siteX'), [9, 27, 52, 57, 40]);
   assert.deepEqual(stationArray('siteY'), [2, 10, 10, 21, 24]);
-  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 1],
-    'site 4 fixture mask and earlier sites in the packed descriptor');
-  assert.deepEqual(stationArray('groupSpecies').slice(48, 51), site.group[0].species,
-    'site 4 fixture group matches the packed descriptor');
-  assert.ok(stationArray('groupSpecies').slice(51).every((byte) => byte === 0xFF),
-    'site 4 unsupported fixture groups stay 0xFF');
+  assert.deepEqual(stationArray('groupMask'), [15, 15, 15, 15, 15],
+    'site 4 offers all four lure groups in the packed descriptor');
+  assert.deepEqual(stationArray('groupSpecies').slice(36, 48),
+    [9, 12, 6, 6, 9, 0, 13, 9, 6, 12, 9, 13],
+    'packed site 3 group triples stay the final Dewcap table offers');
+  assert.deepEqual(stationArray('groupSpecies').slice(48, 60),
+    [13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24],
+    'packed site 4 group triples match the final Market table offers');
 
   const word = loadGeneratedCollision();
   const tileAt = (x, y) => tileIdOf(word(x, y));
@@ -2674,7 +2737,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     'on face; if stage 4 0 plant 4; if stage 4 1 say {Growing}; if stage 4 1 stop; if stage 4 2 say {Growing}; if stage 4 2 stop; harvest 4; if ok say {Lure picked}; if !ok say {Bag full};');
   assert.equal(oneAt(30, 26),
     'on face; if flag_market_complete say {Market cleared}; if flag_market_complete stop; train 28;',
-    'boss face is repeat-safe: cleared line and stop under flag_market_complete, otherwise train row 28 fixture');
+    'boss face is repeat-safe: cleared line and stop under flag_market_complete, otherwise train row 28');
   for (const [x, y] of [[46, 26], [49, 26], [35, 22], [35, 23], [42, 22], [42, 23]]) {
     assert.equal(scriptsAt(x, y).length, 0,
       `arrival/reserved cell (${x},${y}) has no trigger/auto-warp/script`);
@@ -2696,13 +2759,13 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
     assert.equal(m[key], undefined, `W5-A authors no ${key} rows in the contract`);
   }
 
-  // Fixture trainer row 28 (zap species 24 level 16) and flags id 8.
+  // Shipping trainer row 28 (zap species 24 level 16) and flags id 8.
   const opponentsSource = readText('fxdata/generated/opponents.txt');
   const row28 = opponentsSource.match(/uint8_t opponent_seed_28\[\] = \{([^}]*)\};/);
   assert.ok(row28, 'opponents.txt declares row 28');
   const seed28 = row28[1].split(',').map((v) => Number(v.trim()));
-  assert.equal(seed28[0], 24, 'row 28 fixture species is zap (24)');
-  assert.equal(seed28[1], 16, 'row 28 fixture level is 16');
+  assert.equal(seed28[0], 24, 'row 28 shipping species is zap (24)');
+  assert.equal(seed28[1], 16, 'row 28 shipping level is 16');
   assert.equal(seed28[3], 255, 'row 28 is a single creature');
   const flagsHeader = readText('src/flags/flags.hpp');
   assert.match(flagsHeader, /uint16_t flag_market_complete = 8;/,
