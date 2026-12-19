@@ -1,5 +1,22 @@
 # Creature roster mockups
 
+## Open Bay battle artwork
+
+[Browse all 64 sprite pairs at 4×](battle-roster-balance.html?view=4) or
+[jump to Ardu](battle-roster-balance.html?view=6#species-31). The view selector
+also shows the sprites at device size.
+
+The eight [native boards](assets/creature-roster/native48/) hold the finished
+1-bit artwork. Each board contains four rows of two species in ID order.
+Each species occupies two 48×48 cells, front then back. Keep a transparent
+border around each cell. The exporter flips left-facing fronts according to
+`data/json/battle_sprite_orientation.json` and preserves the backs.
+
+After editing a board, run `node tools/battle-sprite48-export.mjs` to update
+the gallery and battle sheet, then `make gen` to pack the game. Run
+`node --test tools/tests/battle-sprite48-export_test.mjs` to compare all
+128 frames with the packed image.
+
 ## Second redraw pass — 2026-10-07
 
 All 32 original creatures now have updated paired boards in the

@@ -1,90 +1,19 @@
 #!/usr/bin/env node
-// Export the reviewed paired boards and expansion tiles; packing remains make gen.
+// Export the native front/back pairs; packing remains make gen.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodePng, encodePng, bounds, exportView, validateSprite } from './creature-sprite-export.mjs';
+import { decodePng, encodePng, validateSprite } from './creature-sprite-export.mjs';
 
-const rowCache = new WeakMap();
-function boardRows(board) {
-  if (rowCache.has(board)) return rowCache.get(board);
-  const bands = [];
-  for (let y = 0; y < board.height; y++) {
-    let white = 0;
-    for (let x = 0; x < board.width; x++) white += board.pixels[(y * board.width + x) * 4] >= 128;
-    if (white < board.width * 0.95) continue;
-    if (bands.length && bands.at(-1).end === y) bands.at(-1).end++;
-    else bands.push({ start: y, end: y + 1 });
+// Each native board holds eight species, two per row, front then back.
+// Copy exact pixels, including the hand-tuned detail and transparency.
+function tileAt(board, x, y) {
+  const pixels = new Uint8Array(48 * 48 * 4);
+  for (let row = 0; row < 48; row++) {
+    const start = ((y + row) * board.width + x) * 4;
+    pixels.set(board.pixels.subarray(start, start + 48 * 4), row * 48 * 4);
   }
-  if (bands.length < 3 || bands.length > 4) throw Error('Expected three row separators and optional bottom rule');
-  const rows = Array.from({ length: 4 }, (_, row) => ({ start: row ? bands[row - 1].end : 0, end: bands[row]?.start ?? board.height }));
-  rowCache.set(board, rows); return rows;
-}
-
-export function maskBoardCell(board, column, row) {
-  // Keep tall anatomy beside the ID, removing the label by its own rectangle.
-  const span = boardRows(board)[row];
-  const y = span.start + 2;
-  const height = span.end - 2 - y;
-  const cuts = [0];
-  for (let c = 1; c < 4; c++) {
-    const expected = c * board.width / 4, gaps = [];
-    for (let xx = Math.floor(expected - board.width / 12); xx < expected + board.width / 12; xx++) {
-      let occupied = false;
-      for (let yy = 0; yy < height && !occupied; yy++)
-        occupied = board.pixels[((y + yy) * board.width + xx) * 4] >= 128;
-      if (!occupied) gaps.push(xx);
-    }
-    if (!gaps.length) throw Error(`Sprites have no safe vertical gutter: ${c}/${row}`);
-    cuts.push(gaps.reduce((best, at) => Math.abs(at - expected) < Math.abs(best - expected) ? at : best));
-  }
-  cuts.push(board.width - 1);
-  const x = cuts[column], width = cuts[column + 1] - x + 1;
-  const im = { width, height, pixels: new Uint8Array(width * height * 4) };
-  for (let yy = 0; yy < height; yy++) for (let xx = 0; xx < width; xx++) {
-    const src = ((y + yy) * board.width + x + xx) * 4;
-    const isLabel = column % 2 === 0 && xx < width * 0.38 && yy < board.height / 4 * 0.15;
-    const value = !isLabel && board.pixels[src] >= 128 ? 255 : 0;
-    im.pixels.set([value, value, value, 255], (yy * width + xx) * 4);
-  }
-  // Remove detached, thin grounding strokes; retain feet and all body clusters.
-  const visited = new Uint8Array(width * height);
-  for (let n = 0; n < visited.length; n++) {
-    if (visited[n] || !im.pixels[n * 4]) continue;
-    const queue = [n]; visited[n] = 1;
-    let left = width, right = 0, top = height, bottom = 0;
-    for (let q = 0; q < queue.length; q++) {
-      const at = queue[q], cx = at % width, cy = Math.floor(at / width);
-      left = Math.min(left, cx); right = Math.max(right, cx);
-      top = Math.min(top, cy); bottom = Math.max(bottom, cy);
-      for (const next of [cx ? at - 1 : -1, cx + 1 < width ? at + 1 : -1,
-                         cy ? at - width : -1, cy + 1 < height ? at + width : -1]) {
-        if (next < 0 || visited[next] || !im.pixels[next * 4]) continue;
-        visited[next] = 1; queue.push(next);
-      }
-    }
-    if (top > height * 0.8 && right - left > width * 0.65 && bottom - top < height * 0.04)
-      for (const at of queue) im.pixels[at * 4] = im.pixels[at * 4 + 1] = im.pixels[at * 4 + 2] = 0;
-  }
-  // Border-connected black is backdrop; enclosed black remains opaque detail.
-  const exterior = new Uint8Array(width * height), queue = [];
-  function seed(at) {
-    if (!exterior[at] && !im.pixels[at * 4]) { exterior[at] = 1; queue.push(at); }
-  }
-  for (let xx = 0; xx < width; xx++) { seed(xx); seed((height - 1) * width + xx); }
-  for (let yy = 0; yy < height; yy++) { seed(yy * width); seed(yy * width + width - 1); }
-  for (let q = 0; q < queue.length; q++) {
-    const at = queue[q], cx = at % width, cy = Math.floor(at / width);
-    if (cx) seed(at - 1);
-    if (cx + 1 < width) seed(at + 1);
-    if (cy) seed(at - width);
-    if (cy + 1 < height) seed(at + width);
-  }
-  for (let n = 0; n < exterior.length; n++) if (exterior[n]) im.pixels[n * 4 + 3] = 0;
-  const crop = bounds(im, { x: 0, y: 0, width, height });
-  if (!crop.x || !crop.y || crop.x + crop.width === width || crop.y + crop.height === height)
-    throw Error(`Board sprite crosses extraction boundary: ${column}/${row} ${JSON.stringify({crop,width,height})}`);
-  return { im, crop, sourceCell: { x, y, width, height } };
+  return { width: 48, height: 48, pixels };
 }
 
 function paste(to, from, x, y, scale = 1) {
@@ -101,20 +30,20 @@ export function exportBattle48() {
   const root = 'docs/assets/battle-sprites48';
   fs.mkdirSync(`${root}/48x48`, { recursive: true });
   const sheet = { width: 96, height: 48 * 64, pixels: new Uint8Array(96 * 48 * 64 * 4) };
-  const manifest = { size: 48, method: 'reviewed boards: label-band removal, exterior flood mask, common paired area sampling; expansion: existing native tiles', sprites: [] };
+  const manifest = { size: 48, method: 'native 48px pairs, oriented for battle without resampling', sprites: [] };
   for (let group = 0; group < 8; group++) {
     const contact = { width: 192, height: 192, pixels: new Uint8Array(192 * 192 * 4) };
-    const source = group < 4 ? `docs/assets/creature-roster/mockup-v2-${group + 1}.png` : null;
-    const board = source ? decodePng(fs.readFileSync(source)) : null;
+    const source = `docs/assets/creature-roster/native48/pair-${group + 1}.png`;
+    const board = decodePng(fs.readFileSync(source));
+    if (board.width !== 192 || board.height !== 192) throw Error(`Expected a 192×192 board in ${source}`);
     for (let offset = 0; offset < 8; offset++) {
       const creature = creatures[group * 8 + offset];
-      const pair = board ? [0, 1].map(view => maskBoardCell(board, (offset % 2) * 2 + view, Math.floor(offset / 2))) : null;
-      const extent = pair ? Math.max(...pair.flatMap(p => [p.crop.width, p.crop.height])) : 0;
       for (let view = 0; view < 2; view++) {
         const pose = view ? 'back' : 'front';
         const name = `${creature.id}-${creature.name.toLowerCase()}-${pose}_48x48.png`;
-        let sprite = pair ? exportView(pair[view].im, pair[view].crop, 48, extent)
-          : decodePng(fs.readFileSync(`docs/assets/creature-expansion/native/48x48/${name}`));
+        const slot = offset * 2 + view;
+        const x = (slot % 4) * 48, y = Math.floor(slot / 4) * 48;
+        let sprite = tileAt(board, x, y);
         const sourceFacing = orientations[creature.name];
         if (!['left', 'right', 'front'].includes(sourceFacing)) throw Error(`Missing orientation for ${creature.name}`);
         const mirrored = !view && sourceFacing === 'left';
@@ -122,9 +51,12 @@ export function exportBattle48() {
         const stats = validateSprite(sprite, 48);
         fs.writeFileSync(`${root}/48x48/${name}`, encodePng(sprite));
         paste(sheet, sprite, view * 48, creature.id * 48);
-        const slot = offset * 2 + view;
-        paste(contact, sprite, slot % 4 * 48, Math.floor(slot / 4) * 48);
-        manifest.sprites.push({ id: creature.id, name: creature.name, view: pose, file: `48x48/${name}`, source: source || 'expansion/native/48x48', ...(view ? {} : { sourceFacing, facing: sourceFacing === 'front' ? 'front' : 'right' }), mirrored, ...(pair ? { sourceCell: pair[view].sourceCell, crop: pair[view].crop, pairExtent: extent } : {}), ...stats });
+        paste(contact, sprite, x, y);
+        manifest.sprites.push({
+          id: creature.id, name: creature.name, view: pose, file: `48x48/${name}`, source,
+          ...(view ? {} : { sourceFacing, facing: sourceFacing === 'front' ? 'front' : 'right' }),
+          mirrored, sourceCell: { x, y, width: 48, height: 48 }, ...stats
+        });
       }
     }
     fs.writeFileSync(`${root}/contact-${group + 1}.png`, encodePng(contact));
