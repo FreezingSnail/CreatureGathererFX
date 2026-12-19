@@ -177,7 +177,7 @@ help:
 		'  test-fxtest-ram exercise the fail-closed device ELF static-RAM guard' \
 		'  test-contracts run the fast Make/runner contract tests used by push CI' \
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
-		'  fxtest-headless  run the 48 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
+		'  fxtest-headless  run the 49 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
 		'  fxtest-demo  run the 3 opt-in arena demo FX sketches through Ardens serial capture' \
 		'  audio-smoke  run the opt-in AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
 		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
@@ -779,7 +779,7 @@ testvm:
 testvm-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
 
-# The default silent selection is the 48 ordinary sketches. The three arena
+# The default silent selection is the 49 ordinary sketches. The three arena
 # demos and the AUDIO=1 audio smoke suite are opt-in: run them via
 # fxtest-demo/audio-smoke or an explicit FXTEST_INOS selection.
 FXTEST_DEMO_INOS = tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino
@@ -832,7 +832,7 @@ fxtest-spike:
 	@test -n "$(ARDENS)" || { echo "fxtest-spike: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
 
-# Opt-in device selections excluded from the default 48-suite silent gate.
+# Opt-in device selections excluded from the default 49-suite silent gate.
 fxtest-demo:
 	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"
@@ -875,7 +875,7 @@ fxtest-build: fxtest-selection
 	for ino in $(FXTEST_NAMES); do \
 		case "$$ino" in \
 			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_stack_arena|test_stack_shop|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
-			test_two_area_prod|test_two_area_stack|test_shellstone_journey|test_huskfield_journey|test_market_shop|test_market_arena|test_field_prod) profile=prod ;; \
+			test_two_area_prod|test_two_area_stack|test_shellstone_journey|test_huskfield_journey|test_dewcap_journey|test_market_shop|test_market_arena|test_field_prod) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \
