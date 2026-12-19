@@ -76,64 +76,13 @@ Rebuild the exports with:
 node tools/generate-overworld-fresh.mjs
 ```
 
-## Shipping starter area
+## Archived starter area
 
-The first-beta area uses the owner-approved Six Habitats art (2026-12-14) for
-its 16×12 starter town, first route and collection clearing.
-`tools/build-starter-area.mjs` owns that content: it copies the approved
-`docs/assets/habitat-tiles/atlas.png` cells (verified by SHA-256) into the
-shipping sheet by explicit GID mapping, keeps the pinned first-beta GIDs (`275`
-spawn floor, `545` lure box, `551` plant, `261`/`262` door jambs, `625`
-rest/route sand), writes the shipping sheets, TSX properties and manifest
-mapping, and replaces only the authored map cells. Walkability and encounters
-are separate: 93 cells are walkable, 11 are marked wild encounter ground
-(`622` grove cap at x18–20/y4–6 and `630` tracked sand at (16,9)/(17,9)),
-and the remaining 81 safe player positions excluding the guide stay connected
-to every service, door, the boss approach and both wild patches. The six
-reachable chunks (`1, 2, 33, 34, 65, 66`) each carry the same authored zone in
-`fxdata/data/encounters.txt`, so safe steps perform zero encounter RNG even in
-chunks containing wild ground.
+The old 16×12 starter map and its three preview styles are historical art
+studies. The [first-beta archive](archive/first-beta/README.md) preserves the
+former builder and checks as text. The preview sheets are independent of Open Bay.
 
-The mapping applies the six families to matching scenery: Huskfield Village
-(husk-house, trail, pod trees, sprout plot), Dewcap Grove (quiet ground, caps,
-tufts, canopy borders), Shellstone Bay (sand route, tracks, spiral landmark,
-water fixtures), Market City (sprout-shop, lamps, pavers), Crystal Cavern
-(quartz/spire outcrops, geode jamb, solid ledge/short-ledge/lip cave edges)
-and the fossil spiral echo at the end of the route (`spiral`, atlas cell 35).
-The sprout-shop solid base under `(18-20,2)` uses the approved `shade` cell so it
-never matches walkable pavers. Cave cells stay black with white detail; the map,
-NPC, script and interaction cells are unchanged.
-
-The only hand-drawn gap remains the 1×2 border pod tree pair (`619` pod-crown and
-`623` pod-trunk; the approved sheet has the crown and husk cells but no ready
-1×2 pair). The manifest publishes the live authored world start `(12,4)` and
-the town preview anchors on it. It is the sole `drawnGaps` allowlist entry in the manifest, and
-`tools/tests/starter-area_test.mjs` rejects any other `drawn:*` source. Every
-other shipping GID maps to an approved atlas cell.
-
-The light-shadow fresh atlases still export the `noir` and `etched` comparison
-sheets under `assets/overworld-fresh/starter-area/<direction>/`, each with a
-native 128×64 town/grove/route/collection view. The shipping `rounded` sheet
-and views come from the mapping above.
-
-The same generator appends the complete approved 80-cell Six Habitats atlas to
-the shared sheets as library GIDs `769..848` (firmware frames `768..847`,
-atlas cells `0..79`). `maps/tiles.tsx` states explicit `walkable`, `water`,
-`plantable`, `lureBox`, `encounter` and `spare` properties for every appended
-GID; dry safe routes (including the walkable jetty), wild encounter patches,
-blocked water and solid shore stay distinct. Existing frames `0..767`, the
-starter map/collision semantics and the blank editor index 0 plus last-GID room
-are preserved. `data/world-assets.json` catalogs every library GID under
-`habitat.*`, and `assets/overworld-fresh/starter-area/habitat-fixture.png`
-provides a native 128×64 dry-jetty/tidal-patch fixture. Re-running the builder
-reinstalls the library from the approved atlas.
-
-```sh
-node tools/build-starter-area.mjs
-make gen
-node --test tools/tests/beta-area_test.mjs tools/tests/starter-area_test.mjs
-```
-
-The old `tools/join-simple-environments16.mjs` shipping install is superseded
-by this generator; it now refuses to overwrite the sheets when the starter-area
-manifest exists.
+Open `cgfx-project.json` in CreatureGathererTools for the live map. Run
+`make test-open-bay` to validate the map, compiled routes and tile sheets.
+The game uses frame GID − 1 and the editor uses frame GID with a blank frame 0.
+The Six Habitats atlas still supplies library GIDs 769 through 848.

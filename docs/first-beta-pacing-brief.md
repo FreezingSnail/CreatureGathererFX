@@ -9,7 +9,7 @@ is a proposal, not an accepted target.
 ## What the contract already implies
 
 Every number below is derived from committed sources; the exact formula and the
-file that owns it are named so drift is checkable. `tools/tests/beta-area_test.mjs`
+file that owns it are named so drift is checkable. `tools/tests/open-bay-contracts_test.mjs`
 now asserts the load-bearing ones (curve shape, gain constant, win bounds, boss
 level) and fails loudly on a rebalance.
 
@@ -129,7 +129,7 @@ the single file that would change. Nothing here is applied in this bead.
 
 ## Verification
 
-- `tools/tests/beta-area_test.mjs` pins the curve shape, the `8×` gain constant
+- `tools/tests/open-bay-contracts_test.mjs` pins the curve shape, the `8×` gain constant
   (read from `BattleFlow.cpp`), the 485 threshold delta, the 13..31 win bounds
   and the boss/edge level 8 (read from the contract). Host-only.
 - The renewable rate/need/window test and the reward-mapping test already existed

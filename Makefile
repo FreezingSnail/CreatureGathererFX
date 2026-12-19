@@ -535,19 +535,17 @@ pack: music-convert encounter-profile-check
 	./tools/assert-fxdata-manifest.sh "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)"; \
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
-check: gen test testvm test-beta-area test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
+check: gen test testvm test-open-bay test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
 	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
 
-# Authored first-beta contract (CreatureGathererFX-o845). The node suites pin the
-# authored start/rest/landmarks, the generated collision and the shipping
-# fresh-game start literal to each other, so a one-sided edit of either side
-# fails the standard gate. They also freeze the first-beta pocket props and the
-# b2a.6 label/width/position table (collection root/list/party and ending rows)
-# against the generated packed text/glyphs, so a drifted label fails the gate
-# instead of clipping on the device. They validate generated artifacts, so the
-# target depends on gen (also ordered by check before the other prerequisites).
-test-beta-area: gen
-	node --test tools/tests/open-bay-roster_test.mjs tools/tests/beta-area_test.mjs tools/tests/starter-area_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs tools/tests/world-authoring_test.mjs
+# Keep the previous target as an alias for existing scripts and Beads.
+.PHONY: test-open-bay test-beta-area
+test-beta-area: test-open-bay
+
+test-open-bay: gen
+	cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate
+	node --test tools/tests/open-bay-roster_test.mjs tools/tests/open-bay-contracts_test.mjs \
+		tools/tests/world-catalog_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs
 
 # Final pre-commit gate. Keep the integrated check and shipping RAM report
 # sequential even when the caller invokes make with -j. The check stage runs the

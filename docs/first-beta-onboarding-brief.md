@@ -28,7 +28,8 @@ must discover the whole loop from tile art and gestures alone.
 
 ## Authored contract this script is written against
 
-Pinned by `data/beta-area.toml` and asserted by `tools/tests/beta-area_test.mjs`:
+These coordinates describe the retired first beta. For the current starting route see
+[Open Bay](../README.md#open-bay) and `data/beta-area.toml`.
 
 | Pin | Value | Source |
 | --- | --- | --- |

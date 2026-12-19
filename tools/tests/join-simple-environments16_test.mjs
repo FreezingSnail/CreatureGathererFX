@@ -53,54 +53,15 @@ test('Tiled map uses the exact combined IDs and source-relative tileset',()=>{
 });
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
-// Shipping install retirement. The joiner (CreatureGathererFX-cf7) still
-// rebuilds the combined review catalogue, but the fresh starter-area generator
-// owns images/tiles*.png; the simple shipping install now refuses to overwrite
-// them and exits 1. These tests pin that refusal and prove the shipping sheets
-// stay owned by the Six Habitats starter-area manifest.
-// ---------------------------------------------------------------------------
-const shippingMap=JSON.parse(fs.readFileSync('docs/assets/world-environment-32-spike/simple/shipping-map.json'));
+// The historical gallery can only rebuild its own review outputs.
 const SHIPPING_SHEETS=['images/tiles.png','images/tiles_16x16.png','images/tiles-editor.png'];
 const SHIPPING_MAP_INPUTS=['maps/tiles.tsx','maps/world_map.json'];
 
-test('superseded simple joiner refuses the shipping install and leaves shipping assets untouched',()=>{
+test('simple gallery export leaves shipping assets untouched',()=>{
  const tracked=[...SHIPPING_SHEETS,...SHIPPING_MAP_INPUTS];
  const before=new Map(tracked.map(rel=>[rel,fs.readFileSync(rel)]));
- let status=0,stderr='';
- try{
-  execFileSync(process.execPath,['tools/join-simple-environments16.mjs'],{cwd:ROOT,stdio:['ignore','pipe','pipe']});
- }catch(error){
-  status=error.status??-1;stderr=String(error.stderr??'');
- }
- assert.equal(status,1,'joiner exits 1 instead of overwriting the shipping sheets');
- assert.match(stderr,/superseded by tools\/build-starter-area\.mjs; refusing to overwrite images\/tiles\*\.png/);
+ execFileSync(process.execPath,['tools/join-simple-environments16.mjs'],{cwd:ROOT,stdio:'pipe'});
  for(const rel of tracked){
-  assert.ok(before.get(rel).equals(fs.readFileSync(rel)),`${rel} is byte-identical after the refused install`);
+  assert.ok(before.get(rel).equals(fs.readFileSync(rel)),rel+' changed during gallery export');
  }
-});
-
-test('shipping sheets are owned by the Six Habitats starter-area manifest, not the simple atlas',()=>{
- const area=JSON.parse(fs.readFileSync('docs/assets/overworld-fresh/starter-area/manifest.json','utf8'));
- assert.equal(area.reviewOnly,false);
- assert.equal(area.artSource,'docs/assets/habitat-tiles/atlas.png');
- const shipping=read('images/tiles.png'),rounded=read('docs/assets/overworld-fresh/starter-area/rounded/tiles.png');
- assert.deepEqual(shipping.pixels,rounded.pixels,'shipping sheet is the generated Six Habitats candidate');
- const atlas=read(area.artSource);
- const mapped=new Map(area.habitatMapping.map(entry=>[entry.gid,entry]));
- assert.ok(shippingMap.installed.length>0,'historical simple mapping is retained for reference');
- let checked=0;
- for(const entry of shippingMap.installed){
-  const gid=entry.shippingGid,mappedEntry=mapped.get(gid);
-  if(!mappedEntry)continue; // old mapping covered GIDs the shipping map no longer draws
-  checked+=1;
-  if(!mappedEntry.source.startsWith('atlas:'))continue;
-  const id=Number(mappedEntry.source.slice(6));
-  const col=(gid-1)%16,row=Math.floor((gid-1)/16),acol=id%16,arow=Math.floor(id/16);
-  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
-   const si=((row*16+y)*shipping.width+col*16+x)*4;
-   const ai=((arow*16+y)*atlas.width+acol*16+x)*4;
-   assert.equal(shipping.pixels[si],atlas.pixels[ai],`shipping GID ${gid} carries approved atlas cell ${id}`);
-  }
- }
- assert.ok(checked>0,'the simple mapping still overlaps the shipping map for this ownership check');
 });

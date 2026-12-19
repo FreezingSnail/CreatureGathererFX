@@ -35,7 +35,7 @@ function inkBounds(frame) {
 
 // Frozen frame order: 0..3 plant stages, 4 lure box / station empty state,
 // 5 visible lure, 6 tracks, 7 peeking visitor, 8 reveal cue, 9 joining cue.
-// Existing frames 0..4 keep their order and pixels (LS4 station four-frame base 4).
+// Frame 4 shows the full idle box. Active frames share a smaller base below the cue.
 test('pocket props source is the frozen 160x16 ten-frame strip', () => {
   assert.deepEqual([image.width, image.height], [160, 16]);
   assert.equal(frames, 10);
@@ -78,16 +78,16 @@ test('lure box frame 4 is distinct from every plot stage', () => {
     for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) if (value(f, x, y) !== value(4, x, y)) differing++;
     assert.ok(differing >= 32, `box differs from frame ${f} in only ${differing} pixels`);
   }
-  // A lidded box is taller than the low plot bed and carries no stalk heads.
+  // The idle box has a bow above the lid.
   assert.ok(inkBounds(4).minY <= 6, 'box lid should start above the plot bed row');
-  assert.equal(ink(4, 0, 5), 0, 'box frame has no stalk growth');
+  assert.ok(ink(4, 0, 5) > 0, 'idle box has a visible bow');
   assert.ok(ink(4) >= 30, 'box reads as a filled container, not a sparse outline');
 });
 
-test('station frames 4..7 keep the frame-4 box body and differ only in the 5 state rows above it', () => {
-  for (let f = 5; f <= 7; f++) {
+test('active stations share a base and have distinct cues above it', () => {
+  for (let f = 6; f <= 7; f++) {
     for (let y = 5; y < CELL; y++) for (let x = 0; x < CELL; x++) {
-      assert.equal(value(f, x, y), value(4, x, y), `frame ${f} changed box pixel (${x},${y})`);
+      assert.equal(value(f, x, y), value(5, x, y), `frame ${f} changed box pixel (${x},${y})`);
     }
   }
   for (let f = 5; f <= 7; f++) {

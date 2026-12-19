@@ -56,9 +56,13 @@ run these commands from the game root.
 ```sh
 (cd ../CreatureGathererTools && cargo build --locked -p cgfx-core --bin cgfx-tools)
 export PATH="$PWD/../CreatureGathererTools/target/debug:$PATH"
-make gen
-node --test tools/tests/open-bay-roster_test.mjs
+make test-open-bay
 ```
+
+This target runs generation, the native world validator, and the live roster,
+area, tile and UI checks. `make test-beta-area` is a compatibility alias.
+Use the Ardens journey suites to check actual play, saves and recovery.
+The [first-beta snapshots](docs/archive/first-beta/README.md) are historical.
 
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected
