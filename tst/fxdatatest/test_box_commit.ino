@@ -16,6 +16,16 @@ static bool regionLit(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
     return false;
 }
 
+// Bit-exact row-bounded presence check: a page byte may contain ink on rows
+// outside [y0,y1), so mask the exact rows the region owns.
+static bool regionPixelLit(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
+    for (uint8_t y = y0; y < y1; ++y)
+        for (uint8_t x = x0; x < x1; ++x)
+            if ((Arduboy2Base::sBuffer[(y >> 3) * 128 + x] >> (y & 7)) & 1u)
+                return true;
+    return false;
+}
+
 static void boxPreviewDevice(FxTest &test) {
     save_fx_test_detail::fresh();
     player = Player();
@@ -32,6 +42,22 @@ static void boxPreviewDevice(FxTest &test) {
     LureZone::openPicker();
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(2),
                   F("device preview lists both stacks"));
+    // Bounded native framebuffer geometry for the picker page: prompt row,
+    // two lure rows at y12/y21 with tier x17 and type x66 columns; unused
+    // rows/footer region below the drawn rows stay clear.
+    LureZone::drawOverlay();
+    test.expectEq(regionPixelLit(0, 0, 45, 8), true,
+                  F("PICKER FRAMEBUFFER prompt row lit"));
+    test.expectEq(regionPixelLit(17, 12, 66, 20), true,
+                  F("PICKER FRAMEBUFFER row0 tier column lit"));
+    test.expectEq(regionPixelLit(66, 12, 128, 20), true,
+                  F("PICKER FRAMEBUFFER row0 type column lit"));
+    test.expectEq(regionPixelLit(17, 21, 66, 29), true,
+                  F("PICKER FRAMEBUFFER row1 tier column lit"));
+    test.expectEq(regionPixelLit(66, 21, 128, 29), true,
+                  F("PICKER FRAMEBUFFER row1 type column lit"));
+    test.expectEq(regionPixelLit(0, 30, 128, 64), false,
+                  F("PICKER FRAMEBUFFER rows/footer below count stay clear"));
     LureZone::pickerInput(LureZone::PICKER_BTN_DOWN); // water stack (id 3)
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
@@ -119,11 +145,37 @@ static void boxPreviewDevice(FxTest &test) {
     LureZone::closePicker();
 }
 
+static void emptyPickerDevice(FxTest &test) {
+    save_fx_test_detail::fresh();
+    player = Player();
+    item::inventoryClear(player.inventory);
+    LureZone::closePicker();
+    LureZone::clear();
+    LureZone::openPicker();
+    test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(0),
+                  F("empty picker lists no stacks"));
+    LureZone::drawOverlay();
+    test.expectEq(regionPixelLit(0, 0, 45, 8), true,
+                  F("PICKER FRAMEBUFFER empty prompt lit"));
+    test.expectEq(regionPixelLit(0, 24, 45, 32), true,
+                  F("PICKER FRAMEBUFFER empty message lit"));
+    test.expectEq(regionPixelLit(0, 36, 95, 44), true,
+                  F("PICKER FRAMEBUFFER empty gather hint lit"));
+    test.expectEq(regionPixelLit(0, 8, 128, 24), false,
+                  F("PICKER FRAMEBUFFER empty page draws no rows"));
+    test.expectEq(regionPixelLit(0, 44, 128, 64), false,
+                  F("PICKER FRAMEBUFFER empty page bottom stays clear"));
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    test.expectEq(LureZone::pickerOpen(), false, F("empty picker B closes"));
+    LureZone::closePicker();
+}
+
 void setup() {
     fxTestSetup();
     FxTest test;
     test_saveBoxCommit(test);
     boxPreviewDevice(test);
+    emptyPickerDevice(test);
     test.report(F("test_box_commit"));
 }
 void loop() { exit(0); }

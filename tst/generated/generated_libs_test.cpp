@@ -1403,6 +1403,280 @@ void checkOpenBayPacked(Report &report, const std::string &image,
     }
 }
 
+std::string compactJsonWhitespace(const std::string &text) {
+    std::string out;
+    bool inString = false;
+    bool escaped = false;
+    for (const char ch : text) {
+        if (inString) {
+            out.push_back(ch);
+            if (escaped) escaped = false;
+            else if (ch == '\\') escaped = true;
+            else if (ch == '"') inString = false;
+            continue;
+        }
+        if (ch == '"') {
+            inString = true;
+            out.push_back(ch);
+        } else if (!std::isspace(static_cast<unsigned char>(ch))) {
+            out.push_back(ch);
+        }
+    }
+    return out;
+}
+
+void checkOpenBayAuthoringContract(Report &report, const std::string &root) {
+    const auto authoring = readFile(root + "/data/world-authoring.json");
+    if (!authoring) {
+        report.fail("Open Bay authoring config", "missing data/world-authoring.json");
+        return;
+    }
+    const std::string compact = compactJsonWhitespace(*authoring);
+    const std::regex keyPattern("\"([A-Za-z_]+)\":");
+    std::set<std::string> keys;
+    for (std::sregex_iterator it(compact.begin(), compact.end(), keyPattern), end;
+         it != end; ++it) {
+        keys.insert((*it)[1].str());
+    }
+    const std::set<std::string> expectedKeys{
+        "schema_version", "profile", "catalog", "encounters_source",
+        "script_profile", "mutable_region", "locked_landmarks", "gate_scenarios",
+    };
+    if (keys == expectedKeys) report.pass();
+    else report.fail("Open Bay authoring keys",
+                     "data/world-authoring.json key set differs from the pinned config");
+
+    struct Pin {
+        const char *label;
+        const char *fragment;
+    };
+    const Pin pins[] = {
+        {"Open Bay authoring schema", "\"schema_version\":1"},
+        {"Open Bay authoring profile", "\"profile\":\"first-beta\""},
+        {"Open Bay authoring catalog", "\"catalog\":\"world-assets.json\""},
+        {"Open Bay authoring encounters",
+         "\"encounters_source\":\"../fxdata/data/encounters.txt\""},
+        {"Open Bay authoring script profile", "\"script_profile\":\"compact_warp\""},
+        {"Open Bay authoring region", "\"mutable_region\":\"beta\""},
+        {"Open Bay authoring landmarks",
+         "\"locked_landmarks\":[\"start\",\"box\",\"plant\",\"rest\",\"boss\"]"},
+        {"Open Bay authoring gate scenarios", "\"gate_scenarios\":[]"},
+    };
+    for (const Pin &pin : pins) {
+        if (compact.find(pin.fragment) != std::string::npos) report.pass();
+        else report.fail(pin.label, "pinned authoring value changed");
+    }
+    const auto project = readFile(root + "/cgfx-project.json");
+    if (!project) {
+        report.fail("Open Bay project config", "missing cgfx-project.json");
+    } else {
+        const std::string projectCompact = compactJsonWhitespace(*project);
+        if (projectCompact.find("\"beta_area\":\"data/beta-area.toml\"") != std::string::npos)
+            report.pass();
+        else
+            report.fail("Open Bay project beta_area",
+                        "cgfx-project.json no longer pins data/beta-area.toml");
+    }
+    for (const char *relative : {"data/world-assets.json", "data/beta-area.toml",
+                                 "fxdata/data/encounters.txt"}) {
+        if (readFile(root + "/" + relative)) report.pass();
+        else report.fail(std::string("Open Bay authored file ") + relative, "missing file");
+    }
+}
+
+std::optional<std::map<std::string, std::string>>
+loadAuthoredStrings(const std::string &root) {
+    const auto contents = readFile(root + "/data/text/strings.txt");
+    if (!contents) return std::nullopt;
+    std::map<std::string, std::string> strings;
+    std::string ns;
+    std::istringstream lines(*contents);
+    std::string line;
+    while (std::getline(lines, line)) {
+        const auto first = line.find_first_not_of(" \t\r");
+        if (first == std::string::npos) continue;
+        const std::string trimmed = line.substr(first);
+        if (trimmed.rfind("namespace ", 0) == 0) {
+            const auto space = trimmed.find(' ');
+            const auto brace = trimmed.find('{');
+            if (space != std::string::npos && brace != std::string::npos) {
+                ns = trimmed.substr(space + 1, brace - space - 1);
+                while (!ns.empty() && std::isspace(static_cast<unsigned char>(ns.back())))
+                    ns.pop_back();
+            }
+            continue;
+        }
+        const auto eq = trimmed.find('=');
+        const auto open = trimmed.find('"');
+        const auto close = trimmed.rfind('"');
+        if (eq == std::string::npos || open == std::string::npos ||
+            close == std::string::npos || close <= open) continue;
+        std::string key = trimmed.substr(0, eq);
+        while (!key.empty() && std::isspace(static_cast<unsigned char>(key.back()))) key.pop_back();
+        strings[ns + "." + key] = trimmed.substr(open + 1, close - open - 1);
+    }
+    return strings;
+}
+
+void checkAuthoredLabelWidths(Report &report, const std::string &root) {
+    const auto loaded = loadAuthoredStrings(root);
+    if (!loaded) {
+        report.fail("Open Bay label widths", "missing data/text/strings.txt");
+        return;
+    }
+    const auto &strings = *loaded;
+    auto widthOf = [&](const std::string &name) -> std::optional<uint8_t> {
+        const auto it = strings.find(name);
+        if (it == strings.end()) return std::nullopt;
+        return static_cast<uint8_t>((it->second.size() + 1) * 5);
+    };
+    for (const auto &entry : strings) {
+        if (entry.first.rfind("LureTierNames.", 0) == 0) {
+            const auto width = static_cast<uint8_t>((entry.second.size() + 1) * 5);
+            if (17 + width <= 66) report.pass();
+            else report.fail("label width " + entry.first, "tier name overruns its column");
+        } else if (entry.first.rfind("LureTypeNames.", 0) == 0) {
+            const auto width = static_cast<uint8_t>((entry.second.size() + 1) * 5);
+            if (66 + width <= 128) report.pass();
+            else report.fail("label width " + entry.first, "type name overruns its column");
+        } else if (entry.first.rfind("ConsumableNames.", 0) == 0) {
+            const auto width = static_cast<uint8_t>((entry.second.size() + 1) * 5);
+            if (17 + width <= 128) report.pass();
+            else report.fail("label width " + entry.first, "bag name overruns its row");
+        } else if (entry.first.rfind("BattleFeedbackStrings.", 0) == 0) {
+            const auto width = static_cast<uint8_t>((entry.second.size() + 1) * 5);
+            if (2 + width <= 126) report.pass();
+            else report.fail("label width " + entry.first, "feedback caption overruns its row");
+        }
+    }
+    const std::pair<const char *, uint8_t> pinned[] = {
+        {"BattleActionText.items", 30},
+        {"LureText.lureTextPrompt", 45},
+        {"LureText.lureTextEmpty", 45},
+        {"LureText.lureTextSet", 45},
+        {"LureText.lureTextFooter", 65},
+        {"LureText.lureTextExpired", 50},
+        {"LureText.lureTextBetaComplete", 125},
+        {"MenuStrings.gather", 35},
+        {"MenuStrings.escape", 35},
+    };
+    for (const auto &[name, expected] : pinned) {
+        const auto width = widthOf(name);
+        if (width && *width == expected) report.pass();
+        else report.fail(std::string("label width ") + name,
+                         "text width no longer matches the pinned label width");
+    }
+    for (const auto &[name, expected] : {std::pair<const char *, uint8_t>{"DuelText.duelSwap", 20},
+                                         std::pair<const char *, uint8_t>{"DuelText.duelWait", 20}}) {
+        const auto it = strings.find(name);
+        if (it != strings.end() && it->second.size() * 5 == expected) report.pass();
+        else report.fail(std::string("label width ") + name,
+                         "duel caption width no longer matches authored text length");
+    }
+    // Battle action rows draw at x4 inside the 80px three-row strip.
+    for (const char *name : {"MenuStrings.gather", "BattleActionText.items", "MenuStrings.escape"}) {
+        const auto width = widthOf(name);
+        if (width && 4 + *width <= 80) report.pass();
+        else report.fail(std::string("battle action row bound ") + name,
+                         "label overruns the 80px action strip");
+    }
+}
+
+void checkDuelCaptionWidths(Report &report, const std::string &root) {
+    const auto loaded = loadAuthoredStrings(root);
+    const auto scene = readFile(root + "/src/engine/battle/BattleScene.cpp");
+    if (!loaded || !scene) {
+        report.fail("duel caption table", "missing strings.txt or BattleScene.cpp");
+        return;
+    }
+    const std::string tableStart = "const uint8_t kDuelCaptions[kDuelCaptionCount * 3] PROGMEM = {";
+    const auto begin = scene->find(tableStart);
+    if (begin == std::string::npos) {
+        report.fail("duel caption table", "kDuelCaptions table not found");
+        return;
+    }
+    const auto end = scene->find("};", begin);
+    if (end == std::string::npos) {
+        report.fail("duel caption table", "kDuelCaptions table is unterminated");
+        return;
+    }
+    const std::string table = scene->substr(begin, end - begin);
+    const std::regex rowPattern(
+        R"(static_cast<uint8_t>\((\w+)\),\s*static_cast<uint8_t>\((\w+)\s*>>\s*8\),\s*(\d+))");
+    std::size_t count = 0;
+    for (std::sregex_iterator it(table.begin(), table.end(), rowPattern), last;
+         it != last; ++it) {
+        const std::string symbol = (*it)[1].str();
+        const std::string mirror = (*it)[2].str();
+        const std::uint8_t width =
+            static_cast<std::uint8_t>(std::stoul((*it)[3].str()));
+        const std::string key =
+            symbol == "gather" ? "MenuStrings.gather"
+            : symbol.rfind("duel", 0) == 0 ? "DuelText." + symbol
+                                            : "BattleFeedbackStrings." + symbol;
+        const auto authored = loaded->find(key);
+        if (symbol != mirror || authored == loaded->end()) {
+            report.fail("duel caption " + symbol,
+                        symbol != mirror ? "address mirror symbol mismatch"
+                                         : "authored string not found");
+            continue;
+        }
+        const std::uint8_t expected = static_cast<std::uint8_t>(
+            (authored->second.size() + 1) * 5);
+        if (width == expected && 42 + width <= 128) report.pass();
+        else report.fail("duel caption " + symbol,
+                         "width differs from authored text or overruns 128px");
+        ++count;
+    }
+    if (count == 17) report.pass();
+    else report.fail("duel caption table count",
+                     "kDuelCaptions has " + std::to_string(count) +
+                         " rows; expected 17");
+}
+
+void checkOpenBayShippingBoot(Report &report, const std::string &root) {
+    const auto ino = readFile(root + "/CreatureGathererFX.ino");
+    if (!ino) {
+        report.fail("Open Bay shipping boot", "missing CreatureGathererFX.ino");
+        return;
+    }
+    const std::string marker = "Ordinary new game";
+    const auto at = ino->find(marker);
+    if (at == std::string::npos) {
+        report.fail("Open Bay shipping boot", "ordinary new-game marker missing");
+        return;
+    }
+    const auto guard = ino->rfind("if (!restored)", at);
+    if (guard == std::string::npos || at - guard >= 200) {
+        report.fail("Open Bay shipping boot",
+                    "ordinary new-game marker is not guarded by if (!restored)");
+        return;
+    }
+    const auto seedAt = ino->find("SaveController::seedEmptyParty();", at);
+    if (seedAt == std::string::npos) {
+        report.fail("Open Bay shipping boot", "ordinary boot no longer seeds empty party");
+        return;
+    }
+    const auto end = ino->find("#endif", seedAt);
+    if (end == std::string::npos) {
+        report.fail("Open Bay shipping boot", "ordinary boot branch is unterminated");
+        return;
+    }
+    const std::string branch = ino->substr(guard, end - guard);
+    if (branch.find("item::setBattleInventory(&player.inventory)") != std::string::npos)
+        report.pass();
+    else
+        report.fail("Open Bay shipping boot", "ordinary boot lost the battle bag wiring");
+    if (branch.find("WorldEngine::fireStart();") != std::string::npos) report.pass();
+    else report.fail("Open Bay shipping boot", "ordinary boot lost the one-time start cue");
+    if (branch.find("battle::applyPlayerPreset") == std::string::npos &&
+        branch.find("player.basic()") == std::string::npos)
+        report.pass();
+    else
+        report.fail("Open Bay shipping boot",
+                    "ordinary boot reinstalled a starting party preset/default");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -1497,6 +1771,10 @@ int main(int argc, char **argv) {
 
     checkArenaCatalog<Decoder>(report, root, addresses, *image);
     checkOpenBayPacked(report, *image, addresses);
+    checkOpenBayAuthoringContract(report, root);
+    checkAuthoredLabelWidths(report, root);
+    checkDuelCaptionWidths(report, root);
+    checkOpenBayShippingBoot(report, root);
 
     return report.finish("generated-libs");
 }

@@ -16,7 +16,7 @@ silent_compile_expected=$((all_ino_count - audio_optin_expected))
 audio_compile_expected=$all_ino_count
 
 help=$(make --no-print-directory help)
-for target in setup doctor gen gen-if-needed test testvm build ram run dev arena-demo check final-gate fxtest fxtest-headless fxtest-demo audio-smoke music-catalog-check fxtest-spike test-fxtest-ram test-avr-build-budget; do
+for target in setup doctor gen gen-if-needed test testvm build ram run dev arena-demo check final-gate fxtest fxtest-headless fxtest-demo audio-smoke music-catalog-check fxtest-spike test-fxtest-ram test-avr-build-budget test-open-bay test-beta-area lure-world-preview; do
     printf '%s\n' "$help" | grep -Fq "  $target " || {
         printf 'missing help entry: %s\n' "$target" >&2
         exit 1
@@ -518,6 +518,26 @@ if printf '%s\n' "$gen" | grep -Fq 'python3 '; then
     printf 'gen retains Python dependency\n' >&2
     exit 1
 fi
+
+# Open Bay content validation is native: no Node/npm in gen, test-open-bay or
+# its test-beta-area alias. Optional gallery/preview export stays separate.
+open_bay=$(make --no-print-directory -n test-open-bay BUILD_DIR=build/contract DIST_DIR=dist/contract)
+printf '%s\n' "$open_bay" | grep -Fq 'cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate'
+open_bay_alias=$(make --no-print-directory -n test-beta-area BUILD_DIR=build/contract DIST_DIR=dist/contract)
+printf '%s\n' "$open_bay_alias" | grep -Fq 'cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate'
+for surface in gen open_bay open_bay_alias; do
+    case $surface in
+        gen) text=$gen ;;
+        open_bay) text=$open_bay ;;
+        open_bay_alias) text=$open_bay_alias ;;
+    esac
+    if printf '%s\n' "$text" | grep -Eq '(^|[^A-Za-z0-9_-])(node|npm)([^A-Za-z0-9_-]|$)'; then
+        printf '%s retains a Node/npm dependency\n' "$surface" >&2
+        exit 1
+    fi
+done
+preview=$(make --no-print-directory -n lure-world-preview)
+printf '%s\n' "$preview" | grep -Fq 'node tools/export-lure-world-spike.mjs'
 
 pack=$(make --no-print-directory -n pack BUILD_DIR=build/contract DIST_DIR=dist/contract)
 printf '%s\n' "$pack" | grep -Fq 'cgfx-tools --project "$stage/cgfx-project.json"'

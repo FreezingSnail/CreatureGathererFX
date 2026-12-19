@@ -44,7 +44,7 @@ save format are unchanged.
 ## Generate and validate
 
 Run `make gen` to generate game data, native sprite/font sources, and package the FX image with
-`cgfx-tools`; it requires no Python bridge. `make gen-sprites` explicitly regenerates those
+`cgfx-tools`; it requires no Python bridge or Node. `make gen-sprites` explicitly regenerates those
 sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo` targets use
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
@@ -59,10 +59,16 @@ export PATH="$PWD/../CreatureGathererTools/target/debug:$PATH"
 make test-open-bay
 ```
 
-This target runs generation, the native world validator, and the live roster,
-area, tile and UI checks. `make test-beta-area` is a compatibility alias.
-Use the Ardens journey suites to check actual play, saves and recovery.
-The [first-beta snapshots](docs/archive/first-beta/README.md) are historical.
+This target runs generation and the native Rust world validator, which checks the
+authored Open Bay contracts, encounters, rewards, roster acquisition, catalog
+properties, source-image/editor/atlas parity and station frames without Node.
+`make test-beta-area` is a compatibility alias. Equivalent runtime, packed-cart,
+ScriptVM and UI checks live in the native C++ suites (`make test`, `make testvm`,
+`make test-generated-libs`) and the Ardens device suites; Node/npm remain optional
+for authoring/gallery exports (`make lure-world-preview`), `make sim-test`, and
+`make spec`/`make test-spec`. Use the Ardens journey suites to check actual play,
+saves and recovery. The [first-beta snapshots](docs/archive/first-beta/README.md)
+are historical.
 
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected

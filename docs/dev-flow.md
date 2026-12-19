@@ -5,9 +5,18 @@ agent. `AGENTS.md` carries the short list.
 
 ## Inner loop vs full gate
 
-- Host: `make test`; ScriptVM: `make testvm`; Make/runner contracts: `make test-contracts`;
+- Harness: `make test`; ScriptVM: `make testvm`; Make/runner contracts: `make test-contracts`;
   self-contained duel kernel parity: `make sim-test`. The first three read ignored generated
   fixtures and require `make gen` on a clean checkout (CI runs them in the generated workspace).
+- Authored content: `make test-open-bay` (alias `make test-beta-area`) runs `make gen` then
+  `cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate`.
+  It is native Rust validation and invokes no Node/npm. Prerequisites are `make`, the host C/C++
+  compiler used by generation checks, and a compatible `cgfx-tools` on `PATH` (build it from the
+  sibling CreatureGathererTools checkout with `cargo build --locked -p cgfx-core --bin cgfx-tools`).
+  Equivalent runtime, packed-cart, ScriptVM and UI assertions live in `make test`, `make testvm`,
+  `make test-generated-libs` and the Ardens device suites. Node/npm are optional only for explicit
+  gallery/preview/authoring utilities such as `make lure-world-preview`, `make spec`/`test-spec`
+  and `make sim-test`; none run in `make gen`, `make test-open-bay` or `make check`.
 - `make dev` builds with `-DCGFX_DEV` and advances plant growth every 8 overworld steps instead of
   the authored 128. `make run`, `build`, mini, demo and gate builds keep 128; do not use the dev
   profile as acceptance evidence.
@@ -43,8 +52,9 @@ agent. `AGENTS.md` carries the short list.
   `check.log`/`ram.log`, and `.status` files. Failures print the last 80 log lines and stop the
   gate. The device stage always selects every suite (including `fxdatatest.ino`), even when a
   focused `FXTEST_INOS` override was supplied.
-- `make check` bundles gen + host + VM + manifest + generated-libs + verify-generated + fxtest
-  (device stage skipped without `ARDENS`). It does not include pack-parity or doctor tests.
+- `make check` bundles gen + host + VM + native Open Bay validation + manifest + generated-libs +
+  verify-generated + fxtest (device stage skipped without `ARDENS`) and invokes no Node. It does
+  not include pack-parity or doctor tests.
 
 ## Release engineering and shared test fixtures
 

@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -145,6 +145,9 @@ help:
 		'  gen      package committed/generated FX inputs; prerequisite: cgfx-tools; output: $(DIST_DIR)/fxdata.bin' \
 		'  gen-if-needed reuse current generated FX outputs for opt-in demos; stale content regenerates' \
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
+		'  test-open-bay regenerate FX data and run native Open Bay content validation (no Node)' \
+		'  test-beta-area alias for test-open-bay' \
+		'  lure-world-preview optional Node lure-art/gallery export (not part of gen/check)' \
 		'  sim-test run the duel kernel parity check; output: node --test tools/tests/duel-kernel-parity_test.mjs' \
 		'  testvm   run fast ScriptVM C++ tests; prerequisite: $(CXX); output: $(VM_TEST_BIN)' \
 		'  test-world-script-profile validate the event VM script profile guard' \
@@ -487,7 +490,6 @@ gen: music-convert gen-data gen-sprites gen-fixtures pack
 
 # Opt-in demos reuse a checked cache; ordinary `make gen` stays forceful.
 gen-if-needed:
-	@node tools/export-lure-world-spike.mjs
 	@./tools/ensure-generated.sh --ensure . "$(GEN_CACHE_STAMP)" \
 	    "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)" "$(FXDATA_DIST_DIR)" \
 	    "$(DIST_DIR)" "$(FXDATA_BIN)" "$(FXDATA_DATA_BIN)" "$(FXDATA_SAVE_BIN)" \
@@ -495,7 +497,6 @@ gen-if-needed:
 
 gen-data:
 	@set -e; \
-	node tools/export-lure-world-spike.mjs; \
 	cgfx-tools --project cgfx-project.json; \
 	: 'Firmware includes generated headers from src; refresh copies atomically with generation.'; \
 	cp -f fxdata/generated/opcodes.hpp src/vm/opcodes.hpp; \
@@ -538,14 +539,22 @@ pack: music-convert encounter-profile-check
 check: gen test testvm test-open-bay test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
 	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
 
+# Optional Node art/gallery export for the opt-in lure preview. The packed
+# image it writes is a tracked authored input; gen/check/test-open-bay never
+# invoke Node.
+lure-world-preview:
+	@command -v node >/dev/null 2>&1 || { echo "lure-world-preview: node is required for this optional art/gallery export" >&2; exit 1; }
+	node tools/export-lure-world-spike.mjs
+
 # Keep the previous target as an alias for existing scripts and Beads.
 .PHONY: test-open-bay test-beta-area
 test-beta-area: test-open-bay
 
+# Native Open Bay authored-content validation. No Node/npm: make gen and the
+# Rust world validator cover contracts, encounters, rewards, roster/assets,
+# catalog properties, image parity and station frames.
 test-open-bay: gen
 	cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate
-	node --test tools/tests/open-bay-roster_test.mjs tools/tests/open-bay-contracts_test.mjs \
-		tools/tests/world-catalog_test.mjs tools/tests/pocket-props_test.mjs tools/tests/battle48-screen_test.mjs
 
 # Final pre-commit gate. Keep the integrated check and shipping RAM report
 # sequential even when the caller invokes make with -j. The check stage runs the

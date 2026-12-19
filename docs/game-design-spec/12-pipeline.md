@@ -31,13 +31,15 @@ images/*.png, text ───────┘        │
 
 The device job is an explicit **required checkpoint** for the one-area beta release gate (`jp8.11.16`), not automatic per-push coverage: building Ardens from source is too expensive for every push. No CI job may report a device pass when Ardens is absent, and CI does not replace the local `make final-gate ARDENS=…` integration gate.
 
+Node/npm are not prerequisites for `make gen`, `make test-open-bay`, `make test-beta-area` or the default `make check` path. Node remains optional for explicit gallery/preview/authoring utilities (`make lure-world-preview`, `make spec`/`make test-spec`, `make sim-test`).
+
 ## Key make targets
 
 | Target | Purpose |
 |---|---|
 | `make gen` | Full generation + pack (data, sprites/fonts, fixtures, image) |
 | `make test` / `testvm` | Host C++ and ScriptVM suites |
-| `make test-beta-area` | Authored first-area contract vs generated data (node) |
+| `make test-beta-area` / `make test-open-bay` | Native Open Bay content validation: `make gen` then `cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate` (no Node) |
 | `make fxtest-headless ARDENS=…` | All device suites through headless Ardens serial, exact `P`/`F` markers |
 | `make fxtest-spike FXTEST_SPIKE_INO=…` | Touched device suite + `test_stack` headroom check |
 | `make ram` / `build` / `mini` | Whole-image flash/RAM report (budget enforced) / shipping build / Mini build |
