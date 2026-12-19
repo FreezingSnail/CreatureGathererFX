@@ -52,7 +52,7 @@ inline void test_mode_state(FxTest &test)
     test.expectEq(sizeof(battle::ActionResult), 29, F("AVR action result size"));
 #endif
 
-    gameState.playerLocation = 0x0A0B;
+    gameState.playerLocation = 0x4C4E;
     player.party[0].id = 13;
     player.creatureHPs[0] = 81;
     memset(&player.inventory, 0x5A, sizeof(player.inventory));
@@ -70,16 +70,16 @@ inline void test_mode_state(FxTest &test)
     test.expectEq(player.creatureHPs[0], 81, F("battle entry preserves player HP"));
 
     exitBattle();
-    test.expectEq(gameState.playerLocation, 0x0A0B, F("persistent location retained"));
+    test.expectEq(gameState.playerLocation, 0x4C4E, F("persistent location retained"));
     test.expectEq(Chunk::chunkOfLocation(gameState.playerLocation),
-                  Chunk::chunkOfLocation(0x0A0B), F("persistent chunk retained"));
+                  Chunk::chunkOfLocation(0x4C4E), F("persistent chunk retained"));
     test.expectEq(player.party[0].id, 13, F("party retained"));
     test.expectEq(player.creatureHPs[0], 81, F("player HP retained"));
     for (uint8_t i = 0; i < sizeof(player.inventory); ++i) {
         test.expectEq(reinterpret_cast<const uint8_t *>(&player.inventory)[i], 0x5A,
                       F("inventory retained"));
     }
-    test.expectEq(WorldEngine::location(), 0x0A0B, F("world resynced from location"));
+    test.expectEq(WorldEngine::location(), 0x4C4E, F("world resynced from location"));
 
     worldState().activateScript();
     for (uint8_t i = 0; i < sizeof(worldState().script); ++i) {
@@ -92,7 +92,7 @@ inline void test_mode_state(FxTest &test)
     // world re-entry: the chunk-change transition loads the derived row for
     // the player's chunk. Read the packed row independently and prove the
     // cache holds exactly that payload after the transition.
-    const uint16_t chunk = Chunk::chunkOfLocation(0x0A0B);
+    const uint16_t chunk = Chunk::chunkOfLocation(0x4C4E);
     uint8_t packedRow[Encounter::ROW_BYTES] = {};
     FX::readDataBytes(encounter_rows +
                           (static_cast<uint24_t>(chunk) << Encounter::ROW_SHIFT),

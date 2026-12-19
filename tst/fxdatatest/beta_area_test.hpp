@@ -45,10 +45,10 @@ inline void test_beta_area(FxTest &test) {
     // --- guide grants the first lure exactly once ---------------------------
     // The pre-gift box refusal and the gift repeat-talk replay are independent
     // cases: they live in test_beta_area_refusals.ino.
-    gameState.playerLocation = static_cast<uint16_t>((5 << 8) | 16);
+    gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 81);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
-    face(Direction::UP);
+    face(Direction::DOWN);
     pressT(test);
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
@@ -60,7 +60,7 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(dialogMenu.peek(), false, F("gift dismissed"));
 
     // --- box starter choice spends exactly one and installs slot 1 ----------
-    gameState.playerLocation = static_cast<uint16_t>((3 << 8) | 9);
+    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 78);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);
@@ -92,7 +92,7 @@ inline void test_beta_area(FxTest &test) {
     // maturity harvests exactly one lure and resets (Lure picked
     // queues); reads are the slot plus one text-count per queued say.
     // Stage-by-stage guard/text proof lives in testvm and test_scripts.
-    walkT(test, Direction::RIGHT, 5);
+    walkT(test, Direction::RIGHT, 3);
     face(Direction::UP);
     pressA();
     test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1, F("plant"));
@@ -121,11 +121,11 @@ inline void test_beta_area(FxTest &test) {
     // WEAKENED FIXTURE (separate from the full-HP demonstrations): the foe
     // is rigged to 1 HP below so the terminal edge is deterministic. The
     // scripted walk, battle entry and post-win dispatch are the real paths.
-    gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
-    face(Direction::RIGHT);
+    face(Direction::UP);
     test.expectEq(pressA(), false, F("boss"));
     {
         battle::BattleState &state =

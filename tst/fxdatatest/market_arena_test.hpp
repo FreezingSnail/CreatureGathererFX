@@ -1,8 +1,8 @@
 #pragma once
 // AR-3 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
 // authored A5 Market arena rows and face script on the real packed cart:
-// packed ArenaBouts::count/rows, authored (42,22) face script from the safe
-// (42,23) approach, sequential first-unbeaten bouts, first-win flag bits
+// packed ArenaBouts::count/rows, authored (147,97) face script from the safe
+// (147,98) approach, sequential first-unbeaten bouts, first-win flag bits
 // 12/13/14 and 20/30/60 coin rewards (clamped), repeat fallback pays 0,
 // overworld return location, explicit SAVE/reload, existing defeat dispatch
 // to A1 start, and empty/all-KO refusal. AR-2's fixture suite covers the
@@ -30,8 +30,8 @@
 
 namespace market_arena_detail {
 
-constexpr uint8_t ARENA_X = 42;
-constexpr uint8_t ARENA_Y = 23;
+constexpr uint8_t ARENA_X = 147;
+constexpr uint8_t ARENA_Y = 98;
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
@@ -263,10 +263,10 @@ void test_market_arena(FxTest &test) {
     test.expectEq(ok, true, F("arena defeat keeps return location"));
     worldFrame(0, 0);
     ok = gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(12, 4) && dialogMenu.peek() &&
+         gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
          player.coins == 70 && gameState.flags[1] == 0x70 &&
          player.creatureHPs[0] == player.party[0].hp;
-    test.expectEq(ok, true, F("arena defeat dispatch to A1 start"));
+    test.expectEq(ok, true, F("arena defeat dispatch to Open Bay start"));
     worldFrame(0, A_BUTTON);
     test.expectEq(dialogMenu.peek(), false, F("arena defeat say dismissed"));
 }

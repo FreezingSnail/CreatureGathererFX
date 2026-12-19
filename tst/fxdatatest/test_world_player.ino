@@ -40,7 +40,7 @@ static bool pocketFramePixelsMatch(uint8_t frame) {
 }
 
 static bool npcSpritePixelsMatch() {
-    // Player at (13,4) puts the guide at (16,4) on screen (96,32). The NPC
+    // Player at (78,77) puts the guide (81,77) at screen (96,32). The NPC
     // is masked over terrain, so uncovered bits retain the already-drawn map.
     for (uint8_t page = 0; page < 2; ++page)
         for (uint8_t col = 0; col < 16; ++col) {
@@ -117,15 +117,15 @@ void setup() {
         uint8_t stageBytes[8] = {};
         stageBytes[0] = 3;
         plants.plantStages.restore(stageBytes);
-        // Player at (17,4) puts the authored plot (14,2) at screen (0,0).
-        gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 17u);
+        // Player at (84,75) puts the authored plot (81,73) at screen (0,0).
+        gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 84u);
         WorldEngine::init(worldState());
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         drawMapFast(worldState());
         test.expectEq(pocketFramePixelsMatch(3), true,
                       F("plot renders its mature pocketProps frame"));
-        // Player at (12,4) puts the deposit box (9,2) at screen (0,0).
-        gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 12u);
+        // Player at (81,75) puts the deposit box (78,73) at screen (0,0).
+        gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 81u);
         WorldEngine::init(worldState());
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         drawMapFast(worldState());
@@ -139,13 +139,13 @@ void setup() {
     test.expectEq(npcSpritesWidth, 16, F("npc width"));
     test.expectEq(npcSpritesHeight, 16, F("npc height"));
     test.expectEq(npcSpritesFrames, 2, F("guide and boss frames"));
-    gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 13u);
+    gameState.playerLocation = static_cast<uint16_t>((77u << 8) | 78u);
     WorldEngine::init(worldState());
     memset(Arduboy2Base::sBuffer, 0xA5, 1024);
     drawMapFast(worldState());
     test.expectEq(npcSpritePixelsMatch(), true,
                   F("guide NPC renders over its floor tile"));
-    gameState.playerLocation = static_cast<uint16_t>((5u << 8) | 16u);
+    gameState.playerLocation = static_cast<uint16_t>((78u << 8) | 81u);
     WorldEngine::init(worldState());
     worldState().motion.directionAndFlags =
         static_cast<uint8_t>(Direction::UP);
@@ -156,7 +156,7 @@ void setup() {
     // render + the real FX display, using the shared micros() instrumentation.
     // The deliberately slowed frame proves the assertion is non-vacuous.
     gameState.state = GameState_t::WORLD;
-    gameState.playerLocation = static_cast<uint16_t>((7u << 8) | 12u);
+    gameState.playerLocation = static_cast<uint16_t>((76u << 8) | 78u);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     drawMapFast(worldState());
@@ -199,12 +199,12 @@ void setup() {
     // are RAM-only -- there is no zero-read native path.
     {
         auto facePlant = []() {
-            gameState.playerLocation = static_cast<uint16_t>((2u << 8) | 13u);
+            gameState.playerLocation = static_cast<uint16_t>((73u << 8) | 80u);
             WorldEngine::init(worldState());
             worldState().motion.directionAndFlags =
                 static_cast<uint8_t>(Direction::RIGHT);
             TilePropertyWindow window(worldState().propertyWindow);
-            window.begin(10, 0);
+            window.begin(77, 71);
             uint16_t row[TilePropertyWindow::WINDOW_WIDTH] = {};
             row[4] = TileProps::packTile(9, TileProps::PROP_PLANTABLE);
             window.writeRow(2, row);
@@ -257,10 +257,10 @@ void setup() {
     // never restarts the fight. Host world/duel suites own the full flow.
     {
         auto faceBoss = []() {
-            gameState.playerLocation = static_cast<uint16_t>((9u << 8) | 20u);
+            gameState.playerLocation = static_cast<uint16_t>((74u << 8) | 44u);
             WorldEngine::init(worldState());
             worldState().motion.directionAndFlags =
-                static_cast<uint8_t>(Direction::RIGHT);
+                static_cast<uint8_t>(Direction::UP);
         };
         auto pressA = []() {
             arduboy.currentButtonState = A_BUTTON;
@@ -315,7 +315,7 @@ void setup() {
         setFlagById(gameState, flag_gift);
         setFlagById(gameState, flag_started);
         gameState.state = GameState_t::WORLD;
-        gameState.playerLocation = static_cast<uint16_t>((4u << 8) | 12u);
+        gameState.playerLocation = static_cast<uint16_t>((76u << 8) | 78u);
         WorldEngine::init(worldState());
         WorldEngine::loadMap(worldState(), 0, 0);
         LureZone::openPicker();
@@ -569,7 +569,7 @@ void setup() {
         Serial.print(F("gwalk headroom=")); Serial.println(headroom);
         dialogMenu.clear();
         gameState.state = GameState_t::WORLD;
-        gameState.playerLocation = To1D(12, 4);
+        gameState.playerLocation = To1D(78, 76);
         WorldEngine::init(worldState());
     }
 

@@ -1,7 +1,7 @@
 #pragma once
 // SS-3 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
 // authored A5 Market shop 0 rows and face script on the real packed cart:
-// actual Shops::count/rows reads, shop 0 opened from (35,22) via the authored
+// actual Shops::count/rows reads, shop 0 opened from (131,97) via the authored
 // face record, eight-row list/scrolling, mixed consumable/lure purchases,
 // insufficient-coin and full-stack refusals, fresh-B exit, and explicit
 // save/reload persistence. The transition-read contract for the shared shop
@@ -28,10 +28,10 @@
 
 namespace market_shop_detail {
 
-constexpr uint8_t SHOP_X = 35;
-constexpr uint8_t SHOP_Y = 23;
-constexpr uint8_t DOOR_X = 35;
-constexpr uint8_t DOOR_Y = 22;
+constexpr uint8_t SHOP_X = 131;
+constexpr uint8_t SHOP_Y = 98;
+constexpr uint8_t DOOR_X = 131;
+constexpr uint8_t DOOR_Y = 97;
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |

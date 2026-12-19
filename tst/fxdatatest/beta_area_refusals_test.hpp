@@ -39,11 +39,11 @@ inline void test_beta_area_refusals(FxTest &test) {
 
     // --- pre-starter boss face: guide cue, never a fight --------------------
     gameState.playerLocation =
-        static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1));
+        static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
-    face(Direction::RIGHT);
+    face(Direction::UP);
     test.expectEq(pressA(), true, F("boss prestarter"));
     test.expectEq(dialogMenu.peek(), true, F("boss prestarter cue"));
     pressA(); // dismiss the cue
@@ -55,8 +55,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     face(Direction::DOWN);
 
     // --- box before the gift points at the guide ----------------------------
-    walkT(test, Direction::LEFT, 3);
-    walkT(test, Direction::UP, 1);
+    walkT(test, Direction::UP, 2);
     face(Direction::UP);
     pressA();
     test.expectEq(LureZone::pickerOpen(), 0, F("no early box"));
@@ -66,10 +65,10 @@ inline void test_beta_area_refusals(FxTest &test) {
     test.expectEq(item::inventoryNonZeroCount(player.inventory), 0, F("no gift"));
 
     // --- gift repeat talk never duplicates -----------------------------------
-    gameState.playerLocation = static_cast<uint16_t>((5 << 8) | 16);
+    gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 81);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
-    face(Direction::UP);
+    face(Direction::DOWN);
     pressT(test); // gift page 1
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
@@ -83,7 +82,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     // --- drive the real box commit so the party below is the route's --------
     // No assertions here: the route's box leg owns that proof. This only
     // reproduces the authored starter/bag state for the independent cases.
-    gameState.playerLocation = static_cast<uint16_t>((3 << 8) | 9);
+    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 78);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);
@@ -100,11 +99,11 @@ inline void test_beta_area_refusals(FxTest &test) {
     // under test. This leaves the same post-completion state the route's
     // independent wild-win case ran in.
     setFlagById(gameState, flag_beta_complete);
-    gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
-    face(Direction::RIGHT);
+    face(Direction::UP);
     pressT(test);
     test.expectEq(gameState.state, GameState_t::WORLD, F("no rematch"));
     pressA(); // dismiss the reminder
@@ -124,7 +123,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     } bossViews[3] = {
         {static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1)),
          static_cast<uint8_t>(Direction::RIGHT), 0, 64},
-        {static_cast<uint16_t>((BOSS_Y << 8) | 17u), 0, 0, 112},
+        {static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 4)), 0, 0, 112},
         {static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1)),
          static_cast<uint8_t>(Direction::LEFT) | (1u << 3), 3, 67},
     };

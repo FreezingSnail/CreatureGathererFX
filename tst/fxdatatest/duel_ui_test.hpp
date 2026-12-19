@@ -452,20 +452,20 @@ __attribute__((noinline)) void duelDeviceTargetReaction(FxTest &test) {
     duelClearBuffer();
     renderBattle();
     duelReactionHashes(foe0, player0);
-    ok = ok && !duelPixel(4, 8) && !duelPixel(5, 8) &&
-         duelPixel(82, 17) && !duelPixel(88, 17);
+    ok = ok && !duelPixel(9, 20) && duelPixel(10, 20) &&
+         !duelPixel(86, 20) && duelPixel(87, 20);
     for (uint8_t i = 0; i < 2; ++i) battleSession().advance();
     renderBattle();
     duelReactionHashes(foe2, player2);
     ok = ok && battleSession().duelResultTick() == 2 &&
-         !duelPixel(4, 8) && duelPixel(5, 8) &&
-         !duelPixel(82, 17) && !duelPixel(88, 17);
+         !duelPixel(8, 20) && duelPixel(9, 20) &&
+         !duelPixel(87, 20) && duelPixel(88, 20);
     for (uint8_t i = 0; i < 2; ++i) battleSession().advance();
     renderBattle();
     duelReactionHashes(foe4, player4);
     test.expectEq(ok && battleSession().duelResultTick() == 4 &&
-                  duelPixel(4, 8) && duelPixel(5, 8) &&
-                  !duelPixel(82, 17) && duelPixel(88, 17) &&
+                  duelPixel(8, 20) && !duelPixel(7, 20) &&
+                  duelPixel(89, 20) && !duelPixel(88, 20) &&
                   foe0 != foe2 && foe2 != foe4 && foe0 != foe4 &&
                   player0 != player2 && player2 != player4 &&
                   player0 != player4, 1,

@@ -9,18 +9,18 @@ namespace lure_station_fx_test_detail {
 using namespace beta_area_fx_test_detail;
 
 // Scripted local face records (real packed bytecode):
-//   box (9,2): if !flag_gift stop; if !flag_started picker starter;
-//              if station 0 busy stop; station 0;
-//   site 1 (11,4): station 1;
+//   box (78,73): if !flag_gift stop; if !flag_started picker starter;
+//                if station 0 busy stop; station 0;
+//   site 1 (30,75): station 1;
 // Generated flag operands: flag_gift = byte 0 mask 0x04, flag_started =
 // byte 0 mask 0x10; Station=27 [site], IfStation=28 [site, phase, skip].
 const uint8_t kStationSlot[128] = {
-    2, 9, 2, 18,
+    2, 78, 73, 18,
     15, 0, 0x04, 1, 4,
     15, 0, 0x10, 1, 21,
     28, 0, 4, 1, 4,
     27, 0, 0,
-    2, 11, 4, 3,
+    2, 30, 75, 3,
     27, 1, 0,
     0,
 };
@@ -152,7 +152,7 @@ void test_lure_station(FxTest &test) {
                                                 LURE_ITEM), 0, F("reserved"));
 
     // --- busy elsewhere: second site request preserves active site ----------
-    gameState.playerLocation = To1D(11, 5);
+    gameState.playerLocation = To1D(30, 76);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();

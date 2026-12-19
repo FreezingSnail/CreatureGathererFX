@@ -71,16 +71,16 @@ void test_two_area_reads(FxTest &test) {
 
     // --- fresh-A crossing: quiet arrival ------------------------------------
     setFlagById(gameState, flag_beta_complete);
-    placeAt(20, 10, Direction::DOWN);
+    placeAt(41, 74, Direction::DOWN);
     pressT(test);
-    ok = WorldEngine::location() == To1D(24, 10);
-    placeAt(24, 10, Direction::DOWN);
+    ok = WorldEngine::location() == To1D(38, 74);
+    placeAt(38, 74, Direction::DOWN);
     pressT(test);
-    ok &= WorldEngine::location() == To1D(24, 10) && !dialogMenu.peek();
+    ok &= WorldEngine::location() == To1D(38, 74) && !dialogMenu.peek();
     test.expectEq(ok, true, F("reads crossing quiet"));
 
     // --- plot 1 harvest (Bay) -> item 4, separate stage, reads 3 -----------
-    placeAt(28, 13, Direction::UP);
+    placeAt(32, 76, Direction::UP);
     pressT(test); // plant plot 1
     ok = plants.plantStages.getStage(1) == 1 && plants.plantStages.getStage(0) == 1;
     test.expectEq(ok, true, F("reads Bay plant"));
@@ -124,7 +124,7 @@ void test_two_area_reads(FxTest &test) {
     pressT(test); // dismiss Lure picked
 
     // --- fixture site 1: threshold 8/14, per-site boxes, busy elsewhere -----
-    placeAt(27, 11, Direction::UP);
+    placeAt(30, 76, Direction::UP);
     pressT(test); // station 1 picker (mask group 0 -> item 1)
     ok = LureZone::pickerOpen() && !LureStation::active();
     menuEdge(A_BUTTON); // place item 1 at fixture site 1
@@ -166,7 +166,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(ok, true, F("reads busy view retains site1"));
 
     // Ready offer open on site 1: 5 transition reads (slot + triple + 3 names).
-    placeAt(27, 11, Direction::UP);
+    placeAt(30, 76, Direction::UP);
     face(Direction::UP);
     FxReadCounter::resetFrame();
     setButtons(A_BUTTON, 0);
@@ -183,12 +183,12 @@ void test_two_area_reads(FxTest &test) {
 
     // Far-shore save captures v3 fields; reset + load restores exact site.
     player.coins = 42;
-    gameState.playerLocation = To1D(30, 10);
+    gameState.playerLocation = To1D(30, 76);
     WorldEngine::init(worldState());
     ok = runSave();
     SaveFile snap = {};
     ok &= saveFileLoad(snap);
-    ok &= snap.playerLocation == To1D(30, 10) &&
+    ok &= snap.playerLocation == To1D(30, 76) &&
           snap.stationIdentity == ((1 << 5) | 2) &&
           snap.stationProgress == 14 && snap.coins == 42 &&
           snap.plantStages[0] == 0x07;
@@ -201,7 +201,7 @@ void test_two_area_reads(FxTest &test) {
     gameState.playerLocation = 0;
     dialogMenu.clear();
     ok = SaveController::load();
-    ok &= WorldEngine::location() == To1D(30, 10) &&
+    ok &= WorldEngine::location() == To1D(30, 76) &&
           getFlagById(gameState, flag_beta_complete) &&
           LureStation::activeSite() == 1 &&
           LureStation::activeSteps() == 14 &&
@@ -215,7 +215,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(ok, true, F("reads reload exact site/stages/coins"));
 
     // Reopen ready offers after reload and confirm steady frames read 0.
-    placeAt(27, 11, Direction::UP);
+    placeAt(30, 76, Direction::UP);
     face(Direction::UP);
     pressT(test);
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
@@ -232,9 +232,9 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(ok, true, F("reads reload ready close"));
 
     // Fresh-A return to town preserves plot/station.
-    placeAt(24, 11, Direction::DOWN);
+    placeAt(39, 74, Direction::DOWN);
     pressT(test);
-    ok = WorldEngine::location() == To1D(20, 9) &&
+    ok = WorldEngine::location() == To1D(42, 74) &&
          LureStation::activeSite() == 1 &&
          plants.plantStages.getStage(0) == 3;
     test.expectEq(ok, true, F("reads ungated return"));
@@ -261,10 +261,10 @@ void test_two_area_reads(FxTest &test) {
                                        water) == 0;
     test.expectEq(ok, true, F("reads held station bait"));
     static const uint8_t kFishSlot[128] = {
-        2, 12, 3, 3, static_cast<uint8_t>(EventOpcode::Field), 1,
+        2, 17, 73, 3, static_cast<uint8_t>(EventOpcode::Field), 1,
         static_cast<uint8_t>(EventOpcode::End), 0,
     };
-    placeAt(12, 4, Direction::UP);
+    placeAt(17, 74, Direction::UP);
     WorldEngine::setInteractionScriptForTest(kFishSlot);
     pressA();
     ok = FieldSource::outcome() == static_cast<uint8_t>(FieldSource::NeedLure) &&
@@ -273,7 +273,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(ok, true, F("fishing refuses held-only bait"));
     FieldSource::dismiss();
     player.inventory.lures[water] = 2; // one more spendable unit
-    placeAt(12, 4, Direction::UP);
+    placeAt(17, 74, Direction::UP);
     WorldEngine::setInteractionScriptForTest(kFishSlot);
     pressA();
     ok = FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&

@@ -88,7 +88,7 @@ void test_two_area_stack(FxTest &test) {
     setFlagById(gameState, flag_started);
     setFlagById(gameState, flag_beta_complete);
     for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
-    placeAt(28, 13, Direction::UP);
+    placeAt(32, 76, Direction::UP);
     const uint16_t base = reinterpret_cast<uint16_t>(&__bss_end);
     const uint16_t hTop = paintStack();
     runHarvestFrame();
@@ -114,7 +114,7 @@ void test_two_area_stack(FxTest &test) {
     stageBytes[0] = static_cast<uint8_t>((2U << 0) | (3U << 2));
     plants.plantStages.restore(stageBytes);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 4, 1);
-    placeAt(30, 12, Direction::UP);
+    placeAt(30, 76, Direction::UP);
     const uint16_t dTop = paintStack();
     runDrawFrame();
     const uint16_t dLow = lowWater(base, dTop);

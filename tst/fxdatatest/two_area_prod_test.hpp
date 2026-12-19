@@ -38,37 +38,37 @@ extern uint16_t flag_crystal_complete;
 
 namespace two_area_prod_detail {
 
-constexpr uint8_t TOWN_PLOT_X = 14;
-constexpr uint8_t TOWN_PLOT_Y = 2;
-constexpr uint8_t TOWN_BOX_X = 9;
-constexpr uint8_t TOWN_BOX_Y = 2;
-constexpr uint8_t BAY_PLOT_X = 28;
-constexpr uint8_t BAY_PLOT_Y = 12;
-constexpr uint8_t BAY_BOX_X = 27;
-constexpr uint8_t BAY_BOX_Y = 10;
-constexpr uint8_t BAY_BOSS_X = 44;
-constexpr uint8_t BAY_BOSS_Y = 16;
+constexpr uint8_t TOWN_PLOT_X = 81;
+constexpr uint8_t TOWN_PLOT_Y = 73;
+constexpr uint8_t TOWN_BOX_X = 78;
+constexpr uint8_t TOWN_BOX_Y = 73;
+constexpr uint8_t BAY_PLOT_X = 32;
+constexpr uint8_t BAY_PLOT_Y = 75;
+constexpr uint8_t BAY_BOX_X = 30;
+constexpr uint8_t BAY_BOX_Y = 75;
+constexpr uint8_t BAY_BOSS_X = 36;
+constexpr uint8_t BAY_BOSS_Y = 80;
 constexpr uint8_t PLOT0_ITEM = 1;
 constexpr uint8_t PLOT1_ITEM = 4;
 constexpr uint8_t PLOT2_ITEM = 10;
 constexpr uint8_t PLOT3_ITEM = 2;
 constexpr uint8_t PLOT4_ITEM = 7;
 constexpr uint8_t SITE_BAY = 1;
-constexpr uint8_t HUSK_BOX_X = 52;
-constexpr uint8_t HUSK_BOX_Y = 10;
+constexpr uint8_t HUSK_BOX_X = 20;
+constexpr uint8_t HUSK_BOX_Y = 26;
 constexpr uint8_t SITE_HUSK = 2;
-constexpr uint8_t DEWCAP_BOX_X = 57;
-constexpr uint8_t DEWCAP_BOX_Y = 21;
+constexpr uint8_t DEWCAP_BOX_X = 73;
+constexpr uint8_t DEWCAP_BOX_Y = 25;
 constexpr uint8_t SITE_DEWCAP = 3;
-constexpr uint8_t MARKET_BOX_X = 40;
-constexpr uint8_t MARKET_BOX_Y = 24;
+constexpr uint8_t MARKET_BOX_X = 128;
+constexpr uint8_t MARKET_BOX_Y = 28;
 constexpr uint8_t SITE_MARKET = 4;
-constexpr uint8_t CRYSTAL_BOX_X = 40;
-constexpr uint8_t CRYSTAL_BOX_Y = 33;
+constexpr uint8_t CRYSTAL_BOX_X = 151;
+constexpr uint8_t CRYSTAL_BOX_Y = 42;
 constexpr uint8_t PLOT5_ITEM = 11;
 constexpr uint8_t SITE_CRYSTAL = 5;
-constexpr uint8_t FOSSIL_BOX_X = 53;
-constexpr uint8_t FOSSIL_BOX_Y = 38;
+constexpr uint8_t FOSSIL_BOX_X = 130;
+constexpr uint8_t FOSSIL_BOX_Y = 74;
 constexpr uint8_t PLOT6_ITEM = 5;
 constexpr uint8_t SITE_FOSSIL = 6;
 
@@ -122,7 +122,7 @@ void freshBoot() {
     LureZone::closePicker();
     LureStation::reset();
     item::setHeldLure(LureStation::LURE_NONE);
-    gameState.playerLocation = static_cast<uint16_t>((4U << 8) | 12U);
+    gameState.playerLocation = static_cast<uint16_t>((76U << 8) | 78U);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -227,48 +227,27 @@ void test_two_area_prod(FxTest &test) {
           bytes[3] == 0x0F && bytes[4] == 0x0F && bytes[5] == 0x0F &&
           bytes[6] == 0x0F;
 
-    // Site 1 water group (lure type 1) is [6,3,14]; town water group [6,3,9];
-    // shipping site 2 carries all four Huskfield table-derived triples:
-    // spirit [9,12,3], water [12,14,3], wind [14,9,3], earth [14,12,9];
-    // shipping site 3 carries all four Dewcap table-derived triples:
-    // spirit [9,12,6], water [6,9,0], wind [13,9,6], earth [12,9,13];
-    // shipping site 4 carries all four Market table-derived triples:
-    // spirit [13,9,10], water [9,10,11], wind [13,11,9], earth [10,13,24];
-    // shipping site 5 carries all four Crystal table-derived triples:
-    // spirit [9,14,10], water [14,10,15], wind [9,10,15], earth [15,14,9];
-    // shipping site 6 carries all four Fossil table-derived triples:
-    // spirit [9,15,14], water [14,3,15], wind [3,9,15], earth [14,9,3].
-    FX::readDataBytes(Stations::groupSpecies + 15, bytes, 3);
-    ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 14;
-    FX::readDataBytes(Stations::groupSpecies + 3, bytes, 3);
-    ok &= bytes[0] == 6 && bytes[1] == 3 && bytes[2] == 9;
-    FX::readDataBytes(Stations::groupSpecies + 24, bytes, 3);
-    ok &= bytes[0] == 9 && bytes[1] == 12 && bytes[2] == 3;
-    FX::readDataBytes(Stations::groupSpecies + 27, bytes, 3);
-    ok &= bytes[0] == 12 && bytes[1] == 14 && bytes[2] == 3;
-    FX::readDataBytes(Stations::groupSpecies + 30, bytes, 3);
-    ok &= bytes[0] == 14 && bytes[1] == 9 && bytes[2] == 3;
-    FX::readDataBytes(Stations::groupSpecies + 33, bytes, 3);
-    ok &= bytes[0] == 14 && bytes[1] == 12 && bytes[2] == 9;
-    FX::readDataBytes(Stations::groupSpecies + 36, bytes, 3);
-    ok &= bytes[0] == 9 && bytes[1] == 12 && bytes[2] == 6;
-    FX::readDataBytes(Stations::groupSpecies + 39, bytes, 3);
-    ok &= bytes[0] == 6 && bytes[1] == 9 && bytes[2] == 0;
-    FX::readDataBytes(Stations::groupSpecies + 42, bytes, 3);
-    ok &= bytes[0] == 13 && bytes[1] == 9 && bytes[2] == 6;
-    FX::readDataBytes(Stations::groupSpecies + 45, bytes, 3);
-    ok &= bytes[0] == 12 && bytes[1] == 9 && bytes[2] == 13;
+    // Current seven-region station groups from the authored area rows:
+    // town [9,0,6]/[6,3,9]/[0,13,9]/[3,14,9]; Bay [9,41,44]/[6,40,17]/
+    // [0,7,42]/[3,14,43]; Huskfield [9,33,25]/[12,32,15]/[34,16,3]/
+    // [14,39,26]; Dewcap [9,37,38]/[35,36,12]/[13,19,20]/[60,61,29];
+    // Market [21,56,9]/[22,11,24]/[53,54,13]/[55,57,10]; Crystal
+    // [9,48,27]/[49,23,10]/[50,28,15]/[51,52,14]; Fossil
+    // [58,59,63]/[45,46,47]/[31,9,15]/[62,14,3].
     {
-        static const uint8_t expectedOffers[36] PROGMEM = {
-            13, 9, 10, 9, 10, 11, 13, 11, 9, 10, 13, 24,
-            9, 14, 10, 14, 10, 15, 9, 10, 15, 15, 14, 9,
-            9, 15, 14, 14, 3, 15, 3, 9, 15, 14, 9, 3
+        static const uint8_t expectedGroups[84] PROGMEM = {
+            9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9,
+            9, 41, 44, 6, 40, 17, 0, 7, 42, 3, 14, 43,
+            9, 33, 25, 12, 32, 15, 34, 16, 3, 14, 39, 26,
+            9, 37, 38, 35, 36, 12, 13, 19, 20, 60, 61, 29,
+            21, 56, 9, 22, 11, 24, 53, 54, 13, 55, 57, 10,
+            9, 48, 27, 49, 23, 10, 50, 28, 15, 51, 52, 14,
+            58, 59, 63, 45, 46, 47, 31, 9, 15, 62, 14, 3,
         };
-        uint8_t offers[36] = {};
-        FX::readDataBytes(Stations::groupSpecies + 48, offers,
-                          sizeof(offers));
+        uint8_t offers[84] = {};
+        FX::readDataBytes(Stations::groupSpecies, offers, sizeof(offers));
         for (uint8_t i = 0; i < sizeof(offers); ++i)
-            ok &= offers[i] == pgm_read_byte(expectedOffers + i);
+            ok &= offers[i] == pgm_read_byte(expectedGroups + i);
     }
     test.expectEq(ok, true, F("packed A6/A7 rows"));
 
@@ -295,18 +274,19 @@ void test_two_area_prod(FxTest &test) {
     test.expectEq(ok, true, F("plot0 grow harvest item1"));
     pressA(); // dismiss Lure picked
 
-    // --- fresh-A board inert before beta victory, gated crossing ------------
-    placeAt(20, 10, Direction::DOWN);
+    // --- fresh-A board gated before beta victory, unlocked crossing --------
+    placeAt(41, 74, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((10U << 8) | 20U) &&
-         !dialogMenu.peek();
+    ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 41U) &&
+         dialogMenu.peek();
+    pressA(); // dismiss the requirement say
     test.expectEq(ok, true, F("board inert pre-victory"));
     setFlagById(gameState, flag_beta_complete);
-    placeAt(20, 10, Direction::DOWN);
+    placeAt(41, 74, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((10U << 8) | 24U);
+    ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U);
     pressA(); // arrival has no trigger
-    ok &= WorldEngine::location() == static_cast<uint16_t>((10U << 8) | 24U) &&
+    ok &= WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
           !dialogMenu.peek();
     test.expectEq(ok, true, F("gated crossing quiet arrival"));
 
@@ -430,7 +410,7 @@ void test_two_area_prod(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         s0 == 6 && s1 == 3 && s2 == 14 &&
+         s0 == 6 && s1 == 40 && s2 == 17 &&
          n0 != 0 && n1 != 0 && n2 != 0;
     test.expectEq(ok, true, F("ready offers from packed row"));
     worldFrame(0, B_BUTTON); // close ready view, keep active
@@ -446,7 +426,7 @@ void test_two_area_prod(FxTest &test) {
     const uint8_t savedLead = player.party[0].id;
     SaveController::seedParty();
     player.coins = 42;
-    const uint16_t savedLoc = static_cast<uint16_t>((11U << 8) | 30U);
+    const uint16_t savedLoc = static_cast<uint16_t>((76U << 8) | 30U);
     gameState.playerLocation = savedLoc;
     ok = runSave();
     test.expectEq(ok, true, F("Bay manual save"));
@@ -505,24 +485,24 @@ void test_two_area_prod(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         s0 == 6 && s1 == 3 && s2 == 14 &&
+         s0 == 6 && s1 == 40 && s2 == 17 &&
          n0 != 0 && n1 != 0 && n2 != 0;
     test.expectEq(ok, true, F("reload reopens site1 offers"));
     worldFrame(0, B_BUTTON);
 
     // --- travel both ways preserves one active reservation ------------------
-    placeAt(24, 11, Direction::DOWN);
+    placeAt(39, 74, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((9U << 8) | 20U);
+    ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 42U);
     ok &= LureStation::activeSite() == SITE_BAY &&
           LureStation::activeSteps() == 12 &&
           item::heldLure() == PLOT1_ITEM &&
           plants.plantStages.getStage(0) == 3 &&
           plants.plantStages.getStage(1) == 1;
     test.expectEq(ok, true, F("ungated return preserves visit/plots"));
-    placeAt(20, 10, Direction::DOWN);
+    placeAt(41, 74, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((10U << 8) | 24U) &&
+    ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
          LureStation::activeSite() == SITE_BAY;
     test.expectEq(ok, true, F("forward crossing preserves visit"));
 
@@ -554,7 +534,7 @@ void test_two_area_prod(FxTest &test) {
     pressA(); // dismiss authored chosen page
 
     // --- trainer 25 row (BiggestSquid species 8 level 10) victory flag ------
-    placeAt(BAY_BOSS_X - 1, BAY_BOSS_Y, Direction::RIGHT);
+    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().state().active[1].id == 8 &&
@@ -569,7 +549,7 @@ void test_two_area_prod(FxTest &test) {
          !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
     test.expectEq(ok, true, F("trainer25 win flag preserves beta"));
     pressA(); // dismiss Bay cleared
-    placeAt(BAY_BOSS_X - 1, BAY_BOSS_Y, Direction::RIGHT);
+    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
@@ -577,7 +557,7 @@ void test_two_area_prod(FxTest &test) {
     pressA(); // dismiss cleared page
 
     // --- trainer 26 row (ScatterCrab species 4 level 12) victory flag --------
-    placeAt(63, 10, Direction::RIGHT);
+    placeAt(32, 25, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().state().active[1].id == 4 &&
@@ -592,7 +572,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     test.expectEq(ok, true, F("trainer26 win sets huskfield flag"));
     pressA(); // dismiss Village cleared
-    placeAt(63, 10, Direction::RIGHT);
+    placeAt(32, 25, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
@@ -601,7 +581,7 @@ void test_two_area_prod(FxTest &test) {
 
     // --- trainer 27 row (dragon species 29 level 14) victory flag -----------
     ok = !getFlagById(gameState, flag_dewcap_complete);
-    placeAt(53, 26, Direction::LEFT);
+    placeAt(68, 29, Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 29 &&
@@ -617,37 +597,38 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     test.expectEq(ok, true, F("trainer27 win sets dewcap flag"));
     pressA(); // dismiss Grove cleared
-    placeAt(53, 26, Direction::LEFT);
+    placeAt(68, 29, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_dewcap_complete);
     test.expectEq(ok, true, F("repeat-safe Dewcap boss face"));
     pressA(); // dismiss cleared page
 
-    // --- W5-A A4<->A5 gated crossing and ungated return ---------------------
+    // --- Dewcap->Market gated crossing and ungated return -------------------
     clearFlagById(gameState, flag_dewcap_complete);
-    placeAt(48, 26, Direction::LEFT);
+    placeAt(110, 28, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 48U) &&
-         !dialogMenu.peek();
-    test.expectEq(ok, true, F("A4->A5 stays gated pre-flag"));
+    ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 110U) &&
+         dialogMenu.peek();
+    pressA(); // dismiss the requirement say
+    test.expectEq(ok, true, F("Dewcap->Market stays gated pre-flag"));
     setFlagById(gameState, flag_dewcap_complete);
-    placeAt(48, 26, Direction::LEFT);
+    placeAt(110, 28, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 46U);
+    ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 113U);
     pressA(); // arrival has no trigger
-    ok &= WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 46U) &&
+    ok &= WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 113U) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("A4->A5 gated crossing quiet arrival"));
-    placeAt(47, 27, Direction::DOWN);
+    test.expectEq(ok, true, F("Dewcap->Market gated crossing quiet arrival"));
+    placeAt(112, 28, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((26U << 8) | 49U) &&
+    ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 109U) &&
          !dialogMenu.peek();
-    test.expectEq(ok, true, F("A5->A4 ungated return quiet arrival"));
+    test.expectEq(ok, true, F("Dewcap->Market ungated return quiet arrival"));
 
     // --- trainer 28 shipping row (zap species 24 level 16) victory flag -----
     ok = !getFlagById(gameState, flag_market_complete);
-    placeAt(29, 26, Direction::RIGHT);
+    placeAt(118, 29, Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 24 &&
@@ -664,7 +645,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     test.expectEq(ok, true, F("trainer28 win sets market flag"));
     pressA(); // dismiss Market cleared
-    placeAt(29, 26, Direction::RIGHT);
+    placeAt(118, 29, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_market_complete) &&
@@ -675,19 +656,21 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_market_complete);
     test.expectEq(ok, true, F("Market cleared page dismisses safely"));
 
-    // --- W6-A: A5/A6 gated crossing, quiet arrival and ungated return ------
+    // --- Market->Crystal gated crossing, quiet arrival and ungated return --
     clearFlagById(gameState, flag_market_complete);
-    placeAt(36, 31, Direction::DOWN);
+    placeAt(150, 38, Direction::DOWN);
     pressA();
-    ok = WorldEngine::location() == static_cast<uint16_t>((31U << 8) | 36U);
+    ok = WorldEngine::location() == static_cast<uint16_t>((38U << 8) | 150U) &&
+         dialogMenu.peek();
+    pressA(); // dismiss the requirement say
     setFlagById(gameState, flag_market_complete);
-    placeAt(36, 31, Direction::DOWN);
+    placeAt(150, 38, Direction::DOWN);
     pressA();
-    ok &= WorldEngine::location() == static_cast<uint16_t>((33U << 8) | 36U);
-    placeAt(37, 32, Direction::DOWN);
+    ok &= WorldEngine::location() == static_cast<uint16_t>((41U << 8) | 150U);
+    placeAt(150, 40, Direction::DOWN);
     pressA();
-    ok &= WorldEngine::location() == static_cast<uint16_t>((30U << 8) | 36U);
-    test.expectEq(ok, true, F("A5/A6 gated crossing and return"));
+    ok &= WorldEngine::location() == static_cast<uint16_t>((37U << 8) | 150U);
+    test.expectEq(ok, true, F("Market->Crystal gated crossing and return"));
     test.report(F("test_two_area_prod"));
 }
 

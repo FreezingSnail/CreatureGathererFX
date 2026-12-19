@@ -6,7 +6,7 @@ ScriptVm vm;
 void setup() {
     fxTestSetup();
     FxTest test;
-    test_scripts(test, vm, modeState.world.script);
+    test_scripts(test);
     test.report(F("test_scripts"));
 }
 

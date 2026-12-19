@@ -72,8 +72,8 @@ inline void test_encounter(FxTest &test) {
                   F("injected roll selects slot zero"));
     test.expectEq(decision.creatureId, expected[0],
                   F("base selection matches the published table"));
-    test.expectEq(decision.creatureId, static_cast<uint8_t>(0),
-                  F("species zero remains selectable"));
+    test.expectEq(decision.creatureId, expected[0],
+                  F("base first slot follows the published table"));
     test.expectEq(decision.level, static_cast<uint8_t>(expectedLevel),
                   F("party average uses occupied slots only"));
     test.expectEq(rngCalls, static_cast<uint8_t>(1), F("selection rolls once"));
@@ -84,6 +84,17 @@ inline void test_encounter(FxTest &test) {
                   F("inert selection reads only the RAM cache"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("inert step stays within the transition budget"));
+
+    // Town chunk 617 keeps species zero selectable from its packed base row.
+    test.expectEq(Encounter::load(cache, 617), true,
+                  F("town chunk loads"));
+    rngCalls = 0;
+    test.expectEq(Encounter::select(cache, party, chooseFirstSlot, decision),
+                  true, F("town base table selects"));
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(0),
+                  F("species zero remains selectable"));
+    test.expectEq(decision.level, static_cast<uint8_t>(5),
+                  F("town base row clamps party level to authored ceiling"));
 
     // Find a valid map chunk with no authored zone through the published table.
     uint16_t missingChunk = 0;
@@ -132,20 +143,20 @@ inline void test_encounter(FxTest &test) {
                   false, F("empty party has no encounter"));
     test.expectEq(rngCalls, static_cast<uint8_t>(0), F("empty party has no roll"));
 
-    // Crystal chunk 259: shipping base table row 25, party level 12 stays in
-    // the authored 12..14 band and the first slot is earth rock (species 14).
+    // Crystal chunk 259: shipping base table row 25 (species [32,3,39,...]),
+    // party level 12 clamps to the authored 6..8 band and selects species 32.
     party[0].level = 12;
     test.expectEq(Encounter::load(cache, 259), true,
                   F("Crystal chunk loads"));
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
                                     decision),
                   true, F("Crystal chunk selects"));
-    test.expectEq(decision.creatureId, static_cast<uint8_t>(14),
-                  F("Crystal base row species 14"));
-    test.expectEq(decision.level, static_cast<uint8_t>(12),
-                  F("Crystal level band 12"));
-    // Shipping Crystal draw pairs: species 9 (spirit) and 10 (fire) draw
-    // material item 2 at 75/50%; species 14/15 (earth) draw item 11 at 50%.
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(32),
+                  F("Crystal base row species 32"));
+    test.expectEq(decision.level, static_cast<uint8_t>(8),
+                  F("Crystal level band 8"));
+    // Shipping Crystal draw pairs: species 9/10 draw material 2 at 75/50%;
+    // species 14/15 draw material 11 at 50/50%.
     uint8_t draws[14] = {};
     FX::readDataBytes(Rewards::drawPair + 18, draws, sizeof(draws));
     test.expectEq(draws[0] == 2 && draws[1] == 75 && draws[2] == 2 &&
@@ -158,18 +169,18 @@ inline void test_encounter(FxTest &test) {
                   row29.secondCreature.id == 255, true,
                   F("Crystal boss row29"));
 
-    // Fossil chunk 262: shipping base table row 30 (levels 14..16,
-    // species [9,14,15,3]); party level 14 selects earth rock species 14.
+    // Fossil chunk 262: shipping base table row 30 (levels 6..8,
+    // species [32,3,39,...]); party level 14 clamps to 8 and selects 32.
     party[0].level = 14;
     test.expectEq(Encounter::load(cache, 262), true,
                   F("Fossil chunk loads"));
     test.expectEq(Encounter::select(cache, party, chooseFirstSlot,
                                     decision),
                   true, F("Fossil chunk selects"));
-    test.expectEq(decision.creatureId, static_cast<uint8_t>(14),
-                  F("Fossil base row species 14"));
-    test.expectEq(decision.level, static_cast<uint8_t>(14),
-                  F("Fossil level band 14"));
+    test.expectEq(decision.creatureId, static_cast<uint8_t>(32),
+                  F("Fossil base row species 32"));
+    test.expectEq(decision.level, static_cast<uint8_t>(8),
+                  F("Fossil level band 8"));
     uint8_t draw3[2] = {};
     FX::readDataBytes(Rewards::drawPair + 6, draw3, sizeof(draw3));
     test.expectEq(draw3[0] == 11 && draw3[1] == 75, true,

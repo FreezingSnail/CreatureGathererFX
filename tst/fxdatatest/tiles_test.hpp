@@ -138,7 +138,7 @@ inline void test_chunk_slots(FxTest &test) {
     // format (scriptSlotFixtureCount == 0), so pin the three real chunks
     // by their leading stand-record tag on the packed cart instead.
     {
-        const uint16_t realChunks[] = {0, 33, 65};
+        const uint16_t realChunks[] = {581, 585, 586};
         for (uint8_t index = 0; index < 3; ++index) {
             uint8_t tag = 0;
             FxRead::bytes(Chunk::scriptSlotAddr(scripts, realChunks[index]),
@@ -197,92 +197,74 @@ inline void test_read_budget(FxTest &test) {
 // The map includes high-ID property fixtures on the sealed south border; the
 // ordinary collision samples below remain on the reachable starting path.
 inline void test_spawn_reachability(FxTest &test) {
-    // First-beta clearing (data/beta-area.toml): the ordinary new-game start is
-    // (12,4) and the authored pocket must let the player walk to the lure box
-    // (9,2) and plant (14,2) approaches and back. Read the packed words from the
-    // FX image so this pins the device bytes, not just the host source file.
-    const uint16_t spawn = rawTileWordAt(12, 4);
-    test.expectEq(TileProps::tileId(spawn), 275, F("beta spawn raw tile id"));
+    // Open Bay ordinary start (data/beta-area.toml): (78,76) connects the
+    // guide, box and plot safely; the Trail captain and bridge require grass.
+    const uint16_t spawn = rawTileWordAt(78, 76);
+    test.expectEq(TileProps::tileId(spawn), 57, F("Open Bay spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE), true,
-                  F("beta spawn walkable property"));
+                  F("Open Bay spawn walkable property"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER), false,
-                  F("beta spawn safe property"));
+                  F("Open Bay spawn safe property"));
 
-    // Wild ground is marked separately: grove cap GID 622 and tracked sand
-    // GID 630 are walkable encounter cells; safe rest/route cells are not.
-    const uint16_t grove = rawTileWordAt(18, 5);
-    test.expectEq(TileProps::tileId(grove), 622, F("grove wild raw tile id"));
-    test.expectEq(TileProps::hasTileProp(grove, TileProps::PROP_WALKABLE), true,
-                  F("grove wild walkable"));
-    test.expectEq(TileProps::hasTileProp(grove, TileProps::PROP_ENCOUNTER), true,
-                  F("grove wild encounter"));
-    const uint16_t tracks = rawTileWordAt(16, 9);
-    test.expectEq(TileProps::tileId(tracks), 630, F("track wild raw tile id"));
-    test.expectEq(TileProps::hasTileProp(tracks, TileProps::PROP_WALKABLE), true,
-                  F("track wild walkable"));
-    test.expectEq(TileProps::hasTileProp(tracks, TileProps::PROP_ENCOUNTER), true,
-                  F("track wild encounter"));
-    const uint16_t restCell = rawTileWordAt(10, 4);
-    test.expectEq(TileProps::tileId(restCell), 625, F("rest raw tile id"));
-    test.expectEq(TileProps::hasTileProp(restCell, TileProps::PROP_WALKABLE), true,
-                  F("rest walkable"));
-    test.expectEq(TileProps::hasTileProp(restCell, TileProps::PROP_ENCOUNTER), false,
-                  F("rest safe"));
-    uint8_t walkableCount = 0;
-    uint8_t wildCount = 0;
-    for (uint8_t y = 0; y <= 11; ++y) {
-        for (uint8_t x = 8; x <= 23; ++x) {
-            const uint16_t cell = rawTileWordAt(x, y);
-            if (!TileProps::hasTileProp(cell, TileProps::PROP_WALKABLE)) continue;
-            ++walkableCount;
-            if (TileProps::hasTileProp(cell, TileProps::PROP_ENCOUNTER)) ++wildCount;
-        }
-    }
-    test.expectEq(walkableCount, static_cast<uint8_t>(94), F("beta walkable count"));
-    test.expectEq(wildCount, static_cast<uint8_t>(11), F("beta wild count"));
+    const uint16_t trail = rawTileWordAt(67, 76);
+    test.expectEq(TileProps::tileId(trail), 338, F("Trail grass raw tile id"));
+    test.expectEq(TileProps::hasTileProp(trail, TileProps::PROP_WALKABLE), true,
+                  F("Trail grass walkable"));
+    test.expectEq(TileProps::hasTileProp(trail, TileProps::PROP_ENCOUNTER), true,
+                  F("Trail grass encounter"));
+    const uint16_t tidal = rawTileWordAt(36, 79);
+    test.expectEq(TileProps::tileId(tidal), 129, F("tidal wild raw tile id"));
+    test.expectEq(TileProps::hasTileProp(tidal, TileProps::PROP_WALKABLE), true,
+                  F("tidal wild walkable"));
+    test.expectEq(TileProps::hasTileProp(tidal, TileProps::PROP_ENCOUNTER), true,
+                  F("tidal wild encounter"));
+    const uint16_t safe = rawTileWordAt(42, 74);
+    test.expectEq(TileProps::tileId(safe), 58, F("safe route raw tile id"));
+    test.expectEq(TileProps::hasTileProp(safe, TileProps::PROP_WALKABLE), true,
+                  F("safe route walkable"));
+    test.expectEq(TileProps::hasTileProp(safe, TileProps::PROP_ENCOUNTER), false,
+                  F("safe route safe"));
 
     // Every orthogonal neighbour of the start is enterable.
-    test.expectEq(packedWalkableAt(11, 4), true, F("spawn west neighbour walkable"));
-    test.expectEq(packedWalkableAt(13, 4), true, F("spawn east neighbour walkable"));
-    test.expectEq(packedWalkableAt(12, 3), true, F("spawn north neighbour walkable"));
-    test.expectEq(packedWalkableAt(12, 5), true, F("spawn south neighbour walkable"));
+    test.expectEq(packedWalkableAt(77, 76), true, F("spawn west neighbour walkable"));
+    test.expectEq(packedWalkableAt(79, 76), true, F("spawn east neighbour walkable"));
+    test.expectEq(packedWalkableAt(78, 75), true, F("spawn north neighbour walkable"));
+    test.expectEq(packedWalkableAt(78, 77), true, F("spawn south neighbour walkable"));
 
-    // The lure box and plant stay non-walkable props faced from a walkable cell.
-    const uint16_t box = rawTileWordAt(9, 2);
+    // The box and plant are non-walkable props with walkable approaches.
+    const uint16_t box = rawTileWordAt(78, 73);
     test.expectEq(TileProps::tileId(box), 545, F("lure box raw tile id"));
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_SPARE), true,
                   F("lure box carries spare prop"));
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_WALKABLE), false,
                   F("lure box is not walkable"));
-    test.expectEq(packedWalkableAt(10, 2), true, F("lure box approach walkable"));
-
-    const uint16_t plant = rawTileWordAt(14, 2);
+    test.expectEq(packedWalkableAt(78, 74), true, F("lure box approach walkable"));
+    const uint16_t plant = rawTileWordAt(81, 73);
     test.expectEq(TileProps::tileId(plant), 551, F("plant raw tile id"));
     test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE), true,
                   F("plant carries plantable prop"));
-    test.expectEq(packedWalkableAt(13, 2), true, F("plant approach walkable"));
+    test.expectEq(packedWalkableAt(81, 74), true, F("plant approach walkable"));
 
-    // Sealed clearing: the start reaches exactly the 94 authored walkable cells
-    // (93 first-area cells plus the post-boss boarding mark), including both
-    // interaction approaches; the route is reversible.
-    uint16_t seen[128];
-    const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((4u << 8) | 12u), seen, 128);
-    test.expectEq(fromStart, 94, F("beta clearing walkable cell count"));
+    // The Open Bay town+Trail connected terrain reaches 187 walkable cells;
+    // the safe-only graph still reaches the guide, box and plot approaches.
+    uint16_t seen[255];
+    const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
+    test.expectEq(fromStart, static_cast<uint8_t>(187), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool plantReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {
-        if (seen[at] == static_cast<uint16_t>((2u << 8) | 10u)) boxReachable = true;
-        if (seen[at] == static_cast<uint16_t>((2u << 8) | 13u)) plantReachable = true;
+        if (seen[at] == static_cast<uint16_t>((74u << 8) | 78u)) boxReachable = true;
+        if (seen[at] == static_cast<uint16_t>((74u << 8) | 81u)) plantReachable = true;
     }
     test.expectEq(boxReachable, true, F("lure box approach reachable from spawn"));
     test.expectEq(plantReachable, true, F("plant approach reachable from spawn"));
 
-    const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((2u << 8) | 10u), seen, 128);
+    const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((74u << 8) | 78u), seen, 255);
     bool startReachable = false;
     for (uint8_t at = 0; at < fromBox; ++at)
-        if (seen[at] == static_cast<uint16_t>((4u << 8) | 12u)) startReachable = true;
-    test.expectEq(fromBox, 94, F("return traversal walkable cell count"));
+        if (seen[at] == static_cast<uint16_t>((76u << 8) | 78u)) startReachable = true;
     test.expectEq(startReachable, true, F("return path reaches the spawn"));
+    test.expectEq(fromBox, fromStart, F("return traversal walkable cell count"));
 }
 
 // The map includes high-ID property fixtures on the sealed south border; the
@@ -305,79 +287,93 @@ inline void test_tiles(FxTest &test) {
         test.expectEq(unchanged, true, F("clipped tile preserves other bytes"));
     }
 
-    const uint16_t floorNorth = rawTileWordAt(12, 6);
-    const uint16_t floor = rawTileWordAt(12, 7);
-    const uint16_t wallWest = rawTileWordAt(11, 7);
-    const uint16_t wallEast = rawTileWordAt(13, 7);
-    const uint16_t floorSouth = rawTileWordAt(12, 8);
-    const uint16_t emptySouthEast = rawTileWordAt(13, 8);
+    const uint16_t floorNorth = rawTileWordAt(78, 75);
+    const uint16_t floor = rawTileWordAt(78, 76);
+    const uint16_t wallWest = rawTileWordAt(74, 73);
+    const uint16_t wallEast = rawTileWordAt(76, 73);
+    const uint16_t lureBox = rawTileWordAt(78, 73);
+    const uint16_t plant = rawTileWordAt(81, 73);
+    const uint16_t trailGrass = rawTileWordAt(67, 76);
+    const uint16_t bridge = rawTileWordAt(41, 74);
 
-    test.expectEq(TileProps::tileId(floorNorth), 275, F("north raw tile id"));
+    test.expectEq(TileProps::tileId(floorNorth), 59, F("north raw tile id"));
     test.expectEq(TileProps::tileProps(floorNorth),
                   static_cast<uint8_t>(TileProps::PROP_WALKABLE),
                   F("north walkable safe property"));
-    test.expectEq(TileProps::tileId(floor), 275, F("spawn raw tile id"));
+    test.expectEq(TileProps::tileId(floor), 57, F("spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(floor, TileProps::PROP_WALKABLE), true,
                   F("spawn walkable property"));
     test.expectEq(TileProps::hasTileProp(floor, TileProps::PROP_ENCOUNTER), false,
                   F("spawn safe property"));
-    test.expectEq(TileProps::tileId(wallWest), 262, F("west wall raw tile id"));
+    test.expectEq(TileProps::tileId(wallWest), 45, F("west wall raw tile id"));
     test.expectEq(TileProps::hasTileProp(wallWest, TileProps::PROP_WALKABLE), false,
                   F("west wall is blocked"));
-    test.expectEq(TileProps::tileId(wallEast), 261, F("east wall raw tile id"));
-    test.expectEq(TileProps::tileId(floorSouth), 275, F("south corridor raw tile id"));
-    test.expectEq(TileProps::tileId(emptySouthEast), 0, F("southeast empty raw tile id"));
+    test.expectEq(TileProps::tileId(wallEast), 339, F("east wall raw tile id"));
+    test.expectEq(TileProps::hasTileProp(wallEast, TileProps::PROP_WALKABLE), false,
+                  F("east wall is blocked"));
+    test.expectEq(TileProps::tileId(lureBox), 545, F("lure box raw tile id"));
+    test.expectEq(TileProps::hasTileProp(lureBox, TileProps::PROP_SPARE), true,
+                  F("lure box carries spare prop"));
+    test.expectEq(TileProps::hasTileProp(lureBox, TileProps::PROP_WALKABLE), false,
+                  F("lure box is not walkable"));
+    test.expectEq(TileProps::tileId(plant), 551, F("plant raw tile id"));
+    test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE), true,
+                  F("plant carries plantable prop"));
+    test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_WALKABLE), false,
+                  F("plant is not walkable"));
+    test.expectEq(TileProps::tileId(trailGrass), 338, F("trail grass raw tile id"));
+    test.expectEq(TileProps::hasTileProp(trailGrass, TileProps::PROP_WALKABLE), true,
+                  F("trail grass is walkable"));
+    test.expectEq(TileProps::hasTileProp(trailGrass, TileProps::PROP_ENCOUNTER), true,
+                  F("trail grass is encounter ground"));
+    test.expectEq(TileProps::tileId(bridge), 301, F("bridge mark raw tile id"));
+    test.expectEq(TileProps::hasTileProp(bridge, TileProps::PROP_WALKABLE), true,
+                  F("bridge boarding mark walkable"));
+    test.expectEq(TileProps::hasTileProp(bridge, TileProps::PROP_ENCOUNTER), false,
+                  F("bridge boarding mark safe"));
 
     uint8_t storage[TilePropertyWindow::STORAGE_BYTES] = {};
     TilePropertyWindow window(storage);
-    window.begin(9, 5);
-
+    window.begin(73, 72);
     uint16_t row[TilePropertyWindow::WINDOW_WIDTH] = {};
-    row[3] = floorNorth;
-    window.writeRow(1, row);
+    for (uint8_t r = 0; r < TilePropertyWindow::WINDOW_HEIGHT; ++r) {
+        for (uint8_t col = 0; col < TilePropertyWindow::WINDOW_WIDTH; ++col)
+            row[col] = rawTileWordAt(static_cast<uint8_t>(73 + col),
+                                     static_cast<uint8_t>(72 + r));
+        window.writeRow(r, row);
+    }
 
-    memset(row, 0, sizeof(row));
-    row[2] = wallWest;
-    row[3] = floor;
-    row[4] = wallEast;
-    window.writeRow(2, row);
-
-    memset(row, 0, sizeof(row));
-    row[3] = floorSouth;
-    row[4] = emptySouthEast;
-    window.writeRow(3, row);
-
-    test.expectEq(WorldCollision::canEnter(12, 6, 256, 256, storage), true,
-                  F("walkable north collision"));
-    test.expectEq(WorldCollision::canEnter(12, 7, 256, 256, storage), true,
+    test.expectEq(WorldCollision::canEnter(78, 76, 256, 256, storage), true,
                   F("walkable spawn collision"));
-    test.expectEq(WorldCollision::canEnter(11, 7, 256, 256, storage), false,
+    test.expectEq(WorldCollision::canEnter(78, 75, 256, 256, storage), true,
+                  F("walkable north collision"));
+    test.expectEq(WorldCollision::canEnter(74, 73, 256, 256, storage), false,
                   F("west wall collision"));
-    test.expectEq(WorldCollision::canEnter(13, 7, 256, 256, storage), false,
+    test.expectEq(WorldCollision::canEnter(76, 73, 256, 256, storage), false,
                   F("east wall collision"));
-    test.expectEq(WorldCollision::canEnter(12, 8, 256, 256, storage), true,
-                  F("walkable south corridor collision"));
-    test.expectEq(WorldCollision::canEnter(13, 8, 256, 256, storage), false,
-                  F("empty tile collision"));
-    test.expectEq(WorldCollision::canEnter(-1, 7, 256, 256, storage), false,
+    test.expectEq(WorldCollision::canEnter(78, 73, 256, 256, storage), false,
+                  F("empty box cell collision"));
+    test.expectEq(WorldCollision::canEnter(81, 73, 256, 256, storage), false,
+                  F("empty plant cell collision"));
+    test.expectEq(WorldCollision::canEnter(72, 72, 256, 256, storage), false,
+                  F("outside window collision"));
+    test.expectEq(WorldCollision::canEnter(-1, 72, 256, 256, storage), false,
                   F("negative map edge collision"));
-    test.expectEq(WorldCollision::canEnter(0, 0, 256, 256, storage), false,
-                  F("cache miss collision"));
 
     WorldTransient &world = worldState();
     memcpy(world.propertyWindow, storage, sizeof(storage));
-    gameState.playerLocation = static_cast<uint16_t>((6u << 8) | 12u);
-    world.motion.directionAndFlags = static_cast<uint8_t>(Direction::DOWN);
+    gameState.playerLocation = static_cast<uint16_t>((76u << 8) | 77u);
+    world.motion.directionAndFlags = static_cast<uint8_t>(Direction::RIGHT);
     test.expectEq(WorldEngine::moveable(world), true,
                   F("world engine enters walkable target"));
 
-    gameState.playerLocation = static_cast<uint16_t>((7u << 8) | 12u);
-    world.motion.directionAndFlags = static_cast<uint8_t>(Direction::LEFT);
+    gameState.playerLocation = static_cast<uint16_t>((74u << 8) | 78u);
+    world.motion.directionAndFlags = static_cast<uint8_t>(Direction::UP);
     test.expectEq(WorldEngine::moveable(world), false,
                   F("world engine blocks wall target"));
 
     TilePropertyWindow movementWindow(storage);
-    movementWindow.begin(9, 5);
+    movementWindow.begin(73, 72);
     for (uint8_t rowIndex = 0; rowIndex < TilePropertyWindow::WINDOW_HEIGHT; ++rowIndex) {
         for (uint8_t col = 0; col < TilePropertyWindow::WINDOW_WIDTH; ++col) {
             row[col] = TileProps::packTile(1, TileProps::PROP_WALKABLE);
@@ -385,7 +381,7 @@ inline void test_tiles(FxTest &test) {
         movementWindow.writeRow(rowIndex, row);
     }
     memcpy(world.propertyWindow, storage, sizeof(storage));
-    gameState.playerLocation = static_cast<uint16_t>((7u << 8) | 12u);
+    gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 78u);
     world.motion.directionAndFlags = 0;
     WorldEngine::inputFromButtons(world, LEFT_BUTTON | RIGHT_BUTTON |
                                          UP_BUTTON | DOWN_BUTTON);
@@ -406,8 +402,8 @@ inline void test_tiles(FxTest &test) {
     test.expectEq(world.motion.directionAndFlags & 0x04, 0,
                   F("button release stops movement"));
 
-    row[4] = TileProps::packTile(2, 0);
-    movementWindow.writeRow(2, row);
+    row[6] = TileProps::packTile(2, 0);
+    movementWindow.writeRow(3, row);
     memcpy(world.propertyWindow, storage, sizeof(storage));
     world.motion.directionAndFlags = static_cast<uint8_t>(
         static_cast<uint8_t>(Direction::UP) | 0x04 | (3u << 3));
@@ -421,7 +417,7 @@ inline void test_tiles(FxTest &test) {
                   F("blocked snapshot retains prior walk mask"));
 
     TilePropertyWindow::invalidate(storage);
-    test.expectEq(WorldCollision::canEnter(12, 7, 256, 256, storage), false,
+    test.expectEq(WorldCollision::canEnter(78, 76, 256, 256, storage), false,
                   F("invalidated cache collision"));
 
     test_map_words(test);

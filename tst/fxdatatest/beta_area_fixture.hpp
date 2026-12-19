@@ -51,16 +51,16 @@ extern uint16_t flag_started;
 
 namespace beta_area_fx_test_detail {
 
-constexpr uint8_t START_X = 12;
-constexpr uint8_t START_Y = 4;
-constexpr uint8_t PLOT_X = 14;
-constexpr uint8_t PLOT_Y = 2;
-constexpr uint8_t BOX_X = 9;
-constexpr uint8_t BOX_Y = 2;
-constexpr uint8_t REST_X = 10;
-constexpr uint8_t REST_Y = 4;
-constexpr uint8_t BOSS_X = 21;
-constexpr uint8_t BOSS_Y = 9;
+constexpr uint8_t START_X = 78;
+constexpr uint8_t START_Y = 76;
+constexpr uint8_t PLOT_X = 81;
+constexpr uint8_t PLOT_Y = 73;
+constexpr uint8_t BOX_X = 78;
+constexpr uint8_t BOX_Y = 73;
+constexpr uint8_t REST_X = 75;
+constexpr uint8_t REST_Y = 76;
+constexpr uint8_t BOSS_X = 44;
+constexpr uint8_t BOSS_Y = 73;
 constexpr uint8_t LURE_ITEM = 1;   // item::lureId(0, 1)
 constexpr uint8_t LURE_ZONE = 4;   // LureZone::lureId(0, 1)
 constexpr uint8_t NEED_LEVEL3 = 9;

@@ -27,6 +27,7 @@
 #include <map>
 #include <optional>
 #include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -1118,6 +1119,290 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         report.fail("map word abi", "GID 0/255 edge behavior or the packed word encoding changed");
 }
 
+// ---------------------------------------------------------------------------
+// Open Bay packed runtime/roster coverage (mirrors the surviving live JS
+// roster/contract checks on the packed cart; missing/duplicated entries fail).
+// ---------------------------------------------------------------------------
+bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
+                          const AddressTable &addresses, std::string &error) {
+    auto address = [&](const char *name) -> std::optional<uint32_t> {
+        return resolve(addresses, name, "");
+    };
+    const auto mapData = address("map_data");
+    const auto tables = address("EncounterFXData::tables");
+    const auto drawPair = address("Rewards::drawPair");
+    const auto encounterRows = address("encounter_rows");
+    const auto siteId = address("Stations::siteId");
+    const auto siteX = address("Stations::siteX");
+    const auto siteY = address("Stations::siteY");
+    const auto groupMask = address("Stations::groupMask");
+    const auto groupSpecies = address("Stations::groupSpecies");
+    const auto fieldDefs = address("FieldSources::fieldSourceDefs");
+    const auto fieldTables = address("FieldSources::fieldSourceTables");
+    if (!mapData || !tables || !drawPair || !encounterRows || !siteId ||
+        !siteX || !siteY || !groupMask || !groupSpecies || !fieldDefs ||
+        !fieldTables) {
+        error = "Open Bay packed symbols missing from fxdata.h";
+        return false;
+    }
+    auto inside = [&](uint32_t at, std::size_t length) {
+        return static_cast<std::size_t>(at) + length <= data.size();
+    };
+    auto tile = [&](uint16_t x, uint16_t y) -> uint16_t {
+        const uint32_t chunk = (static_cast<uint32_t>(y) >> 2) * 32u +
+                               (static_cast<uint32_t>(x) >> 3);
+        const uint32_t offset = chunk * 64u +
+            ((static_cast<uint32_t>(y) & 3u) * 8u +
+             (static_cast<uint32_t>(x) & 7u)) * 2u;
+        const uint32_t at = *mapData + offset;
+        return static_cast<uint16_t>((static_cast<uint16_t>(data[at]) << 8) |
+                                     data[at + 1]);
+    };
+    if (!inside(*encounterRows, 2048u * 16u) || !inside(*tables, 7u * 5u * 12u) ||
+        !inside(*drawPair, 128) || !inside(*groupSpecies, 84) ||
+        !inside(*fieldTables, 96)) {
+        error = "Open Bay packed table runs past image";
+        return false;
+    }
+
+    std::set<uint8_t> lures;
+    for (uint8_t i = 0; i < 10; ++i) {
+        const uint8_t id = data[*tables + i];
+        if (id >= 64) continue;
+        const uint32_t draw = *drawPair + static_cast<uint32_t>(id) * 2u;
+        if (data[draw + 1] > 0) lures.insert(data[draw]);
+    }
+    const std::set<uint8_t> expectedLures{2, 5, 8, 11};
+    if (lures != expectedLures) {
+        error = "base table draw-pair materials are not the four tier-2 lures";
+        return false;
+    }
+
+    std::set<std::string> wild;
+    for (uint16_t chunk = 0; chunk < 2048; ++chunk) {
+        const uint32_t row = *encounterRows + static_cast<uint32_t>(chunk) * 16u;
+        if (data[row + 13] != 1) continue;
+        for (uint8_t slot = 0; slot < 32; ++slot) {
+            const uint32_t at = *mapData + static_cast<uint32_t>(chunk) * 64u +
+                                static_cast<uint32_t>(slot) * 2u;
+            const uint16_t word = static_cast<uint16_t>(
+                (static_cast<uint16_t>(data[at]) << 8) | data[at + 1]);
+            if ((word & 0x4400u) != 0x4400u) continue;
+            wild.insert(std::string(reinterpret_cast<const char *>(&data[row]), 12));
+            break;
+        }
+    }
+
+    const std::vector<std::vector<uint8_t>> regional = {
+        {},
+        {40, 41, 42, 43, 44},
+        {32, 33, 34, 39},
+        {35, 36, 37, 38, 60, 61},
+        {21, 22, 53, 54, 55, 56, 57},
+        {48, 49, 50, 51, 52},
+        {45, 46, 47, 58, 59, 62, 63},
+    };
+    std::set<uint8_t> available;
+    for (uint8_t site = 0; site < 7; ++site) {
+        const uint32_t base = *tables + static_cast<uint32_t>(site) * 60u;
+        const std::string row(reinterpret_cast<const char *>(&data[base]), 10);
+        if (!wild.count(std::string(reinterpret_cast<const char *>(&data[base]), 12))) {
+            error = "region " + std::to_string(site) + " wild row absent from live tiles";
+            return false;
+        }
+        if (data[*siteId + site] != site) {
+            error = "station site id row mismatch";
+            return false;
+        }
+        const uint16_t sx = data[*siteX + site];
+        const uint16_t sy = data[*siteY + site];
+        if (!inside(*mapData, 131072)) { error = "map_data unavailable"; return false; }
+        if ((tile(sx, sy) & 0x8000u) == 0 || (tile(sx, sy + 1) & 0x0400u) == 0) {
+            error = "station " + std::to_string(site) + " lacks prop or walkable approach";
+            return false;
+        }
+        std::set<uint8_t> choices;
+        for (uint8_t lure : lures) {
+            const uint8_t type = lure / 3u;
+            if ((data[*groupMask + site] & (1u << type)) == 0) {
+                error = "station " + std::to_string(site) + " mask excludes lure type";
+                return false;
+            }
+            const uint32_t start = *groupSpecies + static_cast<uint32_t>(site) * 12u +
+                                   static_cast<uint32_t>(type) * 3u;
+            for (uint8_t k = 0; k < 3; ++k) choices.insert(data[start + k]);
+        }
+        for (uint8_t id : regional[site]) {
+            if (std::find(row.begin(), row.end(), static_cast<char>(id)) == row.end()) {
+                error = "missing wild species " + std::to_string(id);
+                return false;
+            }
+            if (!choices.count(id)) {
+                error = "missing station species " + std::to_string(id);
+                return false;
+            }
+        }
+        for (uint8_t id : choices) available.insert(id);
+    }
+
+    for (uint8_t source = 0; source < 4; ++source) {
+        const uint32_t at = *fieldDefs + static_cast<uint32_t>(source) * 4u;
+        const uint8_t kind = data[at];
+        const uint8_t first = data[at + 1];
+        const uint8_t count = data[at + 2];
+        if (kind != source % 2 || count != (kind == 0 ? 3 : 1)) {
+            error = "field source definition " + std::to_string(source) + " shape";
+            return false;
+        }
+        const uint32_t start = *fieldTables +
+            static_cast<uint32_t>(first + count - 1) * 12u;
+        if (!inside(start, 10)) { error = "field source table out of range"; return false; }
+        for (uint8_t k = 0; k < 10; ++k) available.insert(data[start + k]);
+    }
+    if (available.size() != 64) {
+        error = "renewable coverage has " + std::to_string(available.size()) +
+                " species, expected 64";
+        return false;
+    }
+    for (uint8_t id = 0; id < 64; ++id) {
+        if (!available.count(id)) {
+            error = "missing recruit " + std::to_string(id);
+            return false;
+        }
+    }
+    return true;
+}
+
+bool checkOpenBayRoster(const std::vector<uint8_t> &data,
+                        const AddressTable &addresses, std::string &error) {
+    auto address = [&](const char *name) -> std::optional<uint32_t> {
+        return resolve(addresses, name, "");
+    };
+    const auto creatureData = address("CreatureData::creatureData");
+    const auto attackMask = address("AttackMasks::attackMask");
+    const auto sprites = address("battleSprites48");
+    const auto evoSource = address("Evolution::evolutionSource");
+    const auto evoTarget = address("Evolution::evolutionTarget");
+    const auto evoLevel = address("Evolution::evolutionLevel");
+    if (!creatureData || !attackMask || !sprites || !evoSource || !evoTarget ||
+        !evoLevel) {
+        error = "roster packed symbols missing from fxdata.h";
+        return false;
+    }
+    auto inside = [&](uint32_t at, std::size_t length) {
+        return static_cast<std::size_t>(at) + length <= data.size();
+    };
+    if (!inside(*sprites, 4 + 128u * 576u) || !inside(*creatureData, 64u * 6u) ||
+        !inside(*attackMask, 64) || *evoTarget <= *evoSource) {
+        error = "roster packed ranges invalid";
+        return false;
+    }
+    if (!(data[*sprites] == 0 && data[*sprites + 1] == 48 &&
+          data[*sprites + 2] == 0 && data[*sprites + 3] == 48)) {
+        error = "48px sprite header is not 48x48";
+        return false;
+    }
+    for (uint8_t id = 0; id < 64; ++id) {
+        const uint32_t record = *creatureData + static_cast<uint32_t>(id) * 6u;
+        if (data[record] != id || data[record + 5] != data[*attackMask + id]) {
+            error = "creature record/mask mismatch for species " + std::to_string(id);
+            return false;
+        }
+    }
+    std::set<std::string> poses;
+    for (uint8_t id = 0; id < 64; ++id) {
+        for (uint8_t side = 0; side < 2; ++side) {
+            const uint32_t start = *sprites + 4u +
+                (static_cast<uint32_t>(id) * 2u + side) * 576u;
+            poses.insert(std::string(reinterpret_cast<const char *>(&data[start]), 576));
+        }
+    }
+    if (poses.size() != 128) {
+        error = "unique 48px poses = " + std::to_string(poses.size()) + ", expected 128";
+        return false;
+    }
+    const std::size_t edgeCount = *evoTarget - *evoSource;
+    if (!inside(*evoSource, edgeCount) || !inside(*evoTarget, edgeCount) ||
+        !inside(*evoLevel, edgeCount)) {
+        error = "evolution span out of range";
+        return false;
+    }
+    bool capsule = false;
+    for (std::size_t i = 0; i < edgeCount; ++i) {
+        if (data[*evoSource + i] == 21) {
+            capsule = data[*evoTarget + i] == 22 && data[*evoLevel + i] == 14;
+        }
+    }
+    if (!capsule) {
+        error = "capsule evolution 21->22 at level 14 missing";
+        return false;
+    }
+    return true;
+}
+
+void checkOpenBayPacked(Report &report, const std::string &image,
+                        const AddressTable &addresses) {
+    const std::vector<uint8_t> data(image.begin(), image.end());
+    std::string error;
+    if (checkOpenBayCoverage(data, addresses, error)) report.pass();
+    else report.fail("Open Bay renewable coverage", error);
+
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto groups = resolve(addresses, "Stations::groupSpecies", "");
+        if (!groups || *groups + 6u * 12u + 3u > mutated.size()) {
+            report.fail("Open Bay missing station negative", "address unavailable");
+        } else {
+            std::fill(mutated.begin() + *groups + 6u * 12u,
+                      mutated.begin() + *groups + 6u * 12u + 3u, 9);
+            if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
+            else report.fail("Open Bay missing station negative",
+                             "removing the site-6 group choice still passed");
+        }
+    }
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto rows = resolve(addresses, "FieldSources::fieldSourceTables", "");
+        if (!rows || *rows + 7u * 12u + 2u > mutated.size()) {
+            report.fail("Open Bay missing recruit negative", "address unavailable");
+        } else {
+            mutated[*rows + 7u * 12u + 1u] = 14;
+            if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
+            else report.fail("Open Bay missing recruit negative",
+                             "removing the fossil recruit still passed");
+        }
+    }
+    if (checkOpenBayRoster(data, addresses, error)) report.pass();
+    else report.fail("Open Bay packed roster", error);
+
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto mask = resolve(addresses, "AttackMasks::attackMask", "");
+        if (!mask || *mask >= mutated.size()) {
+            report.fail("Open Bay mask negative", "address unavailable");
+        } else {
+            mutated[*mask] ^= 0xFF;
+            if (!checkOpenBayRoster(mutated, addresses, error)) report.pass();
+            else report.fail("Open Bay mask negative",
+                             "corrupting the species-0 mask still passed");
+        }
+    }
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto sprites = resolve(addresses, "battleSprites48", "");
+        if (!sprites || *sprites + 4u + 2u * 576u > mutated.size()) {
+            report.fail("Open Bay duplicate pose negative", "address unavailable");
+        } else {
+            std::copy(mutated.begin() + *sprites + 4u,
+                      mutated.begin() + *sprites + 4u + 576u,
+                      mutated.begin() + *sprites + 4u + 576u);
+            if (!checkOpenBayRoster(mutated, addresses, error)) report.pass();
+            else report.fail("Open Bay duplicate pose negative",
+                             "duplicating a front pose still passed");
+        }
+    }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -1211,6 +1496,7 @@ int main(int argc, char **argv) {
     }
 
     checkArenaCatalog<Decoder>(report, root, addresses, *image);
+    checkOpenBayPacked(report, *image, addresses);
 
     return report.finish("generated-libs");
 }

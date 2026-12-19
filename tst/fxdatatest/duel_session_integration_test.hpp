@@ -50,7 +50,7 @@ uint8_t bossId() {
 void beginBoss(uint8_t id) {
     player.basic();
     clearFlagById(gameState, flag_beta_complete);
-    gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginTrainer(id);
@@ -180,8 +180,8 @@ inline void test_duel_session(FxTest &test) {
     test.expectEq(getFlagById(gameState, flag_beta_complete), 1,
                   F("win records completion"));
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((9 << 8) | 20), F("boss win stays put"));
-    test.expectEq(dialogTextHasPrefix("You won the area"), 1,
+                  static_cast<uint16_t>((74 << 8) | 44), F("boss win stays put"));
+    test.expectEq(dialogTextHasPrefix("Trail cleared"), 1,
                   F("boss win ending immediately"));
     pressAFrame(); // fresh A dismisses the ending dialog
     test.expectEq(dialogMenu.peek(), 0, F("ending dismissed once"));
@@ -230,11 +230,11 @@ inline void test_duel_session(FxTest &test) {
     // the next world frame dispatches the scripted defeat exactly once
     // (occupied-party heal, recovery say, warp to the authored start).
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((9 << 8) | 20),
+                  static_cast<uint16_t>((74 << 8) | 44),
                   F("defeat waits for the world frame"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((4 << 8) | 12), F("defeat warps to start"));
+                  static_cast<uint16_t>((76 << 8) | 78), F("defeat warps to start"));
     test.expectEq(player.creatureHPs[0], player.party[0].hp,
                   F("defeat heals the occupied party"));
     test.expectEq(dialogMenu.peek(), 1, F("defeat say"));
@@ -244,7 +244,7 @@ inline void test_duel_session(FxTest &test) {
     worldFrame();
     test.expectEq(dialogMenu.peek(), 0, F("defeat fires once"));
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((4 << 8) | 12), F("defeat holds start"));
+                  static_cast<uint16_t>((76 << 8) | 78), F("defeat holds start"));
 
     // Draw on the same row: simultaneous KO takes the same scripted defeat
     // path, never completion.
@@ -268,7 +268,7 @@ inline void test_duel_session(FxTest &test) {
                   F("draw never records completion"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((4 << 8) | 12), F("draw warps to start"));
+                  static_cast<uint16_t>((76 << 8) | 78), F("draw warps to start"));
     test.expectEq(dialogTextHasPrefix("Party recovered"), 1, F("draw defeat text"));
     pressAFrame();
     test.expectEq(dialogMenu.peek(), 0, F("draw defeat dismissed"));
@@ -301,7 +301,7 @@ inline void test_duel_session(FxTest &test) {
     worldFrame();
     test.expectEq(getFlagById(gameState, flag_beta_complete), 1,
                   F("full-HP win completes the area"));
-    test.expectEq(dialogTextHasPrefix("You won the area"), 1,
+    test.expectEq(dialogTextHasPrefix("Trail cleared"), 1,
                   F("full-HP ending immediately"));
     pressAFrame();
     test.expectEq(dialogMenu.peek(), 0, F("full-HP ending dismissed"));
@@ -316,7 +316,7 @@ inline void test_duel_session(FxTest &test) {
             item::inventoryCount(player.inventory, item::ItemKind::Lure, 0);
         const uint8_t healBefore =
             item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0);
-        gameState.playerLocation = static_cast<uint16_t>((4 << 8) | 12);
+        gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 78);
         enterBattle();
         gameState.state = GameState_t::BATTLE;
         battleSession().beginWild(9, 3, true, 2);
@@ -345,7 +345,7 @@ inline void test_duel_session(FxTest &test) {
                       static_cast<uint8_t>(healBefore + 1),
                       F("gatherable KO heals via wild_win (P05)"));
         test.expectEq(gameState.playerLocation,
-                      static_cast<uint16_t>((4 << 8) | 12), F("gatherable KO stays"));
+                      static_cast<uint16_t>((76 << 8) | 78), F("gatherable KO stays"));
         test.expectEq(dialogMenu.peek(), 0,
                       F("gatherable KO queues no draw_miss say (P05)"));
     }

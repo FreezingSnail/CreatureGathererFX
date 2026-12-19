@@ -31,6 +31,9 @@ constexpr uint8_t kFlagCoast = 1;
 constexpr uint8_t kFlagGift = 2;
 constexpr uint8_t kFlagLesson = 3;
 constexpr uint8_t kFlagStarted = 4;
+constexpr uint8_t kFlagShellstoneComplete = 5;
+constexpr uint8_t kFlagHuskfieldComplete = 6;
+constexpr uint8_t kFlagDewcapComplete = 7;
 constexpr uint8_t kFlagMarketComplete = 8;
 constexpr uint8_t kFlagCrystalComplete = 9;
 constexpr uint8_t kFlagFossilComplete = 10;
@@ -285,6 +288,105 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(doors);
 
+    // Every flag_beta_complete door/ferry gate and regional ferry requires its
+    // captain flag, refuses with the authored text before that flag, and keeps
+    // the caller location for World to apply the returned warp.
+    Test gates("door, mill, house and ferry gates");
+    {
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        struct Gate {
+            uint8_t x, y, wx, wy, flag;
+            const char *prefix;
+        };
+        const Gate betaGates[] = {
+            {75, 73, 19, 98, kFlagBetaComplete, "Beat the Trail"},
+            {83, 72, 35, 98, kFlagBetaComplete, "Beat the Trail"},
+            {53, 74, 51, 98, kFlagBetaComplete, "Beat the Trail"},
+            {83, 80, 163, 98, kFlagBetaComplete, "Beat the Trail"},
+        };
+        for (const Gate &g : betaGates) {
+            if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
+                break;
+            const uint16_t here = To1D(g.x, g.y);
+            resetState(here);
+            EventRequest request = vm.runLocal(slot, here, here, EventFacts());
+            assertClaimed(gates, request, "beta gate claims the locked interaction");
+            assertRequest(gates, request, EventRequestKind::None, 0, 0, 0,
+                          "locked beta gate has no warp");
+            gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                         "locked beta gate queues its requirement");
+            gates.assert(textString(dialogText(0)).find(g.prefix) == 0, true,
+                         "locked beta gate names the Trail");
+            gates.assert(gameState.playerLocation, here,
+                         "locked gate leaves caller location");
+            dialogMenu.clear();
+            setFlagById(gameState, g.flag);
+            request = vm.runLocal(slot, here, here, EventFacts());
+            assertClaimed(gates, request, "unlocked beta gate claims dispatch");
+            assertRequest(gates, request, EventRequestKind::Warp, g.wx, g.wy,
+                          0, "unlocked beta gate warp target");
+            gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                         "unlocked beta gate queues no text");
+            gates.assert(gameState.playerLocation, here,
+                         "unlocked gate leaves warp application to World");
+        }
+        const Gate ferries[] = {
+            {162, 96, 73, 26, kFlagDewcapComplete, "Clear Grove"},
+            {164, 96, 143, 49, kFlagCrystalComplete, "Clear Crystal"},
+            {166, 96, 113, 80, kFlagFossilComplete, "Clear Grotto"},
+        };
+        for (const Gate &g : ferries) {
+            if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
+                break;
+            const uint16_t here = To1D(g.x, g.y);
+            resetState(here);
+            EventRequest request = vm.runLocal(slot, here, here, EventFacts());
+            assertClaimed(gates, request, "ferry gate claims locked interaction");
+            assertRequest(gates, request, EventRequestKind::None, 0, 0, 0,
+                          "locked ferry has no warp");
+            gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                         "locked ferry queues its requirement");
+            gates.assert(textString(dialogText(0)).find(g.prefix) == 0, true,
+                         "locked ferry names its destination flag");
+            dialogMenu.clear();
+            setFlagById(gameState, g.flag);
+            request = vm.runLocal(slot, here, here, EventFacts());
+            assertClaimed(gates, request, "unlocked ferry claims dispatch");
+            assertRequest(gates, request, EventRequestKind::Warp, g.wx, g.wy,
+                          0, "unlocked ferry warp target");
+            gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                         "unlocked ferry queues no text");
+        }
+        if (loadSlot(gates, Chunk::chunkOfLocation(To1D(160, 96)), slot)) {
+            resetState(To1D(160, 96));
+            EventRequest request =
+                vm.runLocal(slot, To1D(160, 96), To1D(160, 96), EventFacts());
+            assertClaimed(gates, request, "Shellstone ferry claims dispatch");
+            assertRequest(gates, request, EventRequestKind::Warp, 21, 74, 0,
+                          "Shellstone ferry warp target");
+        }
+        const Gate returns[] = {
+            {19, 99, 75, 74, 0, ""},
+            {35, 99, 83, 73, 0, ""},
+            {51, 99, 53, 75, 0, ""},
+            {163, 99, 82, 79, 0, ""},
+        };
+        for (const Gate &g : returns) {
+            if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
+                break;
+            resetState(To1D(g.x, g.y));
+            EventRequest request = vm.runLocal(slot, To1D(g.x, g.y),
+                                               To1D(g.x, g.y), EventFacts());
+            assertClaimed(gates, request, "return mat claims dispatch");
+            assertRequest(gates, request, EventRequestKind::Warp, g.wx, g.wy, 0,
+                          "return mat warp target");
+            gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                         "return mat queues no text");
+        }
+    }
+    suite.addTest(gates);
+
     // Exercise the real starter box and Trail captain before and after unlock.
     Test terminals("real terminal records: picker and train requests");
     {
@@ -469,6 +571,45 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(
                     textString(dialogText(0)).compare(0, 13, "Trail cleared"),
                     0, "boss trainer_win ending text");
+                dialogMenu.clear();
+                EventFacts bayFacts;
+                bayFacts.trainer = 25;
+                EventRequest bayRequest = vm.runGlobal(slot, bayFacts);
+                assertRequest(globals, bayRequest, EventRequestKind::None, 0,
+                              0, 0, "Bay trainer_win returns none");
+                globals.assert(getFlagById(gameState, kFlagShellstoneComplete),
+                               true, "Bay trainer_win sets shellstone flag");
+                globals.assert(getFlagById(gameState, kFlagHuskfieldComplete),
+                               false, "Bay trainer_win keeps huskfield clear");
+                globals.assert(textString(dialogText(0)).compare(0, 17,
+                                                                 "North to orchards") == 0,
+                               true, "Bay trainer_win directions text");
+                dialogMenu.clear();
+                EventFacts huskFacts;
+                huskFacts.trainer = 26;
+                EventRequest huskRequest = vm.runGlobal(slot, huskFacts);
+                assertRequest(globals, huskRequest, EventRequestKind::None, 0,
+                              0, 0, "Huskfield trainer_win returns none");
+                globals.assert(getFlagById(gameState, kFlagHuskfieldComplete),
+                               true, "Huskfield trainer_win sets huskfield flag");
+                globals.assert(getFlagById(gameState, kFlagDewcapComplete),
+                               false, "Huskfield trainer_win keeps dewcap clear");
+                globals.assert(
+                    textString(dialogText(0)).compare(0, 17, "East to the river") == 0,
+                    true, "Huskfield trainer_win directions text");
+                dialogMenu.clear();
+                EventFacts dewFacts;
+                dewFacts.trainer = 27;
+                EventRequest dewRequest = vm.runGlobal(slot, dewFacts);
+                assertRequest(globals, dewRequest, EventRequestKind::None, 0,
+                              0, 0, "Dewcap trainer_win returns none");
+                globals.assert(getFlagById(gameState, kFlagDewcapComplete), true,
+                               "Dewcap trainer_win sets dewcap flag");
+                globals.assert(getFlagById(gameState, kFlagMarketComplete),
+                               false, "Dewcap trainer_win keeps market clear");
+                globals.assert(
+                    textString(dialogText(0)).compare(0, 18, "East to High Woods") == 0,
+                    true, "Dewcap trainer_win directions text");
                 // Market fixture: trainer 28 sets flag_market_complete and
                 // queues the Market directions page without touching
                 // the earlier 24..27 outcomes.
