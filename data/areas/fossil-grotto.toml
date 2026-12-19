@@ -29,7 +29,7 @@ item_id = 5
 count = 1
 
 [encounters]
-allowed_species = [9, 14, 15, 3]
+allowed_species = [3, 9, 14, 15, 31, 45, 46, 47, 58, 59, 62, 63]
 level_min = 14
 level_max = 16
 table_count = 5
@@ -38,27 +38,31 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [14, 3, 15, 9, 14, 3, 15, 14, 9, 3]
+species = [46, 58, 14, 45, 62, 47, 59, 3, 63, 9]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 15, 14, 3, 9, 15, 14, 9, 3, 14]
+species = [58, 59, 58, 63, 46, 59, 45, 63, 59, 9]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [14, 3, 15, 14, 9, 3, 14, 15, 9, 3]
+species = [45, 46, 45, 47, 46, 46, 45, 47, 59, 9]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [3, 9, 15, 14, 3, 9, 15, 3, 14, 9]
+species = [31, 9, 31, 15, 46, 9, 45, 15, 59, 9]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [14, 9, 3, 15, 14, 9, 3, 14, 15, 3]
+species = [62, 14, 62, 3, 46, 14, 45, 3, 59, 9]
+
+[[draw.chance]]
+species = 3
+percent = 75
 
 [[draw.chance]]
 species = 9
@@ -73,8 +77,36 @@ species = 15
 percent = 50
 
 [[draw.chance]]
-species = 3
+species = 31
+percent = 50
+
+[[draw.chance]]
+species = 45
+percent = 50
+
+[[draw.chance]]
+species = 46
+percent = 50
+
+[[draw.chance]]
+species = 47
+percent = 50
+
+[[draw.chance]]
+species = 58
 percent = 75
+
+[[draw.chance]]
+species = 59
+percent = 50
+
+[[draw.chance]]
+species = 62
+percent = 75
+
+[[draw.chance]]
+species = 63
+percent = 50
 
 [boss]
 species = 5
@@ -97,32 +129,75 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 15, 14]
+species = [58, 59, 63]
 [[station.group]]
 lure_type = 1
-species = [14, 3, 15]
+species = [45, 46, 47]
 [[station.group]]
 lure_type = 2
-species = [3, 9, 15]
+species = [31, 9, 15]
 [[station.group]]
 lure_type = 3
-species = [14, 9, 3]
+species = [62, 14, 3]
+
+[labels]
+glyph_width = 5
+
+[[labels.creature]]
+species = 15
+text = "wiggleworm"
+width = 50
+
+[[labels.creature]]
+species = 45
+text = "ReefReaper"
+width = 50
+
+[[labels.creature]]
+species = 46
+text = "Platefin"
+width = 40
+
+[[labels.creature]]
+species = 47
+text = "AncientJaw"
+width = 50
+
+[[labels.creature]]
+species = 58
+text = "ShardWisp"
+width = 45
+
+[[labels.creature]]
+species = 59
+text = "Reliquary"
+width = 45
+
+[[labels.creature]]
+species = 62
+text = "FossilBloom"
+width = 55
+
+[[labels.creature]]
+species = 63
+text = "OrbitRelic"
+width = 50
 
 [[field_source]]
 id = 2
 kind = "fish"
 level_min = 14
 level_max = 16
-tier0 = [6, 6, 17, 6, 17, 18, 6, 24, 17, 18]
-tier1 = [6, 17, 18, 24, 7, 17, 18, 24, 17, 18]
-tier2 = [7, 18, 24, 17, 18, 7, 24, 18, 7, 24]
+tier0 = [6, 46, 17, 40, 45, 18, 6, 24, 17, 46]
+tier1 = [6, 45, 18, 46, 7, 41, 47, 24, 17, 18]
+tier2 = [7, 18, 45, 47, 46, 8, 24, 41, 47, 45]
 
 [[field_source]]
 id = 3
 kind = "fossil"
 level_min = 14
 level_max = 16
-tier0 = [14, 15, 3, 9, 14, 15, 3, 14, 15, 9]
+tier0 = [14, 30, 5, 62, 2, 15, 59, 43, 63, 1]
 
 [[link]]
 from = "crystal-cavern"

@@ -26,7 +26,7 @@
 
 // Generated flag ids (defined once by the World.cpp include of the flags
 // mirror); tests must use the generated symbols, never literal indices.
-extern uint16_t flag_door;
+extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_beta_complete;
 
 namespace {
@@ -868,8 +868,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(getFlagById(gameState, flag_beta_complete), true,
                 "completion stays set on repeat");
 
-    // Explicit SAVE persists the flag with the v3 snapshot; flag_door is a
-    // distinct generated flag (lexical order at the .8 cutover) and stays unset.
+    // Saving the first victory must leave the next region incomplete.
     flashFakeReset();
     storeFresh();
     player = Player();
@@ -884,10 +883,10 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(SaveController::load(), true, "completion checkpoint reloads");
     test.assert(getFlagById(gameState, flag_beta_complete), true,
                 "explicit save persists the completion flag");
-    test.assert(getFlagById(gameState, flag_door), false,
-                "flag_door stays unset after a boss-completion save");
-    test.assert(flag_door != flag_beta_complete, true,
-                "flag_door is a distinct generated flag from flag_beta_complete");
+    test.assert(getFlagById(gameState, flag_shellstone_complete), false,
+                "flag_shellstone_complete stays unset after a boss-completion save");
+    test.assert(flag_shellstone_complete != flag_beta_complete, true,
+                "flag_shellstone_complete is a distinct generated flag from flag_beta_complete");
 
     // Lose: no flag, existing recovery returns to the authored start, and the
     // same interaction can retry the fight.

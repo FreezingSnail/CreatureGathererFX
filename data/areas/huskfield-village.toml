@@ -29,7 +29,7 @@ item_id = 10
 count = 1
 
 [encounters]
-allowed_species = [3, 9, 12, 14]
+allowed_species = [3, 9, 12, 14, 15, 16, 25, 26, 32, 33, 34, 39]
 level_min = 6
 level_max = 8
 table_count = 5
@@ -38,27 +38,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [3, 12, 14, 3, 12, 14, 3, 12, 9, 3]
+species = [32, 3, 39, 33, 12, 32, 34, 14, 39, 9]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 12, 3, 12, 3, 14, 12, 3, 9, 14]
+species = [9, 33, 9, 25, 32, 33, 33, 25, 34, 9]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [12, 14, 3, 12, 14, 3, 12, 14, 9, 3]
+species = [12, 32, 12, 15, 32, 32, 33, 15, 34, 9]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [14, 9, 3, 14, 12, 3, 14, 12, 9, 3]
+species = [34, 16, 34, 3, 32, 16, 33, 3, 34, 9]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [14, 12, 9, 14, 12, 3, 14, 12, 14, 9]
+species = [14, 39, 14, 26, 32, 39, 33, 26, 34, 9]
 
 [[draw.chance]]
 species = 3
@@ -74,6 +74,38 @@ percent = 50
 
 [[draw.chance]]
 species = 14
+percent = 50
+
+[[draw.chance]]
+species = 15
+percent = 50
+
+[[draw.chance]]
+species = 16
+percent = 50
+
+[[draw.chance]]
+species = 25
+percent = 50
+
+[[draw.chance]]
+species = 26
+percent = 50
+
+[[draw.chance]]
+species = 32
+percent = 75
+
+[[draw.chance]]
+species = 33
+percent = 50
+
+[[draw.chance]]
+species = 34
+percent = 50
+
+[[draw.chance]]
+species = 39
 percent = 50
 
 [boss]
@@ -97,16 +129,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 12, 3]
+species = [9, 33, 25]
 [[station.group]]
 lure_type = 1
-species = [12, 14, 3]
+species = [12, 32, 15]
 [[station.group]]
 lure_type = 2
-species = [14, 9, 3]
+species = [34, 16, 3]
 [[station.group]]
 lure_type = 3
-species = [14, 12, 9]
+species = [14, 39, 26]
 
 [labels]
 glyph_width = 5
@@ -115,6 +147,46 @@ glyph_width = 5
 species = 12
 text = "hedge"
 width = 25
+
+[[labels.creature]]
+species = 15
+text = "wiggleworm"
+width = 50
+
+[[labels.creature]]
+species = 16
+text = "waggleworm"
+width = 50
+
+[[labels.creature]]
+species = 25
+text = "suculent"
+width = 40
+
+[[labels.creature]]
+species = 26
+text = "cactus"
+width = 30
+
+[[labels.creature]]
+species = 32
+text = "NibWeevil"
+width = 45
+
+[[labels.creature]]
+species = 33
+text = "HuskWeevil"
+width = 50
+
+[[labels.creature]]
+species = 34
+text = "GranaryWeevil"
+width = 65
+
+[[labels.creature]]
+species = 39
+text = "MossMole"
+width = 40
 
 [[link]]
 from = "shellstone-bay"

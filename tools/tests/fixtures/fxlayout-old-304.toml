@@ -731,9 +731,9 @@ namespace = "Teams::StockCreatures"
 source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "howl" } }
 
 [[entry]]
-name = "item"
+name = "item1"
 namespace = "Teams::StockCreatures"
-source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "item" } }
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "item1" } }
 
 [[entry]]
 name = "item2"

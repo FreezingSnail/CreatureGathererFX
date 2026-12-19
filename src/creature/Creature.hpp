@@ -8,6 +8,7 @@
 class Creature {
 
   public:
+    static constexpr uint8_t SPECIES_COUNT = 64;
     uint8_t id;
     // Precomputed folded duel pair from the species record (low nibble
     // primary, high nibble secondary; 15 = absent). Authored types stay in the

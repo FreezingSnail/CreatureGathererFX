@@ -2,16 +2,8 @@
 # Additions only: the first-beta six evolution edges stay in
 # data/json/creatures.json and are never duplicated or rewritten here.
 #
-# Later evolution edges append after the beta six in stable authored order.
-# Each level must equal the source species' authored evelevel; sources are
-# beyond beta ids 0..8, targets exist under the current species cap, and no
-# placeholder species 21/22 is named. Prerequisite semantics are level-only.
-#
-# GS-2(a): later evolution edges land data-only (zero runtime flash).
-# GS-2(b)/GS-3: learn rows for post-beta species 9..31 (placeholders 21/22
-# excluded) teach one of each species's authored folded duel moves; rows are
-# emitted sorted by (species, level) into the packed learn columns read only on
-# growth transitions. Levels 2..31, moves consistent with creatures.json.
+# Later edges use each source's authored level. Keep the six beta edges first.
+# Learn rows add folded moves on growth transitions.
 [[evolution.edge]]
 from_id = 15
 to_id = 16
@@ -41,6 +33,86 @@ level = 14
 from_id = 27
 to_id = 28
 level = 14
+
+[[evolution.edge]]
+from_id = 21
+to_id = 22
+level = 14
+
+[[evolution.edge]]
+from_id = 32
+to_id = 33
+level = 16
+
+[[evolution.edge]]
+from_id = 33
+to_id = 34
+level = 24
+
+[[evolution.edge]]
+from_id = 35
+to_id = 36
+level = 16
+
+[[evolution.edge]]
+from_id = 37
+to_id = 38
+level = 16
+
+[[evolution.edge]]
+from_id = 40
+to_id = 41
+level = 16
+
+[[evolution.edge]]
+from_id = 42
+to_id = 43
+level = 16
+
+[[evolution.edge]]
+from_id = 44
+to_id = 45
+level = 16
+
+[[evolution.edge]]
+from_id = 48
+to_id = 49
+level = 16
+
+[[evolution.edge]]
+from_id = 49
+to_id = 50
+level = 24
+
+[[evolution.edge]]
+from_id = 51
+to_id = 52
+level = 16
+
+[[evolution.edge]]
+from_id = 53
+to_id = 54
+level = 16
+
+[[evolution.edge]]
+from_id = 56
+to_id = 57
+level = 16
+
+[[evolution.edge]]
+from_id = 58
+to_id = 59
+level = 16
+
+[[evolution.edge]]
+from_id = 60
+to_id = 61
+level = 16
+
+[[evolution.edge]]
+from_id = 62
+to_id = 63
+level = 16
 
 [[learn]]
 species = 9

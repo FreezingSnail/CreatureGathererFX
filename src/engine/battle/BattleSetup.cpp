@@ -12,12 +12,6 @@ extern Player player;
 namespace battle {
 namespace {
 
-#if defined(CGFx_TRAINER_DEMO_EXPANSION)
-constexpr uint8_t SPECIES_COUNT = 64;
-#else
-constexpr uint8_t SPECIES_COUNT = 32;
-#endif
-
 // Resident folded 5-type attack mask of a creature. The mask is authored data
 // (CreatureData_t.attackMask), so a bench member's set travels with its record
 // and the AI can pick a counter with no FX read during Choice.
@@ -147,7 +141,7 @@ bool initializePlayer(BattleState &state)
 
 bool validCreatureSeed(const CreatureSeed &seed)
 {
-    return seed.lvl != 0 && seed.id < SPECIES_COUNT;
+    return seed.lvl != 0 && seed.id < Creature::SPECIES_COUNT;
 }
 
 void setWildState(BattleState &state, bool gatherable, uint8_t tierRate,
@@ -228,7 +222,7 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
                   uint8_t &reads)
 {
     reads = 0;
-    if (slot.id >= SPECIES_COUNT || slot.hp == 0) {
+    if (slot.id >= Creature::SPECIES_COUNT || slot.hp == 0) {
         return false;
     }
 
@@ -309,7 +303,7 @@ void beginWild(BattleState &state, uint8_t creatureId, uint8_t level,
 {
     clearState(state);
     setWildState(state, gatherable, tierRate, level);
-    if (!initializePlayer(state) || creatureId >= SPECIES_COUNT || level == 0) {
+    if (!initializePlayer(state) || creatureId >= Creature::SPECIES_COUNT || level == 0) {
         state.over = true;
         return;
     }
@@ -376,7 +370,7 @@ bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
     const uint8_t targetBenchSlot = originalSlot < activeSlot
         ? originalSlot : static_cast<uint8_t>(originalSlot - 1);
     const BenchSlot incomingSlot = state.bench[sideIndex][targetBenchSlot];
-    if (incomingSlot.hp == 0 || incomingSlot.id >= SPECIES_COUNT) {
+    if (incomingSlot.hp == 0 || incomingSlot.id >= Creature::SPECIES_COUNT) {
         out.flags |= REFUSED;
 #ifndef CGFX_BATTLE_COMPACT_RESULT
         captureTransitionAfter(state, out);

@@ -46,7 +46,7 @@ void MenuV2::printMenu(const battle::BattleView &view) {
         if (party.count != 0) {
             const uint8_t selected =
                 cursorIndex < 0 ? 0 : static_cast<uint8_t>(cursorIndex);
-            if (selected < party.count && party.choices[selected].id < kBattleSpeciesCount) {
+            if (selected < party.count && party.choices[selected].id < Creature::SPECIES_COUNT) {
                 Blit::draw(0, 0, 48, 48, battleSprites48 + 4,
                            FRAME(party.choices[selected].id * 2), Blit::PLUSMASK);
             }

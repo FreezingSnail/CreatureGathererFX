@@ -35,10 +35,13 @@ inline void readDataBytes(uint24_t address, uint8_t *buffer, size_t length)
     const uint32_t offset = address >= fxDataFake::dataBase
         ? address - fxDataFake::dataBase
         : UINT32_MAX;
+    // A multi-byte read below the active window must not wrap UINT32_MAX
+    // into the first encounter row and interpret its species as evolutions.
+    const size_t available = offset < sizeof(fxDataFake::dataBytes)
+        ? sizeof(fxDataFake::dataBytes) - offset : 0;
     for (size_t i = 0; i < length; ++i) {
-        const uint32_t byteOffset = offset + i;
-        buffer[i] = byteOffset < sizeof(fxDataFake::dataBytes)
-            ? fxDataFake::dataBytes[byteOffset]
+        buffer[i] = i < available
+            ? fxDataFake::dataBytes[offset + i]
             : 0;
     }
 }

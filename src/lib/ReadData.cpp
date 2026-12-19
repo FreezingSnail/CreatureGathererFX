@@ -8,16 +8,14 @@ namespace {
 // leading blank cell the legacy string parser keeps; 0 for an empty entry.
 const uint8_t creatureNameWidths[] PROGMEM = {
     70, 65, 70, 60, 60, 60, 30, 45, 65, 25, 30, 45, 30, 30, 25, 55,
-    55, 50, 40, 35, 25, 25, 30, 20, 20, 45, 35, 55, 40, 40, 30, 25,
-};
-#ifdef CGFX_TRAINER_DEMO_EXPANSION
-const uint8_t expansionCreatureNameWidths[] PROGMEM = {
+    55, 50, 40, 35, 25, 30, 30, 20, 20, 45, 35, 55, 40, 40, 30, 25,
     50, 55, 70, 35, 60, 50, 60, 45,
     40, 55, 50, 55, 50, 55, 45, 55,
     45, 65, 70, 50, 55, 45, 45, 55,
     50, 50, 50, 50, 60, 60, 60, 55,
 };
-#endif
+static_assert(sizeof(creatureNameWidths) == Creature::SPECIES_COUNT, "one name per species");
+static_assert(battleSprites48Frames == 2 * Creature::SPECIES_COUNT, "front and back for every species");
 const uint8_t moveNameWidths[] PROGMEM = {
     30, 40, 35, 30, 35, 35, 25, 40, 35, 35, 40, 25, 50, 45, 45, 40, 25,
     25, 30, 30, 25, 35, 25, 20, 35, 60, 45, 25, 30, 55, 25, 50, 0,
@@ -33,11 +31,6 @@ uint8_t bitmapWidth(const uint8_t *widths, uint8_t count, uint16_t id) {
 } // namespace
 
 uint8_t readCreatureNameWidth(uint8_t id) {
-#ifdef CGFX_TRAINER_DEMO_EXPANSION
-    if (id >= 32 && id < 64)
-        return bitmapWidth(expansionCreatureNameWidths,
-                           sizeof(expansionCreatureNameWidths), id - 32);
-#endif
     return bitmapWidth(creatureNameWidths, sizeof(creatureNameWidths), id);
 }
 

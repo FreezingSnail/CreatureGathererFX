@@ -22,7 +22,7 @@ namespace Teams {
         uint8_t skimray[] = {18,0,6,10,26}; 
         uint8_t billow[] = {19,2,10,20,24}; 
         uint8_t howl[] = {20,24,22,10,15}; 
-        uint8_t item[] = {21,3,6,23,25}; 
+        uint8_t item1[] = {21,3,6,23,25};
         uint8_t item2[] = {22,29,25,23,18}; 
         uint8_t zip[] = {23,7,11,21,1}; 
         uint8_t zap[] = {24,3,6,25,22}; 
@@ -89,7 +89,7 @@ namespace Teams {
 	{BiggestSquid , skimray , zap , 32 , 32 , 32 , jimbo},
 	{ShatterCrab , waggleworm , cactus , 32 , 32 , 32 , jimbo},
 	{ScrambleSnail , howl , flitfly , 32 , 32 , 32 , jimbo},
-	{bell , item , item2 , 32 , 32 , 32 , jimbo},
+	{bell , item1 , item2 , 32 , 32 , 32 , jimbo},
 	{skimray , skimray , skimray , 32 , 32 , 32 , jimbo},
 	{dragon , skull , ardu , 32 , 32 , 32 , jimbo},
 };

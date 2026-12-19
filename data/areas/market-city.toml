@@ -29,7 +29,7 @@ item_id = 7
 count = 1
 
 [encounters]
-allowed_species = [9, 10, 11, 13, 24]
+allowed_species = [9, 10, 11, 13, 21, 22, 24, 53, 54, 55, 56, 57]
 level_min = 10
 level_max = 12
 table_count = 5
@@ -38,27 +38,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [13, 9, 13, 9, 10, 13, 9, 11, 13, 24]
+species = [53, 21, 11, 55, 56, 54, 22, 24, 57, 13]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [13, 9, 10, 13, 9, 13, 13, 9, 13, 9]
+species = [21, 56, 21, 9, 53, 56, 55, 9, 22, 13]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [9, 10, 11, 13, 9, 13, 9, 13, 9, 13]
+species = [22, 11, 22, 24, 53, 11, 55, 24, 22, 13]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [13, 11, 9, 13, 9, 13, 13, 9, 13, 9]
+species = [53, 54, 53, 13, 53, 54, 55, 13, 22, 13]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [10, 13, 24, 13, 9, 13, 9, 13, 9, 13]
+species = [55, 57, 55, 10, 53, 57, 55, 10, 22, 13]
 
 [[draw.chance]]
 species = 9
@@ -77,7 +77,35 @@ species = 13
 percent = 50
 
 [[draw.chance]]
+species = 21
+percent = 75
+
+[[draw.chance]]
+species = 22
+percent = 50
+
+[[draw.chance]]
 species = 24
+percent = 50
+
+[[draw.chance]]
+species = 53
+percent = 75
+
+[[draw.chance]]
+species = 54
+percent = 50
+
+[[draw.chance]]
+species = 55
+percent = 50
+
+[[draw.chance]]
+species = 56
+percent = 75
+
+[[draw.chance]]
+species = 57
 percent = 50
 
 [boss]
@@ -101,16 +129,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [13, 9, 10]
+species = [21, 56, 9]
 [[station.group]]
 lure_type = 1
-species = [9, 10, 11]
+species = [22, 11, 24]
 [[station.group]]
 lure_type = 2
-species = [13, 11, 9]
+species = [53, 54, 13]
 [[station.group]]
 lure_type = 3
-species = [10, 13, 24]
+species = [55, 57, 10]
 
 [labels]
 glyph_width = 5
@@ -126,9 +154,44 @@ text = "cuircuit"
 width = 40
 
 [[labels.creature]]
+species = 21
+text = "item1"
+width = 25
+
+[[labels.creature]]
+species = 22
+text = "item2"
+width = 25
+
+[[labels.creature]]
 species = 24
 text = "zap"
 width = 15
+
+[[labels.creature]]
+species = 53
+text = "Tuftling"
+width = 40
+
+[[labels.creature]]
+species = 54
+text = "GustTuft"
+width = 40
+
+[[labels.creature]]
+species = 55
+text = "StaticMite"
+width = 50
+
+[[labels.creature]]
+species = 56
+text = "ChimeSeed"
+width = 45
+
+[[labels.creature]]
+species = 57
+text = "BoughBell"
+width = 45
 
 [[shop]]
 id = 0

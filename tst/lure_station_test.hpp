@@ -34,7 +34,7 @@
 #include "../src/save/FlashBackend.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_door;
+extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_lesson;
 extern uint16_t flag_started;
@@ -204,7 +204,7 @@ inline void LureStationContractTest(TestSuite &suite) {
         unique[id] = true;
     }
     for (uint16_t id = 0; id < 48; ++id) test.assert(unique[id], true, "unique slot");
-    test.assert(flag_beta_complete < 48 && flag_door < 48 && flag_gift < 48 &&
+    test.assert(flag_beta_complete < 48 && flag_shellstone_complete < 48 && flag_gift < 48 &&
                 flag_lesson < 48 && flag_started < 48, true, "generated flags < 48");
     test.assert(flagByte(48) == 6, true, "bit 48 lands on station identity byte");
     test.assert(flagByte(56) == 7, true, "bit 56 lands on station progress byte");

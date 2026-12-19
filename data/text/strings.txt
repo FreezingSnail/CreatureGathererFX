@@ -20,7 +20,7 @@ namespace CreatureNames {
     creature18  = "skimray"
     creature19  = "billow"
     creature20  = "howl"
-    creature21  = "item"
+    creature21  = "item1"
     creature22  = "item2"
     creature23  = "zip"
     creature24  = "zap"

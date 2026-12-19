@@ -11,9 +11,11 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "generated/field_source_data.hpp"
 #include "src/GameState.hpp"
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/FieldSource.hpp"
+#include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/World.hpp"
 #include "src/flags/flag_bit_array.hpp"
@@ -36,16 +38,6 @@ constexpr uint8_t EXPECTED_DEFS[16] PROGMEM = {
     1, 3, 1, 0, // source 1 fossil row 3
     0, 4, 3, 0, // source 2 fish rows 4..6
     1, 7, 1, 0, // source 3 fossil row 7
-};
-constexpr uint8_t EXPECTED_ROWS[96] PROGMEM = {
-    6, 6, 3, 6, 17, 6, 17, 3, 6, 14, 4, 6,   // source 0 tier0
-    6, 6, 17, 17, 24, 18, 6, 17, 24, 18, 4, 6, // source 0 tier1
-    7, 18, 24, 6, 17, 18, 7, 24, 18, 17, 4, 6, // source 0 tier2
-    3, 14, 15, 3, 14, 15, 9, 3, 14, 15, 4, 6, // source 1 fossil
-    6, 6, 17, 6, 17, 18, 6, 24, 17, 18, 14, 16, // source 2 tier0
-    6, 17, 18, 24, 7, 17, 18, 24, 17, 18, 14, 16, // source 2 tier1
-    7, 18, 24, 17, 18, 7, 24, 18, 7, 24, 14, 16, // source 2 tier2
-    14, 15, 3, 9, 14, 15, 3, 14, 15, 9, 14, 16, // source 3 fossil
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -133,7 +125,7 @@ uint8_t occupiedRecords() {
 bool speciesInRow(uint8_t species, uint8_t row) {
     const uint8_t base = static_cast<uint8_t>(row * 12);
     for (uint8_t i = 0; i < 10; ++i)
-        if (species == pgm_read_byte(EXPECTED_ROWS + base + i)) return true;
+        if (species == pgm_read_byte(FieldSourceFixture::fieldSourceTables + base + i)) return true;
     return false;
 }
 
@@ -157,7 +149,57 @@ bool journalBlocked() {
     return outcome() == static_cast<uint8_t>(FieldSource::JournalBlocked);
 }
 
+// Real regional offers must survive the trip through the collection, party
+// and v3 save. Include both capsules and the original/expanded ID boundary.
+void test_station_roster(FxTest &test) {
+    freshBoot();
+    struct Offer { uint8_t site, type, choice, species; };
+    const Offer offers[] = {{4, 0, 0, 21}, {4, 1, 0, 22}, {6, 2, 0, 31},
+                            {2, 1, 1, 32}, {6, 0, 2, 63}};
+    uint8_t index = 0;
+    for (const Offer &offer : offers) {
+        const uint8_t lure = item::lureId(offer.type, 2);
+        addLure(lure, 1);
+        uint8_t species = 255, width = 0, slot = 255;
+        uint24_t name = 0;
+        bool ok = LureZone::openStationOffers(LureStation::rowForSite(offer.site),
+                                              offer.site, lure) &&
+                  LureZone::boxOfferRow(offer.choice, species, name, width) &&
+                  species == offer.species && width > 0 &&
+                  LureZone::boxCommit({lure, static_cast<uint8_t>(offer.type + 1),
+                                       offer.choice, species}, slot) == LureZone::BoxResult::Stored &&
+                  slot == index && lureCount(lure) == 0;
+        LureZone::closePicker();
+        StoreRecord record = {};
+        ok = ok && storeRead(slot, record) && record.id == offer.species &&
+             record.attackMask == readCreatureMask(record.id);
+        if (ok && index >= 2) {
+            const uint8_t party = index - 2;
+            player.party[party].load(record);
+            player.creatureHPs[party] = index;
+            ok = storeAssign(party, slot, index);
+        }
+        test.expectEqIdx(ok, true, F("station recruit"), offer.species);
+        ++index;
+    }
+    bool ok = runSave();
+    player = Player();
+    ok &= SaveController::load();
+    index = 0;
+    for (const Offer &offer : offers) {
+        StoreRecord record = {};
+        ok &= storeRead(index, record) && record.id == offer.species &&
+              record.attackMask == readCreatureMask(offer.species);
+        if (index >= 2)
+            ok &= player.party[index - 2].id == offer.species &&
+                  player.creatureHPs[index - 2] == index && record.hpEncoded == index + 1;
+        ++index;
+    }
+    test.expectEq(ok, true, F("station v3 reload"));
+}
+
 void test_field_prod(FxTest &test) {
+    test_station_roster(test);
     bool ok = true;
     freshBoot();
 
@@ -171,7 +213,7 @@ void test_field_prod(FxTest &test) {
     uint8_t rows[96] = {};
     FX::readDataBytes(FieldSources::fieldSourceTables, rows, sizeof(rows));
     for (uint8_t i = 0; i < sizeof(rows); ++i)
-        ok &= rows[i] == pgm_read_byte(EXPECTED_ROWS + i);
+        ok &= rows[i] == pgm_read_byte(FieldSourceFixture::fieldSourceTables + i);
     test.expectEq(ok, true, F("packed field sources 0..3"));
 
     // --- Shellstone authored face scripts: source 0 fish, source 1 fossil --
@@ -179,7 +221,7 @@ void test_field_prod(FxTest &test) {
     addLure(item::lureId(1, 0), 1);
     addLure(item::lureId(1, 1), 1);
     addLure(item::lureId(1, 2), 1);
-    placeAt(25, 10, Direction::UP);
+    placeAt(17, 74, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(0, 2, 4) &&
          lureCount(item::lureId(1, 2)) == 0 &&
@@ -189,7 +231,7 @@ void test_field_prod(FxTest &test) {
     test.expectEq(ok, true, F("A2 field0 tier2"));
     pressA();
     ok = !FieldSource::dialogOpen();
-    placeAt(34, 18, Direction::UP);
+    placeAt(26, 82, Direction::UP);
     pressA();
     ok &= stored() && recordBelongsTo(1, 3, 4) &&
           lureCount(item::lureId(1, 1)) == 1 &&
@@ -200,7 +242,7 @@ void test_field_prod(FxTest &test) {
     // --- Fossil Grotto authored face scripts: source 2 fish, source 3 fossil
     freshBoot();
     addLure(item::lureId(0, 2), 2); // non-water lure ignored by fishing
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = needLure() && occupiedRecords() == 0 &&
          lureCount(item::lureId(0, 2)) == 2;
@@ -208,7 +250,7 @@ void test_field_prod(FxTest &test) {
     pressA();
 
     addLure(item::lureId(1, 0), 1);
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(0, 4, 14) &&
          lureCount(item::lureId(1, 0)) == 0 &&
@@ -218,7 +260,7 @@ void test_field_prod(FxTest &test) {
 
     addLure(item::lureId(1, 0), 1);
     addLure(item::lureId(1, 1), 1);
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(1, 5, 14) &&
          lureCount(item::lureId(1, 1)) == 0 &&
@@ -229,7 +271,7 @@ void test_field_prod(FxTest &test) {
 
     addLure(item::lureId(1, 0), 1);
     addLure(item::lureId(1, 2), 1);
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(2, 6, 14) &&
          lureCount(item::lureId(1, 2)) == 0 &&
@@ -238,7 +280,7 @@ void test_field_prod(FxTest &test) {
     test.expectEq(ok, true, F("A7 field2 tier2"));
     pressA();
 
-    placeAt(56, 40, Direction::UP);
+    placeAt(118, 77, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(3, 7, 14) &&
          !player.party[0].occupied() &&
@@ -249,7 +291,7 @@ void test_field_prod(FxTest &test) {
 
     player.party[0].id = 0;
     player.party[0].level = 20;
-    placeAt(56, 40, Direction::UP);
+    placeAt(118, 77, Direction::UP);
     pressA();
     ok = stored() && recordBelongsTo(4, 7, 16) &&
          player.party[0].id == 0 && player.party[0].level == 20;
@@ -270,7 +312,7 @@ void test_field_prod(FxTest &test) {
     }
     addLure(item::lureId(1, 0), 2);
     addLure(item::lureId(1, 2), 1);
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = filled && collectionFull() && occupiedRecords() == STORE_CAPACITY &&
          lureCount(item::lureId(1, 2)) == 1 &&
@@ -288,7 +330,7 @@ void test_field_prod(FxTest &test) {
     pending.exp = 27;
     pending.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i) storeWrite(i, pending);
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok = journalBlocked() && journalCount() == 16 && occupiedRecords() == 16 &&
          lureCount(item::lureId(1, 2)) == 1 &&
@@ -297,7 +339,7 @@ void test_field_prod(FxTest &test) {
     ok = runSave() && journalCount() == 0;
     pressA();
     ok &= !FieldSource::dialogOpen();
-    placeAt(62, 38, Direction::UP);
+    placeAt(125, 80, Direction::UP);
     pressA();
     ok &= stored() && recordBelongsTo(16, 6, 14) &&
           lureCount(item::lureId(1, 2)) == 0 &&
@@ -315,7 +357,7 @@ void test_field_prod(FxTest &test) {
     ok &= SaveController::load();
     StoreRecord restored = {};
     ok &= FieldSource::dialogOpen() == false &&
-          WorldEngine::location() == at(62, 38) &&
+          WorldEngine::location() == at(125, 80) &&
           lureCount(item::lureId(1, 2)) == 0 &&
           lureCount(item::lureId(1, 0)) == 2 &&
           !player.party[0].occupied() && occupiedRecords() == 17 &&

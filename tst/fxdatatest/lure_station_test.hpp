@@ -61,7 +61,7 @@ void test_lure_station(FxTest &test) {
     freshGame();
     LureStation::reset();
     pressT(test); // dismiss start cue
-    gameState.playerLocation = To1D(16, 5);
+    gameState.playerLocation = To1D(81, 78); // Open Bay guide
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
@@ -111,7 +111,7 @@ void test_lure_station(FxTest &test) {
     test.expectEq(LureStation::active(), false, F("idle"));
 
     // --- regular lure from the real plant -----------------------------------
-    gameState.playerLocation = To1D(PLOT_X, PLOT_Y + 1);
+    gameState.playerLocation = To1D(81, 74); // Open Bay plot 0
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();

@@ -49,26 +49,17 @@ void ChunkTest(TestSuite &suite) {
                 "blob33 slot");
     test.assert(Chunk::scriptSlotAddr(base, 65), static_cast<uint24_t>(base + 8320),
                 "blob65 slot");
-    // Packet .8 wire prefixes (fxdata/generated/scripts.hpp): blob0 is the
-    // two guarded dormant stand records, blob33 is door stand + rest/guide
-    // face records, blob65 is the return-door stand record. Each begins
-    // with a stand record tag (event format, not a legacy opcode).
-    // A12: every flag guard/set/clear carries a two-byte (saved byte, bit
-    // mask) operand pair instead of one bit index, so each blob grows by
-    // exactly its flag operand count: blob0 22 + 2 = 24, blob33 66 + 5 = 71,
-    // blob65 8 + 0 = 8. LS8 first-town station cues add four bytes to the
-    // guide face record body (three started pages plus the pre-starter
-    // wording), so blob33 grows from 71 to 75. The saved allocation (flag n
-    // = bit n%8 of byte n/8) and therefore the save encoding is unchanged.
-    test.assert(sizeof(blob0), static_cast<size_t>(24), "generated blob0 prefix size");
-    test.assert(sizeof(blob33), static_cast<size_t>(75), "generated blob33 prefix size");
-    test.assert(sizeof(blob65), static_cast<size_t>(8), "generated blob65 prefix size");
-    test.assert(blob0[0], static_cast<uint8_t>(EventRecordTag::Stand),
-                "generated blob0 first record tag");
-    test.assert(blob33[0], static_cast<uint8_t>(EventRecordTag::Stand),
-                "generated blob33 first record tag");
-    test.assert(blob65[0], static_cast<uint8_t>(EventRecordTag::Stand),
-                "generated blob65 first record tag");
+    // Sample actual Open Bay slots. Starter Town has both guarded door
+    // and box events, while the guide and Shellstone box begin with Face.
+    test.assert(sizeof(blob585), static_cast<size_t>(88), "town door and box size");
+    test.assert(sizeof(blob618), static_cast<size_t>(57), "guide gift size");
+    test.assert(sizeof(blob611), static_cast<size_t>(20), "Shellstone station size");
+    test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),
+                "town door stand");
+    test.assert(blob618[0], static_cast<uint8_t>(EventRecordTag::Face),
+                "guide face");
+    test.assert(blob611[0], static_cast<uint8_t>(EventRecordTag::Face),
+                "Shellstone station face");
 
     test.assert(Chunk::chunkChanged(Chunk::chunkAt(7, 3), Chunk::chunkAt(7, 3)), false,
                 "no transition within a chunk");

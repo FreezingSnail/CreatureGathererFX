@@ -19,7 +19,7 @@ uint24_t readEffectStringAddress() {
 }
 
 uint8_t readCreatureNameWidth(uint8_t id) {
-    return id == 3 ? 60 : (id < 32 ? 70 : 0);
+    return id == 3 ? 60 : (id < creatureFixtureCount ? 70 : 0);
 }
 
 uint8_t readMoveNameWidth(uint16_t id) {

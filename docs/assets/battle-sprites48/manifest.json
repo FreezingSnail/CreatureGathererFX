@@ -760,9 +760,9 @@
     },
     {
       "id": 21,
-      "name": "item",
+      "name": "item1",
       "view": "front",
-      "file": "48x48/21-item-front_48x48.png",
+      "file": "48x48/21-item1-front_48x48.png",
       "source": "docs/assets/creature-roster/native48/pair-3.png",
       "sourceFacing": "left",
       "facing": "right",
@@ -773,15 +773,15 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 1260,
-      "transparent": 1044,
-      "white": 636
+      "opaque": 1512,
+      "transparent": 792,
+      "white": 487
     },
     {
       "id": 21,
-      "name": "item",
+      "name": "item1",
       "view": "back",
-      "file": "48x48/21-item-back_48x48.png",
+      "file": "48x48/21-item1-back_48x48.png",
       "source": "docs/assets/creature-roster/native48/pair-3.png",
       "mirrored": false,
       "sourceCell": {
@@ -790,9 +790,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 1218,
-      "transparent": 1086,
-      "white": 820
+      "opaque": 1512,
+      "transparent": 792,
+      "white": 470
     },
     {
       "id": 22,
@@ -809,9 +809,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 1638,
-      "transparent": 666,
-      "white": 1057
+      "opaque": 1512,
+      "transparent": 792,
+      "white": 474
     },
     {
       "id": 22,
@@ -826,9 +826,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 1558,
-      "transparent": 746,
-      "white": 1091
+      "opaque": 1512,
+      "transparent": 792,
+      "white": 475
     },
     {
       "id": 23,

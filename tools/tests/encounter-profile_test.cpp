@@ -64,7 +64,7 @@ std::vector<uint8_t> validTables() {
     for (uint8_t table = 0; table < kLegacyTables; ++table) {
         const std::size_t base = static_cast<std::size_t>(table) * Encounter::TABLE_BYTES;
         for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
-            tables[base + slot] = static_cast<uint8_t>((table + slot) % kSpeciesCount);
+            tables[base + slot] = static_cast<uint8_t>((table + slot) % Creature::SPECIES_COUNT);
         }
         tables[base + Encounter::SLOT_COUNT] = 1;
         tables[base + Encounter::SLOT_COUNT + 1] = 31;
@@ -106,10 +106,10 @@ Selected referenceSelect(const std::vector<uint8_t> &zones,
             return {false, 0, 0};
         }
         for (uint8_t index = 0; index < Encounter::SLOT_COUNT; ++index) {
-            if (tables[table + index] >= kSpeciesCount) return {false, 0, 0};
+            if (tables[table + index] >= Creature::SPECIES_COUNT) return {false, 0, 0};
         }
         if (slot >= Encounter::SLOT_COUNT ||
-            tables[table + slot] >= kSpeciesCount) return {false, 0, 0};
+            tables[table + slot] >= Creature::SPECIES_COUNT) return {false, 0, 0};
         int16_t level = static_cast<int16_t>(partyAverage) +
             static_cast<int8_t>(zones[base + 9]);
         const int16_t floor = tables[table + Encounter::SLOT_COUNT];
@@ -237,6 +237,9 @@ int main() {
 
     std::vector<uint8_t> invalidTables = validTables();
     invalidTables[0] = 32;
+    invalidTables[1] = 63;
+    require(validateEncounterData(validZones(), invalidTables, error), "expansion species rejected");
+    invalidTables[0] = 64;
     expectRejected(validZones(), invalidTables, "species ID");
     invalidTables = validTables();
     invalidTables[Encounter::SLOT_COUNT] = 0;

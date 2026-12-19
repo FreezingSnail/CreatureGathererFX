@@ -1,3 +1,4 @@
+#include "../../creature/Creature.hpp"
 #include "BattleMenu.hpp"
 #include "BattleNameCache.hpp"
 #include "DuelView.hpp"
@@ -47,11 +48,6 @@ constexpr uint8_t NAV_UP = 1u << 7;
 
 constexpr uint8_t MENU_PARTY_SLOT_COUNT = 3;
 constexpr uint8_t PARTY_ROWS = 2;
-#ifdef CGFX_TRAINER_DEMO_EXPANSION
-constexpr uint8_t CREATURE_ID_COUNT = 64;
-#else
-constexpr uint8_t CREATURE_ID_COUNT = 32;
-#endif
 
 MenuIntent noIntent() { return {MenuIntentKind::None, 0}; }
 MenuIntent intent(MenuIntentKind kind, uint8_t index = 0) { return {kind, index}; }
@@ -143,7 +139,7 @@ void BattleMenu::beginParty(const battle::BattleView &view) {
         if (!summary.alive || summary.hp == 0) continue;
         const uint8_t row = payload_.party.count++;
         payload_.party.slots[row] = slot;
-        if (summary.id >= CREATURE_ID_COUNT) continue;
+        if (summary.id >= Creature::SPECIES_COUNT) continue;
         cacheCreatureName(payload_.party.names[row],
                           payload_.party.widths[row], summary.id);
         ++reads;

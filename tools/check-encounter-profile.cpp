@@ -19,8 +19,6 @@
 // bounds. The packed mode additionally proves the published FX addresses point
 // at the authored bytes in dist/fxdata-data.bin.
 namespace {
-// Mirrors Encounter.cpp's SPECIES_COUNT: the generated store holds 32 species.
-constexpr uint8_t kSpeciesCount = 32;
 // A zone's lure mask may only name the four supported lure types.
 constexpr uint8_t kLureMaskBits =
     static_cast<uint8_t>((1u << Encounter::NIBBLE_COUNT) - 1);
@@ -110,7 +108,7 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
     for (std::size_t table = 0; table < tableCount; ++table) {
         const std::size_t base = table * Encounter::TABLE_BYTES;
         for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
-            if (tables[base + slot] >= kSpeciesCount) {
+            if (tables[base + slot] >= Creature::SPECIES_COUNT) {
                 error = "table species ID is outside the generated roster";
                 return false;
             }
@@ -243,7 +241,7 @@ bool validateDerivedEncounterRows(const std::vector<uint8_t> &zones,
             continue;
         }
         for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) {
-            if (rows[row + slot] >= kSpeciesCount) {
+            if (rows[row + slot] >= Creature::SPECIES_COUNT) {
                 error = "derived row species ID is outside the generated roster";
                 return false;
             }

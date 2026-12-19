@@ -28,6 +28,19 @@ Bay and adds Dewcap Grove, Crystal Cavern and Fossil Grotto as their captains
 fall. The west pier in Fossil Grotto leads home. Saves from the previous
 map resume in Starter Town once, retaining their party and story progress.
 
+### Collecting all 64 creatures
+
+The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
+creature. Search by name, region, lure or move. Use GATHER during wild battles
+to earn lures, deposit one at a gathering box, then walk 12 steps and return.
+Each region offers three choices per lure type. Fishing and fossils in Shellstone
+Bay and Fossil Grotto cover the remaining species.
+
+Both capsule creatures appear in the wild in Market City. Try a Spirit lure
+at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
+Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs and the v3
+save format are unchanged.
+
 ## Generate and validate
 
 Run `make gen` to generate game data, native sprite/font sources, and package the FX image with
@@ -35,6 +48,17 @@ Run `make gen` to generate game data, native sprite/font sources, and package th
 sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo` targets use
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
+
+The compiler must support species 21 and 22 in area contracts and IDs up
+to 63 in the world validator. To use a matching sibling checkout locally,
+run these commands from the game root.
+
+```sh
+(cd ../CreatureGathererTools && cargo build --locked -p cgfx-core --bin cgfx-tools)
+export PATH="$PWD/../CreatureGathererTools/target/debug:$PATH"
+make gen
+node --test tools/tests/open-bay-roster_test.mjs
+```
 
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected
@@ -179,7 +203,7 @@ Rock (Ironbody), and Hedge (Rejuvenate/Pollen). Selected move PP appears at the 
 of the move menu; `*` means unlimited. Battles still have one active creature per side.
 To preview the gathering expansion roster, run `make battle-test BATTLE_TEST_EXPANSION=1`
 with `ARDENS=/path/to/Ardens`. This isolated build uses creatures 32–63 for its player and trainer
-parties; the normal encounter catalog and save format remain at 32 creatures.
+parties. The regular game also supports all 64 species.
 
 ```sh
 make build BUILD_DIR=build/trainer-demo \

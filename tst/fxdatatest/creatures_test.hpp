@@ -175,19 +175,9 @@ void test_expansion_boundaries(FxTest &test) {
 
         const uint8_t nameLength = creatures_detail::flashStringLength(names[slot]);
         test.expectEqIdx(nameLength > 0, true, F("boundary.nameAuthored"), id);
-#ifdef CGFX_TRAINER_DEMO_EXPANSION
         test.expectEqIdx(readCreatureNameWidth(id),
                          static_cast<uint8_t>(5 * (nameLength + 1)),
                          F("boundary.nameWidth"), id);
-#else
-        // The shipping name-width table intentionally covers the original 32
-        // ids until ed7.2; boundary 31 still proves the symbolic label width.
-        if (id < 32) {
-            test.expectEqIdx(readCreatureNameWidth(id),
-                             static_cast<uint8_t>(5 * (nameLength + 1)),
-                             F("boundary.nameWidth"), id);
-        }
-#endif
         const uint24_t expectedName =
             id == 31 ? creature31 : (id == 32 ? creature32 : creature63);
         test.expectEqIdx(readCreatureNameAddress(id) == expectedName, true,
@@ -225,11 +215,7 @@ void test_creatures(FxTest &test) {
     test_expansion_boundaries(test);
 
     constexpr uint8_t encounterLevel = 5;
-    // The shipped encounter table remains limited to the original roster;
-    // exercise its upper edge while the loop above checks all packed records.
-    const uint8_t encounterIds[] = {0, 31};
-    for (uint8_t fixtureIndex = 0; fixtureIndex < sizeof(encounterIds); ++fixtureIndex) {
-        const uint8_t id = encounterIds[fixtureIndex];
+    for (uint8_t id = 0; id < creatureFixtureCount; ++id) {
         CreatureData_t expected;
         memcpy_P(&expected, creatureFixtures + id, sizeof(expected));
 

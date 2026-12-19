@@ -2,7 +2,7 @@
 // GS-3 permanent host acceptance for post-beta growth (jp8.12.3.3):
 // - packed learn-row resolution: exact/below level, other species, zero mask,
 //   already-known, add, cap-4 lowest-bit replacement, row order, empty table;
-// - all six later evolution edges at threshold 14 and below;
+// - all regional evolution edges at threshold and below;
 // - wild-win evolve monitor: source learn rows are not applied, the target kit
 //   replaces the stored mask, and the target learn row is applied after the kit
 //   in the same write; level-up without evolve learns;
@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "test.hpp"
+#include "fxdatatest/generated/evolution_data.hpp"
 #include "src/FXDataFake.hpp"
 #include "src/fxdata.h"
 #include "src/creature/LevelCurve.hpp"
@@ -62,13 +63,12 @@ static_assert(Evolution::learnLevel - Evolution::learnSpecies == 15,
 void installGrowthTable() {
     fxDataFake::dataBase = Evolution::evolutionSource;
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
-    const uint8_t sources[12] = {0, 1, 3, 4, 6, 7, 15, 17, 19, 23, 25, 27};
-    const uint8_t targets[12] = {1, 2, 4, 5, 7, 8, 16, 18, 20, 24, 26, 28};
-    const uint8_t levels[12] = {8, 16, 8, 16, 8, 16, 14, 14, 14, 14, 14, 14};
-    for (uint8_t i = 0; i < 12; ++i) {
-        fxDataFake::dataBytes[sourceOffset + i] = sources[i];
-        fxDataFake::dataBytes[targetOffset + i] = targets[i];
-        fxDataFake::dataBytes[levelOffset + i] = levels[i];
+    static_assert(CreatureEvolution::kEdgeCount == EvolutionFixture::evolutionEdgeCount,
+                  "all authored evolution edges must be packed");
+    for (uint8_t i = 0; i < CreatureEvolution::kEdgeCount; ++i) {
+        fxDataFake::dataBytes[i] = EvolutionFixture::evolutionSource[i];
+        fxDataFake::dataBytes[targetOffset + i] = EvolutionFixture::evolutionTarget[i];
+        fxDataFake::dataBytes[levelOffset + i] = EvolutionFixture::evolutionLevel[i];
     }
     for (uint8_t i = 0; i < CreatureEvolution::kLearnRowCount; ++i)
         fxDataFake::dataBytes[learnSpeciesOffset + i] = 0xFF;
@@ -225,19 +225,15 @@ void GrowthLearnMaskTest(TestSuite &suite) {
 void GrowthLaterEdgeTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(12),
-                "six beta plus six later edges");
-    const uint8_t sources[6] = {15, 17, 19, 23, 25, 27};
-    const uint8_t targets[6] = {16, 18, 20, 24, 26, 28};
-    for (uint8_t i = 0; i < 6; ++i) {
-        test.assert(CreatureEvolution::targetFor(sources[i], 13),
-                    CreatureEvolution::NO_TARGET,
-                    "later edge below threshold 14 does not fire");
-        test.assert(CreatureEvolution::targetFor(sources[i], 14),
-                    targets[i], "later edge fires at threshold 14");
-        test.assert(CreatureEvolution::targetFor(sources[i], 1),
-                    CreatureEvolution::NO_TARGET,
-                    "later edge never fires at level 1");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(28),
+                "six starter edges and 22 regional edges");
+    for (uint8_t i = 6; i < CreatureEvolution::kEdgeCount; ++i) {
+        const uint8_t id = EvolutionFixture::evolutionSource[i];
+        const uint8_t level = EvolutionFixture::evolutionLevel[i];
+        test.assert(CreatureEvolution::targetFor(id, level - 1),
+                    CreatureEvolution::NO_TARGET, "wait for the authored threshold");
+        test.assert(CreatureEvolution::targetFor(id, level),
+                    EvolutionFixture::evolutionTarget[i], "fire at the authored threshold");
     }
     suite.addTest(test);
 }

@@ -1,3 +1,4 @@
+#include "../../creature/Creature.hpp"
 #include "BattleScene.hpp"
 
 #include "BattleLayout.hpp"
@@ -13,8 +14,6 @@
 namespace battle {
 namespace BattleScene {
 namespace {
-
-constexpr uint8_t SPECIES_COUNT = 64;
 
 uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
     if (maximum == 0) return 0;
@@ -293,7 +292,7 @@ void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
     // sprite, so a drained slot never renders species 0 as an occupied creature.
     // Species 0 at a real level is a normal creature and still draws.
     if (creature.level == 0) return;
-    if (creature.id >= SPECIES_COUNT) return;
+    if (creature.id >= Creature::SPECIES_COUNT) return;
 
     const uint16_t frame = static_cast<uint16_t>(creature.id) * 2u +
         (isPlayer ? 1u : 0u);
