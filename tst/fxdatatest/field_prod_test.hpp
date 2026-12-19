@@ -12,8 +12,10 @@
 
 #include "fxtest.hpp"
 #include "generated/field_source_data.hpp"
+#include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/creature/LevelCurve.hpp"
+#include "src/engine/draw.h"
 #include "src/engine/world/FieldSource.hpp"
 #include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/LureZone.hpp"
@@ -30,6 +32,8 @@
 #include "src/save/Journal.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+
+extern uint16_t flag_started;
 
 namespace field_prod_detail {
 
@@ -61,6 +65,40 @@ bool worldFrame(uint8_t held, uint8_t edge) {
 }
 
 bool pressA() { return worldFrame(0, A_BUTTON); }
+void menuEdge(uint8_t button) { worldFrame(0, button); }
+
+uint8_t directionButton(Direction direction) {
+    switch (direction) {
+    case Direction::LEFT: return LEFT_BUTTON;
+    case Direction::RIGHT: return RIGHT_BUTTON;
+    case Direction::UP: return UP_BUTTON;
+    case Direction::DOWN: return DOWN_BUTTON;
+    }
+    return 0;
+}
+
+void face(Direction direction) {
+    WorldEngine::inputFromButtons(worldState(), 0);
+    worldState().motion.directionAndFlags = static_cast<uint8_t>(
+        (worldState().motion.directionAndFlags & ~0x03) |
+        static_cast<uint8_t>(direction));
+}
+
+bool walk(Direction direction, uint8_t tiles) {
+    for (uint8_t tile = 0; tile < tiles; ++tile) {
+        if (gameState.state != GameState_t::WORLD) return false;
+        drawMapFast(worldState());
+        const uint16_t start = gameState.playerLocation;
+        const uint8_t button = directionButton(direction);
+        for (uint8_t frame = 0; frame < 16; ++frame) {
+            WorldEngine::inputFromButtons(worldState(), button);
+            WorldEngine::moveChar(worldState());
+            if (gameState.state != GameState_t::WORLD) return false;
+        }
+        if (gameState.playerLocation == start) return false;
+    }
+    return true;
+}
 
 void placeAt(uint8_t x, uint8_t y, Direction dir) {
     gameState.state = GameState_t::WORLD;
@@ -120,6 +158,32 @@ uint8_t occupiedRecords() {
         if (storeRead(slot, record) && record.id != 255) ++count;
     }
     return count;
+}
+
+uint8_t recordsOfSpecies(uint8_t id) {
+    uint8_t count = 0;
+    for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
+        StoreRecord record = {};
+        if (storeRead(slot, record) && record.id == id) ++count;
+    }
+    return count;
+}
+
+bool recordMatches(uint8_t species, uint8_t offerLevel) {
+    uint8_t matches = 0;
+    bool ok = true;
+    for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
+        StoreRecord record = {};
+        if (storeRead(slot, record) && record.id == species) {
+            ++matches;
+            ok &= record.attackMask == readCreatureMask(species) &&
+                  record.exp == levelExpThreshold(offerLevel) &&
+                  record.hpEncoded == 0 &&
+                  (record.reserved[0] | record.reserved[1] |
+                   record.reserved[2]) == 0;
+        }
+    }
+    return ok && matches == 1;
 }
 
 bool speciesInRow(uint8_t species, uint8_t row) {
@@ -198,8 +262,164 @@ void test_station_roster(FxTest &test) {
     test.expectEq(ok, true, F("station v3 reload"));
 }
 
+// Site 5 (Crystal Cavern) lure-group runtime roster proof: place every
+// offered lure type at the authored station through the World box/station
+// picker, advance the authored 12 steps, open Reveal/Choice/Confirm and commit
+// expansion species 48..52 through the production box transaction, verify the
+// chosen global dialog and stored records/attack masks, then save/reload.
+void test_crystal_site5_roster(FxTest &test) {
+    constexpr uint8_t SITE5 = 5;
+    static const uint8_t picks[20] PROGMEM = {
+        0, 1, 48, 1, // spirit group [9,48,27] -> species 48
+        1, 0, 49, 1, // water group [49,23,10] -> species 49
+        2, 0, 50, 1, // wind group [50,28,15] -> species 50
+        3, 0, 51, 2, // earth group [51,52,14] -> species 51 (2 lures)
+        3, 1, 52, 0, // earth group remaining lure -> species 52
+    };
+    static const uint8_t plotLures[4] PROGMEM = {
+        0, // plot 0 town -> item 1 (spirit type 0)
+        1, // plot 1 Bay -> item 4 (water type 1)
+        4, // plot 4 Market -> item 7 (wind type 2)
+        5, // plot 5 Crystal -> item 11 (earth type 3)
+    };
+    const uint8_t offerLevel = readByte(Rewards::offerLevel);
+    freshBoot();
+    LureStation::reset();
+    LureStation::close();
+    setFlagById(gameState, flag_started);
+    const uint8_t row = LureStation::rowForSite(SITE5);
+    uint8_t expectedCount = 0;
+    for (uint8_t i = 0; i < 5; ++i) {
+        const uint8_t type = pgm_read_byte(picks + i * 4 + 0);
+        const uint8_t choice = pgm_read_byte(picks + i * 4 + 1);
+        const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
+        const uint8_t add = pgm_read_byte(picks + i * 4 + 3);
+        const uint8_t lure = readByte(
+            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        if (add != 0) addLure(lure, add);
+        const uint8_t countBefore = lureCount(lure);
+        const uint8_t spendableBefore =
+            item::inventorySpendableCount(player.inventory,
+                                          item::ItemKind::Lure, lure);
+        uint8_t triple[3] = {};
+        LureStation::groupTriple(row, type, triple);
+        bool ok = row == SITE5 && item::lureTypeOf(lure) == type &&
+                  triple[choice] == species &&
+                  countBefore >= 1 && spendableBefore == countBefore;
+        placeAt(151, 43, Direction::UP);
+        ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
+        uint8_t picked = 0, parts = 0;
+        uint24_t n0 = 0, n1 = 0;
+        ok &= LureZone::pickerCount() == 1 &&
+              LureZone::pickerRow(0, picked, parts, n0, n1) &&
+              picked == lure && n0 != 0 && n1 != 0;
+        menuEdge(A_BUTTON);
+        ok &= !LureZone::pickerOpen() && LureStation::active() &&
+              LureStation::activeSite() == SITE5 &&
+              LureStation::activeLure() == lure &&
+              LureStation::activeSteps() == 0 &&
+              LureStation::boxFrameForSite(SITE5) == 5 &&
+              LureStation::boxFrameForSite(0) == 4 &&
+              item::heldLure() == lure &&
+              lureCount(lure) == countBefore &&
+              item::inventorySpendableCount(player.inventory,
+                                            item::ItemKind::Lure, lure) ==
+                  static_cast<uint8_t>(countBefore - 1);
+        for (uint8_t step = 0; step < 6; ++step)
+            ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
+        face(Direction::UP);
+        ok &= WorldEngine::location() == at(151, 43) &&
+              LureStation::activeSteps() == 12 &&
+              static_cast<uint8_t>(LureStation::phase(SITE5)) ==
+                  static_cast<uint8_t>(LureStation::Phase::Ready) &&
+              LureStation::boxFrameForSite(SITE5) == 7 &&
+              LureStation::boxFrameForSite(0) == 4;
+        ok &= pressA() &&
+              static_cast<uint8_t>(LureStation::page()) ==
+                  static_cast<uint8_t>(LureStation::Page::Reveal);
+        uint8_t s0 = 0, s1 = 0, s2 = 0;
+        uint24_t m0 = 0, m1 = 0, m2 = 0;
+        LureZone::boxOfferName(0, s0, m0);
+        LureZone::boxOfferName(1, s1, m1);
+        LureZone::boxOfferName(2, s2, m2);
+        ok &= s0 == triple[0] && s1 == triple[1] && s2 == triple[2] &&
+              m0 != 0 && m1 != 0 && m2 != 0;
+        menuEdge(A_BUTTON); // Reveal -> Choice
+        ok &= static_cast<uint8_t>(LureStation::page()) ==
+                  static_cast<uint8_t>(LureStation::Page::Choice) &&
+              LureZone::boxOfferCursor() == 0;
+        for (uint8_t cursor = 0; cursor < choice; ++cursor)
+            menuEdge(DOWN_BUTTON);
+        ok &= LureZone::boxOfferCursor() == choice;
+        menuEdge(A_BUTTON); // Choice -> Confirm
+        ok &= static_cast<uint8_t>(LureStation::page()) ==
+              static_cast<uint8_t>(LureStation::Page::Confirm);
+        menuEdge(A_BUTTON); // Confirm -> boxCommit/Stored
+        ok &= !LureStation::active() &&
+              item::heldLure() == LureStation::LURE_NONE &&
+              LureStation::openOverlay() &&
+              static_cast<uint8_t>(LureStation::page()) ==
+                  static_cast<uint8_t>(LureStation::Page::Reveal) &&
+              LureZone::boxResult() == LureZone::BoxResult::Stored &&
+              lureCount(lure) == static_cast<uint8_t>(countBefore - 1) &&
+              item::inventorySpendableCount(player.inventory,
+                                            item::ItemKind::Lure, lure) ==
+                  static_cast<uint8_t>(countBefore - 1) &&
+              occupiedRecords() == static_cast<uint8_t>(expectedCount + 1) &&
+              recordMatches(species, offerLevel);
+        menuEdge(A_BUTTON); // joining cue -> chosen global dialog
+        ok &= !LureStation::openOverlay() && !LureStation::active() &&
+              dialogMenu.peek() && dialogMenu.dialogCount == 1;
+        pressA();
+        ok &= !dialogMenu.peek();
+        test.expectEqIdx(ok, true, F("site5 pick/store"), species);
+        ++expectedCount;
+    }
+
+    // All five expansion records and the consumed lures persist through v3
+    // SAVE/reload with no active station or held lure left behind.
+    bool ok = occupiedRecords() == 5;
+    for (uint8_t i = 0; i < 5; ++i) {
+        const uint8_t type = pgm_read_byte(picks + i * 4 + 0);
+        const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
+        const uint8_t lure = readByte(
+            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        ok &= recordMatches(species, offerLevel) &&
+              recordsOfSpecies(species) == 1 && lureCount(lure) == 0;
+    }
+    test.expectEq(ok, true, F("site5 roster"));
+    ok = runSave();
+    player = Player();
+    item::inventoryClear(player.inventory);
+    gameState.playerLocation = 0;
+    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    dialogMenu.clear();
+    FieldSource::reset();
+    LureZone::clear();
+    LureZone::closePicker();
+    LureZone::boxReset();
+    LureStation::reset();
+    LureStation::close();
+    ok &= SaveController::load();
+    ok &= WorldEngine::location() == at(151, 43) &&
+          occupiedRecords() == 5 && !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryNonZeroCount(player.inventory) == 0 &&
+          getFlagById(gameState, flag_started) && !dialogMenu.peek();
+    for (uint8_t i = 0; i < 5; ++i) {
+        const uint8_t type = pgm_read_byte(picks + i * 4 + 0);
+        const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
+        const uint8_t lure = readByte(
+            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        ok &= recordMatches(species, offerLevel) &&
+              recordsOfSpecies(species) == 1 && lureCount(lure) == 0;
+    }
+    test.expectEq(ok, true, F("site5 v3 reload"));
+}
+
 void test_field_prod(FxTest &test) {
     test_station_roster(test);
+    test_crystal_site5_roster(test);
     bool ok = true;
     freshBoot();
 
