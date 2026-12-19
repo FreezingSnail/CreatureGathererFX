@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "roster": {
+    "species_count": 64,
+    "renewable_lure_items": [2, 5, 8, 11],
+    "required_acquisition": {
+      "shellstone-bay": [40, 41, 42, 43, 44],
+      "huskfield-village": [32, 33, 34, 39],
+      "dewcap-grove": [35, 36, 37, 38, 60, 61],
+      "market-city": [21, 22, 53, 54, 55, 56, 57],
+      "crystal-cavern": [48, 49, 50, 51, 52],
+      "fossil-grotto": [45, 46, 47, 58, 59, 62, 63]
+    }
+  },
+  "encounters": {
+    "table_order": [
+      "beta",
+      "shellstone-bay",
+      "huskfield-village",
+      "dewcap-grove",
+      "market-city",
+      "crystal-cavern",
+      "fossil-grotto"
+    ],
+    "beta_levels": [2, 5],
+    "beta_base_min_distinct": 4,
+    "group_types": {
+      "0": "spirit",
+      "1": "water",
+      "2": "wind",
+      "3": "earth"
+    },
+    "inert_legacy_grid": true
+  },
+  "rewards": {
+    "starter": {
+      "species": [0, 3, 6],
+      "level": 3
+    },
+    "plant": {
+      "lure_type": 0,
+      "lure_tier": 1,
+      "item_id": 1,
+      "count": 1
+    },
+    "draw_percent_pins": {
+      "75": [0, 3, 6, 9],
+      "50": [10, 12, 13, 14]
+    },
+    "boss": {
+      "level": 8,
+      "trainer": true,
+      "gather_allowed": false,
+      "escape_allowed": false,
+      "repeat_reward": false
+    },
+    "beta_edges": [
+      [0, 1, 8],
+      [1, 2, 16],
+      [3, 4, 8],
+      [4, 5, 16],
+      [6, 7, 8],
+      [7, 8, 16]
+    ]
+  },
+  "battle_preset": {
+    "name": "beta"
+  },
+  "labels": {
+    "strings_source": "data/text/strings.txt"
+  },
+  "catalog": {
+    "key_prefixes": ["beta.", "habitat."],
+    "required_tag_sets": [
+      ["ground", "walkable"],
+      ["ground", "walkable", "encounter"],
+      ["ground", "walkable", "encounter", "wild"],
+      ["boundary", "scenery", "blocking"],
+      ["plot", "prop", "plantable"],
+      ["deposit", "prop", "spare"],
+      ["doorway"],
+      ["interior", "floor"],
+      ["block", "motif"]
+    ],
+    "pins": [
+      {"key": "beta.ground.plaza_pavers", "gid": 275, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.grove", "gid": 611, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.sand_route", "gid": 625, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.village_trail", "gid": 620, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.trail_tuft", "gid": 621, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.crop_sprouts", "gid": 624, "forbidden_tags": ["encounter", "wild"]},
+      {"key": "beta.ground.grove_cap", "gid": 622, "required_tags": ["wild"]},
+      {"key": "beta.ground.route_tracks", "gid": 630, "required_tags": ["wild"]},
+      {"key": "beta.plot.plant_plot", "gid": 551},
+      {"key": "beta.deposit.lure_box", "gid": 545},
+      {"key": "beta.door.husk_house", "gid": 609},
+      {"key": "beta.door.sprout_shop", "gid": 613},
+      {"key": "beta.floor.west_room", "gid": 8, "tsx_all_false": true},
+      {"key": "beta.motif.rock_wall", "block": 1},
+      {"key": "habitat.jetty", "gid": 803, "required_tags": ["route", "dry"]},
+      {"key": "habitat.pool", "gid": 848, "required_tags": ["encounter", "wild"]},
+      {"key": "habitat.sea", "required_tags": ["water"]},
+      {"key": "habitat.bank", "required_tags": ["shore"]}
+    ],
+    "habitat": {
+      "prefix": "habitat.",
+      "first_gid": 769,
+      "count": 80,
+      "explicit_properties": ["walkable", "water", "plantable", "lureBox", "encounter", "spare"],
+      "false_properties": ["plantable", "lureBox", "spare"],
+      "shore_tag": "shore"
+    }
+  },
+  "images": {
+    "packed_path": "images/tiles_16x16.png",
+    "atlas_path": "docs/assets/habitat-tiles/atlas.png",
+    "atlas_first_frame": 768,
+    "atlas_rows": 5,
+    "tile": 16,
+    "pocket_props_path": "images/pocketProps_16x16.png"
+  }
+}
