@@ -21,25 +21,22 @@
 // action_test.cpp (same testvm binary); guided clear_lure cases read it.
 extern uint8_t stubClearLureCalls;
 
-// Coordinates/flags mirror the generated EventFixture / flags.hpp constants
-// (guide (16,4); P11 lexical flags beta_complete=0, door=1, gift=2,
-// started=4), which cannot be #included on host (avr/pgmspace.h) -- the same
-// mirroring the .5 profile guard uses. Shipped globals are the P12 bodies;
-// script-level coverage below runs the real compiled bytes.
+// Mirror the shipped flag IDs here because the generated AVR header
+// includes avr/pgmspace.h and cannot be included in the host build.
 
 namespace event_fixture_detail {
 
 constexpr uint8_t kFlagBetaComplete = 0;
-constexpr uint8_t kFlagDoor = 1;
+constexpr uint8_t kFlagCoast = 1;
 constexpr uint8_t kFlagGift = 2;
 constexpr uint8_t kFlagLesson = 3;
 constexpr uint8_t kFlagStarted = 4;
 constexpr uint8_t kFlagMarketComplete = 8;
 constexpr uint8_t kFlagCrystalComplete = 9;
 constexpr uint8_t kFlagFossilComplete = 10;
-constexpr uint16_t kGuide = To1D(16, 4);
-constexpr uint16_t kDoorOut = To1D(12, 7); // stand -> warp (12,9)
-constexpr uint16_t kDoorIn = To1D(12, 9);  // stand -> warp (12,7)
+constexpr uint16_t kGuide = To1D(81, 77);
+constexpr uint16_t kDoorOut = To1D(75, 73);
+constexpr uint16_t kDoorIn = To1D(19, 99);
 
 inline void resetState(uint16_t location) {
     gameState = GameState();
@@ -111,23 +108,15 @@ inline void EventFixtureTest(TestRunner &runner) {
     using namespace event_fixture_detail;
     TestSuite suite("Event fixture VM (real compiler output)");
 
-    // ---- Guide: face (16,4) from all four valid approaches, both flag
-    // paths, in the player chunks the compiler fanned the record into.
+    // All four guide approaches now share a single script chunk.
     Test guide("guide fixture: four approaches, both guard paths");
     {
-        const uint16_t approaches[] = {To1D(15, 4), To1D(17, 4), To1D(16, 3),
-                                       To1D(16, 5)};
-        // Player chunks holding the guide record: north approach chunk and
-        // the guide's own chunk (west approach is covered via chunk 33
-        // below, which also carries the door stand record).
-        const uint16_t guideChunks[] = {
-            Chunk::chunkOfLocation(To1D(16, 3)),
-            Chunk::chunkOfLocation(To1D(17, 4)),
-        };
+        const uint16_t approaches[] = {To1D(80, 77), To1D(82, 77), To1D(81, 76),
+                                       To1D(81, 78)};
+        const uint16_t guideChunk = Chunk::chunkOfLocation(kGuide);
         ScriptVm vm = {};
-        for (uint16_t chunk : guideChunks) {
-            uint8_t slot[128];
-            if (!loadSlot(guide, chunk, slot)) break;
+        uint8_t slot[128];
+        if (loadSlot(guide, guideChunk, slot)) {
             uint8_t before[128];
             std::memcpy(before, slot, sizeof(slot));
             for (uint16_t current : approaches) {
@@ -208,17 +197,16 @@ inline void EventFixtureTest(TestRunner &runner) {
         }
         // Wrong-facing A and standing on the guide tile facing away: the
         // faced tile does not match, so no unrelated dialogue may queue.
-        uint8_t slot[128];
-        if (loadSlot(guide, guideChunks[1], slot)) {
-            resetState(To1D(15, 4));
+        if (loadSlot(guide, guideChunk, slot)) {
+            resetState(To1D(80, 77));
             EventRequest request =
-                vm.runLocal(slot, To1D(15, 4), To1D(14, 4), EventFacts());
+                vm.runLocal(slot, To1D(80, 77), To1D(79, 77), EventFacts());
             assertRequest(guide, request, EventRequestKind::None, 0, 0, 0,
                           "wrong-facing A: no request");
             guide.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                          "wrong-facing A: no dialogue");
             resetState(kGuide);
-            request = vm.runLocal(slot, kGuide, To1D(15, 4), EventFacts());
+            request = vm.runLocal(slot, kGuide, To1D(80, 77), EventFacts());
             assertRequest(guide, request, EventRequestKind::None, 0, 0, 0,
                           "standing on guide facing away: no request");
             guide.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
@@ -227,78 +215,61 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(guide);
 
-    // ---- Doors: stand warps both directions, exactly one returned warp,
-    // caller state intact; stand priority inside chunk 33. Applying the
-    // warp is World's job at .8 (device scripts suite proves it there);
-    // the core leaves the caller location intact, asserted below.
-    Test doors("door fixture: both directions, stand priority, one warp");
+    // The town building opens after the Trail captain. Both standing on
+    // the door and facing it should return the same warp.
+    Test doors("town building lock, stand priority and return");
     {
         ScriptVm vm = {};
-        uint8_t slot33[128];
-        uint8_t slot65[128];
-        const uint16_t chunk33 = Chunk::chunkOfLocation(kDoorOut);
-        const uint16_t chunk65 = Chunk::chunkOfLocation(kDoorIn);
-        if (loadSlot(doors, chunk33, slot33)) {
+        uint8_t slot[128];
+        if (loadSlot(doors, Chunk::chunkOfLocation(kDoorOut), slot)) {
             uint8_t before[128];
-            std::memcpy(before, slot33, sizeof(slot33));
-            resetState(kDoorOut);
-            EventRequest request =
-                vm.runLocal(slot33, kDoorOut, To1D(12, 8), EventFacts());
-            assertClaimed(doors, request, "door path fully consumed");
-            assertRequest(doors, request, EventRequestKind::Warp, 12, 9, 0,
-                          "door out returns exactly one warp to (12,9)");
-            doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                         "door warp queues no dialogue");
-            doors.assert(gameState.playerLocation, kDoorOut,
-                         "core warp leaves caller location intact");
-            doors.assert(std::memcmp(before, slot33, sizeof(slot33)), 0,
-                         "door execution does not mutate the slot");
-
-            // Same slot: stand on the door facing the guide tile. The
-            // stand warp must win and the guide face record must not run.
-            resetState(kDoorOut);
-            request = vm.runLocal(slot33, kDoorOut, kGuide, EventFacts());
-            assertRequest(doors, request, EventRequestKind::Warp, 12, 9, 0,
-                          "stand priority over guide face in chunk 33");
-            doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                         "stand priority: guide dialogue does not queue");
-
-            // Facing the rest tile (10,4) in the same slot must not run
-            // its heal+say face record either: stand still wins.
-            resetState(kDoorOut);
-            request = vm.runLocal(slot33, kDoorOut, To1D(10, 4),
-                                  EventFacts());
-            assertRequest(doors, request, EventRequestKind::Warp, 12, 9, 0,
-                          "stand priority over rest face in chunk 33");
-            doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                         "stand priority: rest dialogue does not queue");
-
-            // West approach to the guide through chunk 33 (no stand match).
-            resetState(To1D(15, 4));
-            request = vm.runLocal(slot33, To1D(15, 4), kGuide, EventFacts());
-            assertRequest(doors, request, EventRequestKind::None, 0, 0, 0,
-                          "chunk 33 west guide approach: no request");
-            doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(2),
-                         "chunk 33 west guide approach queues the gift pages");
-            doors.assert(dialogText(0), static_cast<uint16_t>(5),
-                         "chunk 33 west guide approach text 5 (gift)");
+            std::memcpy(before, slot, sizeof(slot));
+            for (bool stand : {false, true}) {
+                const uint16_t here = stand ? kDoorOut : To1D(75, 74);
+                // Request both records in one slot to check stand priority.
+                const uint16_t target = stand ? To1D(78, 73) : kDoorOut;
+                resetState(here);
+                EventRequest request = vm.runLocal(slot, here, target, EventFacts());
+                assertClaimed(doors, request, "door claims the locked interaction");
+                assertRequest(doors, request, EventRequestKind::None, 0, 0, 0,
+                              "locked door has no warp");
+                doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
+                             "locked door explains the requirement");
+                doors.assert(textString(dialogText(0)).find("Beat the Trail") == 0,
+                             true, "locked door names the Trail");
+                dialogMenu.clear();
+                setFlagById(gameState, kFlagBetaComplete);
+                request = vm.runLocal(slot, here, target, EventFacts());
+                assertClaimed(doors, request, "unlocked door claims the interaction");
+                assertRequest(doors, request, EventRequestKind::Warp, 19, 98, 0,
+                              "door opens into the town interior");
+                doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
+                             "door priority suppresses the box hint");
+                doors.assert(gameState.playerLocation, here,
+                             "world applies the warp after dispatch");
+            }
+            doors.assert(std::memcmp(before, slot, sizeof(slot)), 0,
+                         "door execution leaves the slot intact");
         }
-        if (loadSlot(doors, chunk65, slot65)) {
-            resetState(kDoorIn);
-            EventRequest request =
-                vm.runLocal(slot65, kDoorIn, To1D(12, 8), EventFacts());
-            assertClaimed(doors, request, "return door path fully consumed");
-            assertRequest(doors, request, EventRequestKind::Warp, 12, 7, 0,
-                          "door in returns exactly one warp to (12,7)");
-            doors.assert(gameState.playerLocation, kDoorIn,
-                         "core return warp leaves caller intact");
-
+        if (loadSlot(doors, Chunk::chunkOfLocation(kDoorIn), slot)) {
+            for (bool stand : {false, true}) {
+                const uint16_t here = stand ? kDoorIn : To1D(19, 98);
+                resetState(here);
+                const EventRequest request = vm.runLocal(
+                    slot, here, stand ? To1D(19, 98) : kDoorIn, EventFacts());
+                assertClaimed(doors, request, "exit mat claims the interaction");
+                assertRequest(doors, request, EventRequestKind::Warp, 75, 74, 0,
+                              "exit mat returns outside");
+                doors.assert(gameState.playerLocation, here,
+                             "return warp leaves caller intact");
+            }
             resetState(kDoorOut);
-            request = vm.runLocal(slot65, kDoorOut, kDoorIn, EventFacts());
+            const EventRequest request = vm.runLocal(slot, kDoorOut, To1D(75, 74),
+                                                     EventFacts());
             assertRequest(doors, request, EventRequestKind::None, 0, 0, 0,
-                          "wrong stand tile in door chunk: no warp");
+                          "unrelated slot has no warp");
             doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                         "wrong stand tile: no dialogue");
+                         "unrelated slot has no dialogue");
         }
         // Empty slot 0: no record matches anything.
         uint8_t slot0[128];
@@ -314,27 +285,24 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(doors);
 
-    // ---- Real terminal records beyond guide+door: box picker (chunk of
-    // (9,2)) and boss train (chunk of (21,9)) return typed requests; the
-    // world consumers land in packets .10/.16. The boss record also proves
-    // its guarded say+stop pair both ways on real bytes.
+    // Exercise the real starter box and Trail captain before and after unlock.
     Test terminals("real terminal records: picker and train requests");
     {
         ScriptVm vm = {};
         uint8_t slot[128];
-        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(9, 2)), slot)) {
-            resetState(To1D(8, 2));
+        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(78, 73)), slot)) {
+            resetState(To1D(78, 74));
             EventRequest request =
-                vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
+                vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
                           0, "box without gift points at the guide");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "box without gift queues the guide hint");
             terminals.assert(dialogText(0), static_cast<uint16_t>(8),
                              "box without gift text 8");
-            resetState(To1D(8, 2));
+            resetState(To1D(78, 74));
             setFlagById(gameState, kFlagGift);
-            request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
+            request = vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
             assertClaimed(terminals, request,
                           "box starter picker consumed as typed request");
             assertRequest(terminals, request,
@@ -342,22 +310,22 @@ inline void EventFixtureTest(TestRunner &runner) {
                           "gifted box returns the starter picker request");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                              "picker queues no dialogue");
-            terminals.assert(gameState.playerLocation, To1D(8, 2),
+            terminals.assert(gameState.playerLocation, To1D(78, 74),
                              "picker leaves caller intact");
-            resetState(To1D(8, 2));
+            resetState(To1D(78, 74));
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
-            request = vm.runLocal(slot, To1D(8, 2), To1D(9, 2), EventFacts());
+            request = vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
             assertRequest(terminals, request,
                           EventRequestKind::Station, 0,
                           0, 0, "started box returns the station 0 request");
         }
-        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(21, 9)), slot)) {
-            resetState(To1D(20, 9));
+        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(44, 73)), slot)) {
+            resetState(To1D(44, 74));
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
             EventRequest request =
-                vm.runLocal(slot, To1D(20, 9), To1D(21, 9), EventFacts());
+                vm.runLocal(slot, To1D(44, 74), To1D(44, 73), EventFacts());
             assertClaimed(terminals, request,
                           "boss train consumed as typed request");
             assertRequest(terminals, request, EventRequestKind::Train, 24,
@@ -365,11 +333,11 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                              "incomplete boss queues no dialogue");
 
-            resetState(To1D(20, 9));
+            resetState(To1D(44, 74));
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
             setFlagById(gameState, kFlagBetaComplete);
-            request = vm.runLocal(slot, To1D(20, 9), To1D(21, 9),
+            request = vm.runLocal(slot, To1D(44, 74), To1D(44, 73),
                                   EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
                           0, "complete boss stops before train");
@@ -404,27 +372,19 @@ inline void EventFixtureTest(TestRunner &runner) {
         // slot-2059 load and the high-offset asserts above.
 
         uint8_t slot[128];
-        // Shipped candidate globals in plan SS4 order (packet P06):
-        // start (2048) say cue; wild_win (2049) heals/xp (P05);
-        // defeat (2050) heal/say/warp; trainer_win (2051) boss-guarded
-        // set+say; chosen (2052) caught-stop/set/two says; refused (2053)
-        // say; battle_open (2054) lesson-stop/set/three instruction says,
-        // draw_hit (2055) two says, draw_miss (2056) and draw_full (2057)
-        // one say each (all P12); moved (2058) and blocked (2059) are stop
-        // stubs until P13.
+        // Run all twelve global event slots from the shipping image.
         for (uint8_t index = 0; index < 12; ++index) {
             if (!loadSlot(globals, Chunk::GLOBAL_SCRIPT_SLOT_BASE + index,
                           slot))
                 break;
-            resetState(To1D(12, 4));
-            if (index == 2) resetState(To1D(20, 9)); // warp leaves the VM intact
+            resetState(To1D(78, 76));
+            if (index == 2) resetState(To1D(44, 74)); // warp leaves the VM intact
             const EventRequest request = vm.runGlobal(slot, EventFacts());
             if (index == 0) {
-                // start: say {7}; reached only from ordinary fresh
-                // seeding via WorldEngine::fireStart.
-                globals.assert(slot[0],
-                               static_cast<uint8_t>(EventOpcode::Say),
-                               "shipped start global starts with say");
+                globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::SetFlag),
+                               "start marks the current map");
+                globals.assert(getFlagById(gameState, kFlagCoast), true,
+                               "start sets flag_coast");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped start returns no request");
                 globals.assert(dialogMenu.dialogCount,
@@ -457,20 +417,20 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 2) {
-                // defeat: heal; say {14}; warp start. The heal applies
+                // Defeat heals and queues recovery before returning a warp. The heal applies
                 // in-dispatch, the VM returns the resolved warp and
                 // never moves the player itself.
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Heal),
                                "shipped defeat global starts with heal");
-                assertRequest(globals, request, EventRequestKind::Warp, 12, 4,
+                assertRequest(globals, request, EventRequestKind::Warp, 78, 76,
                               0, "shipped defeat returns warp to start");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
                 globals.assert(dialogText(0), static_cast<uint16_t>(26),
                                "shipped defeat recovery text");
-                globals.assert(gameState.playerLocation, To1D(20, 9),
+                globals.assert(gameState.playerLocation, To1D(44, 74),
                                "defeat warp is the caller's to apply");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped defeat sets no beta flag");
@@ -507,10 +467,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                                static_cast<uint8_t>(1),
                                "boss trainer_win queues the ending");
                 globals.assert(
-                    textString(dialogText(0)).compare(0, 16, "You won the area"),
+                    textString(dialogText(0)).compare(0, 13, "Trail cleared"),
                     0, "boss trainer_win ending text");
                 // Market fixture: trainer 28 sets flag_market_complete and
-                // queues the Market cleared page (text 30) without touching
+                // queues the Market directions page without touching
                 // the earlier 24..27 outcomes.
                 dialogMenu.clear();
                 EventFacts marketFacts;
@@ -525,14 +485,14 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "market trainer_win preserves beta flag");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
-                               "market trainer_win queues Market cleared");
-                globals.assert(dialogText(0), static_cast<uint16_t>(30),
+                               "market trainer_win queues Market directions");
+                globals.assert(dialogText(0), static_cast<uint16_t>(31),
                                "market trainer_win cleared page");
                 globals.assert(
-                    textString(dialogText(0)).compare(0, 14, "Market cleared"),
+                    textString(dialogText(0)).compare(0, 18, "East to the hollow"),
                     0, "market trainer_win text resolves");
                 // Crystal: trainer 29 sets flag_crystal_complete and
-                // queues the Cavern cleared page (text 31) without touching
+                // queues the Cavern directions page without touching
                 // the earlier 24..28 outcomes.
                 dialogMenu.clear();
                 EventFacts crystalFacts;
@@ -549,14 +509,14 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "crystal trainer_win preserves market flag");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
-                               "crystal trainer_win queues Cavern cleared");
-                globals.assert(dialogText(0), static_cast<uint16_t>(31),
+                               "crystal trainer_win queues Cavern directions");
+                globals.assert(dialogText(0), static_cast<uint16_t>(32),
                                "crystal trainer_win cleared page");
                 globals.assert(
-                    textString(dialogText(0)).compare(0, 14, "Cavern cleared"),
+                    textString(dialogText(0)).compare(0, 16, "South to the sea"),
                     0, "crystal trainer_win text resolves");
                 // Fossil: trainer 30 sets flag_fossil_complete and queues the
-                // Grotto cleared page (text 32) without touching earlier flags.
+                // Grotto ending page without touching earlier flags.
                 dialogMenu.clear();
                 EventFacts fossilFacts;
                 fossilFacts.trainer = 30;
@@ -574,11 +534,11 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "fossil trainer_win preserves crystal flag");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
-                               "fossil trainer_win queues Grotto cleared");
-                globals.assert(dialogText(0), static_cast<uint16_t>(32),
+                               "fossil trainer_win queues Grotto ending");
+                globals.assert(dialogText(0), static_cast<uint16_t>(33),
                                "fossil trainer_win cleared page");
                 globals.assert(
-                    textString(dialogText(0)).compare(0, 14, "Grotto cleared"),
+                    textString(dialogText(0)).compare(0, 16, "Journey complete"),
                     0, "fossil trainer_win text resolves");
                 continue;
             }
@@ -660,11 +620,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                // Indices shifted by the appended Bay (27), Huskfield (28),
-                // Dewcap (29), Market (30), Crystal (31) and Fossil (32)
-                // cleared pages in trainer_win: draw_hit 33/34/35,
-                // draw_miss 25, draw_full 36.
-                const uint16_t head = index == 7 ? 33 : index == 8 ? 25 : 36;
+                const uint16_t head = index == 7 ? 34 : index == 8 ? 25 : 37;
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -676,9 +632,11 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(34),
+                    globals.assert(dialogText(1), static_cast<uint16_t>(35),
                                    "shipped draw_hit walk text");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(35),
+                    globals.assert(textString(dialogText(1)).find("Walk 12 tiles") == 0,
+                                   true, "draw hint gives the ready threshold");
+                    globals.assert(dialogText(2), static_cast<uint16_t>(36),
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

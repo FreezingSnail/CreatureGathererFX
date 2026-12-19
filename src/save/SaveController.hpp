@@ -10,6 +10,8 @@ namespace SaveController {
 // Loads the latest committed save into persistent game/player state. Returns
 // false when the save sector is blank or incompatible, leaving live state unchanged.
 bool load();
+// Apply the world map spawn or migrate a restored pre-coast checkpoint.
+void applyWorldStart(bool restored);
 void seedParty();
 // Empty-party initializer: every live slot becomes a canonical vacancy and
 // the store resets to three 255 party slots with zero HP, so a following

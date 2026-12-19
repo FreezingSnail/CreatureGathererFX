@@ -66150,7 +66150,7 @@
       "id": 28,
       "x": 0,
       "y": 8,
-      "script": "on draw_hit; say {Drew a lure|Set it at a box}; say {Walk 6 tiles|then come back}; say {Kept even if you|lose the battle}; stop;"
+      "script": "on draw_hit; say {Drew a lure|Set it at a box}; say {Walk 12 tiles|then come back}; say {Kept even if you|lose the battle}; stop;"
     },
     {
       "id": 29,

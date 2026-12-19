@@ -166,14 +166,7 @@ void setup() {
 #else
     const bool restored = SaveController::load();
 #endif
-    // The old map never set bit 1 (formerly the unused door flag).
-    // Keep its party, inventory and story flags, but move old coordinates
-    // to Starter Town once. Fresh starts set flag_coast in the start event.
-    constexpr uint8_t coastMask = 1u << 1;
-    if (!restored || !gameState.getFlag(0, coastMask)) {
-        gameState.playerLocation = 78u | (76u << 8);
-        if (restored) gameState.setFlag(0, coastMask);
-    }
+    SaveController::applyWorldStart(restored);
     enterBattle();
     exitBattle();
 

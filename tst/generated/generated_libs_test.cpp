@@ -953,12 +953,11 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
         uint8_t properties;
     };
     const Cell cells[] = {
-        {"north floor", 12, 6, 275,
-         static_cast<uint8_t>(TileProps::PROP_WALKABLE)},
-        {"spawn floor", 12, 7, 275,
-         static_cast<uint8_t>(TileProps::PROP_WALKABLE)},
-        {"west wall", 11, 7, 262, 0},
-        {"east wall", 13, 7, 261, 0},
+        {"north floor", 78, 75, 59, TileProps::PROP_WALKABLE},
+        {"spawn floor", 78, 76, 57, TileProps::PROP_WALKABLE},
+        {"west wall", 74, 73, 45, 0},
+        {"east wall", 76, 73, 339, 0},
+        {"trail grass", 67, 76, 338, TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER},
     };
     for (const Cell &cell : cells) {
         const std::string label = std::string("authored tile ") + cell.name;
@@ -984,18 +983,14 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
     }
 }
 
-// First-beta clearing reachability (data/beta-area.toml). The ordinary new-game
-// start is (12,4); the authored pocket must let the player walk to the lure box
-// (9,2) and plant (14,2) approaches and back. Decode collision straight from the
-// packed image with the firmware's own TileProps predicate, then breadth-first
-// search the orthogonal graph, so a generator regression that drops a walkable
-// bit or seals the pocket fails here instead of only on hardware.
+// Decode the packed ground without warps. The guide, box and plot should
+// be approachable safely. The Trail requires grass before the bridge.
 void checkSpawnReachability(Report &report, const std::string &image, uint32_t address) {
-    constexpr int START_X = 12, START_Y = 4;
-    constexpr int BOX_X = 9, BOX_Y = 2;
-    constexpr int PLANT_X = 14, PLANT_Y = 2;
-    constexpr int WIDTH = 256, HEIGHT = 256;
-    constexpr std::size_t CLEARING_CELLS = 94; // authored pocket incl. W2-A safe boarding mark
+    constexpr int START_X = 78, START_Y = 76;
+    constexpr int BOX_X = 78, BOX_Y = 73;
+    constexpr int PLANT_X = 81, PLANT_Y = 73;
+    constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
+    constexpr std::size_t TOWN_CELLS = 187; // connected terrain including the Trail
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1012,12 +1007,12 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     };
 
     const uint16_t spawn = wordAt(START_X, START_Y);
-    if (TileProps::tileId(spawn) == 275 &&
+    if (TileProps::tileId(spawn) == 57 &&
         TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE) &&
         !TileProps::hasTileProp(spawn, TileProps::PROP_ENCOUNTER))
         report.pass();
     else
-        report.fail("beta spawn", "(12,4) must be the walkable safe floor");
+        report.fail("town spawn", "(78,76) must be the walkable safe floor");
 
     int openNeighbours = 0;
     for (const auto &n : neighbours)
@@ -1025,38 +1020,38 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     if (openNeighbours > 0)
         report.pass();
     else
-        report.fail("beta spawn neighbour", "(12,4) has no walkable neighbour");
+        report.fail("town spawn neighbour", "(78,76) has no walkable neighbour");
 
     const uint16_t box = wordAt(BOX_X, BOX_Y);
     if (TileProps::tileId(box) == 545 &&
         TileProps::hasTileProp(box, TileProps::PROP_SPARE) &&
         !TileProps::hasTileProp(box, TileProps::PROP_WALKABLE) &&
-        walkableAt(BOX_X + 1, BOX_Y))
+        walkableAt(BOX_X, BOX_Y + 1))
         report.pass();
     else
-        report.fail("beta lure box", "(9,2) spare prop or its (10,2) approach changed");
+        report.fail("town lure box", "(78,73) spare prop or its (78,74) approach changed");
 
     const uint16_t plant = wordAt(PLANT_X, PLANT_Y);
     if (TileProps::tileId(plant) == 551 &&
         TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE) &&
-        walkableAt(PLANT_X - 1, PLANT_Y))
+        walkableAt(PLANT_X, PLANT_Y + 1))
         report.pass();
     else
-        report.fail("beta plant", "(14,2) plantable prop or its (13,2) approach changed");
+        report.fail("town plant", "(81,73) plantable prop or its (81,74) approach changed");
 
-    const uint16_t boarding = wordAt(20, 10);
-    if (TileProps::tileId(boarding) == 803 &&
+    const uint16_t boarding = wordAt(41, 74);
+    if (TileProps::tileId(boarding) == 301 &&
         TileProps::hasTileProp(boarding, TileProps::PROP_WALKABLE) &&
         !TileProps::hasTileProp(boarding, TileProps::PROP_ENCOUNTER) &&
-        walkableAt(20, 9))
+        walkableAt(42, 74))
         report.pass();
     else
-        report.fail("beta boarding mark", "(20,10) safe jetty mark or its (20,9) approach changed");
+        report.fail("town boarding mark", "(41,74) bridge or its (42,74) approach changed");
 
-    auto search = [&](int sx, int sy) {
+    auto search = [&](int sx, int sy, bool safeOnly) {
         std::vector<char> visited(static_cast<std::size_t>(WIDTH) * HEIGHT, 0);
         std::vector<uint16_t> queue;
-        queue.reserve(CLEARING_CELLS + 1);
+        queue.reserve(TOWN_CELLS + 1);
         auto key = [&](int x, int y) { return static_cast<std::size_t>(y) * WIDTH + x; };
         auto push = [&](int x, int y) {
             visited[key(x, y)] = 1;
@@ -1070,6 +1065,8 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
                 const int nx = x + n[0], ny = y + n[1];
                 if (nx < 0 || ny < 0 || nx >= WIDTH || ny >= HEIGHT) continue;
                 if (visited[key(nx, ny)] || !walkableAt(nx, ny)) continue;
+                if (safeOnly && TileProps::hasTileProp(wordAt(nx, ny), TileProps::PROP_ENCOUNTER))
+                    continue;
                 push(nx, ny);
             }
         }
@@ -1080,23 +1077,36 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
                          static_cast<uint16_t>((y << 8) | x)) != visited.end();
     };
 
-    const std::vector<uint16_t> fromStart = search(START_X, START_Y);
-    if (fromStart.size() == CLEARING_CELLS)
+    const std::vector<uint16_t> fromStart = search(START_X, START_Y, false);
+    if (fromStart.size() == TOWN_CELLS)
         report.pass();
     else
-        report.fail("beta clearing cell count",
-                    "reachable cells from (12,4) = " + std::to_string(fromStart.size()) +
-                    " expected " + std::to_string(CLEARING_CELLS));
-    if (reached(fromStart, 10, 2) && reached(fromStart, 13, 2))
+        report.fail("town and Trail cell count",
+                    "reachable cells from (78,76) = " + std::to_string(fromStart.size()) +
+                    " expected " + std::to_string(TOWN_CELLS));
+    const auto safe = search(START_X, START_Y, true);
+    if (reached(safe, BOX_X, BOX_Y + 1) && reached(safe, PLANT_X, PLANT_Y + 1) &&
+        reached(safe, 81, 76))
         report.pass();
     else
-        report.fail("beta approaches reachable", "box (10,2) and plant (13,2) must be reachable from (12,4)");
+        report.fail("town approaches", "guide, box and plot must be reachable without grass");
 
-    const std::vector<uint16_t> fromBox = search(10, 2);
+    if (reached(fromStart, 44, 74) && reached(fromStart, 41, 74) &&
+        !reached(safe, 44, 74) && !reached(safe, 41, 74))
+        report.pass();
+    else
+        report.fail("Trail grass", "captain and bridge must require crossing encounter tiles");
+
+    if (!reached(fromStart, 39, 74) && !reached(fromStart, 38, 74))
+        report.pass();
+    else
+        report.fail("Bay crossing", "ordinary steps bypass the locked bridge");
+
+    const std::vector<uint16_t> fromBox = search(BOX_X, BOX_Y + 1, true);
     if (reached(fromBox, START_X, START_Y))
         report.pass();
     else
-        report.fail("beta return path", "(10,2) cannot reach the (12,4) spawn");
+        report.fail("town return path", "(78,74) cannot reach the (78,76) spawn");
 
     // Map word ABI: GID 0 stays the empty sentinel and GID 255 stays a real id.
     const uint16_t emptyWord = TileProps::packTile(0, TileProps::PROP_WALKABLE);
