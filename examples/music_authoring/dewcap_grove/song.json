@@ -1,0 +1,671 @@
+{
+  "format": "atmlib-score",
+  "version": 1,
+  "id": "dewcap_grove",
+  "loop": true,
+  "clock": {
+    "tick_rate": 100,
+    "ticks_per_beat": 56,
+    "beats_per_bar": 4
+  },
+  "instruments": {
+    "pipe": {"voice": "pulse", "volume": 79, "duty": 112},
+    "dew": {"voice": "pulse", "volume": 85, "duty": 92},
+    "tip": {"voice": "pulse", "volume": 65, "duty": 96},
+    "drop": {"voice": "pulse", "volume": 45, "duty": 154},
+    "shade": {"voice": "pulse", "volume": 29, "duty": 140},
+    "root": {"voice": "pulse", "volume": 47, "duty": 165},
+    "pad": {"voice": "pulse", "volume": 35, "duty": 165},
+    "frog": {"voice": "noise", "volume": 16},
+    "rustle": {"voice": "noise", "volume": 10}
+  },
+  "patterns": {
+    "frond": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "E5", "duration": 82, "instrument": "pipe"},
+        {"at": 84, "note": "C5", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "A4", "duration": 54, "instrument": "pipe"},
+        {"at": 168, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 196, "note": "C5", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "sway": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D5", "duration": 82, "instrument": "pipe"},
+        {"at": 84, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "F#4", "duration": 82, "instrument": "pipe"},
+        {"at": 196, "note": "G4", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "leaf": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "B4", "duration": 82, "instrument": "pipe"},
+        {"at": 84, "note": "G4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "A4", "duration": 26, "instrument": "pipe"},
+        {"at": 140, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 168, "note": "D5", "duration": 54, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 149, "type": "set_volume", "value": 56},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 210, "type": "set_volume", "value": 34}
+      ]
+    },
+    "stillWater": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "C5", "duration": 54, "instrument": "pipe"},
+        {"at": 56, "note": "A4", "duration": 110, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 65, "type": "set_volume", "value": 56},
+        {"at": 98, "type": "set_volume", "value": 34}
+      ]
+    },
+    "unfurl": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D5", "duration": 82, "instrument": "pipe"},
+        {"at": 84, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "A4", "duration": 54, "instrument": "pipe"},
+        {"at": 168, "note": "F#4", "duration": 26, "instrument": "pipe"},
+        {"at": 196, "note": "A4", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "spores": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "B4", "duration": 54, "instrument": "pipe"},
+        {"at": 56, "note": "G4", "duration": 26, "instrument": "pipe"},
+        {"at": 84, "note": "A4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 140, "note": "D5", "duration": 26, "instrument": "pipe"},
+        {"at": 168, "note": "E5", "duration": 54, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 65, "type": "set_volume", "value": 56},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 149, "type": "set_volume", "value": 56},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 210, "type": "set_volume", "value": 34}
+      ]
+    },
+    "pond": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "C5", "duration": 54, "instrument": "pipe"},
+        {"at": 56, "note": "A4", "duration": 54, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 65, "type": "set_volume", "value": 56},
+        {"at": 98, "type": "set_volume", "value": 34}
+      ]
+    },
+    "opening": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "C5", "duration": 82, "instrument": "pipe"},
+        {"at": 84, "note": "E5", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "G5", "duration": 54, "instrument": "dew"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 118, "type": "set_volume", "value": 54},
+        {"at": 136, "type": "set_volume", "value": 32}
+      ]
+    },
+    "glide": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "F#5", "duration": 40, "instrument": "pipe"},
+        {"at": 42, "note": "E5", "duration": 12, "instrument": "pipe"},
+        {"at": 56, "note": "D5", "duration": 54, "instrument": "pipe"},
+        {"at": 140, "note": "A4", "duration": 40, "instrument": "pipe"},
+        {"at": 182, "note": "B4", "duration": 12, "instrument": "pipe"},
+        {"at": 196, "note": "C5", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 65, "type": "set_volume", "value": 56},
+        {"at": 98, "type": "set_volume", "value": 34},
+        {"at": 149, "type": "set_volume", "value": 56},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "ceiling": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "B4", "duration": 54, "instrument": "pipe"},
+        {"at": 84, "note": "G4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "D5", "duration": 68, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34}
+      ]
+    },
+    "lift": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "E5", "duration": 54, "instrument": "dew"},
+        {"at": 84, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 112, "note": "G4", "duration": 26, "instrument": "pipe"},
+        {"at": 140, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 168, "note": "E4", "duration": 26, "instrument": "pipe"},
+        {"at": 196, "note": "G4", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 6, "type": "set_volume", "value": 54},
+        {"at": 24, "type": "set_volume", "value": 32},
+        {"at": 93, "type": "set_volume", "value": 56},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 149, "type": "set_volume", "value": 56},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "cap": {
+      "ticks": 224,
+      "events": [
+        {"at": 28, "note": "E5", "duration": 40, "instrument": "dew"},
+        {"at": 70, "note": "C5", "duration": 8, "instrument": "tip"},
+        {"at": 112, "note": "A4", "duration": 54, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 34, "type": "set_volume", "value": 54},
+        {"at": 52, "type": "set_volume", "value": 32},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34}
+      ]
+    },
+    "ring": {
+      "ticks": 224,
+      "events": [
+        {"at": 28, "note": "D5", "duration": 40, "instrument": "dew"},
+        {"at": 70, "note": "B4", "duration": 8, "instrument": "tip"},
+        {"at": 112, "note": "F#4", "duration": 68, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 34, "type": "set_volume", "value": 54},
+        {"at": 52, "type": "set_volume", "value": 32},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 154, "type": "set_volume", "value": 34}
+      ]
+    },
+    "flicker": {
+      "ticks": 224,
+      "events": [
+        {"at": 28, "note": "E5", "duration": 40, "instrument": "dew"},
+        {"at": 70, "note": "B4", "duration": 8, "instrument": "tip"},
+        {"at": 112, "note": "G4", "duration": 26, "instrument": "pipe"},
+        {"at": 140, "note": "A4", "duration": 26, "instrument": "pipe"},
+        {"at": 168, "note": "B4", "duration": 26, "instrument": "pipe"},
+        {"at": 196, "note": "D5", "duration": 26, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 34, "type": "set_volume", "value": 54},
+        {"at": 52, "type": "set_volume", "value": 32},
+        {"at": 121, "type": "set_volume", "value": 56},
+        {"at": 149, "type": "set_volume", "value": 56},
+        {"at": 177, "type": "set_volume", "value": 56},
+        {"at": 205, "type": "set_volume", "value": 56}
+      ]
+    },
+    "pool": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "C5", "duration": 54, "instrument": "pipe"},
+        {"at": 56, "note": "A4", "duration": 68, "instrument": "pipe"}
+      ],
+      "commands": [
+        {"at": 9, "type": "set_volume", "value": 56},
+        {"at": 42, "type": "set_volume", "value": 34},
+        {"at": 65, "type": "set_volume", "value": 56},
+        {"at": 98, "type": "set_volume", "value": 34}
+      ]
+    },
+    "hush": {
+      "ticks": 224,
+      "events": []
+    },
+    "veilE": {
+      "ticks": 224,
+      "events": [
+        {"at": 112, "note": "G4", "duration": 82, "instrument": "shade"}
+      ],
+      "commands": [
+        {"at": 128, "type": "set_volume", "value": 17}
+      ]
+    },
+    "answer": {
+      "ticks": 224,
+      "events": [
+        {"at": 168, "note": "E4", "duration": 26, "instrument": "drop"},
+        {"at": 196, "note": "G4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 174, "type": "set_volume", "value": 23},
+        {"at": 202, "type": "set_volume", "value": 23}
+      ]
+    },
+    "veilA": {
+      "ticks": 224,
+      "events": [
+        {"at": 112, "note": "E4", "duration": 82, "instrument": "shade"}
+      ],
+      "commands": [
+        {"at": 128, "type": "set_volume", "value": 17}
+      ]
+    },
+    "veilD": {
+      "ticks": 224,
+      "events": [
+        {"at": 112, "note": "D4", "duration": 82, "instrument": "shade"}
+      ],
+      "commands": [
+        {"at": 128, "type": "set_volume", "value": 17}
+      ]
+    },
+    "after": {
+      "ticks": 224,
+      "events": [
+        {"at": 112, "note": "C5", "duration": 40, "instrument": "drop"},
+        {"at": 154, "note": "A4", "duration": 12, "instrument": "drop"},
+        {"at": 196, "note": "E4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 118, "type": "set_volume", "value": 23},
+        {"at": 135, "type": "set_volume", "value": 14},
+        {"at": 160, "type": "set_volume", "value": 23},
+        {"at": 202, "type": "set_volume", "value": 23}
+      ]
+    },
+    "mistC": {
+      "ticks": 224,
+      "events": [
+        {"at": 28, "note": "E4", "duration": 68, "instrument": "shade"},
+        {"at": 168, "note": "G4", "duration": 26, "instrument": "drop"},
+        {"at": 196, "note": "E4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 44, "type": "set_volume", "value": 17},
+        {"at": 174, "type": "set_volume", "value": 23},
+        {"at": 202, "type": "set_volume", "value": 23}
+      ]
+    },
+    "mistD": {
+      "ticks": 224,
+      "events": [
+        {"at": 28, "note": "A3", "duration": 68, "instrument": "shade"},
+        {"at": 112, "note": "F#4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 44, "type": "set_volume", "value": 17},
+        {"at": 118, "type": "set_volume", "value": 23}
+      ]
+    },
+    "mistG": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D4", "duration": 54, "instrument": "shade"},
+        {"at": 112, "note": "B3", "duration": 54, "instrument": "shade"},
+        {"at": 182, "note": "B4", "duration": 26, "instrument": "drop"},
+        {"at": 210, "note": "G4", "duration": 12, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 16, "type": "set_volume", "value": 17},
+        {"at": 128, "type": "set_volume", "value": 17},
+        {"at": 188, "type": "set_volume", "value": 23},
+        {"at": 216, "type": "set_volume", "value": 23}
+      ]
+    },
+    "mistE": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "G4", "duration": 54, "instrument": "shade"},
+        {"at": 70, "note": "E4", "duration": 40, "instrument": "drop"},
+        {"at": 168, "note": "B3", "duration": 54, "instrument": "shade"}
+      ],
+      "commands": [
+        {"at": 16, "type": "set_volume", "value": 17},
+        {"at": 76, "type": "set_volume", "value": 23},
+        {"at": 93, "type": "set_volume", "value": 14},
+        {"at": 184, "type": "set_volume", "value": 17}
+      ]
+    },
+    "dripA": {
+      "ticks": 224,
+      "events": [
+        {"at": 84, "note": "E4", "duration": 26, "instrument": "drop"},
+        {"at": 168, "note": "C5", "duration": 26, "instrument": "drop"},
+        {"at": 196, "note": "A4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 90, "type": "set_volume", "value": 23},
+        {"at": 174, "type": "set_volume", "value": 23},
+        {"at": 202, "type": "set_volume", "value": 23}
+      ]
+    },
+    "dripD": {
+      "ticks": 224,
+      "events": [
+        {"at": 84, "note": "A3", "duration": 26, "instrument": "drop"},
+        {"at": 182, "note": "B4", "duration": 12, "instrument": "drop"},
+        {"at": 196, "note": "D5", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 90, "type": "set_volume", "value": 23},
+        {"at": 188, "type": "set_volume", "value": 23},
+        {"at": 202, "type": "set_volume", "value": 23}
+      ]
+    },
+    "dripE": {
+      "ticks": 224,
+      "events": [
+        {"at": 84, "note": "B3", "duration": 26, "instrument": "drop"},
+        {"at": 182, "note": "E4", "duration": 12, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 90, "type": "set_volume", "value": 23},
+        {"at": 188, "type": "set_volume", "value": 23}
+      ]
+    },
+    "close": {
+      "ticks": 224,
+      "events": [
+        {"at": 42, "note": "E4", "duration": 40, "instrument": "shade"},
+        {"at": 140, "note": "A4", "duration": 26, "instrument": "drop"},
+        {"at": 168, "note": "E4", "duration": 26, "instrument": "drop"}
+      ],
+      "commands": [
+        {"at": 58, "type": "set_volume", "value": 17},
+        {"at": 146, "type": "set_volume", "value": 23},
+        {"at": 174, "type": "set_volume", "value": 23}
+      ]
+    },
+    "groundA": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "A3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "E3", "duration": 82, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 162, "type": "set_volume", "value": 19}
+      ]
+    },
+    "groundD": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "A3", "duration": 82, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 162, "type": "set_volume", "value": 19}
+      ]
+    },
+    "groundE": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "E3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "B3", "duration": 82, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 162, "type": "set_volume", "value": 19}
+      ]
+    },
+    "restA": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "A3", "duration": 82, "instrument": "root"},
+        {"at": 168, "note": "E3", "duration": 19, "instrument": "pad"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19}
+      ]
+    },
+    "archC": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "C3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "G3", "duration": 40, "instrument": "root"},
+        {"at": 168, "note": "E3", "duration": 54, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 183, "type": "set_volume", "value": 31}
+      ]
+    },
+    "archD": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "A3", "duration": 40, "instrument": "root"},
+        {"at": 168, "note": "D3", "duration": 54, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 183, "type": "set_volume", "value": 31}
+      ]
+    },
+    "archG": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "G3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "D3", "duration": 40, "instrument": "root"},
+        {"at": 168, "note": "G3", "duration": 54, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 183, "type": "set_volume", "value": 31}
+      ]
+    },
+    "archE": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "E3", "duration": 96, "instrument": "root"},
+        {"at": 112, "note": "B3", "duration": 40, "instrument": "root"},
+        {"at": 168, "note": "E3", "duration": 54, "instrument": "root"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19},
+        {"at": 127, "type": "set_volume", "value": 31},
+        {"at": 183, "type": "set_volume", "value": 31}
+      ]
+    },
+    "mossA": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "A3", "duration": 68, "instrument": "root"},
+        {"at": 126, "note": "E3", "duration": 19, "instrument": "pad"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19}
+      ]
+    },
+    "mossD": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "D3", "duration": 68, "instrument": "root"},
+        {"at": 126, "note": "A3", "duration": 19, "instrument": "pad"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19}
+      ]
+    },
+    "mossE": {
+      "ticks": 224,
+      "events": [
+        {"at": 0, "note": "E3", "duration": 68, "instrument": "root"},
+        {"at": 126, "note": "B3", "duration": 19, "instrument": "pad"}
+      ],
+      "commands": [
+        {"at": 15, "type": "set_volume", "value": 31},
+        {"at": 50, "type": "set_volume", "value": 19}
+      ]
+    },
+    "gap": {
+      "ticks": 224,
+      "events": []
+    },
+    "echo": {
+      "ticks": 224,
+      "events": [
+        {"at": 168, "note": "C4", "duration": 2, "instrument": "rustle"}
+      ]
+    },
+    "fern": {
+      "ticks": 224,
+      "events": [
+        {"at": 56, "note": "C5", "duration": 2, "instrument": "rustle"},
+        {"at": 168, "note": "E4", "duration": 2, "instrument": "rustle"}
+      ]
+    },
+    "both": {
+      "ticks": 224,
+      "events": [
+        {"at": 56, "note": "D3", "duration": 3, "instrument": "frog"},
+        {"at": 154, "note": "E4", "duration": 2, "instrument": "rustle"},
+        {"at": 168, "note": "C4", "duration": 2, "instrument": "rustle"}
+      ]
+    },
+    "croak": {
+      "ticks": 224,
+      "events": [
+        {"at": 84, "note": "C3", "duration": 3, "instrument": "frog"},
+        {"at": 98, "note": "D3", "duration": 2, "instrument": "rustle"}
+      ]
+    }
+  },
+  "tracks": {
+    "pulse0": [
+      {"pattern": "frond", "repeat": 1},
+      {"pattern": "sway", "repeat": 1},
+      {"pattern": "leaf", "repeat": 1},
+      {"pattern": "stillWater", "repeat": 1},
+      {"pattern": "frond", "repeat": 1},
+      {"pattern": "unfurl", "repeat": 1},
+      {"pattern": "spores", "repeat": 1},
+      {"pattern": "pond", "repeat": 1},
+      {"pattern": "opening", "repeat": 1},
+      {"pattern": "glide", "repeat": 1},
+      {"pattern": "ceiling", "repeat": 1},
+      {"pattern": "lift", "repeat": 1},
+      {"pattern": "cap", "repeat": 1},
+      {"pattern": "ring", "repeat": 1},
+      {"pattern": "flicker", "repeat": 1},
+      {"pattern": "pool", "repeat": 1}
+    ],
+    "pulse1": [
+      {"pattern": "hush", "repeat": 2},
+      {"pattern": "veilE", "repeat": 1},
+      {"pattern": "answer", "repeat": 1},
+      {"pattern": "veilA", "repeat": 1},
+      {"pattern": "veilD", "repeat": 1},
+      {"pattern": "veilE", "repeat": 1},
+      {"pattern": "after", "repeat": 1},
+      {"pattern": "mistC", "repeat": 1},
+      {"pattern": "mistD", "repeat": 1},
+      {"pattern": "mistG", "repeat": 1},
+      {"pattern": "mistE", "repeat": 1},
+      {"pattern": "dripA", "repeat": 1},
+      {"pattern": "dripD", "repeat": 1},
+      {"pattern": "dripE", "repeat": 1},
+      {"pattern": "close", "repeat": 1}
+    ],
+    "pulse2": [
+      {"pattern": "groundA", "repeat": 1},
+      {"pattern": "groundD", "repeat": 1},
+      {"pattern": "groundE", "repeat": 1},
+      {"pattern": "groundA", "repeat": 2},
+      {"pattern": "groundD", "repeat": 1},
+      {"pattern": "groundE", "repeat": 1},
+      {"pattern": "restA", "repeat": 1},
+      {"pattern": "archC", "repeat": 1},
+      {"pattern": "archD", "repeat": 1},
+      {"pattern": "archG", "repeat": 1},
+      {"pattern": "archE", "repeat": 1},
+      {"pattern": "mossA", "repeat": 1},
+      {"pattern": "mossD", "repeat": 1},
+      {"pattern": "mossE", "repeat": 1},
+      {"pattern": "restA", "repeat": 1}
+    ],
+    "noise": [
+      {"pattern": "gap", "repeat": 5},
+      {"pattern": "echo", "repeat": 1},
+      {"pattern": "fern", "repeat": 1},
+      {"pattern": "echo", "repeat": 1},
+      {"pattern": "fern", "repeat": 1},
+      {"pattern": "echo", "repeat": 1},
+      {"pattern": "fern", "repeat": 1},
+      {"pattern": "both", "repeat": 1},
+      {"pattern": "gap", "repeat": 1},
+      {"pattern": "croak", "repeat": 1},
+      {"pattern": "fern", "repeat": 1},
+      {"pattern": "gap", "repeat": 1}
+    ]
+  }
+}
