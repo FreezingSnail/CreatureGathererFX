@@ -47,13 +47,31 @@ uint8_t bossId() {
     return static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
 }
 
-void beginBoss(uint8_t id) {
+void beginTrainerAtTrail(uint8_t id) {
     player.basic();
     clearFlagById(gameState, flag_beta_complete);
     gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginTrainer(id);
+}
+
+// Exercise packed teams through the same menu input and reveal as a captain.
+void checkAuthoredTrainer(FxTest &test, uint24_t seed, uint8_t species,
+                          uint8_t level, uint8_t members) {
+    beginTrainerAtTrail(static_cast<uint8_t>((seed - opponent_seeds) / 9));
+    const auto &state = battleSession().state();
+    test.expectEq(state.partyCount[1], members, F("trainer team size"));
+    test.expectEq(state.active[1].id, species, F("trainer lead"));
+    test.expectEq(state.active[1].level, level, F("trainer level"));
+    BattleFlow::update(0);
+    BattleFlow::update(MENU_EDGE_A);
+    for (uint8_t frame = 0; frame < 29; ++frame) BattleFlow::update(0);
+    test.expectEq(battleSession().isResultDwell() &&
+                  battleSession().result().kind == battle::ResultKind::Attack &&
+                  state.damage[1] > 0, true, F("trainer attack revealed"));
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
 }
 
 void worldFrame() {
@@ -127,7 +145,10 @@ inline void test_duel_session(FxTest &test) {
     using namespace duel_boss_test_detail;
     const uint8_t id = bossId();
 
-    beginBoss(id);
+    checkAuthoredTrainer(test, opponent_seed_52, 40, 5, 1);
+    checkAuthoredTrainer(test, opponent_seed_118, 63, 24, 3);
+
+    beginTrainerAtTrail(id);
     battle::BattleState &boss =
         const_cast<battle::BattleState &>(battleSession().state());
     test.expectEq(boss.trainer, 1, F("boss is a trainer"));
@@ -196,7 +217,7 @@ inline void test_duel_session(FxTest &test) {
             item::inventoryCount(player.inventory, item::ItemKind::Lure, 0);
         const uint8_t healBefore =
             item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0);
-        beginBoss(0);
+        beginTrainerAtTrail(0);
         rigWin();
         for (uint16_t frame = 0;
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
@@ -217,7 +238,7 @@ inline void test_duel_session(FxTest &test) {
     }
 
     // Lose on the same row: completion stays clear and the row is retryable.
-    beginBoss(id);
+    beginTrainerAtTrail(id);
     rigLose();
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
@@ -248,7 +269,7 @@ inline void test_duel_session(FxTest &test) {
 
     // Draw on the same row: simultaneous KO takes the same scripted defeat
     // path, never completion.
-    beginBoss(id);
+    beginTrainerAtTrail(id);
     {
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
@@ -279,7 +300,7 @@ inline void test_duel_session(FxTest &test) {
     // (choice entry, then A on the single attack cell each round) on the
     // default test RNG. The win must complete the area with the ending
     // dispatched on the next world frame, no extra A.
-    beginBoss(id);
+    beginTrainerAtTrail(id);
     {
         const battle::BattleState &full = battleSession().state();
         test.expectEq(full.active[1].hp, full.active[1].maxHp,

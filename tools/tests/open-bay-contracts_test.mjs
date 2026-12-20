@@ -683,6 +683,15 @@ test('collectors use independent opponent rows within the saved defeat bitset', 
       seen.add(id);
     }
   }
+  const roster = new Set();
+  for (const id of seen) {
+    const row = opponents[id].split(',');
+    for (let slot = 0; slot < 3; slot++) {
+      if (Number(row[slot + 3]) > 0) roster.add(row[slot].toLowerCase());
+    }
+  }
+  assert.deepEqual(roster, new Set(creatures.map(c => c.name.toLowerCase())),
+    'active teams on the map cover the full creature roster');
   for (let id = 42; id < opponents.length; id++) {
     assert.ok(seen.has(id), 'unused expansion opponent ' + id);
   }
