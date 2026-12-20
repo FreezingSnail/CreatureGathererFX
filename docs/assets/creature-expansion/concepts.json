@@ -9,7 +9,7 @@
     "gatherMaterial": "Seed Husk",
     "proposedLure": "Ripe seeds",
     "habitat": "meadow",
-    "inspiration": "Notes/Creatures.md"
+    "inspiration": "docs/archive/notes/Creatures.md"
   },
   {
     "conceptId": 33,
@@ -21,7 +21,7 @@
     "gatherMaterial": "Dry Husk",
     "proposedLure": "Dry husks",
     "habitat": "field margins",
-    "inspiration": "Notes/Creatures.md"
+    "inspiration": "docs/archive/notes/Creatures.md"
   },
   {
     "conceptId": 34,
@@ -33,7 +33,7 @@
     "gatherMaterial": "Grain Dust",
     "proposedLure": "Grain bundles",
     "habitat": "harvest fields",
-    "inspiration": "Notes/Creatures.md"
+    "inspiration": "docs/archive/notes/Creatures.md"
   },
   {
     "conceptId": 35,
@@ -45,7 +45,7 @@
     "gatherMaterial": "Dew Bead",
     "proposedLure": "Dew-soaked leaves",
     "habitat": "stream banks",
-    "inspiration": "Notes/Plant Gathering.md"
+    "inspiration": "docs/archive/notes/Plant Gathering.md"
   },
   {
     "conceptId": 36,
@@ -57,7 +57,7 @@
     "gatherMaterial": "Nectar Drop",
     "proposedLure": "Flower nectar",
     "habitat": "wet meadows",
-    "inspiration": "Notes/Plant Gathering.md"
+    "inspiration": "docs/archive/notes/Plant Gathering.md"
   },
   {
     "conceptId": 37,
@@ -69,7 +69,7 @@
     "gatherMaterial": "Spore Puff",
     "proposedLure": "Damp bark",
     "habitat": "forest floor",
-    "inspiration": "Notes/Plant Gathering.md"
+    "inspiration": "docs/archive/notes/Plant Gathering.md"
   },
   {
     "conceptId": 38,
@@ -81,7 +81,7 @@
     "gatherMaterial": "Spore Cluster",
     "proposedLure": "Spore bundles",
     "habitat": "shaded groves",
-    "inspiration": "Notes/Plant Gathering.md"
+    "inspiration": "docs/archive/notes/Plant Gathering.md"
   },
   {
     "conceptId": 39,
@@ -93,7 +93,7 @@
     "gatherMaterial": "Moss Tuft",
     "proposedLure": "Root bundles",
     "habitat": "woodland soil",
-    "inspiration": "Notes/Gathering Materials.md"
+    "inspiration": "docs/archive/notes/Gathering Materials.md"
   },
   {
     "conceptId": 40,
@@ -105,7 +105,7 @@
     "gatherMaterial": "Shell Flake",
     "proposedLure": "Shell fragments",
     "habitat": "shallow fossil pools",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 41,
@@ -117,7 +117,7 @@
     "gatherMaterial": "Ancient Shell",
     "proposedLure": "Fossil pieces",
     "habitat": "deep fossil pools",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 42,
@@ -129,7 +129,7 @@
     "gatherMaterial": "Carapace Chip",
     "proposedLure": "Shell grit",
     "habitat": "tidal flats",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 43,
@@ -141,7 +141,7 @@
     "gatherMaterial": "Old Carapace",
     "proposedLure": "Fossil carapace",
     "habitat": "cave shallows",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 44,
@@ -153,7 +153,7 @@
     "gatherMaterial": "Silt Scale",
     "proposedLure": "River silt",
     "habitat": "riverbed pools",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 45,
@@ -165,7 +165,7 @@
     "gatherMaterial": "Ancient Scale",
     "proposedLure": "Fossil scale",
     "habitat": "submerged ruins",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 46,
@@ -177,7 +177,7 @@
     "gatherMaterial": "Armor Flake",
     "proposedLure": "Mineral shell grit",
     "habitat": "rocky streams",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 47,
@@ -189,7 +189,7 @@
     "gatherMaterial": "Shed Tooth",
     "proposedLure": "Fossil teeth",
     "habitat": "deep cave lakes",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 48,
@@ -201,7 +201,7 @@
     "gatherMaterial": "Coal Crumb",
     "proposedLure": "Warm charcoal",
     "habitat": "volcanic soil",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 49,
@@ -213,7 +213,7 @@
     "gatherMaterial": "Cinder Flake",
     "proposedLure": "Warm cinders",
     "habitat": "lava-field margins",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 50,
@@ -225,7 +225,7 @@
     "gatherMaterial": "Heat Shard",
     "proposedLure": "Coal bundles",
     "habitat": "volcanic fields",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 51,
@@ -237,7 +237,7 @@
     "gatherMaterial": "Flint Chip",
     "proposedLure": "Flint rubble",
     "habitat": "rocky slopes",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 52,
@@ -249,7 +249,7 @@
     "gatherMaterial": "Crystal Flake",
     "proposedLure": "Crystal fragments",
     "habitat": "mines",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 53,
@@ -261,7 +261,7 @@
     "gatherMaterial": "Seed Fluff",
     "proposedLure": "Fluffy seeds",
     "habitat": "open plains",
-    "inspiration": "Notes/Plant Gathering.md"
+    "inspiration": "docs/archive/notes/Plant Gathering.md"
   },
   {
     "conceptId": 54,
@@ -273,7 +273,7 @@
     "gatherMaterial": "Wind Tuft",
     "proposedLure": "Seed-fluff bundles",
     "habitat": "windy valleys",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 55,
@@ -285,7 +285,7 @@
     "gatherMaterial": "Charged Burr",
     "proposedLure": "Dry burrs",
     "habitat": "storm meadows",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 56,
@@ -297,7 +297,7 @@
     "gatherMaterial": "Chime Husk",
     "proposedLure": "Hollow seed husks",
     "habitat": "grove shrines",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 57,
@@ -309,7 +309,7 @@
     "gatherMaterial": "Resonant Husk",
     "proposedLure": "Chime-husk bundles",
     "habitat": "sacred groves",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 58,
@@ -321,7 +321,7 @@
     "gatherMaterial": "Pottery Dust",
     "proposedLure": "Weathered pottery",
     "habitat": "ruins",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 59,
@@ -333,7 +333,7 @@
     "gatherMaterial": "Relic Dust",
     "proposedLure": "Ancient pottery",
     "habitat": "old shrines",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 60,
@@ -345,7 +345,7 @@
     "gatherMaterial": "Sap Bead",
     "proposedLure": "Fresh sap",
     "habitat": "ancient grove edges",
-    "inspiration": "Notes/Area themes.md"
+    "inspiration": "docs/archive/notes/Area themes.md"
   },
   {
     "conceptId": 61,
@@ -357,7 +357,7 @@
     "gatherMaterial": "Amber Sap",
     "proposedLure": "Sap bundles",
     "habitat": "ancient groves",
-    "inspiration": "Notes/Generated Ideas.md"
+    "inspiration": "docs/archive/notes/Generated Ideas.md"
   },
   {
     "conceptId": 62,
@@ -369,7 +369,7 @@
     "gatherMaterial": "Lattice Flake",
     "proposedLure": "Fossil fragments",
     "habitat": "fossil caves",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   },
   {
     "conceptId": 63,
@@ -381,6 +381,6 @@
     "gatherMaterial": "Relic Pollen",
     "proposedLure": "Lattice fossils",
     "habitat": "buried grove ruins",
-    "inspiration": "Notes/Fossil Gathering.md"
+    "inspiration": "docs/archive/notes/Fossil Gathering.md"
   }
 ]

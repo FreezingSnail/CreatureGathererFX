@@ -18,16 +18,16 @@ recipes remain design proposals.
 
 ## Sources used
 
-- [Generated Ideas](../Notes/Generated%20Ideas.md): eight elemental habitats,
+- [Generated Ideas](archive/notes/Generated%20Ideas.md): eight elemental habitats,
   botanists/herbalists, archaeologists/miners and ancient-grove conservationists.
-- [Creatures](../Notes/Creatures.md): weevils are an explicit animal suggestion.
-- [Gathering](../Notes/Gathering.md) and [Gathering Materials](../Notes/Gathering%20Materials.md):
+- [Creatures](archive/notes/Creatures.md): weevils are an explicit animal suggestion.
+- [Gathering](archive/notes/Gathering.md) and [Gathering Materials](archive/notes/Gathering%20Materials.md):
   creature/field materials, lure zones, materials with different durations.
-- [Plant Gathering](../Notes/Plant%20Gathering.md): seed-to-pickable growing plants.
-- [Fossil Gathering](../Notes/Fossil%20Gathering.md): Orthoceras, horseshoe crabs,
+- [Plant Gathering](archive/notes/Plant%20Gathering.md): seed-to-pickable growing plants.
+- [Fossil Gathering](archive/notes/Fossil%20Gathering.md): Orthoceras, horseshoe crabs,
   radiolarians, eurypterids, armored fish and Hyneria are explicitly suggested.
-- [Area themes](../Notes/Area%20themes.md), [lure zones](../Notes/lure%20zones.md)
-  and [Gameplay Loop](../Notes/Gameplay%20Loop.md): materials draw creatures in
+- [Area themes](archive/notes/Area%20themes.md), [lure zones](archive/notes/lure%20zones.md)
+  and [Gameplay Loop](archive/notes/Gameplay%20Loop.md): materials draw creatures in
   distinct habitats and feed discovery/progression.
 
 Existing source roster: [data/json/creatures.json](../data/json/creatures.json).
