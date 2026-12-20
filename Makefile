@@ -23,10 +23,15 @@ BATTLE_AUTO_REPLACE_FLAGS = $(filter -DCGFX_BATTLE_AUTO_REPLACE -DCGFX_BATTLE_AU
 # stack measurements can read underruns/error/service gap. AUDIO=0 is
 # byte-identical to the previous profiles.
 AVR_FXTEST_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DFX_READ_COUNTER -DCGFX_DUEL_BATTLE $(BATTLE_AUTO_REPLACE_FLAGS)
-AUDIO ?= 0
+# FX ships with music. Instrumented suites opt in separately to fit USB diagnostics.
+FXTEST_AUDIO := $(or $(AUDIO),0)
+AUDIO ?= 1
 AVR_AUDIO_DEFINES = -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64
-AVR_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES))
-AVR_FXTEST_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES) -DATM_FX_COMPACT_DIAG=1)
+# AVR GCC 7.3, measured on the complete FX image (9d7x). Keep the audio smoke
+# sketch on the same size profile as shipping C and C++ code.
+AVR_AUDIO_SIZE_FLAGS = -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining
+AVR_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES) $(AVR_AUDIO_SIZE_FLAGS))
+AVR_FXTEST_AUDIO_FLAGS = $(if $(filter 1,$(FXTEST_AUDIO)),$(AVR_AUDIO_DEFINES) $(AVR_AUDIO_SIZE_FLAGS) -DATM_FX_COMPACT_DIAG=1)
 AVR_FXTEST_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
@@ -44,7 +49,7 @@ AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DC
 AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_PROD_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
-# Music runtime toggle. AUDIO=0 is the zero-cost default: no engine flags, and
+# Music runtime toggle. AUDIO=0 is diagnostic only: no engine flags, and
 # the vendored C translation units compile empty. AUDIO=1 enables the compact
 # ATMlib2FX backend, and the ring/loop flags must match data/music/*.bin
 # (--ring 64 --streaming-loops). Both C and C++ TUs need the same defines
@@ -154,7 +159,7 @@ help:
 		'  build    compile Arduboy FX sketch; prerequisite: $(ARDUINO_CLI); output: $(BUILD_DIR)' \
 		'  ram      build and report FX flash/RAM plus largest static symbols; prerequisite: $(ARDUINO_CLI), avr-size, avr-nm' \
 		'  ram-report report FX flash/RAM from the existing ELF without compiling' \
-		'  AUDIO=1  include the compact ATMlib2FX music runtime (build/ram; Mini rejects it)' \
+		'  AUDIO=1  required FX music default (AUDIO=0 for size comparisons only)' \
 		'  arena-demo generate FX data, build the opt-in arena+duel firmware, then launch Ardens' \
 		'  arena-test alias for arena-demo' \
 		'  arena-package build the arena demo and write dist/CreatureGathererFX-ArenaDemo.arduboy (no Ardens)' \
@@ -179,7 +184,7 @@ help:
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
 		'  fxtest-headless  run the 52 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
 		'  fxtest-demo  run the 3 opt-in arena demo FX sketches through Ardens serial capture' \
-		'  audio-smoke  run the opt-in AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
+		'  audio-smoke  run the required AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
 		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
 		'  fxtest-build  compile device suites through one persistent stage per flag profile' \
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
@@ -288,7 +293,10 @@ full: gen build
 # AUDIO=1 firmware runs the compact stream contract directly without runtime
 # preflight, so validate every packaged song on the host before compiling.
 ifeq ($(AUDIO),1)
-build fxtest-build: music-catalog-check
+build: music-catalog-check
+endif
+ifeq ($(FXTEST_AUDIO),1)
+fxtest-build: music-catalog-check
 endif
 
 build: world-script-profile-check encounter-packed-profile-check
@@ -334,6 +342,7 @@ ram: build
 ram-report:
 	$(REPORT_RAM)
 
+mini: AUDIO = 0
 mini: world-script-profile-check encounter-packed-profile-check
 	@if [ "$(AUDIO)" = "1" ]; then \
 		echo "mini: AUDIO=1 is not supported; the ATMlib2FX music runtime is FX-only" >&2; \
@@ -537,7 +546,10 @@ pack: music-convert encounter-profile-check
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
 check: gen test testvm test-open-bay test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
-	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1
+	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1 AUDIO=0
+ifneq ($(strip $(ARDENS)),)
+	@$(MAKE) --no-print-directory -j1 audio-smoke
+endif
 
 # Optional Node art/gallery export for the opt-in lure preview. The packed
 # image it writes is a tracked authored input; gen/check/test-open-bay never
@@ -563,14 +575,15 @@ test-open-bay: gen
 # directory with a run id, the exact suite selection, profile/flags, packed
 # image hash, paired check/RAM logs, and completion status.
 final-gate:
+	@test "$(AUDIO)" = 1 || { echo "final-gate: FX requires AUDIO=1" >&2; exit 1; }
 	@test -n "$(ARDENS)" || { echo "final-gate: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	+@set -eu; \
 	run_id="$$(date -u +%Y%m%dT%H%M%SZ)-$$$$"; \
 	run="$(FINAL_GATE_LOG_DIR)/$$run_id"; \
 	mkdir -p "$$run"; \
 	suites="$(FXTEST_DEFAULT_INOS)"; \
-	printf '%s\n' $$suites >"$$run/suites.txt"; \
-	suite_count=$$(printf '%s\n' $$suites | grep -c . || true); \
+	printf '%s\n' $$suites $(FXTEST_AUDIO_SMOKE_INOS) >"$$run/suites.txt"; \
+	suite_count=$$(grep -c . "$$run/suites.txt"); \
 	if [ -f "$(FXDATA_BIN)" ]; then \
 		if command -v sha256sum >/dev/null 2>&1; then sha=$$(sha256sum "$(FXDATA_BIN)" | awk '{print $$1}'); \
 		else sha=$$(shasum -a 256 "$(FXDATA_BIN)" | awk '{print $$1}'); fi; \
@@ -624,7 +637,7 @@ final-gate:
 # not prove the other suites still compile. Opt-in demos compile in both
 # profiles; the audio-only suite is skipped in silent builds where it is a stub.
 fxtest-compile-all:
-	@$(MAKE) --no-print-directory -j1 fxtest-build FXTEST_INOS="$(if $(filter 1,$(AUDIO)),$(FXTEST_ALL_INOS),$(filter-out $(FXTEST_AUDIO_SMOKE_INOS),$(FXTEST_ALL_INOS)))"
+	@$(MAKE) --no-print-directory -j1 fxtest-build FXTEST_INOS="$(if $(filter 1,$(FXTEST_AUDIO)),$(FXTEST_ALL_INOS),$(filter-out $(FXTEST_AUDIO_SMOKE_INOS),$(FXTEST_ALL_INOS)))"
 
 # Authoritative suite/margin summary from the most recent gate check.log (or
 # pass SUITE_REPORT_LOG=<path>).
@@ -780,7 +793,7 @@ testvm-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
 
 # The default silent selection is the 52 ordinary sketches. The three arena
-# demos and the AUDIO=1 audio smoke suite are opt-in: run them via
+# demos are optional. The gate runs audio-smoke separately. Use
 # fxtest-demo/audio-smoke or an explicit FXTEST_INOS selection.
 FXTEST_DEMO_INOS = tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino
 FXTEST_AUDIO_SMOKE_INOS = tst/fxdatatest/test_readcounter_audio.ino
@@ -794,7 +807,7 @@ FXTEST_NAMES = $(basename $(notdir $(FXTEST_INOS)))
 # smoke companion joins a readcounter spike only when AUDIO=1 is enabled.
 FXTEST_STACK_INOS = tst/fxdatatest/test_stack.ino tst/fxdatatest/test_stack_arena.ino tst/fxdatatest/test_stack_shop.ino
 FXTEST_READCOUNTER_BASE_INOS = tst/fxdatatest/test_readcounter.ino tst/fxdatatest/test_readcounter_battle.ino
-FXTEST_READCOUNTER_INOS = $(FXTEST_READCOUNTER_BASE_INOS) $(if $(filter 1,$(AUDIO)),$(FXTEST_AUDIO_SMOKE_INOS))
+FXTEST_READCOUNTER_INOS = $(FXTEST_READCOUNTER_BASE_INOS) $(if $(filter 1,$(FXTEST_AUDIO)),$(FXTEST_AUDIO_SMOKE_INOS))
 FXTEST_SPIKE_INO ?=
 FXTEST_SPIKE_COMPANIONS = $(if $(filter $(FXTEST_SPIKE_INO),$(FXTEST_READCOUNTER_INOS)),$(FXTEST_READCOUNTER_INOS)) $(FXTEST_STACK_INOS)
 FXTEST_SPIKE_INOS = $(sort $(FXTEST_SPIKE_INO) $(FXTEST_SPIKE_COMPANIONS))
@@ -820,7 +833,7 @@ fxtest-selection:
 	@for ino in $(FXTEST_INOS); do \
 		case "$${ino##*/}" in \
 			test_readcounter_audio.ino) \
-				test "$(AUDIO)" = "1" || { echo "fxtest: test_readcounter_audio requires AUDIO=1; use make audio-smoke" >&2; exit 1; } ;; \
+				test "$(FXTEST_AUDIO)" = "1" || { echo "fxtest: test_readcounter_audio requires AUDIO=1; use make audio-smoke" >&2; exit 1; } ;; \
 		esac; \
 	done
 
@@ -832,7 +845,7 @@ fxtest-spike:
 	@test -n "$(ARDENS)" || { echo "fxtest-spike: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
 
-# Opt-in device selections excluded from the default 52-suite silent gate.
+# Separate selections outside the 52 silent harnesses.
 fxtest-demo:
 	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"

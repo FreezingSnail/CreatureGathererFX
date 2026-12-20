@@ -97,7 +97,7 @@ published in append-only order). The validator reads catalog and physical
 sizes directly rather than maintaining an extra hardcoded song/size list, and
 does not require whitespace-specific table formatting.
 
-Runtime smoke coverage is opt-in through `make audio-smoke` with `AUDIO=1`
+The final gate requires runtime smoke coverage through `make audio-smoke` with `AUDIO=1`
 (live playback, save/resume and underrun smoke); physical audio quality is not
 verified. If a score changes, regenerate its source with the upstream
 ATMlib2FX command, update the source copy documented below, and run `make gen`.

@@ -1,6 +1,6 @@
 #pragma once
 
-// Music runtime facade. With CGFX_AUDIO=0 (the default) or a host TEST build,
+// Music runtime facade. With CGFX_AUDIO=0 or a host TEST build,
 // every entry point is an empty inline call: no audio headers, no AVR
 // dependency and no program-flash cost.
 #include "MusicConfig.hpp"

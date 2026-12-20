@@ -187,10 +187,16 @@ if grep -Eq '(^| )ram( |$)' "$GATE_CALL_LOG"; then
     exit 1
 fi
 success_run=$(ls -dt "$gate_dir"/logs/*/ | head -n 1)
-test -f "$success_run/run.env"
+grep -Fxq 'AUDIO=1' "$success_run/run.env"
+if make --no-print-directory final-gate AUDIO=0 ARDENS=fixture-ardens MAKE="$fixture_make" >"$gate_dir/silent.log" 2>&1; then
+    echo "silent final gate accepted" >&2
+    exit 1
+fi
+grep -Fq 'FX requires AUDIO=1' "$gate_dir/silent.log"
 run_id=$(sed -n 's/^RUN_ID=//p' "$success_run/run.env" | head -n 1)
 test -n "$run_id"
-default_count=$default_expected
+default_count=$((default_expected + 1))
+grep -Fxq tst/fxdatatest/test_readcounter_audio.ino "$success_run/suites.txt"
 test "$(sed -n 's/^SUITE_COUNT=//p' "$success_run/run.env" | head -n 1)" -eq "$default_count"
 test "$(wc -l <"$success_run/suites.txt" | tr -d ' ')" -eq "$default_count"
 for suite in $default_inos; do
@@ -321,20 +327,21 @@ grep -Eq '^check:.* music-catalog-check ' Makefile || {
     printf 'default check does not run music-catalog-check directly\n' >&2
     exit 1
 }
-build=$(make --no-print-directory -n build \
+build=$(make --no-print-directory -n build AUDIO=0 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
 if printf '%s\n' "$build" | grep -Fq 'music_catalog_test.cpp'; then
-    printf 'default AUDIO=0 build ran the music catalog validator\n' >&2
+    printf 'diagnostic AUDIO=0 build ran the music catalog validator\n' >&2
     exit 1
 fi
-audio_build=$(make --no-print-directory -B -n build AUDIO=1 \
+audio_build=$(make --no-print-directory -B -n build \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
 printf '%s\n' "$audio_build" | grep -Fq 'tst/audio/music_catalog_test.cpp'
 printf '%s\n' "$audio_build" | grep -Fq '"build/contract/tests/music" .'
 printf '%s\n' "$audio_build" | grep -Fq 'tools/convert-music.c'
 printf '%s\n' "$audio_build" | grep -Fq 'data/music/source/$theme.bin'
 printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
-printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64"'
+printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64 -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining"'
+printf '%s\n' "$audio_build" | grep -E 'compiler.cpp.extra_flags=.*-DCGFX_AUDIO=1' >/dev/null
 audio_fxtest=$(make --no-print-directory -B -n fxtest-build AUDIO=1 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_dialog.ino)

@@ -22,18 +22,18 @@ agent. `AGENTS.md` carries the short list.
   profile as acceptance evidence.
 - One device suite while iterating:
   `make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_save.ino` (`FXTEST_INOS` is a `?=` override;
-  the default selection is the 44 default silent sketches; demos and audio smoke run separately).
+  the default selection is the 52 default silent sketches; demos and audio smoke run separately).
 - First device spike for work that can affect call depth or stack use:
   `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino`; this runs the selected suite
   with `test_stack`. Set `ARDENS=/path/to/Ardens`; the target errors instead of silently skipping.
-- Full device gate: `make fxtest-headless` compiles the 44 default silent device suites and
+- Full device gate: `make fxtest-headless` compiles the 52 default silent device suites and
   requires each to print an exact `P` or `F` marker with a matched, non-empty executed check count.
   Direct device targets are required: unset or unusable `ARDENS`, an empty selection, a nonexistent
   suite, or an unexecuted check fails. Only `make check` takes the optional device skip
   (`FXTEST_OPTIONAL=1`); an Ardens without `captureserial` is BLOCKED, never a pass. `make
-  fxtest-demo` runs the 3 demo sketches and `make audio-smoke` runs the opt-in audio smoke sketch;
-  the full set is 48 sketches (44 default + 3 demos + 1 audio). `make fxtest-compile-all` compiles
-  every suite without Ardens.
+  fxtest-demo` runs the 3 demo sketches and `make audio-smoke` runs the required audio smoke sketch;
+  the full set is 56 sketches (52 default + 3 demos + 1 audio). `make fxtest-compile-all` compiles
+  the 55 non-audio sketches without Ardens.
 - Device compilation (`fxtest-build`) uses one persistent stage per flag profile
   (`build/fxtest/profiles/<profile>/suite`) with a stable `suite.ino` whose content is swapped per
   suite. Only the sketch TU recompiles and relinks per later suite (~1.4-2.3 s); the first suite
@@ -71,16 +71,17 @@ agent. `AGENTS.md` carries the short list.
   `test_duel_resources` and `test_win_exp` outside the touched suite.
 - Use `make suite-report` (or pass a gate run directory/`check.log`) for the authoritative suite
   count, per-suite accounting, named save/menu/mode stack figures, and flash/static margins. It
-  accounts for the 44 default silent sketches (48 including the 3 demos and 1 audio smoke), marks
+  accounts for the 53 required sketches (52 gameplay and 1 audio smoke), marks
   missing/interrupted/mismatched/unexecuted runs INCOMPLETE, and withholds RAM that is not paired
   to the same run. Do not carry worker summary counts into reports without checking the gate log.
 
 ## AUDIO builds
 
-- `AUDIO=0` is the default and the shipping image: no engine translation units, no theme table, no
-  runtime state. `AUDIO=1` adds the compact ATMlib2FX runtime and the packed theme streams; it is
-  FX-only (`make mini AUDIO=1` fails intentionally). `AUDIO=1` is not part of `make check` or
-  `final-gate`, so a bead touching audio must run both profiles explicitly.
+- Sound is required for FX. Build, run and measure with the default `AUDIO=1`.
+  `make final-gate` rejects `AUDIO=0`. It checks the sound-enabled shipping image,
+  runs 52 gameplay sketches with audio disabled for USB diagnostics, then runs
+  the dedicated audio sketch with the compact ATMlib2FX player enabled.
+  Mini lacks the FX music data and stays silent.
 - `make gen` / `make music-convert` convert the tracked `0xC1` sources in `data/music/source/`
   to the generated `0xD2` streams in `data/music/`; `music-catalog-check`, `AUDIO=1 make build`
   and `AUDIO=1 make fxtest-build` depend on that conversion. The host catalog validator
@@ -91,16 +92,11 @@ agent. `AGENTS.md` carries the short list.
   no backward-compatibility requirement; `make test-music` is retired. `AUDIO=0` keeps its build
   path with no music validation or engine code.
 - Focused verification:
-  - `AUDIO=1 make ram` and `AUDIO=0 make ram` (link + flash/static delta). Fresh measured results:
-    `AUDIO=1` 29,060 B flash / 1,817 B static (636 B flash free); `AUDIO=0` 27,380 B flash /
-    1,693 B static; delta 1,680 B flash / 124 B static. `FX_DATA_PAGE` moved from `0xf33c` to
-    `0xf35c`, so both profiles require a `dist/fxdata.bin` generated with the same firmware; save
-    pages are unchanged.
-  - `make music-catalog-check` runs the host current-content validation after conversion.
-  - `make audio-smoke` is the opt-in `AUDIO=1` audio device check (live service, save/resume,
-    underruns). Physical audio quality remains unverified.
-  - `make fxtest-demo` runs the 3 demo device sketches; demos and `make audio-smoke` are separate
-    from the 44-sketch default silent device selection (48 sketches in total).
+  - Use `make ram` for shipping budgets. `make ram AUDIO=0` is a diagnostic comparison only.
+    Pair both profiles with the matching generated `dist/fxdata.bin`.
+  - `make music-catalog-check` validates the current conversion.
+  - `make audio-smoke` runs playback, save/resume and underrun checks independently.
+    Listen on hardware to assess sound quality.
 - Theme data: `make music-catalog-check` validates current conversion output and generated symbol
   agreement; never hand-edit a theme `.bin`. Music is under active development, with no fixed
   score hashes, playback traces, or old-cartridge compatibility requirement; `make test-music` is

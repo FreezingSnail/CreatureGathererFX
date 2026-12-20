@@ -101,6 +101,7 @@ jobs:
           test -s "$FXDATA_BIN"
           test -s fxdata/generated/manifest.json
           make fxtest-headless 2>&1 | tee fxtest-serial.log
+          make audio-smoke 2>&1 | tee -a fxtest-serial.log
 
       - name: Upload FX serial logs
         if: failure()

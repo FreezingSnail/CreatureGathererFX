@@ -57,7 +57,7 @@ with pre-fork `0xC1` cartridges. The retained lightweight host check is
 `make music-catalog-check` (`tst/audio/music_catalog_test.cpp`), which
 validates current D2 authoring constraints, catalog/physical-file/device-table
 order and sizes, refill demand across loop wraps and published symbols without
-a hardcoded song/size list. Runtime smoke coverage is opt-in via
+a hardcoded song/size list. The final gate requires runtime smoke coverage via
 `make audio-smoke` with `AUDIO=1` (live playback, save/resume and underruns);
 physical audio quality remains unverified.
 

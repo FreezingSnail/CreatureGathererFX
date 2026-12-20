@@ -1,5 +1,11 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-20 · 9tlh and 9d7x — Sound required on FX
+
+Resolved owner gate 426q. FX firmware now defaults to sound and the final gate rejects AUDIO=0. Ardens runs the audio sketch separately from the 52 silent USB gameplay harnesses. The manual CI workflow also runs the audio sketch. Mini stays silent. Extended soak and release measurements remain in 4gvk.
+
+With the sibling CreatureGathererTools/target/debug on PATH, `make ram` measured 29,610 bytes of flash before tuning. The AVR audio compiler settings in 9d7x reduced this to 29,544 bytes with 152 free and static RAM unchanged at 1,847 bytes. `make test-contracts` passed. `make final-gate` passed (20261220T205126Z-78760, check 149s, RAM 0s). `make suite-report` accounted for 53/53 suites. All 106 catalog and 39 audio smoke checks passed with zero underruns and errors, maximum service gap 2. Physical sound quality remains unverified.
+
 ## 2026-12-20 · ry2n — Current saves only
 
 Recorded the compatibility policy in AGENTS.md. Removed deck and coast migrations. Story flag positions changed, so only v5 checkpoints with the current size are eligible for recovery. With no eligible checkpoint the game starts fresh. Interrupted writes still recover the previous valid current save.

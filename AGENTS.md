@@ -100,6 +100,15 @@ review flow, build-lane serialization, and bridge launch examples.
   for deliverables. Do not claim editor/runtime compatibility from a custom
   preview or a pixel-for-pixel reconstruction alone.
 
+## Required sound
+
+Ship Arduboy FX with sound enabled. Keep music playback, battle and result cues,
+and save pause/resume working. Budget all changes against the default sound-enabled
+`make ram` build. If space runs short, reclaim space while keeping sound.
+`AUDIO=0` is for diagnostics and isolated test harnesses only. Run `make final-gate`
+before committing. It requires the music catalog check and the Ardens audio smoke
+test alongside the gameplay suites. The separate Mini target lacks FX music storage.
+
 ## Backward compatibility
 
 Target the current game and data formats. Do not add migrations, legacy
