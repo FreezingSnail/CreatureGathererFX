@@ -245,11 +245,11 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("plant carries plantable prop"));
     test.expectEq(packedWalkableAt(81, 74), true, F("plant approach walkable"));
 
-    // The Open Bay town+Trail connected terrain reaches 187 walkable cells;
+    // The Open Bay town+Trail connected terrain reaches 194 walkable cells;
     // the safe-only graph still reaches the guide, box and plot approaches.
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
-    test.expectEq(fromStart, static_cast<uint8_t>(187), F("Open Bay town+Trail cell count"));
+    test.expectEq(fromStart, static_cast<uint8_t>(194), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool plantReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {

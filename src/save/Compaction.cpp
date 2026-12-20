@@ -21,15 +21,6 @@ uint16_t word(const uint8_t *p) { return static_cast<uint16_t>(p[0]) | (static_c
 void putWord(uint8_t *p, uint16_t value) { p[0] = value; p[1] = value >> 8; }
 void empty(StoreRecord &out) { memset(&out,0,sizeof(out)); out.id=255; }
 
-// Minimal page test: magic and commit marker only. No checksums, no body scan.
-bool pageValid(uint16_t base, uint16_t &gen) {
-    uint8_t header[16];
-    flash.readBytes(base, header, 16);
-    if (header[0] != 0x43 || header[1] != 0x47) return false;
-    if (header[14] != 0xa5 || header[15] != 0x5a) return false;
-    gen = word(header + 4);
-    return true;
-}
 bool pendingEntry(uint8_t slot, uint8_t &entry) {
     for(entry=0;entry<pendingCount;++entry) if(pending[entry].slot==slot) return true;
     return false;
@@ -80,6 +71,7 @@ bool append(LogOp op,uint16_t slot,const StoreRecord *record) {
 }
 
 void storeFresh() {
+    worldProgress() = {};
     active=0;generation=0;pendingCount=0;step=SaveStep::Idle;
     partySlots[0]=partySlots[1]=partySlots[2]=255;
     partyHP[0]=partyHP[1]=partyHP[2]=0;
@@ -88,10 +80,19 @@ void storeFresh() {
 bool storeBootFailed() { return false; }
 bool storeBoot(SaveFile &state) {
     step=SaveStep::Idle;pendingCount=0;
-    uint16_t ga=0,gb=0;
-    const bool va=pageValid(STORE_A,ga),vb=pageValid(STORE_B,gb);
-    active=va ? STORE_A : 0;generation=ga;
-    if(vb && (!va || static_cast<int16_t>(gb-ga)>0)) {active=STORE_B;generation=gb;}
+    bool legacy = false;
+    active = 0;
+    // Reuse the compaction buffer for both headers. Keep the version and
+    // generation only for the latest committed page, including wraparound.
+    for (uint16_t base = STORE_A; base <= STORE_B; base += STORE_B - STORE_A) {
+        flash.readBytes(base, scratch, 16);
+        if (word(scratch) != 0x4743 || word(scratch + 14) != 0x5aa5) continue;
+        const uint16_t next = word(scratch + 4);
+        if (active && static_cast<int16_t>(next - generation) <= 0) continue;
+        active = base;
+        generation = next;
+        legacy = scratch[2] != SAVE_VERSION;
+    }
     if(!active) {
         storeFresh();
         return false;
@@ -100,8 +101,15 @@ bool storeBoot(SaveFile &state) {
     // before serving reads, so a boot can never mix pre-save mutations with
     // the committed state.
     journalErase();while(flash.busy()) {}
-    flash.readBytes(active+16,scratch,SAVE_SNAPSHOT_BYTES);
-    state.playerLocation=word(scratch);memcpy(state.flags,scratch+2,SAVE_SNAPSHOT_BYTES-2);
+    // AVR and host harness are little endian. The snapshot's wire offsets
+    // are asserted in SaveFile.hpp. Never read erased v3 padding as progress.
+    flash.readBytes(active+16,reinterpret_cast<uint8_t *>(&state),SAVE_SNAPSHOT_BYTES);
+    if (legacy) {
+        state.progress = {};
+        // The old ferry deck (160..167, 96..99) is now empty space.
+        if ((state.playerLocation & 0xfcf8u) == 0x60a0u)
+            state.playerLocation = 83u | (79u << 8);
+    }
     memcpy(partySlots,state.partySlots,3);memcpy(partyHP,state.partyHP,3);
     return true;
 }
@@ -191,8 +199,7 @@ SaveStep saveStepAdvance(SaveFile &state) {
         memcpy(state.partySlots,partySlots,3);memcpy(state.partyHP,partyHP,3);
         flash.eraseSector(destination>>8);offset=0;step=SaveStep::CopySnapshot;break;
     case SaveStep::CopySnapshot: {
-        saveFileEncode(state,0,scratch,SAVE_SNAPSHOT_BYTES);
-        flash.writeBytes(destination+16,scratch,SAVE_SNAPSHOT_BYTES);offset=0;
+        flash.writeBytes(destination+16,reinterpret_cast<const uint8_t *>(&state),SAVE_SNAPSHOT_BYTES);offset=0;
         step=SaveStep::CopyStore;break;
     }
     case SaveStep::CopyStore: {
@@ -209,7 +216,7 @@ SaveStep saveStepAdvance(SaveFile &state) {
         offset+=8;if(offset==STORE_CAPACITY) step=SaveStep::StoreHeader;break;
     }
     case SaveStep::StoreHeader: {
-        scratch[0]=0x43;scratch[1]=0x47;scratch[2]=3;scratch[3]=16;
+        scratch[0]=0x43;scratch[1]=0x47;scratch[2]=SAVE_VERSION;scratch[3]=16;
         putWord(scratch+4,generation+1);scratch[6]=STORE_CAPACITY;scratch[7]=SAVE_SNAPSHOT_BYTES;scratch[8]=0;scratch[9]=0;
         scratch[10]=0;scratch[11]=0;scratch[12]=0;scratch[13]=0;
         flash.writeBytes(destination,scratch,14);step=SaveStep::Commit;break;

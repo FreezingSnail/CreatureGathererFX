@@ -15,6 +15,7 @@
 #include "world/Chunk.hpp"
 #include "world/TilePropertyWindow.hpp"
 #include "world/World.hpp"
+#include "world/FieldSource.hpp"
 #include "battle/BattleSession.hpp"
 #include "battle/BattleView.hpp"
 #include "battle/BattleLayout.hpp"
@@ -445,6 +446,8 @@ static uint8_t drawMapFast(WorldTransient &world) {
                                       : LureStation::boxFrameForSite(site);
             }
             // Guide and trainers are already visible on solid terrain tiles.
+            if (tileId == 419 && FieldSource::chestOpened((mapY << 8) | mapX))
+                frame = 507 - 1;
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
         }
     }

@@ -12,7 +12,7 @@ const readJson = (rel) => JSON.parse(readText(rel));
 // ---------------------------------------------------------------------------
 // Minimal, documented TOML reader for the contract's authored subset:
 // `# comments`, bare keys, `[table]` / `[[array.of.tables]]` headers, and
-// string / integer / boolean / array-of-int / array-of-string values. Enough
+// strings, integers, booleans, arrays and inline bounds tables. Enough
 // for data/beta-area.toml and data/battle-presets.toml, and small on purpose:
 // the shipped data must stay inside this subset.
 // ---------------------------------------------------------------------------
@@ -56,6 +56,13 @@ function parseTomlScalar(raw) {
     const inner = value.slice(1, -1).trim();
     return inner === '' ? [] : splitTopLevel(inner).map(parseTomlScalar);
   }
+  if (value.startsWith('{') && value.endsWith('}')) {
+    return Object.fromEntries(splitTopLevel(value.slice(1, -1)).map((field) => {
+      const eq = field.indexOf('=');
+      assert.ok(eq > 0, 'expected a key in an inline table');
+      return [field.slice(0, eq).trim(), parseTomlScalar(field.slice(eq + 1))];
+    }));
+  }
   if (/^-?\d+$/.test(value)) return Number(value);
   throw new Error(`beta-area contract: unsupported TOML value ${raw}`);
 }
@@ -69,8 +76,16 @@ function descendInto(node, segment) {
 function parseToml(text) {
   const root = {};
   let current = root;
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = stripTomlComment(rawLine).trim();
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    let line = stripTomlComment(rawLine).trim();
+    if (/=\s*\[$/.test(line)) {
+      while (!line.endsWith(']')) {
+        assert.ok(++i < lines.length, 'unterminated multiline array');
+        line += stripTomlComment(lines[i]).trim();
+      }
+    }
     if (line === '') continue;
     let header = line.match(/^\[\[(.+)\]\]$/);
     if (header) {
@@ -574,7 +589,8 @@ test('starter attack types are the species authored type list', () => {
 
 const ENCOUNTER_TABLE_BYTES = 12;
 const ENCOUNTER_SLOT_COUNT = 10;
-const ENCOUNTER_TABLE_COUNT = 35; // 5 beta + 5 Bay + 5 Huskfield + 5 Dewcap + 5 Market + 5 Crystal + 5 Fossil shipping tables
+const HABITATS = readJson('open-bay-contracts.json').encounters.habitats;
+const MAINLAND_TABLE_COUNT = 7 * 5;
 
 function parseEncounterSource() {
   const source = readText('fxdata/data/encounters.txt');
@@ -589,8 +605,8 @@ function parseEncounterSource() {
 
 test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil table groups', () => {
   const { tables } = parseEncounterSource();
-  assert.equal(tables.length, ENCOUNTER_TABLE_COUNT * ENCOUNTER_TABLE_BYTES,
-    'encounters.txt packs the beta, Bay, Huskfield, Dewcap, Market, Crystal and Fossil table sets');
+  assert.equal(tables.length, (MAINLAND_TABLE_COUNT + HABITATS.length) * ENCOUNTER_TABLE_BYTES,
+    'encounters.txt packs seven mainland groups followed by each habitat table');
   const groups = [
     { contract: contract.encounters, offset: 0, levels: [contract.encounters.level_min, contract.encounters.level_max] },
     { contract: bayContract.encounters, offset: ENCOUNTER_TABLE_BYTES * 5,
@@ -621,6 +637,54 @@ test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market, Cr
       assert.equal(tables[base + ENCOUNTER_SLOT_COUNT + 1], group.levels[1],
         `packed table ${table.name} ceil is the authored level_max`);
     }
+  }
+});
+
+test('all habitats have live wild tiles and the combined wild roster spans all 64 species', () => {
+  const { zones, tables } = parseEncounterSource();
+  const word = loadGeneratedCollision();
+  const active = new Set();
+  for (let offset = 0; offset < zones.length; offset += 10) {
+    const chunk = zones[offset] + 256 * zones[offset + 1];
+    if (chunk === 0xffff) break;
+    const base = zones[offset + 2];
+    const left = (chunk % 32) * 8;
+    const top = Math.floor(chunk / 32) * 4;
+    for (let y = top; y < top + 4; y++) {
+      for (let x = left; x < left + 8; x++) {
+        const tile = word(x, y);
+        if (isWalkableWord(tile) && (tile & 0x4000)) active.add(base);
+      }
+    }
+  }
+  for (const [index, habitat] of HABITATS.entries()) {
+    const base = MAINLAND_TABLE_COUNT + index;
+    const offset = base * ENCOUNTER_TABLE_BYTES;
+    assert.ok(active.has(base), habitat.name + ' has a live encounter tile');
+    assert.deepEqual(tables.slice(offset, offset + ENCOUNTER_TABLE_BYTES),
+      [...habitat.species, ...habitat.levels], habitat.name);
+  }
+  const species = new Set();
+  for (const base of active) {
+    const offset = base * ENCOUNTER_TABLE_BYTES;
+    for (const id of tables.slice(offset, offset + ENCOUNTER_SLOT_COUNT)) species.add(id);
+  }
+  assert.deepEqual(species, new Set(creaturesById.keys()));
+});
+
+test('collectors use independent opponent rows within the saved defeat bitset', () => {
+  const opponents = readText('data/opponents.csv').trim().split(/\r?\n/).slice(1);
+  const seen = new Set();
+  for (const { script } of worldMap.scripts) {
+    for (const [, value] of script.matchAll(/\btrain (\d+);/g)) {
+      const id = Number(value);
+      assert.ok(id < 128 && opponents[id], 'missing or unsavable opponent ' + id);
+      assert.ok(!seen.has(id), 'shared defeat bit for opponent ' + id);
+      seen.add(id);
+    }
+  }
+  for (let id = 42; id < opponents.length; id++) {
+    assert.ok(seen.has(id), 'unused expansion opponent ' + id);
   }
 });
 

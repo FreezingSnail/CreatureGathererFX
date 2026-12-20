@@ -17,7 +17,7 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v3 save suite. It proves the 64-byte snapshot plus
+// Device mirror of the host v4 save suite. It proves the 88-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
@@ -105,15 +105,16 @@ void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t g
     }
 }
 
-// Compare a recovered 64-byte snapshot field-by-field through the production
+// Compare a recovered 88-byte snapshot field-by-field through the production
 // wire encoder, in bounded chunks so no second snapshot lives on the stack.
 void expectSnapshot(FxTest &test, const SaveFile &want, const SaveFile &got)
 {
     for (uint8_t at = 0; at < SAVE_SNAPSHOT_BYTES; at += 32) {
         uint8_t a[32], b[32];
-        saveFileEncode(want, at, a, 32);
-        saveFileEncode(got, at, b, 32);
-        for (uint8_t i = 0; i < 32; ++i)
+        const uint8_t count = SAVE_SNAPSHOT_BYTES - at < 32 ? SAVE_SNAPSHOT_BYTES - at : 32;
+        saveFileEncode(want, at, a, count);
+        saveFileEncode(got, at, b, count);
+        for (uint8_t i = 0; i < count; ++i)
             test.expectEq(b[i], a[i], F("snapshot byte matches authority"));
     }
 }
@@ -636,20 +637,8 @@ inline void test_saveCheckpointCuts(FxTest &test)
     // Byte-write-budget boundaries of one save with the real device write-limit
     // seam (the erase completes atomically, then the budget is reduced), one per
     // observable publication phase:
-    //   0    before the inactive erase; nothing written
-    //   4096 inactive erase complete; no snapshot yet
-    //   4128 snapshot half written (32 of the 64-byte transfer)
-    //   4160 snapshot complete; no records yet
-    //   4224 mid record streaming; no header yet
-    //   5184 records complete; no header yet
-    //   5190 header half written (6 of 14 bytes)
-    //   5198 header complete, commit bytes absent
-    //   5199 one of two commit bytes present
-    //   5200 commit complete -> new checkpoint authoritative
-    //   5210 journal erase budget region; commit stays authoritative
-    //   9296 journal erased; sequence complete
-    //   9297 one byte beyond the complete budget
-    // (The 4224 below is the separate FIRST-save case, not prior-checkpoint 4224.)
+    // Cut at the erase and snapshot boundaries, during store streaming,
+    // before and after the commit marker, and throughout journal cleanup.
     const int32_t cuts[] = {0, SAVE_ERASE_CUT, SAVE_ERASE_CUT + SAVE_SNAPSHOT_BYTES / 2,
                             SAVE_SNAPSHOT_END_CUT, SAVE_MID_RECORD_CUT, SAVE_RECORDS_END_CUT,
                             SAVE_HEADER_END_CUT - 8, SAVE_HEADER_END_CUT,
@@ -682,7 +671,7 @@ inline void test_saveCheckpointCuts(FxTest &test)
         uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];
         saveFileEncode(loaded, 0, loadedSnapshot, SAVE_SNAPSHOT_BYTES);
         test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, SAVE_SNAPSHOT_BYTES), 0,
-                      F("complete 64-byte snapshot matches authority"));
+                      F("complete 88-byte snapshot matches authority"));
         for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
             StoreRecord got = {};
             test.expectEq(storeRead(i, got), true, F("cut slot readable"));
@@ -798,7 +787,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
-    // Reuse the one 64-byte checkpoint buffer: this suite's painted stack has
+    // Reuse the one 88-byte checkpoint buffer: this suite's painted stack has
     // little room for a second SaveFile under the save call chain.
     test.expectEq(storeBoot(initialCheckpoint), true, F("player/store checkpoint boots"));
     test.expectEq(initialCheckpoint.partySlots[0], slot0, F("party slot restored"));
@@ -813,7 +802,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(player.creatureHPs[2], 0, F("empty entry restores HP zero"));
 }
 
-// jp8.2.7 integration: the one bag and the party share the 64-byte snapshot, so
+// jp8.2.7 integration: the one bag and the party share the 88-byte snapshot, so
 // a cut before the commit recovers the previous bag AND party HP together, and
 // a committed cut recovers both new values together. No mixed pair.
 inline void test_saveInventoryParty(FxTest &test)
@@ -981,7 +970,7 @@ inline void test_saveResumesOnIdleFlash(FxTest &test)
 // every cut either commits (commit marker written) or leaves the previous
 // checkpoint authoritative. Input cannot restart or cancel an in-flight save.
 // One reusable snapshot keeps this frame small; test_save's painted stack has
-// little room for several 64-byte locals on top of the save call chain.
+// little room for several 88-byte locals on top of the save call chain.
 inline void test_saveFailureRecovery(FxTest &test)
 {
     using namespace save_fx_test_detail;

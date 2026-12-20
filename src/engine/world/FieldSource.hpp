@@ -15,8 +15,12 @@ enum Outcome : uint8_t {
     NeedLure = 2,
     CollectionFull = 3,
     JournalBlocked = 4,
+    BagFull = 5,
+    Treasure = 6, // add packed reward ID (high bit selects consumables)
 };
 
+bool chestOpened(uint16_t tile);
+bool tryChest(uint16_t tile);
 void reset();
 void action(uint8_t sourceId);
 uint8_t outcome();

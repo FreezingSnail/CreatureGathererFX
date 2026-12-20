@@ -5,6 +5,7 @@
 #include "test.hpp"
 #include "src/WorldInteractionFake.hpp"
 #include "../src/engine/world/World.hpp"
+#include "../src/engine/world/FieldSource.hpp"
 #include "../src/engine/world/TileProps.hpp"
 #include "../src/engine/world/TilePropertyWindow.hpp"
 #include "../src/engine/world/LureZone.hpp"
@@ -142,6 +143,24 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(dialogMenu.peek(), false, "A pops an active dialog");
     test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),
                 "A-pop does not read another script slot");
+
+    // The pump locker shares the same A edge as scripted encounters.
+    worldInteractionFake::reset();
+    worldProgress() = {};
+    player.inventory.consumables[0] = 0;
+    gameState.playerLocation = (124u << 8) | 23u;
+    WorldEngine::init(worldState());
+    worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::UP);
+    worldInteractionFake::pressedA = true;
+    WorldEngine::interact();
+    test.assert(FieldSource::dialogOpen(), true, "chest opens a result page");
+    test.assert(player.inventory.consumables[0], 1, "A grants the locker reward");
+    test.assert(worldOverlayRows.bag.view.itemCount, 1, "reward page caches one item");
+    test.assert(worldInteractionFake::readCount, 0, "chest consumes the face edge");
+    FieldSource::dismiss();
+    WorldEngine::interact();
+    test.assert(player.inventory.consumables[0], 1, "repeat A cannot duplicate loot");
+    worldProgress() = {};
 
     // --- Packet .8: World consumes the VM EventRequest directly ------------
     // The fake seam returns one preset request per dispatch; World must
@@ -867,6 +886,12 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "repeated completed interaction stays in the world");
     test.assert(getFlagById(gameState, flag_beta_complete), true,
                 "completion stays set on repeat");
+
+    test.assert((worldProgress().defeated[bossTrainerId >> 3] & (1u << (bossTrainerId & 7))) != 0,
+                true, "trainer victory records the winning row");
+    faceBoss();
+    pressBossTrain();
+    test.assert(gameState.state, GameState_t::WORLD, "a defeated trainer cannot restart");
 
     // Saving the first victory must leave the next region incomplete.
     flashFakeReset();

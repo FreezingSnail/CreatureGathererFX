@@ -6,10 +6,15 @@ slug = "dewcap-grove"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
+# Wreck Cove and Starfall Crater extend the offshore chains.
+extra_bounds = [
+  {min_x=40,max_x=63,min_y=40,max_y=67},
+  {min_x=112,max_x=135,min_y=40,max_y=67},
+]
 min_x = 64
 max_x = 111
 min_y = 20
-max_y = 35
+max_y = 67
 start_x = 66
 start_y = 30
 rest_x = 72

@@ -6,10 +6,10 @@ slug = "interiors"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
-min_x = 16
+min_x = 8
 max_x = 175
 min_y = 96
-max_y = 99
+max_y = 223
 start_x = 19
 start_y = 98
 rest_x = 17
@@ -194,53 +194,49 @@ arrive_x = 130
 arrive_y = 27
 
 [[link]]
-from = "interiors"
-x = 160
-y = 96
-to = "shellstone-bay"
-arrive_x = 21
-arrive_y = 74
-
-[[link]]
-from = "interiors"
-x = 162
-y = 96
-to = "dewcap-grove"
-arrive_x = 73
-arrive_y = 26
-flag = "flag_dewcap_complete"
-
-[[link]]
-from = "interiors"
-x = 164
-y = 96
-to = "crystal-cavern"
-arrive_x = 143
-arrive_y = 49
-flag = "flag_crystal_complete"
-
-[[link]]
-from = "interiors"
-x = 166
-y = 96
-to = "fossil-grotto"
-arrive_x = 113
-arrive_y = 80
-flag = "flag_fossil_complete"
-
-[[link]]
-from = "beta"
-x = 83
-y = 80
+from = "dewcap-grove"
+x = 78
+y = 24
 to = "interiors"
-arrive_x = 163
-arrive_y = 98
-flag = "flag_beta_complete"
+arrive_x = 71
+arrive_y = 124
 
 [[link]]
 from = "interiors"
-x = 163
-y = 99
-to = "beta"
-arrive_x = 82
-arrive_y = 79
+x = 71
+y = 125
+to = "dewcap-grove"
+arrive_x = 78
+arrive_y = 25
+
+[[link]]
+from = "interiors"
+x = 71
+y = 215
+to = "dewcap-grove"
+arrive_x = 79
+arrive_y = 25
+
+[[link]]
+from = "fossil-grotto"
+x = 126
+y = 70
+to = "interiors"
+arrive_x = 111
+arrive_y = 124
+
+[[link]]
+from = "interiors"
+x = 111
+y = 125
+to = "fossil-grotto"
+arrive_x = 126
+arrive_y = 71
+
+[[link]]
+from = "interiors"
+x = 111
+y = 165
+to = "fossil-grotto"
+arrive_x = 127
+arrive_y = 71

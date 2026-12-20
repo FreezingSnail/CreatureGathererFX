@@ -18,6 +18,7 @@
 #include "../../fxdata.h"
 #include "../../plants/PlotReward.hpp"
 #include "../../vm/ScriptVM.hpp"
+#include "../../save/SaveFile.hpp"
 
 #ifndef TEST
 #include "../../common.hpp"
@@ -297,7 +298,11 @@ void dispatchBattleResult(WorldTransient &world) {
     const BattleResultFacts facts = pendingBattleResult;
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
     EventFacts eventFacts;
-    if (facts.globalSlot == GLOBAL_TRAINER_WIN) eventFacts.trainer = facts.identity;
+    if (facts.globalSlot == GLOBAL_TRAINER_WIN) {
+        eventFacts.trainer = facts.identity;
+        if (facts.identity < 128)
+            progressBit(facts.identity, true);
+    }
     // Packet .12: defeated-foe level for the wild_win xp op. Only the
     // wild_win body may legally contain that operation.
     eventFacts.foeLevel = facts.level;
@@ -740,6 +745,15 @@ void WorldEngine::interact() {
     uint16_t targetTile;
     if (!facedTile(playerTile, direction(world.motion), targetTile)) return;
 
+    if (FieldSource::tryChest(targetTile)) {
+#ifndef WORLD_TEST
+        const uint8_t result = FieldSource::outcome();
+        if (result >= FieldSource::Treasure)
+            cacheTreasureRow(result - FieldSource::Treasure);
+#endif
+        return;
+    }
+
     const uint16_t playerChunk = Chunk::chunkOfLocation(playerTile);
     if (!Chunk::validChunkId(playerChunk)) return;
 
@@ -825,6 +839,7 @@ void WorldEngine::interact() {
 #ifndef WORLD_TEST
         // Scripted battle entry guard: a trainer/boss fight never starts
         // with no member able to fight (rest/heal above still applies).
+        if (request.a < 128 && progressBit(request.a)) return;
         if (player.canFight()) {
             enterBattle();
             battleSession().beginTrainer(request.a);

@@ -5,6 +5,7 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -31,6 +32,8 @@ extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
+
+extern uint16_t flag_signal_bell;
 
 namespace shellstone_journey_detail {
 
@@ -163,6 +166,8 @@ void wireBytes(const SaveFile &snap, uint8_t *wire) {
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
 }
 
+#include "journey_routes.hpp"
+
 inline void test_shellstone_journey(FxTest &test) {
     bool ok = true;
 
@@ -187,41 +192,41 @@ inline void test_shellstone_journey(FxTest &test) {
           !getFlagById(gameState, flag_started) &&
           !getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete);
-    test.expectEq(ok, true, F("clean boot empty"));
+    JOURNEY_CHECK(ok); // clean boot empty
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("start cue closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // start cue closed
 
     ok = walk(Direction::RIGHT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(81, 76);
-    test.expectEq(ok, true, F("walk to guide"));
+    JOURNEY_CHECK(ok); // walk to guide
     face(Direction::DOWN);
     ok = pressA() && dialogMenu.peek();
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
           getFlagById(gameState, flag_gift);
-    test.expectEq(ok, true, F("guide gift"));
+    JOURNEY_CHECK(ok); // guide gift
     pressA();
-    test.expectEq(dialogMenu.peek(), true, F("gift page2"));
+    JOURNEY_CHECK(dialogMenu.peek()); // gift page2
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("gift closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // gift closed
 
     // --- box starter acquired on foot -------------------------------------
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 74);
-    test.expectEq(ok, true, F("walk to box"));
+    JOURNEY_CHECK(ok); // walk to box
     face(Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
-    test.expectEq(ok, true, F("starter picker"));
+    JOURNEY_CHECK(ok); // starter picker
     menuEdge(A_BUTTON); // preview
     ok = LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
-    test.expectEq(ok, true, F("starter preview free"));
+    JOURNEY_CHECK(ok); // starter preview free
     menuEdge(A_BUTTON); // confirm
     ok = LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
-    test.expectEq(ok, true, F("starter confirm free"));
+    JOURNEY_CHECK(ok); // starter confirm free
     menuEdge(A_BUTTON); // commit
     ok = !LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
@@ -230,24 +235,24 @@ inline void test_shellstone_journey(FxTest &test) {
          player.party[0].level == 3 &&
          player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek() &&
          occupiedRecords() == 1;
-    test.expectEq(ok, true, F("starter installed"));
+    JOURNEY_CHECK(ok); // starter installed
     pressA();
     ok = dialogMenu.peek();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("chosen pages closed"));
+    JOURNEY_CHECK(ok); // chosen pages closed
 
     // Walk through the grass with a fixed sequence of missed rolls.
     ok = walkTrail();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(44, 74) &&
           !getFlagById(gameState, flag_beta_complete);
-    test.expectEq(ok, true, F("Trail to captain"));
+    JOURNEY_CHECK(ok); // Trail to captain
     ok = walk(Direction::LEFT, 3) && pressA() && dialogMenu.peek() &&
          gameState.playerLocation == at(41, 74);
     pressA();
     ok &= !dialogMenu.peek() && walk(Direction::RIGHT, 3);
-    test.expectEq(ok, true, F("bridge locked before win"));
+    JOURNEY_CHECK(ok); // bridge locked before win
     face(Direction::UP);
     pressA(); // enters trainer battle (state leaves WORLD)
     ok = gameState.state == GameState_t::BATTLE &&
@@ -255,7 +260,7 @@ inline void test_shellstone_journey(FxTest &test) {
          battleSession().state().trainerId == 24 &&
          battleSession().state().active[1].id == 31 &&
          battleSession().state().active[1].level == 8;
-    test.expectEq(ok, true, F("trainer24 entry"));
+    JOURNEY_CHECK(ok); // trainer24 entry
     const uint8_t records24 = occupiedRecords();
     StoreRecord exp24Before = {};
     storeRead(storePartySlot(0), exp24Before);
@@ -273,18 +278,18 @@ inline void test_shellstone_journey(FxTest &test) {
          gameState.playerLocation == at(44, 74) && dialogMenu.peek() &&
          occupiedRecords() == records24 &&
          exp24After.exp == exp24Before.exp && exp24After.id == exp24Before.id;
-    test.expectEq(ok, true, F("trainer24 win sets beta only"));
+    JOURNEY_CHECK(ok); // trainer24 win sets beta only
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("ending closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // ending closed
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(44, 74) && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
-    test.expectEq(ok, true, F("boss24 repeat safe"));
+    JOURNEY_CHECK(ok); // boss24 repeat safe
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("boss24 reminder closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
 
-    // --- explicit SAVE on A1 shore, v3 offsets + reboot/reload -------------
+    // --- explicit SAVE on A1 shore, v4 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
     player.creatureHPs[0] = townHP;
     player.coins = 17;
@@ -299,7 +304,7 @@ inline void test_shellstone_journey(FxTest &test) {
           townWire[13] == townHP && townWire[16] == 0 &&
           townWire[26] == plants.ticker && townWire[26] != 0 &&
           townWire[63] == 17;
-    test.expectEq(ok, true, F("town save v3 offsets"));
+    JOURNEY_CHECK(ok); // town save v4 offsets
     ok = rebootLoad();
     StoreRecord townStarter = {};
     ok &= WorldEngine::location() == at(44, 74) &&
@@ -314,39 +319,38 @@ inline void test_shellstone_journey(FxTest &test) {
           !LureStation::active() && plants.plantStages.getStage(0) == 0 &&
           plants.plantStages.getStage(1) == 0 &&
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
-    test.expectEq(ok, true, F("town reboot restores v3"));
+    JOURNEY_CHECK(ok); // town reboot restores v4
 
     // The bridge requires a new press after the Trail victory.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
-    test.expectEq(ok, true, F("board reachable"));
+    JOURNEY_CHECK(ok); // board reachable
     worldFrame(A_BUTTON, 0); // held A is not a fresh edge
     ok = gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(41, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("board ignores held A"));
+    JOURNEY_CHECK(ok); // board ignores held A
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("gated crossing quiet"));
+    JOURNEY_CHECK(ok); // gated crossing quiet
     pressA();
-    test.expectEq(gameState.state == GameState_t::WORLD &&
+    JOURNEY_CHECK(gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(38, 74) &&
-                  !dialogMenu.peek(), true, F("arrival has no trigger"));
+                  !dialogMenu.peek()); // arrival has no trigger
 
     // --- Bay safe walk, plot 1 -> item 4, site 1 offer/reservation/ready ---
     rngSeed(HIT_SEED);
     ok = walk(Direction::LEFT, 3) && walk(Direction::DOWN, 2) &&
          walk(Direction::LEFT, 3) && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(32, 76) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("Bay safe approach"));
+    JOURNEY_CHECK(ok); // Bay safe approach
     face(Direction::UP);
     ok &= pressA() && plants.plantStages.getStage(1) == 1 &&
           plants.plantStages.getStage(0) == 0 && dialogMenu.peek();
-    test.expectEq(ok, true, F("Bay plant plot1"));
+    JOURNEY_CHECK(ok); // Bay plant plot1
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("growing dismissed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // growing dismissed
     for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
         plants.tick();
-    test.expectEq(plants.plantStages.getStage(1) == 3, true,
-                  F("Bay plot mature"));
+    JOURNEY_CHECK(plants.plantStages.getStage(1) == 3); // Bay plot mature
     face(Direction::UP);
     ok = pressA() && plants.plantStages.getStage(1) == 1 &&
          plants.plantStages.getStage(0) == 0 &&
@@ -355,9 +359,9 @@ inline void test_shellstone_journey(FxTest &test) {
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM) == 1 &&
          dialogMenu.peek();
-    test.expectEq(ok, true, F("Bay harvest item4"));
+    JOURNEY_CHECK(ok); // Bay harvest item4
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("lure picked closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // lure picked closed
 
     ok = walk(Direction::LEFT, 2) &&
          gameState.playerLocation == at(30, 76);
@@ -365,7 +369,7 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active() &&
           item::inventorySpendableCount(player.inventory,
                                         item::ItemKind::Lure, LURE_ITEM) == 1;
-    test.expectEq(ok, true, F("site1 offer picker"));
+    JOURNEY_CHECK(ok); // site1 offer picker
     menuEdge(A_BUTTON); // select item 4 and reserve at site 1
     ok = !LureZone::pickerOpen() && LureStation::active() &&
          LureStation::activeSite() == 1 &&
@@ -378,15 +382,14 @@ inline void test_shellstone_journey(FxTest &test) {
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM) == 0 &&
          item::heldLure() == LURE_ITEM;
-    test.expectEq(ok, true, F("site1 reservation"));
+    JOURNEY_CHECK(ok); // site1 reservation
     ok = true;
     for (uint8_t i = 0; i < 6; ++i) {
         ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
         if (i == 2) {
-            test.expectEq(LureStation::activeSteps() == 6 &&
+            JOURNEY_CHECK(LureStation::activeSteps() == 6 &&
                           LureStation::boxFrameForSite(1) == 6 &&
-                          LureStation::boxFrameForSite(0) == 4,
-                          true, F("6 steps shows tracks only"));
+                          LureStation::boxFrameForSite(0) == 4); // 6 steps shows tracks only
         }
     }
     ok &= gameState.state == GameState_t::WORLD &&
@@ -396,7 +399,7 @@ inline void test_shellstone_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(1) == 7 &&
           LureStation::boxFrameForSite(0) == 4;
-    test.expectEq(ok, true, F("site1 ready in 12 steps"));
+    JOURNEY_CHECK(ok); // site1 ready in 12 steps
     face(Direction::UP);
     ok = pressA();
     uint8_t s0 = 0, s1 = 0, s2 = 0;
@@ -410,17 +413,16 @@ inline void test_shellstone_journey(FxTest &test) {
           n0 != 0 && n1 != 0 && n2 != 0 &&
           LureStation::activeSite() == 1 &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("site1 offers [6,40,17]"));
+    JOURNEY_CHECK(ok); // site1 offers [6,40,17]
     menuEdge(B_BUTTON); // close reveal, keep the active visit
-    test.expectEq(!LureStation::openOverlay() && LureStation::active(), true,
-                  F("site1 visit kept"));
+    JOURNEY_CHECK(!LureStation::openOverlay() && LureStation::active()); // site1 visit kept
 
     // --- safe bank + tidal pool wild battle, defeat recovery --------------
     rngSeed(HIT_SEED);
     ok = walk(Direction::RIGHT, 6) && walk(Direction::DOWN, 2);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(36, 78) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("safe bank to tidal pool"));
+    JOURNEY_CHECK(ok); // safe bank to tidal pool
     const uint8_t recordsBeforeLoss = occupiedRecords();
     StoreRecord beforeLoss = {};
     storeRead(storePartySlot(0), beforeLoss);
@@ -434,7 +436,7 @@ inline void test_shellstone_journey(FxTest &test) {
           wild.active[1].id == 42 || wild.active[1].id == 3 ||
           wild.active[1].id == 44 || wild.active[1].id == 41 ||
           wild.active[1].id == 9 || wild.active[1].id == 43);
-    test.expectEq(ok, true, F("tidal pool wild battle"));
+    JOURNEY_CHECK(ok); // tidal pool wild battle
     const uint8_t foeId = wild.active[1].id;
     const uint8_t foeLevel = wild.active[1].level;
     player.creatureHPs[0] = 1;
@@ -462,25 +464,25 @@ inline void test_shellstone_journey(FxTest &test) {
          LureStation::boxFrameForSite(1) == 7 &&
          occupiedRecords() == recordsBeforeLoss &&
          afterLoss.exp == beforeLoss.exp && afterLoss.id == beforeLoss.id;
-    test.expectEq(ok, true, F("defeat recovery beta start no reward"));
+    JOURNEY_CHECK(ok); // defeat recovery beta start no reward
     pressA();
-    test.expectEq(!dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
-                  gameState.playerLocation == at(78, 76), true,
-                  F("defeat say closed"));
+    JOURNEY_CHECK(!dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(78, 76)); // defeat say closed
 
     // Return from defeat via the same trail and unlocked crossing.
     ok = walk(Direction::UP, 2) && walkTrail() && walk(Direction::LEFT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(41, 74);
-    test.expectEq(ok, true, F("re-cross board"));
+    JOURNEY_CHECK(ok); // re-cross board
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("second crossing quiet"));
+    JOURNEY_CHECK(ok); // second crossing quiet
     rngSeed(MISS_SEED);
     ok = walk(Direction::LEFT, 2) && walk(Direction::DOWN, 5);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(36, 79) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("Bay grass to captain 25"));
+    JOURNEY_CHECK(ok); // Bay grass to captain 25
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     pressA(); // enters trainer battle (state leaves WORLD)
     ok = gameState.state == GameState_t::BATTLE &&
@@ -488,7 +490,7 @@ inline void test_shellstone_journey(FxTest &test) {
          battleSession().state().trainerId == 25 &&
          battleSession().state().active[1].id == 8 &&
          battleSession().state().active[1].level == 10;
-    test.expectEq(ok, true, F("trainer25 entry"));
+    JOURNEY_CHECK(ok); // trainer25 entry
     const uint8_t records25 = occupiedRecords();
     StoreRecord exp25Before = {};
     storeRead(storePartySlot(0), exp25Before);
@@ -505,25 +507,25 @@ inline void test_shellstone_journey(FxTest &test) {
          occupiedRecords() == records25 &&
          exp25After.exp == exp25Before.exp && exp25After.id == exp25Before.id &&
          player.coins == 17;
-    test.expectEq(ok, true, F("trainer25 win sets shellstone only"));
+    JOURNEY_CHECK(ok); // trainer25 win sets shellstone only
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("bay cleared closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // bay cleared closed
     face(Direction::DOWN);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(36, 79) && dialogMenu.peek() &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          occupiedRecords() == records25;
-    test.expectEq(ok, true, F("boss25 repeat cleared safe"));
+    JOURNEY_CHECK(ok); // boss25 repeat cleared safe
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("clear line closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
 
-    // --- explicit SAVE on Bay shore, full v3 state + reboot/reload ---------
+    // --- explicit SAVE on Bay shore, full v4 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
     player.creatureHPs[0] = bayHP;
     player.coins = 42;
-    // The walk back from town after defeat crosses a growth tick.
-    test.expectEq(plants.plantStages.getStage(1), 2, F("return advances crop"));
+    // The return from town and the lighthouse expedition mature this crop.
+    JOURNEY_CHECK(plants.plantStages.getStage(1) == 3); // return matures crop
     const uint8_t savedTicker = plants.ticker;
     ok = menuSave();
     SaveFile bay = {};
@@ -531,12 +533,12 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= saveFileLoad(bay);
     wireBytes(bay, bayWire);
     ok &= bayWire[0] == 36 && bayWire[1] == 79 &&
-          bayWire[2] == 0x37 && bayWire[8] == 0x25 &&
+          bayWire[2] == 0x37 && bayWire[4] == 0x10 && bayWire[8] == 0x25 &&
           bayWire[9] == 12 && bayWire[10] != 255 &&
-          bayWire[13] == bayHP && bayWire[16] == 0x08 &&
+          bayWire[13] == bayHP && bayWire[16] == 0x0C &&
           bayWire[26] == savedTicker && bayWire[27 + LURE_ITEM] == 1 &&
           bayWire[63] == 42;
-    test.expectEq(ok, true, F("Bay save v3 offsets"));
+    JOURNEY_CHECK(ok); // Bay save v4 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
     ok &= WorldEngine::location() == at(36, 79) &&
@@ -547,7 +549,7 @@ inline void test_shellstone_journey(FxTest &test) {
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.creatureHPs[0] == bayHP && player.coins == 42 &&
           plants.plantStages.getStage(0) == 0 &&
-          plants.plantStages.getStage(1) == 2 &&
+          plants.plantStages.getStage(1) == 3 &&
           plants.ticker == savedTicker &&
           LureStation::active() && LureStation::activeSite() == 1 &&
           LureStation::activeLure() == LURE_ITEM &&
@@ -562,7 +564,7 @@ inline void test_shellstone_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         LURE_ITEM) == 0 &&
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
-    test.expectEq(ok, true, F("Bay reboot restores v3"));
+    JOURNEY_CHECK(ok); // Bay reboot restores v4
 
     // Inspect the actual packed ground on both approaches to the Bay.
     auto packedWord = [](uint8_t x, uint8_t y) -> uint16_t {
@@ -578,23 +580,22 @@ inline void test_shellstone_journey(FxTest &test) {
         return TileProps::hasTileProp(word, TileProps::PROP_WALKABLE) &&
                !TileProps::hasTileProp(word, TileProps::PROP_ENCOUNTER);
     };
-    test.expectEq(packedSafeWalkable(41, 74) && !packedWalkable(40, 74) &&
-                  packedSafeWalkable(39, 74), true, F("no walking over bridge"));
-    test.expectEq(packedSafeWalkable(68, 76) &&
+    JOURNEY_CHECK(packedSafeWalkable(41, 74) && !packedWalkable(40, 74) &&
+                  packedSafeWalkable(39, 74)); // no walking over bridge
+    JOURNEY_CHECK(packedSafeWalkable(68, 76) &&
                   TileProps::hasTileProp(packedWord(67, 76), TileProps::PROP_ENCOUNTER) &&
                   packedSafeWalkable(36, 78) &&
-                  TileProps::hasTileProp(packedWord(36, 79), TileProps::PROP_ENCOUNTER),
-                  true, F("Trail and Bay grass edges"));
+                  TileProps::hasTileProp(packedWord(36, 79), TileProps::PROP_ENCOUNTER)); // Trail and Bay grass edges
     bool frontierOk = packedSafeWalkable(28, 37) && packedSafeWalkable(28, 34) &&
                       packedSafeWalkable(28, 35) && packedSafeWalkable(28, 38);
     for (uint8_t x = 16; x < 40; ++x)
         frontierOk &= !packedWalkable(x, 36);
-    test.expectEq(frontierOk, true, F("Huskfield crossing sealed"));
+    JOURNEY_CHECK(frontierOk); // Huskfield crossing sealed
 
     ok = walk(Direction::UP, 5) && walk(Direction::RIGHT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(39, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("return tile reached"));
+    JOURNEY_CHECK(ok); // return tile reached
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(42, 74) && !dialogMenu.peek();
     ok &= getFlagById(gameState, flag_beta_complete) &&
@@ -609,9 +610,9 @@ inline void test_shellstone_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         LURE_ITEM) == 0 &&
           item::heldLure() == LURE_ITEM;
-    test.expectEq(ok, true, F("ungated return preserves state"));
+    JOURNEY_CHECK(ok); // ungated return preserves state
 
-    // Commit a v3 checkpoint with the pre-coast marker and old coordinates.
+    // Commit a v4 checkpoint with the pre-coast marker and old coordinates.
     gameState.playerLocation = at(12, 4);
     clearFlagById(gameState, flag_coast);
     ok = menuSave() && rebootLoad() && gameState.playerLocation == at(78, 76) &&
@@ -623,10 +624,10 @@ inline void test_shellstone_journey(FxTest &test) {
          player.creatureHPs[0] == bayHP && player.coins == 42 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, LURE_ITEM) == 1 &&
          item::heldLure() == LURE_ITEM;
-    test.expectEq(ok, true, F("pre-coast save moves to town"));
+    JOURNEY_CHECK(ok); // pre-coast save moves to town
     ok = walk(Direction::RIGHT, 1) && menuSave() && rebootLoad() &&
          gameState.playerLocation == at(79, 76) && getFlagById(gameState, flag_coast);
-    test.expectEq(ok, true, F("next checkpoint keeps tile"));
+    JOURNEY_CHECK(ok); // next checkpoint keeps tile
 
     test.report(F("test_shellstone_journey"));
 }

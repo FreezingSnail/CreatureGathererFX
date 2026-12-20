@@ -3,13 +3,14 @@
 // dispatched through WorldEngine::interact on the shipping cart. Covers the
 // guide gift/repeat, starter box and plot landmarks, rest heal, boss entry and
 // reminder, the four flag_beta_complete doors/ferry gates and their return
-// mats, plus the interior ferry gates after each regional captain flag.
+// mats, plus the fixed ferry gates after each regional captain flag.
 #include <string.h>
 #include "flag_operand.hpp"
 
 #include "fxtest.hpp"
 #include "src/fxdata.h"
 #include "src/engine/world/Chunk.hpp"
+#include "src/engine/world/FieldSource.hpp"
 #include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/TilePropertyWindow.hpp"
@@ -178,6 +179,26 @@ inline void test_scripts(FxTest &test) {
     dialogMenu.clear();
     test.expectEq(ok, true, F("completed boss reminder"));
 
+    // Last island chest exercises a consumable, a nonzero progress byte,
+    // full-stack refusal and retry through the ordinary A-button path.
+    worldProgress() = {};
+    player.inventory.consumables[7] = item::COUNT_MAX;
+    facePlayer(116, 51, Direction::UP);
+    pressInteract();
+    releaseButtons();
+    test.expectEq(FieldSource::outcome(), FieldSource::BagFull, F("full chest"));
+    test.expectEq(FieldSource::chestOpened(116u | (50u << 8)), false, F("retry chest"));
+    FieldSource::dismiss();
+    player.inventory.consumables[7] = 0;
+    pressInteract();
+    releaseButtons();
+    test.expectEq(FieldSource::chestOpened(116u | (50u << 8)), true, F("open chest"));
+    test.expectEq(player.inventory.consumables[7], 1, F("crater crystal"));
+    FieldSource::dismiss();
+    pressInteract();
+    releaseButtons();
+    test.expectEq(player.inventory.consumables[7], 1, F("no repeat loot"));
+
     // --- flag_beta_complete doors: town building, mill, house and ferry ----
     expectGate(test, 75, 74, Direction::UP, 19, 98, flag_beta_complete,
                F("town door gate"));
@@ -199,29 +220,24 @@ inline void test_scripts(FxTest &test) {
           !dialogMenu.peek();
     releaseButtons();
     test.expectEq(ok, true, F("door stand record gate"));
-    expectGate(test, 83, 80, Direction::UP, 163, 98, flag_beta_complete,
+    expectGate(test, 76, 82, Direction::UP, 21, 74, flag_beta_complete,
                F("ferry gate"));
 
     expectReturn(test, 19, 99, 75, 74, F("town door return"));
     expectReturn(test, 35, 99, 83, 73, F("mill door return"));
     expectReturn(test, 51, 99, 53, 75, F("transit house return"));
-    expectReturn(test, 163, 99, 82, 79, F("ferry return"));
-
-    // --- interior ferry destinations follow regional captain flags ---------
-    expectGate(test, 162, 96, Direction::UP, 73, 26, flag_dewcap_complete,
-               F("Dewcap ferry gate"));
-    expectGate(test, 164, 96, Direction::UP, 143, 49, flag_crystal_complete,
+    expectReturn(test, 112, 80, 52, 34, F("river return"));
+    expectGate(test, 83, 80, Direction::UP, 124, 37, flag_market_complete,
+               F("Market ferry gate"));
+    expectGate(test, 18, 76, Direction::UP, 139, 51, flag_crystal_complete,
                F("Crystal ferry gate"));
-    expectGate(test, 166, 96, Direction::UP, 113, 80, flag_fossil_complete,
+    expectGate(test, 52, 35, Direction::UP, 113, 80, flag_fossil_complete,
                F("Fossil ferry gate"));
-    clearFlags();
-    facePlayer(160, 96, Direction::UP);
-    pressInteract();
-    ok = gameState.playerLocation == static_cast<uint16_t>((74 << 8) | 21) &&
-         !dialogMenu.peek();
-    releaseButtons();
-    test.expectEq(ok, true, F("Shellstone ferry ungated"));
-    facePlayer(160, 96, Direction::UP);
+    expectGate(test, 14, 138, Direction::UP, 90, 74, flag_fossil_complete,
+               F("west bridge gate"));
+    expectGate(test, 116, 74, Direction::LEFT, 114, 74, flag_fossil_complete,
+               F("east bridge gate"));
+    facePlayer(112, 80, Direction::UP);
     FxReadCounter::resetFrame();
     pressInteract();
     ok = FxReadCounter::markUpdate();

@@ -12,6 +12,7 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -41,6 +42,9 @@ extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
 extern uint16_t flag_market_complete;
+
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_heartseed;
 
 namespace market_journey_detail {
 
@@ -274,6 +278,8 @@ void winTrainer(uint8_t id, uint8_t level) {
     worldFrame(0, 0);
 }
 
+#include "journey_routes.hpp"
+
 inline void test_market_journey(FxTest &test) {
     bool ok = true;
 
@@ -300,7 +306,7 @@ inline void test_market_journey(FxTest &test) {
           !getFlagById(gameState, flag_market_complete) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
-    test.expectEq(ok, true, F("boot"));
+    JOURNEY_CHECK(ok); // boot
     pressA();
 
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
@@ -311,7 +317,7 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("gift"));
+    JOURNEY_CHECK(ok); // gift
 
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
          gameState.playerLocation == at(78, 74);
@@ -329,7 +335,7 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("starter"));
+    JOURNEY_CHECK(ok); // starter
 
     // --- A1 captain 24 -> flag_beta_complete, board -> Bay ------------------
     rngSeed(MISS_SEED);
@@ -344,16 +350,17 @@ inline void test_market_journey(FxTest &test) {
           !getFlagById(gameState, flag_market_complete) &&
           gameState.playerLocation == at(44, 74) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t24 win"));
+    JOURNEY_CHECK(ok); // t24 win
 
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("board"));
+    JOURNEY_CHECK(ok); // board
 
     // --- A2 captain 25 -> flag_shellstone_complete, arrow -> A3 -------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_NEAR)) && gameState.playerLocation == at(36, 79);
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(25, 8, 10);
     winTrainer(25, 10);
@@ -364,14 +371,14 @@ inline void test_market_journey(FxTest &test) {
           !getFlagById(gameState, flag_market_complete) &&
           gameState.playerLocation == at(36, 79) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t25 win"));
+    JOURNEY_CHECK(ok); // t25 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_OUT)) &&
          gameState.playerLocation == at(28, 37) && pressA() &&
          gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(28, 34) && !dialogMenu.peek() &&
          getFlagById(gameState, flag_shellstone_complete);
-    test.expectEq(ok, true, F("Bay>>"));
+    JOURNEY_CHECK(ok); // Bay>>
 
     // --- A3 captain 26 -> flag_huskfield_complete, arrow -> A4 --------------
     rngSeed(MISS_SEED);
@@ -387,13 +394,13 @@ inline void test_market_journey(FxTest &test) {
           !getFlagById(gameState, flag_market_complete) &&
           gameState.playerLocation == at(33, 26) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t26 win"));
+    JOURNEY_CHECK(ok); // t26 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_RIVER)) && gameState.playerLocation == at(62, 30) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(65, 30) && !dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("forks>>"));
+    JOURNEY_CHECK(ok); // forks>>
 
     // --- High Woods exit locked before captain 27, then captain 27 ----------
     rngSeed(MISS_SEED);
@@ -404,11 +411,12 @@ inline void test_market_journey(FxTest &test) {
           !getFlagById(gameState, flag_dewcap_complete) &&
           !getFlagById(gameState, flag_market_complete);
     pressA();
-    test.expectEq(ok, true, F("woods<>"));
+    JOURNEY_CHECK(ok); // woods<>
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_WOODS_BOSS)) &&
          gameState.playerLocation == at(69, 30);
+    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
     ok &= enterTrainer(27, 29, 14);
     winTrainer(27, 14);
@@ -425,7 +433,7 @@ inline void test_market_journey(FxTest &test) {
           getFlagById(gameState, flag_dewcap_complete);
     pressA();
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
-    test.expectEq(ok, true, F("t27 win+rep"));
+    JOURNEY_CHECK(ok); // t27 win+rep
 
     // --- unlocked Market entry and ungated return to A4 ---------------------
     rngSeed(MISS_SEED);
@@ -446,7 +454,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(110, 28) && pressA() &&
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(113, 28) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("market gate"));
+    JOURNEY_CHECK(ok); // market gate
 
     // --- mandatory wild-patch crossing + production GATHER ------------------
     ok = walk(Direction::RIGHT, 2) && gameState.playerLocation == at(115, 28);
@@ -458,7 +466,7 @@ inline void test_market_journey(FxTest &test) {
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 24 && wild.active[1].level == 10 &&
           wild.gather.drawItem == ITEM5 && wild.gather.drawChance == 50;
-    test.expectEq(ok, true, F("wild"));
+    JOURNEY_CHECK(ok); // wild
     const uint8_t hadItem5 =
         item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5);
     rngSeed(HIT_SEED);
@@ -467,7 +475,7 @@ inline void test_market_journey(FxTest &test) {
         battleSession().state().drawn == 1 &&
         item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) ==
             static_cast<uint8_t>(hadItem5 + 1);
-    test.expectEq(gatherOk, true, F("gather"));
+    JOURNEY_CHECK(gatherOk); // gather
     exitBattle();
     gameState.state = GameState_t::WORLD;
 
@@ -480,7 +488,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= pressA() && gameState.playerLocation == at(128, 29) &&
           player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("rest"));
+    JOURNEY_CHECK(ok); // rest
 
     ok = walk(Direction::LEFT, 1) && gameState.playerLocation == at(127, 29);
     face(Direction::UP);
@@ -494,7 +502,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM7) == 1 &&
           dialogMenu.peek();
-    test.expectEq(ok, true, F("plot4"));
+    JOURNEY_CHECK(ok); // plot4
     pressA();
 
     // --- station 4 placement, ready offers/choice and recruit ----------------
@@ -523,7 +531,7 @@ inline void test_market_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(4) == 7 &&
           LureStation::boxFrameForSite(0) == 4;
-    test.expectEq(ok, true, F("site4 ready"));
+    JOURNEY_CHECK(ok); // site4 ready
     ok = pressA();
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
@@ -553,7 +561,7 @@ inline void test_market_journey(FxTest &test) {
           occupiedRecords() == 2 && dialogMenu.peek();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("site4 choice"));
+    JOURNEY_CHECK(ok); // site4 choice
 
     // --- shop interior open/exit and return mat ------------------------------
     rngSeed(MISS_SEED);
@@ -565,7 +573,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(131, 98) &&
           shopMenuWorldOpen();
-    test.expectEq(ok, true, F("shop open"));
+    JOURNEY_CHECK(ok); // shop open
     menuEdge(B_BUTTON);
     ok = !shopMenuWorldOpen() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(131, 98);
@@ -573,7 +581,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(131, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(123, 27) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("shop ret"));
+    JOURNEY_CHECK(ok); // shop ret
 
     // --- arena interior pre-battle cancel and return mat ---------------------
     ok = walk(Direction::RIGHT, 7) &&
@@ -594,7 +602,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(147, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(130, 27) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("arena"));
+    JOURNEY_CHECK(ok); // arena
 
     // --- Courier Gale trainer 34 ---------------------------------------------
     rngSeed(MISS_SEED);
@@ -605,7 +613,7 @@ inline void test_market_journey(FxTest &test) {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(131, 34) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("Gale face"));
+    JOURNEY_CHECK(ok); // Gale face
 
     // --- Moss Hollow gate (150,38) locked before captain 28 ------------------
     rngSeed(MISS_SEED);
@@ -615,7 +623,7 @@ inline void test_market_journey(FxTest &test) {
          gameState.playerLocation == at(150, 38) && dialogMenu.peek() &&
          !getFlagById(gameState, flag_market_complete);
     pressA();
-    test.expectEq(ok, true, F("moss<>"));
+    JOURNEY_CHECK(ok); // moss<>
 
     // --- captain 28 victory once, cleared repeat face ------------------------
     rngSeed(MISS_SEED);
@@ -638,7 +646,7 @@ inline void test_market_journey(FxTest &test) {
           occupiedRecords() == 2;
     pressA();
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
-    test.expectEq(ok, true, F("t28 win+rep"));
+    JOURNEY_CHECK(ok); // t28 win+rep
 
     // --- explicit SAVE on the far side and reload ----------------------------
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
@@ -654,10 +662,10 @@ inline void test_market_journey(FxTest &test) {
     ok &= snap.playerLocation == at(117, 30) &&
           snap.flags[0] == 0xF7 && snap.flags[1] == 0x01 &&
           snap.coins == 37 && wire[0] == 117 && wire[1] == 30 &&
-          wire[2] == 0xF7 && wire[3] == 0x01 && wire[8] == 0 &&
+          wire[2] == 0xF7 && wire[3] == 0x01 && wire[4] == 0x30 && wire[8] == 0 &&
           wire[9] == 0 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    test.expectEq(ok, true, F("save v3"));
+    JOURNEY_CHECK(ok); // save v4
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(117, 30) &&
@@ -679,7 +687,7 @@ inline void test_market_journey(FxTest &test) {
           plants.plantStages.getStage(4) == savedStage &&
           plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
-    test.expectEq(ok, true, F("reload"));
+    JOURNEY_CHECK(ok); // reload
 
     // --- unlocked Moss gate arrival and ungated return -----------------------
     rngSeed(MISS_SEED);
@@ -692,7 +700,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(150, 37) && !dialogMenu.peek() &&
           getFlagById(gameState, flag_market_complete);
-    test.expectEq(ok, true, F("moss"));
+    JOURNEY_CHECK(ok); // moss
 
     // --- defeat recovery to Starter Town (78,76) -----------------------------
     ok = walk(Direction::LEFT, 6) && walk(Direction::UP, 1) &&
@@ -729,7 +737,7 @@ inline void test_market_journey(FxTest &test) {
           occupiedRecords() == 2 && recordsOfSpecies(54) == 1;
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("defeat"));
+    JOURNEY_CHECK(ok); // defeat
 
     // --- Starter Town intact after recovery ----------------------------------
     ok = walk(Direction::RIGHT, 3) &&
@@ -742,7 +750,7 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("A1 intact"));
+    JOURNEY_CHECK(ok); // A1 intact
 
     test.report(F("test_market_journey"));
 }

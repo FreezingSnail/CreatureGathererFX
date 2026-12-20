@@ -13,6 +13,7 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -40,6 +41,9 @@ extern uint16_t flag_dewcap_complete;
 extern uint16_t flag_market_complete;
 extern uint16_t flag_crystal_complete;
 
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_heartseed;
+
 namespace crystal_journey_detail {
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -61,17 +65,6 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
-const uint8_t R_TOWN_DOOR[] PROGMEM = {
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2), mv(Direction::RIGHT, 7),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 11), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 8), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 4)};
-const uint8_t R_TOWN_BOARD[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 8),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_BAY_NEAR[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::DOWN, 5)};
 const uint8_t R_BAY_OUT[] PROGMEM = {
@@ -294,6 +287,8 @@ bool rebootLoad() {
     return true;
 }
 
+#include "journey_routes.hpp"
+
 inline void test_crystal_journey(FxTest &test) {
     bool ok = true;
 
@@ -312,7 +307,7 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_coast) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
-    test.expectEq(ok, true, F("boot"));
+    JOURNEY_CHECK(ok); // boot
     pressA();
 
     ok = walk(Direction::RIGHT, 3) && WorldEngine::location() == at(81, 76);
@@ -323,7 +318,7 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("gift"));
+    JOURNEY_CHECK(ok); // gift
 
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
          WorldEngine::location() == at(78, 74);
@@ -340,7 +335,7 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("starter"));
+    JOURNEY_CHECK(ok); // starter
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && WorldEngine::location() == at(44, 74);
@@ -351,34 +346,27 @@ inline void test_crystal_journey(FxTest &test) {
           !getFlagById(gameState, flag_shellstone_complete) &&
           WorldEngine::location() == at(44, 74) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t24"));
+    JOURNEY_CHECK(ok); // t24
 
-    // --- locked Crystal ferry at the Starter Town deck pre-victory ----------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TOWN_DOOR)) && WorldEngine::location() == at(83, 80);
-    ok &= pressA() && WorldEngine::location() == at(163, 98) &&
-          !dialogMenu.peek();
-    ok &= walk(Direction::UP, 2) && walk(Direction::RIGHT, 1) &&
-          WorldEngine::location() == at(164, 96);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(164, 96) && dialogMenu.peek() &&
-          !getFlagById(gameState, flag_crystal_complete);
-    pressA();
-    ok &= walk(Direction::LEFT, 1) && walk(Direction::DOWN, 3) &&
-          WorldEngine::location() == at(163, 99) &&
-          pressA() && WorldEngine::location() == at(82, 79) &&
-          !dialogMenu.peek();
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_TOWN_BOARD)) &&
-          WorldEngine::location() == at(41, 74) &&
-          pressA() && WorldEngine::location() == at(38, 74) &&
-          !dialogMenu.peek();
-    test.expectEq(ok, true, F("ferry<>"));
+    // The cape pier serves Market City only after its captain.
+    ok = followJourney(MARKET_LOCK) && gameState.playerLocation == at(83, 80) &&
+         !getFlagById(gameState, flag_market_complete) && pressA() &&
+         gameState.playerLocation == at(83, 80) && dialogMenu.peek() &&
+         pressA() && !dialogMenu.peek() && followJourney(BACK_TO_BAY) &&
+         gameState.playerLocation == at(38, 74);
+    JOURNEY_CHECK(ok); // Market locked
+    ok = followJourney(CRYSTAL_LOCK) && gameState.playerLocation == at(18, 76) &&
+         !getFlagById(gameState, flag_crystal_complete) && pressA() &&
+         gameState.playerLocation == at(18, 76) && dialogMenu.peek() &&
+         pressA() && !dialogMenu.peek() && followJourney(CRYSTAL_RETURN) &&
+         gameState.playerLocation == at(38, 74);
+    JOURNEY_CHECK(ok); // Crystal locked
 
     // --- A2 Bay captain 25, A3 Huskfield forks/captain 26 -------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_NEAR)) &&
          WorldEngine::location() == at(36, 79);
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(25, 8, 10);
     winTrainer(25, 10);
@@ -390,7 +378,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
           WorldEngine::location() == at(28, 37) &&
           pressA() && WorldEngine::location() == at(28, 34);
-    test.expectEq(ok, true, F("t25"));
+    JOURNEY_CHECK(ok); // t25
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_HUSK_FORKS)) &&
@@ -416,7 +404,7 @@ inline void test_crystal_journey(FxTest &test) {
           WorldEngine::location() == at(62, 30) &&
           pressA() && WorldEngine::location() == at(65, 30) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("t26"));
+    JOURNEY_CHECK(ok); // t26
 
     // --- A4 Dewcap High Woods exit/captain 27, A5 Market entry --------------
     rngSeed(MISS_SEED);
@@ -429,6 +417,7 @@ inline void test_crystal_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_WOODS_BOSS)) &&
           WorldEngine::location() == at(69, 30);
+    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
     ok &= enterTrainer(27, 29, 14);
     winTrainer(27, 14);
@@ -444,7 +433,7 @@ inline void test_crystal_journey(FxTest &test) {
           WorldEngine::location() == at(110, 28) &&
           pressA() && WorldEngine::location() == at(113, 28) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("t27"));
+    JOURNEY_CHECK(ok); // t27
 
     // --- A5 Market: locked Moss gate, captain 28 once/repeat, unlocked entry
     rngSeed(MISS_SEED);
@@ -480,7 +469,7 @@ inline void test_crystal_journey(FxTest &test) {
           pressA() && WorldEngine::location() == at(150, 41) &&
           !dialogMenu.peek() && getFlagById(gameState, flag_market_complete) &&
           !getFlagById(gameState, flag_crystal_complete);
-    test.expectEq(ok, true, F("t28+entry"));
+    JOURNEY_CHECK(ok); // t28+entry
 
     // --- A6 local rest, plot 5 item 11 and station 5 placement/reveal ------
     rngSeed(MISS_SEED);
@@ -545,7 +534,7 @@ inline void test_crystal_journey(FxTest &test) {
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && LureStation::active() &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("local"));
+    JOURNEY_CHECK(ok); // local
 
     // --- Crystal encounter ground: wild battle and production GATHER -------
     ok = walkRoute(ROUTE(R_C_BOX_WILD)) &&
@@ -564,7 +553,7 @@ inline void test_crystal_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 2;
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    test.expectEq(ok, true, F("wild/gather"));
+    JOURNEY_CHECK(ok); // wild/gather
 
     // --- Cliff Walk tunnel and locked A6->A7 crossing at (137,80) -----------
     ok = walk(Direction::RIGHT, 1) &&
@@ -585,7 +574,7 @@ inline void test_crystal_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
           WorldEngine::location() == at(139, 50);
-    test.expectEq(ok, true, F("tunnel/cross<>"));
+    JOURNEY_CHECK(ok); // tunnel/cross<>
 
     // --- captain 29 (140,50) row 29 victory once and cleared repeat --------
     face(Direction::RIGHT);
@@ -602,7 +591,7 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_crystal_complete);
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("t29+rep"));
+    JOURNEY_CHECK(ok); // t29+rep
 
     // --- explicit SAVE on the far side and reload ---------------------------
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
@@ -620,11 +609,11 @@ inline void test_crystal_journey(FxTest &test) {
           snap.coins == 37 && snap.stationIdentity == 0xAC &&
           snap.stationProgress == 12 && snap.plantTicker == savedTicker &&
           wire[0] == 139 && wire[1] == 50 &&
-          wire[2] == 0xF7 && wire[3] == 0x03 &&
+          wire[2] == 0xF7 && wire[3] == 0x03 && wire[4] == 0x30 &&
           wire[8] == 0xAC && wire[9] == 12 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[27 + ITEM11] == 2 &&
           wire[63] == 37;
-    test.expectEq(ok, true, F("save"));
+    JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     ok &= WorldEngine::location() == at(139, 50) &&
           getFlagById(gameState, flag_coast) &&
@@ -650,7 +639,7 @@ inline void test_crystal_journey(FxTest &test) {
           LureStation::boxFrameForSite(0) == 4 &&
           plants.plantStages.getStage(5) == savedStage &&
           plants.ticker == savedTicker;
-    test.expectEq(ok, true, F("load"));
+    JOURNEY_CHECK(ok); // load
 
     // --- unlocked crossing (137,80)->(134,80), ungated return (135,80) ------
     rngSeed(MISS_SEED);
@@ -665,7 +654,7 @@ inline void test_crystal_journey(FxTest &test) {
           WorldEngine::location() == at(135, 80) &&
           pressA() && gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(138, 80) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("cross>>"));
+    JOURNEY_CHECK(ok); // cross>>
 
     // --- ungated return to A5 and prior flags intact ------------------------
     rngSeed(MISS_SEED);
@@ -679,7 +668,7 @@ inline void test_crystal_journey(FxTest &test) {
          getFlagById(gameState, flag_dewcap_complete) &&
          getFlagById(gameState, flag_market_complete) &&
          getFlagById(gameState, flag_crystal_complete);
-    test.expectEq(ok, true, F("return A5"));
+    JOURNEY_CHECK(ok); // return A5
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
     ok = walk(Direction::LEFT, 6) && walk(Direction::UP, 1) &&
@@ -714,7 +703,7 @@ inline void test_crystal_journey(FxTest &test) {
           LureStation::boxFrameForSite(STATION5) == 7;
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("defeat"));
+    JOURNEY_CHECK(ok); // defeat
 
     // --- A1 intact after recovery -------------------------------------------
     ok = walk(Direction::RIGHT, 3) &&
@@ -728,19 +717,12 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("A1 intact"));
+    JOURNEY_CHECK(ok); // A1 intact
 
-    // --- Crystal ferry unlocks only after victory ---------------------------
-    ok = walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 4) &&
-         WorldEngine::location() == at(83, 80) &&
-         pressA() && WorldEngine::location() == at(163, 98) &&
-         !dialogMenu.peek() &&
-         walk(Direction::UP, 2) && walk(Direction::RIGHT, 1) &&
-         WorldEngine::location() == at(164, 96) &&
-         pressA() && gameState.state == GameState_t::WORLD &&
-         WorldEngine::location() == at(143, 49) && !dialogMenu.peek() &&
+    // West pier to Shellstone, then sail to Crystal and back.
+    ok = followJourney(CRYSTAL_REVISIT) && gameState.playerLocation == at(18, 75) &&
          getFlagById(gameState, flag_crystal_complete);
-    test.expectEq(ok, true, F("ferry>>"));
+    JOURNEY_CHECK(ok); // Crystal return
 
     test.report(F("test_crystal_journey"));
 }

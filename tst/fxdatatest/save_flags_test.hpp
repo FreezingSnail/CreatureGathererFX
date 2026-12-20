@@ -18,6 +18,8 @@
 #include "src/fxdata.h"
 #include "src/vm/ScriptVM.hpp"
 
+extern uint16_t flag_fossil_complete;
+extern uint16_t flag_heartseed;
 extern uint16_t flag_gift;
 extern uint16_t flag_lesson;
 
@@ -242,13 +244,24 @@ inline void test_save_flags(FxTest &test)
     for (uint16_t i = 0; i < 4096 && gameState.state == GameState_t::BATTLE; ++i)
         saveFlagsBattleFrame(0);
     const uint8_t savedHP = player.creatureHPs[0];
+    setFlagById(gameState, flag_fossil_complete);
+    setFlagById(gameState, flag_heartseed);
+    worldProgress().defeated[15] = 1;
+    worldProgress().opened[3] = 8;
     saveFlagsRunSave();
 
     clearFlagById(gameState, flag_gift);
     player.creatureHPs[0] = 1;
     player.party[0].id = 255;
     storeAssign(0, s0, 7);
+    clearFlagById(gameState, flag_fossil_complete);
+    clearFlagById(gameState, flag_heartseed);
+    worldProgress() = {};
     test.expectEq(SaveController::load(), true, F("saved reload"));
+    test.expectEq(getFlagById(gameState, flag_fossil_complete), 1, F("bridge open"));
+    test.expectEq(getFlagById(gameState, flag_heartseed), 1, F("heartseed"));
+    test.expectEq(worldProgress().defeated[15], 1, F("collector 120"));
+    test.expectEq(worldProgress().opened[3], 8, F("chest 27"));
     test.expectEq(getFlagById(gameState, flag_gift), 1, F("saved keeps lesson"));
     test.expectEq(storePartySlot(0), 4, F("saved keeps new slot"));
     test.expectEq(player.party[0].id, 9, F("saved restores species"));

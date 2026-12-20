@@ -12,6 +12,7 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -36,6 +37,8 @@ extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
+
+extern uint16_t flag_signal_bell;
 
 namespace huskfield_journey_detail {
 
@@ -246,6 +249,22 @@ bool rebootLoad() {
     return true;
 }
 
+#include "journey_routes.hpp"
+
+// Keep both v4 snapshot buffers off the stack during long dungeon walks.
+__attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP, uint8_t savedTicker) {
+    SaveFile snap = {};
+    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
+    bool ok = saveFileLoad(snap);
+    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+    ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x77 && wire[4] == 0x10 &&
+          wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
+          wire[13] == savedHP && wire[26] == savedTicker &&
+          wire[37] == 1 && wire[38] == 1 && wire[63] == 37;
+    return ok;
+}
+
+
 inline void test_huskfield_journey(FxTest &test) {
     bool ok = true;
 
@@ -270,19 +289,19 @@ inline void test_huskfield_journey(FxTest &test) {
           !getFlagById(gameState, flag_huskfield_complete) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
-    test.expectEq(ok, true, F("boot"));
+    JOURNEY_CHECK(ok); // boot
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("start"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // start
 
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
           getFlagById(gameState, flag_gift);
-    test.expectEq(ok, true, F("guide"));
+    JOURNEY_CHECK(ok); // guide
     pressA();
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("gift"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // gift
 
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
          gameState.playerLocation == at(78, 74);
@@ -297,10 +316,10 @@ inline void test_huskfield_journey(FxTest &test) {
           static_cast<uint8_t>(player.party[0].id) == 0 &&
           player.party[0].level == 3 && dialogMenu.peek() &&
           occupiedRecords() == 1;
-    test.expectEq(ok, true, F("starter"));
+    JOURNEY_CHECK(ok); // starter
     pressA();
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("started"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // started
 
     // --- Trail captain 24, gated Shellstone crossing ------------------------
     ok = walkTrail() && walk(Direction::LEFT, 3) && pressA() &&
@@ -309,7 +328,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= !dialogMenu.peek() && walk(Direction::RIGHT, 3) &&
           gameState.playerLocation == at(44, 74) &&
           !getFlagById(gameState, flag_beta_complete);
-    test.expectEq(ok, true, F("bridge"));
+    JOURNEY_CHECK(ok); // bridge
     face(Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
@@ -317,7 +336,7 @@ inline void test_huskfield_journey(FxTest &test) {
          battleSession().state().trainerId == 24 &&
          battleSession().state().active[1].id == 31 &&
          battleSession().state().active[1].level == 8;
-    test.expectEq(ok, true, F("t24"));
+    JOURNEY_CHECK(ok); // t24
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 24, 8});
@@ -326,12 +345,12 @@ inline void test_huskfield_journey(FxTest &test) {
          !getFlagById(gameState, flag_shellstone_complete) &&
          gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(44, 74) && dialogMenu.peek();
-    test.expectEq(ok, true, F("t24 win"));
+    JOURNEY_CHECK(ok); // t24 win
     pressA();
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(44, 74) && dialogMenu.peek();
-    test.expectEq(ok, true, F("t24 rep"));
+    JOURNEY_CHECK(ok); // t24 rep
     pressA();
 
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
@@ -339,7 +358,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= gameState.playerLocation == at(41, 74);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("board"));
+    JOURNEY_CHECK(ok); // board
 
     // --- Orchard Hills approach; locked A3 arrow at (28,37) -----------------
     ok = walkRoute(ROUTE(R_ORCHARD)) &&
@@ -347,11 +366,11 @@ inline void test_huskfield_journey(FxTest &test) {
          gameState.playerLocation == at(28, 37) && !dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_shellstone_complete);
-    test.expectEq(ok, true, F("orchard"));
+    JOURNEY_CHECK(ok); // orchard
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(28, 37) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok && !dialogMenu.peek(), true, F("arrow<>"));
+    JOURNEY_CHECK(ok && !dialogMenu.peek()); // arrow<>
 
     // --- Bay captain 25, unlocked entry ------------------------------------
     rngSeed(MISS_SEED);
@@ -359,6 +378,13 @@ inline void test_huskfield_journey(FxTest &test) {
          gameState.playerLocation == at(36, 78) &&
          walk(Direction::DOWN, 1) && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(36, 79);
+    JOURNEY_CHECK(ok); // Bay captain approach
+    face(Direction::DOWN);
+    JOURNEY_CHECK(!getFlagById(gameState, flag_signal_bell) && pressA() &&
+                  dialogMenu.peek() && pressA() && !dialogMenu.peek()); // Captain locked
+    JOURNEY_CHECK(followJourney(BELL_WALK)); // Lighthouse stairs
+    JOURNEY_CHECK(gameState.playerLocation == at(36, 79) &&
+                  getFlagById(gameState, flag_signal_bell)); // Signal bell
     face(Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
@@ -366,7 +392,7 @@ inline void test_huskfield_journey(FxTest &test) {
           battleSession().state().trainerId == 25 &&
           battleSession().state().active[1].id == 8 &&
           battleSession().state().active[1].level == 10;
-    test.expectEq(ok, true, F("t25"));
+    JOURNEY_CHECK(ok); // t25
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 10});
@@ -376,7 +402,7 @@ inline void test_huskfield_journey(FxTest &test) {
          !getFlagById(gameState, flag_huskfield_complete) &&
          gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(36, 79) && dialogMenu.peek();
-    test.expectEq(ok, true, F("t25 win"));
+    JOURNEY_CHECK(ok); // t25 win
     pressA();
     ok = walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
          gameState.playerLocation == at(28, 37);
@@ -385,7 +411,7 @@ inline void test_huskfield_journey(FxTest &test) {
           gameState.playerLocation == at(28, 34) && !dialogMenu.peek() &&
           getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("arrow>>"));
+    JOURNEY_CHECK(ok); // arrow>>
 
     // --- local rest and rest house interior ---------------------------------
     ok = walkRoute(ROUTE(R_ENTRY_REST)) &&
@@ -394,7 +420,7 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::UP);
     ok &= pressA() && player.creatureHPs[0] == player.party[0].hp &&
           dialogMenu.peek();
-    test.expectEq(ok, true, F("rest"));
+    JOURNEY_CHECK(ok); // rest
     pressA();
     ok = walkRoute(ROUTE(R_REST_DOOR)) &&
          gameState.playerLocation == at(19, 26);
@@ -411,7 +437,7 @@ inline void test_huskfield_journey(FxTest &test) {
           walk(Direction::DOWN, 1) && gameState.playerLocation == at(99, 99) &&
           pressA() && gameState.playerLocation == at(19, 26) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("house"));
+    JOURNEY_CHECK(ok); // house
 
     // --- plot 2 -> item 10, station 2 placement/readiness/offers ------------
     ok = walkRoute(ROUTE(R_DOOR_PLOT)) &&
@@ -428,7 +454,7 @@ inline void test_huskfield_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM10) == 1 &&
           dialogMenu.peek();
-    test.expectEq(ok, true, F("plot"));
+    JOURNEY_CHECK(ok); // plot
     pressA();
 
     ok = walkRoute(ROUTE(R_PLOT_STATION)) &&
@@ -445,7 +471,7 @@ inline void test_huskfield_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM10) == 0 &&
           item::heldLure() == ITEM10;
-    test.expectEq(ok, true, F("site"));
+    JOURNEY_CHECK(ok); // site
     ok = true;
     for (uint8_t i = 0; i < 6; ++i) {
         ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
@@ -474,7 +500,7 @@ inline void test_huskfield_journey(FxTest &test) {
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && LureStation::active() &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("ready"));
+    JOURNEY_CHECK(ok); // ready
 
     // --- practice room, Practice gear, Coach Moss; Farmhand Pip -------------
     ok = walkRoute(ROUTE(R_STATION_ROOM)) &&
@@ -501,7 +527,7 @@ inline void test_huskfield_journey(FxTest &test) {
           walk(Direction::LEFT, 1) && walk(Direction::DOWN, 1) &&
           gameState.playerLocation == at(115, 99) && pressA() &&
           gameState.playerLocation == at(33, 30) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("room"));
+    JOURNEY_CHECK(ok); // room
 
     ok = walkRoute(ROUTE(R_ROOM_PIP)) &&
          gameState.playerLocation == at(34, 31);
@@ -516,7 +542,7 @@ inline void test_huskfield_journey(FxTest &test) {
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(34, 31) && !dialogMenu.peek() &&
           getFlagById(gameState, flag_huskfield_complete) == 0;
-    test.expectEq(ok, true, F("pip"));
+    JOURNEY_CHECK(ok); // pip
 
     // --- locked River Forks crossing at (62,30) -----------------------------
     rngSeed(MISS_SEED);
@@ -532,7 +558,7 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek() && walk(Direction::LEFT, 1) &&
           gameState.playerLocation == at(61, 30);
-    test.expectEq(ok, true, F("forks<>"));
+    JOURNEY_CHECK(ok); // forks<>
 
     // --- wild-patch battle + GATHER, defeat recovery to Starter Town --------
     rngSeed(MISS_SEED);
@@ -547,7 +573,7 @@ inline void test_huskfield_journey(FxTest &test) {
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 14 && wild.active[1].level == 6 &&
           wild.gather.drawItem == ITEM11 && wild.gather.drawChance == 50;
-    test.expectEq(ok, true, F("wild"));
+    JOURNEY_CHECK(ok); // wild
     // Real GATHER transaction from the packed item-11 draw pair on the
     // deterministic hit seed, then queue defeat from the same encounter.
     rngSeed(HIT_SEED);
@@ -568,9 +594,9 @@ inline void test_huskfield_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
           LureStation::activeSite() == 2 && LureStation::activeSteps() == 12 &&
           LureStation::boxFrameForSite(2) == 7;
-    test.expectEq(ok, true, F("defeat"));
+    JOURNEY_CHECK(ok); // defeat
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // closed
 
     // --- intact A1/A2 journey back to Huskfield ------------------------------
     rngSeed(MISS_SEED);
@@ -588,7 +614,7 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     ok &= gameState.playerLocation == at(28, 34) && !dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1;
-    test.expectEq(ok, true, F("return"));
+    JOURNEY_CHECK(ok); // return
 
     // --- captain 26 at (32,26): win once, repeat face -----------------------
     rngSeed(MISS_SEED);
@@ -604,7 +630,7 @@ inline void test_huskfield_journey(FxTest &test) {
           battleSession().state().trainerId == 26 &&
           battleSession().state().active[1].id == 4 &&
           battleSession().state().active[1].level == 12;
-    test.expectEq(ok, true, F("t26"));
+    JOURNEY_CHECK(ok); // t26
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 26, 12});
@@ -618,13 +644,13 @@ inline void test_huskfield_journey(FxTest &test) {
          gameState.playerLocation == at(33, 26) && dialogMenu.peek() &&
          occupiedRecords() == 1 &&
          afterWin.id == beforeWin.id && afterWin.exp == beforeWin.exp;
-    test.expectEq(ok, true, F("t26 win"));
+    JOURNEY_CHECK(ok); // t26 win
     pressA();
     face(Direction::LEFT);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(33, 26) && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("t26 rep"));
+    JOURNEY_CHECK(ok); // t26 rep
     pressA();
 
     // --- explicit SAVE + reload on the far side -----------------------------
@@ -634,16 +660,9 @@ inline void test_huskfield_journey(FxTest &test) {
     const uint8_t savedTicker = plants.ticker;
     const uint8_t savedStage = plants.plantStages.getStage(2);
     ok = menuSave();
-    test.expectEq(ok, true, F("save"));
-    SaveFile snap = {};
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
-    ok = saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
-    ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x77 &&
-          wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
-          wire[13] == savedHP && wire[26] == savedTicker &&
-          wire[37] == 1 && wire[38] == 1 && wire[63] == 37;
-    test.expectEq(ok, true, F("save v3"));
+    JOURNEY_CHECK(ok); // save
+    ok = checkHuskfieldSave(savedHP, savedTicker);
+    JOURNEY_CHECK(ok); // save v4
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(33, 26) &&
@@ -670,7 +689,7 @@ inline void test_huskfield_journey(FxTest &test) {
           plants.plantStages.getStage(2) == savedStage &&
           plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
-    test.expectEq(ok, true, F("reload"));
+    JOURNEY_CHECK(ok); // reload
 
     // --- unlocked River Forks crossing and ungated return -------------------
     rngSeed(MISS_SEED);
@@ -683,11 +702,11 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(65, 30) && !dialogMenu.peek() &&
           getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("forks>>"));
+    JOURNEY_CHECK(ok); // forks>>
     ok = walk(Direction::LEFT, 1) && gameState.playerLocation == at(64, 30) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(61, 30) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("forks back"));
+    JOURNEY_CHECK(ok); // forks back
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_RIVER_HOME)) &&
@@ -702,7 +721,7 @@ inline void test_huskfield_journey(FxTest &test) {
           player.creatureHPs[0] == savedHP && player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           LureStation::activeSite() == 2 && LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("arrow back"));
+    JOURNEY_CHECK(ok); // arrow back
     ok = walkRoute(ROUTE(R_ORCHARD_RETURN)) &&
          gameState.playerLocation == at(39, 74) &&
          gameState.state == GameState_t::WORLD && !dialogMenu.peek();
@@ -718,7 +737,7 @@ inline void test_huskfield_journey(FxTest &test) {
           player.creatureHPs[0] == savedHP && player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1;
-    test.expectEq(ok, true, F("trip intact"));
+    JOURNEY_CHECK(ok); // trip intact
 
     test.report(F("test_huskfield_journey"));
 }

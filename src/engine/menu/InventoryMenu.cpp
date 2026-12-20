@@ -110,6 +110,14 @@ uint8_t buildHealMask(const item::Inventory &inv, uint8_t &reads,
 
 } // namespace
 
+// A treasure dialog owns the overlay while open, just like a bag page.
+void cacheTreasureRow(uint8_t reward) {
+    InventoryMenu &m = worldOverlayRows.bag;
+    m.view = {1, 1, 0, 0};
+    const auto kind = reward & 128 ? item::ItemKind::Consumable : item::ItemKind::Lure;
+    FxReadCounter::transitionExact(cacheItemRow(m, 0, kind, reward & 127));
+}
+
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv) {
     m.view.itemCount = item::inventoryNonZeroCount(inv);
     m.view.rows = kVisibleRows;

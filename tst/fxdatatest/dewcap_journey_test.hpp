@@ -1,16 +1,17 @@
 #pragma once
 // W4-R permanent production-profile (no TEST/FX_READ_COUNTER) journey proof
 // for A4 Dewcap Grove on the Open Bay packed cart: clean boot and ordinary
-// A1/A2/A3 gate progress, locked Grove ferry and High Woods exit, River Forks
+// A1/A2/A3 gate progress, locked Market ferry and High Woods exit, River Forks
 // entry gated by flag_huskfield_complete, local rest house/plot 3/station 3,
 // mandatory reed-patch wild battle with production GATHER, Ranger Fern,
 // captain 27 victory once and cleared repeat, explicit SAVE/reload on the far
-// side, defeat recovery to Starter Town, unlocked Grove ferry arrival and
+// side, defeat recovery to Starter Town, west pier recovery and
 // ungated return with earlier flags and held lure intact.
 #include <string.h>
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -37,6 +38,10 @@ extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
 
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_heartseed;
+extern uint16_t flag_market_complete;
+
 namespace dewcap_journey_detail {
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -57,17 +62,6 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
-const uint8_t R_TOWN_DOOR[] PROGMEM = {
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2), mv(Direction::RIGHT, 7),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 11), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 8), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 4)};
-const uint8_t R_TOWN_BOARD[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 8),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_ORCHARD[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
     mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
@@ -136,10 +130,6 @@ const uint8_t R_BOSS_WOODS[] PROGMEM = {
 const uint8_t R_MARKET_WILD[] PROGMEM = {
     mv(Direction::LEFT, 1), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
     mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::DOWN, 2)};
-const uint8_t R_GROVE_RETURN[] PROGMEM = {
-    mv(Direction::DOWN, 5), mv(Direction::LEFT, 4), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 1), mv(Direction::LEFT, 3),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 1)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -271,6 +261,8 @@ void winTrainer(uint8_t id, uint8_t level) {
     worldFrame(0, 0);
 }
 
+#include "journey_routes.hpp"
+
 inline void test_dewcap_journey(FxTest &test) {
     bool ok = true;
 
@@ -296,7 +288,7 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_dewcap_complete) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
-    test.expectEq(ok, true, F("boot"));
+    JOURNEY_CHECK(ok); // boot
     pressA();
 
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
@@ -307,7 +299,7 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("gift"));
+    JOURNEY_CHECK(ok); // gift
 
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
          gameState.playerLocation == at(78, 74);
@@ -325,7 +317,7 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("starter"));
+    JOURNEY_CHECK(ok); // starter
 
     // --- A1 Trail captain 24 takes flag_beta_complete ----------------------
     rngSeed(MISS_SEED);
@@ -339,29 +331,15 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_dewcap_complete) &&
           gameState.playerLocation == at(44, 74) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t24 win"));
+    JOURNEY_CHECK(ok); // t24 win
 
-    // --- locked Grove ferry destination at the Starter Town deck -----------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TOWN_DOOR)) && gameState.playerLocation == at(83, 80);
-    ok &= pressA() && gameState.playerLocation == at(163, 98) && !dialogMenu.peek();
-    ok &= walk(Direction::LEFT, 1) && walk(Direction::UP, 2) &&
-          gameState.playerLocation == at(162, 96);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(162, 96) && dialogMenu.peek() &&
-          !getFlagById(gameState, flag_dewcap_complete);
-    test.expectEq(ok, true, F("ferry<>"));
-    pressA();
-    ok = walk(Direction::RIGHT, 1) && walk(Direction::DOWN, 3) &&
-         gameState.playerLocation == at(163, 99) &&
-         pressA() && gameState.playerLocation == at(82, 79) &&
-         !dialogMenu.peek();
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_TOWN_BOARD)) &&
-          gameState.playerLocation == at(41, 74) &&
-          pressA() && gameState.playerLocation == at(38, 74) &&
-          !dialogMenu.peek();
-    test.expectEq(ok, true, F("board"));
+    // The cape pier serves Market City only after its captain.
+    ok = followJourney(MARKET_LOCK) && gameState.playerLocation == at(83, 80) &&
+         !getFlagById(gameState, flag_market_complete) && pressA() &&
+         gameState.playerLocation == at(83, 80) && dialogMenu.peek() &&
+         pressA() && !dialogMenu.peek() && followJourney(BACK_TO_BAY) &&
+         gameState.playerLocation == at(38, 74);
+    JOURNEY_CHECK(ok); // Market locked
 
     // --- A2 Bay captain 25 takes flag_shellstone_complete ------------------
     ok = walkRoute(ROUTE(R_ORCHARD)) && gameState.playerLocation == at(28, 37);
@@ -371,6 +349,7 @@ inline void test_dewcap_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BAY_BOSS_IN)) &&
           walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 79);
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(test, 25, 8, 10, F("t25"));
     winTrainer(25, 10);
@@ -384,7 +363,7 @@ inline void test_dewcap_journey(FxTest &test) {
           gameState.playerLocation == at(28, 37) &&
           pressA() && gameState.playerLocation == at(28, 34) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("A2->A3"));
+    JOURNEY_CHECK(ok); // A2->A3
 
     // --- locked River Forks crossing (62,30), A3 captain 26, then entry ----
     rngSeed(MISS_SEED);
@@ -406,14 +385,14 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_dewcap_complete) &&
           gameState.playerLocation == at(33, 26) && dialogMenu.peek();
     pressA();
-    test.expectEq(ok, true, F("t26 win"));
+    JOURNEY_CHECK(ok); // t26 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BOSS26_FORKS)) &&
          gameState.playerLocation == at(62, 30) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(65, 30) && !dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("forks>>"));
+    JOURNEY_CHECK(ok); // forks>>
 
     // --- Dewcap rest house and plot 3 -> item 2 -----------------------------
     ok = walkRoute(ROUTE(R_ENTRY_REST)) &&
@@ -436,7 +415,7 @@ inline void test_dewcap_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM2) == 1 &&
           dialogMenu.peek();
-    test.expectEq(ok, true, F("rest+plot"));
+    JOURNEY_CHECK(ok); // rest+plot
     pressA();
 
     // --- mandatory reeds: wild battle + production GATHER (retained) -------
@@ -457,7 +436,7 @@ inline void test_dewcap_journey(FxTest &test) {
            foeSpecies == 60 || foeSpecies == 61) &&
           wild.gather.drawItem != 255 &&
           (wild.gather.drawChance == 50 || wild.gather.drawChance == 75);
-    test.expectEq(ok, true, F("reeds"));
+    JOURNEY_CHECK(ok); // reeds
     const uint8_t drew = wild.gather.drawItem;
     const uint8_t hadDrew =
         item::inventoryCount(player.inventory, item::ItemKind::Lure, drew);
@@ -466,7 +445,7 @@ inline void test_dewcap_journey(FxTest &test) {
           battleSession().state().drawn == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, drew) ==
               static_cast<uint8_t>(hadDrew + 1);
-    test.expectEq(gatherOk, true, F("gather"));
+    JOURNEY_CHECK(gatherOk); // gather
     exitBattle();
     gameState.state = GameState_t::WORLD;
 
@@ -486,7 +465,7 @@ inline void test_dewcap_journey(FxTest &test) {
           item::heldLure() == ITEM2 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                 drew) == static_cast<uint8_t>(hadDrew + 1);
-    test.expectEq(ok, true, F("site3 place"));
+    JOURNEY_CHECK(ok); // site3 place
     for (uint8_t i = 0; i < 2; ++i) {
         ok &= walk(Direction::DOWN, 3) && walk(Direction::UP, 3);
     }
@@ -510,7 +489,7 @@ inline void test_dewcap_journey(FxTest &test) {
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && LureStation::active() &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("site3 ready"));
+    JOURNEY_CHECK(ok); // site3 ready
 
     // --- Ranger Fern at (80,27) starts trainer 32 --------------------------
     rngSeed(MISS_SEED);
@@ -521,7 +500,7 @@ inline void test_dewcap_journey(FxTest &test) {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(80, 28) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("fern return"));
+    JOURNEY_CHECK(ok); // fern return
 
     // --- High Woods exit (110,28) locked before captain 27 -----------------
     ok = walkRoute(ROUTE(R_RANGER_WOODS)) &&
@@ -529,10 +508,11 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(110, 28) && dialogMenu.peek() &&
           !getFlagById(gameState, flag_dewcap_complete);
-    test.expectEq(ok, true, F("woods<>"));
+    JOURNEY_CHECK(ok); // woods<>
     pressA();
     ok = walkRoute(ROUTE(R_WOODS_BOSS)) &&
          gameState.playerLocation == at(69, 30);
+    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
     ok &= enterTrainer(test, 27, 29, 14, F("t27"));
     winTrainer(27, 14);
@@ -548,7 +528,7 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_dewcap_complete);
     pressA();
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
-    test.expectEq(ok, true, F("t27 win+rep"));
+    JOURNEY_CHECK(ok); // t27 win+rep
 
     // --- explicit SAVE on the far side, then reload ------------------------
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
@@ -557,16 +537,16 @@ inline void test_dewcap_journey(FxTest &test) {
     const uint8_t savedTicker = plants.ticker;
     const uint8_t savedStage = plants.plantStages.getStage(3);
     ok = menuSave();
-    test.expectEq(ok, true, F("save"));
+    JOURNEY_CHECK(ok); // save
     SaveFile snap = {};
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= wire[0] == 69 && wire[1] == 30 &&
-          (wire[2] & 0xF7) == 0xF7 && wire[8] == 0x63 &&
+          (wire[2] & 0xF7) == 0xF7 && wire[4] == 0x30 && wire[8] == 0x63 &&
           wire[9] == 12 && wire[10] != 255 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    test.expectEq(ok, true, F("save v3"));
+    JOURNEY_CHECK(ok); // save v4
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&
@@ -593,7 +573,7 @@ inline void test_dewcap_journey(FxTest &test) {
           plants.plantStages.getStage(3) == savedStage &&
           plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
-    test.expectEq(ok, true, F("reload"));
+    JOURNEY_CHECK(ok); // reload
 
     // --- unlocked High Woods exit and Market return ------------------------
     ok = walkRoute(ROUTE(R_BOSS_WOODS)) &&
@@ -603,7 +583,7 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= walk(Direction::LEFT, 1) && gameState.playerLocation == at(112, 28) &&
           pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(109, 28) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("woods>>"));
+    JOURNEY_CHECK(ok); // woods>>
 
     // --- defeat recovery to Starter Town with rewards retained -------------
     ok = walkRoute(ROUTE(R_MARKET_WILD)) &&
@@ -633,23 +613,12 @@ inline void test_dewcap_journey(FxTest &test) {
           LureStation::activeSite() == 3 &&
           LureStation::activeSteps() == 12 &&
           LureStation::boxFrameForSite(3) == 7;
-    test.expectEq(ok, true, F("defeat"));
+    JOURNEY_CHECK(ok); // defeat
     pressA();
-    test.expectEq(!dialogMenu.peek(), true, F("recover closed"));
+    JOURNEY_CHECK(!dialogMenu.peek()); // recover closed
 
-    // --- Grove ferry unlocks after victory, arrival exits, ungated return --
-    ok = walk(Direction::RIGHT, 5) && walk(Direction::DOWN, 4) &&
-         gameState.playerLocation == at(83, 80) &&
-         pressA() && gameState.playerLocation == at(163, 98) &&
-         !dialogMenu.peek();
-    ok &= walk(Direction::LEFT, 1) && walk(Direction::UP, 2) &&
-          gameState.playerLocation == at(162, 96) &&
-          pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(73, 26) && !dialogMenu.peek();
-    test.expectEq(ok, true, F("ferry>>"));
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_GROVE_RETURN)) &&
-         gameState.playerLocation == at(64, 30) &&
+    // West pier to Shellstone, then back through the Orchard and Forks.
+    ok = followJourney(GROVE_REVISIT) && gameState.playerLocation == at(64, 30) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(61, 30) && !dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete) &&
@@ -660,7 +629,7 @@ inline void test_dewcap_journey(FxTest &test) {
          getFlagById(gameState, flag_started) &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, drew) ==
              static_cast<uint8_t>(hadDrew + 1);
-    test.expectEq(ok, true, F("return intact"));
+    JOURNEY_CHECK(ok); // return intact
 
     test.report(F("test_dewcap_journey"));
 }

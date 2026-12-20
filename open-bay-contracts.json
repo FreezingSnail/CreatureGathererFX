@@ -22,6 +22,28 @@
       "crystal-cavern",
       "fossil-grotto"
     ],
+    "habitats": [
+      {"name": "Intake", "species": [6, 3, 40, 6, 42, 3, 0, 40, 17, 44], "levels": [5, 6]},
+      {"name": "Sluices", "species": [42, 17, 44, 42, 1, 6, 40, 14, 4, 17], "levels": [6, 7]},
+      {"name": "Bell chamber", "species": [9, 41, 4, 9, 43, 1, 41, 17, 7, 42], "levels": [7, 9]},
+      {"name": "Tide Nursery", "species": [17, 43, 41, 18, 1, 17, 43, 7, 44, 18], "levels": [8, 10]},
+      {"name": "Taproot Fork", "species": [12, 35, 37, 32, 12, 15, 39, 35, 37, 25], "levels": [9, 10]},
+      {"name": "Spore Galleries", "species": [37, 36, 33, 37, 38, 25, 19, 36, 15, 60], "levels": [10, 12]},
+      {"name": "Heartwood", "species": [60, 38, 54, 60, 26, 36, 56, 61, 38, 16], "levels": [11, 13]},
+      {"name": "Lantern Hollow", "species": [27, 56, 57, 27, 28, 56, 20, 61, 57, 28], "levels": [12, 14]},
+      {"name": "Hall of Ribs", "species": [46, 14, 58, 45, 46, 30, 51, 58, 47, 16], "levels": [15, 16]},
+      {"name": "Split Vault", "species": [51, 58, 52, 45, 30, 49, 58, 47, 52, 59], "levels": [16, 17]},
+      {"name": "Orrery", "species": [58, 59, 30, 24, 62, 59, 31, 58, 29, 63], "levels": [17, 19]},
+      {"name": "Geode Nest", "species": [52, 63, 59, 31, 62, 52, 63, 62, 29, 31], "levels": [18, 20]},
+      {"name": "Tideway", "species": [7, 41, 45, 8, 43, 4, 18, 45, 5, 47], "levels": [20, 22]},
+      {"name": "Quartz Cut", "species": [49, 52, 58, 24, 50, 51, 52, 30, 59, 24], "levels": [21, 23]},
+      {"name": "Windward Shoals", "species": [19, 41, 18, 19, 8, 20, 54, 17, 18, 2], "levels": [20, 22]},
+      {"name": "Briar Isle", "species": [26, 34, 38, 61, 25, 57, 26, 2, 36, 28], "levels": [21, 23]},
+      {"name": "Gull Island", "species": [19, 20, 54, 20, 53, 18, 54, 28, 2, 23], "levels": [20, 22]},
+      {"name": "Crown Reef", "species": [43, 5, 47, 45, 8, 43, 46, 29, 5, 59], "levels": [22, 25]},
+      {"name": "Wreck Cove", "species": [4, 45, 7, 5, 47, 8, 22, 41, 5, 24], "levels": [21, 23]},
+      {"name": "Starfall Crater", "species": [30, 58, 63, 31, 52, 59, 29, 63, 50, 62], "levels": [23, 26]}
+    ],
     "beta_levels": [2, 5],
     "beta_base_min_distinct": 4,
     "group_types": {

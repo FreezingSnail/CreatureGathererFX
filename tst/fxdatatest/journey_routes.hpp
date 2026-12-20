@@ -1,0 +1,139 @@
+// Included within each journey namespace after its real walk/pressA helpers.
+// Directions are run lengths. PORTAL presses A on a stand trigger, then
+// checks the expected destination before walking the next floor.
+#define U(n) (n)
+#define R(n) (0x10 | (n))
+#define D(n) (0x20 | (n))
+#define L(n) (0x30 | (n))
+#define PORTAL(x, y) 0, (x), (y)
+
+// Start at (36, 79).
+const uint8_t BELL_WALK[] PROGMEM = {
+    L(5), U(5), L(10), U(2), PORTAL(67, 98),
+    R(2), U(1), PORTAL(13, 124),
+    R(3), U(7), R(3), U(1), R(2), U(1), PORTAL(12, 160),
+    R(1), D(1), R(2), D(1), R(3), D(2), R(6), U(1), R(15), R(8), U(4), PORTAL(28, 116),
+    R(2), U(1), R(1), U(1), R(7), D(4), L(4), D(4), L(3), D(2), PORTAL(31, 220),
+    R(3), U(7), L(1), U(4), L(1), U(2), L(15), L(1), D(2), L(3), D(9),
+    R(10), U(2), PORTAL(68, 98),
+    L(1), D(1), PORTAL(21, 73),
+    R(2), D(1), R(13), D(5),
+    0xff};
+
+// Start at (69, 30).
+const uint8_t HEARTSEED_WALK[] PROGMEM = {
+    R(2), D(1), R(2), U(3), R(3), U(1), R(2), U(3), PORTAL(71, 124),
+    R(8), U(5), L(2), U(4), R(1), U(2), R(4), U(2), PORTAL(75, 142),
+    L(2), D(7), L(1), D(4), L(1), D(3), R(1), D(1), R(1), D(2), R(1),
+    D(13), L(1), D(1), L(1), D(2), L(3), D(4), L(1), D(5), PORTAL(61, 218),
+    L(1), U(5), R(4), U(7), R(4), U(1), R(2), D(1), R(2), U(1), R(7),
+    D(1), R(1), D(1), R(3), D(10), L(2), D(1), L(2), D(1), L(3), D(1),
+    L(8), U(5), R(3), PORTAL(79, 25),
+    L(3), D(1), L(3), D(5), L(4), U(1),
+    0xff};
+
+// Start at (117, 73).
+const uint8_t ORRERY_WALK[] PROGMEM = {
+    R(4), U(1), R(5), U(2), PORTAL(111, 124),
+    L(1), U(1), L(9), U(4), R(2), U(1), R(1), U(2), R(15), R(9), D(5),
+    L(2), D(1), L(4), D(2), PORTAL(162, 123),
+    L(1), U(1), L(4), U(5), L(2), D(2), L(11), U(1), L(3), D(4), L(1),
+    D(2), PORTAL(100, 171),
+    R(1), U(8), R(2), U(2), R(1), U(2), R(2), U(1), R(3), U(1), R(9),
+    D(1), R(4), D(8), L(3), D(5), L(3), D(1), L(1), D(1), L(4), U(8), PORTAL(127, 71),
+    L(8), D(2), L(2),
+    0xff};
+
+// Start at (44, 74).
+const uint8_t MARKET_LOCK[] PROGMEM = {
+    R(4), D(2), R(7), U(1), R(11), D(1), R(8), D(1), R(6), U(1), R(3),
+    D(4),
+    0xff};
+
+// Start at (83, 80).
+const uint8_t BACK_TO_BAY[] PROGMEM = {
+    L(1), U(4), L(6), D(1), L(4), U(1), L(8), U(1), L(12), D(1), L(4),
+    U(1), L(5), U(1), L(2), PORTAL(38, 74),
+    0xff};
+
+// Start at (78, 76).
+const uint8_t GROVE_REVISIT[] PROGMEM = {
+    L(2), D(6), PORTAL(21, 74),
+    R(13), U(8), L(1), U(2), L(4), U(7), L(1), U(15), U(5), PORTAL(28, 34),
+    R(8), U(3), R(8), U(4), R(1), U(1), R(6), D(4), R(5), U(4), R(5),
+    D(3), R(1), D(1), PORTAL(65, 30),
+    L(1),
+    0xff};
+
+// Start at (81, 76).
+const uint8_t CRYSTAL_REVISIT[] PROGMEM = {
+    L(5), D(6), PORTAL(21, 74),
+    L(3), D(2), PORTAL(139, 51),
+    D(1), PORTAL(18, 75),
+    0xff};
+
+// Start at (81, 76).
+const uint8_t GROTTO_REVISIT[] PROGMEM = {
+    R(2), D(4), PORTAL(124, 37),
+    U(5), R(1), U(5), L(4), D(1), L(9), PORTAL(109, 28),
+    L(1), D(2), L(5), U(3), L(6), D(4), L(6), U(1), L(2), U(1), L(9),
+    D(2), L(1), D(1), L(3), D(1), L(11), U(3), L(1), PORTAL(61, 30),
+    L(2), U(4), L(4), D(4), L(3), D(5), PORTAL(113, 80),
+    0xff};
+
+// Start at (62, 30).
+const uint8_t FORKS_LOCK[] PROGMEM = {
+    L(3), U(4), L(4), D(4), L(3), D(5),
+    0xff};
+
+// Start at (52, 35).
+const uint8_t FORKS_RETURN[] PROGMEM = {
+    U(3), R(2), U(1), R(2), U(5), R(5), D(3), R(1), D(1),
+    0xff};
+
+// Start at (38, 74).
+const uint8_t CRYSTAL_LOCK[] PROGMEM = {
+    L(15), L(5), D(2),
+    0xff};
+
+// Start at (18, 76).
+const uint8_t CRYSTAL_RETURN[] PROGMEM = {
+    U(2), R(15), R(5),
+    0xff};
+
+#undef PORTAL
+#undef L
+#undef D
+#undef R
+#undef U
+
+__attribute__((noinline)) bool followJourney(const uint8_t *route) {
+    for (;;) {
+        const uint8_t code = pgm_read_byte(route++);
+        if (code == 0xff) return true;
+        if (code == 0) {
+            const uint8_t x = pgm_read_byte(route++);
+            const uint8_t y = pgm_read_byte(route++);
+            if (!pressA() || gameState.playerLocation != at(x, y)) return false;
+            for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page)
+                if (!pressA()) return false;
+            if (dialogMenu.peek()) return false;
+        } else {
+            // Reset on each step so these long routes test the actual
+            // terrain and warps independently of random encounter rolls.
+            for (uint8_t i = code & 15; i; --i) {
+                rngSeed(MISS_SEED);
+                if (!walk(static_cast<Direction>(code >> 4), 1)) return false;
+            }
+        }
+    }
+}
+
+bool completeObjective(Direction facing, uint16_t flag, const uint8_t *route) {
+    const uint16_t start = gameState.playerLocation;
+    face(facing);
+    if (getFlagById(gameState, flag) || !pressA() || !dialogMenu.peek() ||
+        !pressA() || dialogMenu.peek()) return false;
+    return followJourney(route) && gameState.playerLocation == start &&
+           getFlagById(gameState, flag);
+}

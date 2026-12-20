@@ -1,5 +1,52 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-20 · 0ovy and z24c · Open Bay integration
+
+The game uses the expanded world, three required objectives, the fixed
+ferries and a postgame bridge with two tunnels. The six islands share two
+landing points. Version 4 saves trainer victories and chest contents in an
+88-byte snapshot. Keep trainer IDs and chest row order stable. Version 3
+saves retain their original prefix and return former deck passengers to
+Starter Town. Wild encounters cover 64 species. Trainer teams use IDs 0–31,
+the range supported by the opponent compiler.
+
+Run from the game root with the sibling checkout on PATH. The working tree
+in CreatureGathererTools supplies the new bounds, objective flags, warp and
+habitat checks. Its system installation was left unchanged.
+
+```sh
+(cd ../CreatureGathererTools && cargo build --offline -p cgfx-core --bin cgfx-tools)
+export PATH="$PWD/../CreatureGathererTools/target/debug:$PATH"
+make doctor
+make gen
+make test testvm
+node --test tools/tests/open-bay-contracts_test.mjs
+make ram AUDIO=1
+make final-gate
+make suite-report
+make fxtest-compile-all
+```
+
+Run `20261220T200244Z-95330` passed in 167 seconds. Host results were
+54,042 general, 346 world and 1,434 VM assertions. All 52 selected Ardens
+suites passed, including the six regional journeys and SAVE/reload. All 55
+non-audio device sketches also compiled. The
+smallest reported stack margin was 258 B. Shipping uses 28,022 B flash
+and 1,723 B static RAM. Optional audio uses 29,680 B and 1,847 B respectively,
+leaving just 16 B of program flash. The 16 Open Bay JS tests passed.
+The sibling command `cargo test --offline -p cgfx-core --no-fail-fast -- --test-threads=1`
+passed 649 tests. A parallel run had failed in a temporary arena font fixture.
+
+Earlier attempts identified the east bridge walk-around, stale guide and
+town counts, an editor sheet offset at GID 506 (gate 20261220T195945Z-79331)
+and the old 187-cell expectation (gate 20261220T200129Z-86671). The east
+barrier now requires an explicit crossing. Both tile sheets agree and Starter
+Town has 194 reachable cells. Shared route helpers, compact failure labels and
+a separate AVR call frame for the route runner fixed journey test space and
+Huskfield traversal failures. The music profile originally exceeded flash by
+116 B. Sharing progress operations and reusing save scratch space brought it
+within budget. Ardens results cover emulation only.
+
 ## 2026-12-17 · n8h7 · Music handoff
 
 [Eight editable scores and preview instructions](examples/music_authoring/README.md)

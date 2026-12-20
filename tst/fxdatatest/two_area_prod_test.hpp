@@ -3,12 +3,13 @@
 // Shellstone Bay plot and lure station, on the actual packed cart. Verifies
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
-// exact save/reload (v3 offsets, HP/progress/coins), trainer 25 and the
+// exact save/reload (v4 offsets, HP/progress/coins), trainer 25 and the
 // appended Huskfield/Dewcap/Market/Crystal/Fossil site, plot and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
@@ -35,6 +36,8 @@ extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
 extern uint16_t flag_market_complete;
 extern uint16_t flag_crystal_complete;
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_heartseed;
 
 namespace two_area_prod_detail {
 
@@ -249,19 +252,18 @@ void test_two_area_prod(FxTest &test) {
         for (uint8_t i = 0; i < sizeof(offers); ++i)
             ok &= offers[i] == pgm_read_byte(expectedGroups + i);
     }
-    test.expectEq(ok, true, F("packed A6/A7 rows"));
+    JOURNEY_CHECK(ok); // packed A6/A7 rows
 
     // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
     freshBoot();
-    test.expectEq(item::inventoryNonZeroCount(player.inventory),
-                  static_cast<uint8_t>(0), F("fresh bag"));
+    JOURNEY_CHECK(item::inventoryNonZeroCount(player.inventory) == 0); // fresh bag
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
     placeAt(TOWN_PLOT_X, TOWN_PLOT_Y + 1, Direction::UP);
     ok = pressA();
     ok &= plants.plantStages.getStage(0) == 1;
     ok &= plants.plantStages.getStage(1) == 0;
-    test.expectEq(ok, true, F("town plant"));
+    JOURNEY_CHECK(ok); // town plant
     pressA(); // dismiss Growing
     grow(2);
     ok = plants.plantStages.getStage(0) == 3 &&
@@ -271,7 +273,7 @@ void test_two_area_prod(FxTest &test) {
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT0_ITEM) == 1;
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT1_ITEM) == 0;
     ok &= plants.plantStages.getStage(0) == 1;
-    test.expectEq(ok, true, F("plot0 grow harvest item1"));
+    JOURNEY_CHECK(ok); // plot0 grow harvest item1
     pressA(); // dismiss Lure picked
 
     // --- fresh-A board gated before beta victory, unlocked crossing --------
@@ -280,7 +282,7 @@ void test_two_area_prod(FxTest &test) {
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 41U) &&
          dialogMenu.peek();
     pressA(); // dismiss the requirement say
-    test.expectEq(ok, true, F("board inert pre-victory"));
+    JOURNEY_CHECK(ok); // board inert pre-victory
     setFlagById(gameState, flag_beta_complete);
     placeAt(41, 74, Direction::DOWN);
     pressA();
@@ -288,19 +290,19 @@ void test_two_area_prod(FxTest &test) {
     pressA(); // arrival has no trigger
     ok &= WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("gated crossing quiet arrival"));
+    JOURNEY_CHECK(ok); // gated crossing quiet arrival
 
     // --- Bay plot 1: plant, growth clock, refusal/retry, item 4 -------------
     placeAt(BAY_PLOT_X, BAY_PLOT_Y + 1, Direction::UP);
     pressA(); // plant plot 1
     ok = plants.plantStages.getStage(1) == 1 &&
          plants.plantStages.getStage(0) == 1;
-    test.expectEq(ok, true, F("Bay plant plot1"));
+    JOURNEY_CHECK(ok); // Bay plant plot1
     pressA(); // dismiss Growing
     grow(2); // clock advances both planted plots
     ok = plants.plantStages.getStage(1) == 3 &&
          plants.plantStages.getStage(0) == 3;
-    test.expectEq(ok, true, F("plant clock grows both plots"));
+    JOURNEY_CHECK(ok); // plant clock grows both plots
 
     // Full item 4 stack refuses plot 1 and holds maturity; plot 0 stays mature.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, PLOT1_ITEM,
@@ -312,7 +314,7 @@ void test_two_area_prod(FxTest &test) {
          item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT1_ITEM) ==
              item::COUNT_MAX &&
          dialogMenu.peek();
-    test.expectEq(ok, true, F("plot1 full-bag refusal holds"));
+    JOURNEY_CHECK(ok); // plot1 full-bag refusal holds
     pressA(); // dismiss Bag full
 
     // Retry with room: harvest adds item 4, resets only plot 1.
@@ -324,7 +326,7 @@ void test_two_area_prod(FxTest &test) {
          item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT0_ITEM) == 1 &&
          plants.plantStages.getStage(1) == 1 &&
          plants.plantStages.getStage(0) == 3;
-    test.expectEq(ok, true, F("plot1 retry harvest item4 only"));
+    JOURNEY_CHECK(ok); // plot1 retry harvest item4 only
     pressA(); // dismiss Lure picked
 
     // --- per-plot / per-site shared-prop coordinate drawing -----------------
@@ -333,7 +335,7 @@ void test_two_area_prod(FxTest &test) {
     plants.plantStages.restore(stageBytes);
     ok = drawPocketCell(BAY_PLOT_X + 3, BAY_PLOT_Y + 2, 3);
     ok &= drawPocketCell(TOWN_PLOT_X + 3, TOWN_PLOT_Y + 2, 2);
-    test.expectEq(ok, true, F("per-plot coordinate draw"));
+    JOURNEY_CHECK(ok); // per-plot coordinate draw
 
     // --- station site 1: cancellation, reservation, per-site box draw -------
     item::inventoryClear(player.inventory);
@@ -342,12 +344,12 @@ void test_two_area_prod(FxTest &test) {
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA();
     ok = LureZone::pickerOpen() && !LureStation::active();
-    test.expectEq(ok, true, F("Bay station picker"));
+    JOURNEY_CHECK(ok); // Bay station picker
     worldFrame(0, B_BUTTON); // cancel placement
     ok = !LureZone::pickerOpen() && !LureStation::active() &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        PLOT1_ITEM) == 1;
-    test.expectEq(ok, true, F("station cancel frees lure"));
+    JOURNEY_CHECK(ok); // station cancel frees lure
 
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA(); // open picker
@@ -362,10 +364,10 @@ void test_two_area_prod(FxTest &test) {
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        PLOT1_ITEM) == 0 &&
          item::heldLure() == PLOT1_ITEM;
-    test.expectEq(ok, true, F("Bay site1 placement reservation"));
+    JOURNEY_CHECK(ok); // Bay site1 placement reservation
     ok = drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 5);
     ok &= drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
-    test.expectEq(ok, true, F("active site draws only own box"));
+    JOURNEY_CHECK(ok); // active site draws only own box
 
     for (uint8_t i = 0; i < 6; ++i) LureStation::onManualStep();
     ok = static_cast<uint8_t>(LureStation::phase(1)) ==
@@ -378,10 +380,10 @@ void test_two_area_prod(FxTest &test) {
           LureStation::boxFrameForSite(1) == 7 &&
           LureStation::boxFrameForSite(0) == 4 &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("site thresholds and boxes"));
+    JOURNEY_CHECK(ok); // site thresholds and boxes
     ok = drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 7);
     ok &= drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
-    test.expectEq(ok, true, F("ready site box draw"));
+    JOURNEY_CHECK(ok); // ready site box draw
 
     // Busy elsewhere: town box script shows busy message, no picker/overlay.
     placeAt(TOWN_BOX_X, TOWN_BOX_Y + 1, Direction::UP);
@@ -389,7 +391,7 @@ void test_two_area_prod(FxTest &test) {
     ok = dialogMenu.peek() && !LureZone::pickerOpen() &&
          LureStation::activeSite() == SITE_BAY &&
          LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("town box busy keeps site1"));
+    JOURNEY_CHECK(ok); // town box busy keeps site1
     pressA(); // dismiss busy message
     LureStation::open(0);
     ok = static_cast<uint8_t>(LureStation::page()) ==
@@ -398,7 +400,7 @@ void test_two_area_prod(FxTest &test) {
     LureStation::input(LureZone::PICKER_BTN_B);
     ok &= !LureStation::openOverlay() &&
           LureStation::activeSite() == SITE_BAY;
-    test.expectEq(ok, true, F("direct busy view retains site1"));
+    JOURNEY_CHECK(ok); // direct busy view retains site1
 
     // Ready offers from the packed row: water group [6,3,14] with names.
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
@@ -412,10 +414,10 @@ void test_two_area_prod(FxTest &test) {
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
          s0 == 6 && s1 == 40 && s2 == 17 &&
          n0 != 0 && n1 != 0 && n2 != 0;
-    test.expectEq(ok, true, F("ready offers from packed row"));
+    JOURNEY_CHECK(ok); // ready offers from packed row
     worldFrame(0, B_BUTTON); // close ready view, keep active
 
-    // --- exact save/reload (v3 offsets, HP, stage, progress, coins) ---------
+    // --- exact save/reload (v4 offsets, HP, stage, progress, coins) ---------
     uint8_t stages[8] = {};
     stages[0] = 0x07; // plot 0 mature 3, plot 1 planted 1
     plants.plantStages.restore(stages);
@@ -429,7 +431,7 @@ void test_two_area_prod(FxTest &test) {
     const uint16_t savedLoc = static_cast<uint16_t>((76U << 8) | 30U);
     gameState.playerLocation = savedLoc;
     ok = runSave();
-    test.expectEq(ok, true, F("Bay manual save"));
+    JOURNEY_CHECK(ok); // Bay manual save
 
     SaveFile snap = {};
     ok = saveFileLoad(snap);
@@ -442,7 +444,7 @@ void test_two_area_prod(FxTest &test) {
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= wire[8] == snap.stationIdentity && wire[9] == 12 && wire[63] == 42;
-    test.expectEq(ok, true, F("saved v3 exact site/progress/coins"));
+    JOURNEY_CHECK(ok); // saved v4 exact site/progress/coins
 
     // Simulated reboot: clear RAM state, reload the packed checkpoint.
     LureStation::reset();
@@ -475,7 +477,7 @@ void test_two_area_prod(FxTest &test) {
           plants.plantStages.getStage(1) == 1 && plants.ticker == 5;
     ok &= player.creatureHPs[0] == savedHP &&
           player.party[0].id == savedLead && player.coins == 42;
-    test.expectEq(ok, true, F("reboot restores exact site/HP/progress"));
+    JOURNEY_CHECK(ok); // reboot restores exact site/HP/progress
 
     // After reload: site 1 ready offers reopen; site 0 still busy elsewhere.
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
@@ -487,7 +489,7 @@ void test_two_area_prod(FxTest &test) {
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
          s0 == 6 && s1 == 40 && s2 == 17 &&
          n0 != 0 && n1 != 0 && n2 != 0;
-    test.expectEq(ok, true, F("reload reopens site1 offers"));
+    JOURNEY_CHECK(ok); // reload reopens site1 offers
     worldFrame(0, B_BUTTON);
 
     // --- travel both ways preserves one active reservation ------------------
@@ -499,12 +501,12 @@ void test_two_area_prod(FxTest &test) {
           item::heldLure() == PLOT1_ITEM &&
           plants.plantStages.getStage(0) == 3 &&
           plants.plantStages.getStage(1) == 1;
-    test.expectEq(ok, true, F("ungated return preserves visit/plots"));
+    JOURNEY_CHECK(ok); // ungated return preserves visit/plots
     placeAt(41, 74, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
          LureStation::activeSite() == SITE_BAY;
-    test.expectEq(ok, true, F("forward crossing preserves visit"));
+    JOURNEY_CHECK(ok); // forward crossing preserves visit
 
     // --- single-spend station recruit from the packed offer row -------------
     const uint8_t recordsBefore = occupiedRecords();
@@ -524,22 +526,29 @@ void test_two_area_prod(FxTest &test) {
                                PLOT1_ITEM) == 0;
     ok &= occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
     ok &= recordsOfSpecies(6) == static_cast<uint8_t>(species6Before + 1);
-    test.expectEq(ok, true, F("site1 recruit spends one packed offer"));
+    JOURNEY_CHECK(ok); // site1 recruit spends one packed offer
     worldFrame(0, A_BUTTON); // dismiss joining cue; dispatch chosen
     ok = !LureStation::active() && !LureStation::openOverlay() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
                               PLOT1_ITEM) == 0 &&
          occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
-    test.expectEq(ok, true, F("join cue dispatch stores once"));
+    JOURNEY_CHECK(ok); // join cue dispatch stores once
     pressA(); // dismiss authored chosen page
 
     // --- trainer 25 row (BiggestSquid species 8 level 10) victory flag ------
+    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
+    ok = !getFlagById(gameState, flag_signal_bell) && pressA() &&
+         dialogMenu.peek() && pressA() && !dialogMenu.peek();
+    placeAt(23, 216, Direction::UP);
+    ok &= pressA() && getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
+    for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
+    JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().state().active[1].id == 8 &&
          battleSession().state().active[1].level == 10;
-    test.expectEq(ok, true, F("Bay boss starts trainer 25"));
+    JOURNEY_CHECK(ok); // Bay boss starts trainer 25
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 0});
@@ -547,13 +556,13 @@ void test_two_area_prod(FxTest &test) {
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
-    test.expectEq(ok, true, F("trainer25 win flag preserves beta"));
+    JOURNEY_CHECK(ok); // trainer25 win flag preserves beta
     pressA(); // dismiss Bay cleared
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
-    test.expectEq(ok, true, F("repeat-safe boss face"));
+    JOURNEY_CHECK(ok); // repeat-safe boss face
     pressA(); // dismiss cleared page
 
     // --- trainer 26 row (ScatterCrab species 4 level 12) victory flag --------
@@ -562,7 +571,7 @@ void test_two_area_prod(FxTest &test) {
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().state().active[1].id == 4 &&
          battleSession().state().active[1].level == 12;
-    test.expectEq(ok, true, F("Huskfield boss starts trainer 26"));
+    JOURNEY_CHECK(ok); // Huskfield boss starts trainer 26
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 26, 0});
@@ -570,23 +579,30 @@ void test_two_area_prod(FxTest &test) {
     ok = getFlagById(gameState, flag_huskfield_complete) &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
-    test.expectEq(ok, true, F("trainer26 win sets huskfield flag"));
+    JOURNEY_CHECK(ok); // trainer26 win sets huskfield flag
     pressA(); // dismiss Village cleared
     placeAt(32, 25, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
-    test.expectEq(ok, true, F("repeat-safe Huskfield boss face"));
+    JOURNEY_CHECK(ok); // repeat-safe Huskfield boss face
     pressA(); // dismiss cleared page
 
     // --- trainer 27 row (dragon species 29 level 14) victory flag -----------
     ok = !getFlagById(gameState, flag_dewcap_complete);
     placeAt(68, 29, Direction::DOWN);
+    ok &= !getFlagById(gameState, flag_heartseed) && pressA() &&
+         dialogMenu.peek() && pressA() && !dialogMenu.peek();
+    placeAt(71, 215, Direction::UP);
+    ok &= pressA() && getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
+    for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
+    JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
+    placeAt(68, 29, Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 29 &&
           battleSession().state().active[1].level == 14;
-    test.expectEq(ok, true, F("Dewcap boss starts trainer 27"));
+    JOURNEY_CHECK(ok); // Dewcap boss starts trainer 27
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 27, 0});
@@ -595,13 +611,13 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_huskfield_complete) &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
-    test.expectEq(ok, true, F("trainer27 win sets dewcap flag"));
+    JOURNEY_CHECK(ok); // trainer27 win sets dewcap flag
     pressA(); // dismiss Grove cleared
     placeAt(68, 29, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_dewcap_complete);
-    test.expectEq(ok, true, F("repeat-safe Dewcap boss face"));
+    JOURNEY_CHECK(ok); // repeat-safe Dewcap boss face
     pressA(); // dismiss cleared page
 
     // --- Dewcap->Market gated crossing and ungated return -------------------
@@ -611,7 +627,7 @@ void test_two_area_prod(FxTest &test) {
     ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 110U) &&
          dialogMenu.peek();
     pressA(); // dismiss the requirement say
-    test.expectEq(ok, true, F("Dewcap->Market stays gated pre-flag"));
+    JOURNEY_CHECK(ok); // Dewcap->Market stays gated pre-flag
     setFlagById(gameState, flag_dewcap_complete);
     placeAt(110, 28, Direction::DOWN);
     pressA();
@@ -619,12 +635,12 @@ void test_two_area_prod(FxTest &test) {
     pressA(); // arrival has no trigger
     ok &= WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 113U) &&
           !dialogMenu.peek();
-    test.expectEq(ok, true, F("Dewcap->Market gated crossing quiet arrival"));
+    JOURNEY_CHECK(ok); // Dewcap->Market gated crossing quiet arrival
     placeAt(112, 28, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 109U) &&
          !dialogMenu.peek();
-    test.expectEq(ok, true, F("Dewcap->Market ungated return quiet arrival"));
+    JOURNEY_CHECK(ok); // Dewcap->Market ungated return quiet arrival
 
     // --- trainer 28 shipping row (zap species 24 level 16) victory flag -----
     ok = !getFlagById(gameState, flag_market_complete);
@@ -633,7 +649,7 @@ void test_two_area_prod(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().active[1].id == 24 &&
           battleSession().state().active[1].level == 16;
-    test.expectEq(ok, true, F("Market boss starts trainer 28"));
+    JOURNEY_CHECK(ok); // Market boss starts trainer 28
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 28, 0});
@@ -643,18 +659,18 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_huskfield_complete) &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
-    test.expectEq(ok, true, F("trainer28 win sets market flag"));
+    JOURNEY_CHECK(ok); // trainer28 win sets market flag
     pressA(); // dismiss Market cleared
     placeAt(118, 29, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_market_complete) &&
          getFlagById(gameState, flag_dewcap_complete);
-    test.expectEq(ok, true, F("repeat-safe Market boss face"));
+    JOURNEY_CHECK(ok); // repeat-safe Market boss face
     pressA(); // dismiss Market cleared
     ok = !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
          getFlagById(gameState, flag_market_complete);
-    test.expectEq(ok, true, F("Market cleared page dismisses safely"));
+    JOURNEY_CHECK(ok); // Market cleared page dismisses safely
 
     // --- Market->Crystal gated crossing, quiet arrival and ungated return --
     clearFlagById(gameState, flag_market_complete);
@@ -670,7 +686,7 @@ void test_two_area_prod(FxTest &test) {
     placeAt(150, 40, Direction::DOWN);
     pressA();
     ok &= WorldEngine::location() == static_cast<uint16_t>((37U << 8) | 150U);
-    test.expectEq(ok, true, F("Market->Crystal gated crossing and return"));
+    JOURNEY_CHECK(ok); // Market->Crystal gated crossing and return
     test.report(F("test_two_area_prod"));
 }
 

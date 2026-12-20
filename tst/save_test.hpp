@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "test.hpp"
+#include "../src/engine/world/FieldSource.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/fxdata.h"
 #include "../src/save/FlashBackend.hpp"
@@ -266,7 +267,7 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
 // one explicit checkpoint without appending anything. Party HP is folded into
 // the matching spare-sector record from the captured snapshot, and a refused
 // dirty tail is cleared by the next explicit save. Every recovered byte of the
-// 64-byte snapshot and all 128 records is compared.
+// 88-byte snapshot and all 128 records is compared.
 inline void FullJournalSaveTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     StoreRecord expectedRecords[STORE_CAPACITY];
@@ -335,7 +336,7 @@ inline void CollectionCapacityTest(TestSuite &suite) {
 inline void CheckpointCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     // Byte-write-budget boundaries of one save, one per observable publication
-    // phase (erase 4096 + snapshot 64 + records 1024 + header 14 + commit 2 +
+    // phase (erase 4096 + snapshot 88 + records 1024 + header 14 + commit 2 +
     // journal-erase 4096 = 9296). The bare sequence has no blank or read-back
     // verification steps, so the write budget is identical.
     const int32_t cuts[]={0,SAVE_ERASE_CUT,SAVE_ERASE_CUT+SAVE_SNAPSHOT_BYTES/2,
@@ -356,7 +357,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
         expectedSnapshot[0]=static_cast<uint8_t>(expectedLocation);
         expectedSnapshot[1]=static_cast<uint8_t>(expectedLocation>>8);
         uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];saveFileEncode(loaded,0,loadedSnapshot,SAVE_SNAPSHOT_BYTES);
-        test.assert(memcmp(loadedSnapshot,expectedSnapshot,SAVE_SNAPSHOT_BYTES),0,"complete 64-byte snapshot matches authority");
+        test.assert(memcmp(loadedSnapshot,expectedSnapshot,SAVE_SNAPSHOT_BYTES),0,"complete 88-byte snapshot matches authority");
         for(uint8_t i=0;i<STORE_CAPACITY;++i) {
             StoreRecord got;test.assert(storeRead(i,got),true,"cut slot readable");
             const bool added=cut>=SAVE_COMMIT_CUT && i==slot;
@@ -369,7 +370,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
     fresh();SaveFile state=snapshot();flashFakeSetWriteLimit(SAVE_MID_RECORD_CUT);save(state);flashFakeSetWriteLimit(-1);
     test.assert(storeBoot(state),false,"interrupted first save resets safely");test.assert(storeBootFailed(),false,"no committed save existed");
     test.assert(save(state),SaveStep::Done,"first save retried after reset");
-    // Boot spends three backend reads: two 16-byte page headers and one 64-byte
+    // Boot spends three backend reads: two 16-byte page headers and one 88-byte
     // snapshot transfer. The retired second 32-byte tail transfer is gone.
     fresh();SaveFile oneShot=snapshot();
     test.assert(save(oneShot),SaveStep::Done,"read accounting baseline");
@@ -377,7 +378,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
     const uint32_t calls=flashFakeReadCount(),bytes=flashFakeReadBytes();
     test.assert(storeBoot(recovered),true,"read accounting boots");
     test.assert(flashFakeReadCount()-calls,3,"boot issues two header reads and one snapshot read");
-    test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 64-byte snapshot");
+    test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 88-byte snapshot");
     // The bare page test is magic + commit only: a corrupt magic is fresh, a
     // corrupt version byte is ignored.
     uint8_t bad=0x42;flashFakeSetBytes(8192+0,&bad,1);
@@ -692,16 +693,16 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
     test.assert(player.party[0].occupied(),true,"neighbour slot still occupied");
     suite.addTest(test);
 }
-// The one Player-owned bag is the v3 snapshot authority. Proves nonzero lure,
-// consumable and key byte 0 round-trip while the version, 64-byte size and every
-// wire offset stay unchanged, the key extension bytes stay zero, and an
+// The one Player-owned bag is the snapshot authority. Prove nonzero lure,
+// consumable and key byte 0 round-trip while v3 offsets stay unchanged,
+// the key extension bytes stay zero, and an
 // empty-reserve v3 snapshot still loads through the controller. Snapshot
 // validation lives in the test-only helpers, not in the shipping image.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
-    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(64), "snapshot size is 64");
-    test.assert(sizeof(SaveFile), static_cast<size_t>(64), "SaveFile is 64 bytes");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(4), "v4 progress extension");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(88), "snapshot size is 88");
+    test.assert(sizeof(SaveFile), static_cast<size_t>(88), "SaveFile is 88 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
     test.assert(offsetof(SaveFile,flags), static_cast<size_t>(2), "flags wire offset");
     test.assert(offsetof(SaveFile,partySlots), static_cast<size_t>(10), "party slot wire offset");
@@ -767,14 +768,14 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(saveFileValid(edge),false,"key extension byte must stay zero");
     suite.addTest(test);
 }
-// Wallet contract (SS-1): byte 63 is the one-byte coins field. The version,
-// 64-byte snapshot and every earlier wire offset are unchanged; an old v3 save
+// Wallet contract (SS-1): byte 63 is the one-byte coins field. The wallet
+// and every earlier wire offset are unchanged; an old v3 save
 // whose required-zero byte 63 is zero decodes as coins = 0, and a nonzero
 // wallet round-trips through encode/decode and a full checkpoint publish.
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(3), "v3 version unchanged");
-    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(64), "snapshot size is 64");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(4), "v4 progress extension");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(88), "snapshot size is 88");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");
 
@@ -1078,7 +1079,7 @@ inline void EvolutionPublicationCutTest(TestSuite &suite) {
     }
     suite.addTest(test);
 }
-// The one bag and the party share the 64-byte snapshot, so a cut before the
+// The one bag and the party share the 88-byte snapshot, so a cut before the
 // commit must recover the previous bag AND party HP together, while a committed
 // cut recovers both new values together. No mixed pair.
 inline void InventoryPartyCheckpointTest(TestSuite &suite) {
@@ -1103,6 +1104,8 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
         item::inventoryAdd(player.inventory,item::ItemKind::Lure,item::lureId(1,2),7);
         item::inventoryAdd(player.inventory,item::ItemKind::Consumable,5,6);
         item::keyItemUnlock(player.keyItems,6);
+        worldProgress().opened[7]=128;
+        worldProgress().defeated[15]=64;
         player.creatureHPs[0]=fullHP;
         player.creatureHPs[1]=3;
         flashFakeSetWriteLimit(cut);
@@ -1121,8 +1124,59 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
                     "party HP agrees with the same authority");
         test.assert(player.creatureHPs[1],static_cast<uint8_t>(committed?3:0),
                     "second member HP agrees");
+        test.assert(worldProgress().opened[7],committed?128:0,"chest follows inventory publication");
+        test.assert(worldProgress().defeated[15],committed?64:0,"victory follows inventory publication");
         test.assert(storeBootFailed(),false,"pair cut stays recoverable");
     }
+    suite.addTest(test);
+}
+
+inline void WorldProgressTest(TestSuite &suite) {
+    using namespace save_test_detail;
+    Test test(__func__);
+    fresh();
+    player = Player();
+    gameState.state = GameState_t::WORLD;
+    constexpr uint16_t locker = (123u << 8) | 23;
+    constexpr uint16_t pipe = (111u << 8) | 41;
+    player.inventory.consumables[0] = item::COUNT_MAX;
+    test.assert(FieldSource::tryChest(locker), true, "full stack handles interaction");
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::BagFull), "full feedback");
+    test.assert(FieldSource::chestOpened(locker), false, "full stack keeps chest");
+    FieldSource::dismiss();
+    player.inventory.consumables[0] = 0;
+    FieldSource::tryChest(locker);
+    FieldSource::dismiss();
+    FieldSource::tryChest(locker);
+    test.assert(player.inventory.consumables[0], 1, "retry grants once");
+    test.assert(FieldSource::dialogOpen(), false, "no second award");
+    FieldSource::tryChest(pipe);
+    FieldSource::dismiss();
+    test.assert(player.inventory.lures[3], 1, "lure goes into the bag");
+    worldProgress().defeated[15] = 128;
+    SaveController::begin(GameState_t::WORLD);
+    while (saveInProgress()) SaveController::advance();
+    worldProgress() = {};
+    test.assert(SaveController::load(), true, "progress checkpoint reloads");
+    test.assert(worldProgress().defeated[15], 128, "trainer row 127 survives");
+    test.assert(FieldSource::chestOpened(locker), true, "chest survives");
+    FieldSource::tryChest(pipe);
+    test.assert(player.inventory.lures[3], 1, "reload cannot dupe lure");
+
+    // Simulate v3 with an erased gap before the unchanged store records.
+    const uint8_t v3 = 3, length = 64;
+    flashFakeSetBytes(8192+2, &v3, 1);
+    flashFakeSetBytes(8192+7, &length, 1);
+    const uint8_t ferryDeck[2] = {167, 99};
+    flashFakeSetBytes(8192+16, ferryDeck, 2);
+    uint8_t erased[24];
+    memset(erased, 255, sizeof(erased));
+    flashFakeSetBytes(8192+16+64, erased, sizeof(erased));
+    test.assert(SaveController::load(), true, "v3 checkpoint loads");
+    test.assert(gameState.playerLocation, 83u | (79u << 8), "retired deck moves to pier");
+    test.assert(worldProgress().defeated[15], 0, "legacy progress starts empty");
+    test.assert(FieldSource::chestOpened(locker), false, "legacy chest starts closed");
+    test.assert(player.inventory.lures[3], 1, "legacy inventory preserved");
     suite.addTest(test);
 }
 
@@ -1135,5 +1189,6 @@ inline void SaveSuite(TestRunner &runner) {
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);
+    WorldProgressTest(suite);
     runner.addTestSuite(suite);
 }

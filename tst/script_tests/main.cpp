@@ -6,6 +6,7 @@
 #include "action_test.hpp"
 #include "movement_test.hpp"
 #include "warp_test.hpp"
+#include "open_bay_test.hpp"
 
 GameState gameState;
 uint8_t sBuffer[1024];
@@ -22,6 +23,7 @@ int main() {
     ScriptVmTest(tests);
     ScriptMoveTest(tests);
     EventFixtureTest(tests);
+    OpenBayTest(tests);
     std::cout << "Event VM suites finished" << std::endl;
 
     std::cout << "Tests Finished" << std::endl;

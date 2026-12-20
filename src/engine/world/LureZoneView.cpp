@@ -156,8 +156,13 @@ namespace FieldSource {
 void drawOverlay() {
     const uint8_t o = outcome();
     if (o == Closed) return;
+    if (o >= Treasure) return drawInventoryMenu(worldOverlayRows.bag, player.inventory);
     Blit::fillScreen();
     uint24_t message = fieldRetry;
+    if (o == BagFull) {
+        drawText(4, 28, lureTextFull, 45, 0);
+        return;
+    }
     if (o == Stored)
         message = fieldStored;
     else if (o == CollectionFull)

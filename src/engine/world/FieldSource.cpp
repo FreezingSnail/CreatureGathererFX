@@ -13,6 +13,7 @@
 #include "../../save/StoreRecord.hpp"
 #include <string.h>
 #include <avr/pgmspace.h>
+#include "TreasureData.hpp"
 #if !defined(TEST) && !defined(FX_READ_COUNTER)
 #include "../../fxdata.h"
 #endif
@@ -23,6 +24,16 @@ namespace FieldSource {
 namespace {
 
 uint8_t sOutcome = Closed;
+constexpr uint8_t chestCount = sizeof(treasureData) / sizeof(treasureData[0]);
+static_assert(chestCount <= 64, "Too many saved chests");
+
+uint8_t chestAt(uint16_t tile) {
+    for (uint8_t i = 0; i < chestCount; ++i) {
+        if (pgm_read_byte(&treasureData[i][0]) == static_cast<uint8_t>(tile) &&
+            pgm_read_byte(&treasureData[i][1]) == (tile >> 8)) return i;
+    }
+    return chestCount;
+}
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
 Rng sRng = nullptr;
@@ -74,6 +85,27 @@ uint8_t rollSlot() { return randomRoll(0, 9); }
 #endif
 
 } // namespace
+
+bool chestOpened(uint16_t tile) {
+    const uint8_t i = chestAt(tile);
+    return i < chestCount && progressBit(CHEST_BIT_BASE + i);
+}
+
+bool tryChest(uint16_t tile) {
+    const uint8_t i = chestAt(tile);
+    if (i == chestCount) return false;
+    if (!progressBit(CHEST_BIT_BASE + i)) {
+        const uint8_t reward = pgm_read_byte(&treasureData[i][2]);
+        const auto kind = reward & 128 ? item::ItemKind::Consumable : item::ItemKind::Lure;
+        if (item::inventoryAdd(player.inventory, kind, reward & 127, 1)) {
+            progressBit(CHEST_BIT_BASE + i, true);
+            sOutcome = Treasure + reward;
+        } else {
+            sOutcome = BagFull;
+        }
+    }
+    return true;
+}
 
 void reset() { sOutcome = Closed; }
 

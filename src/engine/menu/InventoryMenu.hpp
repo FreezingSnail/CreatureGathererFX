@@ -74,6 +74,7 @@ static_assert(offsetof(WorldOverlayRows, lure) == 0,
 extern WorldOverlayRows worldOverlayRows;
 
 uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part);
+void cacheTreasureRow(uint8_t reward);
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
 // Visible-row intent: index is the row inside the window, so the caller reads

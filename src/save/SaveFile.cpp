@@ -4,12 +4,26 @@
 #include "../item/ItemIds.hpp"
 #include "../item/Inventory.hpp"
 
+// Keep the progress bits live in the snapshot tail to avoid a second RAM copy.
+SaveFile saveState = {};
+WorldProgress &worldProgress() { return saveState.progress; }
+
+// Share one shift and address calculation across both field interactions
+// and the chest renderer. The callers bound their respective table IDs.
+__attribute__((noinline)) bool progressBit(uint8_t index, bool mark) {
+    const uint8_t byte = index >> 3;
+    uint8_t &bits = reinterpret_cast<uint8_t *>(&saveState.progress)[byte];
+    const uint8_t mask = 1u << (index & 7);
+    if (mark) bits |= mask;
+    return bits & mask;
+}
+
 void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count)
 {
     for (uint8_t i = 0; i < count; ++i) {
         const uint8_t at = offset + i;
         out[i] = at < 2 ? static_cast<uint8_t>(in.playerLocation >> (8 * at))
-                       : reinterpret_cast<const uint8_t *>(&in.flags)[at - 2];
+                       : reinterpret_cast<const uint8_t *>(&in)[at];
     }
 }
 void saveFileDecode(const uint8_t *in, SaveFile &out)
@@ -54,9 +68,9 @@ bool savePartySlotsValid(const uint8_t slots[3])
 bool saveFileValid(const SaveFile &in)
 {
     if (!savePartySlotsValid(in.partySlots)) return false;
-    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&in.flags);
+    const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&in);
     for (uint8_t i = 2; i < SAVE_SNAPSHOT_BYTES; ++i)
-        if (!saveSnapshotByteValid(i, bytes[i - 2])) return false;
+        if (!saveSnapshotByteValid(i, bytes[i])) return false;
     if (in.stationIdentity == 0) return in.stationProgress == 0;
     const uint8_t site = in.stationIdentity >> 5;
     return in.stationProgress <= kStationReady[site];

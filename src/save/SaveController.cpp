@@ -14,6 +14,7 @@
 #include "../flags/flag_bit_array.hpp"
 #include "../engine/world/LureStation.hpp"
 
+extern SaveFile saveState;
 namespace SaveController {
 namespace {
 
@@ -23,10 +24,9 @@ static_assert(offsetof(SaveFile, lures) + sizeof(item::Inventory) ==
                   offsetof(SaveFile, keyItems),
               "snapshot inventory block must be contiguous before keyItems");
 
-SaveFile saveState = {};
 static_assert(sizeof(FLAG_BIT_ARRAY) <= sizeof(saveState.flags),
               "SaveFile flags must fit generated game flags");
-static_assert(sizeof(saveState) - offsetof(SaveFile, lures) ==
+static_assert(offsetof(SaveFile, progress) - offsetof(SaveFile, lures) ==
                   sizeof(player.inventory) + sizeof(player.keyItems) +
                       sizeof(player.savePad) + sizeof(player.coins),
               "snapshot bag tail must match Player tail");
@@ -50,9 +50,8 @@ void captureLiveSaveState()
         // back before SaveFile snapshots Player, then leave the session live.
         battleSession().syncPlayerHp();
     }
-    // Clear the whole snapshot so the five reserved flag padding bytes are
-    // canonical zero; the live fields below overwrite every other byte.
-    memset(&saveState, 0, sizeof(saveState));
+    // The capture overwrites every prefix field except unused flag bytes.
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     LureStation::capture(saveState.stationIdentity, saveState.stationProgress);

@@ -15,18 +15,38 @@ or see the [save system reference](docs/save-system.md) for the flash layout and
 
 Run `make gen` and then `make run` to play in Ardens. The default project
 is `cgfx-project.json`. Its map includes six routes, seven gathering stations,
-nine interiors and a ferry deck.
+three story dungeons, two tunnels and six offshore islands.
 
 Walk southeast to the guide and face them with the D-pad. Press A for a lure,
 then use the box northwest of the guide to choose a starter. Head west past
-the windmill to challenge the Trail captain. Winning opens the bridge to
-Shellstone Bay, the two Starter Town buildings, the mill and the ferry.
+the windmill to challenge the Trail captain. Winning opens the west crossing to
+Shellstone Bay, the two Starter Town buildings, the mill and the west pier.
 Stand on an arrow or doorway and press A to cross. Use the mat to leave a room.
 
-Each captain opens the next crossing. The Starter Town ferry serves Shellstone
-Bay and adds Dewcap Grove, Crystal Cavern and Fossil Grotto as their captains
-fall. The west pier in Fossil Grotto leads home. Saves from the previous
-map resume in Starter Town once, retaining their party and story progress.
+Stand on a stair, hatch or ferry tile and press A to travel. Each ferry
+has a fixed destination. Face a collector or chest and press A to interact.
+If your bag is full, make room and try the chest again. Use SAVE to keep
+your rewards and victories.
+
+| Objective | Who requires it |
+| --- | --- |
+| Ring the signal bell in Sunken Works below the lighthouse | Shellstone captain |
+| Recover the Heartseed through the hollow stump | Dewcap captain |
+| Align the Orrery inside the skull arch | Fossil Grotto captain |
+
+| Crossing | Unlock |
+| --- | --- |
+| Starter Town west pier → Shellstone Bay | Trail captain |
+| Starter Town south pier ↔ Market City | Market captain |
+| Shellstone Bay ↔ Crystal Cavern | Crystal captain |
+| River Forks ↔ Fossil Grotto | Grotto captain for the outbound trip |
+| Orchard Hills ↔ Crown Reef | Finish the journey |
+| Cliff Walk ↔ Windward Shoals | Finish the journey |
+
+After the final captain, take Saltwind Bridge between Starter Town and
+Fossil Grotto. Its two hatches lead through Tideway and Quartz Cut to Gull
+Island. Footbridges connect Gull Island to Crown Reef and Starfall Crater,
+and Windward Shoals to Briar Isle and Wreck Cove.
 
 ### Collecting all 64 creatures
 
@@ -38,8 +58,9 @@ Bay and Fossil Grotto cover the remaining species.
 
 Both capsule creatures appear in the wild in Market City. Try a Spirit lure
 at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
-Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs and the v3
-save format are unchanged.
+Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs are unchanged.
+Version 4 loads v3 saves and adds chest and collector progress. Players
+saved on the retired ferry deck resume at the Starter Town pier.
 
 ## Generate and validate
 
@@ -49,8 +70,8 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-The compiler must support species 21 and 22 in area contracts and IDs up
-to 63 in the world validator. To use a matching sibling checkout locally,
+Use the expanded Open Bay compiler with support for additional area bounds,
+dungeon objectives, fixed ferry links and habitat tables. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
@@ -146,14 +167,13 @@ Measured with Arduino CLI 1.2.0 / AVR-GCC 7.3.0-atmel3.6.1-arduino7, `-mrelax`, 
 
 | Build | Flash | Static RAM |
 | --- | --- | --- |
-| `AUDIO=0 make ram` (default) | 27,380 B | 1,693 B |
-| `AUDIO=1 make ram` (checked D2 streams) | 29,060 B | 1,817 B |
+| `AUDIO=0 make ram` (default) | 28,022 B | 1,723 B |
+| `AUDIO=1 make ram` (checked D2 streams) | 29,680 B | 1,847 B |
 
-The music player adds 1,680 B flash / 124 B static RAM over the default image. The `AUDIO=1`
-image sits within the 29,696 B application budget with 636 B free; the theme table is read from
-PROGMEM on each theme change, not every frame. `FX_DATA_PAGE` is `0xf35c` (moved from `0xf33c`),
-so both profiles need a `dist/fxdata.bin` generated with the same firmware; save pages are
-unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
+The music player adds 1,658 B flash and 124 B static RAM. The audio build
+has 16 B free within the 29,696 B application limit. Both profiles use
+`FX_DATA_PAGE` at `0xf2fb`. Pair the firmware with the matching
+`dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the opt-in `AUDIO=1` device check (live service, save/resume, underruns); physical audio
 quality is not verified by automation.
 

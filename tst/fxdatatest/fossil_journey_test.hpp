@@ -9,11 +9,12 @@
 // box/station 6 placement/reveal, explicit SAVE/reload on the far side,
 // defeat recovery to Starter Town (78,76), intact A1-A6 regions/flags, the
 // outbound Grotto ferry unlocking only after victory, west pier (112,80) to
-// Starter Town (82,80), and the sealed A8 boundary (no A8 crossing script).
+// River Forks (52,34), and the sealed A8 boundary (no A8 crossing script).
 #include <string.h>
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_check.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
 #include "src/creature/LevelCurve.hpp"
@@ -47,6 +48,10 @@ extern uint16_t flag_market_complete;
 extern uint16_t flag_crystal_complete;
 extern uint16_t flag_fossil_complete;
 
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_heartseed;
+extern uint16_t flag_reliquary_complete;
+
 namespace fossil_journey_detail {
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -69,17 +74,6 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
-const uint8_t R_TOWN_DOOR[] PROGMEM = {
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2), mv(Direction::RIGHT, 7),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 11), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 8), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 4)};
-const uint8_t R_TOWN_BOARD[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 8),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_BAY_NEAR[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::DOWN, 5)};
 const uint8_t R_BAY_OUT[] PROGMEM = {
@@ -195,9 +189,10 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[8] PROGMEM = {
+const uint16_t A7_SCRIPTS[13] PROGMEM = {
     at(117, 72), at(130, 74), at(131, 74), at(132, 74),
-    at(118, 76), at(125, 79), at(112, 80), at(135, 80)};
+    at(118, 76), at(125, 79), at(112, 80), at(135, 80),
+    at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -354,7 +349,8 @@ uint8_t occupiedRecords() {
 }
 
 bool allRegions() {
-    return gameState.flags[0] == 0xF7 && gameState.flags[1] == 0x07;
+    return gameState.flags[0] == 0xF7 && gameState.flags[1] == 0x0F &&
+           gameState.flags[2] == 0x30;
 }
 
 // Production packed FieldSources row membership plus stored-record fields.
@@ -379,9 +375,9 @@ bool recordBelongs(uint8_t slot, uint8_t row, uint8_t level) {
 }
 
 // A8 is undecided: every in-bounds A7 script record must match one of the
-// eight authored local/link coordinates, so no A8 crossing trigger exists.
+// thirteen authored local/link coordinates, so no A8 crossing trigger exists.
 bool a7ScriptsOnlyExpected() {
-    uint8_t mask = 0;
+    uint16_t mask = 0;
     for (uint8_t row = 17; row <= 20; ++row) {
         for (uint8_t col = 14; col <= 16; ++col) {
             const uint16_t chunk = static_cast<uint16_t>(row * 32 + col);
@@ -393,9 +389,9 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 8; ++i) {
+                for (uint8_t i = 0; i < 13; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
-                        mask |= static_cast<uint8_t>(1u << i);
+                        mask |= static_cast<uint16_t>(1u << i);
                         known = true;
                         break;
                     }
@@ -405,8 +401,10 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0xFF;
+    return mask == 0x1FFF;
 }
+
+#include "journey_routes.hpp"
 
 inline void test_fossil_journey(FxTest &test) {
     bool ok = true;
@@ -426,7 +424,7 @@ inline void test_fossil_journey(FxTest &test) {
           getFlagById(gameState, flag_coast) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
-    test.expectEq(ok, true, F("boot"));
+    JOURNEY_CHECK(ok); // boot
     pressA();
 
     ok = walk(Direction::RIGHT, 3) && WorldEngine::location() == at(81, 76);
@@ -437,7 +435,7 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("gift"));
+    JOURNEY_CHECK(ok); // gift
 
     ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
          WorldEngine::location() == at(78, 74);
@@ -454,7 +452,7 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("starter"));
+    JOURNEY_CHECK(ok); // starter
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && WorldEngine::location() == at(44, 74);
@@ -464,30 +462,21 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete);
     pressA();
-    test.expectEq(ok, true, F("t24"));
+    JOURNEY_CHECK(ok); // t24
 
-    // --- locked Grotto ferry at the Starter Town deck pre-victory -----------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TOWN_DOOR)) && WorldEngine::location() == at(83, 80);
-    ok &= pressA() && WorldEngine::location() == at(163, 98);
-    ok &= walk(Direction::UP, 2) && walk(Direction::RIGHT, 3) &&
-          WorldEngine::location() == at(166, 96);
-    ok &= pressA() && WorldEngine::location() == at(166, 96) &&
-          dialogMenu.peek() && !getFlagById(gameState, flag_fossil_complete);
-    pressA();
-    ok &= walk(Direction::LEFT, 3) && walk(Direction::DOWN, 3) &&
-          WorldEngine::location() == at(163, 99) &&
-          pressA() && WorldEngine::location() == at(82, 79);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_TOWN_BOARD)) &&
-          WorldEngine::location() == at(41, 74) &&
-          pressA() && WorldEngine::location() == at(38, 74);
-    test.expectEq(ok, true, F("ferry<>"));
+    // The cape pier serves Market City only after its captain.
+    ok = followJourney(MARKET_LOCK) && gameState.playerLocation == at(83, 80) &&
+         !getFlagById(gameState, flag_market_complete) && pressA() &&
+         gameState.playerLocation == at(83, 80) && dialogMenu.peek() &&
+         pressA() && !dialogMenu.peek() && followJourney(BACK_TO_BAY) &&
+         gameState.playerLocation == at(38, 74);
+    JOURNEY_CHECK(ok); // Market locked
 
     // --- A2-A5 ordinary progression: captains 25, 26, 27, 28 ----------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_NEAR)) &&
          WorldEngine::location() == at(36, 79);
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(25, 8, 10);
     winTrainer(25, 10);
@@ -497,11 +486,18 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
           WorldEngine::location() == at(28, 37) &&
           pressA() && WorldEngine::location() == at(28, 34);
-    test.expectEq(ok, true, F("t25"));
+    JOURNEY_CHECK(ok); // t25
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_HUSK_FORKS)) &&
          WorldEngine::location() == at(62, 30);
+    rngSeed(MISS_SEED);
+    ok &= followJourney(FORKS_LOCK) && gameState.playerLocation == at(52, 35) &&
+          !getFlagById(gameState, flag_fossil_complete) && pressA() &&
+          dialogMenu.peek() && gameState.playerLocation == at(52, 35) &&
+          pressA() && !dialogMenu.peek() && followJourney(FORKS_RETURN) &&
+          gameState.playerLocation == at(62, 30);
+    JOURNEY_CHECK(ok); // Grotto locked
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
           WorldEngine::location() == at(33, 26);
@@ -515,7 +511,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_BOSS26_FORKS)) &&
           WorldEngine::location() == at(62, 30) &&
           pressA() && WorldEngine::location() == at(65, 30);
-    test.expectEq(ok, true, F("t26"));
+    JOURNEY_CHECK(ok); // t26
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_DEW_WOODS)) &&
@@ -523,6 +519,7 @@ inline void test_fossil_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_WOODS_BOSS)) &&
           WorldEngine::location() == at(69, 30);
+    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
     ok &= enterTrainer(27, 29, 14);
     winTrainer(27, 14);
@@ -533,7 +530,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_BOSS_WOODS)) &&
           WorldEngine::location() == at(110, 28) &&
           pressA() && WorldEngine::location() == at(113, 28);
-    test.expectEq(ok, true, F("t27"));
+    JOURNEY_CHECK(ok); // t27
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A5_MOSS)) &&
@@ -552,7 +549,7 @@ inline void test_fossil_journey(FxTest &test) {
           WorldEngine::location() == at(150, 38) &&
           pressA() && WorldEngine::location() == at(150, 41) &&
           !getFlagById(gameState, flag_crystal_complete);
-    test.expectEq(ok, true, F("t28+A6"));
+    JOURNEY_CHECK(ok); // t28+A6
 
     // --- A6 approach to locked Cliff Walk crossing at (137,80) --------------
     rngSeed(MISS_SEED);
@@ -569,7 +566,7 @@ inline void test_fossil_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
           WorldEngine::location() == at(139, 50);
-    test.expectEq(ok, true, F("cliff<>"));
+    JOURNEY_CHECK(ok); // cliff<>
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
     face(Direction::RIGHT);
@@ -585,7 +582,7 @@ inline void test_fossil_journey(FxTest &test) {
           WorldEngine::location() == at(137, 80) &&
           pressA() && WorldEngine::location() == at(134, 80) &&
           getFlagById(gameState, flag_crystal_complete);
-    test.expectEq(ok, true, F("t29+A7>>"));
+    JOURNEY_CHECK(ok); // t29+A7>>
 
     // --- ungated return (135,80)->(138,80), sealed A8 boundary --------------
     ok = walk(Direction::RIGHT, 1) &&
@@ -596,7 +593,7 @@ inline void test_fossil_journey(FxTest &test) {
           WorldEngine::location() == at(137, 80) &&
           pressA() && WorldEngine::location() == at(134, 80);
     ok &= a7ScriptsOnlyExpected();
-    test.expectEq(ok, true, F("return+A8"));
+    JOURNEY_CHECK(ok); // return+A8
 
     // --- A7 local rest and plot 6 item 5 (twice-renewable) ------------------
     rngSeed(MISS_SEED);
@@ -623,7 +620,7 @@ inline void test_fossil_journey(FxTest &test) {
           plants.plantStages.getStage(6) == 1 && lureCount(ITEM5) == 2 &&
           lureCount(ITEM11) == 0;
     pressA();
-    test.expectEq(ok, true, F("rest/plant"));
+    JOURNEY_CHECK(ok); // rest/plant
 
     // --- lake fishing (source 2 tier 2) and ammonite bed (source 3) --------
     rngSeed(MISS_SEED);
@@ -637,7 +634,7 @@ inline void test_fossil_journey(FxTest &test) {
           occupiedRecords() == 2 && recordBelongs(1, 6, 14);
     pressA();
     ok &= !FieldSource::dialogOpen();
-    test.expectEq(ok, true, F("lake fish"));
+    JOURNEY_CHECK(ok); // lake fish
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_FOSSIL)) &&
@@ -650,7 +647,7 @@ inline void test_fossil_journey(FxTest &test) {
           occupiedRecords() == 3 && recordBelongs(2, 7, 14);
     pressA();
     ok &= !FieldSource::dialogOpen();
-    test.expectEq(ok, true, F("ammonite"));
+    JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------
     rngSeed(MISS_SEED);
@@ -671,9 +668,10 @@ inline void test_fossil_journey(FxTest &test) {
     gameState.state = GameState_t::WORLD;
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(117, 73);
-    test.expectEq(ok, true, F("wild/gather"));
+    JOURNEY_CHECK(ok); // wild/gather
 
     // --- captain row 30 victory once, repeat and current completion message -
+    JOURNEY_CHECK(completeObjective(Direction::UP, flag_reliquary_complete, ORRERY_WALK)); // Orrery
     face(Direction::UP);
     ok = enterTrainer(30, 5, 20);
     winTrainer(30, 20);
@@ -687,7 +685,7 @@ inline void test_fossil_journey(FxTest &test) {
           getFlagById(gameState, flag_fossil_complete);
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("t30+rep"));
+    JOURNEY_CHECK(ok); // t30+rep
 
     // --- box/station 6 placement, 12 steps and Reveal [45,46,47] ------------
     rngSeed(MISS_SEED);
@@ -729,7 +727,7 @@ inline void test_fossil_journey(FxTest &test) {
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && LureStation::active() &&
           LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("station6"));
+    JOURNEY_CHECK(ok); // station6
 
     // --- explicit SAVE on the far side and reload ---------------------------
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
@@ -743,15 +741,15 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= snap.playerLocation == at(130, 75) &&
-          snap.flags[0] == 0xF7 && snap.flags[1] == 0x07 &&
+          snap.flags[0] == 0xF7 && snap.flags[1] == 0x0F &&
           snap.coins == 37 && snap.stationIdentity == 0xC6 &&
           snap.stationProgress == 12 && snap.plantTicker == savedTicker &&
           wire[0] == 130 && wire[1] == 75 &&
-          wire[2] == 0xF7 && wire[3] == 0x07 &&
+          wire[2] == 0xF7 && wire[3] == 0x0F && wire[4] == 0x30 &&
           wire[8] == 0xC6 && wire[9] == 12 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[27 + ITEM5] == 1 &&
           wire[27 + ITEM11] == 1 && wire[63] == 37;
-    test.expectEq(ok, true, F("save"));
+    JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     StoreRecord lead = {};
     ok &= WorldEngine::location() == at(130, 75) && allRegions() &&
@@ -769,7 +767,7 @@ inline void test_fossil_journey(FxTest &test) {
           plants.ticker == savedTicker && occupiedRecords() == 3 &&
           recordBelongs(1, 6, 14) && recordBelongs(2, 7, 14) &&
           storeRead(storePartySlot(0), lead) && lead.id == 0;
-    test.expectEq(ok, true, F("load"));
+    JOURNEY_CHECK(ok); // load
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
     rngSeed(MISS_SEED);
@@ -801,7 +799,7 @@ inline void test_fossil_journey(FxTest &test) {
           occupiedRecords() == 3;
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("defeat"));
+    JOURNEY_CHECK(ok); // defeat
 
     // --- intact earlier A1 guide after recovery -----------------------------
     ok = walk(Direction::RIGHT, 3) &&
@@ -815,25 +813,15 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     pressA();
     ok &= !dialogMenu.peek();
-    test.expectEq(ok, true, F("A1 intact"));
+    JOURNEY_CHECK(ok); // A1 intact
 
-    // --- outbound Grotto ferry unlocked only after victory ------------------
-    ok = walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 4) &&
-         WorldEngine::location() == at(83, 80) &&
-         pressA() && WorldEngine::location() == at(163, 98) &&
-         walk(Direction::UP, 2) && walk(Direction::RIGHT, 3) &&
-         WorldEngine::location() == at(166, 96) &&
-         pressA() && WorldEngine::location() == at(113, 80) &&
-         getFlagById(gameState, flag_fossil_complete);
-    test.expectEq(ok, true, F("ferry>>"));
-
-    // --- west pier (112,80) to Starter Town (82,80) -------------------------
-    ok = walk(Direction::LEFT, 1) &&
-         WorldEngine::location() == at(112, 80);
-    ok &= pressA() && WorldEngine::location() == at(82, 80) && allRegions() &&
-          LureStation::active() && LureStation::activeSite() == STATION6 &&
-          LureStation::activeSteps() == 12;
-    test.expectEq(ok, true, F("west pier"));
+    // Cross to Market City, return west to River Forks and sail both ways.
+    ok = followJourney(GROTTO_REVISIT) && gameState.playerLocation == at(113, 80) &&
+         walk(Direction::LEFT, 1) && gameState.playerLocation == at(112, 80) &&
+         pressA() && gameState.playerLocation == at(52, 34) && allRegions() &&
+         LureStation::active() && LureStation::activeSite() == STATION6 &&
+         LureStation::activeSteps() == 12;
+    JOURNEY_CHECK(ok); // Grotto return
 
     test.report(F("test_fossil_journey"));
 }

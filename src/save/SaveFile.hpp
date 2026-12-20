@@ -2,14 +2,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 3;
+constexpr uint8_t SAVE_VERSION = 4;
 constexpr uint8_t PARTY_MAX = 3;
-// A17 development snapshot: the live fields occupy all 64 bytes through the
-// wallet byte (offset 63). The retired 32 trailing reserve bytes are gone; no
-// old-save migration is required because bytes 0..63 of the v3 wire format are
-// unchanged and a pre-wallet v3 save decodes its required-zero byte 63 as
-// coins = 0.
-constexpr uint8_t SAVE_SNAPSHOT_BYTES = 64;
+// The original 64-byte v3 prefix stays in place. The extra 24 bytes use
+// spare space before the first store record at sector offset 112.
+constexpr uint8_t SAVE_SNAPSHOT_BYTES = 88;
+struct WorldProgress {
+    uint8_t defeated[16];
+    uint8_t opened[8];
+};
+WorldProgress &worldProgress();
+// Bits 0..127 are trainer rows. Bits 128..191 are chest rows.
+constexpr uint8_t CHEST_BIT_BASE = 128;
+bool progressBit(uint8_t index, bool mark = false);
 // LS1 proof contract: story flags occupy offsets 2..7 (48 bits), the active
 // station identity/progress occupy offsets 8/9, and offset 63 is the one-byte
 // coin wallet. All later v3 offsets are unchanged.
@@ -35,7 +40,9 @@ struct SaveFile {
     uint8_t consumables[8];
     uint8_t keyItems[4];
     uint8_t coins;
+    WorldProgress progress;
 };
+static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 112, "Store layout");
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
 // Bytes 0..63 keep the v3 wire offsets, so a development save written before
 // the trailing reserve was dropped still reads back with identical live fields.

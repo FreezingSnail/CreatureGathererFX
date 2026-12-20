@@ -303,7 +303,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             {75, 73, 19, 98, kFlagBetaComplete, "Beat the Trail"},
             {83, 72, 35, 98, kFlagBetaComplete, "Beat the Trail"},
             {53, 74, 51, 98, kFlagBetaComplete, "Beat the Trail"},
-            {83, 80, 163, 98, kFlagBetaComplete, "Beat the Trail"},
+            {76, 82, 21, 74, kFlagBetaComplete, "Win on the Trail"},
         };
         for (const Gate &g : betaGates) {
             if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
@@ -332,9 +332,13 @@ inline void EventFixtureTest(TestRunner &runner) {
                          "unlocked gate leaves warp application to World");
         }
         const Gate ferries[] = {
-            {162, 96, 73, 26, kFlagDewcapComplete, "Clear Grove"},
-            {164, 96, 143, 49, kFlagCrystalComplete, "Clear Crystal"},
-            {166, 96, 113, 80, kFlagFossilComplete, "Clear Grotto"},
+            {83, 80, 124, 37, kFlagMarketComplete, "Clear Market City"},
+            {18, 76, 139, 51, kFlagCrystalComplete, "Clear the Cavern"},
+            {52, 35, 113, 80, kFlagFossilComplete, "Finish journey"},
+            {37, 53, 99, 50, kFlagFossilComplete, "Finish journey"},
+            {139, 62, 74, 64, kFlagFossilComplete, "Finish journey"},
+            {14, 138, 90, 74, kFlagFossilComplete, "Finish journey"},
+            {116, 74, 114, 74, kFlagFossilComplete, "Bridge closed"},
         };
         for (const Gate &g : ferries) {
             if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
@@ -358,19 +362,18 @@ inline void EventFixtureTest(TestRunner &runner) {
             gates.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                          "unlocked ferry queues no text");
         }
-        if (loadSlot(gates, Chunk::chunkOfLocation(To1D(160, 96)), slot)) {
-            resetState(To1D(160, 96));
-            EventRequest request =
-                vm.runLocal(slot, To1D(160, 96), To1D(160, 96), EventFacts());
-            assertClaimed(gates, request, "Shellstone ferry claims dispatch");
-            assertRequest(gates, request, EventRequestKind::Warp, 21, 74, 0,
-                          "Shellstone ferry warp target");
-        }
         const Gate returns[] = {
             {19, 99, 75, 74, 0, ""},
             {35, 99, 83, 73, 0, ""},
             {51, 99, 53, 75, 0, ""},
-            {163, 99, 82, 79, 0, ""},
+            {124, 38, 83, 79, 0, ""},
+            {139, 52, 18, 75, 0, ""},
+            {112, 80, 52, 34, 0, ""},
+            {99, 51, 37, 52, 0, ""},
+            {74, 65, 139, 61, 0, ""},
+            {114, 74, 116, 74, 0, ""},
+            {89, 74, 13, 138, 0, ""},
+            {9, 138, 86, 76, 0, ""},
         };
         for (const Gate &g : returns) {
             if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))
@@ -386,6 +389,43 @@ inline void EventFixtureTest(TestRunner &runner) {
         }
     }
     suite.addTest(gates);
+
+    Test objectives("dungeon objectives unlock the three captains");
+    {
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        struct Objective {
+            uint8_t x, y, exitX, exitY, bossX, bossY, trainer, flag;
+        };
+        const Objective goals[] = {
+            {23, 216, 68, 98, 36, 80, 25, 20},
+            {71, 215, 79, 25, 68, 30, 27, 21},
+            {111, 165, 127, 71, 117, 72, 30, 11},
+        };
+        for (const auto &g : goals) {
+            const auto boss = To1D(g.bossX, g.bossY);
+            const auto stance = To1D(g.bossX, g.bossY + 1);
+            const auto goal = To1D(g.x, g.y);
+            resetState(stance);
+            if (!loadSlot(objectives, Chunk::chunkOfLocation(stance), slot)) break;
+            auto request = vm.runLocal(slot, stance, boss, EventFacts());
+            assertRequest(objectives, request, EventRequestKind::None, 0, 0, 0,
+                          "captain refuses before dungeon completion");
+            objectives.assert(dialogMenu.dialogCount, uint8_t(1), "captain gives a hint");
+            dialogMenu.clear();
+            if (!loadSlot(objectives, Chunk::chunkOfLocation(goal), slot)) break;
+            request = vm.runLocal(slot, goal, goal, EventFacts());
+            assertRequest(objectives, request, EventRequestKind::Warp, g.exitX, g.exitY, 0,
+                          "objective returns to the entrance");
+            objectives.assert(getFlagById(gameState, g.flag), true, "objective recorded");
+            dialogMenu.clear();
+            if (!loadSlot(objectives, Chunk::chunkOfLocation(stance), slot)) break;
+            request = vm.runLocal(slot, stance, boss, EventFacts());
+            assertRequest(objectives, request, EventRequestKind::Train, g.trainer, 0, 0,
+                          "captain accepts after dungeon completion");
+        }
+    }
+    suite.addTest(objectives);
 
     // Exercise the real starter box and Trail captain before and after unlock.
     Test terminals("real terminal records: picker and train requests");

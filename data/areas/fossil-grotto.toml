@@ -6,7 +6,7 @@ slug = "fossil-grotto"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
-min_x = 112
+min_x = 88
 max_x = 135
 min_y = 68
 max_y = 83
@@ -216,10 +216,195 @@ to = "crystal-cavern"
 arrive_x = 138
 arrive_y = 80
 
+
+[[link]]
+from = "beta"
+x = 87
+y = 76
+to = "interiors"
+arrive_x = 10
+arrive_y = 138
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 9
+y = 138
+to = "beta"
+arrive_x = 86
+arrive_y = 76
+
+[[link]]
+from = "interiors"
+x = 14
+y = 138
+to = "fossil-grotto"
+arrive_x = 90
+arrive_y = 74
+flag = "flag_fossil_complete"
+
+[[link]]
+from = "fossil-grotto"
+x = 89
+y = 74
+to = "interiors"
+arrive_x = 13
+arrive_y = 138
+
+[[link]]
+from = "fossil-grotto"
+x = 94
+y = 73
+to = "interiors"
+arrive_x = 100
+arrive_y = 196
+
+[[link]]
+from = "interiors"
+x = 100
+y = 197
+to = "fossil-grotto"
+arrive_x = 94
+arrive_y = 74
+
+[[link]]
+from = "dewcap-grove"
+x = 91
+y = 56
+to = "interiors"
+arrive_x = 135
+arrive_y = 194
+
+[[link]]
+from = "interiors"
+x = 135
+y = 195
+to = "dewcap-grove"
+arrive_x = 91
+arrive_y = 57
+
+[[link]]
+from = "dewcap-grove"
+x = 106
+y = 57
+to = "interiors"
+arrive_x = 149
+arrive_y = 184
+
+[[link]]
+from = "interiors"
+x = 149
+y = 185
+to = "dewcap-grove"
+arrive_x = 106
+arrive_y = 58
+
+[[link]]
+from = "fossil-grotto"
+x = 112
+y = 73
+to = "interiors"
+arrive_x = 169
+arrive_y = 195
+
+[[link]]
+from = "interiors"
+x = 169
+y = 196
+to = "fossil-grotto"
+arrive_x = 112
+arrive_y = 74
+
+[[link]]
+from = "beta"
+x = 83
+y = 80
+to = "market-city"
+arrive_x = 124
+arrive_y = 37
+flag = "flag_market_complete"
+
+[[link]]
+from = "market-city"
+x = 124
+y = 38
+to = "beta"
+arrive_x = 83
+arrive_y = 79
+
+[[link]]
+from = "shellstone-bay"
+x = 18
+y = 76
+to = "crystal-cavern"
+arrive_x = 139
+arrive_y = 51
+flag = "flag_crystal_complete"
+
+[[link]]
+from = "crystal-cavern"
+x = 139
+y = 52
+to = "shellstone-bay"
+arrive_x = 18
+arrive_y = 75
+
+[[link]]
+from = "huskfield-village"
+x = 52
+y = 35
+to = "fossil-grotto"
+arrive_x = 113
+arrive_y = 80
+flag = "flag_fossil_complete"
+
 [[link]]
 from = "fossil-grotto"
 x = 112
 y = 80
-to = "beta"
-arrive_x = 82
-arrive_y = 80
+to = "huskfield-village"
+arrive_x = 52
+arrive_y = 34
+
+[[link]]
+from = "shellstone-bay"
+x = 37
+y = 53
+to = "dewcap-grove"
+arrive_x = 99
+arrive_y = 50
+flag = "flag_fossil_complete"
+
+[[link]]
+from = "dewcap-grove"
+x = 99
+y = 51
+to = "shellstone-bay"
+arrive_x = 37
+arrive_y = 52
+
+[[link]]
+from = "crystal-cavern"
+x = 139
+y = 62
+to = "dewcap-grove"
+arrive_x = 74
+arrive_y = 64
+flag = "flag_fossil_complete"
+
+[[link]]
+from = "dewcap-grove"
+x = 74
+y = 65
+to = "crystal-cavern"
+arrive_x = 139
+arrive_y = 61
+
+[[link]]
+from = "beta"
+x = 76
+y = 82
+to = "shellstone-bay"
+arrive_x = 21
+arrive_y = 74
+flag = "flag_beta_complete"

@@ -50,13 +50,15 @@ void ChunkTest(TestSuite &suite) {
     test.assert(Chunk::scriptSlotAddr(base, 65), static_cast<uint24_t>(base + 8320),
                 "blob65 slot");
     // Sample actual Open Bay slots. Starter Town has both guarded door
-    // and box events, while the guide and Shellstone box begin with Face.
+    // and box events. The bridge gate precedes the guide in the same chunk.
     test.assert(sizeof(blob585), static_cast<size_t>(88), "town door and box size");
-    test.assert(sizeof(blob618), static_cast<size_t>(57), "guide gift size");
+    test.assert(sizeof(blob618), static_cast<size_t>(77), "bridge gate and guide size");
     test.assert(sizeof(blob611), static_cast<size_t>(20), "Shellstone station size");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "town door stand");
-    test.assert(blob618[0], static_cast<uint8_t>(EventRecordTag::Face),
+    test.assert(blob618[0], static_cast<uint8_t>(EventRecordTag::Stand),
+                "bridge gate stand");
+    test.assert(blob618[4 + blob618[3]], static_cast<uint8_t>(EventRecordTag::Face),
                 "guide face");
     test.assert(blob611[0], static_cast<uint8_t>(EventRecordTag::Face),
                 "Shellstone station face");
