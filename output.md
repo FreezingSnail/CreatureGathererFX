@@ -23,3 +23,15 @@ and make suite-report passed. Run 20261220T233730Z-22766 reports 54,218
 general, 346 world and 1,497 VM assertions, 53/53 selected device suites
 and 39 audio checks with no underruns or errors. Flash remains 29,316 bytes
 and static RAM 1,845 bytes. No physical hardware playthrough was performed.
+
+## 2026-12-20 · dijq.1 · Station study
+
+About four minutes overlapping the island gate, including a Luna review
+of the state machine and rendering. The [comparison and observation
+guide](docs/planning/2026-12-20-gathering/README.md) covers the current
+flow, explicit step feedback and instant selection. A Node canvas stub
+exercised the browser model across all three versions and four scenarios,
+including refusal, withdrawal and retry. The device gate passed 140 station
+and 24 station view assertions on the existing game. The study is silent
+and uses simplified controls. No new player observations were collected.
+Keep dijq.1 open and leave the firmware decision for dijq.2.

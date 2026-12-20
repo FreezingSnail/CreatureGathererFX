@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Starter Town · Gathering box study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101917;color:#f1f1e2;font:16px/1.5 system-ui}
+main{max-width:1120px;margin:3vh auto;padding:0 3vw}header,.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+h1{font-size:clamp(1.6rem,4vw,2.7rem);letter-spacing:-.045em;margin:0}p{color:#b7c8bf;margin:.6em 0}small,output{font:600 14px/1.6 monospace;letter-spacing:.06em;color:#9be4ba}
+button,select{font:inherit;color:inherit;border:1px solid #50665f;background:#1c2a26;border-radius:7px;padding:.5em .9em;cursor:pointer;touch-action:manipulation}
+button:hover,select:hover{border-color:#ade8c6}button:active,button[aria-pressed=true]{background:#a8e7c3;color:#11231c}
+canvas{width:100%;display:block;image-rendering:pixelated;background:black;margin:1em 0;border-radius:4px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.28em}.pad button{padding:.3em .95em}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
+.actions{display:flex;gap:.7em}.actions button{border-radius:50%;width:3.6em;height:3.6em;font-weight:800}
+.actions button:last-child{background:#eebf75;color:#1d2016}details{margin:1.2em 0;border-top:1px solid #435650;padding-top:1em}summary{cursor:pointer}
+label{display:flex;gap:.5rem;align-items:center}@media(max-width:650px){button,select{font-size:14px}.bar output{width:100%;order:3}nav{justify-content:flex-start}}
+</style>
+<main><header><div><small>OPEN BAY &nbsp; / &nbsp; STARTER TOWN</small><h1>The gathering box</h1></div>
+<select id="task" aria-label="Scenario"><option value="repeat">Repeat visit</option><option value="starter">First starter</option><option value="full">Full collection</option><option value="empty">No lures</option></select></header>
+<p>Recruit a creature from the box just above you. Walk with the arrow keys. Use A to interact and B to go back.</p>
+<nav><button data-mode="0">Current</button><button data-mode="1">Step feedback</button><button data-mode="2">Instant choice</button><button id="reset">Restart</button></nav>
+<canvas width="128" height="64" aria-label="Station interaction"></canvas>
+<div class="bar"><div class="pad"><button data-key="ArrowUp" aria-label="Up">↑</button><button data-key="ArrowLeft" aria-label="Left">←</button><button data-key="ArrowDown" aria-label="Down">↓</button><button data-key="ArrowRight" aria-label="Right">→</button></div>
+<output id="report" aria-live="polite"></output>
+<button hidden id="room">Make room</button><div class="actions"><button data-key="b">B</button><button data-key="a">A</button></div></div>
+<details><summary>Observer notes and scope</summary>
+<p>Start with the current repeat visit. Let the player try without coaching. Note the first action after deposit, when they notice readiness, unintended withdrawals and whether they can explain the cost. Restart with a different version. Times begin on first input and include thinking time.</p>
+<p>One fine spirit lure is available except in the empty scenario. Only a successful recruitment consumes it. The full scenario uses “Make room” to simulate freeing storage. Switching versions or scenarios resets the trial.</p>
+<p>This silent browser study uses packed game art and a small walkable section of town. It models station controls, with simplified menus and 16 frames per step at 52 fps. Other buildings, dialogue chains, combat, real saves and inventory management are outside the study. No data leaves this page.</p>
+<pre id="log"></pre></details></main>
+<script>
+const data={"town":[[19,19,19,26,26,19,19,19,19,33,34,35,19,19],[26,33,44,35,19,26,26,26,26,45,1070,339,26,26],[337,45,1070,339,26,33313,1052,1053,4647,1052,1052,1052,1052,481],[43,1052,1081,1052,1052,1083,1052,1052,1052,1052,1082,1052,1053,498],[43,1053,1083,1052,1081,1083,1052,1052,1081,1052,1052,1360,337,498],[1081,1083,72,1083,1083,1081,1083,1083,1052,1052,1052,1053,1500,1500],[1082,1052,1052,1052,1052,1360,1052,1052,78,1083,1052,79,80,81],[19,43,43,1053,19,43,43,43,1052,1083,1052,84,22,16]],"tiles":{"16":"AAAAAAAAABAQCAQECBAQEAAABAQEBAQEAAAAAAAAAAA=","19":"H2fz2f2dqa6e/X3d+3cHH8Ecd+sqt78tu5uLAYSEwAA=","22":"/z/APwDAIAgICAgICAAAAP/wD/AACwQECBAQEAAAAAA=","26":"8Oftz44FReI3E4HHx+Lh8f/378vHx5CfgIDHz8P3//8=","28":"//////////////////////////////////////////8=","29":"/3/v12+/f///36/f/3///////v39/vv7//36/f7///8=","33":"////////fz8PLy8vLy8vL38/X0dDSUhISUFBSUhISQE=","34":"Dw+Pz2dzOXz8eTNnz48PD/7/f39+fnxwfH5+f39///4=","35":"Ly8hJSUlJQUFcf///////wlBQUlISEhAQEBBQ0dfP38=","43":"D3f3D19fX18Pd/cPX19fX/Dg7/D19fX18ODv8PX19fU=","44":"Dw+PT6/X4/n549evT48PD/r9fn95cGBBQWBweX9+/fo=","45":"/////wAA//8DY2P7+2NjA///483Oys7FwMDAwcHAwMA=","46":"//8A/wE9PQE9PT0B/wD//8NPQF9AQEBAQEBCQF9AT8M=","57":"////////////f3//////////9/f//////v39/v////8=","58":"/////////9+vr6/f////////9/f///////////////8=","59":"/79fX1+///dr6/f/3//////////7/////v7+/f3///8=","72":"//9/Ab6yooaGorK+AX/////54OL6+vr6+vr6+uLg+f8=","78":"///Ph3t79d3d3fV7e4fP////821BLS6ujq4uLUFt8/8=","79":"////j2fx9ZSU9fFnj/////////9/PhxAQBw+f/////8=","80":"//8/zycXi0tLJQUFCwsLC//xDvEACgkAAAAABAQAAAA=","81":"CwvLiwM7+QWlhXk5A4sLCwAAGBkTFBcWFxQWExUQAAA=","84":"/////////wAA/////////////5+vp6CmpqCnr5////8=","336":"//////9///////9///////////79/v/9/v/8//////8=","337":"P3/n2y3lDfP/f6dbC9tn///27MnDlpCDgY6JwMXq/P8=","339":"A2Nj+/tjYwP//wAA/////8DAwMHBwMDAzc7KzsXh//8=","476":"fwD/+///AP/b39//AP/7//8A/d39/QD/3////wD72/s=","481":"gICAgICAgICAgICAgICAgOL//+Li4uLi///i4uLi4uI=","498":"IiI/IiIi8iIiIj8iIiLyIiIiPyIiIvMiIiI/IiIi8yI=","545":"P59JqaWlq6ujpaaiqEyfP4C8JDw8IC4iIi4gPDwkvIA=","551":"////n0+f/////////5/v/////v34/+/55On3//////8="},"player":"/+A/+I/+g/4D/8H/If8h/yH/wf8D/4P+j/4/+P/g/wD/Af8H/D/of9H/gf+R/8H/kf+B/8H/6H/8P/8H/wH/AP/gP/iP/oP+A//B/yH/If8h/8H/A/+D/o/+P/j/4P8A/wH/B/w/6D/xf8F/0X/h/5H/gf/h/+g//D//B/8B/wD/4D/4j/6D/gP/wf8h/yH/If/B/wP/g/6P/j/4/+D/AP8B/wf8P+g/8f+B/5H/4f/Rf8F/4X/oP/w//wf/Af8A//Af/If+g/4D/wH/Af8B/0H/ef9b/1P+T/7f+L/w/+D/A/4/5H/Af9j/gP+a/4T/hv/E//t/+A//D/8B/wD/AP8A//gP/Af+A/8B/wH/Af8B/1n/m/8H/p/8n/D/8P8A/wD/Af8f9j/g/4D/gf/A/4P/gv+///7j/wP/AP8A/wD/AP/4D/wH/gP/Af8B/wH/Qf9Z/5v/B/6P/J/4//D/AP8A/wH/H/Y/4P+A/4H/wv+L/4L/vf/+5/8D/wD/AP8A/+A/+A/+A/5D/0H/Uf9R/1H/Qf9D/wP+B/4//P/g/wD/Af8H/D/of9L/hf+W/9b/l/+F/9L/6H/8P/8H/wH/AP/gP/gP/gP+Q/9B/1H/Uf9R/0H/Q/8D/gf+P/z/4P8A/wH/B/w/6D/yf8V/1n/2/5f/hf/y/+g//D//B/8B/wD/4D/4D/4D/kP/Qf9R/1H/Uf9B/0P/A/4H/j/8/+D/AP8B/wf8P+g/8v+F/5b/9v/Xf8V/8n/oP/w//wf/Af8A/+A/4D/4D/wn/Df+o/6D/gP+A/4D/gf+B/wP/B/4//D/Af8B/wP+D/h/1/+E/4T/lP+A/4D/yP/Bf/1//gf/A/8A//Cf+I/8B/6b/1n/Qf8B/wH/Af8D/wf+D/z/+P8A/wD/AP8A/wP+d93/gv+b/8L/gf+A/+D/8j//H/8B/wD/AP/wn/Cf/Af+m/5b/0H/Af8B/wH/A/8H/g/8//j/AP8A/wD/AP8D/gP//4L/0//A/4H/gP/g//I//x//Af8A","props":"////////////////////////4O7u7O7m7uru7uD/////////z8//D8/////////////g7u7s7ubu6u7u4P///////68D//////8Dr////////+Du7uzu5u7q7u7g//////+pAfn//6kB+f//qQH5////4O7u7O7m7uru7uD///8/n0mppaWrq6OlpqKoTJ8/gLwkPDwgLiIiLiA8PCS8gP///38/X1NFQEBBMX////////+/4O/v6env78C/3/////vnYydbX19fXVMxc/3//////7/g7+/p6e/vwL/f//////9hIFtbQ0NbWyBh////////v+Dv7+np7+/Av9///wDAgICA4Pj+/vjggICAwAAAAwEBAQcff38fBwEBAQMAAHD4+Pj48ODg8Pj4+PhwAAAAAAEDBw8fHw8HAwEAAAA=","font":"HiklHgAiPyAAADIpKSYAEiElGgAMCj8IABclJRkAHiUlGAABOQUDABolJRoABikpHgAAFAAAAAA0AAAAABQiAAAUFBQAAAAiFAAAAhkJAAA+HRkAAD4JCT4APyUlGgAeISESAD8hIR4APyUlIQA/BQUBAB4hKToAPwQEPwAhPyEAABAhIR8APwQKMQA/ICAgAD8CAj8APwIEPwAeISEeAD8JCQYAHiERLgA/CQk2ACIlJRkAAT8BAQAfICAfAA8QIB8APxAQPwA7BAQ7AAMEOAcAMS0jAAA/ISEhAAIECBAAISEhPwACAQIAABAQEAAAAwcAAAAQKio8AD8kJBgAHCIiFAAYJCQ/ABwqKiwABD4FAQAMEhI+AD8EBDgAJD0gAAAAAAQ9AD8IFCIAIT8gAAA+BAQ+AD4EAjwAHCIiHAA+EhIMAAwSEj4APgQCBAAkKioSAAIfIiAAHiAgHgAOECAeAD4QED4ANggINgAOEBA+ADIqJgAA","front":{"0":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPDw+PgcHAwMbGxsbBgY8PAAAAAA8PAcHAwMbGxsbBgY8PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4ODw8Pj4fHx8fD4+np6enp6enp6enp6ePj58fPj48fHi4sLCHh7+/vj4wMCAgICA8PD+/h4eCgoCAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz///+Hh4ODOzt/f39/b28PD4+P/////f38AAH9/f38/P5+fwMD/////8//j/+P/4//z/39/Hh4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwcHBweHh4eHR0NDQ0NDQ0NDR0dHR0cHBwcHh4eHh4eHh4fHwcHBwcHBwcHBwcfHx8fHx8eHhwcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","3":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICAgIDAwMDA4OBg4GDgYODg4ODgwMDAwMDAgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4OD4+Pz8///H/8P/4//z/3//f/9+//7//v///3//f/9j/+P/x//P//7+/Pzw8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDA8PD4+Hh4PT2dncPD5+fv7+/v39+QnyA/Y39jf3B/f39wf2B/o//D/9D/7+/n58PDmZkdHXh48PDw8MDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBwcBAQAAAAAHBw8PHx8cHBERAwMDAwAAAAAAAAAAAAAAAAAABwcDAxERGBgdHQ8PBwcAAAAAAQEDAwcHAAAAAAAAAAAAAAAAAAAAAAAA","6":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAODg4ODg4MDAwMCAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBDw9/f/////////////////7+/Pz4+Pj48PDAwAAAYGBwcLj4uPj4+PDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4ODg4PDwMDAwMHBwIyMPD39//////4P/Af8B/w3/Hf+D/////v78/PPzAwMDAwEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQHDw+fn9/f29nZ2NjYcHBwcHByZmYOD////////f38fH////////z09eHj29ufn5+fHxw8Pfn58fAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQMDBwcPDw4ODw8AAAAADg4fHw8PBwcDAwkJHBwcHB8fDw8DAwAACAgMDA8PDw8HBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","9":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPDw+Pi8/Bz8DPwM/Bz8+Pjw8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwMDg4PDw+Pj8/P7+/v7///////8//x7/Dv8d/zz/+vvz8wMDAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg4Pj4PPwe/h7+Hv4e/h7+n/+d/z3/Pf89/3v/e/9z//f/9//v/+//3v/f/7//f39/f39/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQcHBwcOD9zf2N+w/7D/p/9nf2B/QH/A/8D/3//e/8D/wP/B/8H/4//n/+//f38+PhwcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcHBYeFh4XHxcfFx8XHx8fHx8BAQAAAAAAAAAAAAAAAAAAAAAeHhYeFh4XHxYeFh4UHBwcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"lureTextSet":"AAAAAAA/ICAgAB4gIB4APgQCBAAcKiosAAAAAAAAIiUlGQAcKiosAAIfIiAA","lureTextPrompt":"AAAAAAAiJSUZABwqKiwAAh8iIAAAAAAAAD8gICAAHiAgHgA+BAIEABwqKiwA","lureTextFooter":"AAAAAAA+CQk+AAAUAAAAIiUlGQAcKiosAAIfIiAAAAAAAAA/JSUaAAAUAAAAPyUlGgAQKio8ABwiIhQAPwgUIgA=","lureTier1":"AAAAAAAEPgUBACQ9IAAAPgQCPAAcKiosAA==","lureType0":"AAAAAAAkKioSAD4SEgwAJD0gAAA+BAIEACQ9IAAAAh8iIAA="};
+const $=id=>document.getElementById(id),ctx=document.querySelector('canvas').getContext('2d');
+const cache=new Map(),dirs=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'],delta=[[0,-1],[1,0],[0,1],[-1,0]];
+const names={0:'SquibbleSnail',3:'SkitterCrab',6:'squid',9:'bell'};
+let motion=null,animation;
+let mode=0,x,y,face,page,held,steps,choice,offers,full,starter,empty,timer,started,paid,events,reveal,trialEnd;
+function rect(x,y,w,h,white=false){ctx.fillStyle=white?'white':'black';ctx.fillRect(x,y,w,h)}
+function blit(src,x,y,w,h,frame=0,mask=false){
+ if(!cache.has(src))cache.set(src,atob(src));
+ const bytes=cache.get(src),n=mask?2:1;
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+ const k=n*((frame*Math.ceil(h/8)+(j>>3))*w+i),bit=1<<(j%8);
+ if(!mask||(bytes.charCodeAt(k+1)&bit))rect(x+i,y+j,1,1,bytes.charCodeAt(k)&bit);
+ }}
+function text(s,x,y){for(const ch of s){const code=ch.charCodeAt(0)-48;if(code>=0&&code<75)blit(data.font,x,y,5,6,code);x+=6}}
+function lines(...rows){rows.forEach((s,i)=>text(s,4,8+i*13))}
+function event(s){events.push(((performance.now()-started)/1000).toFixed(1)+'s  '+s);$('log').textContent=events.join('\n')}
+function draw(){
+ rect(0,0,128,64);
+ if(page==='map'){
+ const [dx,dy]=motion?delta[face]:[0,0], step=motion?motion.step:0;
+ for(let j=Math.min(0,dy);j<4+Math.max(0,dy);j++)for(let i=Math.min(0,dx);i<8+Math.max(0,dx);i++){
+ const px=i*16-dx*step,py=j*16-dy*step;
+ const gid=data.town[y-73+j][x-76+i]&1023;
+ if(gid===545||gid===551)blit(data.props,px,py,16,16,gid===551?3:!held?4:steps<6?5:steps<12?6:7);
+ else blit(data.tiles[gid],px,py,16,16);
+ }
+ blit(data.player,48,32,16,16,face*3+(step>0)+(step>=8),true);
+ if(held&&mode===1){rect(0,0,68,10);text(steps===12?'BOX READY':'WALK '+(12-steps),2,2)}
+ }else if(page==='picker'){
+ blit(data.lureTextPrompt,0,0,45,8);
+ if(empty)text(mode?'GATHER IN BATTLE':'No Lures',2,24);
+ else{text('1',1,13);blit(data.lureTier1,17,12,25,8);blit(data.lureType0,66,12,35,8)}
+ if(mode&&!empty)text(starter||mode===2?'A:CHOOSE  B:BACK':'A:SET   WALK 12',1,54);
+ }else if(page==='pending'||page==='remove'){
+ if(!mode)blit(data.lureTextSet,4,24,45,8);
+ else if(page==='remove')lines('TAKE LURE BACK?','RESETS YOUR STEPS','A:YES  B:KEEP');
+ else lines(steps<6?'LURE SET':'TRACKS FOUND','WALK '+(12-steps)+' MORE','A:TAKE BACK','B:LEAVE');
+ }else if(page==='choice'||page==='confirm'){
+ if(!mode){text('1',0,0);blit(data.lureTextPrompt,8,0,45,8);blit(data.lureTextFooter,0,56,65,8)}
+ else{text(page==='confirm'?'USE 1 LURE?':'CHOOSE ONE',0,0);text(page==='confirm'?'A:JOIN  B:BACK':'A:PICK  B:BACK',0,56)}
+ offers.forEach((id,i)=>{if(i===choice&&(mode||page==='choice'))text('>',0,12+i*12);text(names[id],8,12+i*12)});
+ }else if(page==='reveal'||page==='join'){
+ blit(data.front[offers[page==='join'?choice:reveal]],8,8,48,48,0,true);blit(data.props,72,24,16,16,page==='join'?9:8);
+ }else if(page==='full')lines(...(mode?['COLLECTION FULL','LURE KEPT','MAKE ROOM','A:RETURN']:['Box did not store','Your visit is kept','Make room or SAVE']));
+ else if(page==='done')lines(names[offers[choice]],starter?'STARTER JOINED':'JOINED COLLECTION','1 LURE USED');
+ $('room').hidden=!(full&&page==='full');
+ $('report').textContent=trialEnd?trialEnd:'';
+}
+function reset(){
+ cancelAnimationFrame(animation);motion=null;clearTimeout(timer);x=78;y=74;face=0;page='map';choice=steps=started=paid=0;held=false;trialEnd='';events=[];$('log').textContent='';
+ const task=$('task').value;starter=task==='starter';full=task==='full';empty=task==='empty';offers=starter?[0,3,6]:[9,0,6];
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===mode));draw();
+}
+function visit(){
+ page='reveal';choice=0;reveal=0;event('Opened ready box');
+ function next(){if(++reveal===3){page='choice';draw()}else{draw();timer=setTimeout(next,16000/52)}}
+ timer=setTimeout(next,16000/52);
+}
+function walkFrame(now){
+ motion.step=Math.min(16,Math.floor((now-motion.start)*.052));
+ if(motion.step===16){
+ x=motion.x;y=motion.y;motion=null;
+ if(held&&steps<12){steps++;if(steps===6||steps===12)event(steps===6?'Tracks':'Ready')}
+ }else animation=requestAnimationFrame(walkFrame);
+ draw();
+}
+function press(key){
+ if(motion)return;
+ if(!started)started=performance.now();
+ const d=dirs.indexOf(key),a=key==='a',b=key==='b';
+ if(page==='map'){
+ if(d>=0){face=d;const nx=x+delta[d][0],ny=y+delta[d][1];
+ if(nx>=76&&nx<=82&&ny>=73&&ny<=77&&(data.town[ny-71][nx-73]&1024)){
+ motion={x:nx,y:ny,step:0,start:performance.now()};animation=requestAnimationFrame(walkFrame)
+ }}
+ if(a&&x+delta[face][0]===78&&y+delta[face][1]===73){
+ if(!held){page='picker';event('Opened picker')}else if(steps===12)visit();else{page='pending';event('Checked after '+steps+' steps')}}
+ }else if(page==='picker'){
+ if(b||a&&empty)page='map';
+ else if(a){choice=0;if(starter||mode===2){page='choice';event('Immediate offers')}else{held=true;steps=0;page='map';event('Reserved lure')}}
+ }else if(page==='pending'){if(a)page='remove';if(b)page='map'}
+ else if(page==='remove'){if(a){held=false;steps=0;page='map';event('Withdrew lure')}else if(b){if(steps===12)visit();else page='pending'}}
+ else if(page==='reveal'){if(a||b||d===0){clearTimeout(timer);page=a?'choice':b?'map':'remove'}}
+ else if(page==='choice'){if(d===0&&choice)choice--;if(d===2&&choice<2)choice++;if(a)page='confirm';if(b)page=held?'map':'picker'}
+ else if(page==='confirm'){
+ if(b)page='choice';
+ if(a&&full){page='full';event('Storage full, lure kept')}
+ else if(a&&!paid){paid=1;held=false;trialEnd=names[offers[choice]]+' · '+((performance.now()-started)/1000).toFixed(1)+' s';event('Joined, spent one lure');page=starter||mode===2?'done':'join';
+ if(page==='join')timer=setTimeout(()=>{page='done';draw()},48000/52)}
+ }else if(page==='full'&&(a||b))page='map';
+ else if(page==='join'){clearTimeout(timer);page='done'}
+ draw();
+}
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>press(b.dataset.key));
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;reset()});
+$('room').onclick=()=>{full=false;page='map';event('Made room');draw()};
+$('reset').onclick=reset;$('task').onchange=()=>{reset();$('task').blur()};
+document.onkeydown=e=>{if(e.target.tagName==='SELECT'&&e.key.startsWith('Arrow'))return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if([...dirs,'a','b'].includes(k)){e.preventDefault();if(!e.repeat||dirs.includes(k))press(k)}};
+reset();
+</script></html>
