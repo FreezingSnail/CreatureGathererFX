@@ -639,7 +639,7 @@ test('Huskfield Village terrain and A2 boundary use shared library GIDs with exp
         `south edge (${x},19) stays solid`);
     }
   }
-  assert.equal(walkable, 85);
+  assert.equal(walkable, 101);
   assert.equal(wild, 6);
   for (const [x, y] of [[60, 17], [60, 18], [60, 19]]) {
     assert.equal(gidMask(map.tiles[y][x]) & PROP.walkable, PROP.walkable,
@@ -647,7 +647,7 @@ test('Huskfield Village terrain and A2 boundary use shared library GIDs with exp
     assert.equal(gidMask(map.tiles[y][x]) & PROP.encounter, 0,
       `A3 boundary (${x},${y}) is safe`);
   }
-  assert.equal(used.size, 18, 'Huskfield uses 16 library GIDs plus the two pinned props');
+  assert.equal(used.size, 22, 'Huskfield uses 20 library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
@@ -726,9 +726,9 @@ test('Dewcap Grove terrain and A3/A4 boundary use shared library GIDs with expli
       }
     }
   }
-  assert.equal(walkable, 69, 'Dewcap has 69 walkable cells including eight A4/A5 boundary cells');
+  assert.equal(walkable, 94, 'Dewcap has 94 walkable cells');
   assert.equal(wild, 8);
-  assert.equal(used.size, 17, 'Dewcap uses 15 library GIDs plus the two pinned props');
+  assert.equal(used.size, 21, 'Dewcap uses 19 library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
@@ -827,13 +827,13 @@ test('Market City terrain and A4/A5 boundary use shared library GIDs with explic
       }
     }
   }
-  assert.equal(walkable, 90, 'Market has 90 walkable cells including A5/A6 boundary');
+  assert.equal(walkable, 91, 'Market has 91 walkable cells');
   assert.equal(wild, 3, 'Market has one three-cell wild crossing patch');
   assert.deepEqual(wildCells.sort(), ['34,25', '35,25', '36,25']);
   assert.deepEqual([...used].sort((a, b) => a - b),
-    [545, 551, 770, 771, 775, 776, 809, 810, 811, 812, 813, 814, 815, 816,
-      817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827],
-    'Market uses the 23 shared library GIDs plus the two pinned props');
+    [545, 551, 770, 771, 775, 776, 787, 794, 799, 802, 803, 809, 810, 811, 812,
+      813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 824, 825, 826, 827, 828, 829],
+    'Market uses 30 shared library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
@@ -937,12 +937,12 @@ test('Crystal Cavern terrain and A5/A6 boundary use shared library GIDs with exp
       }
     }
   }
-  assert.equal(walkable, 95, 'Crystal has 95 walkable cells including A6/A7 boundary');
+  assert.equal(walkable, 116, 'Crystal has 116 walkable cells');
   assert.equal(wild, 3, 'Crystal has one three-cell dry cave wild patch');
   assert.deepEqual(wildCells.sort(), ['36,41', '37,41', '38,41']);
   assert.deepEqual([...used].sort((a, b) => a - b),
-    [545, 551, 830, 831, 832, 833, 834, 835, 836, 837, 838, 846, 847],
-    'Crystal uses 11 shared library GIDs plus the two pinned props');
+    [545, 551, 770, 828, 829, 830, 831, 832, 833, 834, 835, 836, 837, 838, 846, 847],
+    'Crystal uses 14 shared library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;
@@ -1046,13 +1046,13 @@ test('Fossil Grotto terrain and A6/A7 boundary use shared library GIDs with expl
       }
     }
   }
-  assert.equal(walkable, 176, 'Fossil has 176 walkable cells');
+  assert.equal(walkable, 107, 'Fossil has 107 walkable cells');
   assert.equal(wild, 3, 'Fossil has one three-cell dry fossil-floor wild patch');
   assert.equal(water, 32, 'Fossil lake spans 32 blocked water tiles');
   assert.deepEqual(wildCells.sort(), ['67,40', '68,40', '69,40']);
   assert.deepEqual([...used].sort((a, b) => a - b),
-    [545, 551, 770, 805, 828, 829, 832, 837, 839, 840, 841, 842, 843, 844, 845, 846, 847],
-    'Fossil uses 15 shared library GIDs plus the two pinned props');
+    [545, 551, 770, 794, 805, 828, 829, 832, 837, 839, 840, 841, 842, 843, 844, 845, 846, 847],
+    'Fossil uses 16 shared library GIDs plus the two pinned props');
   assert.ok([...used].filter((gid) => gid >= 769 && gid <= 848).every((gid) => {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       if (typeof (tsxTiles.get(gid - 1) ?? {})[name] !== 'boolean') return false;

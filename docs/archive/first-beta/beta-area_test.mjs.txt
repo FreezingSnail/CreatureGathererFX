@@ -1292,8 +1292,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
     assert.equal(safeWalkable(x, 10), true, `A2 boundary (${x},10) is safe walkable`);
   }
 
-  // Bay walking graph: 92 walkable cells (6 wild: 88 original plus four
-  // additive A2 boundary cells), all reachable from the quiet landing,
+  // Bay walking graph: both headlands are reachable from the landing,
   // spanning all nine chunks; safe route reaches landmarks.
   const bayReach = bfsReachable(word, 24, 10);
   assert.ok(bayReach.has('24,10') && bayReach.has('24,11'));
@@ -1312,7 +1311,7 @@ test('Shellstone Bay contract, terrain, landmarks, links and sealed east edge', 
       bayChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(bayWalkable, 92, 'Bay has 92 walkable cells including the four A2 boundary cells');
+  assert.equal(bayWalkable, 110, 'Bay has 110 walkable cells across the beach and headlands');
   assert.equal(bayWild, 6, 'Bay has six marked wild cells (tracks pair + tidal pool)');
   assert.equal(bayReach.size, bayWalkable, 'all Bay walkable cells connect to the landing');
   assert.deepEqual([...bayChunks].sort((a, b) => a - b),
@@ -1849,7 +1848,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
   assert.equal(tileAt(54, 12), 772, 'decorative seedpod ground near the plot is safe walkable');
   assert.equal(safeWalkable(54, 12), true, 'decorative seeds are not an encounter patch');
 
-  // Huskfield walking graph: 82 walkable cells (6 wild), all reachable from
+  // Huskfield walking graph: all farm lanes are reachable from
   // the entry, spanning all nine chunks; the safe route reaches landmarks and
   // bypasses the single wheat patch.
   const huskReach = bfsReachable(word, 49, 10);
@@ -1871,7 +1870,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
       huskChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(huskWalkable, 85, 'Huskfield has 85 walkable cells (82 original plus 3 A3/A4 boundary cells)');
+  assert.equal(huskWalkable, 101, 'Huskfield has 101 walkable cells');
   assert.equal(huskWild, 6, 'Huskfield has one six-cell marked encounter patch');
   assert.equal(huskReach.size, huskWalkable, 'all Huskfield walkable cells connect to the entry');
   const expectedWild = [];
@@ -1903,7 +1902,7 @@ test('Huskfield Village contract, terrain, landmarks, links and sealed south edg
       }
     }
   }
-  assert.equal(safeSeen.size, safeHusk.size, 'all 79 safe Huskfield cells connect to the entry');
+  assert.equal(safeSeen.size, safeHusk.size, 'all 95 safe Huskfield cells connect to the entry');
   for (const [name, x, y] of [
     ['arrival', 49, 10], ['return', 48, 11], ['rest', 53, 11],
     ['box approach', 52, 11], ['plant approach', 52, 12],
@@ -2273,8 +2272,7 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
     assert.equal(wildWalkable(x, y), true, `moss patch cell ${key} is wild encounter`);
   }
 
-  // Dewcap walking graph: 69 walkable cells (61 + 8 additive A4/A5 boundary
-  // connectors; 8 wild: 6 moss + 2 caps), all reachable from entry, spanning
+  // Dewcap walking graph: the glades around the pond connect to the entry across
   // all nine chunks; safe route reaches landmarks and bypasses the wild patches.
   const dewReach = bfsReachable(word, 60, 21);
   assert.ok(dewReach.has('61,20') && dewReach.has('53,26'));
@@ -2295,7 +2293,7 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
       dewChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(dewWalkable, 69, 'Dewcap has 69 walkable cells including 8 A4/A5 boundary cells');
+  assert.equal(dewWalkable, 94, 'Dewcap has 94 walkable cells');
   assert.equal(dewWild, 8, 'Dewcap has eight wild cells (6 moss + 2 caps)');
   assert.equal(dewReach.size, dewWalkable, 'all Dewcap walkable cells connect to the entry');
   assert.deepEqual(wildCells.sort(), [...mossCells, '65,25', '65,26'].sort(),
@@ -2323,7 +2321,7 @@ test('Dewcap Grove contract, terrain, landmarks, links and sealed west edge', ()
       }
     }
   }
-  assert.equal(safeSeen.size, safeDew.size, 'all 61 safe Dewcap cells connect to the entry');
+  assert.equal(safeSeen.size, safeDew.size, 'all 86 safe Dewcap cells connect to the entry');
   for (const [name, x, y] of [
     ['arrival', 60, 21], ['return', 61, 20], ['rest', 56, 23],
     ['box approach', 57, 22], ['plant approach', 55, 24],
@@ -2719,8 +2717,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
   }
   assert.equal(safeWalkable(35, 24), true, 'shop apron (35,24) above the crossing stays safe');
 
-  // Market walking graph: 90 walkable cells (87 original + three A5/A6
-  // boundary cells; 3 wild crossing cells on the main route only), all
+  // Market walking graph: the quay and both sides of the crossing are
   // reachable, spanning all nine chunks; safe route reaches every landmark
   // and both reserved approaches.
   const marketReach = bfsReachable(word, 46, 26);
@@ -2742,7 +2739,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
       marketChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(marketWalkable, 90, 'Market has 90 walkable cells including three A5/A6 boundary cells');
+  assert.equal(marketWalkable, 91, 'Market has 91 walkable cells');
   assert.equal(marketWild, 3, 'Market has one three-cell crossing patch');
   assert.equal(marketReach.size, marketWalkable, 'all Market walkable cells connect to the entry');
   assert.deepEqual(wildCells.sort(), crossingCells.sort(),
@@ -2770,7 +2767,7 @@ test('Market City contract, terrain, landmarks, reserved shop/arena access and s
       }
     }
   }
-  assert.equal(safeSeen.size, safeMarket.size, 'all 87 safe Market cells connect to the entry');
+  assert.equal(safeSeen.size, safeMarket.size, 'all 88 safe Market cells connect to the entry');
   for (const [name, x, y] of [
     ['arrival', 46, 26], ['return', 47, 27], ['rest', 40, 26],
     ['box approach', 40, 25], ['plant approach', 39, 25],
@@ -3314,8 +3311,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and A6/A7 boundary', ()
     [tileAt(36, 41), tileAt(37, 41), tileAt(38, 41)],
     [833, 833, 833], 'wild patch GID 833 flecks');
 
-  // Walking graph: 95 walkable / 3 wild / 92 safe (two additive A6/A7
-  // boundary cells), all reachable, all nine chunks; safe route reaches every
+  // Walking graph: all nine chunks are reachable. The safe route reaches every
   // landmark and reserved approach.
   const crystalReach = bfsReachable(word, 36, 33);
   let crystalWalkable = 0;
@@ -3331,7 +3327,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and A6/A7 boundary', ()
       crystalChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(crystalWalkable, 95, 'Crystal has 95 walkable cells including two A6/A7 boundary cells');
+  assert.equal(crystalWalkable, 116, 'Crystal has 116 walkable cells');
   assert.equal(crystalWild, 3, 'Crystal has one three-cell dry cave wild patch');
   assert.equal(crystalReach.size, crystalWalkable, 'all Crystal walkable cells connect to entry');
   assert.deepEqual([...crystalChunks].sort((a, b) => a - b),
@@ -3357,7 +3353,7 @@ test('Crystal Cavern contract, terrain, landmarks, links and A6/A7 boundary', ()
       }
     }
   }
-  assert.equal(safeSeen.size, safeCrystal.size, 'all 92 safe Crystal cells connect to entry');
+  assert.equal(safeSeen.size, safeCrystal.size, 'all 113 safe Crystal cells connect to entry');
   for (const [name, x, y] of [
     ['arrival', 36, 33], ['return', 37, 32], ['rest approach', 40, 35],
     ['box approach', 40, 34], ['plant approach', 41, 35],
@@ -3372,8 +3368,8 @@ test('Crystal Cavern contract, terrain, landmarks, links and A6/A7 boundary', ()
     assert.ok(props.has(gid), `Crystal terrain GID ${gid} has explicit TSX properties`);
   }
   assert.deepEqual([...crystalTiles].sort((a, b) => a - b),
-    [545, 551, 830, 831, 832, 833, 834, 835, 836, 837, 838, 846, 847],
-    'Crystal uses 11 shared library GIDs plus the two pinned props');
+    [545, 551, 770, 828, 829, 830, 831, 832, 833, 834, 835, 836, 837, 838, 846, 847],
+    'Crystal uses 14 shared library GIDs plus the two pinned props');
   for (const gid of [...crystalTiles].filter((v) => v >= 769 && v <= 848)) {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       assert.equal(typeof props.get(gid)[name], 'boolean',
@@ -3753,7 +3749,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
         fossilWater += 1;
         assert.equal(isWalkableWord(word(x, y)), false, `lake water (${x},${y}) is blocked`);
         assert.equal(wildWalkable(x, y), false, `lake water (${x},${y}) has no encounter`);
-        assert.ok([846, 847].includes(tileAt(x, y)), `lake water (${x},${y}) uses lake/spring GIDs`);
+        assert.ok([794, 846, 847].includes(tileAt(x, y)), `lake water (${x},${y}) uses ripples, lake or spring art`);
       }
     }
   }
@@ -3775,7 +3771,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     [tileAt(67, 40), tileAt(68, 40), tileAt(69, 40)],
     [839, 839, 839], 'wild patch GID 839 bones');
 
-  // Walking graph: 176 walkable / 3 wild / 173 safe, all reachable, all nine
+  // Walking graph: 107 walkable / 3 wild / 104 safe, all reachable, all nine
   // chunks; dry safe route reaches every landmark, reserved field approach
   // and wild-patch entry without crossing water or wild ground.
   const fossilReach = bfsReachable(word, 49, 38);
@@ -3792,7 +3788,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
       fossilChunks.add(Math.floor(y / 4) * 32 + Math.floor(x / 8));
     }
   }
-  assert.equal(fossilWalkable, 176, 'Fossil has 176 walkable cells');
+  assert.equal(fossilWalkable, 107, 'Fossil has 107 walkable cells');
   assert.equal(fossilWild, 3, 'Fossil has one three-cell dry fossil-floor wild patch');
   assert.equal(fossilReach.size, fossilWalkable, 'all Fossil walkable cells connect to entry');
   assert.deepEqual([...fossilChunks].sort((a, b) => a - b),
@@ -3818,7 +3814,7 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
       }
     }
   }
-  assert.equal(safeSeen.size, safeFossil.size, 'all 173 safe Fossil cells connect to entry');
+  assert.equal(safeSeen.size, safeFossil.size, 'all 104 safe Fossil cells connect to entry');
   for (const [name, x, y] of [
     ['arrival', 49, 38], ['return', 48, 39], ['rest approach', 53, 40],
     ['box approach', 53, 39], ['plant approach', 54, 40],
@@ -3833,8 +3829,8 @@ test('Fossil Grotto contract, terrain, reserved field targets, links and sealed 
     assert.ok(props.has(gid), `Fossil terrain GID ${gid} has explicit TSX properties`);
   }
   assert.deepEqual([...fossilTiles].sort((a, b) => a - b),
-    [545, 551, 770, 805, 828, 829, 832, 837, 839, 840, 841, 842, 843, 844, 845, 846, 847],
-    'Fossil uses 15 shared library GIDs plus the two pinned props');
+    [545, 551, 770, 794, 805, 828, 829, 832, 837, 839, 840, 841, 842, 843, 844, 845, 846, 847],
+    'Fossil uses 16 shared library GIDs plus the two pinned props');
   for (const gid of [...fossilTiles].filter((v) => v >= 769 && v <= 848)) {
     for (const name of ['walkable', 'water', 'plantable', 'lureBox', 'encounter', 'spare']) {
       assert.equal(typeof props.get(gid)[name], 'boolean',

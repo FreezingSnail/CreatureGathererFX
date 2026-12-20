@@ -771,6 +771,33 @@ for (const cell of cells) {
   cell.gid = combos.get(cell.key).gid;
 }
 const byGid = new Map([...combos.values()].map((combo) => [combo.gid, combo]));
+// Continue the Bay's water around the town jetty. Assign shared tiles after
+// allocating the legacy combinations so changing the coast cannot renumber
+// first-area fixtures. Coordinates are local to the starter area.
+const shoreline = [
+  [1, 7, [787, 787]],
+  [8, 7, [775, 775, 787, 787, 787, 797, 794, 794]],
+  [2, 8, [797, 798]],
+  [14, 8, [799, 799]],
+  [0, 9, [799, 799, 799, 798]],
+  [14, 9, [799, 799]],
+  [0, 10, [799, 799, 799, 799, 802, 802, 799, 799, 799, 802, 802, 799]],
+  [13, 10, [799, 799, 799]],
+  [0, 11, [...Array(14).fill(799), 800, 801]],
+];
+for (const [left, v, strip] of shoreline) {
+  for (const [offset, gid] of strip.entries()) {
+    const u = left + offset;
+    const cell = cells[v * AREA.width + u];
+    const tile = habitatLibrary[gid - LIBRARY_FIRST_GID];
+    if (!tile || tile.walkable || cell.walkable || !byGid.has(cell.gid)) {
+      throw Error(`shoreline must replace solid scenery at (${u},${v})`);
+    }
+    const combo = byGid.get(cell.gid);
+    combo.cells = combo.cells.filter(([x, y]) => x !== u || y !== v);
+    cell.gid = gid;
+  }
+}
 const groveCombo = byGid.get(622);
 const trackCombo = byGid.get(630);
 if (!groveCombo?.wild || groveCombo.ground !== 0 || groveCombo.object !== 47 ||
@@ -1105,6 +1132,7 @@ const manifest = {
   safeCells: walkable.size - wildCells.size,
   safePlayerCells: safeSeen.size,
   boarding: { x: AREA.x + BOARDING_CELL.x, y: AREA.y + BOARDING_CELL.y, gid: BOARDING_GID },
+  shoreline,
   wildPositions,
   guide: { x: AREA.x + GUIDE_CELL.x, y: AREA.y + GUIDE_CELL.y },
   start: { x: AREA.x + start.x, y: AREA.y + start.y },

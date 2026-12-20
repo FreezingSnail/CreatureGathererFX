@@ -83,6 +83,12 @@ test('shipping map cells use the generated combos and preserve pinned fixtures',
       `combo ${combo.gid} is inside the sheet`);
     assert.equal(byGid.get(combo.gid), combo, 'one combo owns each GID');
   }
+  for (const [left, v, strip] of manifest.shoreline) {
+    const row = map.tiles[manifest.area.y + v];
+    const x = manifest.area.x + left;
+    assert.deepEqual(row.slice(x, x + strip.length), strip, 'shoreline matches the starter export');
+    for (const gid of strip) assert.equal(tsxProps(gid).walkable, 'false');
+  }
   assert.equal(map.tiles[8][13], 0, 'void fixture (13,8) stays GID 0');
   assert.equal(map.tiles[2][9], 545, 'lure box pin');
   assert.equal(map.tiles[2][14], 551, 'plant pin');
