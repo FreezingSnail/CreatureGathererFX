@@ -3,9 +3,9 @@
  <editorsettings>
   <export target="testmap.csv" format="csv"/>
  </editorsettings>
- <tileset firstgid="1" source="worldTiles_16x16.tsx"/>
- <tileset firstgid="33" source="npc_16x16.tsx"/>
- <tileset firstgid="34" source="letters_16x16.tsx"/>
+ <tileset firstgid="1" source="../tiled/test/worldTiles_16x16.tsx"/>
+ <tileset firstgid="33" source="../tiled/test/npc_16x16.tsx"/>
+ <tileset firstgid="34" source="../tiled/test/letters_16x16.tsx"/>
  <layer id="1" name="map" width="24" height="24">
   <data encoding="csv">
 25,25,25,25,25,25,25,25,25,25,25,25,1,1,1,1,17,1,1,1,17,17,1,1,
