@@ -33,3 +33,32 @@ Repeated make gen, compiled all 55 selected fixture builds, then ran make
 final-gate and make suite-report. Run 20261220T232749Z-81672 passed all
 53 selected suites including 39 audio checks with zero underruns or errors.
 Shipping flash stayed at 29,316 bytes and static RAM at 1,845 bytes.
+
+## 2026-12-20 · flob.1 · Duel comparison
+
+About six minutes of host capture and comparison during the shared gate,
+then about 20 seconds for the isolated AVR build and resource checks.
+[Open the standalone replay](docs/planning/2026-12-20-duels/index.html).
+The left side captures the current host BattleScene with packed cart pixels.
+The right uses this [isolated patch](docs/planning/2026-12-20-duels/impact.patch).
+Both use the opening player preset, deterministic RNG and attack slot zero.
+The initial one-second wait is for preview playback. The 29 concealed updates
+and 68 result updates stay identical. Only result ticks 2–5 differ in the
+captured rounds. The harder hit disappears for two frames and moves one
+pixel inward for two frames. The next choice screens match byte for byte.
+
+Crystal Captain, Fitter Ada and Oracle Fay took 21, 9 and 21 damage.
+The player took 2, 6 and 2 respectively in both runs. The blink alone costs
+26 bytes of flash (29,342 total). Static RAM stays at 1,845 bytes. Ardens
+duel stack headroom remains 499 bytes and worst measured frame time changes
+from 8,416 to 8,424 microseconds. The isolated build passed test_stack
+10/10 and test_duel_resources 28/28 with sound enabled.
+
+The Crystal Captain at (140, 50) is part of map tile 279. The introduction
+uses that tile and game glyphs for 36 frames over the foe panel during
+the preview wait. It is a host composition only. The patch does not include
+a captain card, a new NPC layer or audio changes. Neither study ships.
+Keep the current effect until the blink can be judged at normal speed on
+hardware and checked against an audible cue with combat music. The preview
+is silent. The separate boss visibility concern in 35he still merits an
+overworld check at all seven captains.

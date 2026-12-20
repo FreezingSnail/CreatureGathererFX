@@ -1,0 +1,32 @@
+--- a/src/engine/battle/BattleScene.cpp
++++ b/src/engine/battle/BattleScene.cpp
+@@ -308,20 +308,20 @@
+           uint8_t resultFlags) {
+     // Index only the two active slots. This renderer does not construct a
+     // BattleView or scan the party and move tables.
+-    const uint8_t reactTick = resultTick < 4 ? resultTick : 4;
+     uint8_t hp[2] = {
+         state.active[static_cast<uint8_t>(Side::Player)].hp,
+         state.active[static_cast<uint8_t>(Side::Opponent)].hp};
+     for (uint8_t side = 0; side < 2; ++side) {
+-        // Optional target-only recoil: for the first four Result frames each
+-        // side that took damage this round (and did not faint) shifts 2px then
+-        // 1px inward, away from the screen edge. Fainted sides auto-promote
+-        // and stay put; zero-damage/switch/escape rounds never shift.
+         const bool faint = (resultFlags >> (3 + side)) & 1;
+-        uint8_t inset = 0;
+-        if (state.damage[side] != 0 && !faint)
+-            inset = reactTick < 2 ? 2 : (reactTick < 4 ? 1 : 0);
+-        drawCreature(state.active[side], side, inset);
++        const bool hit = state.damage[side] && !faint;
++        // Briefly blink only the harder hit, keeping the other sprite visible.
++        const bool heavy = side == (state.damage[1] >= state.damage[0]);
++        if (!(hit && heavy && resultTick >= 2 && resultTick < 4)) {
++            uint8_t inset = 0;
++            if (hit && resultTick < 8)
++                inset = resultTick < 2 ? 2 : (resultTick < 6 ? 1 : 0);
++            drawCreature(state.active[side], side, inset);
++        }
+         // Optional compact HP drain: displayed numbers and bars interpolate
+         // from clamped pre-hit HP at tick 0 to exact final HP by tick 16, then
+         // settle for the remaining 52 Result frames. Resident HP is final
