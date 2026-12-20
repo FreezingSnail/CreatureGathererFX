@@ -86,6 +86,9 @@
       <label>World and atlas style <select id="fresh-direction"><option value="rounded">Soft blocks</option><option value="noir">Ink silhouettes</option><option value="etched">Stepped etching</option></select></label>
       <label>World and atlas texture <select id="fresh-treatment"><option value="clean">Clean contours</option><option value="light" selected>Light shadow texture</option><option value="heavy">Heavy shadow texture</option></select></label>
     </div>
+    <p>All nine looks use the same Tiled maps. The shared downloads use the rounded light atlas.
+    For a complete folder per style, run <code>node tools/generate-overworld-fresh.mjs</code>
+    and open <code>build/studies/overworld-fresh/</code>.</p>
     <p>Orange boxes mark the fifteen camera crops. Mountain terraces and snowy highlands extend the eastern edge; marsh, ruins and volcanic terrain fill the southern row. Repeated cliff blocks form long ledges, pairs of stair tiles create wide ascents, and pier pieces become marsh boardwalks. Tower floors, palms and shoreline pieces remain shared across their earlier regions.</p>
     <div class="fresh-world-frame">
       <img id="fresh-world" src="assets/overworld-fresh/rounded/light/world.png" width="1536" height="960" alt="Shared layered world with mountain, marsh, ruins, snow, volcano, cities, coast and desert">
@@ -173,15 +176,13 @@
     const freshGallery = document.getElementById('fresh-gallery');
     for(const area of freshAreas) {
       const headings='<div class="head" role="columnheader">Texture</div>'+freshDirections.map(direction=>`<div class="head" role="columnheader">${direction.label}</div>`).join('');
-      const rows=freshTreatments.map(treatment=>`<div class="rowhead" role="rowheader">${treatment.label}</div>`+freshDirections.map(direction=>`<figure><div class="fresh-screen"><img data-fresh-area="${area.id}" data-fresh-direction="${direction.id}" data-fresh-treatment="${treatment.id}" src="${freshRoot}/${direction.id}/${treatment.id}/${area.id}.png" width="128" height="64" alt="${direction.label} · ${area.label}, ${treatment.label}"></div><p>128×64 · <a data-fresh-map="${area.id}" data-fresh-direction="${direction.id}" data-fresh-treatment="${treatment.id}" href="${freshRoot}/${direction.id}/${treatment.id}/${area.id}.tmj">Tiled crop</a></p></figure>`).join('')).join('');
+      const rows=freshTreatments.map(treatment=>`<div class="rowhead" role="rowheader">${treatment.label}</div>`+freshDirections.map(direction=>`<figure><div class="fresh-screen"><img data-fresh-area="${area.id}" data-fresh-direction="${direction.id}" data-fresh-treatment="${treatment.id}" src="${freshRoot}/${direction.id}/${treatment.id}/${area.id}.png" width="128" height="64" alt="${direction.label} · ${area.label}, ${treatment.label}"></div><p>128×64 · <a data-fresh-map="${area.id}" data-fresh-direction="${direction.id}" data-fresh-treatment="${treatment.id}" href="${freshRoot}/rounded/light/${area.id}.tmj">Tiled crop</a></p></figure>`).join('')).join('');
       freshGallery.insertAdjacentHTML('beforeend',`<section class="fresh-area" aria-labelledby="fresh-area-${area.id}"><h3 id="fresh-area-${area.id}">${area.label}</h3><div class="gallery fresh-matrix" role="table" aria-label="${area.label}, all nine style and texture combinations">${headings}${rows}</div></section>`);
     }
     function updateFresh() {
       const direction=document.getElementById('fresh-direction').value, treatment=document.getElementById('fresh-treatment').value;
       const selected=`${freshRoot}/${direction}/${treatment}`;
       document.getElementById('fresh-world').src=`${selected}/world.png`;
-      document.getElementById('fresh-world-map').href=`${selected}/world.tmj`;
-      document.getElementById('fresh-tsx').href=`${selected}/world.tsx`;
       document.getElementById('fresh-atlas').src=`${selected}/atlas-4x.png`;
       document.getElementById('fresh-atlas-png').href=`${selected}/atlas.png`;
       document.getElementById('fresh-contact').src=`${freshRoot}/${direction}/comparison.png`;

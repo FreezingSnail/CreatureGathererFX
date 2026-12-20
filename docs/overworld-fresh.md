@@ -64,13 +64,15 @@ rules have not been added to the game.
 Conversion happens on reusable sprite assets before they are split into
 tiles and assembled into maps. It does not dither a completed scene.
 
-Every direction/treatment folder contains its native atlas, Tiled tileset,
-layered world TMJ, world PNG and fifteen native camera PNG/TMJ pairs: 135 viewport
-images and 144 Tiled maps across the nine variants. The layout and tile IDs
-are shared across all versions. These are review exports; adopting them
-into firmware is a separate change.
+All nine variants use identical map data and tile IDs. The gallery keeps
+one [shared Tiled set](assets/overworld-fresh/rounded/light/world.tmj)
+with its adjacent tileset and atlas. It keeps all 135 camera images.
 
-Rebuild the exports with:
+Run the exporter from the repository root to create nine self-contained
+folders under `build/studies/overworld-fresh/`. Each contains the matching
+atlas, world map, TSX, camera maps and rendered previews. To publish a
+gallery update, copy the reviewed PNGs, manifest and rounded/light Tiled
+set into `docs/assets/overworld-fresh/`. Keep all original source sheets.
 
 ```sh
 node tools/generate-overworld-fresh.mjs

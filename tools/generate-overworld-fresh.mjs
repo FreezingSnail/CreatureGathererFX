@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { decodePng, encodePng } from './creature-sprite-export.mjs';
 
-const root = 'docs/assets/overworld-fresh';
+const root = 'build/studies/overworld-fresh';
+const sourceRoot = 'docs/assets/overworld-fresh/sources';
 const directions = [{ id: 'rounded', label: 'Soft blocks' }, { id: 'noir', label: 'Ink silhouettes' }, { id: 'etched', label: 'Stepped etching' }];
 const treatments = ['clean', 'light', 'heavy'];
 const assets = [
@@ -361,13 +362,13 @@ const manifest={reviewOnly:true,directions,treatments,viewport:[128,64],tileSize
   dither:{clean:'Gray shadow areas become white; black contours are retained.',light:'Only gray shadow pixels receive 25% black ordered texture.',heavy:'Only gray shadow pixels receive 50% black ordered texture.'},
   sourcePolicy:'Three base, three city/coast/desert and three biome sprite sheets generated with built-in image_gen. No existing spike imagery supplied as reference.',sourceAssets:[...assets.map(([name,width,height])=>({name,width,height,source:'base'})),...extensionAssets.map(([name,width,height])=>({name,width,height,source:'extension'})),...biomeAssets.map(([name,width,height])=>({name,width,height,source:'biomes'}))]};
 for(const direction of directions){
-  const source=decodePng(fs.readFileSync(`${root}/sources/${direction.id}.png`)), boxes=sourceBoxes(source), native={};
+  const source=decodePng(fs.readFileSync(`${sourceRoot}/${direction.id}.png`)), boxes=sourceBoxes(source), native={};
   assets.forEach(([name,width,height],i)=>{native[name]=reduce(source,boxes[i],width,height,i<6);});
   direction.extraction=assets.map(([name],i)=>({name,...boxes[i]}));
-  const extension=decodePng(fs.readFileSync(`${root}/sources/extension-${direction.id}.png`)), extensionBoxes=sourceBoxes(extension);
+  const extension=decodePng(fs.readFileSync(`${sourceRoot}/extension-${direction.id}.png`)), extensionBoxes=sourceBoxes(extension);
   extensionAssets.forEach(([name,width,height,terrain],i)=>{native[name]=reduce(extension,extensionBoxes[i],width,height,terrain);});
   direction.extensionExtraction=extensionAssets.map(([name],i)=>({name,...extensionBoxes[i]}));
-  const biomes=decodePng(fs.readFileSync(`${root}/sources/biomes-${direction.id}.png`)), biomeBoxes=sourceBoxes(biomes);
+  const biomes=decodePng(fs.readFileSync(`${sourceRoot}/biomes-${direction.id}.png`)), biomeBoxes=sourceBoxes(biomes);
   biomeAssets.forEach(([name,width,height,terrain],i)=>{native[name]=reduce(biomes,biomeBoxes[i],width,height,terrain);});
   direction.biomeExtraction=biomeAssets.map(([name],i)=>({name,...biomeBoxes[i]}));
   const contact=image(800,cameras.length*136+8,true);

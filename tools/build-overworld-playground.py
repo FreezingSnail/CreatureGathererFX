@@ -22,9 +22,10 @@ clean_desert = Image.open(assets / 'noir/clean/world.png').convert('RGB')
 clean_world.paste(clean_desert.crop(box), box[:2])
 clean_world.save(out / 'mixed-world-clean.png')
 
-tiles = ET.parse(rounded / 'world.tsx').getroot().findall('tile')
+layout = assets / 'rounded/light'
+tiles = ET.parse(layout / 'world.tsx').getroot().findall('tile')
 names = {int(t.attrib['id']) + 1: t.find('./properties/property').attrib['value'] for t in tiles}
-data = json.loads((rounded / 'world.tmj').read_text())
+data = json.loads((layout / 'world.tmj').read_text())
 layers = {layer['name']: layer['data'] for layer in data['layers']}
 blocked_ground = ('sea', 'water', 'marsh-water', 'wall')
 walk_objects = ('pier-', 'stairs-', 'flowers-', 'crops-', 'reeds-', 'dry-shrub-')

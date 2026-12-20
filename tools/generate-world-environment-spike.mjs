@@ -15,7 +15,7 @@ for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
   playerReference.pixels.set([0, 0, 0, ink ? 255 : 0], (y * 16 + x) * 4);
 }
 fs.writeFileSync(`${root}/player-reference.png`, encodePng(playerReference));
-const conceptPath = process.argv[2] || `${root}/atlas-concept.png`;
+const conceptPath = process.argv[2] || `${root}/atlas-simple-concept.png`;
 const raw = decodePng(fs.readFileSync(conceptPath));
 if (raw.width !== raw.height) throw Error('Environment concept must be square');
 const correctionPath = process.argv[3];
@@ -23,9 +23,6 @@ const correction = correctionPath ? decodePng(fs.readFileSync(correctionPath)) :
 if (correction && correction.width !== correction.height) throw Error('Terrain correction must be square');
 if (correctionPath && path.resolve(correctionPath) !== path.resolve(`${root}/atlas-terrain-correction.png`)) {
   fs.copyFileSync(correctionPath, `${root}/atlas-terrain-correction.png`);
-}
-if (path.resolve(conceptPath) !== path.resolve(`${root}/atlas-concept.png`)) {
-  fs.copyFileSync(conceptPath, `${root}/atlas-concept.png`);
 }
 const atlas = { width: 256, height: 256, pixels: new Uint8Array(256 * 256 * 4) };
 for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
