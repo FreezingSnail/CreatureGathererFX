@@ -160,11 +160,8 @@ void BattleSession::setRng(Rng rng)
 
 void BattleSession::resetCursor(SessionPhase phase)
 {
-    cursor_.plan.action[0] = skipAction();
-    cursor_.plan.action[1] = skipAction();
-    cursor_.first = Side::Player;
+    cursor_.playerAction = skipAction();
     cursor_.next = 0;
-    cursor_.invalidMask = 0;
     cursor_.flags = 0;
     cursor_.phase = phase;
     // Commit the opponent's concealed pick once on Choice entry and mark the
@@ -297,14 +294,6 @@ uint8_t BattleSession::firstLiveBenchSlot(Side side) const
     return 255;
 }
 
-bool BattleSession::emitReplacement(Side side, uint8_t originalSlot)
-{
-    const bool switched = applySwitch(state_, side, originalSlot, true, result_);
-    if (!switched) cursor_.plan.action[sideIndex(side)] = skipAction();
-    cursor_.phase = SessionPhase::Presenting;
-    return true;
-}
-
 bool BattleSession::submitPlayerAction(BattleAction action)
 {
     if (state_.over) return false;
@@ -366,12 +355,7 @@ bool BattleSession::submitPlayerAction(BattleAction action)
             duelGatherAttempt_ = static_cast<uint8_t>(GatherAttempt::Miss);
         }
     }
-    cursor_.plan.action[static_cast<uint8_t>(Side::Player)] = action;
-    // The opponent's concealed pick was already committed on Choice entry; the
-    // legacy planner/mover must not run.
-    cursor_.plan.action[static_cast<uint8_t>(Side::Opponent)] = skipAction();
-    cursor_.first = Side::Player;
-    cursor_.invalidMask = 0;
+    cursor_.playerAction = action;
     cursor_.flags = 0;
     if (action.kind == ActionKind::Escape) {
         // Wild escape is immediate: resolve on the acceptance frame, no
@@ -435,8 +419,7 @@ bool BattleSession::submitIntent(MenuIntent intent)
         // menu only emits living original slots from this paused phase.
         if (!canSwitch(state_, Side::Player, intent.index)) return false;
 #endif
-        cursor_.plan.action[static_cast<uint8_t>(Side::Player)] =
-            {ActionKind::Switch, intent.index};
+        cursor_.playerAction = {ActionKind::Switch, intent.index};
         cursor_.phase = SessionPhase::Ready;
         return true;
     }
@@ -527,7 +510,7 @@ bool BattleSession::duelResolveRound()
     if (state_.active[playerSide].hp == 0 || state_.active[opponentSide].hp == 0)
         return false;
 
-    const BattleAction playerAction = cursor_.plan.action[playerSide];
+    const BattleAction playerAction = cursor_.playerAction;
     bool playerGathering = false;
 
     // Escape is a wild-only action (the menu already withholds it from
@@ -860,7 +843,7 @@ void BattleSession::finishPresentation()
     }
 
     if (needsReplacement(Side::Player) || needsReplacement(Side::Opponent)) {
-        cursor_.plan.action[static_cast<uint8_t>(Side::Player)] = skipAction();
+        cursor_.playerAction = skipAction();
         cursor_.phase = SessionPhase::Replacement;
         return;
     }

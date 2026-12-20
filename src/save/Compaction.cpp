@@ -25,47 +25,32 @@ bool pendingEntry(uint8_t slot, uint8_t &entry) {
     for(entry=0;entry<pendingCount;++entry) if(pending[entry].slot==slot) return true;
     return false;
 }
-uint16_t replayIndex=0;
 uint8_t maxHP(const StoreRecord &record) {
     const uint8_t level=levelFromExp(record.exp);
     const CreatureData_t seed=getCreatureFromStore(record.id);
     const uint8_t stat=2*level+seed.hpSeed*(level/3);
     return stat+30;
 }
-void replay(const JournalRecord &record) {
-    if (record.slot<STORE_CAPACITY && (record.op==2 || record.op==3)) {
-        uint8_t entry;
-        if (!pendingEntry(record.slot,entry)) {
-            if (pendingCount==16) return;
-            entry=pendingCount;
-            ++pendingCount;
-        }
-        pending[entry]={static_cast<uint8_t>(record.slot),static_cast<uint8_t>(replayIndex)};
-        if(record.op==2 && record.payload[7])
-            for(uint8_t i=0;i<3;++i)
-                if(partySlots[i]==record.slot) partyHP[i]=record.payload[7]-1;
-    }
-    ++replayIndex;
-}
-bool append(LogOp op,uint16_t slot,const StoreRecord *record) {
-    if(saveInProgress()) return false;
-    JournalRecord log;
-    log.seq = 0;
-    log.op = static_cast<uint8_t>(op);
+bool append(uint8_t slot, const StoreRecord *record) {
+    if (slot >= STORE_CAPACITY || saveInProgress()) return false;
+    uint8_t entry;
+    // A miss leaves entry at pendingCount, the next free index.
+    if (!pendingEntry(slot, entry) && pendingCount == 16) return false;
+
+    JournalRecord log = {};
+    log.op = static_cast<uint8_t>(record ? LogOp::StoreAdd : LogOp::StoreRemove);
     log.slot = slot;
-    if (record) {
-        storeRecordEncode(*record, log.payload);
-    } else {
-        for (uint8_t i = 0; i < sizeof(log.payload); ++i)
-            log.payload[i] = 0;
-    }
-    log.payload[8] = 0;
-    log.payload[9] = 0;
-    log.check = 0;
-    log.pad = 0xa5; // wire record layout matches JournalRecord byte for byte
-    const uint16_t index=journalLength();
-    if(!journalAppendEncoded(reinterpret_cast<const uint8_t *>(&log))) return false;
-    replayIndex=index; replay(log);
+    if (record) storeRecordEncode(*record, log.payload);
+    log.pad = 0xa5;
+    const uint16_t index = journalLength();
+    if (!journalAppendEncoded(reinterpret_cast<const uint8_t *>(&log))) return false;
+
+    // Publish the new index and party HP only once the append succeeds.
+    if (entry == pendingCount) ++pendingCount;
+    pending[entry] = {slot, static_cast<uint8_t>(index)};
+    if (record && record->hpEncoded)
+        for (uint8_t i = 0; i < 3; ++i)
+            if (partySlots[i] == slot) partyHP[i] = record->hpEncoded - 1;
     return true;
 }
 }
@@ -107,23 +92,32 @@ bool storeBoot(SaveFile &state) {
     return true;
 }
 bool storeRead(uint8_t slot, StoreRecord &out) {
-    if(slot>=STORE_CAPACITY) return false;
-    uint8_t entry,bytes[16];
-    if(pendingEntry(slot,entry)) {
-        flash.readBytes(4096+static_cast<uint16_t>(pending[entry].journal)*16,bytes,16);
-        if(bytes[1]==3) empty(out);else storeRecordDecode(bytes+4,out);
-    } else if(active) {
-        flash.readBytes(storeRecordAddr(active,slot),bytes,8);storeRecordDecode(bytes,out);
-    } else empty(out);
+    if (slot >= STORE_CAPACITY) return false;
+    uint8_t entry;
+    JournalRecord log;
+    // Both sources store the same eight bytes. Read checkpoint records
+    // straight into the payload so both paths use one decoder.
+    if (pendingEntry(slot, entry)) {
+        const uint16_t address = 4096 + static_cast<uint16_t>(pending[entry].journal) * JOURNAL_RECORD_BYTES;
+        flash.readBytes(address, reinterpret_cast<uint8_t *>(&log), sizeof(log));
+        if (log.op == static_cast<uint8_t>(LogOp::StoreRemove)) {
+            empty(out);
+            return true;
+        }
+    } else if (active) {
+        flash.readBytes(storeRecordAddr(active, slot), log.payload, STORE_RECORD_BYTES);
+    } else {
+        empty(out);
+        return true;
+    }
+    storeRecordDecode(log.payload, out);
     return true;
 }
 uint8_t storeInstanceHP(const StoreRecord &record) {
     return record.hpEncoded ? record.hpEncoded - 1 : maxHP(record);
 }
 bool storeWrite(uint8_t slot,const StoreRecord &in) {
-    uint8_t entry;
-    if(slot>=STORE_CAPACITY || in.id==255 || (!pendingEntry(slot,entry) && pendingCount==16)) return false;
-    return append(LogOp::StoreAdd,slot,&in);
+    return in.id != STORE_RECORD_TOMBSTONE_ID && append(slot, &in);
 }
 bool storeEvolve(uint8_t slot) {
     StoreRecord record;
@@ -165,9 +159,7 @@ bool storeAdd(const StoreRecord &in,uint8_t &slot) {
     return storeAddDetailed(in,slot)==StoreAddResult::Stored;
 }
 bool storeRemove(uint8_t slot) {
-    uint8_t entry;
-    if(slot>=STORE_CAPACITY || (!pendingEntry(slot,entry) && pendingCount==16)) return false;
-    return append(LogOp::StoreRemove,slot,nullptr);
+    return append(slot, nullptr);
 }
 bool storeAssign(uint8_t index,uint8_t slot,uint8_t hp) {
     // The three-entry party is live RAM state, not journal storage: the

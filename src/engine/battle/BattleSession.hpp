@@ -21,15 +21,13 @@ enum class SessionPhase : uint8_t {
 };
 
 struct TurnCursor {
-    TurnPlan plan;
-    Side first;
+    BattleAction playerAction;
     uint8_t next;
-    uint8_t invalidMask;
     uint8_t flags;
     SessionPhase phase;
 };
 
-static_assert(sizeof(TurnCursor) == 9, "turn cursor must remain nine bytes");
+static_assert(sizeof(TurnCursor) == 5, "turn cursor must remain five bytes");
 
 class BattleSession {
   public:
@@ -81,7 +79,6 @@ class BattleSession {
     void finishEncounterEntry();
     void beginResultIfNeeded();
     bool needsReplacement(Side side) const;
-    bool emitReplacement(Side side, uint8_t originalSlot);
     uint8_t firstLiveBenchSlot(Side side) const;
 #ifndef CGFX_BATTLE_COMPACT_RESULT
     void captureState(ActionResult &out) const;

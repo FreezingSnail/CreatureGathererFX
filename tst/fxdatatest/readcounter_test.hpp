@@ -29,13 +29,13 @@ inline void test_readcounter(FxTest &test) {
 
     for (uint8_t i = 0; i < 4; ++i) {
         const uint24_t rowAddress = raw_map_data + static_cast<uint24_t>(i) * 512;
-        fx_read_data_bytes(rowAddress, row, sizeof(row));
+        FxRead::bytes(rowAddress, row, sizeof(row));
     }
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4), F("four row blocks"));
     test.expectEq(FxReadCounter::renderExact(4), true, F("four row budget"));
     test.expectEq(FxReadCounter::renderExact(5), false, F("four is not five"));
 
-    fx_read_data_bytes(raw_map_data + static_cast<uint24_t>(4) * 512, row, sizeof(row));
+    FxRead::bytes(raw_map_data + static_cast<uint24_t>(4) * 512, row, sizeof(row));
     test.expectEq(FxReadCounter::renderExact(4), false, F("extra row fails exact four"));
     test.expectEq(FxReadCounter::renderExact(5), true, F("five row budget"));
 

@@ -1,5 +1,19 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-20 · 414e, nlrh, nk9e, 0u8i — Recover 228 bytes of FX flash
+
+Measured each change with `make ram` and sound enabled, starting from 0667b50. The sibling CreatureGathererTools/target/debug was first on PATH.
+
+| Change | Flash used | Saved | Static RAM |
+| --- | ---: | ---: | ---: |
+| Baseline | 29,544 | | 1,847 |
+| 414e reuse pending slot after journal append | 29,442 | 102 | 1,845 |
+| nlrh drop unused turn plan fields | 29,436 | 6 | 1,845 |
+| nk9e reuse FxRead for contiguous map rows | 29,344 | 92 | 1,845 |
+| 0u8i share journal and checkpoint decoding | 29,316 | 28 | 1,845 |
+
+Focused `make fxtest-headless` passed save, stack, readcounter and battle duel. Painted stack headroom went from 495 to 502 bytes and station chain from 479 to 473. `make final-gate` passed (20261220T205906Z-18118, check 147s, RAM 0s). Host checks passed (54,041 general, 346 world, 1,433 VM). `make suite-report` accounted for 53/53 Ardens suites including interrupted saves, tiles and audio. Zero audio underruns or errors. Physical frame timing and audio quality were not measured. Shared build directory 2.5 GiB, disk free 35 GiB.
+
 ## 2026-12-20 · 9tlh and 9d7x — Sound required on FX
 
 Resolved owner gate 426q. FX firmware now defaults to sound and the final gate rejects AUDIO=0. Ardens runs the audio sketch separately from the 52 silent USB gameplay harnesses. The manual CI workflow also runs the audio sketch. Mini stays silent. Extended soak and release measurements remain in 4gvk.

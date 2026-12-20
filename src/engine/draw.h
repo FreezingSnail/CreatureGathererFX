@@ -23,81 +23,6 @@
 #include <ArduboyFX.h>
 #include <stdint.h>
 
-[[gnu::naked, gnu::noinline]]
-static void fx_read_data_bytes_raw(uint24_t addr, void *dst, size_t num) {
-    // addr: r22,r23,r24
-    // dst:  r20,r21
-    // num:  r18,r19
-    asm volatile(R"ASM(
-            cbi   %[fxport], %[fxbit]
-            ldi   r25, %[sfc_read]
-            out   %[spdr], r25
-            in    r25, %[sreg]          ;  1
-            lds   r0, %[page]+0         ;  2
-            add   r23, r0               ;  1
-            lds   r0, %[page]+1         ;  2
-            adc   r24, r0               ;  1
-            rcall L%=_delay_10          ; 10
-            out   %[spdr], r24
-            rcall L%=_delay_17          ; 17
-            out   %[spdr], r23
-            rcall L%=_delay_17          ; 17
-            out   %[spdr], r22
-            rcall L%=_delay_16          ; 16
-            out   %[spdr], r1
-
-            ; skip straight to final read if num == 1
-            movw  r26, r20              ;  1
-            subi  r18, 1                ;  1
-            sbci  r19, 0                ;  1
-            rjmp .+0                    ;  2
-            breq  2f                    ;  1 (2)
-            rjmp .+0                    ;  2
-
-            ; intermediate reads
-        1:  rcall L%=_delay_7           ;  7
-            cli                         ;  1
-            out   %[spdr], r1           ;  1
-            in    r0, %[spdr]           ;  1
-            out   %[sreg], r25          ;  1
-            st    X+, r0                ;  2
-            subi  r18, 1                ;  1
-            sbci  r19, 0                ;  1
-            brne  1b                    ;  2 (1)
-
-            ; final read
-        2:  rcall L%=_delay_9           ;  9
-            in    r0, %[spdr]
-            st    X, r0
-            sbi   %[fxport], %[fxbit]
-            in    r0, %[spsr]
-            ret
-
-        L%=_delay_17:
-            nop
-        L%=_delay_16:
-            rjmp .+0
-        L%=_delay_14:
-            lpm
-        L%=_delay_11:
-            nop
-        L%=_delay_10:
-            nop
-        L%=_delay_9:
-            rjmp .+0
-        L%=_delay_7:
-            ret       ; rcall is 3, ret is 4 cycles
-        )ASM"
-                 :
-                 : [page] ""(&FX::programDataPage), [sfc_read] "I"(SFC_READ), [spdr] "I"(_SFR_IO_ADDR(SPDR)), [spsr] "I"(_SFR_IO_ADDR(SPSR)), [sreg] "I"(_SFR_IO_ADDR(SREG)),
-                   [fxport] "I"(_SFR_IO_ADDR(FX_PORT)), [fxbit] "I"(FX_BIT));
-}
-
-static void fx_read_data_bytes(uint24_t addr, void *dst, size_t num) {
-    FxReadCounter::record();
-    fx_read_data_bytes_raw(addr, dst, num);
-}
-
 // TODO: Refactor to only 1 func call
 static void printType(Type t, uint8_t x, uint8_t y) {
     switch (t) {
@@ -414,8 +339,8 @@ static uint8_t drawMapFast(WorldTransient &world) {
             const uint32_t byteOffset =
                 (static_cast<uint32_t>(mapY) * 256u + static_cast<uint16_t>(firstMapX)) * 2u;
             const uint24_t address = raw_map_data + byteOffset;
-            fx_read_data_bytes(address, rowbuf + firstColumn,
-                               static_cast<size_t>(cellCount) * sizeof(uint16_t));
+            FxRead::bytes(address, reinterpret_cast<uint8_t *>(rowbuf + firstColumn),
+                          static_cast<size_t>(cellCount) * sizeof(uint16_t));
             ++rowReads;
         }
         propertyWindow.writeRow(i, rowbuf);
