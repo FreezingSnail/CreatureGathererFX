@@ -212,6 +212,15 @@ transparent pixels preserve the map beneath. No additional animation state is
 stored in RAM. The authored source is `images/Playerchibi_16x16.png`; `make gen`
 packs it as the append-only `worldPlayerSprites` FX field.
 
+## Authoring trainer teams
+
+In `data/opponents.csv`, use the lowercase names from `data/json/creatures.json`
+for any of the 64 species in slots `c1` through `c3`. For example, `nibweevil`
+and `orbitrelic` select IDs 32 and 63. Keep active members together at the
+start of the row. Use `none` with level 0 for trailing empty slots. The four
+attack columns per member define that trainer's moves. Run `make gen` with
+the expanded Open Bay compiler to rebuild the packed teams.
+
 ## Trainer battle demo (opt-in)
 
 Battles use the reviewed native48×48 front/back sprites and compact two-row menu by default.

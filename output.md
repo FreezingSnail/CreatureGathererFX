@@ -1,5 +1,28 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-20 · 3hxg · Full trainer roster and roadmap cleanup
+
+CreatureGathererTools ff46489 records the Open Bay compiler and validator work.
+6769c74 expands the trainer CSV name lookup through OrbitRelic (63). The CLI
+packed every canonical lowercase name in all three slots with the expected
+levels and masks and rejected 64. Rust core passed 650 tests with one ignored.
+The game already accepts 64 trainer species. Host tests now load all 32 expansion
+species as trainer seeds and use the roster limit for preset checks. Existing
+trainer lineups are unchanged. Regional team design is tracked in flob.2.
+
+With the rebuilt sibling CLI on PATH, make final-gate and make suite-report
+passed run 20261220T215917Z-85715. Host counts were 54,137 general, 346 world
+and 1,433 VM. All 53 selected Ardens suites passed. AUDIO=1 uses 29,316 bytes
+of flash and 1,845 bytes of static RAM. No physical-device playtest was run.
+
+The five current roadmap epics are flob (battle), dijq (gathering), 4kff
+(narrative), tgf1 (postgame) and ccss (playtesting). Thirteen historical
+issues were retired. The owner decision jjzz remains open. The worktree
+cleanup preserves the first-beta archive updates, reference images, eight
+editable music scores and preview script. The scores are authoring assets
+awaiting routing under jp8.12.23.
+
+
 ## 2026-12-20 · 414e, nlrh, nk9e, 0u8i — Recover 228 bytes of FX flash
 
 Measured each change with `make ram` and sound enabled, starting from 0667b50. The sibling CreatureGathererTools/target/debug was first on PATH.

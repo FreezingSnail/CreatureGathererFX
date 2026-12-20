@@ -52,7 +52,7 @@ void checkPreset(Test &test, const BattlePresets::Preset &stored)
         trainer.thirdCreature.id,
     };
     for (uint8_t slot = 0; slot < 3; ++slot)
-        test.assert(trainerSpecies[slot] < 32, true,
+        test.assert(trainerSpecies[slot] < Creature::SPECIES_COUNT, true,
                     "selected trainer has three real species");
 }
 

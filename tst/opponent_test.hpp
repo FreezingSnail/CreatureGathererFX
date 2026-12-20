@@ -25,6 +25,15 @@ void OpponentTest(TestSuite &t) {
     test.assert(second.level, 31, "Opponent Creature 2 Level");
     test.assert(third.level, 31, "Opponent Creature 3 Level");
 
+    for (uint8_t id = 32; id < Creature::SPECIES_COUNT; ++id) {
+        const CreatureData_t data = getCreatureFromStore(id);
+        Creature member;
+        member.loadFromOpponentSeed({id, 18, 5});
+        test.assert(member.id, id, "Expansion trainer species");
+        test.assert(member.hp, 66 + data.hpSeed * 6, "Expansion trainer HP");
+        test.assert(member.attackMask, 5, "Trainer keeps authored attacks");
+    }
+
     constexpr uint8_t encounterCreature = 4;
     constexpr uint8_t encounterLevel = 17;
     Creature encounter;
