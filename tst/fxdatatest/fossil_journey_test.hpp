@@ -38,7 +38,6 @@
 #include "src/save/SaveFile.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
@@ -304,7 +303,6 @@ bool rebootLoad() {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     if (!SaveController::load()) return false;
-    SaveController::applyWorldStart(true);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -349,7 +347,7 @@ uint8_t occupiedRecords() {
 }
 
 bool allRegions() {
-    return gameState.flags[0] == 0xF7 && gameState.flags[1] == 0x0F &&
+    return gameState.flags[0] == 0xFB && gameState.flags[1] == 0x07 &&
            gameState.flags[2] == 0x30;
 }
 
@@ -421,7 +419,6 @@ inline void test_fossil_journey(FxTest &test) {
     SaveController::seedEmptyParty();
     WorldEngine::fireStart();
     ok &= WorldEngine::location() == at(78, 76) &&
-          getFlagById(gameState, flag_coast) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // boot
@@ -741,11 +738,11 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= snap.playerLocation == at(130, 75) &&
-          snap.flags[0] == 0xF7 && snap.flags[1] == 0x0F &&
+          snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
           snap.coins == 37 && snap.stationIdentity == 0xC6 &&
           snap.stationProgress == 12 && snap.plantTicker == savedTicker &&
           wire[0] == 130 && wire[1] == 75 &&
-          wire[2] == 0xF7 && wire[3] == 0x0F && wire[4] == 0x30 &&
+          wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
           wire[8] == 0xC6 && wire[9] == 12 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[27 + ITEM5] == 1 &&
           wire[27 + ITEM11] == 1 && wire[63] == 37;

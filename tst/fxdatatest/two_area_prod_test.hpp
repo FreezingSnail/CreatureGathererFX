@@ -3,7 +3,7 @@
 // Shellstone Bay plot and lure station, on the actual packed cart. Verifies
 // packed reward/station rows, both crossings, per-plot growth/refusal/retry,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
-// exact save/reload (v4 offsets, HP/progress/coins), trainer 25 and the
+// exact save/reload (v5 offsets, HP/progress/coins), trainer 25 and the
 // appended Huskfield/Dewcap/Market/Crystal/Fossil site, plot and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
@@ -417,7 +417,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // ready offers from packed row
     worldFrame(0, B_BUTTON); // close ready view, keep active
 
-    // --- exact save/reload (v4 offsets, HP, stage, progress, coins) ---------
+    // --- exact save/reload (v5 offsets, HP, stage, progress, coins) ---------
     uint8_t stages[8] = {};
     stages[0] = 0x07; // plot 0 mature 3, plot 1 planted 1
     plants.plantStages.restore(stages);
@@ -444,7 +444,7 @@ void test_two_area_prod(FxTest &test) {
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= wire[8] == snap.stationIdentity && wire[9] == 12 && wire[63] == 42;
-    JOURNEY_CHECK(ok); // saved v4 exact site/progress/coins
+    JOURNEY_CHECK(ok); // saved v5 exact site/progress/coins
 
     // Simulated reboot: clear RAM state, reload the packed checkpoint.
     LureStation::reset();

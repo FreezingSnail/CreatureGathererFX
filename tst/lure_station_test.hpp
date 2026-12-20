@@ -114,13 +114,13 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(offsetof(SaveFile, coins), static_cast<size_t>(63), "coins offset 63");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(88), "size 88");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(6), "48 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(4), "v4 progress extension");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(5), "current save version");
 
     SaveFile snap = emptySnapshot();
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
     snap.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
     snap.stationProgress = STATION_READY_STEPS;
-    snap.coins = 0xFE; // one-byte wallet in the v3 reserved byte 63
+    snap.coins = 0xFE; // one-byte wallet in the snapshot byte 63
     test.assert(saveFileValid(snap), true, "valid station + wallet snapshot");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
@@ -136,11 +136,11 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(decoded.coins, 0xFE, "wallet decode");
     test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
 
-    // Idle legacy bytes: all-zero station bytes are idle and valid.
+    // All-zero station bytes are idle and valid.
     SaveFile idle = emptySnapshot();
-    test.assert(saveFileValid(idle), true, "legacy zero bytes idle valid");
+    test.assert(saveFileValid(idle), true, "zero bytes idle valid");
     LureStation::restore(0, 0);
-    test.assert(LureStation::active(), false, "legacy zero restore idle");
+    test.assert(LureStation::active(), false, "zero restore idle");
     uint8_t idleWire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(idle, 0, idleWire, SAVE_SNAPSHOT_BYTES);
     test.assert(idleWire[8], 0, "idle wire 8 zero");
@@ -287,7 +287,7 @@ inline void LureStationStateTest(TestSuite &suite) {
     test.assert(identity, 2, "site0 lure1 identity");
     test.assert(steps, 12, "progress saturates at ready");
 
-    // Save/reload through the v3 snapshot bytes.
+    // Save/reload through the snapshot bytes.
     SaveFile snap = emptySnapshot();
     snap.stationIdentity = identity;
     snap.stationProgress = steps;

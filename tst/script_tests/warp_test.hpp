@@ -27,16 +27,15 @@ extern uint8_t stubClearLureCalls;
 namespace event_fixture_detail {
 
 constexpr uint8_t kFlagBetaComplete = 0;
-constexpr uint8_t kFlagCoast = 1;
-constexpr uint8_t kFlagGift = 2;
-constexpr uint8_t kFlagLesson = 3;
-constexpr uint8_t kFlagStarted = 4;
-constexpr uint8_t kFlagShellstoneComplete = 5;
-constexpr uint8_t kFlagHuskfieldComplete = 6;
-constexpr uint8_t kFlagDewcapComplete = 7;
-constexpr uint8_t kFlagMarketComplete = 8;
-constexpr uint8_t kFlagCrystalComplete = 9;
-constexpr uint8_t kFlagFossilComplete = 10;
+constexpr uint8_t kFlagGift = 1;
+constexpr uint8_t kFlagLesson = 2;
+constexpr uint8_t kFlagStarted = 3;
+constexpr uint8_t kFlagShellstoneComplete = 4;
+constexpr uint8_t kFlagHuskfieldComplete = 5;
+constexpr uint8_t kFlagDewcapComplete = 6;
+constexpr uint8_t kFlagMarketComplete = 7;
+constexpr uint8_t kFlagCrystalComplete = 8;
+constexpr uint8_t kFlagFossilComplete = 9;
 constexpr uint16_t kGuide = To1D(81, 77);
 constexpr uint16_t kDoorOut = To1D(75, 73);
 constexpr uint16_t kDoorIn = To1D(19, 99);
@@ -400,7 +399,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         const Objective goals[] = {
             {23, 216, 68, 98, 36, 80, 25, 20},
             {71, 215, 79, 25, 68, 30, 27, 21},
-            {111, 165, 127, 71, 117, 72, 30, 11},
+            {111, 165, 127, 71, 117, 72, 30, 10},
         };
         for (const auto &g : goals) {
             const auto boss = To1D(g.bossX, g.bossY);
@@ -523,10 +522,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             if (index == 2) resetState(To1D(44, 74)); // warp leaves the VM intact
             const EventRequest request = vm.runGlobal(slot, EventFacts());
             if (index == 0) {
-                globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::SetFlag),
-                               "start marks the current map");
-                globals.assert(getFlagById(gameState, kFlagCoast), true,
-                               "start sets flag_coast");
+                globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::Say),
+                               "start gives the guide hint");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped start returns no request");
                 globals.assert(dialogMenu.dialogCount,

@@ -32,7 +32,6 @@
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
@@ -242,7 +241,6 @@ bool rebootLoad() {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     if (!SaveController::load()) return false;
-    SaveController::applyWorldStart(true);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -251,13 +249,13 @@ bool rebootLoad() {
 
 #include "journey_routes.hpp"
 
-// Keep both v4 snapshot buffers off the stack during long dungeon walks.
+// Keep both v5 snapshot buffers off the stack during long dungeon walks.
 __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP, uint8_t savedTicker) {
     SaveFile snap = {};
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     bool ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
-    ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x77 && wire[4] == 0x10 &&
+    ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
           wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
           wire[13] == savedHP && wire[26] == savedTicker &&
           wire[37] == 1 && wire[38] == 1 && wire[63] == 37;
@@ -281,7 +279,6 @@ inline void test_huskfield_journey(FxTest &test) {
     WorldEngine::fireStart();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) &&
-          getFlagById(gameState, flag_coast) &&
           !getFlagById(gameState, flag_gift) &&
           !getFlagById(gameState, flag_started) &&
           !getFlagById(gameState, flag_beta_complete) &&
@@ -662,11 +659,10 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
     ok = checkHuskfieldSave(savedHP, savedTicker);
-    JOURNEY_CHECK(ok); // save v4
+    JOURNEY_CHECK(ok); // save v5
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(33, 26) &&
-          getFlagById(gameState, flag_coast) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -728,7 +724,6 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(42, 74) && !dialogMenu.peek() &&
-          getFlagById(gameState, flag_coast) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&

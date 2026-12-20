@@ -35,7 +35,6 @@
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
@@ -254,7 +253,6 @@ bool rebootLoad() {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     if (!SaveController::load()) return false;
-    SaveController::applyWorldStart(true);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -296,7 +294,6 @@ inline void test_market_journey(FxTest &test) {
     WorldEngine::fireStart();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) &&
-          getFlagById(gameState, flag_coast) &&
           !getFlagById(gameState, flag_gift) &&
           !getFlagById(gameState, flag_started) &&
           !getFlagById(gameState, flag_beta_complete) &&
@@ -660,16 +657,15 @@ inline void test_market_journey(FxTest &test) {
     ok = saved && saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= snap.playerLocation == at(117, 30) &&
-          snap.flags[0] == 0xF7 && snap.flags[1] == 0x01 &&
+          snap.flags[0] == 0xFB && snap.flags[1] == 0x00 &&
           snap.coins == 37 && wire[0] == 117 && wire[1] == 30 &&
-          wire[2] == 0xF7 && wire[3] == 0x01 && wire[4] == 0x30 && wire[8] == 0 &&
+          wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[8] == 0 &&
           wire[9] == 0 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v4
+    JOURNEY_CHECK(ok); // save v5
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(117, 30) &&
-          getFlagById(gameState, flag_coast) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -722,7 +718,6 @@ inline void test_market_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
-          getFlagById(gameState, flag_coast) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&

@@ -1,5 +1,13 @@
 # CreatureGathererFX — session reports (active wave)
 
+## 2026-12-20 · ry2n — Current saves only
+
+Recorded the compatibility policy in AGENTS.md. Removed deck and coast migrations. Story flag positions changed, so only v5 checkpoints with the current size are eligible for recovery. With no eligible checkpoint the game starts fresh. Interrupted writes still recover the previous valid current save.
+
+Used the sibling CreatureGathererTools/target/debug on PATH. World validation, `make gen` and `make doctor` passed. `make test` passed 54,041 general and 346 world checks. `make testvm` passed 1,433 checks. `make final-gate` passed (20261220T203535Z-95802, check 138s, RAM 0s). `make suite-report` confirmed 52 selected Ardens suites passed. `make fxtest-compile-all` compiled 55 non-audio sketches.
+
+`make ram` used 27,950 bytes flash and 1,723 bytes static RAM. `make ram AUDIO=1` used 29,610 and 1,847 bytes respectively, leaving 86 bytes of flash.
+
 ## 2026-12-20 · 0ovy and z24c · Open Bay integration
 
 The game uses the expanded world, three required objectives, the fixed

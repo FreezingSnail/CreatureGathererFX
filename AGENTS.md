@@ -100,6 +100,15 @@ review flow, build-lane serialization, and bridge launch examples.
   for deliverables. Do not claim editor/runtime compatibility from a custom
   preview or a pixel-for-pixel reconstruction alone.
 
+## Backward compatibility
+
+Target the current game and data formats. Do not add migrations, legacy
+readers, compatibility aliases or fallback behavior for older versions unless
+the owner explicitly requests them. Bump `SAVE_VERSION` when saved data or
+its meaning changes. Ignore incompatible checkpoints and start fresh if no
+current checkpoint exists. Preserve interrupted-save recovery for the current
+format. Track compatibility removal in Beads.
+
 ## Engineering priorities
 
 1. **Correct requested outcomes and game mechanics.** Preserve the behavior the owner wants,

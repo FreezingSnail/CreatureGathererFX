@@ -59,8 +59,9 @@ Bay and Fossil Grotto cover the remaining species.
 Both capsule creatures appear in the wild in Market City. Try a Spirit lure
 at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
 Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs are unchanged.
-Version 4 loads v3 saves and adds chest and collector progress. Players
-saved on the retired ferry deck resume at the Starter Town pier.
+The game loads only version 5 saves. If neither checkpoint matches the
+current format, a new game starts in Starter Town. Saving can overwrite
+older checkpoints.
 
 ## Generate and validate
 
@@ -167,11 +168,11 @@ Measured with Arduino CLI 1.2.0 / AVR-GCC 7.3.0-atmel3.6.1-arduino7, `-mrelax`, 
 
 | Build | Flash | Static RAM |
 | --- | --- | --- |
-| `AUDIO=0 make ram` (default) | 28,022 B | 1,723 B |
-| `AUDIO=1 make ram` (checked D2 streams) | 29,680 B | 1,847 B |
+| `AUDIO=0 make ram` (default) | 27,950 B | 1,723 B |
+| `AUDIO=1 make ram` (checked D2 streams) | 29,610 B | 1,847 B |
 
-The music player adds 1,658 B flash and 124 B static RAM. The audio build
-has 16 B free within the 29,696 B application limit. Both profiles use
+The music player adds 1,660 B flash and 124 B static RAM. The audio build
+has 86 B free within the 29,696 B application limit. Both profiles use
 `FX_DATA_PAGE` at `0xf2fb`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the opt-in `AUDIO=1` device check (live service, save/resume, underruns); physical audio

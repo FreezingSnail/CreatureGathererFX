@@ -2,10 +2,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 4;
+constexpr uint8_t SAVE_VERSION = 5;
 constexpr uint8_t PARTY_MAX = 3;
-// The original 64-byte v3 prefix stays in place. The extra 24 bytes use
-// spare space before the first store record at sector offset 112.
+// The snapshot starts at byte 16 and ends before the store at byte 112.
 constexpr uint8_t SAVE_SNAPSHOT_BYTES = 88;
 struct WorldProgress {
     uint8_t defeated[16];
@@ -17,7 +16,7 @@ constexpr uint8_t CHEST_BIT_BASE = 128;
 bool progressBit(uint8_t index, bool mark = false);
 // LS1 proof contract: story flags occupy offsets 2..7 (48 bits), the active
 // station identity/progress occupy offsets 8/9, and offset 63 is the one-byte
-// coin wallet. All later v3 offsets are unchanged.
+// coin wallet.
 constexpr uint8_t STORY_FLAG_BYTES = 6;
 constexpr uint8_t COIN_MAX = 255;
 constexpr uint8_t STATION_MAX_SITES = 2;    // LS1/LS2 fixture sites 0..1
@@ -44,15 +43,13 @@ struct SaveFile {
 };
 static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 112, "Store layout");
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
-// Bytes 0..63 keep the v3 wire offsets, so a development save written before
-// the trailing reserve was dropped still reads back with identical live fields.
 static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdentity) == 8 &&
               offsetof(SaveFile, stationProgress) == 9 && offsetof(SaveFile, partySlots) == 10 &&
               offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, plantStages) == 16 &&
               offsetof(SaveFile, plantPairs) == 24 && offsetof(SaveFile, plantTicker) == 26 &&
               offsetof(SaveFile, lures) == 27 && offsetof(SaveFile, consumables) == 51 &&
               offsetof(SaveFile, keyItems) == 59 && offsetof(SaveFile, coins) == 63,
-              "v3 snapshot wire offsets are unchanged");
+              "snapshot wire offsets");
 void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count);
 void saveFileDecode(const uint8_t *in, SaveFile &out);
 bool saveFileLoad(SaveFile &out);

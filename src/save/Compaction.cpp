@@ -80,18 +80,17 @@ void storeFresh() {
 bool storeBootFailed() { return false; }
 bool storeBoot(SaveFile &state) {
     step=SaveStep::Idle;pendingCount=0;
-    bool legacy = false;
     active = 0;
-    // Reuse the compaction buffer for both headers. Keep the version and
-    // generation only for the latest committed page, including wraparound.
+    // Reuse the compaction buffer for both headers. Compare generations only
+    // between committed checkpoints of the current format.
     for (uint16_t base = STORE_A; base <= STORE_B; base += STORE_B - STORE_A) {
         flash.readBytes(base, scratch, 16);
-        if (word(scratch) != 0x4743 || word(scratch + 14) != 0x5aa5) continue;
+        if (word(scratch) != 0x4743 || word(scratch + 14) != 0x5aa5 ||
+            scratch[2] != SAVE_VERSION || scratch[7] != SAVE_SNAPSHOT_BYTES) continue;
         const uint16_t next = word(scratch + 4);
         if (active && static_cast<int16_t>(next - generation) <= 0) continue;
         active = base;
         generation = next;
-        legacy = scratch[2] != SAVE_VERSION;
     }
     if(!active) {
         storeFresh();
@@ -102,14 +101,8 @@ bool storeBoot(SaveFile &state) {
     // the committed state.
     journalErase();while(flash.busy()) {}
     // AVR and host harness are little endian. The snapshot's wire offsets
-    // are asserted in SaveFile.hpp. Never read erased v3 padding as progress.
+    // are asserted in SaveFile.hpp.
     flash.readBytes(active+16,reinterpret_cast<uint8_t *>(&state),SAVE_SNAPSHOT_BYTES);
-    if (legacy) {
-        state.progress = {};
-        // The old ferry deck (160..167, 96..99) is now empty space.
-        if ((state.playerLocation & 0xfcf8u) == 0x60a0u)
-            state.playerLocation = 83u | (79u << 8);
-    }
     memcpy(partySlots,state.partySlots,3);memcpy(partyHP,state.partyHP,3);
     return true;
 }

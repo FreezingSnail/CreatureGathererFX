@@ -28,7 +28,6 @@
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
@@ -155,7 +154,6 @@ bool rebootLoad() {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     if (!SaveController::load()) return false;
-    SaveController::applyWorldStart(true);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -184,7 +182,6 @@ inline void test_shellstone_journey(FxTest &test) {
     WorldEngine::fireStart();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) &&
-          getFlagById(gameState, flag_coast) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && !player.party[1].occupied() &&
           !player.party[2].occupied() && dialogMenu.peek() &&
@@ -289,7 +286,7 @@ inline void test_shellstone_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
 
-    // --- explicit SAVE on A1 shore, v4 offsets + reboot/reload -------------
+    // --- explicit SAVE on A1 shore, v5 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
     player.creatureHPs[0] = townHP;
     player.coins = 17;
@@ -299,12 +296,12 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= saveFileLoad(town);
     wireBytes(town, townWire);
     ok &= townWire[0] == 44 && townWire[1] == 74 &&
-          townWire[2] == 0x17 && townWire[8] == 0 &&
+          townWire[2] == 0x0B && townWire[8] == 0 &&
           townWire[9] == 0 && townWire[10] != 255 &&
           townWire[13] == townHP && townWire[16] == 0 &&
           townWire[26] == plants.ticker && townWire[26] != 0 &&
           townWire[63] == 17;
-    JOURNEY_CHECK(ok); // town save v4 offsets
+    JOURNEY_CHECK(ok); // town save v5 offsets
     ok = rebootLoad();
     StoreRecord townStarter = {};
     ok &= WorldEngine::location() == at(44, 74) &&
@@ -319,7 +316,7 @@ inline void test_shellstone_journey(FxTest &test) {
           !LureStation::active() && plants.plantStages.getStage(0) == 0 &&
           plants.plantStages.getStage(1) == 0 &&
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
-    JOURNEY_CHECK(ok); // town reboot restores v4
+    JOURNEY_CHECK(ok); // town reboot restores v5
 
     // The bridge requires a new press after the Trail victory.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
@@ -520,7 +517,7 @@ inline void test_shellstone_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
 
-    // --- explicit SAVE on Bay shore, full v4 state + reboot/reload ---------
+    // --- explicit SAVE on Bay shore, full v5 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
     player.creatureHPs[0] = bayHP;
     player.coins = 42;
@@ -533,12 +530,12 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= saveFileLoad(bay);
     wireBytes(bay, bayWire);
     ok &= bayWire[0] == 36 && bayWire[1] == 79 &&
-          bayWire[2] == 0x37 && bayWire[4] == 0x10 && bayWire[8] == 0x25 &&
+          bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[8] == 0x25 &&
           bayWire[9] == 12 && bayWire[10] != 255 &&
           bayWire[13] == bayHP && bayWire[16] == 0x0C &&
           bayWire[26] == savedTicker && bayWire[27 + LURE_ITEM] == 1 &&
           bayWire[63] == 42;
-    JOURNEY_CHECK(ok); // Bay save v4 offsets
+    JOURNEY_CHECK(ok); // Bay save v5 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
     ok &= WorldEngine::location() == at(36, 79) &&
@@ -564,7 +561,7 @@ inline void test_shellstone_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         LURE_ITEM) == 0 &&
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
-    JOURNEY_CHECK(ok); // Bay reboot restores v4
+    JOURNEY_CHECK(ok); // Bay reboot restores v5
 
     // Inspect the actual packed ground on both approaches to the Bay.
     auto packedWord = [](uint8_t x, uint8_t y) -> uint16_t {
@@ -612,22 +609,8 @@ inline void test_shellstone_journey(FxTest &test) {
           item::heldLure() == LURE_ITEM;
     JOURNEY_CHECK(ok); // ungated return preserves state
 
-    // Commit a v4 checkpoint with the pre-coast marker and old coordinates.
-    gameState.playerLocation = at(12, 4);
-    clearFlagById(gameState, flag_coast);
-    ok = menuSave() && rebootLoad() && gameState.playerLocation == at(78, 76) &&
-         getFlagById(gameState, flag_coast) && getFlagById(gameState, flag_gift) &&
-         getFlagById(gameState, flag_started) &&
-         getFlagById(gameState, flag_beta_complete) &&
-         getFlagById(gameState, flag_shellstone_complete) &&
-         player.party[0].occupied() && player.party[0].id == 0 &&
-         player.creatureHPs[0] == bayHP && player.coins == 42 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, LURE_ITEM) == 1 &&
-         item::heldLure() == LURE_ITEM;
-    JOURNEY_CHECK(ok); // pre-coast save moves to town
-    ok = walk(Direction::RIGHT, 1) && menuSave() && rebootLoad() &&
-         gameState.playerLocation == at(79, 76) && getFlagById(gameState, flag_coast);
-    JOURNEY_CHECK(ok); // next checkpoint keeps tile
+    gameState.playerLocation = at(79, 76);
+    JOURNEY_CHECK(menuSave() && rebootLoad() && gameState.playerLocation == at(79, 76));
 
     test.report(F("test_shellstone_journey"));
 }

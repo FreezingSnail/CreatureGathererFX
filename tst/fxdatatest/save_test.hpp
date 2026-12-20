@@ -17,7 +17,7 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v4 save suite. It proves the 88-byte snapshot plus
+// Device mirror of the host v5 save suite. It proves the 88-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
@@ -72,7 +72,7 @@ void cutEnd()
     writeLimit = -1;
 }
 
-// Clear both v3 checkpoint sectors, then reset the store runtime. The journal
+// Clear both checkpoint sectors, then reset the store runtime. The journal
 // sector is erased by storeFresh; the packed FX data image is never touched.
 void eraseSaves()
 {
@@ -194,7 +194,7 @@ void expectPixel(FxTest &test, int16_t x, int16_t y, uint8_t expected,
 } // namespace save_fx_test_detail
 
 // The on-flash 16-byte journal record format and separate log sector are part
-// of the v3 contract even though the snapshot no longer carries a checksum.
+// of the save contract even though the snapshot no longer carries a checksum.
 inline void test_saveJournalLayout(FxTest &test)
 {
     using namespace save_fx_test_detail;
@@ -282,10 +282,10 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
     test.expectEq(storeAdd(duplicate, slot1), true, F("add injured duplicate"));
     test.expectEq(storeInstanceHP(ko), 0, F("encoded one means KO"));
     test.expectEq(storeInstanceHP(duplicate), 18, F("duplicate HP decodes independently"));
-    StoreRecord legacy = creature();
+    StoreRecord fullRecord = creature();
     Creature full;
-    full.load(legacy);
-    test.expectEq(storeInstanceHP(legacy), full.hp, F("legacy zero defaults to full"));
+    full.load(fullRecord);
+    test.expectEq(storeInstanceHP(fullRecord), full.hp, F("zero defaults to full"));
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                   F("boxed HP checkpoint completes"));
     test.expectEq(saveByte(save_store_a + 112 + 7), 1, F("KO encoding checkpointed"));
@@ -302,7 +302,7 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
     test.expectEq(static_cast<uint8_t>(save(loaded)), static_cast<uint8_t>(SaveStep::Done),
                   F("assignment snapshot publishes"));
     restored = creature(); // Legacy byte 7 is zero.
-    test.expectEq(storeWrite(slot0, restored), true, F("append legacy record update"));
+    test.expectEq(storeWrite(slot0, restored), true, F("append full-HP record update"));
     test.expectEq(storeBoot(loaded), true, F("reboot clears the journal"));
     test.expectEq(loaded.partyHP[0], 12, F("unsaved record update is lost on reboot"));
     restored.hpEncoded = 8;
@@ -421,7 +421,7 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
         test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                       F("dirty-tail baseline checkpoint"));
         member.hpEncoded = 0;
-        test.expectEq(storeWrite(slot, member), true, F("publish legacy prefix"));
+        test.expectEq(storeWrite(slot, member), true, F("publish full-HP prefix"));
         member.hpEncoded = 8; cutBegin(15);
         test.expectEq(storeWrite(slot, member), true, F("torn HP write is accepted"));
         cutEnd();

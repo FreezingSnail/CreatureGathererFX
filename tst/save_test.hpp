@@ -107,9 +107,9 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
     test.assert(a,0,"first stable instance slot");test.assert(b,1,"duplicate stable instance slot");
     test.assert(storeInstanceHP(first),0,"encoded one represents KO");
     test.assert(storeInstanceHP(duplicate),18,"encoded HP subtracts one");
-    StoreRecord legacy=creature(27);
-    Creature full;full.load(legacy);
-    test.assert(storeInstanceHP(legacy),full.hp,"legacy zero byte defaults to full HP");
+    StoreRecord fullRecord=creature(27);
+    Creature full;full.load(fullRecord);
+    test.assert(storeInstanceHP(fullRecord),full.hp,"zero byte defaults to full HP");
     test.assert(save(state),SaveStep::Done,"boxed HP checkpoint completes");
     test.assert(flashFakeData()[8192+112+7],1,"checkpoint persists KO encoding");
     test.assert(flashFakeData()[8192+120+7],19,"checkpoint persists duplicate encoding");
@@ -123,8 +123,8 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
     // the sole authority, so record/assignment updates are lost on reboot.
     test.assert(storeAssign(0,a,12),true,"assign KO instance with explicit current HP");
     test.assert(save(loaded),SaveStep::Done,"assignment snapshot publishes");
-    restored=creature(27); // old caller format, byte 7 zero
-    test.assert(storeWrite(a,restored),true,"legacy record update appended");
+    restored=creature(27); // default full HP
+    test.assert(storeWrite(a,restored),true,"full-HP record update appended");
     test.assert(storeBoot(loaded),true,"reboot clears the journal");
     test.assert(loaded.partyHP[0],12,"unsaved record update is lost on reboot");
     restored.hpEncoded=8; // actual 7 HP
@@ -154,20 +154,19 @@ inline void BoxedInstanceHPTest(TestSuite &suite) {
     test.assert(storeRead(b,restored),true,"incoming duplicate record survives swap");
     test.assert(storeInstanceHP(restored),18,"incoming duplicate retains independent HP");
 
-    // Build a valid old-format v3 checkpoint by clearing its party record's HP
-    // byte. The bare boot path performs no body checks, so no checksum has to
-    // be re-derived; snapshot HP stays authority.
+    // The snapshot is authoritative for active party HP, even if a stored
+    // creature still has the default full-HP encoding.
     StoreRecord member;
     for(uint8_t hpCase=0;hpCase<2;++hpCase) {
         fresh();state=snapshot();member=creature(27);member.hpEncoded=hpCase?1:13;
-        a=255;test.assert(storeAdd(member,a),true,"seed legacy checkpoint party");
-        test.assert(storeAssign(0,a,hpCase?0:12),true,"seed legacy snapshot party HP");
-        test.assert(save(state),SaveStep::Done,"legacy checkpoint baseline");
+        a=255;test.assert(storeAdd(member,a),true,"seed checkpoint party");
+        test.assert(storeAssign(0,a,hpCase?0:12),true,"seed snapshot party HP");
+        test.assert(save(state),SaveStep::Done,"checkpoint baseline");
         const uint8_t zero=0;flashFakeSetBytes(8192+112+7,&zero,1);
-        loaded=snapshot();test.assert(storeBoot(loaded),true,"legacy zero-byte checkpoint boots");
-        test.assert(loaded.partyHP[0],hpCase?0:12,"legacy snapshot injury or KO persists");
-        player=Player();test.assert(SaveController::load(),true,"legacy party loads through controller");
-        test.assert(player.creatureHPs[0],hpCase?0:12,"legacy party HP remains authoritative");
+        loaded=snapshot();test.assert(storeBoot(loaded),true,"default HP checkpoint boots");
+        test.assert(loaded.partyHP[0],hpCase?0:12,"snapshot injury or KO persists");
+        player=Player();test.assert(SaveController::load(),true,"party loads through controller");
+        test.assert(player.creatureHPs[0],hpCase?0:12,"party HP remains authoritative");
     }
     suite.addTest(test);
 }
@@ -222,7 +221,7 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
             log.op=static_cast<uint8_t>(LogOp::StoreAdd);log.slot=slot;
             storeRecordEncode(member,log.payload);
             uint8_t bytes[JOURNAL_RECORD_BYTES];
-            test.assert(journalEncode(log,bytes),true,"encode full-journal legacy update");
+            test.assert(journalEncode(log,bytes),true,"encode full-journal HP update");
             flashFakeSetBytes(save_log+i*JOURNAL_RECORD_BYTES,bytes,sizeof(bytes));
         }
         test.assert(journalCount(),JOURNAL_CAPACITY,"journal reaches all 256 records");
@@ -246,7 +245,7 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
         uint8_t slot=255;test.assert(storeAdd(member,slot),true,"seed dirty-tail party instance");
         test.assert(storeAssign(0,slot,12),true,"seed dirty-tail snapshot HP");
         test.assert(save(state),SaveStep::Done,"dirty-tail baseline checkpoint");
-        member.hpEncoded=0;test.assert(storeWrite(slot,member),true,"publish legacy prefix");
+        member.hpEncoded=0;test.assert(storeWrite(slot,member),true,"publish full-HP prefix");
         member.hpEncoded=8;flashFakeSetWriteLimit(15);
         test.assert(storeWrite(slot,member),true,"torn HP write is accepted without verification");
         flashFakeSetWriteLimit(-1);
@@ -379,8 +378,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
     test.assert(storeBoot(recovered),true,"read accounting boots");
     test.assert(flashFakeReadCount()-calls,3,"boot issues two header reads and one snapshot read");
     test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 88-byte snapshot");
-    // The bare page test is magic + commit only: a corrupt magic is fresh, a
-    // corrupt version byte is ignored.
+    // Bad magic invalidates the checkpoint.
     uint8_t bad=0x42;flashFakeSetBytes(8192+0,&bad,1);
     test.assert(storeBoot(state),false,"corrupt magic header treated as fresh");test.assert(storeBootFailed(),false,"magic corruption does not fail closed");
     suite.addTest(test);
@@ -555,7 +553,7 @@ inline void LiveReadBoundedTest(TestSuite &suite) {
     test.assert(flashFakeReadBytes()-bytes,32,"repeated reads stay 16 bytes each without rescan");
     suite.addTest(test);
 }
-// Player/SaveFile v3 integration: byte-exact non-threshold XP, level-change
+// Player/SaveFile integration: byte-exact non-threshold XP, level-change
 // threshold rewrite that leaves duplicates exact, slot/HP reassignment and
 // empty-slot mapping, all through SaveController begin/advance/load.
 inline void PlayerStoreIntegrationTest(TestSuite &suite) {
@@ -693,14 +691,10 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
     test.assert(player.party[0].occupied(),true,"neighbour slot still occupied");
     suite.addTest(test);
 }
-// The one Player-owned bag is the snapshot authority. Prove nonzero lure,
-// consumable and key byte 0 round-trip while v3 offsets stay unchanged,
-// the key extension bytes stay zero, and an
-// empty-reserve v3 snapshot still loads through the controller. Snapshot
-// validation lives in the test-only helpers, not in the shipping image.
+// Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(4), "v4 progress extension");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(5), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(88), "snapshot size is 88");
     test.assert(sizeof(SaveFile), static_cast<size_t>(88), "SaveFile is 88 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
@@ -733,7 +727,7 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(stored.consumables[4],static_cast<uint8_t>(9),"consumable count captured");
     test.assert(stored.keyItems[0],static_cast<uint8_t>(1u<<5),"runtime key byte captured");
     for(uint8_t i=1;i<4;++i) test.assert(stored.keyItems[i],static_cast<uint8_t>(0),"key extension byte stays zero");
-    test.assert(stored.coins,static_cast<uint8_t>(0),"empty v3 wallet byte reads zero");
+    test.assert(stored.coins,static_cast<uint8_t>(0),"empty wallet byte reads zero");
     test.assert(saveFileValid(stored),true,"nonzero bag snapshot validates");
 
     player=Player();
@@ -753,9 +747,9 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     for(uint8_t i=0;i<24;++i) test.assert(empty.lures[i],static_cast<uint8_t>(0),"empty lure reserve stays zero");
     for(uint8_t i=0;i<8;++i) test.assert(empty.consumables[i],static_cast<uint8_t>(0),"empty consumable reserve stays zero");
     test.assert(empty.keyItems[0],static_cast<uint8_t>(0),"empty key byte stays zero");
-    test.assert(saveFileValid(empty),true,"empty-reserve v3 validates");
+    test.assert(saveFileValid(empty),true,"empty-reserve validates");
     item::inventoryAdd(player.inventory,item::ItemKind::Lure,item::lureId(1,0),4);
-    test.assert(SaveController::load(),true,"empty-reserve v3 loads through controller");
+    test.assert(SaveController::load(),true,"empty-reserve loads through controller");
     test.assert(item::inventoryCount(player.inventory,item::ItemKind::Lure,item::lureId(1,0)),static_cast<uint8_t>(0),"empty reserve restores zero");
 
     SaveFile edge=snapshot();edge.lures[0]=item::COUNT_MAX;
@@ -768,27 +762,13 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     test.assert(saveFileValid(edge),false,"key extension byte must stay zero");
     suite.addTest(test);
 }
-// Wallet contract (SS-1): byte 63 is the one-byte coins field. The wallet
-// and every earlier wire offset are unchanged; an old v3 save
-// whose required-zero byte 63 is zero decodes as coins = 0, and a nonzero
-// wallet round-trips through encode/decode and a full checkpoint publish.
+// Check the one-byte wallet through encoding and checkpoint publication.
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(4), "v4 progress extension");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(5), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(88), "snapshot size is 88");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");
-
-    // Old v3 save: byte 63 was required zero. It decodes as coins = 0 and still
-    // validates without migration.
-    uint8_t oldWire[SAVE_SNAPSHOT_BYTES] = {};
-    oldWire[0]=0x34;oldWire[1]=0x12;oldWire[10]=0xFF;oldWire[11]=0xFF;oldWire[12]=0xFF;
-    oldWire[63]=0;
-    SaveFile old{};
-    saveFileDecode(oldWire, old);
-    test.assert(old.playerLocation,0x1234,"old v3 location decodes");
-    test.assert(old.coins,static_cast<uint8_t>(0),"old v3 byte 63 reads coins 0");
-    test.assert(saveFileValid(old),true,"old v3 save validates");
 
     // New save with a nonzero wallet: byte 63 encodes/decodes and drives the
     // checkpoint snapshot byte-for-byte.
@@ -816,7 +796,7 @@ inline void CoinWalletContractTest(TestSuite &suite) {
     suite.addTest(test);
 }
 // Ordinary new-game start. The shipping sketch's !restored branch installs the
-// one Player bag, applies the authored "beta" preset and then seeds the v3
+// one Player bag, applies the authored "beta" preset and then seeds the
 // collection. This mirrors that boot order and proves a valid restore keeps its
 // own party instead of being overwritten by a fresh beta start.
 inline void FreshBetaStartTest(TestSuite &suite) {
@@ -1163,20 +1143,25 @@ inline void WorldProgressTest(TestSuite &suite) {
     FieldSource::tryChest(pipe);
     test.assert(player.inventory.lures[3], 1, "reload cannot dupe lure");
 
-    // Simulate v3 with an erased gap before the unchanged store records.
-    const uint8_t v3 = 3, length = 64;
-    flashFakeSetBytes(8192+2, &v3, 1);
-    flashFakeSetBytes(8192+7, &length, 1);
-    const uint8_t ferryDeck[2] = {167, 99};
-    flashFakeSetBytes(8192+16, ferryDeck, 2);
-    uint8_t erased[24];
-    memset(erased, 255, sizeof(erased));
-    flashFakeSetBytes(8192+16+64, erased, sizeof(erased));
-    test.assert(SaveController::load(), true, "v3 checkpoint loads");
-    test.assert(gameState.playerLocation, 83u | (79u << 8), "retired deck moves to pier");
-    test.assert(worldProgress().defeated[15], 0, "legacy progress starts empty");
-    test.assert(FieldSource::chestOpened(locker), false, "legacy chest starts closed");
-    test.assert(player.inventory.lures[3], 1, "legacy inventory preserved");
+    // A newer, incompatible page must not hide a usable current checkpoint.
+    worldProgress().defeated[15] = 1;
+    SaveController::begin(GameState_t::WORLD);
+    while (saveInProgress()) SaveController::advance();
+    const uint8_t old = SAVE_VERSION - 1, future = SAVE_VERSION + 1;
+    flashFakeSetBytes(12288 + 2, &future, 1);
+    test.assert(SaveController::load(), true, "current page wins over newer foreign format");
+    test.assert(worldProgress().defeated[15], 128, "current checkpoint restored");
+    const uint8_t shortSize = 64;
+    flashFakeSetBytes(8192 + 7, &shortSize, 1);
+    test.assert(SaveController::load(), false, "wrong snapshot size starts fresh");
+    flashFakeSetBytes(8192 + 7, &SAVE_SNAPSHOT_BYTES, 1);
+    flashFakeSetBytes(8192 + 2, &old, 1);
+    test.assert(SaveController::load(), false, "old and future versions start fresh");
+    test.assert(worldProgress().defeated[15], 0, "fresh store clears victories");
+    test.assert(FieldSource::chestOpened(locker), false, "fresh store resets treasure");
+    SaveController::begin(GameState_t::WORLD);
+    while (saveInProgress()) SaveController::advance();
+    test.assert(SaveController::load(), true, "first new checkpoint loads");
     suite.addTest(test);
 }
 

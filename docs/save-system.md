@@ -105,7 +105,7 @@ Every creature instance in the collection is one 8-byte record:
 | 4 | 3 | reserved (zero) |
 | 7 | 1 | encoded HP: 0 = default/full, otherwise HP + 1 |
 
-The 128 records take 1,024 bytes. Version 4 uses 24 bytes of the former gap for world progress. Trainer and chest IDs must remain stable across saves.
+The 128 records take 1,024 bytes. Version 5 uses 24 bytes for world progress. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
 
 ```text
 +0    16-byte header
@@ -215,9 +215,9 @@ still consumes one of the journal's 256 entries.
 `SaveController::load()` runs once at startup:
 
 1. Read the 16-byte header of both store pages.
-2. A page is valid if bytes 0–1 are `0x43 0x47` (`'C' 'G'`) and bytes 14–15
-   are `0xA5 0x5A` (the commit marker). That is the whole test. There are no
-   checksums, no version gate and no body scan.
+2. Check the magic bytes at 0–1 (`0x43 0x47`), save version at 2
+   (`5`), snapshot length at 7 (`88`) and commit marker at 14–15
+   (`0xA5 0x5A`). Skip any page that fails a check.
 3. Read the generation word at offset 4 from each valid page and pick the newer
    one using a signed 16-bit comparison, which is wrap-safe at `0xFFFF → 0`.
 4. If neither page is valid, initialize a fresh store: reset the RAM directory
@@ -245,7 +245,7 @@ One step runs per frame, and each step first checks `flash.busy()`:
 | `PrepareSpare` | copy party slots/HP into the snapshot; erase the spare 4 KB sector |
 | `CopySnapshot` | write the 88-byte snapshot in one transfer |
 | `CopyStore` | write 8 records per frame; 16 frames for 128 records |
-| `StoreHeader` | write the first 14 header bytes with magic, version 4, header size 16, generation + 1, capacity 128, snapshot size 88 and six zero bytes |
+| `StoreHeader` | write the first 14 header bytes with magic, version 5, header size 16, generation + 1, capacity 128, snapshot size 88 and six zero bytes |
 | `Commit` | write `0xA5 0x5A`; flip the active page; clear the pending count |
 | `EraseJournal` | start erasing the 4 KB journal and reset the tail |
 | `EraseJournalWait` | wait for the flash chip to become idle before resuming world reads and audio |
@@ -308,11 +308,9 @@ Shipping firmware trusts committed data. Tests do not.
 - **The store API does not enforce party/HP/record rules.**
   `storeAssign`/`storeRemove` accept their arguments; tests and authoring own
   those rules.
-- **A bad magic byte is handled**, because page selection needs to tell
-  an erased sector from a written one. A body with valid magic + commit but
-  corrupt contents will boot; that is accepted.
-- **Version 3 saves load with empty progress bits.** Players on the retired
-  ferry deck resume at the Starter Town pier. A manual save publishes version 4.
+- **Only current checkpoints load.** An incompatible page cannot displace a
+  valid current page. If neither page qualifies, the game starts fresh.
+  Boot checks the header only. Corruption inside a committed body can go undetected.
 - **Manual save is the durability boundary.** Unsaved captures, evolutions and
   party changes are lost on power-off, by design.
 

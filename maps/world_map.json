@@ -66102,7 +66102,7 @@
       "id": 20,
       "x": 0,
       "y": 0,
-      "script": "on start; set flag_coast; say {Guide southeast|Face and press A};"
+      "script": "on start; say {Guide southeast|Face and press A};"
     },
     {
       "id": 21,

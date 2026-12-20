@@ -12,7 +12,7 @@ struct __attribute__((packed)) StoreRecord {
     uint8_t attackMask;
     // Three spare wire bytes reclaimed from the retired moves[4]; always 0.
     uint8_t reserved[3];
-    // 0 preserves the legacy/default-full interpretation; otherwise HP is value - 1.
+    // 0 means full HP for a newly acquired creature. Other values encode HP + 1.
     uint8_t hpEncoded;
 };
 static_assert(sizeof(StoreRecord) == 8, "Store record wire size");

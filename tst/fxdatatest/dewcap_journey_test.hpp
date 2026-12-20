@@ -31,7 +31,6 @@
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
-extern uint16_t flag_coast;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
@@ -233,7 +232,6 @@ bool rebootLoad() {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     if (!SaveController::load()) return false;
-    SaveController::applyWorldStart(true);
     enterBattle();
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -279,7 +277,6 @@ inline void test_dewcap_journey(FxTest &test) {
     WorldEngine::fireStart();
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) &&
-          getFlagById(gameState, flag_coast) &&
           !getFlagById(gameState, flag_gift) &&
           !getFlagById(gameState, flag_started) &&
           !getFlagById(gameState, flag_beta_complete) &&
@@ -543,14 +540,13 @@ inline void test_dewcap_journey(FxTest &test) {
     ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= wire[0] == 69 && wire[1] == 30 &&
-          (wire[2] & 0xF7) == 0xF7 && wire[4] == 0x30 && wire[8] == 0x63 &&
+          (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[8] == 0x63 &&
           wire[9] == 12 && wire[10] != 255 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v4
+    JOURNEY_CHECK(ok); // save v5
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&
-          getFlagById(gameState, flag_coast) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
