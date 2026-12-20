@@ -1111,6 +1111,41 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+inline void IslandTreasureTest(TestSuite &suite) {
+    using namespace save_test_detail;
+    Test test(__func__);
+    fresh();
+    player = Player();
+    gameState.state = GameState_t::WORLD;
+    struct Reward { uint8_t x, y, id; };
+    // Six island lures, the two tunnel lockers and two side chests.
+    constexpr Reward rewards[] = {
+        {99, 60, 7}, {65, 64, 4}, {69, 44, 2}, {103, 45, 5},
+        {50, 46, 8}, {122, 59, 11}, {115, 186, 3}, {162, 194, 9},
+        {55, 58, 130}, {116, 50, 135},
+    };
+    for (bool reload : {false, true}) {
+        if (reload) {
+            SaveController::begin(GameState_t::WORLD);
+            while (saveInProgress()) SaveController::advance();
+            worldProgress() = {};
+            item::inventoryClear(player.inventory);
+            test.assert(SaveController::load(), true, "island checkpoint reloads");
+        }
+        for (const Reward &reward : rewards) {
+            const uint16_t tile = (reward.y << 8) | reward.x;
+            const auto kind = reward.id & 128 ? item::ItemKind::Consumable : item::ItemKind::Lure;
+            test.assert(FieldSource::chestOpened(tile), reload, "island chest claim state");
+            test.assert(FieldSource::tryChest(tile), true, "island chest interaction");
+            test.assert(FieldSource::dialogOpen(), !reload, "only first visit awards loot");
+            test.assert(item::inventoryCount(player.inventory, kind, reward.id & 127),
+                        1, "island reward granted exactly once");
+            FieldSource::dismiss();
+        }
+    }
+    suite.addTest(test);
+}
+
 inline void WorldProgressTest(TestSuite &suite) {
     using namespace save_test_detail;
     Test test(__func__);
@@ -1175,5 +1210,6 @@ inline void SaveSuite(TestRunner &runner) {
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);
     WorldProgressTest(suite);
+    IslandTreasureTest(suite);
     runner.addTestSuite(suite);
 }

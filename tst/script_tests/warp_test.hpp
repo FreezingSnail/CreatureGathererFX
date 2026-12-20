@@ -373,6 +373,11 @@ inline void EventFixtureTest(TestRunner &runner) {
             {114, 74, 116, 74, 0, ""},
             {89, 74, 13, 138, 0, ""},
             {9, 138, 86, 76, 0, ""},
+            // Both tunnel routes land one step clear of their return pads.
+            {94, 73, 100, 196, 0, ""}, {100, 197, 94, 74, 0, ""},
+            {91, 56, 135, 194, 0, ""}, {135, 195, 91, 57, 0, ""},
+            {106, 57, 149, 184, 0, ""}, {149, 185, 106, 58, 0, ""},
+            {112, 73, 169, 195, 0, ""}, {169, 196, 112, 74, 0, ""},
         };
         for (const Gate &g : returns) {
             if (!loadSlot(gates, Chunk::chunkOfLocation(To1D(g.x, g.y)), slot))

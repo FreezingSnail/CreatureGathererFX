@@ -22,14 +22,14 @@ static const uint8_t treasureData[][3] PROGMEM = {
     {150, 124, 135}, // Archive chest - Crystal
     {105, 166, 10}, // Fault chest - Earth lure tier 2
     {117, 165, 130}, // Eclipse chest - Elixir
-    {99, 60, 6}, // Driftwood chest - Wind lure
+    {99, 60, 7}, // Driftwood chest - Fine wind lure
     {115, 186, 3}, // Tide locker - Water lure
     {162, 194, 9}, // Prism chest - Earth lure
-    {65, 64, 3}, // Shoal chest - Water lure
-    {69, 44, 6}, // Briar chest - Wind lure
-    {103, 45, 9}, // Crown cache - Earth lure
-    {50, 46, 3}, // Wreck locker - Water lure
+    {65, 64, 4}, // Shoal chest - Fine water lure
+    {69, 44, 2}, // Briar chest - Pure spirit lure
+    {103, 45, 5}, // Crown cache - Pure water lure
+    {50, 46, 8}, // Wreck locker - Pure wind lure
     {55, 58, 130}, // Keel chest - Elixir
-    {122, 59, 9}, // Basalt chest - Earth lure
+    {122, 59, 11}, // Basalt chest - Pure earth lure
     {116, 50, 135}, // Crater cache - Crystal
 };

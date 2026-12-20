@@ -49,7 +49,8 @@ your rewards and victories.
 After the final captain, take Saltwind Bridge between Starter Town and
 Fossil Grotto. Its two hatches lead through Tideway and Quartz Cut to Gull
 Island. Footbridges connect Gull Island to Crown Reef and Starfall Crater,
-and Windward Shoals to Briar Isle and Wreck Cove.
+and Windward Shoals to Briar Isle and Wreck Cove. See the
+[island guide](docs/postgame-islands.md) for optional challenges and chest locations.
 
 ### Collecting all 64 creatures
 

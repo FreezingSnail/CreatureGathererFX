@@ -180,7 +180,7 @@ function loadGeneratedCollision() {
   return word;
 }
 
-function bfsReachable(word, startX, startY) {
+function bfsReachable(word, startX, startY, exits = new Set()) {
   const visited = new Set();
   const key = (x, y) => `${x},${y}`;
   if (!isWalkableWord(word(startX, startY))) return visited;
@@ -188,6 +188,7 @@ function bfsReachable(word, startX, startY) {
   visited.add(key(startX, startY));
   while (queue.length) {
     const [x, y] = queue.shift();
+    if (exits.has(key(x, y))) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx;
       const ny = y + dy;
@@ -704,6 +705,43 @@ test('the unpacked map encounter grids stay inert sentinels', () => {
     for (let x = area.min_x; x <= area.max_x; x += 1) {
       assert.equal(worldMap.encounters[y][x], -1,
         `unpacked encounters[${y}][${x}] stays the -1 sentinel`);
+    }
+  }
+});
+
+test('offshore landings lead to each chest, collector and return pad without walking through warps', () => {
+  const word = loadGeneratedCollision();
+  const exits = new Set(worldMap.scripts
+    .filter(r => r.script.startsWith('on stand;') && r.script.includes('warp '))
+    .map(r => `${r.x},${r.y}`));
+  const trainers = new Map();
+  for (const {x, y, script} of worldMap.scripts) {
+    const match = script.match(/\btrain (\d+);/);
+    if (match) trainers.set(Number(match[1]), [x, y]);
+  }
+  const routes = [
+    // Start, return pads, chests, and inclusive trainer ranges.
+    [[74, 64], [[74, 65]], [[65, 64], [69, 44], [50, 46], [55, 58]], [[97, 104], [110, 113]]],
+    [[99, 50], [[99, 51], [91, 56], [106, 57]], [[99, 60], [103, 45], [122, 59], [116, 50]],
+      [[87, 88], [105, 109], [114, 118]]],
+    [[100, 196], [[100, 197], [135, 195]], [[115, 186]], [[89, 92]]],
+    [[149, 184], [[149, 185], [169, 196]], [[162, 194]], [[93, 96]]],
+    [[90, 74], [[89, 74], [94, 73], [112, 73], [114, 74]], [], [[85, 86]]],
+  ];
+  for (const [[x, y], pads, chests, ranges] of routes) {
+    const reached = bfsReachable(word, x, y, exits);
+    for (const pad of pads) {
+      assert.ok(exits.has(String(pad)) && reached.has(String(pad)), 'exit ' + pad);
+    }
+    for (const exit of exits) reached.delete(exit);
+    for (const [cx, cy] of chests) {
+      assert.equal(tileIdOf(word(cx, cy)), 419, 'closed chest ' + [cx, cy]);
+      assert.ok(reachablePoint(reached, word, cx, cy), 'chest ' + [cx, cy]);
+    }
+    for (const [first, last] of ranges) {
+      for (let id = first; id <= last; id++) {
+        assert.ok(reachablePoint(reached, word, ...trainers.get(id)), 'collector ' + id);
+      }
     }
   }
 });
