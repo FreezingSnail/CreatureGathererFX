@@ -1,0 +1,49 @@
+# Where to edit Creature Gatherer
+
+Open [cgfx-project.json](../cgfx-project.json) with **Open project** in CreatureGathererTools.
+Paths in the manifest resolve relative to its directory. Run the commands below from the FX root.
+
+## Source map
+
+| Change | Edit here | Check |
+| --- | --- | --- |
+| Terrain, scripts, NPCs and stamps | [World map](../maps/world_map.json) in the Map tab, [blocks](../blocks.json) in Blocks | Keep the editor's GameMap format. Use Tiled for interchange. |
+| Collision and encounter properties | [Tile properties](../maps/tiles.tsx) | GID 0 is void. GID N displays frame N−1 on device and frame N in the editor. The largest GID is 1023. |
+| Tile artwork | [Base](../images/tiles.png), [editor](../images/tiles-editor.png), [packed](../images/tiles_16x16.png), [NPCs](../images/npc_16x16.png) | Keep the editor's extra blank frame. The [habitat atlas](assets/habitat-tiles/atlas.png) is a validation input. |
+| World rules and travel | [Starter area](../data/beta-area.toml), [other areas and rooms](../data/areas/), [encounters](../fxdata/data/encounters.txt) | Check [world authoring](../data/world-authoring.json), [asset catalog](../data/world-assets.json) and [Open Bay contracts](../open-bay-contracts.json). |
+| Species, evolution and trainers | [Roster](../data/json/creatures.json), [growth](../data/growth.toml), [opponents](../data/opponents.csv) | Preserve species IDs. Use lowercase roster names for trainer slots. |
+| Battles and items | [Duel](../data/duel.toml), [presets](../data/battle-presets.toml), [arena](../data/arena.csv), [consumables](../data/consumables.csv) | The arena generation script also reads the [team template](../fxdata/data/teams.txt). |
+| Sprites, strings and layout | [Sprite inputs](../fxsprites.toml), [strings](../data/text/strings.txt), [pack layout](../fxlayout.toml) | Keep declaration order and case-sensitive filenames. Check the layout for raw binary inputs such as duelchart.bin. |
+| Sound | [Music catalog and conversion](../data/music/README.md), [editable scores](../examples/music_authoring/README.md) | Keep immutable streams under data/music/source. FX requires sound. |
+
+## Regeneration
+
+Use the matching sibling compiler as described in the [build instructions](../README.md#generate-and-validate).
+
+```sh
+export PATH="$PWD/../CreatureGathererTools/target/debug:$PATH"
+make gen
+make verify-generated
+make test-open-bay
+git status --short
+```
+
+Change the inputs and regenerate. Stage tracked mirrors together, including
+`src/fxdata.h`, generated flags and opcodes, `fxdata/battleEffects/Sprites.txt`
+and `tst/fxdatatest/generated/` when affected. Keep `fxdata/generated/`,
+`fxdata/Sprites.txt`, converted music, `build/` and `dist/` out of Git.
+Keep intentional test inputs in `tst/` and `tools/tests/fixtures/`, including invalid examples.
+Run the sound-enabled release checks in [AGENTS.md](../AGENTS.md) before landing a batch.
+
+## Placement rules
+
+Use lowercase kebab-case for new documentation and study folders. Keep the existing
+Arduino names, generated symbols and compiler paths. Use `art/` for editable art,
+`images/` for production sheets and `build/studies/` for disposable renders.
+Keep gallery assets needed for offline browsing beside their documentation.
+Keep historical notes and sprite reviews in `docs/archive/`, self-contained source
+snapshots in `archive/` and the active battle reference in `mock/`.
+
+Before retiring a file, check the sibling compiler and editor defaults, Make, CI,
+tests, globs, gallery scripts and relative links. Reproduce derived files before
+removing copies. Preserve unique sources and provenance.

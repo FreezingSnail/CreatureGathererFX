@@ -21,6 +21,11 @@ review flow, build-lane serialization, and bridge launch examples.
 
 ## Content authoring: start here
 
+Use [the authoring guide](docs/authoring.md) to locate current inputs before
+editing. Keep reproducible scratch previews under `build/studies/`. Preserve
+published gallery dependencies, original artwork and test fixtures. Check
+sibling Tools consumers and relative asset links before retiring a path.
+
 - This repository owns game content and firmware; sibling `../CreatureGathererTools`
   owns the supported desktop editor and native `cgfx-tools` compiler/packer. Read
   its `AGENTS.md` and `README.md` before changing authoring behavior. Starting a
@@ -37,7 +42,7 @@ review flow, build-lane serialization, and bridge launch examples.
 ### Project and editor entry points
 
 1. Read `cgfx-project.json`: it selects `maps/world_map.json`,
-   `images/tiles.png` for the map sheet, `images/npc_16x16.png` for NPCs, and
+   `images/tiles.png` for the base sheet, `images/tiles-editor.png` for the editor, `images/npc_16x16.png` for NPCs, and
    the content contracts/output locations. Relative values resolve from the
    manifest's directory, not the shell's working directory.
 2. Launch the existing CreatureGathererTools desktop app and use **Open project**

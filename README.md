@@ -5,6 +5,9 @@ Creature collecting demake game for the Arduboy.
 The game uses native `Arduboy2Base` 1bpp rendering at 52 fps. Each loop updates and renders once,
 then presents the frame with `FX::display(CLEAR_BUFFER)`.
 
+See the [authoring guide](docs/authoring.md) for editable game data, map and art sources,
+regeneration commands and archive conventions.
+
 Workflow conventions distilled from past waves live in `docs/dev-flow.md`; agent instructions live
 in `AGENTS.md`.
 
