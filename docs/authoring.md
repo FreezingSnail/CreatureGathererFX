@@ -47,3 +47,28 @@ snapshots in `archive/` and the active battle reference in `mock/`.
 Before retiring a file, check the sibling compiler and editor defaults, Make, CI,
 tests, globs, gallery scripts and relative links. Reproduce derived files before
 removing copies. Preserve unique sources and provenance.
+
+## Verify a clean checkout
+
+Start from a fresh FX checkout named `CreatureGathererFX` with the matching
+Tools binary first on PATH. Use [the project setup instructions](../README.md#generate-and-validate)
+and set `ARDENS` to the headless-capable emulator executable. Run the regeneration
+commands above, then check the release and a second generation.
+
+```sh
+make final-gate
+make suite-report
+shasum -a 256 dist/fxdata.bin
+make gen
+make verify-generated
+shasum -a 256 dist/fxdata.bin
+git status --short
+```
+
+The two hashes should agree and Git should show no changes. Compare against
+the prior cart with the same compiler revision, since the pack includes a
+version stamp. Open the project manifest and inspect the world, tile palette,
+block library and a script. Keep Tiled session files local. If work on a
+study produces new files in source directories, check whether the gallery
+needs them before staging. [Overworld exports](overworld-fresh.md) use a
+shared Tiled layout and provide a local command for all nine variants.

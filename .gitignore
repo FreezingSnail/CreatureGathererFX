@@ -23,17 +23,17 @@ src/fxdata/images/npc_16x16.png:Zone.Identifier
 fxdata/generated/*
 fxdata/Sprites.txt
 media/*
-imgui.ini
-*.o
 *.o.*
 Notes/.obsidian
 tst/fxdatatest/src/*
 tst/fxdatatest/test_*/
 *__pycache__
-*tiled-*
+*.tiled-session
+/map_data.tiled-project
 .cache/
 
 # Beads / Dolt files (added by bd init)
+/.beads.gate.lock
 .dolt/
 *.db
 .beads-credential-key
