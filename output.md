@@ -1,37 +1,40 @@
 # CreatureGathererFX session reports
 
-Earlier work is in the [regional trainer and duel report](docs/reports-archive/2026-12-20-duels.md).
+Earlier work is in the [island and gathering report](docs/reports-archive/2026-12-20-islands.md).
 
-## 2026-12-20 · tgf1.1 and tgf1.2 · Offshore expeditions
+## 2026-12-20 · 4kff.1 · Captain dialogue
 
-Three Luna audits ran concurrently. Island inventory and reward planning
-took about three minutes. Two follow-ups drafted tests during implementation.
-I corrected landing positions to use the script destinations and isolated
-the save test from the existing interrupted-checkpoint cases. Implementation
-and host checks took about three minutes before the 166-second batch gate.
+Two Luna audits reviewed text limits and save coverage while I traced the
+live map. I updated seven scripts, kept every original objective, flag,
+warp and opponent, and added two-page captain hints and specific follow-ups.
+The Fossil victory message remains unchanged. See the [18 packed panels](docs/captain-dialogue.html).
 
-The [island guide](docs/postgame-islands.md) lists the six optional goals.
-Each main chest now gives a different station-compatible lure. The eight
-island and two tunnel chests retain their saved row numbers. The new checks
-exercise the actual inventory grant, checkpoint reload and repeat claim at
-all ten. Generated collision checks reach both island chains, all 34 offshore,
-bridge and tunnel opponents, chests and return pads. VM checks cover eight
-tunnel warps alongside the existing ferry and bridge locks and returns.
+Preparation and editing took about three minutes. The shared compile pass
+covered 55 suites in about 90 seconds. Eight focused Ardens suites passed,
+including all six journeys, scripts and the two-area production test. The
+Fossil journey checks the saved flag bytes and restores them through
+allRegions. Byte 1 contains the Grotto and Orrery flags and byte 2 contains
+the bell and Heartseed flags. It also verifies defeat recovery and the
+River Forks return ferry. Host VM checks now follow each affected captain
+from refusal to victory and a repeat visit.
 
-Open Bay contracts passed 17/17. make test, make testvm, make final-gate
-and make suite-report passed. Run 20261220T233730Z-22766 reports 54,218
-general, 346 world and 1,497 VM assertions, 53/53 selected device suites
-and 39 audio checks with no underruns or errors. Flash remains 29,316 bytes
-and static RAM 1,845 bytes. No physical hardware playthrough was performed.
+The packed data grew from 820,341 to 822,461 bytes. Five extra 384-byte
+panels account for 1,920 bytes and the text table grew by 200 bytes.
+The preview uses copies of the packed panels with the runtime continuation
+marker. A Node DOM stub checked all tabs and compared each panel with cart
+data. No physical device or human playthrough was used.
 
-## 2026-12-20 · dijq.1 · Station study
+make gen, make fxtest-compile-all, make testvm, the targeted emulator
+runs, make final-gate and make suite-report passed. Run
+20261221T002305Z-56754 took 154 seconds. Host totals were 54,218 general,
+346 world and 1,542 VM. All 53 selected suites passed, including 39 audio
+checks with zero underruns or errors. Shipping flash was 29,312 bytes
+(384 bytes free), static RAM 1,845 bytes.
 
-About four minutes overlapping the island gate, including a Luna review
-of the state machine and rendering. The [comparison and observation
-guide](docs/planning/2026-12-20-gathering/README.md) covers the current
-flow, explicit step feedback and instant selection. A Node canvas stub
-exercised the browser model across all three versions and four scenarios,
-including refusal, withdrawal and retry. The device gate passed 140 station
-and 24 station view assertions on the existing game. The study is silent
-and uses simplified controls. No new player observations were collected.
-Keep dijq.1 open and leave the firmware decision for dijq.2.
+## 2026-12-20 · 4kff.2 · Finale review
+
+A third Luna survey and my route and script review overlapped the build
+for about three minutes. The [comparison](docs/finale-options.md) records
+the existing Grotto ending, a possible island epilogue and conflicts with
+the old Reliquary Steps plan. Trainer 31, the proposed land and the Orrery
+flag are already in use. The owner gate jjzz stays open.

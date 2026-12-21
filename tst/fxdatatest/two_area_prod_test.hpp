@@ -538,7 +538,7 @@ void test_two_area_prod(FxTest &test) {
     // --- trainer 25 row (BiggestSquid species 8 level 10) victory flag ------
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     ok = !getFlagById(gameState, flag_signal_bell) && pressA() &&
-         dialogMenu.peek() && pressA() && !dialogMenu.peek();
+         dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(23, 216, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
@@ -557,7 +557,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer25 win flag preserves beta
-    pressA(); // dismiss Bay cleared
+    pressA(); // dismiss fleet news
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
@@ -592,7 +592,7 @@ void test_two_area_prod(FxTest &test) {
     ok = !getFlagById(gameState, flag_dewcap_complete);
     placeAt(68, 29, Direction::DOWN);
     ok &= !getFlagById(gameState, flag_heartseed) && pressA() &&
-         dialogMenu.peek() && pressA() && !dialogMenu.peek();
+         dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(71, 215, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
@@ -612,7 +612,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer27 win sets dewcap flag
-    pressA(); // dismiss Grove cleared
+    pressA(); // dismiss grove news
     placeAt(68, 29, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&

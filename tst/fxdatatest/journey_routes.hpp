@@ -132,7 +132,9 @@ __attribute__((noinline)) bool followJourney(const uint8_t *route) {
 bool completeObjective(Direction facing, uint16_t flag, const uint8_t *route) {
     const uint16_t start = gameState.playerLocation;
     face(facing);
-    if (getFlagById(gameState, flag) || !pressA() || !dialogMenu.peek() ||
+    // The first page gives the stakes, the second names the landmark.
+    if (getFlagById(gameState, flag) || !pressA() || dialogMenu.dialogCount != 2 ||
+        !pressA() || !dialogMenu.peek() ||
         !pressA() || dialogMenu.peek()) return false;
     return followJourney(route) && gameState.playerLocation == start &&
            getFlagById(gameState, flag);

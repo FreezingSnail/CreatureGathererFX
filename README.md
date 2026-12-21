@@ -34,8 +34,11 @@ your rewards and victories.
 | Objective | Who requires it |
 | --- | --- |
 | Ring the signal bell in Sunken Works below the lighthouse | Shellstone captain |
-| Recover the Heartseed through the hollow stump | Dewcap captain |
+| Wake the Heartseed inside the hollow stump | Dewcap captain |
 | Align the Orrery inside the skull arch | Fossil Grotto captain |
+
+See the [captain dialogue](docs/captain-dialogue.html) for the clues,
+objective messages and return visits. The preview includes ending spoilers.
 
 | Crossing | Unlock |
 | --- | --- |

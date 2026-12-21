@@ -377,11 +377,7 @@ inline void test_huskfield_journey(FxTest &test) {
          gameState.playerLocation == at(36, 79);
     JOURNEY_CHECK(ok); // Bay captain approach
     face(Direction::DOWN);
-    JOURNEY_CHECK(!getFlagById(gameState, flag_signal_bell) && pressA() &&
-                  dialogMenu.peek() && pressA() && !dialogMenu.peek()); // Captain locked
-    JOURNEY_CHECK(followJourney(BELL_WALK)); // Lighthouse stairs
-    JOURNEY_CHECK(gameState.playerLocation == at(36, 79) &&
-                  getFlagById(gameState, flag_signal_bell)); // Signal bell
+    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK));
     face(Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&

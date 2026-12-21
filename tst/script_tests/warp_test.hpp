@@ -400,11 +400,15 @@ inline void EventFixtureTest(TestRunner &runner) {
         uint8_t slot[128];
         struct Objective {
             uint8_t x, y, exitX, exitY, bossX, bossY, trainer, flag;
+            const char *problem, *hint, *result, *aftermath;
         };
         const Objective goals[] = {
-            {23, 216, 68, 98, 36, 80, 25, 20},
-            {71, 215, 79, 25, 68, 30, 27, 21},
-            {111, 165, 127, 71, 117, 72, 30, 10},
+            {23, 216, 68, 98, 36, 80, 25, 20,
+             "Three boats lost", "Ring the bell", "Three horns reply", "made it home"},
+            {71, 215, 79, 25, 68, 30, 27, 21,
+             "no leaves grew", "inside the stump", "Buds line the path", "have leaves again"},
+            {111, 165, 127, 71, 117, 72, 30, 10,
+             "star chart", "Align the Orrery", "Six islands glow", "Island boats sail"},
         };
         for (const auto &g : goals) {
             const auto boss = To1D(g.bossX, g.bossY);
@@ -415,18 +419,38 @@ inline void EventFixtureTest(TestRunner &runner) {
             auto request = vm.runLocal(slot, stance, boss, EventFacts());
             assertRequest(objectives, request, EventRequestKind::None, 0, 0, 0,
                           "captain refuses before dungeon completion");
-            objectives.assert(dialogMenu.dialogCount, uint8_t(1), "captain gives a hint");
+            objectives.assert(dialogMenu.dialogCount, uint8_t(2), "captain explains the problem and task");
+            objectives.assert(textString(dialogText(0)).find(g.problem) != std::string::npos,
+                              true, "first page explains the stakes");
+            objectives.assert(textString(dialogText(1)).find(g.hint) != std::string::npos,
+                              true, "second page gives a concrete clue");
             dialogMenu.clear();
             if (!loadSlot(objectives, Chunk::chunkOfLocation(goal), slot)) break;
             request = vm.runLocal(slot, goal, goal, EventFacts());
             assertRequest(objectives, request, EventRequestKind::Warp, g.exitX, g.exitY, 0,
                           "objective returns to the entrance");
             objectives.assert(getFlagById(gameState, g.flag), true, "objective recorded");
+            objectives.assert(dialogMenu.dialogCount, uint8_t(2), "objective has a two-page payoff");
+            objectives.assert(textString(dialogText(0)).find(g.result) != std::string::npos,
+                              true, "objective resolves the local problem");
             dialogMenu.clear();
             if (!loadSlot(objectives, Chunk::chunkOfLocation(stance), slot)) break;
             request = vm.runLocal(slot, stance, boss, EventFacts());
             assertRequest(objectives, request, EventRequestKind::Train, g.trainer, 0, 0,
                           "captain accepts after dungeon completion");
+            objectives.assert(dialogMenu.peek(), false, "no stale hint before battle");
+            if (!loadSlot(objectives, Chunk::GLOBAL_SCRIPT_SLOT_BASE + 3, slot)) break;
+            EventFacts win;
+            win.trainer = g.trainer;
+            vm.runGlobal(slot, win);
+            dialogMenu.clear();
+            if (!loadSlot(objectives, Chunk::chunkOfLocation(stance), slot)) break;
+            request = vm.runLocal(slot, stance, boss, EventFacts());
+            assertRequest(objectives, request, EventRequestKind::None, 0, 0, 0,
+                          "returning to a cleared captain cannot start another fight");
+            objectives.assert(dialogMenu.dialogCount, uint8_t(1), "one repeat page");
+            objectives.assert(textString(dialogText(0)).find(g.aftermath) != std::string::npos,
+                              true, "captain reports what changed");
         }
     }
     suite.addTest(objectives);
