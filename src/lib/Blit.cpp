@@ -70,21 +70,24 @@ void fillRect(int16_t x, int16_t y, uint8_t w, uint8_t h, uint8_t color) {
     if (y < 0) y = 0;
     if (right > 128) right = 128;
     if (bottom > 64) bottom = 64;
-    const uint8_t firstPage = static_cast<uint8_t>(y >> 3);
-    const uint8_t lastPage = static_cast<uint8_t>((bottom - 1) >> 3);
-    for (uint8_t page = firstPage; page <= lastPage; ++page) {
-        uint8_t mask = 0xFF;
-        if (page == firstPage)
-            mask &= static_cast<uint8_t>(0xFF << (y & 7));
+    fillRectInBounds(x, y, right - x, bottom - y, color);
+}
+
+void fillRectInBounds(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint8_t color) {
+    if (!w || !h) return;
+    const uint8_t last = y + h - 1;
+    const uint8_t lastPage = last >> 3;
+    uint8_t mask = static_cast<uint8_t>(0xFFu << (y & 7));
+    for (uint8_t page = y >> 3; page <= lastPage; ++page) {
         if (page == lastPage)
-            mask &= static_cast<uint8_t>(
-                0xFF >> (7 - ((bottom - 1) & 7)));
+            mask &= static_cast<uint8_t>(0xFFu >> (7 - (last & 7)));
         uint8_t *dest = &Arduboy2Base::sBuffer[page * 128 + x];
-        for (int16_t c = x; c < right; ++c) {
+        for (uint8_t c = 0; c < w; ++c) {
             if (color) *dest |= mask;
             else *dest &= static_cast<uint8_t>(~mask);
             ++dest;
         }
+        mask = 0xFF;
     }
 }
 }

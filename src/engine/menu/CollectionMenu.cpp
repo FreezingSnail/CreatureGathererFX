@@ -136,7 +136,7 @@ void drawRoot(const CollectionMenu &m) {
 // right gutter outside the 80-px cell.
 void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
                         uint8_t levelX, uint8_t y, bool invert) {
-    if (invert) Blit::fillRect(nameX, y, kNameMaxWidth, 8, WHITE);
+    if (invert) Blit::fillRectInBounds(nameX, y, kNameMaxWidth, 8, WHITE);
     drawText(nameX, y, m.rowName[row], m.rowWidth[row],
              FRAME(invert ? 1 : 0));
     PpGlyph::number(levelX, static_cast<uint8_t>(y + 1), m.rowLevel[row]);

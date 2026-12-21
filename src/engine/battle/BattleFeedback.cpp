@@ -120,7 +120,7 @@ bool BattleFeedback::done() const { return phase_ != 0; }
 
 void BattleFeedback::draw() const {
     if (lines_[0] == 0 && lines_[1] == 0) return;
-    Blit::fillRect(0, 40, 128, 24, BLACK);
+    Blit::fillRectInBounds(0, 40, 128, 24, BLACK);
     drawLine(lines_[0], widths_[0], 48);
     drawLine(lines_[1], widths_[1], 56);
 }

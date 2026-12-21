@@ -44,6 +44,21 @@ inline void BlitSuite(TestRunner &runner) {
         }
     }
     for (uint8_t color = 0; color < 2; ++color) {
+        // Grow the reference by one scanline per height, up to the bottom edge.
+        for (uint8_t x : {0, 78}) for (uint8_t y = 0; y < 64; ++y) {
+            memset(expected, 0xA5, sizeof(expected));
+            for (uint8_t row = y; row < 64; ++row) {
+                for (uint8_t col = x; col < 128; ++col) {
+                    uint8_t &dest = expected[(row / 8) * 128 + col];
+                    if (color) dest |= 1 << (row & 7);
+                    else dest &= ~(1 << (row & 7));
+                }
+                memset(Arduboy2Base::sBuffer, 0xA5, sizeof(expected));
+                Blit::fillRectInBounds(x, y, 128 - x, row - y + 1, color);
+                test.assert(memcmp(expected, Arduboy2Base::sBuffer, sizeof(expected)), 0,
+                            "fixed rectangle matches pixel reference");
+            }
+        }
         for (int16_t x : xs) for (int16_t y : ys) {
             memset(expected, 0xA5, sizeof(expected));
             memset(Arduboy2Base::sBuffer, 0xA5, 1024);
@@ -63,6 +78,8 @@ inline void BlitSuite(TestRunner &runner) {
     fxDataFake::readCount = 0;
     Blit::draw(10,10,0,8,0,0,0);
     Blit::draw(10,10,5,0,0,0,0);
+    Blit::fillRectInBounds(50,10,0,1,WHITE);
+    Blit::fillRectInBounds(0,0,128,0,BLACK);
     Blit::fillRect(10,10,0,8,WHITE);
     Blit::fillRect(10,10,5,0,BLACK);
     test.assert(memcmp(expected, Arduboy2Base::sBuffer, 1024), 0, "zero dimensions preserve buffer");

@@ -79,7 +79,7 @@ constexpr uint24_t itemLabel = items;
 // One action row: selected cells invert, matching the pick-row convention.
 void drawActionRow(uint8_t y, uint8_t width, uint24_t address,
                    uint8_t labelWidth, bool selected) {
-    if (selected) Blit::fillRect(0, y, width, 8, WHITE);
+    if (selected) Blit::fillRectInBounds(0, y, width, 8, WHITE);
     drawText(4, y, address, labelWidth, selected ? 1 : 0);
 }
 
@@ -294,7 +294,7 @@ void BattleMenu::draw() const {
         const uint8_t rows = actionRowCount(flags_);
         const uint8_t width = rows == 3 ? 80 : 128;
         const uint8_t firstY = rows == 3 ? 40 : 48;
-        Blit::fillRect(0, firstY, width, static_cast<uint8_t>(rows * 8), BLACK);
+        Blit::fillRectInBounds(0, firstY, width, static_cast<uint8_t>(rows * 8), BLACK);
         uint8_t row = 0;
         if (flags_ & ALLOW_GATHER) {
             drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, gather,
@@ -316,7 +316,7 @@ void BattleMenu::draw() const {
 
     // The bench picker strip matches the pick row: a black band whose selected
     // row is a white cell.
-    Blit::fillRect(0, 48, 128, 16, BLACK);
+    Blit::fillRectInBounds(0, 48, 128, 16, BLACK);
 
     if (page == PAGE_PARTY) {
         for (uint8_t row = 0; row < payload_.party.count; ++row) {
@@ -325,7 +325,7 @@ void BattleMenu::draw() const {
             if (cursor_ == row) {
                 // White selected cell, dark text; unselected rows are white text
                 // on the black strip, matching the pick row convention.
-                Blit::fillRect(0, y, 128, 8, WHITE);
+                Blit::fillRectInBounds(0, y, 128, 8, WHITE);
             }
             drawText(4, y, payload_.party.names[row],
                      payload_.party.widths[row],

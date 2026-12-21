@@ -26,7 +26,7 @@ uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
 }
 
 void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
-    Blit::fillRect(48, y, 32, 20, BLACK);
+    Blit::fillRectInBounds(48, y, 32, 20, BLACK);
     // The duel HUD shows numerals on both sides; the foe panel drops the FOE
     // label and hugs its numerals to the top so they stay disjoint from the
     // y=10 bar.
@@ -41,9 +41,9 @@ void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
     PpGlyph::number(end + 4, numberY, creature.maxHp);
 
     const uint8_t barY = y == 0 ? 10 : 35;
-    Blit::fillRect(49, barY, 30, 3, WHITE);
-    Blit::fillRect(50, barY + 1, 28, 1, BLACK);
-    Blit::fillRect(50, barY + 1, hpWidth(hp, creature.maxHp), 1, WHITE);
+    Blit::fillRectInBounds(49, barY, 30, 3, WHITE);
+    Blit::fillRectInBounds(50, barY + 1, 28, 1, BLACK);
+    Blit::fillRectInBounds(50, barY + 1, hpWidth(hp, creature.maxHp), 1, WHITE);
 }
 
 // Duel team pips: one cell per original member, alive = 2x3, active underline
@@ -59,8 +59,8 @@ void drawPips(const BattleState &state, uint8_t side, uint8_t y) {
             ? state.active[side].hp : state.bench[side][bench].hp;
         if (original != active) ++bench;
         const uint8_t x = static_cast<uint8_t>(72 + original * 3);
-        if (hp != 0) Blit::fillRect(x, y, 2, 3, WHITE);
-        if (original == active) Blit::fillRect(x, y + 4, 2, 1, WHITE);
+        if (hp != 0) Blit::fillRectInBounds(x, y, 2, 3, WHITE);
+        if (original == active) Blit::fillRectInBounds(x, y + 4, 2, 1, WHITE);
     }
 }
 
@@ -94,8 +94,8 @@ void drawBadges(const BattleState &state) {
         for (uint8_t i = 0; i < count && i < 2; ++i) {
             const uint8_t x = isPlayer ? static_cast<uint8_t>(113 - i * 12)
                                        : static_cast<uint8_t>(1 + i * 12);
-            Blit::fillRect(static_cast<int16_t>(x) - 1, 36, 12, 12, WHITE);
-            Blit::fillRect(x, 37, 10, 10, BLACK);
+            Blit::fillRectInBounds(x - 1, 36, 12, 12, WHITE);
+            Blit::fillRectInBounds(x, 37, 10, 10, BLACK);
             drawDuelIcon(static_cast<uint8_t>(x + 1), 38, types[i]);
         }
     }
@@ -137,7 +137,7 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
     uint8_t x = 4;
     for (uint8_t index = 0; index < count; ++index) {
         const bool selected = cursor >= 0 && static_cast<uint8_t>(cursor) == index;
-        if (selected) Blit::fillRect(x, 48, static_cast<uint8_t>(cell - 2), 14, WHITE);
+        if (selected) Blit::fillRectInBounds(x, 48, static_cast<uint8_t>(cell - 2), 14, WHITE);
         if (index < cells.options) {
             drawTypeIcon(static_cast<uint8_t>(x + (cell - 2 - 8) / 2), 50,
                          cells.types[index], selected);
@@ -230,7 +230,7 @@ void duelCaption(uint8_t feedback, uint24_t &address, uint8_t &width) {
 
 // One signed damage figure: a dash then the number.
 void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
-    Blit::fillRect(x, y + 2, 3, 1, WHITE);
+    Blit::fillRectInBounds(x, y + 2, 3, 1, WHITE);
     PpGlyph::number(static_cast<uint8_t>(x + 4), y, amount);
 }
 
@@ -238,7 +238,7 @@ void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
 // damage figures. The mock prints the player's outgoing damage first, so
 // damage[opponent] (dealt to the foe) precedes damage[player].
 void drawDuelFeedback(const BattleState &state) {
-    Blit::fillRect(0, 48, 128, 16, BLACK);
+    Blit::fillRectInBounds(0, 48, 128, 16, BLACK);
     if (state.reveal[0] != duel::NO_TYPE)
         drawDuelIcon(6, 50, state.reveal[0]);
     if (state.reveal[1] != duel::NO_TYPE)
@@ -286,7 +286,7 @@ void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
     // 50px union of the resting and inset positions so no stale column stays.
     const uint8_t clearX = isPlayer
         ? static_cast<uint8_t>(battle_layout::playerX - 2) : 0;
-    Blit::fillRect(clearX, 0, battle_layout::spriteSize + 2,
+    Blit::fillRectInBounds(clearX, 0, battle_layout::spriteSize + 2,
                    battle_layout::spriteSize, BLACK);
     // level 0 is the empty-active sentinel (empty or exhausted party). Draw no
     // sprite, so a drained slot never renders species 0 as an occupied creature.

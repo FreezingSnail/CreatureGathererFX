@@ -170,9 +170,9 @@ unchanged. Music data reads use the separate audio read category and never consu
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,520 of 29,696 bytes of flash** and
+The shipping build with music uses **29,342 of 29,696 bytes of flash** and
 **1,846 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, 2026-12-20). That leaves 176 bytes of flash. Use `make ram` to check
+LTO, 2026-12-20). That leaves 354 bytes of flash. Use `make ram` to check
 the current budget. The image uses `FX_DATA_PAGE` at `0xf217`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio

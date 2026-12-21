@@ -196,7 +196,7 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
         // rows. The count/price stays in the black left gutter beside the cell.
         const bool selected =
             static_cast<uint8_t>(m.view.windowStart + row) == m.view.cursor;
-        if (selected) Blit::fillRect(12, y, 116, 8, WHITE);
+        if (selected) Blit::fillRectInBounds(12, y, 116, 8, WHITE);
         drawText(17, y, m.rowName[row][0], itemPartWidth(kind, id, 0),
                  selected ? 1 : 0);
         if (kind == item::ItemKind::Lure)

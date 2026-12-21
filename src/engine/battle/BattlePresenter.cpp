@@ -601,7 +601,7 @@ void BattlePresenter::draw() const {
 
     // Scene sprites and HP bars shake through drawScene; keep the feedback
     // panel and its text stationary so damage remains easy to read.
-    Blit::fillRect(0, 40, 128, 24, BLACK);
+    Blit::fillRectInBounds(0, 40, 128, 24, BLACK);
     const uint8_t caption = static_cast<uint8_t>((flags_ & CAPTION_MASK) >> CAPTION_SHIFT);
     const int16_t yName = 40, yAction = 48, yDetail = 56;
 
