@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area
+.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area playtest-saves test-playtest-saves test-playtest-picker
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -134,6 +134,14 @@ WORLD_SCRIPT_PROFILE_TEXT ?= fxdata/generated/text.bin
 WORLD_SCRIPT_PROFILE_FIELD_SOURCES ?= fxdata/generated/fieldSources.txt
 ENCOUNTER_PROFILE_BIN ?= $(BUILD_DIR)/tools/check-encounter-profile
 ENCOUNTER_PROFILE_TEST_BIN ?= $(BUILD_DIR)/tests/encounter-profile
+PLAYTEST_SAVES_DIR ?= build/playtest-saves
+PLAYTEST_SAVES_BIN ?= $(BUILD_DIR)/tools/playtest-saves
+PLAYTEST_SAVES_SOURCES = tools/playtest-saves.cpp \
+	tst/src/FlashBackendFake.cpp \
+	src/save/Compaction.cpp \
+	src/save/Journal.cpp \
+	src/save/SaveFile.cpp \
+	src/item/Inventory.cpp
 ENCOUNTER_PROFILE_INPUT ?= fxdata/data/encounters.txt
 RAM_ELF ?= $(BUILD_DIR)/CreatureGathererFX.ino.elf
 AVR_NM ?= $(shell command -v avr-nm 2>/dev/null || find "$(HOME)/Library/Arduino15/packages" "$(HOME)/.arduino15/packages" -type f -path '*/tools/avr-gcc/*/bin/avr-nm' -print -quit 2>/dev/null)
@@ -154,6 +162,9 @@ help:
 		'  gen      package committed/generated FX inputs; prerequisite: cgfx-tools; output: $(DIST_DIR)/fxdata.bin' \
 		'  gen-if-needed reuse current generated FX outputs for opt-in demos; stale content regenerates' \
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
+		'  test-playtest-saves verify host-only playtest save generation, determinism, catalog, and error paths' \
+		'  test-playtest-picker verify the local playtest picker/launcher in isolated fixtures' \
+		'  playtest-saves generate labeled 32KiB current-v5 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
 		'  test-open-bay regenerate FX data and run native Open Bay content validation (no Node)' \
 		'  test-beta-area alias for test-open-bay' \
 		'  lure-world-preview optional Node lure-art/gallery export (not part of gen/check)' \
@@ -549,7 +560,7 @@ pack: music-convert encounter-profile-check
 	./tools/assert-fxdata-manifest.sh "$(FX_LAYOUT)" "$(FXDATA_MANIFEST)"; \
 	"$(ENCOUNTER_PROFILE_BIN)" "$(ENCOUNTER_PROFILE_INPUT)" src/fxdata.h "$(FXDATA_DATA_BIN)"
 
-check: gen test testvm test-open-bay test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
+check: gen test test-playtest-saves test-playtest-picker testvm test-open-bay test-world-script-profile world-script-profile-check test-encounter-profile test-manifest music-catalog-check test-generated-libs test-fxtest-ram test-avr-build-budget verify-generated build
 	@$(MAKE) --no-print-directory -j1 fxtest FXTEST_OPTIONAL=1 AUDIO=0
 ifneq ($(strip $(ARDENS)),)
 	@$(MAKE) --no-print-directory -j1 audio-smoke
@@ -787,6 +798,19 @@ test:
 test-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TEST_SOURCES),$(HOST_TEST_BIN))
 	$(call run_test,-DWORLD_TEST,$(TEST_FLAGS),$(WORLD_TEST_SOURCES),$(WORLD_TEST_BIN))
+
+$(PLAYTEST_SAVES_BIN): $(PLAYTEST_SAVES_SOURCES) src/fxdata.h src/save/SaveFile.hpp src/save/Compaction.hpp src/save/Journal.hpp src/save/StoreRecord.hpp src/flags/flags.hpp
+	@mkdir -p "$(dir $@)"
+	$(CXX) -DTEST $(CPPFLAGS) $(TEST_CPPFLAGS) $(CXXFLAGS) $(PLAYTEST_SAVES_SOURCES) -o "$@"
+
+playtest-saves: $(PLAYTEST_SAVES_BIN)
+	"$(PLAYTEST_SAVES_BIN)" --out "$(PLAYTEST_SAVES_DIR)" --data-bin "$(FXDATA_DATA_BIN)"
+
+test-playtest-saves: $(PLAYTEST_SAVES_BIN)
+	PLAYTEST_SAVES_BIN="$(PLAYTEST_SAVES_BIN)" FXDATA_DATA_BIN="$(FXDATA_DATA_BIN)" ./tools/tests/playtest-saves_test.sh
+
+test-playtest-picker: $(PLAYTEST_SAVES_BIN)
+	PLAYTEST_SAVES_BIN="$(PLAYTEST_SAVES_BIN)" FXDATA_DATA_BIN="$(FXDATA_DATA_BIN)" ./tools/tests/playtest-picker_test.sh
 
 WORLD_TEST_SOURCES = src/GameState.cpp src/engine/world/World.cpp src/engine/world/Encounter.cpp src/engine/world/LureZone.cpp src/engine/world/LureStation.cpp src/engine/world/FieldSource.cpp src/engine/world/StepEvent.cpp src/plants/PlantGamestate.cpp src/plants/PlantStage.cpp src/plants/PlantPair.cpp src/item/Inventory.cpp src/item/KeyItems.cpp src/item/ItemNames.cpp src/creature/Creature.cpp src/player/Player.cpp src/lib/Type.cpp src/lib/ListView.cpp src/flags/flag_bit_array.cpp src/save/Compaction.cpp src/save/Journal.cpp src/save/SaveFile.cpp tst/src/FlashBackendFake.cpp tst/src/ReadData.cpp tst/src/random.cpp tst/world_test_main.cpp
 

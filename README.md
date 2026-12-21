@@ -55,7 +55,8 @@ Island. Footbridges connect Gull Island to Crown Reef and Starfall Crater,
 and Windward Shoals to Briar Isle and Wreck Cove. See the
 [island guide](docs/postgame-islands.md) for optional challenges and chest locations.
 
-For an observed run, use the [campaign playtest sheet](docs/campaign-playtest.md).
+For an observed run, use the [campaign playtest sheet](docs/campaign-playtest.md). For the 16
+generated section checkpoints, use the local [playtest save picker](docs/playtest-saves.md).
 
 ### Collecting all 64 creatures
 
