@@ -112,6 +112,8 @@ FXTEST_MS_RESOURCES ?= 30000
 # doing full checkpoint verify/erase cycles, so it needs a longer window than the
 # 12000 default. Raise the window rather than drop device coverage.
 FXTEST_MS_SAVE ?= 30000
+# After reloading, the final journey walks both postgame island chains.
+FXTEST_MS_FOSSIL ?= 24000
 FXTEST_RAM_BUDGET ?= 2160
 FXTEST_BUILD_DIR ?= $(BUILD_DIR)/fxtest
 FINAL_GATE_LOG_DIR ?= $(BUILD_DIR)/final-gate
@@ -951,6 +953,7 @@ fxtest-run: fxtest-selection
 			continue; \
 		fi; \
 		ms="$(FXTEST_MS)"; \
+		if [ "$$name" = "test_fossil_journey" ]; then ms="$(FXTEST_MS_FOSSIL)"; fi; \
 		if [ "$$name" = "test_duel_resources" ]; then ms="$(FXTEST_MS_RESOURCES)"; fi; \
 		if [ "$$name" = "test_save" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \
 		if [ "$$name" = "test_save_cuts" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \

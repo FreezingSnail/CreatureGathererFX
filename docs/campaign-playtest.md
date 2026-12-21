@@ -1,0 +1,50 @@
+# Open Bay campaign playtest
+
+Give a first-time player a fresh save and the controls. Keep this sheet and
+the route guide with the observer. Let the player choose a route. Record
+where they ask for a hint, what they tried and the exact hint given.
+
+Record the date, commit, firmware and cart hashes, hardware or Ardens version,
+sound setting and starter. Keep the player's existing saves separate.
+Start the clock when control begins in town. Exclude breaks and record
+each split at the first captain victory. Include detours and retries.
+Count time spent deliberately gaining levels separately within each split.
+
+| Region | Split minutes | Lead level at captain | Losses | Grinding minutes | What slowed the player down? |
+| --- | --- | --- | --- | --- | --- |
+| Starter Town | | | | | |
+| Shellstone Bay | | | | | |
+| Huskfield Village | | | | | |
+| Dewcap Grove | | | | | |
+| Market City | | | | | |
+| Crystal Cavern | | | | | |
+| Fossil Grotto | | | | | |
+| Postgame until first island return | | | | | |
+
+## What to observe
+
+- Note when the player finds the guide, chooses a starter, gets a wild
+  encounter and collects a creature from a gathering box. Can they explain
+  what the box is waiting for?
+- Record missed exits, collisions, accidental travel, unreadable dialogue
+  and unexpected music changes. At the bell, Heartseed and Orrery, note
+  which clue led to the objective and how the player found the way out.
+- Observe a manual SAVE. Record the location, party HP, inventory and active
+  station before saving. Wait for completion, restart with that same save
+  and compare each value. Record whether the music resumes.
+- After the final captain, ask what changed. Record the ending text the
+  player remembers, their first destination and whether they found the
+  bridge and an island ferry. Check the landing and return at each pier
+  separately if the player skipped one.
+
+For each reproducible defect, file a Bead with the build, map position,
+prior flags or save, input sequence, expected and actual result, and repeat
+count. Link the issues and the completed sheet to `ccss.1`.
+
+## Automated route check
+
+Run `make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_fossil_journey.ino`
+with Ardens configured. The scripted journey supplies trainer outcomes
+and controls encounter rolls. After saving, reloading and defeat recovery
+it walks through both island chains and checks the ferry landings.
+Keep human timing, difficulty and readability observations separate.

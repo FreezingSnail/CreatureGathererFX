@@ -1,62 +1,54 @@
 # CreatureGathererFX session reports
 
-Earlier work is in the [captain dialogue and finale report](docs/reports-archive/2026-12-20-captains.md).
+Earlier work is in the [regional music report](docs/reports-archive/2026-12-20-music.md).
 
-## 2026-12-20 · jp8.12.23 · Regional scores
+## 2026-12-20 · pqpd · Flash reserve
 
-Three Luna reviews covered geography, transition hooks and test coverage
-during baseline measurement. The Shellstone spike and full routing took
-about four minutes. Device checks, the longer loop pass and documentation
-continued during the single AVR build lane.
+Three Luna investigations ran alongside the baseline and inspection.
+About three minutes of orchestrator work covered measurement and the
+renderer change. Fixed battle and menu layouts now draw with byte
+coordinates. The signed, clipped rectangle API still handles variable
+positions. Both paths share one page writer. The host reference covers
+8,320 additional combinations of starting row, height, width and color.
 
-The [music guide](data/music/README.md) describes export and validation.
-Eight ATMlib2FX C1 exports from the local scores match their audition
-streams. All 19 generated D2 streams match the packed cart bytes, including
-the old Clash of Gatherers reference. The six regions and Feint & Pounce
-are live. Orbit of Stone is packed but has no route while jjzz is open.
+`make ram` measured 29,520 bytes at ace5459 and 29,342 after the change.
+That recovers 178 bytes, leaving 354 of 29,696 free. Static RAM stayed at
+1,846 bytes. `make fxtest-headless AUDIO=1 FXTEST_INOS=tst/fxdatatest/test_stack.ino`
+passed 10 checks. The painted stack margins match the baseline at 361
+bytes overall and 317 on the station path.
 
-### Routing checks
+## 2026-12-20 · ccss.1 · Campaign route
 
-The region selector matches all 9,120 positions in the seven exterior
-contracts including extra bounds. A host scan of the packed map found no
-adjacent walkable pair that unexpectedly switches music. The device smoke
-feeds 42 positions in both orders, including route ends, the interior strip,
-the bridge deck, dungeons, hidden chambers, islands and both tunnels.
-These are injected coordinates. Separate VM and journey suites exercise the
-actual crossing scripts. The bridge tunnels inherit Fossil Grotto, both
-island chains follow the Dewcap contract, and the deck uses the starter
-theme. There is no playable Reliquary Steps entrance.
+About three minutes of route design and focused checks, plus one minute
+for the [observer sheet](docs/campaign-playtest.md). After the existing
+save, reload and defeat recovery the journey walks the western chain
+from Cliff Walk and the eastern chain from Orchard Hills. Each crossing
+checks its destination. The route controls encounter rolls and supplies
+captain wins. Observed playtime and difficulty remain open.
 
-Ardens checks playback addresses, same-track continuity, a lighthouse
-save and reload, pause and resume, direct exit, victory and the actual
-defeat global returning to town during the 104-frame cue. The first long
-test allowed only 3,200 display frames. Six rewinds fell outside that
-window because the linear stream contains a lead-in and a loop copy.
-At 5,200 frames per track all seven rewinds and subsequent refills fit.
+`make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_fossil_journey.ino`
+outgrew the 12-second serial window. The same sketch passed 28 checks
+with `make fxtest-run FXTEST_INOS=tst/fxdatatest/test_fossil_journey.ino FXTEST_MS=24000`.
+Only this suite now gets 24 seconds by default. It has 662 bytes of
+flash left. The shared `make fxtest-compile-all` took 75 seconds and
+compiled all 55 sketches.
 
-### Resources
+### Shared validation
 
-| FX build | Flash | Static RAM | Stack headroom | Station chain headroom |
-| --- | ---: | ---: | ---: | ---: |
-| Silent baseline and candidate | 27,724 | 1,721 | 502 | 473 |
-| Sound baseline | 29,312 | 1,845 | 362 | 318 |
-| Shellstone spike | 29,412 | 1,846 | unmeasured | unmeasured |
-| Sound candidate | 29,520 | 1,846 | 361 | 317 |
+`make final-gate` passed in 155 seconds, run 20261221T022704Z-17296.
+`make suite-report` confirmed 53/53 selected device suites.
+Host, world and VM passed 62,538, 346 and 1,542 checks respectively.
+The standard audio pass had 347 successes. The first 100 services
+reported 107 ticks, a maximum service gap of 2 and zero underruns or errors.
 
-All values are bytes. The default remains sound on. The same cart is used
-in both profiles. FX data grew from 822,461 to 878,777 bytes. The padded
-cart including saves grew from 855,296 to 911,616 bytes. The data page
-moved to 0xf217, so the firmware needs its matching cart. Save pages stayed
-in place. Physical speaker quality and a full hardware soak remain open.
+Arduino CLI 1.2.0, AVR-GCC 7.3.0, sound on. SHA-256 for this build:
 
-### Validation
+- `build/CreatureGathererFX.ino.hex` is `bbb455ac843072a7d7e5a8da54304fe73e846a1ff99f416de71f9d29f758e82e`.
+- `dist/fxdata.bin` is `b26eeb532d811934caf1f5740582d7aa24bfa568e3d6c4ad841d89eab3b5305a`.
 
-The final extended Ardens pass completed 381 checks with zero underruns
-across the seven rewinds. All 55 standard fixture builds compiled. The
-pack staging contract passed. Run 20261221T010404Z-92625 passed make
-final-gate in 149 seconds and make suite-report confirmed 53/53 selected
-device suites. Totals include 54,218 host, 346 world, 1,542 VM, 178 music
-catalog, 157 generated library and 347 standard audio checks. No audio
-error or underrun was reported. The gate regenerated and verified the FX
-image. Cart SHA-256 is
-`b26eeb532d811934caf1f5740582d7aa24bfa568e3d6c4ad841d89eab3b5305a`.
+Use `make run` for the current build. A local legacy HEX in `dist/`
+differs from the gate output and was left untouched.
+
+`make audio-smoke AUDIO_SOAK=1` passed 381 checks in 54 seconds of wall
+time. All seven loops reported zero underruns. Sustained interactive
+profiling and physical listening are still open.

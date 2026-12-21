@@ -9,7 +9,7 @@
 // box/station 6 placement/reveal, explicit SAVE/reload on the far side,
 // defeat recovery to Starter Town (78,76), intact A1-A6 regions/flags, the
 // outbound Grotto ferry unlocking only after victory, west pier (112,80) to
-// River Forks (52,34), and the sealed A8 boundary (no A8 crossing script).
+// River Forks (52,34), and both offshore ferry round trips across six islands.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -812,13 +812,15 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // A1 intact
 
-    // Cross to Market City, return west to River Forks and sail both ways.
+    // Visit the western islands, then sail from River Forks to Grotto and back.
     ok = followJourney(GROTTO_REVISIT) && gameState.playerLocation == at(113, 80) &&
          walk(Direction::LEFT, 1) && gameState.playerLocation == at(112, 80) &&
          pressA() && gameState.playerLocation == at(52, 34) && allRegions() &&
          LureStation::active() && LureStation::activeSite() == STATION6 &&
          LureStation::activeSteps() == 12;
     JOURNEY_CHECK(ok); // Grotto return
+
+    JOURNEY_CHECK(followJourney(REEF_RETURN) && allRegions());
 
     test.report(F("test_fossil_journey"));
 }

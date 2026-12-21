@@ -75,7 +75,17 @@ const uint8_t CRYSTAL_REVISIT[] PROGMEM = {
 // Start at (81, 76).
 const uint8_t GROTTO_REVISIT[] PROGMEM = {
     R(2), D(4), PORTAL(124, 37),
-    U(5), R(1), U(5), L(4), D(1), L(9), PORTAL(109, 28),
+    // Cliff Walk ferry, then Windward, Briar and Wreck Cove.
+    U(5), R(1), U(1), R(15), R(1), D(3), R(5), D(2), R(4), D(2), PORTAL(150, 41),
+    L(1), D(1), L(3), D(15), L(1), D(1), L(5), D(2), L(1), D(2), PORTAL(74, 64),
+    U(1), L(8), D(1),
+    R(2), U(1), R(4), U(9), R(1), U(8), L(2), U(1), L(2),
+    R(3), D(1), R(1), D(4), L(2), D(2), L(2), D(2), L(2), U(1), L(6), D(1), L(5), D(1), L(6), U(8), R(1),
+    L(1), D(6), R(2), D(1), R(1), D(1), R(8), U(1), R(1), U(1), R(5), D(1), R(5), D(4), R(2), D(7),
+    PORTAL(139, 61), U(1), R(7), U(6), R(4), U(14), PORTAL(150, 37),
+    // Rejoin the route west at (125, 31).
+    L(6), U(1), L(5), U(4), L(2), U(1), L(12),
+    U(4), L(4), D(1), L(9), PORTAL(109, 28),
     L(1), D(2), L(5), U(3), L(6), D(4), L(6), U(1), L(2), U(1), L(9),
     D(2), L(1), D(1), L(3), D(1), L(11), U(3), L(1), PORTAL(61, 30),
     L(2), U(4), L(4), D(4), L(3), D(5), PORTAL(113, 80),
@@ -99,6 +109,16 @@ const uint8_t CRYSTAL_LOCK[] PROGMEM = {
 // Start at (18, 76).
 const uint8_t CRYSTAL_RETURN[] PROGMEM = {
     U(2), R(15), R(5),
+    0xff};
+
+// River Forks (52, 34) to Orchard Hills, Crown Reef, Starfall and Gull.
+const uint8_t REEF_RETURN[] PROGMEM = {
+    U(2), L(2), U(1), L(1), U(4), L(1), U(1), L(7), D(5), L(10), D(3), L(3), D(1),
+    PORTAL(28, 38), R(1), D(4), R(6), D(8), R(2), D(3), PORTAL(99, 50),
+    R(4), U(4),
+    L(2), D(1), L(3), D(11), R(15), R(1), D(1), R(7),
+    L(7), U(1), L(15), D(1),
+    L(1), U(8), R(1), PORTAL(37, 52),
     0xff};
 
 #undef PORTAL
