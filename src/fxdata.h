@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xf2f3;
-constexpr uint24_t FX_DATA_BYTES = 822461;
+constexpr uint16_t FX_DATA_PAGE  = 0xf217;
+constexpr uint24_t FX_DATA_BYTES = 878777;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -754,3 +754,11 @@ namespace ArenaBouts
   constexpr uint24_t rows = 0x0C8CB1;
 }
 
+constexpr uint24_t music_shellstone_bay = 0x0C8CBD;
+constexpr uint24_t music_huskfield_village = 0x0CA6B4;
+constexpr uint24_t music_dewcap_grove = 0x0CBAFD;
+constexpr uint24_t music_market_city = 0x0CCD94;
+constexpr uint24_t music_crystal_cavern = 0x0CF3A7;
+constexpr uint24_t music_fossil_grotto = 0x0D034A;
+constexpr uint24_t music_feint_and_pounce = 0x0D1CEB;
+constexpr uint24_t music_reliquary_steps = 0x0D4AF2;

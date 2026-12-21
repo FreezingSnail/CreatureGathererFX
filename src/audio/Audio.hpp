@@ -17,9 +17,10 @@ void stop();
 bool isPaused();
 // No-op until begin() has run, so state routing calls placed in ModeState are
 // harmless during setup.
+void playWorld();
 void playTrack(MusicTrack track);
 // Play a bounded result cue; service() counts it down and returns to
-// MusicTrack_Overworld at zero.
+// the current region at zero.
 void playResult(MusicTrack track, uint8_t frames);
 MusicTrack currentTrack();
 } // namespace audio
@@ -33,6 +34,7 @@ inline void pause() {}
 inline void resume() {}
 inline void stop() {}
 inline bool isPaused() { return false; }
+inline void playWorld() {}
 inline void playTrack(MusicTrack) {}
 inline void playResult(MusicTrack, uint8_t) {}
 inline MusicTrack currentTrack() { return MusicTrack_Overworld; }

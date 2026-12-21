@@ -14,6 +14,8 @@ extern "C" {
 }
 
 #include "MusicCatalog.hpp"
+#include "WorldMusic.hpp"
+#include "../globals.hpp"
 #include "../lib/FxReadCounter.hpp"
 
 // Platform byte source for the compact decoder. Offsets are data-section
@@ -29,8 +31,7 @@ extern "C" void atm_fx_compact_fetch(uint32_t offset, uint8_t *dst, uint8_t n) {
 namespace audio {
 namespace {
 
-// Four bytes of routing state. The pause flag lives in the decoder, so the
-// countdown asks it directly instead of duplicating it here.
+// The decoder owns the pause state, including during result cues.
 MusicTrack current = MusicTrack_Overworld;
 uint8_t resultFrames = 0;
 bool ready = false;
@@ -40,13 +41,21 @@ bool ready = false;
 void begin() {
     atm_synth_setup();
     ready = true;
-    playTrack(MusicTrack_Overworld);
+    playTrack(worldMusic(gameState.playerLocation));
 }
 
 void service() {
     atm_fx_compact_service();
-    if (resultFrames == 0 || atm_fx_compact_is_paused()) return;
-    if (--resultFrames == 0) playTrack(MusicTrack_Overworld);
+    // A defeat can warp home while the result cue plays. Resolve the live
+    // location after the countdown, including on a warp or restored save.
+    if (current == MusicTrack_Combat || atm_fx_compact_is_paused()) return;
+    if (resultFrames && --resultFrames) return;
+    playWorld();
+}
+
+void playWorld() {
+    const MusicTrack next = worldMusic(gameState.playerLocation);
+    if (next != current) playTrack(next);
 }
 
 void pause() { atm_fx_compact_pause(); }

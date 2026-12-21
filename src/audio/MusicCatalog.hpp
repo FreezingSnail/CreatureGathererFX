@@ -9,18 +9,9 @@
 #include "../fxdata.h"
 #include "MusicTracks.hpp"
 
-// Game-state routing (implemented by the callers; no table is needed because
-// each state names one track):
-//   world / battle exit        -> MusicTrack_Overworld
-//   battle entry               -> MusicTrack_Combat
-//   Win / Gathered result      -> MusicTrack_Victory for kResultCueFrames
-//   Lose / Draw result         -> MusicTrack_Defeat  for kResultCueFrames
-// The cue then falls back to MusicTrack_Overworld on its own. The remaining
-// catalog entries (opening/village/forest/coast/marsh/ruins/exploration) are
-// packed for future areas; no area state selects them yet.
-//
-// The table lives in PROGMEM: it is read once per theme change, never per frame,
-// and 55 B of static RAM is worth more than the small flash cost of the read.
+// Keep the table in packed order. music_combat is the original Clash of
+// Gatherers reference. MusicTrack_Combat selects music_feint_and_pounce.
+// The provisional Reliquary Steps stream has no world route.
 struct MusicTrackEntry {
     uint24_t address;
     uint16_t length;
@@ -38,4 +29,12 @@ const MusicTrackEntry kMusicTracks[MusicTrack_Count] PROGMEM = {
     {music_marsh, 1147},
     {music_ruins, 5703},
     {music_exploration, 1531},
+    {music_shellstone_bay, 6647},
+    {music_huskfield_village, 5193},
+    {music_dewcap_grove, 4759},
+    {music_market_city, 9747},
+    {music_crystal_cavern, 4003},
+    {music_fossil_grotto, 6561},
+    {music_feint_and_pounce, 11783},
+    {music_reliquary_steps, 7623},
 };

@@ -122,7 +122,9 @@ GENERATED_TEST_BIN ?= $(BUILD_DIR)/tests/generated
 MUSIC_TEST_BIN ?= $(BUILD_DIR)/tests/music
 MUSIC_CONVERTER_BIN ?= $(BUILD_DIR)/tools/convert-music
 MUSIC_SOURCE_DIR ?= data/music/source
-MUSIC_THEMES ?= overworld combat victory defeat opening village forest coast marsh ruins exploration
+MUSIC_THEMES ?= overworld combat victory defeat opening village forest coast marsh ruins exploration \
+    shellstone_bay huskfield_village dewcap_grove market_city crystal_cavern fossil_grotto \
+    feint_and_pounce reliquary_steps
 WORLD_SCRIPT_PROFILE_BIN ?= $(BUILD_DIR)/tools/check-world-script-profile
 WORLD_SCRIPT_PROFILE_TEST_BIN ?= $(BUILD_DIR)/tests/world-script-profile
 WORLD_SCRIPT_PROFILE_INPUT ?= fxdata/generated/scripts.bin
@@ -850,9 +852,13 @@ fxtest-demo:
 	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"
 
+# Optional extended Ardens pass through the first rewind of each active new score.
+ifeq ($(AUDIO_SOAK),1)
+AVR_FXTEST_CPP_FLAGS += -DCGFX_AUDIO_SOAK
+endif
 audio-smoke:
 	@test -n "$(ARDENS)" || { echo "audio-smoke: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
-	@$(MAKE) --no-print-directory -j1 fxtest-headless AUDIO=1 FXTEST_INOS="$(FXTEST_AUDIO_SMOKE_INOS)"
+	@$(MAKE) --no-print-directory -j1 fxtest-headless AUDIO=1 FXTEST_INOS="$(FXTEST_AUDIO_SMOKE_INOS)" $(if $(filter 1,$(AUDIO_SOAK)),FXTEST_MS=800000)
 
 fxtest-headless:
 	@if [ -z "$(ARDENS)" ] && [ "$(FXTEST_OPTIONAL)" = "1" ]; then \

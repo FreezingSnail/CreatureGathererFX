@@ -142,38 +142,38 @@ path does not enter the bootloader, double-tap reset and start the upload prompt
 Sound is required for Arduboy FX. The default `make build`, `make run` and
 `make ram` include the soundtrack. Use `AUDIO=0` only for size comparisons.
 `make final-gate` rejects silent firmware and runs the audio smoke test in Ardens.
-The runtime is FX-only. `make mini AUDIO=1` fails intentionally, because the 11 theme streams live in the packed FX image
-(`dist/fxdata.bin`). `make gen` converts the tracked `0xC1` score sources under
-`data/music/source/` into generated `0xD2` register-write streams under `data/music/`
-(34,447 B packed total, down from 42,584 B source; see `data/music/README.md` and `fxlayout.toml`).
-Music is under active development: there are no score regression fixtures, old-cartridge
-compatibility checks, or a `make test-music` target. Keep `make music-catalog-check` for current
-conversion/content safety (register-stream framing, ranges, loop/END boundaries, refill demand,
-catalog and generated symbol agreement); `make audio-smoke` is the required audio device check.
+The soundtrack requires FX storage. `make gen` converts the 19 tracked C1
+streams to 90,763 bytes of packed D2 music. See the [music catalog](data/music/README.md)
+for export instructions and the [audition player](examples/music_authoring/README.md)
+to listen to individual scores.
 
-Theme routing is selected by game state (`src/engine/ModeState.cpp` and
-`src/engine/battle/BattleFlow.cpp`):
-
-| State | Theme |
+| Location or event | What plays |
 | --- | --- |
-| World / battle exit | `overworld` |
-| Battle entry | `combat` |
-| Win or Gathered result | `victory` cue, 104 frames (~2 s), then `overworld` |
-| Lose or Draw result | `defeat` cue, 104 frames (~2 s), then `overworld` |
+| Starter Town, its rooms and the bridge deck | Original overworld theme |
+| Shellstone Bay, lighthouse and Sunken Works | Paired Tracks |
+| Huskfield Village and its rooms | Granary Waltz |
+| Dewcap Grove, Heartseed and offshore islands | Under the Spotted Cap |
+| Market City, shops and arena lobby | Two for a Sprout |
+| Crystal Cavern | Split Light |
+| Fossil Grotto, Orrery, Saltwind Bridge and its two tunnels | The Shell Remembers |
+| Battle | Feint & Pounce |
+| Normal win or defeat | Victory or defeat for 104 frames, then the current region |
 
-The remaining catalog entries (`opening`, `village`, `forest`, `coast`, `marsh`, `ruins`,
-`exploration`) are packed for future areas; no area state selects them yet. `overworld` is the
-current world theme everywhere. There are no sound effects.
+The [region selector](src/audio/WorldMusic.hpp) follows the player's saved
+position. Moving within a region keeps the music running. Direct battle
+exits return to local music. Defeat can send the player home during the cue.
+Clash of Gatherers remains available for comparison. Orbit of Stone is
+reserved for the proposed Reliquary Steps.
 
 Playback pauses (and mutes) while a save is written and resumes afterwards, so save timing is
 unchanged. Music data reads use the separate audio read category and never consume the per-frame
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,316 of 29,696 bytes of flash** and
-**1,845 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, 2026-12-20). That leaves 380 bytes of flash. Use `make ram` to check
-the current budget. The image uses `FX_DATA_PAGE` at `0xf2fb`. Pair the firmware with the matching
+The shipping build with music uses **29,520 of 29,696 bytes of flash** and
+**1,846 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
+LTO, 2026-12-20). That leaves 176 bytes of flash. Use `make ram` to check
+the current budget. The image uses `FX_DATA_PAGE` at `0xf217`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio
 quality is not verified by automation.

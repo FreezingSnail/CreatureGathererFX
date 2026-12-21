@@ -29,7 +29,7 @@ int main(int argc, char **argv) {
 }
 MOCK
 mkdir -p "$fixture/data/music/source"
-for theme in overworld combat victory defeat opening village forest coast marsh ruins exploration; do
+for theme in $(cut -f1 "$ROOT/data/music/catalog.tsv" | tail -n +2); do
     : >"$fixture/data/music/source/$theme.bin"
 done
 mkdir -p "$fixture/src/engine/world"

@@ -89,7 +89,7 @@ function track(id, name, context, source, category = 'Combat') {
   if (!build.report.stream.loop_streaming) throw Error('Expected a streaming loop');
   const input = join(dir, 'stream.bin');
   if (id === 'combat' && !readFileSync(input).equals(readFileSync(join(root, 'data/music/source/combat.bin'))))
-    throw Error('Library reference no longer matches the current game');
+    throw Error('Library reference differs from the archived Clash of Gatherers stream');
   const output = join(dir, 'stream.d2.bin');
   execFileSync(join(out, 'tools/convert-music'), [input, output]);
   const review = JSON.parse(readFileSync(join(dir, 'review.json')));
@@ -126,9 +126,9 @@ const areas = [
 const entries = [
   ...areas.map(([id, name, context]) => track(id, name, context,
     join(root, 'examples/music_authoring', id, 'song.json'), 'Areas')),
-  track('feint_and_pounce', 'Feint & Pounce', 'New theme · E minor · 167 BPM · 24 bars',
+  track('feint_and_pounce', 'Feint & Pounce', 'Battle theme · E minor · 167 BPM · 24 bars',
     join(root, 'examples/music_authoring/feint_and_pounce/song.json')),
-  track('combat', 'Clash of Gatherers', 'Current theme · D minor · 176 BPM · 16 bars',
+  track('combat', 'Clash of Gatherers', 'Previous theme · D minor · 176 BPM · 16 bars',
     join(lib, 'examples/music_authoring/creature_gatherer/combat/song.json'))
 ];
 const bundle = { payload: 'atmlib-library-player', payload_version: 1, entries };

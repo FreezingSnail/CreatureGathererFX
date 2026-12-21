@@ -118,7 +118,7 @@ source = { expand = { path = "fxdata/generated/evolution.txt" } }
 [[entry]]
 source = { expand = { path = "fxdata/generated/rewards.txt" } }
 
-# 9ha9.1 Creature Gatherer theme streams (0xC1 streaming loops, ring 64).
+# Original theme streams (converted D2, ring 64).
 # Append-only, theme order pinned so every earlier field address stays fixed.
 [[entry]]
 name = "music_overworld"
@@ -255,3 +255,36 @@ source = { expand = { path = "fxdata/generated/shops.txt" } }
 # ArenaBouts::count and ArenaBouts::rows in src/fxdata.h.
 [[entry]]
 source = { expand = { path = "fxdata/generated/arenaBouts.txt" } }
+
+# Regional scores, battle and the unassigned Reliquary Steps audition.
+[[entry]]
+name = "music_shellstone_bay"
+source = { raw = "data/music/shellstone_bay.bin" }
+
+[[entry]]
+name = "music_huskfield_village"
+source = { raw = "data/music/huskfield_village.bin" }
+
+[[entry]]
+name = "music_dewcap_grove"
+source = { raw = "data/music/dewcap_grove.bin" }
+
+[[entry]]
+name = "music_market_city"
+source = { raw = "data/music/market_city.bin" }
+
+[[entry]]
+name = "music_crystal_cavern"
+source = { raw = "data/music/crystal_cavern.bin" }
+
+[[entry]]
+name = "music_fossil_grotto"
+source = { raw = "data/music/fossil_grotto.bin" }
+
+[[entry]]
+name = "music_feint_and_pounce"
+source = { raw = "data/music/feint_and_pounce.bin" }
+
+[[entry]]
+name = "music_reliquary_steps"
+source = { raw = "data/music/reliquary_steps.bin" }

@@ -1,8 +1,7 @@
 # Creature Gatherer music auditions
 
-Each link opens an editable, looping ATMlib2FX v1 score. These are the eight
-new pieces for **CreatureGathererFX-jp8.12.23**. The game still uses the
-[current FX catalog](../../data/music/README.md).
+Each link opens an editable, looping ATMlib2FX v1 score. The [FX catalog](../../data/music/README.md) includes all eight pieces.
+Six regions and combat select these scores. Reliquary Steps has no live route.
 
 | Scene | Score | Loop |
 | --- | --- | ---: |
@@ -30,7 +29,7 @@ PYTHON=python3.12 node tools/preview-combat.mjs
 ```
 
 Open `build/combat-preview/player.html` and choose **Areas** or **Combat**.
-The ninth entry, *Clash of Gatherers*, is the existing combat reference.
+The ninth entry, *Clash of Gatherers*, is retained as the previous combat reference.
 The script compares its compiled bytes with [the game's source stream](../../data/music/source/combat.bin).
 **Piezo (approx.)** simulates the speaker response.
 

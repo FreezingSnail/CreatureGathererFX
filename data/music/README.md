@@ -1,14 +1,27 @@
 # Creature Gatherer music streams
 
-Compact FX streams, one per theme, converted from the authored scores in
-the sibling ATMlib2FX repository at commit `c3d5e7c`. Music is work in
-progress: scores and conversion may change between builds, and there is no
-backward-compatibility format or pinned playback-trace expectation for
-earlier streams. Tests validate only the current authoring constraints.
+The original 11 themes came from ATMlib2FX revision `c3d5e7c`. The next
+eight come from the [local scores](../../examples/music_authoring/README.md),
+exported with ATMlib2FX revision `8074e8b`. The C1 streams are tracked so the
+regular game build needs no external music tools. To re-export one song, run
+the following from the game root with a scratch output directory.
+
+```sh
+theme=dewcap_grove
+lib=$HOME/code/arduboy/ATMlib2FX
+python3.12 "$lib/tools/atm-music" build "$PWD/examples/music_authoring/$theme/song.json" \
+  --backend fx --ring 64 --streaming-loops --out "$PWD/build/music-export/$theme" --json
+```
+
+Verify the streaming loop and copy `stream.bin` into
+`data/music/source/<theme>.bin`. Run `make music-convert`, update the D2
+sizes in the catalog and device table, then run `make gen` and
+`make music-catalog-check`. Keep the layout, theme list and enum in sync.
+The provisional Reliquary Steps stream is packaged for audition only.
 
 The original `0xC1` streaming-loop score streams (`--ring 64
 --streaming-loops`) are retained verbatim under `data/music/source/` as
-immutable build inputs. `data/music/*.bin` are generated `0xD2`
+build inputs. `data/music/*.bin` are generated `0xD2`
 register-write streams produced by `tools/convert-music.c`; they are ignored
 generated outputs and are recreated deterministically by `make gen` (or
 `make music-convert`) before packing. The converter refuses a non-`0xC1`
@@ -37,8 +50,7 @@ unchanged. The converter checks the emitted stream against the authored C1
 state through the first loop wrap and rejects a loop whose entry depends on an
 elided write or a preceding-iteration shadow.
 
-The streams are packaged verbatim as raw FX data entries (`fxlayout.toml`,
-appended before `[save]`) and addressed by the generated `music_*` symbols in
+The streams are packaged verbatim as raw FX data entries (see `fxlayout.toml`) and addressed by the generated `music_*` symbols in
 `src/fxdata.h`. `MusicCatalog.hpp` and `catalog.tsv` carry the device table and
 host-test metadata.
 
@@ -60,8 +72,16 @@ enforced by tests.
 | marsh | `data/music/source/marsh.bin` | 1452 | `834ecf302a17f40861ebf41433dd8774a4c26a6d7712fafd0413ee237f5e0b76` |
 | ruins | `data/music/source/ruins.bin` | 7056 | `7843fb9adc8850d44523141fe130c3cf3ecd524270095fb6896184d1c1189a15` |
 | exploration | `data/music/source/exploration.bin` | 1928 | `199f137cbc75c86484431f3e881cccbb014fba7e07c44595ca8b6db135c66a2a` |
+| shellstone_bay | `data/music/source/shellstone_bay.bin` | 8252 | `f4906ad4f5cd5dff1cd384d4c250cdd69261ab618ce4f1f96b189fd9fe60a096` |
+| huskfield_village | `data/music/source/huskfield_village.bin` | 6608 | `c4508cff6d846125809828250833a6e5ec514a31f8971d5a060f64a0046112ee` |
+| dewcap_grove | `data/music/source/dewcap_grove.bin` | 6172 | `6721fed0a4d76ca9d9690bfdb891994de964abe52e188cdc3aa03d6e61e298cd` |
+| market_city | `data/music/source/market_city.bin` | 11354 | `0481763d657516bdd8528503e62702f00956ac897c95723b8e18f32ec1404f21` |
+| crystal_cavern | `data/music/source/crystal_cavern.bin` | 5026 | `e3b22726fcc1b8f5c7bf2c9b1509f3fc3390ae86a702d57ccac665cec0151485` |
+| fossil_grotto | `data/music/source/fossil_grotto.bin` | 8330 | `6703aa24e4cbbc7f205257875df16b76943c660bf8d249d4c5dd8cd315a053a8` |
+| feint_and_pounce | `data/music/source/feint_and_pounce.bin` | 14188 | `689631d2f6bbc19fd3e0725f779f2a5872759a078bc267b46a6d42a2528dcd20` |
+| reliquary_steps | `data/music/source/reliquary_steps.bin` | 9392 | `2c94ecb1088a5ad1550eaed319540609d84b5e298246caf6c61a4aca7ce08afc` |
 
-Total source payload: 42,584 B.
+Total source payload: 111,906 B.
 
 | theme | generated D2 file | bytes | sha256 |
 | --- | --- | ---: | --- |
@@ -76,8 +96,16 @@ Total source payload: 42,584 B.
 | marsh | `data/music/marsh.bin` | 1147 | `e1739fc6b067b3504d1b2be01b9bf7818426a9baa91274ee6e5673cb253d2614` |
 | ruins | `data/music/ruins.bin` | 5703 | `f447aa45db513afbb8afee21b386760bfdea2de6bd495c975d4005776121421e` |
 | exploration | `data/music/exploration.bin` | 1531 | `d2935ec6c800bb234c29d20363dfb012b2375f3a7d66a58afeab3e4be0ff916c` |
+| shellstone_bay | `data/music/shellstone_bay.bin` | 6647 | `f9d202fa23397e897a80d6d8d75525e37eabe72365b14cc912db55efcc1eafd7` |
+| huskfield_village | `data/music/huskfield_village.bin` | 5193 | `9a937a24301cbe992b27dd40e3c7f7112d1c8572553b27efae6d5e935cf7c827` |
+| dewcap_grove | `data/music/dewcap_grove.bin` | 4759 | `8d01cf1d25967d1013b456503729edc5d2f15771ab30dbab61f357d55622e632` |
+| market_city | `data/music/market_city.bin` | 9747 | `d48284a413e2cde7197e547c20caf3bb42f28431bf4b68ff8e2d4376c8a41ba8` |
+| crystal_cavern | `data/music/crystal_cavern.bin` | 4003 | `7da8e786a5cc379a6973318a641100308ad5be2b2b4cf4034497d9ffa3abe721` |
+| fossil_grotto | `data/music/fossil_grotto.bin` | 6561 | `4018d9f4ccca9b9f99f7ecab62fde6fc5e0b8f18c772b47b0369eb271f1921fa` |
+| feint_and_pounce | `data/music/feint_and_pounce.bin` | 11783 | `41b71a8e368b1208cf4a664dc4923391e072d2b4f2e398874e8c7b1f2e146bda` |
+| reliquary_steps | `data/music/reliquary_steps.bin` | 7623 | `4463da89e5cb771bd9e2e8b04ccebbb8a96b20e3811688da4760259d0b60c686` |
 
-Total generated payload: 34,447 B (-8,137 B on the cart). The authoritative
+Total generated payload: 90,763 B. The authoritative
 byte sizes are in `catalog.tsv` and mirrored by `src/audio/MusicCatalog.hpp`.
 
 ## Validation
@@ -97,7 +125,10 @@ published in append-only order). The validator reads catalog and physical
 sizes directly rather than maintaining an extra hardcoded song/size list, and
 does not require whitespace-specific table formatting.
 
-The final gate requires runtime smoke coverage through `make audio-smoke` with `AUDIO=1`
-(live playback, save/resume and underrun smoke); physical audio quality is not
-verified. If a score changes, regenerate its source with the upstream
-ATMlib2FX command, update the source copy documented below, and run `make gen`.
+The final gate runs `make audio-smoke` with sound enabled in Ardens. This
+exercises the decoder, area changes, real save and reload, direct battle exit,
+defeat warp and both result timers. For a full loop of every newly routed
+track, use `make audio-smoke AUDIO_SOAK=1` with `ARDENS` set. The initial
+linear stream includes the lead-in and a complete loop copy. The longer test
+observes the offset rewind and continues for 100 more display frames.
+Physical speaker quality requires hardware listening.

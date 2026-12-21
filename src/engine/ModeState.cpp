@@ -40,7 +40,7 @@ void ModeState::exitBattle() {
     WorldEngine::init(world);
     WorldEngine::loadMap(world, 0, 0);
     WorldEngine::syncFromLocation(world);
-    audio::playTrack(MusicTrack_Overworld);
+    audio::playWorld();
 }
 
 #if defined(CGFX_ARENA_DEMO) || defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER)

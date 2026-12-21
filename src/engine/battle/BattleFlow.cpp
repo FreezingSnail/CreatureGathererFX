@@ -338,8 +338,8 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
     // fresh interaction or step.
     if (facts.globalSlot != BATTLE_RESULT_NONE)
         WorldEngine::queueBattleResult(facts);
-    // Bounded result cue after the world theme is restored: it replaces the
-    // overworld track and service() returns to it after kResultCueFrames.
+    // The result cue lasts kResultCueFrames. Audio service then resolves
+    // the region again in case the defeat script warped the player home.
     // Fled and Escaped keep the plain world theme; the retired guided
     // lesson's Gathered outcome earns no victory cue without a store.
     if (outcome == battle::Outcome::Win)

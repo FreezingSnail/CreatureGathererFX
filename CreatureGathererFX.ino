@@ -197,8 +197,7 @@ void setup() {
 #endif
 
 #if CGFX_AUDIO
-    // Start the overworld theme after the save load / new-game seed is settled.
-    // Music service and save-pause hooks arrive with the next audio bead.
+    // Select the region after the saved or new starting position is settled.
     arduboy.audio.on();
     audio::begin();
 #endif
