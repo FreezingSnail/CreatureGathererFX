@@ -752,6 +752,21 @@ case_run stale-music-source "$dir" "$fake_ardens" launch pre_final_captain
 expect_case_preflight_fail stale-music-source "$dir" 'stale-music-source' \
     'stale build' 'data/music/source/coast.bin' 'make build'
 
+# Reproduce a shell opened before the Ardens checkout moved.
+moved_fixture=$(make_case moved-ardens)
+mock_home="$test_root/home with spaces"
+app_path="Ardens/build/Ardens.app/Contents/MacOS/Ardens"
+installed="$mock_home/code/arduboy/$app_path"
+mkdir -p "$(dirname "$installed")"
+ln -s "$fake_ardens" "$installed"
+printf '1\n' | HOME="$mock_home" ARDENS="$mock_home/code/$app_path" \
+    FAKE_ARDENS_LOG="$test_root/moved.log" FAKE_ARDENS_CAPTURE="$test_root/moved" \
+    "$moved_fixture/playtest.sh" >"$test_root/moved.out"
+assert_contains "$test_root/moved.out" 'selected id: fresh_start' 'moved Ardens selection'
+assert_contains "$test_root/moved.out" "$installed" 'moved Ardens path'
+cmp -s "$test_root/moved/seed.bin" "$fixture/build/playtest-saves/fresh_start.bin" ||
+    fail 'moved Ardens received wrong seed'
+
 dir=$(make_case missing-ardens)
 case_run missing-ardens "$dir" "$test_root/no-such-ardens" launch pre_final_captain
 expect_case_preflight_fail missing-ardens "$dir" 'missing-ardens' \

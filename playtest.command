@@ -450,11 +450,12 @@ launch_checkpoint() {
         die "stale build: $stale_path is newer than $hex (run make build; run make gen first if FX data or content changed)"
     fi
 
-    local ardens
-    if [ -n "${ARDENS:-}" ]; then
-        ardens=$ARDENS
-    else
-        ardens="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"
+    local app_path="Ardens/build/Ardens.app/Contents/MacOS/Ardens"
+    local default_ardens="$HOME/code/arduboy/$app_path"
+    local ardens="${ARDENS:-$default_ardens}"
+    # Older shells export the previous checkout. Keep other overrides strict.
+    if [[ "$ardens" == "$HOME/code/$app_path" && ! -e "$ardens" && -x "$default_ardens" ]]; then
+        ardens=$default_ardens
     fi
     [ -f "$ardens" ] || die "Ardens executable not found at $ardens (set ARDENS=/path/to/Ardens or build headless Ardens)"
     [ -x "$ardens" ] || die "Ardens is not executable: $ardens (chmod +x or set ARDENS=/path/to/Ardens)"

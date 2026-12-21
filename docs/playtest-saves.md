@@ -35,7 +35,7 @@ directory, tag, layout arithmetic and Ardens command without creating scratch or
 Unknown or invalid ids, and any failed preflight check, exit nonzero with a hint and launch nothing.
 
 Useful environment overrides: `ARDENS=/path/to/Ardens` selects the emulator executable (default
-`$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens`). `PLAYTEST_OSASCRIPT` or
+`$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens`). If your shell still points to the missing checkout under `~/code/Ardens`, the launcher uses the installed default. Other explicit paths are checked as supplied. `PLAYTEST_OSASCRIPT` or
 `OSASCRIPT` overrides the chooser executable (default `/usr/bin/osascript`).
 
 ## Generated catalog and saves
