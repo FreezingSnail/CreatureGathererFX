@@ -295,6 +295,8 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
+    pressA();
+    pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 

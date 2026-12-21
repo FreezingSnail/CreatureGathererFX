@@ -12,6 +12,8 @@ class Player;
 // window plus the cached facts for exactly those rows. Occupied slots are
 // discovered by one bounded store scan on open/scroll; draw and steady update
 // read only this cache. The world menu instance lives in file statics.
+// Book reuses slotCursor for the distinct total, rowLevel for catalog
+// numbers and rowParty for gathered marks. Its rows cannot enter Party.
 // On the Party page the same arrays cache the three live party slots in
 // rows 0..2 (255 = EMPTY vacancy) and the selected incoming instance in
 // row 3; entering Party rebuilds them, and B/confirm back to List rebuilds
@@ -34,10 +36,10 @@ struct CollectionMenu {
     uint8_t feedback;
 };
 
-// Root: BAG, COLLECTION, SAVE. A on SAVE closes the menu and starts the
+// Root: BAG, COLLECTION, SAVE, COMPENDIUM. A on SAVE closes the menu and starts the
 // explicit WORLD checkpoint; a failure stays on the save screen for a fresh
 // A retry or B return.
-enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party };
+enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Book };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
 // stable store slot (255 when nothing was confirmed); partySlot is 1..3.

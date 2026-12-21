@@ -14,8 +14,8 @@ or see the [offshore routes and rewards](postgame-islands.md).
 
 These changes are dialogue. The map art, battle rules and access conditions
 stay the same. The player still has to win against level 20 ShatterCrab.
-Victory sets `flag_fossil_complete` and shows “Journey complete / Sail to
-the river”. Control returns at (117,73). The player can save manually,
+Victory sets `flag_fossil_complete`. The six island lights guide ships home,
+and the captain directs the player to the river. Control returns at (117,73). The player can save manually,
 backtrack or take the crossing to River Forks. Saltwind Bridge and the
 Orchard Hills and Cliff Walk island ferries open. Defeat heals the party
 and returns it to Starter Town (78,76).

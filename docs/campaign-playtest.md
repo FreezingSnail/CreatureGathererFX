@@ -26,6 +26,9 @@ Count time spent deliberately gaining levels separately within each split.
 - Note when the player finds the guide, chooses a starter, gets a wild
   encounter and collects a creature from a gathering box. Can they explain
   what the box is waiting for?
+- Ask what the guide lost and how the player can help. After a duplicate
+  joins, can the player find the compendium, read the G marks and explain
+  the total? Check it again after an evolution and after reloading a save.
 - Record missed exits, collisions, accidental travel, unreadable dialogue
   and unexpected music changes. At the bell, Heartseed and Orrery, note
   which clue led to the objective and how the player found the way out.

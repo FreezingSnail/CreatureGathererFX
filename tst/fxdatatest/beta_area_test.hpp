@@ -57,6 +57,8 @@ inline void test_beta_area(FxTest &test) {
     pressT(test);
     test.expectEq(dialogMenu.peek(), true, F("gift page 2"));
     pressT(test);
+    pressT(test);
+    pressT(test);
     test.expectEq(dialogMenu.peek(), false, F("gift dismissed"));
 
     // --- box starter choice spends exactly one and installs slot 1 ----------

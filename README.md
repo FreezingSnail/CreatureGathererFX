@@ -60,6 +60,16 @@ generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtes
 
 ### Collecting all 64 creatures
 
+The guide lost their field notes in a shipwreck. Help rebuild the record
+by keeping one of each kind. In the overworld, press B, choose COMPENDIUM
+below SAVE and press A. Scroll with Up and Down. Each row shows the species
+name and number. A G marks a species in your collection, including your
+party. The total counts duplicates once. Press B to go back.
+
+If your only specimen evolves, the mark moves to its new form. Keep a spare
+if you want both entries marked. SAVE preserves the underlying collection.
+You can keep filling the book after the last captain.
+
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
 to earn lures, deposit one at a gathering box, then walk 12 steps and return.

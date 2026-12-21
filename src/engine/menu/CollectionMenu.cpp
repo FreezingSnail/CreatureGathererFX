@@ -16,8 +16,9 @@
 
 namespace {
 constexpr uint8_t kVisibleRows = 4;
-// BAG=0, COLLECTION=1, SAVE=2.
-constexpr uint8_t kRootItems = 3;
+// BAG=0, COLLECTION=1, SAVE=2, COMPENDIUM=3.
+constexpr uint8_t kRootItems = 4;
+constexpr uint8_t kRootBook = 3;
 constexpr uint8_t kRootBag = 0;
 constexpr uint8_t kRootCollection = 1;
 constexpr uint8_t kNameMaxWidth = 80;
@@ -33,6 +34,8 @@ constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::In
 constexpr uint8_t kFeedbackSaveNeeded =
     static_cast<uint8_t>(CollectionFeedback::SaveNeeded);
 
+const char totalLabel[] PROGMEM = "OF 64";
+const char bookLabel[] PROGMEM = "COMPENDIUM";
 const char menuLabel[] PROGMEM = "MENU";
 const char bagLabel[] PROGMEM = "BAG";
 const char collectionLabel[] PROGMEM = "COLLECTION";
@@ -56,37 +59,57 @@ bool partyHasSlot(uint8_t slot) {
            storePartySlot(2) == slot;
 }
 
-// One bounded occupancy pass over the stable slots. Each visited slot is
-// decoded one record at a time; only the four window rows cache a name
-// address/width/level/party flag. Save-flash reads are not program-data
-// metadata reads, and nothing here is retained for off-window instances.
-// Returns the name-table lookups performed so the caller can declare them.
-void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
-              const StoreRecord &record) {
-    m.rowSlot[row] = slot;
-    m.rowId[row] = record.id;
-    m.rowLevel[row] = levelFromExp(record.exp);
-    m.rowWidth[row] = readCreatureNameWidth(record.id);
-    m.rowName[row] = readCreatureNameAddress(record.id);
+bool isBook(const CollectionMenu &m) {
+    return m.page == static_cast<uint8_t>(CollectionPage::Book);
 }
 
+void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
+              uint8_t id, uint8_t number) {
+    m.rowSlot[row] = slot;
+    m.rowId[row] = id;
+    m.rowLevel[row] = number;
+    m.rowWidth[row] = readCreatureNameWidth(id);
+    m.rowName[row] = readCreatureNameAddress(id);
+}
+
+// A single store scan counts instances for Collection or distinct species
+// for the Compendium. Both pages cache only the four visible names.
 uint8_t refreshRows(CollectionMenu &m) {
     for (uint8_t row = 0; row < kVisibleRows; ++row)
         m.rowSlot[row] = kNoSlot;
     m.rowParty = 0;
+    static_assert(Creature::SPECIES_COUNT == 64, "update compendium total");
+    uint8_t held[Creature::SPECIES_COUNT / 8] = {};
     uint8_t occupied = 0;
     uint8_t reads = 0;
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record;
-        if (!storeRead(slot, record) || record.id == STORE_RECORD_TOMBSTONE_ID)
+        if (!storeRead(slot, record) || record.id >= Creature::SPECIES_COUNT)
             continue;
+        if (isBook(m)) {
+            uint8_t &bits = held[record.id >> 3];
+            const uint8_t mask = 1u << (record.id & 7);
+            if (!(bits & mask)) ++occupied;
+            bits |= mask;
+            continue;
+        }
         const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
         if (row < kVisibleRows) {
-            cacheRow(m, row, slot, record);
+            cacheRow(m, row, slot, record.id, levelFromExp(record.exp));
             ++reads;
             if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
         }
         ++occupied;
+    }
+    if (isBook(m)) {
+        m.view.itemCount = Creature::SPECIES_COUNT;
+        m.slotCursor = occupied;
+        for (uint8_t row = 0; row < kVisibleRows; ++row) {
+            const uint8_t id = m.view.windowStart + row;
+            cacheRow(m, row, id, id, id + 1);
+            if (held[id >> 3] & (1u << (id & 7))) m.rowParty |= 1u << row;
+        }
+        return kVisibleRows;
     }
     m.view.itemCount = occupied;
     return reads;
@@ -110,7 +133,7 @@ uint8_t refreshPartyRows(CollectionMenu &m) {
             m.rowSlot[partySlot] = kNoSlot;
             continue;
         }
-        cacheRow(m, partySlot, storeSlot, record);
+        cacheRow(m, partySlot, storeSlot, record.id, levelFromExp(record.exp));
         ++reads;
     }
     return reads;
@@ -119,14 +142,12 @@ uint8_t refreshPartyRows(CollectionMenu &m) {
 void drawRoot(const CollectionMenu &m) {
     drawLabel(0, 0, menuLabel);
     for (uint8_t item = 0; item < kRootItems; ++item) {
-        // BAG/COLLECTION/SAVE at the frozen .23 root layout: 16px row pitch so
-        // the third action sits at y44, marker x2, labels x12.
-        const uint8_t y = static_cast<uint8_t>(12 + item * 16);
+        const uint8_t y = 12 + item * 13;
         if (item == m.rootCursor) drawGlyph(2, y, '>', Blit::OVERWRITE);
         drawLabel(12, y,
                   item == kRootBag ? bagLabel
-                                   : item == kRootCollection ? collectionLabel
-                                                             : saveLabel);
+                  : item == kRootCollection ? collectionLabel
+                  : item == kRootBook ? bookLabel : saveLabel);
     }
 }
 
@@ -143,7 +164,13 @@ void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
 }
 
 void drawList(const CollectionMenu &m) {
-    drawLabel(0, 0, collectionLabel);
+    if (isBook(m)) {
+        drawLabel(0, 0, bookLabel);
+        PpGlyph::number(64, 1, m.slotCursor);
+        drawLabel(74, 0, totalLabel);
+    } else {
+        drawLabel(0, 0, collectionLabel);
+    }
     uint8_t y = 12;
     for (uint8_t row = 0; row < kVisibleRows; ++row, y += 12) {
         if (m.rowSlot[row] == kNoSlot) continue;
@@ -152,7 +179,7 @@ void drawList(const CollectionMenu &m) {
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawCachedIdentity(m, row, 8, 92, y, selected);
         if ((m.rowParty & static_cast<uint8_t>(1u << row)) != 0)
-            drawGlyph(122, y, 'P', Blit::OVERWRITE);
+            drawGlyph(122, y, isBook(m) ? 'G' : 'P', Blit::OVERWRITE);
     }
     // Feedback sits below the four instance rows so the cache stays unchanged.
     if (m.feedback == kFeedbackInParty)
@@ -221,6 +248,7 @@ void drawCollectionMenu(const CollectionMenu &m) {
     Blit::fillScreen();
     switch (static_cast<CollectionPage>(m.page)) {
     case CollectionPage::Root: drawRoot(m); break;
+    case CollectionPage::Book:
     case CollectionPage::List: drawList(m); break;
     case CollectionPage::Party: drawParty(m); break;
     default: break;
@@ -320,9 +348,13 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                 // Fresh composite open: the bag's own static tracks its page.
                 inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
                 worldMenu.page = static_cast<uint8_t>(CollectionPage::Bag);
-            } else if (worldMenu.rootCursor == kRootCollection) {
+            } else if (worldMenu.rootCursor == kRootCollection ||
+                       worldMenu.rootCursor == kRootBook) {
+                worldMenu.feedback = kFeedbackNone;
+                worldMenu.page = static_cast<uint8_t>(
+                    worldMenu.rootCursor == kRootBook ? CollectionPage::Book
+                                                      : CollectionPage::List);
                 collectionMenuOpen(worldMenu);
-                worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
             } else {
                 // Close the menu before starting the checkpoint. SAVING owns
                 // the frame until publication completes.
@@ -331,6 +363,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
             }
         }
         return true;
+    case CollectionPage::Book:
     case CollectionPage::List:
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
@@ -338,7 +371,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
             collectionMenuMove(worldMenu, -1);
         } else if (edges & INVENTORY_MENU_DOWN) {
             collectionMenuMove(worldMenu, 1);
-        } else if (edges & INVENTORY_MENU_A) {
+        } else if ((edges & INVENTORY_MENU_A) && !isBook(worldMenu)) {
             const uint8_t slot = collectionMenuSelect(worldMenu);
             if (slot != kNoSlot) {
                 // Carry the selected row's cached identity into the row-3

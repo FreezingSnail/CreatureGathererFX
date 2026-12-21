@@ -313,6 +313,8 @@ inline void test_market_journey(FxTest &test) {
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
+    pressA();
+    pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 

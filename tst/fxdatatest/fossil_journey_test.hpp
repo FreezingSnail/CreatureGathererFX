@@ -431,6 +431,8 @@ inline void test_fossil_journey(FxTest &test) {
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
+    pressA();
+    pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
@@ -675,6 +677,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_fossil_complete) && allRegions() &&
           WorldEngine::location() == at(117, 73) && dialogMenu.peek() &&
           dialogTextHasPrefix("Journey complete");
+    pressA();
+    ok &= dialogTextHasPrefix("Ships find home.");
     pressA();
     face(Direction::UP);
     ok &= pressA() && WorldEngine::location() == at(117, 73) &&

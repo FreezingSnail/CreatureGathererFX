@@ -201,6 +201,8 @@ inline void test_shellstone_journey(FxTest &test) {
     ok = pressA() && dialogMenu.peek();
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
           getFlagById(gameState, flag_gift);
+    pressA();
+    pressA();
     JOURNEY_CHECK(ok); // guide gift
     pressA();
     JOURNEY_CHECK(dialogMenu.peek()); // gift page2

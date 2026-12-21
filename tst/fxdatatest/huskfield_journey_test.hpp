@@ -295,6 +295,8 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
           getFlagById(gameState, flag_gift);
+    pressA();
+    pressA();
     JOURNEY_CHECK(ok); // guide
     pressA();
     pressA();

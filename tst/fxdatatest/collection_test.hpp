@@ -275,7 +275,13 @@ void test_collection(FxTest &test) {
                   true, F("down moves to SAVE"));
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false,
                                            LureZone::inventory()),
-                  true, F("down clamps at SAVE"));
+                  true, F("down reaches COMPENDIUM"));
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
+                  static_cast<uint8_t>(CollectionPage::Book), F("compendium page"));
+    collectionMenuWorldDraw(LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory());
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_UP, false,
                                            LureZone::inventory()),
                   true, F("up returns to COLLECTION"));

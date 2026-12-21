@@ -107,7 +107,7 @@ inline void test_scripts(FxTest &test) {
     item::inventoryClear(player.inventory);
     facePlayer(81, 76, Direction::DOWN);
     pressInteract();
-    bool ok = dialogMenu.dialogCount == 2 &&
+    bool ok = dialogMenu.dialogCount == 4 &&
               item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
               getFlagById(gameState, flag_gift);
     releaseButtons();

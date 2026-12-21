@@ -170,6 +170,29 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(collectionMenuSelect(menu), slot1,
                 "selection carries the duplicate's own stable slot");
 
+    test.assert(storeWrite(127, creature(Creature::SPECIES_COUNT, 1)), true,
+                "out-of-range record fixture");
+    CollectionMenu book = {};
+    book.page = static_cast<uint8_t>(CollectionPage::Book);
+    FxReadCounter::resetFrame();
+    collectionMenuOpen(book);
+    test.assert(book.view.itemCount, Creature::SPECIES_COUNT, "all kinds listed");
+    test.assert(book.slotCursor, uint8_t(1), "duplicates count once and removed kinds do not count");
+    test.assert(book.rowParty, uint8_t(8), "fourth kind marked gathered");
+    test.assert(book.rowLevel[3], uint8_t(4), "book uses one-based numbers");
+    test.assert(book.rowName[3], menu.rowName[0], "book uses roster order");
+    drawCollectionMenu(book);
+    test.assert(FxReadCounter::count(), uint8_t(4), "only four cached names");
+    test.assert(storeAdd(creature(63, 8), slot2), true, "last kind accepted");
+    for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i) {
+        FxReadCounter::resetFrame();
+        collectionMenuMove(book, 1);
+    }
+    test.assert(book.view.cursor, uint8_t(63), "book stops at last kind");
+    test.assert(book.rowLevel[3], uint8_t(64), "last number");
+    test.assert(book.rowParty, uint8_t(8), "last kind marked");
+    test.assert(book.slotCursor, uint8_t(2), "two distinct kinds");
+
     // Eight occupied rows: the window follows the cursor, stops at both ends
     // and refreshes exactly the four visible rows on a scroll.
     flashFakeReset();
@@ -221,7 +244,7 @@ void CollectionMenuTest(TestSuite &suite) {
     SaveFile state = snapshot();
     uint8_t lastSlot = 255;
     for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
-        StoreRecord row = creature(static_cast<uint8_t>(i % 32),
+        StoreRecord row = creature(static_cast<uint8_t>(i % Creature::SPECIES_COUNT),
                                    levelExpThreshold(1) + i);
         uint8_t slot = 255;
         test.assert(storeAdd(row, slot), true, "bounded full-collection add");
@@ -251,7 +274,12 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
                 "full page draw performs no metadata lookup");
 
-    // World root menu: BAG/COLLECTION, reserved SAVE slot absent, fresh edges
+    FxReadCounter::resetFrame();
+    collectionMenuOpen(book);
+    test.assert(book.slotCursor, Creature::SPECIES_COUNT, "two of each kind completes the book");
+    test.assert(book.rowParty, uint8_t(15), "all visible kinds gathered");
+
+    // World root menu: BAG/COLLECTION/SAVE/COMPENDIUM, fresh edges
     // only, B closes, and each page freezes the world by owning the frame.
     flashFakeReset();
     item::inventoryClear(LureZone::inventory());
@@ -313,7 +341,12 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
                 true, "down moves the root cursor to SAVE");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
-                true, "down clamps at SAVE");
+                true, "down reaches COMPENDIUM");
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.assert(collectionMenuWorldPage(), CollectionPage::Book, "A cannot assign from book");
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory());
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory()),
                 true, "up returns the root cursor to COLLECTION");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),

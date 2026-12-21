@@ -66063,7 +66063,7 @@
       "x": 81,
       "y": 77,
       "sprite_id": 0,
-      "script": "on face; if flag_started say {Safe paths stay|off wild ground|Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|for the box NW}; say {Pick one of three|to begin};"
+      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|COMPENDIUM|G means gathered}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 64 kinds!|B: COMPENDIUM};"
     },
     {
       "id": 12,
@@ -66144,7 +66144,7 @@
       "id": 27,
       "x": 0,
       "y": 7,
-      "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {Trail cleared|Cross west to Bay}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {North to orchards|My crew thanks you}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {East to the river}; if trainer 27 set flag_dewcap_complete; if trainer 27 say {East to High Woods|New leaves at last}; if trainer 28 set flag_market_complete; if trainer 28 say {East to the hollow}; if trainer 29 set flag_crystal_complete; if trainer 29 say {South to the sea}; if trainer 30 set flag_fossil_complete; if trainer 30 say {Journey complete|Sail to the river};"
+      "script": "on trainer_win; if trainer 24 set flag_beta_complete; if trainer 24 say {Trail cleared|Cross west to Bay}; if trainer 25 set flag_shellstone_complete; if trainer 25 say {North to orchards|My crew thanks you}; if trainer 26 set flag_huskfield_complete; if trainer 26 say {East to the river}; if trainer 27 set flag_dewcap_complete; if trainer 27 say {East to High Woods|New leaves at last}; if trainer 28 set flag_market_complete; if trainer 28 say {East to the hollow}; if trainer 29 set flag_crystal_complete; if trainer 29 say {South to the sea}; if trainer 30 set flag_fossil_complete; if trainer 30 say {Journey complete|Six lights shine!|Ships find home.|Sail to the river};"
     },
     {
       "id": 28,
