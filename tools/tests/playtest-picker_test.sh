@@ -71,6 +71,7 @@ cwd_spaces="$test_root/cwd with spaces"
 mkdir -p "$fixture/src" "$fixture/fxdata" "$fixture/data" "$fixture/maps" \
     "$fixture/images" "$fixture/dist" "$fixture/build" "$cwd_spaces"
 
+cp -p "$root/playtest.sh" "$fixture/playtest.sh"
 cp -p "$picker" "$fixture/playtest.command"
 chmod +x "$fixture/playtest.command"
 cmp -s "$picker" "$fixture/playtest.command" || fail "fixture picker copy differs"
@@ -345,6 +346,22 @@ assert_absent "$dry_scratch" 'dry-run must not create scratch'
 assert_absent "$fixture/build/playtest-runs" 'dry-run must not create runs dir'
 assert_absent "$dry_log" 'dry-run must not invoke Ardens'
 assert_absent "$dry_capture" 'dry-run must not invoke Ardens'
+
+# Terminal selection bypasses the Mac chooser and uses the same isolated launch.
+(
+    cd "$cwd_spaces"
+    export ARDENS="$fake_ardens" PLAYTEST_OSASCRIPT=/missing
+    export FAKE_ARDENS_LOG="$test_root/terminal.log" FAKE_ARDENS_CAPTURE="$test_root/terminal"
+    printf 'q\n' | "$fixture/playtest.sh" >"$test_root/quit.out"
+    "$fixture/playtest.sh" </dev/null >"$test_root/eof.out"
+    "$fixture/playtest.sh" dungeon_bell --dry-run >"$test_root/terminal-dry.out"
+    assert_contains "$test_root/terminal-dry.out" 'selected id: dungeon_bell' 'direct terminal launch'
+    assert_absent "$FAKE_ARDENS_LOG" 'cancel and dry run'
+    printf '0\n99\n13\n' | "$fixture/playtest.sh" >"$test_root/terminal.out"
+    assert_contains "$test_root/terminal.out" 'Choose 1 to 16' 'invalid selection retry'
+    cmp -s "$FAKE_ARDENS_CAPTURE/seed.bin" "$fixture/build/playtest-saves/pre_final_captain.bin" ||
+        fail 'wrong terminal checkpoint'
+)
 
 # --- actual launch success (twice: distinct run ids/tags/data, same seed) ---
 snapshot_state "$test_root/state-after-dry.txt" "$fixture"

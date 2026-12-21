@@ -1,10 +1,17 @@
 # Playtest save picker
 
-`/Users/connorfranc/code/creaturegather/CreatureGathererFX/playtest.command` is the local Mac
-entry point for the 16 generated current-v5 section saves. It resolves the repository root from
-its own path, so it works from any working directory and from Finder.
+Run the Bash script from the game root. Enter a number or checkpoint ID
+to launch Ardens with an isolated save. Press Enter or q to cancel.
 
-## Quick start
+```sh
+./playtest.sh
+./playtest.sh dungeon_bell
+./playtest.sh pre_final_captain --dry-run
+```
+
+Both interfaces use the same 16 generated saves and launch checks.
+
+## Optional Finder picker
 
 Double-click `playtest.command` in Finder, or run it from a terminal:
 
