@@ -178,7 +178,8 @@ LTO, 2026-12-20). That leaves 354 bytes of flash. Use `make ram` to check
 the current budget. The image uses `FX_DATA_PAGE` at `0xf217`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio
-quality is not verified by automation.
+quality is not verified by automation. The [Ardens profile](tst/ardens/README.md)
+records a ten-minute shipping build run through battles, saves and reloads.
 
 ## Lure world scenery (opt-in)
 
