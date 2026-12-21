@@ -2,6 +2,27 @@
 
 Earlier work is in the [flash and campaign report](docs/reports-archive/2026-12-20-reserve.md).
 
+## 2026-12-21 · 0r6h · Compendium history
+
+Version 6 keeps one history byte per species. The compendium counts all
+species ever owned and derives the additional C mark from the live store.
+The guide offers a separate goal of keeping one of each kind.
+
+The larger snapshot exposed stack pressure in device fixtures. The journey,
+collection and station tests reuse the checkpoint buffer. The field-source
+test reuses one record across checks. Its field and fishing paths measured
+242 and 235 bytes free against the 219-byte minimum.
+
+Gate 20261221T144848Z-57267 passed the 52 ordinary suites. The audio
+test used 2,161 bytes of static SRAM, one byte above the limit. Changing
+the result music selection had no effect and was discarded.
+
+Moving the test shop table into program memory saved 24 bytes of static
+SRAM. Audio smoke passed all 347 assertions at 2,137 bytes of static SRAM.
+Gate 20261221T145404Z-85742 passed all 53 device suites in 153 seconds.
+Host, world and VM passed 62,704, 346 and 1,547 assertions. The shipping
+build uses 29,696 bytes of flash and 1,910 bytes of static SRAM.
+
 ## 2026-12-20 · 4gvk · Sound-enabled gameplay profile
 
 The [profile and reproduction notes](tst/ardens/README.md) cover the

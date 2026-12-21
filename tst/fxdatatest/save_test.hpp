@@ -17,7 +17,7 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v5 save suite. It proves the 88-byte snapshot plus
+// Device mirror of the host v6 save suite. It proves the 152-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
@@ -90,7 +90,7 @@ void eraseSaves()
 // no checksum, so only the generation word needs patching.
 void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t generation)
 {
-    constexpr uint16_t STORE_BYTES = 112 + STORE_CAPACITY * 8;
+    constexpr uint16_t STORE_BYTES = 192 + STORE_CAPACITY * 8;
     uint8_t chunk[64];
     for (uint16_t at = 0; at < STORE_BYTES; at += 64) {
         const uint16_t count = static_cast<uint16_t>(
@@ -105,7 +105,7 @@ void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t g
     }
 }
 
-// Compare a recovered 88-byte snapshot field-by-field through the production
+// Compare a recovered 152-byte snapshot field-by-field through the production
 // wire encoder, in bounded chunks so no second snapshot lives on the stack.
 void expectSnapshot(FxTest &test, const SaveFile &want, const SaveFile &got)
 {
@@ -266,8 +266,8 @@ inline void test_saveCheckpointCollection(FxTest &test)
     test.expectEq(loaded.partySlots[0], 0, F("unsaved assignment is lost on reboot"));
     test.expectEq(loaded.partyHP[0], 17, F("snapshot HP stays authoritative after reboot"));
     test.expectEq(storeRemove(1), true, F("party slot removal accepted (tests own validation)"));
-    test.expectEq(storeRecordAddr(save_store_a, 127), save_store_a + 1128,
-                  F("slot127 starts at1136 minus8"));
+    test.expectEq(storeRecordAddr(save_store_a, 127), save_store_a + 1208,
+                  F("slot127 starts at1216 minus8"));
 }
 
 inline void test_saveBoxedInstanceHP(FxTest &test)
@@ -288,8 +288,8 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
     test.expectEq(storeInstanceHP(fullRecord), full.hp, F("zero defaults to full"));
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                   F("boxed HP checkpoint completes"));
-    test.expectEq(saveByte(save_store_a + 112 + 7), 1, F("KO encoding checkpointed"));
-    test.expectEq(saveByte(save_store_a + 120 + 7), 19, F("duplicate encoding checkpointed"));
+    test.expectEq(saveByte(save_store_a + 192 + 7), 1, F("KO encoding checkpointed"));
+    test.expectEq(saveByte(save_store_a + 200 + 7), 19, F("duplicate encoding checkpointed"));
     SaveFile loaded = snapshot();
     test.expectEq(storeBoot(loaded), true, F("boxed HP checkpoint reboots"));
     StoreRecord restored = {};
@@ -671,7 +671,7 @@ inline void test_saveCheckpointCuts(FxTest &test)
         uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];
         saveFileEncode(loaded, 0, loadedSnapshot, SAVE_SNAPSHOT_BYTES);
         test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, SAVE_SNAPSHOT_BYTES), 0,
-                      F("complete 88-byte snapshot matches authority"));
+                      F("complete 152-byte snapshot matches authority"));
         for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
             StoreRecord got = {};
             test.expectEq(storeRead(i, got), true, F("cut slot readable"));
@@ -787,7 +787,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
-    // Reuse the one 88-byte checkpoint buffer: this suite's painted stack has
+    // Reuse the one 152-byte checkpoint buffer: this suite's painted stack has
     // little room for a second SaveFile under the save call chain.
     test.expectEq(storeBoot(initialCheckpoint), true, F("player/store checkpoint boots"));
     test.expectEq(initialCheckpoint.partySlots[0], slot0, F("party slot restored"));
@@ -802,7 +802,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(player.creatureHPs[2], 0, F("empty entry restores HP zero"));
 }
 
-// jp8.2.7 integration: the one bag and the party share the 88-byte snapshot, so
+// jp8.2.7 integration: the one bag and the party share the 152-byte snapshot, so
 // a cut before the commit recovers the previous bag AND party HP together, and
 // a committed cut recovers both new values together. No mixed pair.
 inline void test_saveInventoryParty(FxTest &test)
@@ -970,7 +970,7 @@ inline void test_saveResumesOnIdleFlash(FxTest &test)
 // every cut either commits (commit marker written) or leaves the previous
 // checkpoint authoritative. Input cannot restart or cancel an in-flight save.
 // One reusable snapshot keeps this frame small; test_save's painted stack has
-// little room for several 88-byte locals on top of the save call chain.
+// little room for several 152-byte locals on top of the save call chain.
 inline void test_saveFailureRecovery(FxTest &test)
 {
     using namespace save_fx_test_detail;

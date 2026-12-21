@@ -12,8 +12,8 @@ class Player;
 // window plus the cached facts for exactly those rows. Occupied slots are
 // discovered by one bounded store scan on open/scroll; draw and steady update
 // read only this cache. The world menu instance lives in file statics.
-// Book reuses slotCursor for the distinct total, rowLevel for catalog
-// numbers and rowParty for gathered marks. Its rows cannot enter Party.
+// Book reuses slotCursor for the owned total, rowLevel for catalog numbers,
+// rowSlot for history and rowParty for living marks. It cannot enter Party.
 // On the Party page the same arrays cache the three live party slots in
 // rows 0..2 (255 = EMPTY vacancy) and the selected incoming instance in
 // row 3; entering Party rebuilds them, and B/confirm back to List rebuilds

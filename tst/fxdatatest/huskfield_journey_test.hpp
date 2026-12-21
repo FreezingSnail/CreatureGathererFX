@@ -29,6 +29,8 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+// Reuse the live checkpoint buffer to keep device test stack usage bounded.
+extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
@@ -249,12 +251,12 @@ bool rebootLoad() {
 
 #include "journey_routes.hpp"
 
-// Keep both v5 snapshot buffers off the stack during long dungeon walks.
+// Keep both v6 snapshot buffers off the stack during long dungeon walks.
 __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP, uint8_t savedTicker) {
-    SaveFile snap = {};
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
+    SaveFile &snap = saveState;
+    uint8_t wire[64] = {};
     bool ok = saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+    saveFileEncode(snap, 0, wire, 64);
     ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
           wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
           wire[13] == savedHP && wire[26] == savedTicker &&
@@ -657,7 +659,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
     ok = checkHuskfieldSave(savedHP, savedTicker);
-    JOURNEY_CHECK(ok); // save v5
+    JOURNEY_CHECK(ok); // save v6
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(33, 26) &&

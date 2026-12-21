@@ -32,6 +32,8 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+// Reuse the live checkpoint buffer to keep device test stack usage bounded.
+extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
@@ -654,17 +656,17 @@ inline void test_market_journey(FxTest &test) {
     const uint8_t savedTicker = plants.ticker;
     const uint8_t savedStage = plants.plantStages.getStage(4);
     const bool saved = menuSave();
-    SaveFile snap = {};
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
+    SaveFile &snap = saveState;
+    uint8_t wire[64] = {};
     ok = saved && saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+    saveFileEncode(snap, 0, wire, 64);
     ok &= snap.playerLocation == at(117, 30) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x00 &&
           snap.coins == 37 && wire[0] == 117 && wire[1] == 30 &&
           wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[8] == 0 &&
           wire[9] == 0 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v5
+    JOURNEY_CHECK(ok); // save v6
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(117, 30) &&

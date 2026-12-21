@@ -34,6 +34,8 @@ constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::In
 constexpr uint8_t kFeedbackSaveNeeded =
     static_cast<uint8_t>(CollectionFeedback::SaveNeeded);
 
+const char legend[] PROGMEM = "S SEEN O OWNED C HELD";
+const char ownedLabel[] PROGMEM = "OWNED";
 const char totalLabel[] PROGMEM = "OF 64";
 const char bookLabel[] PROGMEM = "COMPENDIUM";
 const char menuLabel[] PROGMEM = "MENU";
@@ -79,18 +81,25 @@ uint8_t refreshRows(CollectionMenu &m) {
         m.rowSlot[row] = kNoSlot;
     m.rowParty = 0;
     static_assert(Creature::SPECIES_COUNT == 64, "update compendium total");
-    uint8_t held[Creature::SPECIES_COUNT / 8] = {};
     uint8_t occupied = 0;
     uint8_t reads = 0;
+    if (isBook(m)) {
+        m.slotCursor = 0;
+        for (uint8_t entry : worldProgress().species)
+            if (entry == 'O') ++m.slotCursor;
+        occupied = Creature::SPECIES_COUNT;
+        for (; reads < kVisibleRows; ++reads) {
+            const uint8_t id = m.view.windowStart + reads;
+            cacheRow(m, reads, worldProgress().species[id], id, id + 1);
+        }
+    }
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record;
         if (!storeRead(slot, record) || record.id >= Creature::SPECIES_COUNT)
             continue;
         if (isBook(m)) {
-            uint8_t &bits = held[record.id >> 3];
-            const uint8_t mask = 1u << (record.id & 7);
-            if (!(bits & mask)) ++occupied;
-            bits |= mask;
+            const uint8_t row = record.id - m.view.windowStart;
+            if (row < kVisibleRows) m.rowParty |= 1u << row;
             continue;
         }
         const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
@@ -100,16 +109,6 @@ uint8_t refreshRows(CollectionMenu &m) {
             if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
         }
         ++occupied;
-    }
-    if (isBook(m)) {
-        m.view.itemCount = Creature::SPECIES_COUNT;
-        m.slotCursor = occupied;
-        for (uint8_t row = 0; row < kVisibleRows; ++row) {
-            const uint8_t id = m.view.windowStart + row;
-            cacheRow(m, row, id, id, id + 1);
-            if (held[id >> 3] & (1u << (id & 7))) m.rowParty |= 1u << row;
-        }
-        return kVisibleRows;
     }
     m.view.itemCount = occupied;
     return reads;
@@ -165,7 +164,7 @@ void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
 
 void drawList(const CollectionMenu &m) {
     if (isBook(m)) {
-        drawLabel(0, 0, bookLabel);
+        drawLabel(0, 0, ownedLabel);
         PpGlyph::number(64, 1, m.slotCursor);
         drawLabel(74, 0, totalLabel);
     } else {
@@ -178,11 +177,13 @@ void drawList(const CollectionMenu &m) {
             listViewItemAt(m.view, row) == m.view.cursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawCachedIdentity(m, row, 8, 92, y, selected);
-        if ((m.rowParty & static_cast<uint8_t>(1u << row)) != 0)
-            drawGlyph(122, y, isBook(m) ? 'G' : 'P', Blit::OVERWRITE);
+        if (isBook(m)) drawGlyph(110, y, m.rowSlot[row], Blit::OVERWRITE);
+        if (m.rowParty & (1u << row))
+            drawGlyph(122, y, isBook(m) ? 'C' : 'P', Blit::OVERWRITE);
     }
     // Feedback sits below the four instance rows so the cache stays unchanged.
-    if (m.feedback == kFeedbackInParty)
+    if (isBook(m)) drawLabel(0, 56, legend);
+    else if (m.feedback == kFeedbackInParty)
         drawLabel(0, 56, alreadyInPartyLabel);
     else if (m.feedback == kFeedbackSaveNeeded)
         drawLabel(0, 56, saveNeededLabel);

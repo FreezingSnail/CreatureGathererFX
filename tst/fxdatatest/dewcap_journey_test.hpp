@@ -28,6 +28,8 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+// Reuse the live checkpoint buffer to keep device test stack usage bounded.
+extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
@@ -537,15 +539,15 @@ inline void test_dewcap_journey(FxTest &test) {
     const uint8_t savedStage = plants.plantStages.getStage(3);
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
-    SaveFile snap = {};
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
+    SaveFile &snap = saveState;
+    uint8_t wire[64] = {};
     ok = saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+    saveFileEncode(snap, 0, wire, 64);
     ok &= wire[0] == 69 && wire[1] == 30 &&
           (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[8] == 0x63 &&
           wire[9] == 12 && wire[10] != 255 && wire[13] == savedHP &&
           wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v5
+    JOURNEY_CHECK(ok); // save v6
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&

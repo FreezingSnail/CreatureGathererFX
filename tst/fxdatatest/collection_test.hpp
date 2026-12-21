@@ -23,6 +23,8 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/Journal.hpp"
 #include "src/save/SaveFile.hpp"
+// Reuse the live checkpoint buffer to keep device test stack usage bounded.
+extern SaveFile saveState;
 
 namespace collection_fx_test_detail {
 
@@ -61,12 +63,6 @@ void chooseSlot(uint8_t slot, uint8_t partySlot) {
     for (uint8_t i = 0; i < partySlot; ++i)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-}
-
-SaveFile snapshot() {
-    SaveFile state = {};
-    memset(state.partySlots, 255, 3);
-    return state;
 }
 
 SaveStep save(SaveFile &state) {
@@ -209,7 +205,6 @@ void test_collection(FxTest &test) {
     // Full 128-slot collection survives explicit checkpoints and still reaches
     // slot 127 through four rows.
     fresh();
-    SaveFile state = snapshot();
     uint8_t lastSlot = 255;
     for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
         StoreRecord row = creature(static_cast<uint8_t>(i % 32),
@@ -219,7 +214,7 @@ void test_collection(FxTest &test) {
         test.expectEq(slot, i, F("stable slot allocation"));
         lastSlot = slot;
         if ((i & 15) == 15)
-            test.expectEq(static_cast<uint8_t>(save(state)),
+            test.expectEq(static_cast<uint8_t>(save(saveState)),
                           static_cast<uint8_t>(SaveStep::Done),
                           F("batch checkpoint completes"));
     }
@@ -461,8 +456,7 @@ void test_collection(FxTest &test) {
     test.expectEq(storeAdd(blockedOut, blockedOutSlot), true, F("blocked outgoing added"));
     test.expectEq(storeAdd(blockedIn, blockedInSlot), true, F("blocked incoming added"));
     test.expectEq(storeAssign(0, blockedOutSlot, 7), true, F("blocked outgoing assigned"));
-    SaveFile pendingState = snapshot();
-    test.expectEq(static_cast<uint8_t>(save(pendingState)),
+    test.expectEq(static_cast<uint8_t>(save(saveState)),
                   static_cast<uint8_t>(SaveStep::Done),
                   F("pending-index baseline commits"));
     player.party[0].load(blockedOut);
@@ -603,14 +597,12 @@ void test_collection(FxTest &test) {
                   F("post-swap list frame pixels carry the new party mark"));
 
     // Save the swap, reload it, and the party page shows the saved trio.
-    SaveFile pickerState = snapshot();
-    test.expectEq(static_cast<uint8_t>(save(pickerState)),
+    test.expectEq(static_cast<uint8_t>(save(saveState)),
                   static_cast<uint8_t>(SaveStep::Done), F("picker swap saves"));
-    SaveFile loaded = snapshot();
-    test.expectEq(storeBoot(loaded), true, F("picker swap reboots"));
-    test.expectEq(loaded.partySlots[0], sA, F("reloaded slot 1 is dup A"));
-    test.expectEq(loaded.partySlots[1], sB, F("reloaded slot 2 is dup B"));
-    test.expectEq(loaded.partySlots[2], sC, F("reloaded slot 3 is the incoming"));
+    test.expectEq(storeBoot(saveState), true, F("picker swap reboots"));
+    test.expectEq(saveState.partySlots[0], sA, F("reloaded slot 1 is dup A"));
+    test.expectEq(saveState.partySlots[1], sB, F("reloaded slot 2 is dup B"));
+    test.expectEq(saveState.partySlots[2], sC, F("reloaded slot 3 is the incoming"));
     closeWorldMenu();
     collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());

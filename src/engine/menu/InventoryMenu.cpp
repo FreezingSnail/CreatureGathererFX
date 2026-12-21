@@ -247,7 +247,7 @@ constexpr uint8_t kShopFirstRowMask = 0x7F;
 // SS-2 fixture: shop 0 has five rows (scrollable) and shop 1 one row.
 // {id, kind(0 consumable/1 lure), item_id, price}
 const uint8_t kShopFixtureCount = 6;
-const uint8_t kShopFixtureRows[kShopFixtureCount * 4] = {
+const uint8_t kShopFixtureRows[kShopFixtureCount * 4] PROGMEM = {
     0, 0, 0, 10,  // tonic 10
     0, 1, 0, 20,  // crude spirit lure 20
     0, 0, 1, 250, // salve 250
@@ -263,7 +263,8 @@ void readShopCount(uint8_t &count) {
 
 void readShopRow(uint8_t row, uint8_t *dst) {
     FxReadCounter::record();
-    memcpy(dst, kShopFixtureRows + static_cast<uint16_t>(row) * 4u, 4);
+    const uint8_t *source = kShopFixtureRows + static_cast<uint16_t>(row) * 4u;
+    for (uint8_t i = 0; i < 4; ++i) dst[i] = pgm_read_byte(source + i);
 }
 #else
 __attribute__((noinline)) void readShopBytes(uint24_t address, uint8_t *dst,

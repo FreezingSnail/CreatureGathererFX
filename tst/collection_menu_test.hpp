@@ -177,7 +177,7 @@ void CollectionMenuTest(TestSuite &suite) {
     FxReadCounter::resetFrame();
     collectionMenuOpen(book);
     test.assert(book.view.itemCount, Creature::SPECIES_COUNT, "all kinds listed");
-    test.assert(book.slotCursor, uint8_t(1), "duplicates count once and removed kinds do not count");
+    test.assert(book.slotCursor, uint8_t(2), "duplicates count once and removed kinds stay owned");
     test.assert(book.rowParty, uint8_t(8), "fourth kind marked gathered");
     test.assert(book.rowLevel[3], uint8_t(4), "book uses one-based numbers");
     test.assert(book.rowName[3], menu.rowName[0], "book uses roster order");
@@ -191,7 +191,7 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(book.view.cursor, uint8_t(63), "book stops at last kind");
     test.assert(book.rowLevel[3], uint8_t(64), "last number");
     test.assert(book.rowParty, uint8_t(8), "last kind marked");
-    test.assert(book.slotCursor, uint8_t(2), "two distinct kinds");
+    test.assert(book.slotCursor, uint8_t(3), "three kinds ever owned");
 
     // Eight occupied rows: the window follows the cursor, stops at both ends
     // and refreshes exactly the four visible rows on a scroll.

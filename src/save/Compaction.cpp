@@ -117,7 +117,9 @@ uint8_t storeInstanceHP(const StoreRecord &record) {
     return record.hpEncoded ? record.hpEncoded - 1 : maxHP(record);
 }
 bool storeWrite(uint8_t slot,const StoreRecord &in) {
-    return in.id != STORE_RECORD_TOMBSTONE_ID && append(slot, &in);
+    if (in.id == STORE_RECORD_TOMBSTONE_ID || !append(slot, &in)) return false;
+    if (in.id < 64) worldProgress().species[in.id] = 'O';
+    return true;
 }
 bool storeEvolve(uint8_t slot) {
     StoreRecord record;

@@ -79,6 +79,14 @@ cp -p "$data_bin" "$fixture/dist/fxdata-data.bin"
 cp -p "$root/dist/fxdata-save.bin" "$fixture/dist/fxdata-save.bin"
 cp -p "$root/src/fxdata.h" "$fixture/src/fxdata.h"
 
+# Derive these expectations from the copied fixture bytes, independently of
+# generated header/catalog metadata.
+fixture_data_bytes=$(file_size "$fixture/dist/fxdata-data.bin")
+fixture_rounded_bytes=$(( ((fixture_data_bytes + 255) / 256) * 256 ))
+fixture_padding=$((fixture_rounded_bytes - fixture_data_bytes))
+fixture_page=$(sed -n 's/^[[:space:]]*constexpr[[:space:]]*uint16_t[[:space:]]*FX_DATA_PAGE[[:space:]]*=[[:space:]]*\([^;[:space:]]*\)[[:space:]]*;.*/\1/p' "$fixture/src/fxdata.h" | sed -n '1p')
+fixture_data_offset=$(printf '0x%06x' "$((fixture_page << 8))")
+
 if ! "$gen" --out "$fixture/build/playtest-saves" \
     --data-bin "$fixture/dist/fxdata-data.bin" >"$test_root/generator.log" 2>&1; then
     cat "$test_root/generator.log" >&2
@@ -320,12 +328,12 @@ assert_contains "$test_root/dry.out" 'coordinates: (117,73)' 'dry-run coordinate
 assert_contains "$test_root/dry.out" \
     'party: ScrambleSnail Lv20, ShatterCrab Lv20, BiggestSquid Lv20' 'dry-run party'
 assert_contains "$test_root/dry.out" 'goal: At (117,73) before the Reliquary Steps' 'dry-run goal'
-assert_contains "$test_root/dry.out" 'data bytes: 878777' 'dry-run data bytes'
-assert_contains "$test_root/dry.out" 'padding: 71' 'dry-run padding'
-assert_contains "$test_root/dry.out" 'data offset: 0xf21700' 'dry-run data offset'
+assert_contains "$test_root/dry.out" "data bytes: $fixture_data_bytes" 'dry-run data bytes'
+assert_contains "$test_root/dry.out" "padding: $fixture_padding" 'dry-run padding'
+assert_contains "$test_root/dry.out" "data offset: $fixture_data_offset" 'dry-run data offset'
 assert_contains "$test_root/dry.out" 'save offset: 0xff8000' 'dry-run save offset'
-assert_contains "$test_root/dry.out" 'data rounded bytes: 878848' 'dry-run rounded'
-assert_contains "$test_root/dry.out" 'tagged rounded bytes: 878848' 'dry-run tagged rounded'
+assert_contains "$test_root/dry.out" "data rounded bytes: $fixture_rounded_bytes" 'dry-run rounded'
+assert_contains "$test_root/dry.out" "tagged rounded bytes: $fixture_rounded_bytes" 'dry-run tagged rounded'
 dry_run_id=$(sed -n 's/^run id: //p' "$test_root/dry.out")
 dry_tag=$(sed -n 's/^tag: //p' "$test_root/dry.out")
 dry_scratch=$(sed -n 's/^scratch dir: //p' "$test_root/dry.out")
@@ -336,7 +344,7 @@ unexpected=''
 [ -z "$unexpected" ] || fail "$unexpected"
 assert_eq "$dry_scratch" "$fixture/build/playtest-runs/$dry_run_id" 'dry-run scratch path'
 dry_tagged=$(sed -n 's/^tagged data bytes: //p' "$test_root/dry.out")
-assert_eq "$dry_tagged" "$((878777 + ${#dry_tag}))" 'dry-run tagged data size'
+assert_eq "$dry_tagged" "$((fixture_data_bytes + ${#dry_tag}))" 'dry-run tagged data size'
 assert_contains "$test_root/dry.out" \
     "file=\"$fixture/build/CreatureGathererFX.ino.hex\"" 'dry-run command hex'
 assert_contains "$test_root/dry.out" "file=\"$dry_scratch/data.bin\"" 'dry-run command data'
@@ -425,9 +433,9 @@ EOF
     [ "$tag_len" -gt 0 ] || fail "$label: empty tag"
     [ "$tag_len" -le 71 ] || fail "$label: tag exceeds 71-byte padding: $tag_len"
     cap_size=$(file_size "$tagged_capture")
-    assert_eq "$cap_size" "$((878777 + tag_len))" "$label tagged data size"
-    assert_eq "$(( ((cap_size + 255) / 256) * 256 ))" "878848" "$label tagged rounded page"
-    if ! head -c 878777 "$tagged_capture" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
+    assert_eq "$cap_size" "$((fixture_data_bytes + tag_len))" "$label tagged data size"
+    assert_eq "$(( ((cap_size + 255) / 256) * 256 ))" "$fixture_rounded_bytes" "$label tagged rounded page"
+    if ! head -c "$fixture_data_bytes" "$tagged_capture" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
         fail "$label: tagged data prefix differs from dist/fxdata-data.bin"
     fi
     suffix=$(tail -c "$tag_len" "$tagged_capture")
@@ -480,7 +488,7 @@ fail_tag=$(sed -n 's/^tag: //p' "$test_root/fail.out")
 assert_contains "$test_root/fail.err" "Ardens exited with status $fail_status" 'failed launch status'
 assert_contains "$test_root/fail.err" "kept scratch dir for debugging: $fail_scratch" 'failed launch kept scratch'
 [ -d "$fail_scratch" ] || fail "failed launch removed scratch dir: $fail_scratch"
-if ! head -c 878777 "$fail_scratch/data.bin" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
+if ! head -c "$fixture_data_bytes" "$fail_scratch/data.bin" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
     fail "failed launch scratch data prefix mismatch"
 fi
 [ "$(tail -c ${#fail_tag} "$fail_scratch/data.bin")" = "$fail_tag" ] ||
@@ -542,7 +550,7 @@ assert_contains "$chooser_stub_log" 'region_dewcap | ' 'chooser selection item l
 if ! cmp -s "$chooser_sel_capture/seed.bin" "$fixture/build/playtest-saves/region_dewcap.bin"; then
     fail "chooser selection launched wrong seed"
 fi
-if ! head -c 878777 "$chooser_sel_capture/data.bin" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
+if ! head -c "$fixture_data_bytes" "$chooser_sel_capture/data.bin" | cmp -s - "$fixture/dist/fxdata-data.bin"; then
     fail "chooser selection tagged data prefix mismatch"
 fi
 sel_run_id=$(sed -n 's/^run id: //p' "$test_root/chooser-select.out")
@@ -700,7 +708,7 @@ dir=$(make_case data-size-mismatch)
 printf 'x' >>"$dir/dist/fxdata-data.bin"
 case_run data-size-mismatch "$dir" "$fake_ardens" launch pre_final_captain
 expect_case_preflight_fail data-size-mismatch "$dir" 'data-size-mismatch' \
-    'FX data image size mismatch' 'FX_DATA_BYTES=878777' 'make gen'
+    'FX data image size mismatch' "FX_DATA_BYTES=$fixture_data_bytes" 'make gen'
 
 dir=$(make_case save-size-mismatch)
 dd if=/dev/zero of="$dir/dist/fxdata-save.bin" bs=100 count=1 2>/dev/null
@@ -709,12 +717,12 @@ expect_case_preflight_fail save-size-mismatch "$dir" 'save-size-mismatch' \
     'FX save image size mismatch' 'expected 32768' 'make gen'
 
 dir=$(make_case insufficient-padding)
-dd if=/dev/zero bs=71 count=1 >>"$dir/dist/fxdata-data.bin" 2>/dev/null
-sed 's/FX_DATA_BYTES = 878777;/FX_DATA_BYTES = 878848;/' \
+dd if=/dev/zero bs="$fixture_padding" count=1 >>"$dir/dist/fxdata-data.bin" 2>/dev/null
+sed "s/FX_DATA_BYTES = $fixture_data_bytes;/FX_DATA_BYTES = $fixture_rounded_bytes;/" \
     "$dir/src/fxdata.h" >"$dir/src/fxdata.h.tmp"
 mv -f "$dir/src/fxdata.h.tmp" "$dir/src/fxdata.h"
 new_data_sha=$(hash_file "$dir/dist/fxdata-data.bin")
-/usr/bin/python3 - "$dir/build/playtest-saves/catalog.json" "$new_data_sha" <<'PY'
+/usr/bin/python3 - "$dir/build/playtest-saves/catalog.json" "$new_data_sha" "$fixture_rounded_bytes" <<'PY'
 import json
 import sys
 
@@ -722,16 +730,16 @@ path = sys.argv[1]
 sha = sys.argv[2]
 with open(path, "r", encoding="utf-8") as handle:
     catalog = json.load(handle)
-catalog["fxdata_bytes"] = 878848
+catalog["fxdata_bytes"] = int(sys.argv[3])
 catalog["fxdata_sha256"] = sha
 with open(path, "w", encoding="utf-8") as handle:
     json.dump(catalog, handle, separators=(",", ":"))
     handle.write("\n")
 PY
-assert_eq "$(file_size "$dir/dist/fxdata-data.bin")" "878848" 'padding fixture data size'
+assert_eq "$(file_size "$dir/dist/fxdata-data.bin")" "$fixture_rounded_bytes" 'padding fixture data size'
 case_run insufficient-padding "$dir" "$fake_ardens" launch pre_final_captain
 expect_case_preflight_fail insufficient-padding "$dir" 'insufficient-padding' \
-    'insufficient trailing page padding' 'padding 0' 'FX_DATA_BYTES=878848'
+    'insufficient trailing page padding' 'padding 0' "FX_DATA_BYTES=$fixture_rounded_bytes"
 
 dir=$(make_case stale-build)
 printf 'newer source than hex\n' >"$dir/src/newer.cpp"

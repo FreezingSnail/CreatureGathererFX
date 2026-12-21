@@ -36,6 +36,8 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+// Reuse the live checkpoint buffer to keep device test stack usage bounded.
+extern SaveFile saveState;
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -737,10 +739,10 @@ inline void test_fossil_journey(FxTest &test) {
     const uint8_t savedTicker = plants.ticker;
     const uint8_t savedStage = plants.plantStages.getStage(STATION6);
     ok = menuSave();
-    SaveFile snap = {};
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
+    SaveFile &snap = saveState;
+    uint8_t wire[64] = {};
     ok &= saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
+    saveFileEncode(snap, 0, wire, 64);
     ok &= snap.playerLocation == at(130, 75) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
           snap.coins == 37 && snap.stationIdentity == 0xC6 &&

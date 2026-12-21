@@ -66063,7 +66063,7 @@
       "x": 81,
       "y": 77,
       "sprite_id": 0,
-      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|COMPENDIUM|G means gathered}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 64 kinds!|B: COMPENDIUM};"
+      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|Own all 64 kinds!|Keep one of each?}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 64 kinds!|B: COMPENDIUM};"
     },
     {
       "id": 12,

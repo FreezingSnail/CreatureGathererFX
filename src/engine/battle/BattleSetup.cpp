@@ -1,5 +1,6 @@
 // CreatureGathererFX-ffm: this TU is the sole battle setup FX-reader boundary.
 #include "BattleSetup.hpp"
+#include "../../save/SaveFile.hpp"
 #include "MoveUses.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../lib/FxReadCounter.hpp"
@@ -310,6 +311,7 @@ void beginWild(BattleState &state, uint8_t creatureId, uint8_t level,
 
     Creature creature;
     loadSpecies(creature, creatureId, level);
+    recordSeen(creatureId);
     copyCreature(state.active[static_cast<uint8_t>(Side::Opponent)],
                  creature, creature.hp);
     FxReadCounter::transitionExact(speciesCreatureReads(creature));
@@ -341,6 +343,7 @@ void beginTrainer(BattleState &state, uint8_t opponentId)
     state.partyCount[static_cast<uint8_t>(Side::Opponent)] = count;
     state.activeSlot[static_cast<uint8_t>(Side::Opponent)] = 0;
     const uint8_t reads = fillTrainer(state, seed, count);
+    recordSeen(state.active[static_cast<uint8_t>(Side::Opponent)].id);
     FxReadCounter::transitionExact(static_cast<uint8_t>(2 + reads));
 }
 
@@ -394,6 +397,7 @@ bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
     FxReadCounter::transitionExact(reads);
 
     state.active[sideIndex] = incoming;
+    if (side == Side::Opponent) recordSeen(incoming.id);
     state.activeSlot[sideIndex] = originalSlot;
     const uint8_t outgoingBenchSlot = activeSlot < originalSlot
         ? activeSlot : static_cast<uint8_t>(activeSlot - 1);

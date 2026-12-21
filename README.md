@@ -60,15 +60,21 @@ generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtes
 
 ### Collecting all 64 creatures
 
-The guide lost their field notes in a shipwreck. Help rebuild the record
-by keeping one of each kind. In the overworld, press B, choose COMPENDIUM
-below SAVE and press A. Scroll with Up and Down. Each row shows the species
-name and number. A G marks a species in your collection, including your
-party. The total counts duplicates once. Press B to go back.
+The guide lost their field notes in a shipwreck. To help rebuild them, press
+B in the overworld, choose COMPENDIUM below SAVE and press A. Scroll with
+Up and Down. Each row shows a name, number and up to two marks.
 
-If your only specimen evolves, the mark moves to its new form. Keep a spare
-if you want both entries marked. SAVE preserves the underlying collection.
-You can keep filling the book after the last captain.
+| Mark | Meaning |
+| --- | --- |
+| S | **Seen** in battle or among the gathering box choices. |
+| O | **Owned** at least once, including through evolution. Replaces S. |
+| C | **Collected** right now. Appears beside O while at least one is in your party or storage. |
+
+The goal is **64 owned**. If your only SquibbleSnail evolves, its O stays
+and its C moves to SquableSnail, which also gets an O. For the optional
+living collection, keep an extra of each form so every row shows C.
+Duplicates never increase the total. Press B to return and use SAVE to
+keep your progress. You can keep filling the book after the last captain.
 
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
@@ -79,7 +85,7 @@ Bay and Fossil Grotto cover the remaining species.
 Both capsule creatures appear in the wild in Market City. Try a Spirit lure
 at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
 Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 5 saves. If neither checkpoint matches the
+The game loads only version 6 saves. If neither checkpoint matches the
 current format, a new game starts in Starter Town. Saving can overwrite
 older checkpoints.
 

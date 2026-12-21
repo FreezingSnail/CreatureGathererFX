@@ -287,8 +287,10 @@ namespace {
 
 __attribute__((noinline)) void cacheOfferNames() {
     uint24_t *name = gOfferName;
-    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i)
-        *name++ = readCreatureNameAddress(gOfferSpecies[i]);
+    for (uint8_t id : gOfferSpecies) {
+        recordSeen(id);
+        *name++ = readCreatureNameAddress(id);
+    }
 }
 
 __attribute__((noinline)) uint8_t selectedLureId() {

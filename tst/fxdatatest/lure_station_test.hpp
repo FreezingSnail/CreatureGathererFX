@@ -5,6 +5,8 @@
 #include "src/engine/world/LureStation.hpp"
 #include "src/lib/FxReadCounter.hpp"
 
+extern SaveFile saveState;
+
 namespace lure_station_fx_test_detail {
 using namespace beta_area_fx_test_detail;
 
@@ -70,6 +72,8 @@ void test_lure_station(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
     test.expectEq(getFlagById(gameState, flag_gift), 1, F("gift flag"));
+    pressT(test);
+    pressT(test);
     pressT(test);
     pressT(test);
 
@@ -182,11 +186,10 @@ void test_lure_station(FxTest &test) {
 
     // --- save/reload progress + hold ----------------------------------------
     test.expectEq(runSave(), true, F("save"));
-    SaveFile snap = {};
-    test.expectEq(saveFileLoad(snap), true, F("load snap"));
-    test.expectEq(snap.stationIdentity, 2, F("id byte"));
-    test.expectEq(snap.stationProgress, 4, F("step byte"));
-    test.expectEq(snap.lures[LURE_ITEM], 1, F("held in save"));
+    test.expectEq(saveFileLoad(::saveState), true, F("load snap"));
+    test.expectEq(::saveState.stationIdentity, 2, F("id byte"));
+    test.expectEq(::saveState.stationProgress, 4, F("step byte"));
+    test.expectEq(::saveState.lures[LURE_ITEM], 1, F("held in save"));
     LureStation::reset();
     player.inventory.lures[LURE_ITEM] = 0;
     test.expectEq(SaveController::load(), true, F("reload"));
@@ -229,9 +232,8 @@ void test_lure_station(FxTest &test) {
                   F("no hook"));
     test.expectEq(runSave(), true, F("idle save"));
     test.expectEq(SaveController::load(), true, F("idle reload"));
-    SaveFile idle = {};
-    saveFileLoad(idle);
-    test.expectEq(idle.stationIdentity, 0, F("idle saved"));
+    test.expectEq(saveFileLoad(::saveState), true, F("idle snapshot"));
+    test.expectEq(::saveState.stationIdentity, 0, F("idle saved"));
     test.expectEq(LureStation::active(), false, F("idle loaded"));
 
     // --- re-place and walk to ready -----------------------------------------

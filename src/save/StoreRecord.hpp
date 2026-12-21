@@ -18,7 +18,7 @@ struct __attribute__((packed)) StoreRecord {
 static_assert(sizeof(StoreRecord) == 8, "Store record wire size");
 // Callers enforce slot < STORE_CAPACITY before using this sole address helper.
 inline uint24_t storeRecordAddr(uint24_t base, uint16_t slot) {
-    return base + 112 + (static_cast<uint24_t>(slot) << 3);
+    return base + 192 + (static_cast<uint24_t>(slot) << 3);
 }
 inline void storeRecordEncode(const StoreRecord &in, uint8_t *out) {
     out[0] = in.id; out[1] = in.exp; out[2] = in.exp >> 8;

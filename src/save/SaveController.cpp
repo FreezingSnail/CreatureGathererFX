@@ -60,8 +60,6 @@ void captureLiveSaveState()
         // mapping survived; never rewrite a record under species 255.
         const uint8_t slot = player.party[i].occupied() ? storePartySlot(i) : 255;
         if (slot == 255) {
-            saveState.partySlots[i] = 255;
-            saveState.partyHP[i] = 0;
             // Publish the vacancy into the compaction party arrays too:
             // PrepareSpare overwrites saveState.partySlots from them, so a
             // stale mapping here would resurrect the record at HP 0 on the
@@ -70,8 +68,6 @@ void captureLiveSaveState()
             continue;
         }
         const uint8_t hp = player.creatureHPs[i];
-        saveState.partySlots[i] = slot;
-        saveState.partyHP[i] = hp;
         storeSetPartyHP(i, hp);
         StoreRecord record;
         if (!storeRead(slot, record)) continue;

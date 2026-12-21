@@ -164,7 +164,9 @@ void duelCommitBeforeSubmission(Test &test) {
     battle::BattleSession session;
     session.setRng({scriptedRng});
     rngDraws = 0;
+    worldProgress().species[0] = 0;
     session.beginWild(0, 1, true, 1);
+    test.assert(worldProgress().species[0], uint8_t('S'), "wild encounter counts before gathering");
 
     test.assert(session.isActive(), true, "wild duel session is active");
     test.assert(session.awaitingPlayer(), true, "wild duel opens at a choice");
@@ -1036,6 +1038,43 @@ void duelAuthoredPersonaRows(Test &test) {
     exitBattle();
     fxDataFake::dataBase = 0; // leave the shared fake unbound
     memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
+}
+
+// Trainer entry reveals only the active opponent. Bringing a bench opponent
+// in later reveals that species at the switch transition, while preserving an
+// already-owned progress marker.
+void duelTrainerOpponentSeenOnEntry(Test &test) {
+    preparePlayer();
+    for (uint8_t id = 0; id < 64; ++id) worldProgress().species[id] = 0;
+    worldProgress().species[1] = 'O';
+
+    battle::BattleSession session;
+    session.setRng({scriptedRng});
+    session.beginTrainer(0);
+    const battle::BattleState &state = session.state();
+    const uint8_t activeId = state.active[static_cast<uint8_t>(battle::Side::Opponent)].id;
+    test.assert(session.isActive(), true, "trainer duel starts for seen tracking");
+    test.assert(worldProgress().species[activeId], uint8_t('S'),
+                "active trainer opponent is marked seen on entry");
+    test.assert(worldProgress().species[1], uint8_t('O'),
+                "trainer entry preserves an owned species marker");
+    for (uint8_t slot = 0; slot < state.partyCount[1]; ++slot) {
+        const uint8_t id = slot == state.activeSlot[1]
+            ? state.active[1].id : state.bench[1][slot < state.activeSlot[1] ? slot : slot - 1].id;
+        if (id != activeId && id != 1)
+            test.assert(worldProgress().species[id], uint8_t(0),
+                        "inactive trainer opponent stays unseen on entry");
+    }
+
+    if (state.partyCount[1] > 1) {
+        battle::ActionResult switched;
+        test.assert(battle::applySwitch(session.stateForTest(), battle::Side::Opponent,
+                                        1, false, switched), true,
+                    "bench trainer opponent can switch in for coverage");
+        const uint8_t incomingId = session.state().active[1].id;
+        test.assert(worldProgress().species[incomingId], uint8_t('S'),
+                    "incoming trainer opponent is marked seen on switch");
+    }
 }
 
 // An empty or fully KO'd player party fails real setup. The duel has no Ready
@@ -3114,6 +3153,10 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     Test itemTrainer("duelTrainerItemPageFlow");
     duelTrainerItemPageFlow(itemTrainer);
     suite.addTest(itemTrainer);
+
+    Test trainerSeen("duelTrainerOpponentSeenOnEntry");
+    duelTrainerOpponentSeenOnEntry(trainerSeen);
+    suite.addTest(trainerSeen);
 
     runner.addTestSuite(suite);
 }

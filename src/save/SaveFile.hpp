@@ -2,15 +2,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 5;
+constexpr uint8_t SAVE_VERSION = 6;
 constexpr uint8_t PARTY_MAX = 3;
-// The snapshot starts at byte 16 and ends before the store at byte 112.
-constexpr uint8_t SAVE_SNAPSHOT_BYTES = 88;
+// The snapshot starts at byte 16 and ends before the store at byte 192.
+constexpr uint8_t SAVE_SNAPSHOT_BYTES = 152;
 struct WorldProgress {
     uint8_t defeated[16];
     uint8_t opened[8];
+    // One entry per species. Zero is unknown, S seen, O ever owned.
+    // Current possession is derived from the store and never saved here.
+    uint8_t species[64];
 };
 WorldProgress &worldProgress();
+void recordSeen(uint8_t id);
 // Bits 0..127 are trainer rows. Bits 128..191 are chest rows.
 constexpr uint8_t CHEST_BIT_BASE = 128;
 bool progressBit(uint8_t index, bool mark = false);
@@ -41,7 +45,7 @@ struct SaveFile {
     uint8_t coins;
     WorldProgress progress;
 };
-static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 112, "Store layout");
+static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 192, "Store layout");
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
 static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdentity) == 8 &&
               offsetof(SaveFile, stationProgress) == 9 && offsetof(SaveFile, partySlots) == 10 &&

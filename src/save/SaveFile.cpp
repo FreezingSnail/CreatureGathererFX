@@ -8,6 +8,12 @@
 SaveFile saveState = {};
 WorldProgress &worldProgress() { return saveState.progress; }
 
+void recordSeen(uint8_t id) {
+    if (id >= 64) return;
+    uint8_t &entry = worldProgress().species[id];
+    if (!entry) entry = 'S';
+}
+
 // Share one shift and address calculation across both field interactions
 // and the chest renderer. The callers bound their respective table IDs.
 __attribute__((noinline)) bool progressBit(uint8_t index, bool mark) {

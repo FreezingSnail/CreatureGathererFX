@@ -41,7 +41,7 @@ Useful environment overrides: `ARDENS=/path/to/Ardens` selects the emulator exec
 ## Generated catalog and saves
 
 The single shared catalog is `build/playtest-saves/catalog.json`; its seeds are the sibling
-`build/playtest-saves/<id>.bin` raw 32,768-byte current-v5 saves. The picker reads that catalog
+`build/playtest-saves/<id>.bin` raw 32,768-byte current-v6 saves. The picker reads that catalog
 with `/usr/bin/python3` and never creates a second catalog. Do not hand-edit it.
 
 Regenerate the saves and catalog after generation:

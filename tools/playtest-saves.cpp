@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v5 FX save sections.
+// Host-only generator for labeled test-only current-v6 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -722,6 +722,7 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
         }
     }
 
+    std::memcpy(state.progress.species, worldProgress().species, sizeof(state.progress.species));
     saveBegin();
     SaveStep step = SaveStep::Idle;
     for (int guard = 0; guard < 64 && saveInProgress(); ++guard) {
@@ -751,7 +752,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     const std::array<uint8_t, STORY_FLAG_BYTES> expectedFlags = flagsFromBits(spec.flagBits);
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed v5 checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed v6 checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;
@@ -779,7 +780,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
         if (!checkField(err, raw[i] == 0xff, spec.id + ": unused save region not erased")) return false;
     }
     const size_t snapshot = sector + 16;
-    for (size_t i = snapshot + SAVE_SNAPSHOT_BYTES; i < sector + 112; ++i) {
+    for (size_t i = snapshot + SAVE_SNAPSHOT_BYTES; i < sector + 192; ++i) {
         if (!checkField(err, raw[i] == 0xff, spec.id + ": snapshot gap not erased")) return false;
     }
 
@@ -837,10 +838,18 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
                         spec.id + ": snapshot opened chest bits nonzero")) return false;
     }
 
+    for (uint8_t id = 0; id < Creature::SPECIES_COUNT; ++id) {
+        uint8_t history = 0;
+        for (const PartyMember &member : spec.party)
+            if (member.species == id) history = 'O';
+        if (!checkField(err, raw[snapshot + 88 + id] == history,
+                        spec.id + ": compendium mismatch")) return false;
+    }
+
     // Raw store records: exact slots, real packed mask/exp, full HP encoding,
     // reserved zero, tombstones zeroed, rest of sector erased.
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
-        const size_t at = static_cast<size_t>(sector) + 112u + static_cast<size_t>(slot) * STORE_RECORD_BYTES;
+        const size_t at = static_cast<size_t>(sector) + 192u + static_cast<size_t>(slot) * STORE_RECORD_BYTES;
         if (slot < spec.party.size()) {
             const PartyMember &member = spec.party[slot];
             const uint16_t exp = levelExpThreshold(member.level);
@@ -863,7 +872,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
             }
         }
     }
-    for (size_t i = sector + 112 + STORE_CAPACITY * STORE_RECORD_BYTES; i < sector + 4096; ++i) {
+    for (size_t i = sector + 192 + STORE_CAPACITY * STORE_RECORD_BYTES; i < sector + 4096; ++i) {
         if (!checkField(err, raw[i] == 0xff, spec.id + ": store sector tail not erased")) return false;
     }
 

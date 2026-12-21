@@ -64,15 +64,15 @@ void triggerFish(uint8_t *slot) { triggerField(slot, 1); }
 void test_field_source(FxTest &test) {
     // Real packed local face record on chunk 1 (player at 12,4 facing up to
     // 12,3): tag 2, x 12, y 3, body length 3, [Field=24, source 0, End], list
-    // end. Kept in the test frame rather than static RAM so the audio-enabled
-    // profile stays within the 2160 B static budget; the painted stack top
-    // moves with the frame so the measured headroom is unchanged.
-    uint8_t fieldSlot[128] = {
+    // end. Keep the full script slot in static storage and reuse one record
+    // across checks to limit stack use during the painted action paths.
+    static uint8_t fieldSlot[128] = {
         2, 12, 3, 3,
         static_cast<uint8_t>(EventOpcode::Field), 0,
         static_cast<uint8_t>(EventOpcode::End),
         0,
     };
+    StoreRecord scratch = {};
     freshGame();
     FieldSource::reset();
     FieldSource::setRngForTest(fixedRng);
@@ -89,13 +89,12 @@ void test_field_source(FxTest &test) {
                   F("field transition update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("field transition render zero"));
-    StoreRecord stored = {};
-    test.expectEq(storeRead(0, stored), true, F("field record readable"));
-    test.expectEq(stored.id, static_cast<uint8_t>(15), F("field species roll"));
-    test.expectEq(stored.exp, levelExpThreshold(4), F("field level min clamp"));
-    test.expectEq(stored.attackMask, readCreatureMask(15), F("field attack mask"));
-    test.expectEq(stored.hpEncoded, static_cast<uint8_t>(0), F("field full hp"));
-    test.expectEq(stored.reserved[0] | stored.reserved[1] | stored.reserved[2],
+    test.expectEq(storeRead(0, scratch), true, F("field record readable"));
+    test.expectEq(scratch.id, static_cast<uint8_t>(15), F("field species roll"));
+    test.expectEq(scratch.exp, levelExpThreshold(4), F("field level min clamp"));
+    test.expectEq(scratch.attackMask, readCreatureMask(15), F("field attack mask"));
+    test.expectEq(scratch.hpEncoded, static_cast<uint8_t>(0), F("field full hp"));
+    test.expectEq(scratch.reserved[0] | scratch.reserved[1] | scratch.reserved[2],
                   static_cast<uint8_t>(0), F("field reserved zero"));
     test.expectEq(player.party[0].occupied(), false, F("field party untouched"));
     test.expectEq(occupiedRecords(), static_cast<uint8_t>(1), F("field one record"));
@@ -161,9 +160,8 @@ void test_field_source(FxTest &test) {
                   F("field repeat stores"));
     test.expectEq(occupiedRecords(), static_cast<uint8_t>(2),
                   F("field repeat adds slot"));
-    StoreRecord second = {};
-    storeRead(1, second);
-    test.expectEq(second.id, static_cast<uint8_t>(15), F("field repeat species"));
+    storeRead(1, scratch);
+    test.expectEq(scratch.id, static_cast<uint8_t>(15), F("field repeat species"));
     FieldSource::dismiss();
 
     // JournalBlocked: 16 pending writes refuse with the save/retry page and
@@ -174,21 +172,20 @@ void test_field_source(FxTest &test) {
     FieldSource::setRngForTest(fixedRng);
     pressT(test);
     prepareWorld();
-    StoreRecord filler = {};
-    filler.id = 0;
-    filler.exp = 27;
-    filler.attackMask = 2;
+    scratch = {};
+    scratch.id = 0;
+    scratch.exp = 27;
+    scratch.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i)
-        test.expectEq(storeWrite(i, filler), true, F("field pending filler"));
+        test.expectEq(storeWrite(i, scratch), true, F("field pending filler"));
     triggerField(fieldSlot);
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::JournalBlocked),
                   F("field journal refusal page"));
     test.expectEq(journalCount(), static_cast<uint16_t>(16),
                   F("field journal refusal writes nothing"));
-    StoreRecord empty = {};
-    storeRead(16, empty);
-    test.expectEq(empty.id, static_cast<uint8_t>(255),
+    storeRead(16, scratch);
+    test.expectEq(scratch.id, static_cast<uint8_t>(255),
                   F("field journal refusal no record"));
     test.expectEq(beta_area_fx_test_detail::runSave(), true, F("field save drains journal"));
     pressT(test);
@@ -197,10 +194,9 @@ void test_field_source(FxTest &test) {
     test.expectEq(FieldSource::outcome(),
                   static_cast<uint8_t>(FieldSource::Stored),
                   F("field retry stores after save"));
-    StoreRecord retried = {};
-    storeRead(16, retried);
-    test.expectEq(retried.id, static_cast<uint8_t>(3), F("field retry species"));
-    test.expectEq(retried.exp, levelExpThreshold(4), F("field retry level min"));
+    storeRead(16, scratch);
+    test.expectEq(scratch.id, static_cast<uint8_t>(3), F("field retry species"));
+    test.expectEq(scratch.exp, levelExpThreshold(4), F("field retry level min"));
 
     // FF-3 fishing: tiers 0..2, highest-tier water lure selection, exact
     // consume, bounded roll, frozen/dismissed zero reads, and stack paint.
@@ -244,15 +240,14 @@ void test_field_source(FxTest &test) {
                   F("f keep t0"));
     test.expectEq(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(5),
                   F("f oth ign"));
-    StoreRecord fishRec = {};
-    test.expectEq(storeRead(0, fishRec), true, F("f rec rd"));
-    test.expectEq(fishRec.id, static_cast<uint8_t>(18),
+    test.expectEq(storeRead(0, scratch), true, F("f rec rd"));
+    test.expectEq(scratch.id, static_cast<uint8_t>(18),
                   F("f t2 sp"));
-    test.expectEq(fishRec.exp, levelExpThreshold(4),
+    test.expectEq(scratch.exp, levelExpThreshold(4),
                   F("f min4"));
-    test.expectEq(fishRec.attackMask, readCreatureMask(18),
+    test.expectEq(scratch.attackMask, readCreatureMask(18),
                   F("f mask"));
-    test.expectEq(fishRec.hpEncoded, static_cast<uint8_t>(0),
+    test.expectEq(scratch.hpEncoded, static_cast<uint8_t>(0),
                   F("f hp0"));
     test.expectEq(player.party[0].occupied(), false,
                   F("f party"));
@@ -293,10 +288,10 @@ void test_field_source(FxTest &test) {
                   F("f t1 use"));
     test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
                   F("f keep t0"));
-    test.expectEq(storeRead(1, fishRec), true, F("f t1 rd"));
-    test.expectEq(fishRec.id, static_cast<uint8_t>(17),
+    test.expectEq(storeRead(1, scratch), true, F("f t1 rd"));
+    test.expectEq(scratch.id, static_cast<uint8_t>(17),
                   F("f t1 sp"));
-    test.expectEq(fishRec.exp, levelExpThreshold(6),
+    test.expectEq(scratch.exp, levelExpThreshold(6),
                   F("f max6"));
     FieldSource::dismiss();
     rngSlot = 9;
@@ -308,8 +303,8 @@ void test_field_source(FxTest &test) {
                   F("f t0 st"));
     test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(0),
                   F("f t0 use"));
-    test.expectEq(storeRead(2, fishRec), true, F("f t0 rd"));
-    test.expectEq(fishRec.id, static_cast<uint8_t>(18),
+    test.expectEq(storeRead(2, scratch), true, F("f t0 rd"));
+    test.expectEq(scratch.id, static_cast<uint8_t>(18),
                   F("f t0 sp9"));
     test.expectEq(rngCalls, static_cast<uint8_t>(1),
                   F("f t0 rng1"));
@@ -395,11 +390,11 @@ void test_field_source(FxTest &test) {
                   F("f retry use"));
     test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
                   F("f retry t1"));
-    test.expectEq(storeRead(16, fishRec), true,
+    test.expectEq(storeRead(16, scratch), true,
                   F("f retry rd"));
-    test.expectEq(fishRec.id, static_cast<uint8_t>(18),
+    test.expectEq(scratch.id, static_cast<uint8_t>(18),
                   F("f retry sp"));
-    test.expectEq(fishRec.exp, levelExpThreshold(4),
+    test.expectEq(scratch.exp, levelExpThreshold(4),
                   F("f retry min"));
     FieldSource::dismiss();
 

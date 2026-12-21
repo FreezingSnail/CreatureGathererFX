@@ -588,6 +588,8 @@ void BoxPreviewTest(TestSuite &suite) {
         test.assert(LureZone::boxOfferRow(row, species, name, width), true,
                     "offer row resolves");
         test.assert(species, windSpecies[row], "offer species in group order");
+        test.assert(worldProgress().species[species], uint8_t('S'),
+                    "each visible offer counts as seen before accepting");
         test.assert(width <= 80, true, "offer name width capped at 80px");
         test.assert(name, static_cast<uint24_t>(0x10000u + species),
                     "offer name address cached");
