@@ -133,10 +133,9 @@ function profile(id){
 function sources(l){
   const t=lures.indexOf(l)
   if(t>=4)return source(l).map(r=>button(icon(r.draw.id,32)+'<div>'+visit(r)+'<br>Release '+name(r.draw.id)+'</div>','chain '+r.lure)).join('')
-  const plots=regions.filter((_,i)=>D.plots[i]===t).concat(D.extraPlots.filter(p=>p.type===t).map(p=>p.region))
-  return '<p>Harvest in '+plots.join(', ')+'. '+(D.shop.includes(t)?'Also sold at the shop.':'')+'</p><details><summary>Wild GATHER odds by region</summary>'+
+  return '<p>Use GATHER in a wild battle. '+(D.shop.includes(t)?'Also sold at the shop.':'')+'</p><details><summary>Wild GATHER odds by region</summary>'+
     D.wild.map((group,i)=>{
-      const rows=group.filter(w=>w.type===t).map(w=>name(w.id)+' '+w.chance+'%')
+      const rows=group.filter(w=>w.type===t).map(w=>name(w.id)+' '+w.chance+'% · '+['Crude','Fine','Pure'][w.tier])
       return rows.length?'<b>'+regions[i]+'</b> · '+rows.join(', ')+'<br>':''
     }).join('')+'</details>'
 }

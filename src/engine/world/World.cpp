@@ -16,7 +16,6 @@
 #include "../../player/Player.hpp"
 #include "../../flags/flags.hpp"
 #include "../../fxdata.h"
-#include "../../plants/PlotReward.hpp"
 #include "../../vm/ScriptVM.hpp"
 #include "../../save/SaveFile.hpp"
 
@@ -26,10 +25,8 @@
 #else
 #include <Arduboy2.h>
 #include "../../GameState.hpp"
-#include "../../plants/PlantGamestate.hpp"
 extern GameState gameState;
 extern Player player;
-extern PlantGameState plants;
 extern bool worldInteractionJustPressedA();
 extern bool worldInteractionDialogActive();
 extern void worldInteractionPopDialog();
@@ -202,13 +199,7 @@ EventRequest runInteractionScript(uint8_t *script, uint16_t currentTile, uint16_
 #else
     // World consumes the returned EventRequest directly (packet .8): no
     // staging wrapper applies a Warp or discards Picker/Train/Wild here.
-    // Packet .10 supplies the one plot fact the plot record's stage
-    // guards and plant/harvest operations read: the authored plot's
-    // live stage. W0-4: the VM resolves the plot operand at the first
-    // stage guard instead of receiving a fixed plot 0 fact. Other
-    // records claim no stage fact.
     EventFacts facts;
-    facts.stagePlot = PLOT_STAGE_DYNAMIC;
 #if defined(FX_READ_COUNTER)
     if (testInteractionRequestArmed) {
         testInteractionRequestArmed = false;
@@ -396,9 +387,8 @@ uint8_t pickerButtons() {
 #endif
 }
 
-// The pocket box and plot tiles keep their TSX props for art/collision,
-// but since packet .10 their interactions are the compiled face records
-// dispatched in interact() below, not property-window hooks.
+// The pocket box keeps its TSX props for art/collision; its interaction is
+// the compiled face record dispatched in interact() below.
 }
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
@@ -757,12 +747,8 @@ void WorldEngine::interact() {
     const uint16_t playerChunk = Chunk::chunkOfLocation(playerTile);
     if (!Chunk::validChunkId(playerChunk)) return;
 
-    // Packet .10: the box and plot native intercepts are gone. Their
-    // faced tiles now fall through to the script dispatch below exactly
-    // once per fresh A (box -> Picker request, plot -> stage guards with
-    // Plant/Harvest requests), so no native sequencing can dual-execute
-    // with the compiled handlers. Ordinary movement never reaches here,
-    // so the migration adds no FX metadata read off the A press.
+    // The faced box tile falls through to the script dispatch below once
+    // per fresh A; ordinary movement never reaches here.
 
     // Reconciliation (explicit and tested): since packet .16 the boss
     // face record falls through to this dispatch like every other
@@ -771,10 +757,8 @@ void WorldEngine::interact() {
     // otherwise it returns the Train request (row 24) consumed below
     // AFTER motion is restored, so no compiled record dual-executes
     // with a native path and re-interaction can never re-fight. Box and
-    // plot migrated at packet .10 and rest at packet .9: their face
-    // records fall through to this dispatch from every neighbour and
-    // the returned request below is their only effect, so each compiled
-    // record executes exactly once per fresh A with no dual execution.
+    // rest face records also fall through to this dispatch from neighbours;
+    // each compiled record executes once per fresh A.
     // Guide and door records likewise fall through to the VM. Of the
     // globals, start (fireStart, packet .9), the P11 box hand-off
     // (dispatchBoxEvent after pickerInput; chosen/refused, no deposit
@@ -811,30 +795,6 @@ void WorldEngine::interact() {
         // P11: the box face record selects the starter triple when the
         // campaign has no starter yet; confirm still spends one lure.
         LureZone::openPickerStarter();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Plant)) {
-        // Packet .10 plot consumer: the VM gated plant on the empty
-        // stage; apply it to the live plot exactly once.
-        if (plants.plantStages.getStage(request.a) == 0) {
-            plants.plantStages.increment(request.a);
-        }
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Harvest)) {
-        // Packet .10 harvest consumer: the VM's ok fact is the actual
-        // addition outcome (mature plot + bag room, probed in dispatch).
-        // On success add exactly one authored lure and reset the plot
-        // to planted (3->0->1 wrap increments); on refusal (full bag)
-        // nothing is added and maturity is retained for a retry. The
-        // authored say already queued in dispatch either way.
-        if (request.b != 0 &&
-            plants.plantStages.getStage(request.a) == 3) {
-            const uint8_t itemId =
-                request.c != 0 ? static_cast<uint8_t>(request.c - 1)
-                               : FIRST_BETA_HARVEST_ITEM;
-            const uint8_t count = PlotReward::count(request.a);
-            item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
-                               itemId, count);
-            plants.plantStages.increment(request.a);
-            plants.plantStages.increment(request.a);
-        }
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Train)) {
 #ifndef WORLD_TEST
         // Scripted battle entry guard: a trainer/boss fight never starts
@@ -859,6 +819,6 @@ void WorldEngine::interact() {
     // guard restricts wild to the deposit global, whose guided battle
     // entry is packet .13, and no shipped local record returns it) and
     // UnhandledEffect (VM stopped at an opcode with no consumer yet;
-    // unreachable for the shipped guide/door/rest/box/plot records per
+    // unreachable for shipped guide/door/rest/box records per
     // the reconciliation above) are explicit no-ops after restoration.
 }

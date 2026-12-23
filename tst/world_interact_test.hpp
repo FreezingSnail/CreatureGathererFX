@@ -168,9 +168,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     // None, Wild and UnhandledEffect as explicit no-ops. These cases prove
     // the consumption switch, not the shipped map records: the device
     // scripts suite proves guide/door records on the real cart, and the
-    // box/plant/rest sections below preset the requests their records
-    // yield (packet .10 migrated box/plant; the boss still intercepts
-    // natively and never reaches this switch).
+    // host checks below exercise requests through the fake seam.
     {
         constexpr uint8_t requestTrainerId =
             static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
@@ -263,13 +261,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         }
     }
 
-    // Packet .10: box and plot are script-owned. Their TSX props no
-    // longer intercept anything — with a None preset (the fake VM
-    // standing in for a record that yields no request) a faced
-    // PROP_SPARE/PROP_PLANTABLE tile reads its script slot once and
-    // does nothing, which pins the removal of the native hooks. The
-    // cases below preset exactly the requests the real VM yields for
-    // the shipped box/plot records (proven on device and in testvm).
+    // With no scripted request the faced box must have no native effect.
     dialogMenu.clear();
     LureZone::closePicker();
     item::inventoryClear(LureZone::inventory());
@@ -284,182 +276,6 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "spare prop alone no longer opens the picker");
     test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
                 "box target reads its script slot exactly once");
-
-    // --- First-beta renewable plant plot (packet .10 script) ----------------
-    // The authored plot record yields Plant on an empty plot, None while
-    // growing (its say+stop runs in the VM), and Harvest(plot, ok) at
-    // maturity with ok from the actual bag outcome. World applies those
-    // requests here; the real record bytes and say texts are proven in
-    // testvm and on device. A mature success adds one authored tier-1
-    // lure (FIRST_BETA_HARVEST_ITEM) and resets to planted; a full-bag
-    // refusal adds nothing and holds maturity for a retry.
-    auto facePlant = []() {
-        gameState.playerLocation = static_cast<uint16_t>((64U << 8) | 7U);
-        WorldEngine::init(worldState());
-        worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::RIGHT);
-        seedFacedProps(worldState(), 8, 64, TileProps::PROP_PLANTABLE);
-    };
-    auto pressPlant = [](uint8_t kind, uint8_t ok) {
-        worldInteractionFake::reset();
-        worldInteractionFake::requestKind = kind;
-        worldInteractionFake::requestA = FIRST_BETA_PLOT_INDEX;
-        worldInteractionFake::requestB = ok;
-        worldInteractionFake::pressedA = true;
-        WorldEngine::interact();
-    };
-    auto plantAges = [](uint8_t increments) {
-        for (uint8_t i = 0; i < increments; ++i)
-            plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-    };
-
-    // Empty plot: the Plant request plants stage1 at no item cost; the
-    // target reads its script slot exactly once (no native shortcut).
-    dialogMenu.clear();
-    LureZone::closePicker();
-    plants = PlantGameState{};
-    item::inventoryClear(LureZone::inventory());
-    facePlant();
-    pressPlant(static_cast<uint8_t>(EventRequestKind::Plant), 0);
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "A on an empty plot plants stage1");
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(0), "planting costs no lure");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
-                "empty plot reads its script slot once");
-
-    // Growing plot: A is inert (no item, stage held).
-    plants = PlantGameState{};
-    plantAges(2);
-    facePlant();
-    pressPlant(static_cast<uint8_t>(EventRequestKind::None), 0);
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(2), "A on a growing plot is inert");
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(0), "growing plot grants nothing");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
-                "growing plot reads its script slot once");
-
-    // Mature plot: a Harvest(ok) request adds one authored tier-1 lure
-    // and resets to planted. The retired base lure is not granted. (The
-    // picked-up say itself queues in the VM; device proves its text.)
-    plants = PlantGameState{};
-    plantAges(3);
-    facePlant();
-    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 1);
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(1), "mature harvest grants one tier-1 lure");
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 0)),
-                static_cast<uint8_t>(0), "harvest no longer grants the base lure");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "harvest resets the plot to planted");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
-                "mature harvest reads its script slot once");
-
-    // Full bag: a Harvest(not-ok) request adds nothing and holds
-    // maturity for a retry; the count stays at max. With room again the
-    // same mature plot harvests.
-    plants = PlantGameState{};
-    plantAges(3);
-    item::inventoryClear(LureZone::inventory());
-    item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
-                       item::lureId(0, 1), item::COUNT_MAX);
-    facePlant();
-    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 0);
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(item::COUNT_MAX), "full bag leaves the count at max");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(3), "full bag holds the mature plot for retry");
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
-                "full-bag harvest reads its script slot once");
-
-    item::inventoryClear(LureZone::inventory());
-    item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
-                       item::lureId(0, 1), static_cast<uint8_t>(item::COUNT_MAX - 1));
-    pressPlant(static_cast<uint8_t>(EventRequestKind::Harvest), 1);
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(item::COUNT_MAX), "retry after room harvests");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "retry resets the plot to planted");
-
-    // Two-site plot 1: World consumes the VM's encoded reward (item 4) and
-    // count from the generated table; plot 0 state stays independent. A full
-    // item-4 bag holds maturity, then a retry with room harvests once.
-    plants = PlantGameState{};
-    item::inventoryClear(LureZone::inventory());
-    for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
-    facePlant();
-    worldInteractionFake::reset();
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Harvest);
-    worldInteractionFake::requestA = 1;
-    worldInteractionFake::requestB = 1;
-    worldInteractionFake::requestC = 5; // plot 1 reward item 4 + 1
-    worldInteractionFake::pressedA = true;
-    WorldEngine::interact();
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(1, 1)),
-                static_cast<uint8_t>(1), "plot 1 harvest grants item 4");
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(0, 1)),
-                static_cast<uint8_t>(0), "plot 1 harvest grants no item 1");
-    test.assert(plants.plantStages.getStage(1), static_cast<uint8_t>(1),
-                "plot 1 harvest resets plot 1");
-    test.assert(plants.plantStages.getStage(0), static_cast<uint8_t>(0),
-                "plot 1 harvest never resets plot 0");
-
-    // Refusal keeps maturity and adds nothing, then retry resets.
-    plants = PlantGameState{};
-    for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
-    item::inventoryClear(LureZone::inventory());
-    item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
-                       item::lureId(1, 1), item::COUNT_MAX);
-    facePlant();
-    worldInteractionFake::reset();
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Harvest);
-    worldInteractionFake::requestA = 1;
-    worldInteractionFake::requestB = 0;
-    worldInteractionFake::pressedA = true;
-    WorldEngine::interact();
-    test.assert(plants.plantStages.getStage(1), static_cast<uint8_t>(3),
-                "plot 1 full-bag refusal holds maturity");
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(1, 1)),
-                static_cast<uint8_t>(item::COUNT_MAX),
-                "plot 1 refusal leaves bag at max");
-    item::inventoryClear(player.inventory);
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       item::lureId(1, 1), static_cast<uint8_t>(item::COUNT_MAX - 1));
-    worldInteractionFake::reset();
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Harvest);
-    worldInteractionFake::requestA = 1;
-    worldInteractionFake::requestB = 1;
-    worldInteractionFake::requestC = 5;
-    worldInteractionFake::pressedA = true;
-    WorldEngine::interact();
-    test.assert(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                     item::lureId(1, 1)),
-                static_cast<uint8_t>(item::COUNT_MAX),
-                "plot 1 retry harvests once");
-    test.assert(plants.plantStages.getStage(1), static_cast<uint8_t>(1),
-                "plot 1 retry resets the plot");
-    item::inventoryClear(LureZone::inventory());
-    plants = PlantGameState{};
-    worldInteractionFake::reset();
-    gameState.playerLocation = static_cast<uint16_t>((64U << 8) | 7U);
-    WorldEngine::init(worldState());
-    worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::RIGHT);
-    worldInteractionFake::pressedA = true;
-    WorldEngine::interact();
-    test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
-                "ordinary target keeps the VM script read");
 
     // --- First-beta free rest (faced tile 10,4) -----------------------------
     // Packet .9: rest is the authored face script id14 (`heal; say`), not

@@ -25,7 +25,6 @@
 #include "../src/item/ItemIds.hpp"
 #include "../src/lib/FxReadCounter.hpp"
 #include "../src/player/Player.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 #include "../src/vm/ScriptVM.hpp"
 #include "../src/vm/opcodes.hpp"
 #include "src/WorldInteractionFake.hpp"
@@ -51,7 +50,6 @@ inline void resetWorld() {
     flashFakeReset();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     item::inventoryClear(player.inventory);
     item::keyItemsClear(player.keyItems);
     item::setHeldLure(LureStation::LURE_NONE);
@@ -114,7 +112,7 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(offsetof(SaveFile, coins), static_cast<size_t>(63), "coins offset 63");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(152), "size 152");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(6), "48 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(6), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(7), "current save version");
 
     SaveFile snap = emptySnapshot();
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
@@ -629,11 +627,6 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 1);
     SaveController::seedParty();
-    uint8_t stages[8] = {1, 2, 3, 0, 2, 1, 0, 3};
-    plants.plantStages.restore(stages);
-    plants.plantPairs[0].restore(0x15);
-    plants.plantPairs[1].restore(0x02);
-    plants.ticker = 77;
     const uint8_t lure = item::lureId(0, 1);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 3);
     item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 4, 2);
@@ -653,16 +646,12 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(wire[8], 2, "saved identity byte");
     test.assert(wire[9], 4, "saved progress byte");
     test.assert(saveFileValid(saved), true, "saved visit validates");
-    test.assert(saved.plantStages[0], 1, "plant stages captured");
-    test.assert(saved.plantPairs[0], 0x15, "plant pairs captured");
-    test.assert(saved.plantTicker, 77, "plant ticker captured");
     test.assert(saved.lures[lure], 4, "held lure stays in saved total");
     test.assert(saved.consumables[4], 2, "consumables captured");
 
     // Mutate live state, then reload: station and unrelated totals restore.
     LureStation::reset();
     player = Player();
-    plants = PlantGameState{};
     test.assert(SaveController::load(), true, "visit reloads");
     test.assert(LureStation::activeSite(), 0, "reload restores site");
     test.assert(LureStation::activeLure(), lure, "reload restores lure");
@@ -675,12 +664,6 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(item::keyItemUnlocked(player.keyItems, 5), true, "reload restores key item");
     test.assert(player.party[0].id, leadId, "reload keeps stable lead");
     test.assert(player.creatureHPs[0], leadHP, "reload keeps stable party HP");
-    uint8_t restoredStages[8];
-    plants.plantStages.serialize(restoredStages);
-    test.assert(memcmp(restoredStages, stages, 8), 0, "reload keeps plant stages");
-    test.assert(plants.plantPairs[0].serialize(), 0x15, "reload keeps plant pair 0");
-    test.assert(plants.plantPairs[1].serialize(), 0x02, "reload keeps plant pair 1");
-    test.assert(plants.ticker, 77, "reload keeps plant ticker");
 
     // Withdrawal after reload leaves the saved total unchanged.
     LureStation::withdraw();
@@ -688,7 +671,6 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 4, "withdraw keeps total");
     test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 4, "withdraw frees spendable");
     test.assert(player.party[0].id, leadId, "withdraw keeps party");
-    test.assert(plants.ticker, 77, "withdraw keeps plant ticker");
 
     // Legacy idle visit bytes save and reload as idle without touching totals.
     resetWorld();

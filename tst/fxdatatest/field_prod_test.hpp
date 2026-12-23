@@ -26,7 +26,6 @@
 #include "src/item/ItemIds.hpp"
 #include "src/lib/ReadData.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/Journal.hpp"
@@ -120,7 +119,6 @@ void freshBoot() {
     eraseSaves();
     player = Player();
     item::inventoryClear(player.inventory);
-    plants = PlantGameState{};
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
@@ -276,12 +274,6 @@ void test_crystal_site5_roster(FxTest &test) {
         3, 0, 51, 2, // earth group [51,52,14] -> species 51 (2 lures)
         3, 1, 52, 0, // earth group remaining lure -> species 52
     };
-    static const uint8_t plotLures[4] PROGMEM = {
-        0, // plot 0 town -> item 1 (spirit type 0)
-        1, // plot 1 Bay -> item 4 (water type 1)
-        4, // plot 4 Market -> item 7 (wind type 2)
-        5, // plot 5 Crystal -> item 11 (earth type 3)
-    };
     const uint8_t offerLevel = readByte(Rewards::offerLevel);
     freshBoot();
     LureStation::reset();
@@ -294,8 +286,7 @@ void test_crystal_site5_roster(FxTest &test) {
         const uint8_t choice = pgm_read_byte(picks + i * 4 + 1);
         const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
         const uint8_t add = pgm_read_byte(picks + i * 4 + 3);
-        const uint8_t lure = readByte(
-            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        const uint8_t lure = item::lureId(type, 2);
         if (add != 0) addLure(lure, add);
         const uint8_t countBefore = lureCount(lure);
         const uint8_t spendableBefore =
@@ -382,8 +373,7 @@ void test_crystal_site5_roster(FxTest &test) {
     for (uint8_t i = 0; i < 5; ++i) {
         const uint8_t type = pgm_read_byte(picks + i * 4 + 0);
         const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
-        const uint8_t lure = readByte(
-            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        const uint8_t lure = item::lureId(type, 2);
         ok &= recordMatches(species, offerLevel) &&
               recordsOfSpecies(species) == 1 && lureCount(lure) == 0;
     }
@@ -409,8 +399,7 @@ void test_crystal_site5_roster(FxTest &test) {
     for (uint8_t i = 0; i < 5; ++i) {
         const uint8_t type = pgm_read_byte(picks + i * 4 + 0);
         const uint8_t species = pgm_read_byte(picks + i * 4 + 2);
-        const uint8_t lure = readByte(
-            Rewards::plotItem + pgm_read_byte(plotLures + type));
+        const uint8_t lure = item::lureId(type, 2);
         ok &= recordMatches(species, offerLevel) &&
               recordsOfSpecies(species) == 1 && lureCount(lure) == 0;
     }

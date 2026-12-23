@@ -1,5 +1,3 @@
-#include "plantPair_test.hpp"
-#include "plantStage_test.hpp"
 #include "statModifier_test.hpp"
 #include "creature_test.hpp"
 #include "player_test.hpp"
@@ -52,7 +50,6 @@ GameState gameState;
 ModeState modeState;
 MenuV2 menu;
 DialogMenu dialogMenu;
-PlantGameState plants;
 uint8_t screenBuffer[128 * 64];
 uint8_t *buffer = screenBuffer;
 
@@ -155,10 +152,6 @@ int main() {
     // Run test suites
     TypeSuite(tests);
     std::cout << "TypeSuite finished" << std::endl;
-    PlantPairSuite(tests);
-    std::cout << "PlantPairSuite finished" << std::endl;
-    PlantStageSuite(tests);
-    std::cout << "PlantStageSuite finished" << std::endl;
     ModifierSuite(tests);
     std::cout << "ModifierSuite finished" << std::endl;
     CreatureSuite(tests);

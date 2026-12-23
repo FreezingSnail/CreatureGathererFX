@@ -4,13 +4,11 @@
 #include "../src/GameState.hpp"
 #include "../src/engine/ModeState.hpp"
 #include "../src/vm/ScriptVM.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 #include "../src/player/Player.hpp"
 #include "Arduboy2.h"
 
 GameState gameState;
 ModeState modeState;
-PlantGameState plants;
 Player player = Player();
 
 // P13 host seams: the fake interaction/global source stands in for the packed

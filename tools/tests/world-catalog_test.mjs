@@ -45,7 +45,7 @@ test('authoring config and catalog reference only existing TSX frames and blocks
   assert.ok(fs.existsSync(path.join(ROOT, 'fxdata/data/encounters.txt')));
   assert.equal(authoring.script_profile, 'compact_warp');
   assert.equal(authoring.mutable_region, 'beta');
-  assert.deepEqual(authoring.locked_landmarks, ['start', 'box', 'plant', 'rest', 'boss']);
+  assert.deepEqual(authoring.locked_landmarks, ['start', 'box', 'rest', 'boss']);
   assert.deepEqual(authoring.gate_scenarios, []);
   assert.deepEqual(project.beta_area, 'data/beta-area.toml');
 

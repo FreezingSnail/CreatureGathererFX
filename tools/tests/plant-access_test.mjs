@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {sources,access,coneletTables,catches,fishingTier,walkable} from '../balance/plant-access.mjs'
 
-test('packed wild, finite stock and scripted plots retain distinct lure tiers',()=>{
+test('packed wild, finite stock and retired plot slots match the game',()=>{
   const {draws,plots,shop,prizes,gifts,chests}=sources()
-  assert.deepEqual(plots.map(p=>p.item),[1,4,10,2,7,11,5,10])
-  assert.deepEqual(plots.map(p=>p.active),[true,true,true,true,true,true,true,false])
+  assert.deepEqual(plots.map(p=>p.item),Array(8).fill(255))
+  assert.deepEqual(plots.map(p=>p.active),Array(8).fill(false))
   assert.equal(draws.length,77)
-  assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[15,18,25,19])
+  assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[15,17,25,19])
   assert.deepEqual(shop.map(r=>[r.item,r.price]),[[0,10],[1,25],[2,50],[6,10],[7,25]])
   assert.deepEqual(prizes,[20,30,60])
   assert.deepEqual(gifts,[{item:1,x:81,y:77}])
@@ -40,7 +40,7 @@ test('fishing spends highest available Water tier and respects a held unit',()=>
 test('removing plots loses repeatable Fine fishing without losing any species or station route',()=>{
   assert.equal(catches.length,8)
   for(const proposed of [false,true]){
-    const before=access({proposed}),after=access({proposed,plants:false})
+    const before=access({proposed,plants:true,pureConelet:true}),after=access({proposed,pureConelet:true})
     assert.deepEqual(before.items,[1,2,4,5,7,8,10,11])
     assert.deepEqual(after.items,[2,5,8,11])
     assert.equal(before.groups.length,proposed?38:28)
@@ -60,13 +60,13 @@ test('removing plots loses repeatable Fine fishing without losing any species or
 
 test('Fine Water from Conelet restores both fishing pools and leaves local Pure draws',()=>{
   const conelet=sources().draws.find(r=>r.id===40)
-  assert.deepEqual(conelet,{id:40,item:5,chance:75})
+  assert.deepEqual(conelet,{id:40,item:4,chance:75})
   assert.deepEqual(coneletTables(),[
     {table:5,fine:2,pure:5},{table:35,fine:1,pure:5},{table:36,fine:1,pure:5}
   ])
   for(const proposed of [false,true]){
-    const trial=access({proposed,plants:false,fineConelet:true})
-    const current=access({proposed})
+    const trial=access({proposed})
+    const current=access({proposed,plants:true,pureConelet:true})
     assert.deepEqual(trial.fish,current.fish)
     assert.deepEqual(trial.groups,current.groups)
     assert.deepEqual(trial.species,current.species)

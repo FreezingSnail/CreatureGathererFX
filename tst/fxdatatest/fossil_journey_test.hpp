@@ -3,7 +3,7 @@
 // for A7 Fossil Grotto on the Open Bay packed cart: clean boot and ordinary
 // A1-A6 gate progress, locked Grotto ferry and locked Cliff Walk A7 crossing,
 // unlocked entry (137,80)->(134,80), ungated return (135,80)->(138,80), local
-// rest/plant (twice-renewable item 5), lake fishing and ammonite fossil field
+// rest/sign, lake fishing and ammonite fossil field
 // sources, dry wild-patch battle and production GATHER, captain row 30 at
 // (117,72) victory once and cleared repeat with the current completion message,
 // box/station 6 placement/reveal, explicit SAVE/reload on the far side,
@@ -31,7 +31,6 @@
 #include "src/lib/ReadData.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -296,7 +295,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -596,7 +594,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= a7ScriptsOnlyExpected();
     JOURNEY_CHECK(ok); // return+A8
 
-    // --- A7 local rest and plot 6 item 5 (twice-renewable) ------------------
+    // --- A7 local rest and clue sign ----------------------------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_REST)) &&
          WorldEngine::location() == at(132, 75);
@@ -608,20 +606,10 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(131, 75);
     face(Direction::UP);
-    ok &= pressA() && plants.plantStages.getStage(6) == 1;
+    ok &= pressA() && dialogMenu.peek();
     pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    ok &= plants.plantStages.getStage(6) == 3 && pressA() &&
-          plants.plantStages.getStage(6) == 1 && lureCount(ITEM5) == 1;
-    pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    ok &= plants.plantStages.getStage(6) == 3 && pressA() &&
-          plants.plantStages.getStage(6) == 1 && lureCount(ITEM5) == 2 &&
-          lureCount(ITEM11) == 0;
-    pressA();
-    JOURNEY_CHECK(ok); // rest/plant
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM5, 2);
+    JOURNEY_CHECK(ok); // rest/sign; seeded Water lures for field coverage
 
     // --- lake fishing (source 2 tier 2) and ammonite bed (source 3) --------
     rngSeed(MISS_SEED);
@@ -736,8 +724,6 @@ inline void test_fossil_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    const uint8_t savedTicker = plants.ticker;
-    const uint8_t savedStage = plants.plantStages.getStage(STATION6);
     ok = menuSave();
     SaveFile &snap = saveState;
     uint8_t wire[64] = {};
@@ -746,11 +732,11 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= snap.playerLocation == at(130, 75) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
           snap.coins == 37 && snap.stationIdentity == 0xC6 &&
-          snap.stationProgress == 12 && snap.plantTicker == savedTicker &&
+          snap.stationProgress == 12 &&
           wire[0] == 130 && wire[1] == 75 &&
           wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
           wire[8] == 0xC6 && wire[9] == 12 && wire[13] == savedHP &&
-          wire[26] == savedTicker && wire[27 + ITEM5] == 1 &&
+          wire[27 + ITEM5] == 1 &&
           wire[27 + ITEM11] == 1 && wire[63] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
@@ -766,8 +752,7 @@ inline void test_fossil_journey(FxTest &test) {
           static_cast<uint8_t>(LureStation::phase(STATION6)) ==
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(STATION6) == 7 &&
-          plants.plantStages.getStage(STATION6) == savedStage &&
-          plants.ticker == savedTicker && occupiedRecords() == 3 &&
+          occupiedRecords() == 3 &&
           recordBelongs(1, 6, 14) && recordBelongs(2, 7, 14) &&
           storeRead(storePartySlot(0), lead) && lead.id == 0;
     JOURNEY_CHECK(ok); // load

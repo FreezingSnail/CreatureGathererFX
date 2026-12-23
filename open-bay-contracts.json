@@ -60,12 +60,6 @@
       "species": [0, 3, 6],
       "level": 3
     },
-    "plant": {
-      "lure_type": 0,
-      "lure_tier": 1,
-      "item_id": 1,
-      "count": 1
-    },
     "draw_percent_pins": {
       "75": [0, 3, 6, 9],
       "50": [10, 12, 13, 14]

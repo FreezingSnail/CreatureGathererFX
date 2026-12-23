@@ -17,9 +17,7 @@ agent. `AGENTS.md` carries the short list.
   `make test-generated-libs` and the Ardens device suites. Node/npm are optional only for explicit
   gallery/preview/authoring utilities such as `make lure-world-preview`, `make spec`/`test-spec`
   and `make sim-test`; none run in `make gen`, `make test-open-bay` or `make check`.
-- `make dev` builds with `-DCGFX_DEV` and advances plant growth every 8 overworld steps instead of
-  the authored 128. `make run`, `build`, mini, demo and gate builds keep 128; do not use the dev
-  profile as acceptance evidence.
+- Use the shipping profile for acceptance checks.
 - One device suite while iterating:
   `make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_save.ino` (`FXTEST_INOS` is a `?=` override;
   the default selection is the 52 default silent sketches; demos and audio smoke run separately).

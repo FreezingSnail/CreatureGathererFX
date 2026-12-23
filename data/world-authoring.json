@@ -5,6 +5,11 @@
   "encounters_source": "../fxdata/data/encounters.txt",
   "script_profile": "compact_warp",
   "mutable_region": "beta",
-  "locked_landmarks": ["start", "box", "plant", "rest", "boss"],
+  "locked_landmarks": [
+    "start",
+    "box",
+    "rest",
+    "boss"
+  ],
   "gate_scenarios": []
 }

@@ -16,17 +16,8 @@ rest_x = 34
 rest_y = 75
 box_x = 30
 box_y = 75
-plant_x = 32
-plant_y = 75
 boss_x = 36
 boss_y = 80
-
-[plant_source]
-plot_index = 1
-lure_type = 1
-lure_tier = 1
-item_id = 4
-count = 1
 
 [encounters]
 allowed_species = [0, 3, 6, 7, 9, 14, 17, 40, 41, 42, 43, 44, 81, 84, 86, 89]
@@ -107,6 +98,7 @@ percent = 50
 [[draw.chance]]
 species = 40
 percent = 75
+tier = 1
 
 [[draw.chance]]
 species = 41

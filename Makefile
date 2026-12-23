@@ -1,4 +1,4 @@
-.PHONY: help setup doctor plant test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area playtest-saves test-playtest-saves test-playtest-picker
+.PHONY: help setup doctor test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area playtest-saves test-playtest-saves test-playtest-picker
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -42,7 +42,7 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Production-data device suites run without TEST/FX_READ_COUNTER so
-# LureStation/PlotReward read the actual packed cart rows instead of fixture
+# LureStation reads the actual packed cart rows instead of fixture
 # substitutions. Keep the duel compact profile and shipping arena symbols so
 # World.cpp links the same consumers as shipping.
 AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
@@ -64,9 +64,7 @@ AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AV
 AVR_MINI_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS)"
-# Development-only iteration profile. `make dev` adds CGFX_DEV, which shortens
-# the plant growth ticker to 8 steps. Shipping, mini, demo, gate and device-test
-# builds do not use this variable.
+# Development-only iteration profile.
 DEV_CPP_FLAGS ?= $(AVR_SHIPPING_CPP_FLAGS) -DCGFX_DEV
 # Audio-enabled duel suite profile reserved for the service/save bead. Like
 # every fxtest profile it is audio-off unless AUDIO=1; then it also carries the
@@ -183,7 +181,7 @@ help:
 		'  final-gate  run the full check then the shipping RAM report; requires ARDENS' \
 		'  suite-report  summarize authoritative suite count and latest gate margins' \
 		'  run      launch Ardens with the sketch, FX data, and FX save images; prerequisite: ARDENS' \
-		'  dev      regenerate FX data, rebuild with CGFX_DEV (8-step plant growth), then launch Ardens' \
+		'  dev      regenerate FX data, rebuild with CGFX_DEV, then launch Ardens' \
 		'  check    run generation, host tests, VM tests, then optional FX runtime tests' \
 		'  test-manifest run permanent generated-artifact tests' \
 		'  music-catalog-check validate current generated music streams and catalog' \
@@ -236,9 +234,6 @@ TEST_SOURCES = src/lib/Blit.cpp \
 	src/save/SaveFile.cpp \
 	src/save/Journal.cpp \
 	src/save/Compaction.cpp \
-	src/plants/PlantStage.cpp \
-	src/plants/PlantPair.cpp \
-	src/plants/PlantGamestate.cpp \
 	src/item/Inventory.cpp \
 	src/item/KeyItems.cpp \
 	src/item/ConsumableDef.cpp \
@@ -284,7 +279,6 @@ TEST_SOURCES = src/lib/Blit.cpp \
 # creature/read-data chain the Player constructor pulls in.
 TESTVM_SOURCES = src/vm/ScriptVM.cpp \
 	src/engine/menu/DialogQueue.cpp \
-	src/plants/PlantStage.cpp \
 	src/item/Inventory.cpp \
 	src/item/KeyItems.cpp \
 	src/creature/Creature.cpp \
@@ -812,7 +806,7 @@ test-playtest-saves: $(PLAYTEST_SAVES_BIN)
 test-playtest-picker: $(PLAYTEST_SAVES_BIN)
 	PLAYTEST_SAVES_BIN="$(PLAYTEST_SAVES_BIN)" FXDATA_DATA_BIN="$(FXDATA_DATA_BIN)" ./tools/tests/playtest-picker_test.sh
 
-WORLD_TEST_SOURCES = src/GameState.cpp src/engine/world/World.cpp src/engine/world/Encounter.cpp src/engine/world/LureZone.cpp src/engine/world/LureStation.cpp src/engine/world/FieldSource.cpp src/engine/world/StepEvent.cpp src/plants/PlantGamestate.cpp src/plants/PlantStage.cpp src/plants/PlantPair.cpp src/item/Inventory.cpp src/item/KeyItems.cpp src/item/ItemNames.cpp src/creature/Creature.cpp src/player/Player.cpp src/lib/Type.cpp src/lib/ListView.cpp src/flags/flag_bit_array.cpp src/save/Compaction.cpp src/save/Journal.cpp src/save/SaveFile.cpp tst/src/FlashBackendFake.cpp tst/src/ReadData.cpp tst/src/random.cpp tst/world_test_main.cpp
+WORLD_TEST_SOURCES = src/GameState.cpp src/engine/world/World.cpp src/engine/world/Encounter.cpp src/engine/world/LureZone.cpp src/engine/world/LureStation.cpp src/engine/world/FieldSource.cpp src/engine/world/StepEvent.cpp src/item/Inventory.cpp src/item/KeyItems.cpp src/item/ItemNames.cpp src/creature/Creature.cpp src/player/Player.cpp src/lib/Type.cpp src/lib/ListView.cpp src/flags/flag_bit_array.cpp src/save/Compaction.cpp src/save/Journal.cpp src/save/SaveFile.cpp tst/src/FlashBackendFake.cpp tst/src/ReadData.cpp tst/src/random.cpp tst/world_test_main.cpp
 
 testvm:
 	$(call run_test,,$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))

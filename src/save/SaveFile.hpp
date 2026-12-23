@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 6;
+constexpr uint8_t SAVE_VERSION = 7;
 constexpr uint8_t PARTY_MAX = 3;
 // The snapshot starts at byte 16 and ends before the store at byte 192.
 constexpr uint8_t SAVE_SNAPSHOT_BYTES = 152;
@@ -39,9 +39,8 @@ struct SaveFile {
     uint8_t stationProgress;
     uint8_t partySlots[3];
     uint8_t partyHP[3];
-    uint8_t plantStages[8];
-    uint8_t plantPairs[2];
-    uint8_t plantTicker;
+    // Reserved block retains the snapshot offsets while planting state is gone.
+    uint8_t lureBookReserved[11];
     uint8_t lures[24];
     uint8_t consumables[8];
     uint8_t keyItems[4];
@@ -52,8 +51,7 @@ static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
 static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdentity) == 8 &&
               offsetof(SaveFile, stationProgress) == 9 && offsetof(SaveFile, partySlots) == 10 &&
-              offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, plantStages) == 16 &&
-              offsetof(SaveFile, plantPairs) == 24 && offsetof(SaveFile, plantTicker) == 26 &&
+              offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, lureBookReserved) == 16 &&
               offsetof(SaveFile, lures) == 27 && offsetof(SaveFile, consumables) == 51 &&
               offsetof(SaveFile, keyItems) == 59 && offsetof(SaveFile, coins) == 63,
               "snapshot wire offsets");

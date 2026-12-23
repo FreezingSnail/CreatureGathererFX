@@ -323,3 +323,24 @@ Accidental recursive scratch copy interrupted and removed after exceeding 5 GiB 
 Evidence in build/studies/planting (540 KiB, ELFs, logs and checked patch against 1919c86).
 Shared build 2 GiB, 56 GiB disk free. About 8 min elapsed, parallel workers ~7.5 min
 including AVR builds, JS checks ~1s. No changes to shipping sources or game assets.
+
+## 2026-12-23 CreatureGathererFX-1be4 — retire planting
+Base bb03c80. Seven regional signs, GATHER Fine Water from Conelet, v7 fresh saves.
+Tools 7b85f6f was built just before commit (version string still g637f1d58).
+Used PATH="$PWD/../CreatureGathererTools/target/debug:$PATH", make doctor READY,
+make gen, make test-spec, node tools/balance/build-lure-atlas.mjs --check,
+node tools/balance/plant-access.mjs (128, 22 repeatable fish, 28 live routes).
+node --test tools/tests/{plant-access,lure-plan,game-design-spec,open-bay-contracts,open-bay-roster,world-catalog,regional-offers,collection-progression,regional-study,bell-study,captain-study,rotation-study,huskfield-study,campaign-data,player-parties,team-engine,team-tournament,balance-sweep,pocket-props,battle48-screen}_test.mjs
+111/111 in 0.9s. make playtest-saves 16/16, ./playtest.command launch starter_gather --dry-run passed.
+Fixed stale fixture symbols, dialogue offsets, journey inventory and render assertions.
+make final-gate ARDENS="$ARDENS" runs 231517Z and 231626Z failed on obsolete plot landmark
+checks then box/cut stack pressure. Reused saveState and isolated large frames.
+make fxtest-headless FXTEST_INOS="tst/fxdatatest/test_box_commit.ino tst/fxdatatest/test_save_cuts.ino"
+and final gate 20261223T232151Z-84681 (165s) confirm 337/337 box, 8526/8526 cuts.
+make suite-report 52/52 Ardens plus audio smoke 347/347. Flash 29492→28940,
+static RAM 1910→1897. Retained build/studies/planting/shipping.{elf,patch},
+suite.log, shipping-access.txt and baseline.elf. No physical hardware run.
+make fxtest-compile-all passed 54 silent suites in 80s. make clean-build-artifacts
+preview then CLEAN_APPLY=1. Build 2 GiB, evidence 1.4 MiB, 55 GiB free.
+Elapsed ~21 min including parallel workers (~16 min through save diagnostics),
+3 gate attempts (~6 min total), orchestration and checks overlapped.

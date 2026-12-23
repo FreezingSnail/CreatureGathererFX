@@ -23,9 +23,9 @@ extern uint16_t flag_gift;
 extern uint16_t flag_started;
 
 // The host world/interaction/step/duel suites own the full logic matrix. This
-// device suite keeps the world/player/plot/box checks that are not host-proven:
+// device suite keeps the world/player/clue/box checks that are not host-proven:
 // pixel rendering, stack reserves, the real frame budget, the real A-button
-// plant path's declared transition slot read, and the faced boss trigger/ending.
+// clue sign's declared transition slot read, and the faced boss trigger/ending.
 static bool pocketFramePixelsMatch(uint8_t frame) {
     for (uint8_t page = 0; page < 2; ++page)
         for (uint8_t col = 0; col < 16; ++col) {
@@ -106,24 +106,11 @@ void setup() {
     test.expectEq(minimumHeadroom >= stack_fx_test_detail::MIN_HEADROOM, true, F("player render preserves stack reserve"));
     Serial.print(F("player render headroom=")); Serial.println(minimumHeadroom);
 
-    // Authored pocket props: the plot at (14,2) selects pocketProps frame = RAM
-    // plant stage and the deposit box at (9,2) selects frame 4. Frame selection
-    // logic is host-proven; this keeps the device pixel proof for one stage and
-    // the box.
+    // Keep the pixel probe for the deposit box.
     test.expectEq(pocketPropsWidth, 16, F("pocket props width"));
     test.expectEq(pocketPropsHeight, 16, F("pocket props height"));
-    test.expectEq(pocketPropsFrames, 10, F("four plot stages, four station states, two cues"));
+    test.expectEq(pocketPropsFrames, 10, F("pocket props frame count"));
     {
-        uint8_t stageBytes[8] = {};
-        stageBytes[0] = 3;
-        plants.plantStages.restore(stageBytes);
-        // Player at (84,75) puts the authored plot (81,73) at screen (0,0).
-        gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 84u);
-        WorldEngine::init(worldState());
-        memset(Arduboy2Base::sBuffer, 0xA5, 1024);
-        drawMapFast(worldState());
-        test.expectEq(pocketFramePixelsMatch(3), true,
-                      F("plot renders its mature pocketProps frame"));
         // Player at (81,75) puts the deposit box (78,73) at screen (0,0).
         gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 81u);
         WorldEngine::init(worldState());
@@ -132,7 +119,6 @@ void setup() {
         test.expectEq(pocketFramePixelsMatch(4), true,
                       F("deposit box renders the lure-box frame"));
     }
-    plants = PlantGameState{};
 
     // The authored guide is visible on the floor cell and its fixed collision
     // guard keeps the player from walking through the sprite.
@@ -189,66 +175,34 @@ void setup() {
         budget.expectWithinBudget(test, F("worst world frame <= 19230 us"));
     }
 
-    // jp8.11.5 device path: the real A edge on the authored plot, driven
-    // from its real approach cell/chunk since packet .10 replaced the
-    // native property intercept with the compiled face record (the old
-    // synthetic far-cell window fixture read no record: its chunk slot is
-    // empty). The full stage/full-bag/retry matrix is host-proven; keep
-    // the empty-plant and mature-harvest device proof. The press read is
-    // the declared script-slot transition; stage guards and say enqueue
-    // are RAM-only -- there is no zero-read native path.
+    // Drive the real A edge at the authored clue sign from its west neighbor.
     {
-        auto facePlant = []() {
-            gameState.playerLocation = static_cast<uint16_t>((73u << 8) | 80u);
-            WorldEngine::init(worldState());
-            worldState().motion.directionAndFlags =
-                static_cast<uint8_t>(Direction::RIGHT);
-            TilePropertyWindow window(worldState().propertyWindow);
-            window.begin(77, 71);
-            uint16_t row[TilePropertyWindow::WINDOW_WIDTH] = {};
-            row[4] = TileProps::packTile(9, TileProps::PROP_PLANTABLE);
-            window.writeRow(2, row);
-        };
-        auto pressPlant = []() {
-            arduboy.currentButtonState = A_BUTTON;
-            arduboy.previousButtonState = 0;
-            FxReadCounter::resetFrame();
-            WorldEngine::interact();
-            arduboy.currentButtonState = arduboy.previousButtonState = 0;
-        };
-
-        plants = PlantGameState{};
+        dialogMenu.clear();
         item::inventoryClear(LureZone::inventory());
         setFlagById(gameState, flag_gift);
         setFlagById(gameState, flag_started);
-        facePlant();
-        pressPlant();
-        test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1,
-                      F("device A on an empty plot plants stage1"));
-        test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                           item::lureId(0, 1)), 0,
-                      F("device planting costs no lure"));
-        // One press read: the declared 128-byte slot transition in
-        // readInteractionScript. Stage guards, the plant fact and the
-        // Growing say enqueue are RAM-only; panels draw as raster later.
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(1),
-                      F("device plant press reads its script slot once"));
-        test.expectEq(FxReadCounter::markUpdate(), true,
-                      F("device plant press read is transition-declared"));
-        dialogMenu.clear(); // dismiss the Growing say before the harvest press
+        gameState.playerLocation = static_cast<uint16_t>((73u << 8) | 80u);
+        WorldEngine::init(worldState());
+        worldState().motion.directionAndFlags =
+            static_cast<uint8_t>(Direction::RIGHT);
+        TilePropertyWindow window(worldState().propertyWindow);
+        window.begin(77, 71);
+        uint16_t row[TilePropertyWindow::WINDOW_WIDTH] = {};
+        row[4] = TileProps::packTile(776, 0);
+        window.writeRow(2, row);
 
-        plants = PlantGameState{};
-        for (uint8_t i = 0; i < 3; ++i)
-            plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-        facePlant();
-        pressPlant();
-        test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
-                                           item::lureId(0, 1)), 1,
-                      F("device mature harvest grants one tier-1 lure"));
-        test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1,
-                      F("device harvest resets the plot to planted"));
-        test.expectEq(dialogMenu.peek(), true,
-                      F("device harvest queues gathered feedback"));
+        arduboy.currentButtonState = A_BUTTON;
+        arduboy.previousButtonState = 0;
+        FxReadCounter::resetFrame();
+        WorldEngine::interact();
+        arduboy.currentButtonState = arduboy.previousButtonState = 0;
+        test.expectEq(dialogMenu.peek(), true, F("device clue queues dialog"));
+        test.expectEq(item::inventoryNonZeroCount(LureZone::inventory()),
+                      static_cast<uint8_t>(0), F("device clue leaves bag empty"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(1),
+                      F("device clue reads one script slot"));
+        test.expectEq(FxReadCounter::markUpdate(), true,
+                      F("device clue read is transition-declared"));
         dialogMenu.clear();
     }
 

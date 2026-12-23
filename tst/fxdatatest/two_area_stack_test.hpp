@@ -1,6 +1,6 @@
 #pragma once
 // W2-P permanent painted-stack probe on the production-profile firmware:
-// plot-1 harvest (dynamic IfStage + packed PlotReward reads + World consumer),
+// Shellstone clue sign via the world script VM,
 // Bay box coordinate/shared-prop draw (per-site box frame) and the production
 // LureStation descriptor restore path (rowForSite + single-read cacheSite).
 #include <string.h>
@@ -17,7 +17,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -48,7 +47,6 @@ inline uint16_t lowWater(uint16_t base, uint16_t top) {
 
 void clearState() {
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -66,7 +64,7 @@ void placeAt(uint8_t x, uint8_t y, Direction dir) {
     worldState().motion.directionAndFlags = static_cast<uint8_t>(dir);
 }
 
-__attribute__((noinline)) void runHarvestFrame() {
+__attribute__((noinline)) void runSignFrame() {
     arduboy.currentButtonState = A_BUTTON;
     arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
@@ -82,21 +80,18 @@ __attribute__((noinline)) void runRestore() {
 }
 
 void test_two_area_stack(FxTest &test) {
-    // Harvest plot 1 (Bay) through the production World/VM/reward path.
+    // Read the Shellstone clue through the world VM.
     clearState();
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
     setFlagById(gameState, flag_beta_complete);
-    for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
     placeAt(32, 76, Direction::UP);
     const uint16_t base = reinterpret_cast<uint16_t>(&__bss_end);
     const uint16_t hTop = paintStack();
-    runHarvestFrame();
+    runSignFrame();
     const uint16_t hLow = lowWater(base, hTop);
     const uint16_t hHead = hLow - base;
-    const bool hOk = plants.plantStages.getStage(1) == 1 &&
-                     item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                          4) == 1;
+    const bool signOpen = dialogMenu.peek();
 
     // Production station restore path (rowForSite + single-read cacheSite).
     clearState();
@@ -110,9 +105,6 @@ void test_two_area_stack(FxTest &test) {
                      LureStation::boxFrameForSite(0) == 4;
 
     // Bay box coordinate/shared-prop draw with progress on its own box only.
-    uint8_t stageBytes[8] = {};
-    stageBytes[0] = static_cast<uint8_t>((2U << 0) | (3U << 2));
-    plants.plantStages.restore(stageBytes);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 4, 1);
     placeAt(30, 76, Direction::UP);
     const uint16_t dTop = paintStack();
@@ -123,8 +115,8 @@ void test_two_area_stack(FxTest &test) {
     Serial.print(F("h=")); Serial.print(hHead);
     Serial.print(F(" s=")); Serial.print(sHead);
     Serial.print(F(" d=")); Serial.println(dHead);
-    test.expectEq(hOk, true, F("harvest state"));
-    test.expectEq(hHead >= MIN_HEADROOM, true, F("harvest headroom"));
+    test.expectEq(signOpen, true, F("sign dialog"));
+    test.expectEq(hHead >= MIN_HEADROOM, true, F("sign headroom"));
     test.expectEq(sOk, true, F("restore state"));
     test.expectEq(sHead >= MIN_HEADROOM, true, F("restore headroom"));
     test.expectEq(dHead >= MIN_HEADROOM, true, F("draw headroom"));

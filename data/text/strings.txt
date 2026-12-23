@@ -287,7 +287,7 @@ namespace LureText {
     lureTextIntroSet = "A at box: set lure"
     lureTextIntroBias = "Lures bias spawns"
     lureTextIntroSteps = "16-64 steps"
-    lureTextIntroGather = "A at plant: gather"
+    lureTextIntroGather = "GATHER in battles."
     lureTextIntroNoSave = "No demo save"
 }
 

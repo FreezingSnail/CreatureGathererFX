@@ -6,10 +6,9 @@
 
 CreatureGatherer is a creature-collecting demake for the Arduboy FX. The game
 runs on an ATmega32u4 with **32 KB of program flash** and **2.5 KB of SRAM**.
-It also has a 128-slot creature collection, a three-member party, world flags,
-plants and a bag.
+It also has a 128-slot creature collection, a three-member party, world flags and a bag.
 
-The collection fills 128 records. The party, flags, plants, bag and compendium
+The collection fills 128 records. The party, flags, bag and compendium
 share a 152-byte snapshot. Together they exceed the SRAM available alongside the game. The save
 system is really a small external-memory database: the collection lives in the
 FX cart's save flash, and a journal stages changes until the player explicitly
@@ -80,9 +79,7 @@ AVR checkpoints use the little-endian layout below. Compile-time checks pin the 
 | 8 | 2 | active lure station identity and progress |
 | 10 | 3 | party slots |
 | 13 | 3 | party HP |
-| 16 | 8 | plant stages |
-| 24 | 2 | plant pairs |
-| 26 | 1 | plant ticker |
+| 16 | 11 | reserved for the lure book |
 | 27 | 24 | lure inventory |
 | 51 | 8 | consumables |
 | 59 | 4 | key items |
@@ -95,7 +92,6 @@ An empty entry is zero. Wild opponents, active trainer opponents and visible
 box offers change empty entries to S. A successful store write sets O, which
 survives evolution and later encounters. The menu derives C from occupied
 slots. History and the store publish together at the same checkpoint.
-Version 5 checkpoints lack history and are skipped by this build.
 
 The inventory block is deliberately contiguous: `lures[24] + consumables[8]`
 matches `item::Inventory` exactly, so one 32-byte copy moves the whole bag.
@@ -112,7 +108,7 @@ Every creature instance in the collection is one 8-byte record:
 | 4 | 3 | reserved (zero) |
 | 7 | 1 | encoded HP: 0 = default/full, otherwise HP + 1 |
 
-The 128 records take 1,024 bytes. Version 6 uses 88 bytes for world progress. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
+The 128 records take 1,024 bytes. Version 7 starts fresh without migrating older saves. It uses 88 bytes for world progress. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
 
 ```text
 +0    16-byte header
@@ -223,7 +219,7 @@ still consumes one of the journal's 256 entries.
 
 1. Read the 16-byte header of both store pages.
 2. Check the magic bytes at 0–1 (`0x43 0x47`), save version at 2
-   (`6`), snapshot length at 7 (`152`) and commit marker at 14–15
+   (`7`), snapshot length at 7 (`152`) and commit marker at 14–15
    (`0xA5 0x5A`). Skip any page that fails a check.
 3. Read the generation word at offset 4 from each valid page and pick the newer
    one using a signed 16-bit comparison, which is wrap-safe at `0xFFFF → 0`.
@@ -252,7 +248,7 @@ One step runs per frame, and each step first checks `flash.busy()`:
 | `PrepareSpare` | copy party slots/HP into the snapshot; erase the spare 4 KB sector |
 | `CopySnapshot` | write the 152-byte snapshot in one transfer |
 | `CopyStore` | write 8 records per frame; 16 frames for 128 records |
-| `StoreHeader` | write the first 14 header bytes with magic, version 6, header size 16, generation + 1, capacity 128, snapshot size 152 and six zero bytes |
+| `StoreHeader` | write the first 14 header bytes with magic, version 7, header size 16, generation + 1, capacity 128, snapshot size 152 and six zero bytes |
 | `Commit` | write `0xA5 0x5A`; flip the active page; clear the pending count |
 | `EraseJournal` | start erasing the 4 KB journal and reset the tail |
 | `EraseJournalWait` | wait for the flash chip to become idle before resuming world reads and audio |

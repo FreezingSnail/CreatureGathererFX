@@ -197,11 +197,7 @@ void seedStoryWindow(WorldTransient &world, int16_t playerX, int16_t playerY,
     }
 }
 
-void armStationAndPlant() {
-    plants = PlantGameState{};
-    uint8_t stages[8] = {1, 0, 0, 0, 0, 0, 0, 0};
-    plants.plantStages.restore(stages);
-    plants.ticker = 0;
+void armStation() {
     LureStation::reset();
     LureStation::restore(
         static_cast<uint8_t>((0 << 5) | (item::lureId(0, 1) + 1)), 0);
@@ -214,7 +210,7 @@ void resetStoryWorld(uint8_t x, uint8_t y, bool fitParty) {
     else clearParty();
     prepareStoryFx();
     LureZone::clear();
-    armStationAndPlant();
+    armStation();
     dialogMenu.clear();
     worldInteractionFake::reset();
     worldMovementFake::reset();
@@ -462,7 +458,7 @@ void EncounterMovementTest(TestSuite &suite) {
     Test test(__func__);
 
     // Safe step within a chunk that visibly contains wild grove ground: zero
-    // encounter RNG; station and plant ticks still advance on that completed
+    // encounter RNG; the station still advances on that completed
     // manual step. Destination (17,5) is safe; (18..20,4..6) is wild in the
     // same chunk 34 and inside the 9x5 window.
     resetStoryWorld(16, 5, true);
@@ -475,10 +471,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "safe step in wild chunk uses zero encounter RNG");
     test.assert(Chunk::chunkOfLocation(To1D(17, 5)), static_cast<uint16_t>(34),
                 "safe step stays in chunk 34");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "safe step advances plant ticker");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "safe step keeps planted planter");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
                 "safe step advances active station progress");
 
@@ -498,8 +490,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "seam destination is chunk 66");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "safe seam step uses zero encounter RNG");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "safe seam step advances plant ticker");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
                 "safe seam step advances station progress");
 
@@ -521,8 +511,6 @@ void EncounterMovementTest(TestSuite &suite) {
     test.assert(
         battleSession().state().active[static_cast<uint8_t>(battle::Side::Opponent)].id,
         static_cast<uint8_t>(0), "wild hit draws the authored base table slot");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "wild step ticks plant before battle entry");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
                 "wild step advances station before battle entry");
     exitBattle();
@@ -541,8 +529,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "wild high roll refuses battle");
     test.assert(rngCalls, static_cast<uint8_t>(1),
                 "wild high roll performs one gate roll");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "wild high roll still ticks plant");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
                 "wild high roll still advances station");
 
@@ -572,8 +558,6 @@ void EncounterMovementTest(TestSuite &suite) {
     test.assert(To1D(x, y), To1D(18, 5), "empty party wild step still moves");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "empty party consumes zero encounter rolls");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "empty party wild step ticks plant");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
                 "empty party wild step advances station");
 
@@ -593,8 +577,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "blocked move leaves published location");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "blocked move performs zero encounter RNG");
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "blocked move performs no plant tick");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
                 "blocked move performs no station step");
 
@@ -614,8 +596,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "scripted move onto wild never starts battle");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "scripted move consumes zero encounter RNG");
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "scripted move performs no plant tick");
     test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
                 "scripted move performs no station step");
     test.assert(WorldEngine::scriptMoveStepsForTest(), static_cast<uint8_t>(0),
@@ -625,7 +605,6 @@ void EncounterMovementTest(TestSuite &suite) {
     LureStation::reset();
     LureZone::clear();
     item::setHeldLure(LureStation::LURE_NONE);
-    plants = PlantGameState{};
     player = Player();
     dialogMenu.clear();
     worldInteractionFake::reset();

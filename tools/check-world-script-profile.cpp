@@ -51,7 +51,6 @@ constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by 
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
 constexpr std::size_t kMaxTextPages = 256;    // uint8_t dialog page index
 constexpr std::size_t kMaxBattleBodyBytes = 24; // battle slot text buffer
-constexpr uint8_t kMaxPlotStage = 2;          // 0 empty, 1 growing, 2 mature
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
 
 static_assert(kSlotCount == kLocalSlotCount + kGlobalSlotCount,
@@ -243,6 +242,10 @@ bool payloadAt(const std::vector<uint8_t>& image, std::size_t base,
 }
 
 bool isSupportedOpcode(uint8_t raw) {
+    // Retired planting commands are no longer implemented by the firmware.
+    if (raw == static_cast<uint8_t>(EventOpcode::Plant) ||
+        raw == static_cast<uint8_t>(EventOpcode::Harvest) ||
+        raw == static_cast<uint8_t>(EventOpcode::IfStage)) return false;
     // Frozen 0..23 plus FF-1 Field=24, SS-1 Shop=25, AR-1 Arena=26 and the
     // sparse LS1/LS2 assignments 27/28.
     return raw <= static_cast<uint8_t>(EventOpcode::Move) ||
@@ -254,12 +257,12 @@ bool isSupportedOpcode(uint8_t raw) {
 }
 
 bool isGuard(EventOpcode opcode) {
-    // Explicit guard list: contiguous IfFlag..IfStage plus sparse IfStation.
+    // Explicit guard list: contiguous IfFlag..IfTrainer plus sparse IfStation.
     // Do not extend the range contiguously to 28; ordinary opcodes 24..27
     // precede IfStation=28.
     const unsigned code = static_cast<unsigned>(opcode);
     return (code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
-            code <= static_cast<unsigned>(EventOpcode::IfStage)) ||
+            code <= static_cast<unsigned>(EventOpcode::IfTrainer)) ||
            opcode == EventOpcode::IfStation;
 }
 
@@ -275,8 +278,8 @@ bool isTerminal(EventOpcode opcode) {
 
 struct GuardInfo {
     EventOpcode kind = EventOpcode::End;
-    uint8_t a = 0; // flag / trainer row / plot
-    uint8_t b = 0; // stage (IfStage only)
+    uint8_t a = 0; // flag / trainer row / station
+    uint8_t b = 0; // station phase
     uint8_t skip = 0;
     std::size_t offset = 0;
 };
@@ -397,16 +400,6 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 }
             } else if (opcode == EventOpcode::IfTrainer) {
                 guard.a = image[base + pos];
-            } else if (opcode == EventOpcode::IfStage) {
-                guard.a = image[base + pos];
-                guard.b = image[base + pos + 1];
-                if (guard.b > kMaxPlotStage) {
-                    return failAt(error, slot, commandOffset,
-                                  "if stage stage " +
-                                      std::to_string(guard.b) +
-                                      " exceeds maximum stage " +
-                                      std::to_string(kMaxPlotStage));
-                }
             } else if (opcode == EventOpcode::IfStation) {
                 guard.a = image[base + pos];
                 guard.b = image[base + pos + 1];
@@ -560,8 +553,6 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 }
                 break;
             case EventOpcode::Train:
-            case EventOpcode::Plant:
-            case EventOpcode::Harvest:
                 op.a = image[base + pos];
                 break;
             default:
@@ -597,22 +588,19 @@ struct PathState {
     uint64_t flagValue = 0;
     uint64_t trainerKnown = 0;
     uint64_t trainerValue = 0;
-    uint64_t stageKnown = 0;
-    uint64_t stageValue = 0;
     uint64_t stationKnown = 0;
     uint64_t stationValue = 0;
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
-    uint8_t grants = 0; // heals|xp|harvest
-    bool plotPending = false; // Plant/Harvest request awaiting End/Stop
+    uint8_t grants = 0; // heals|xp
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
-                        stageKnown, stageValue, stationKnown, stationValue,
-                        ok, queue, grants, plotPending) <
+                        stationKnown, stationValue,
+                        ok, queue, grants) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
-                        other.trainerValue, other.stageKnown, other.stageValue,
+                        other.trainerValue,
                         other.stationKnown, other.stationValue, other.ok,
-                        other.queue, other.grants, other.plotPending);
+                        other.queue, other.grants);
     }
 };
 
@@ -651,7 +639,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                   triggerName(trigger));
             }
             if (battleHook && (guard.kind == EventOpcode::IfTrainer ||
-                               guard.kind == EventOpcode::IfStage ||
                                guard.kind == EventOpcode::IfOk ||
                                guard.kind == EventOpcode::IfNotOk)) {
                 return failAt(error, slot, guard.offset,
@@ -707,10 +694,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
         case EventOpcode::Station:
             if (trigger != Trigger::Face) return illegal("in on face");
             break;
-        case EventOpcode::Plant:
-        case EventOpcode::Harvest:
-            if (trigger != Trigger::Face) return illegal("in on face");
-            break;
         case EventOpcode::Train:
             if (trigger != Trigger::Face && trigger != Trigger::Stand) {
                 return illegal("in on face or on stand");
@@ -735,7 +718,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
     // availability, the six-message queue, repeated grants and
     // picker/train after a queued message.
     std::vector<uint8_t> trainerRows;
-    std::vector<std::pair<uint8_t, uint8_t>> stagePairs;
     std::vector<std::pair<uint8_t, uint8_t>> stationPairs;
     for (const Statement& statement : statements) {
         if (!statement.hasGuard) continue;
@@ -744,13 +726,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             std::find(trainerRows.begin(), trainerRows.end(), guard.a) ==
                 trainerRows.end()) {
             trainerRows.push_back(guard.a);
-        }
-        if (guard.kind == EventOpcode::IfStage) {
-            const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
-            if (std::find(stagePairs.begin(), stagePairs.end(), pair) ==
-                stagePairs.end()) {
-            stagePairs.push_back(pair);
-            }
         }
         if (guard.kind == EventOpcode::IfStation) {
             const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
@@ -810,7 +785,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     if (state.ok == kOkUndefined) {
                         return failAt(error, slot, guard.offset,
                                       std::string(opcodeName(guard.kind)) +
-                                          " has no result on this path: ok is only defined after a harvest");
+                                          " has no result on this path: ok needs a preceding lure grant");
                     }
                     if (state.ok == kOkTrue) {
                         outcomes.push_back({state, wantTrue});
@@ -885,35 +860,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     }
                     break;
                 }
-                case EventOpcode::IfStage: {
-                    const std::pair<uint8_t, uint8_t> pair(guard.a, guard.b);
-                    const std::size_t index = atomIndex(stagePairs, pair);
-                    const uint64_t stageBit = 1ULL << index;
-                    if ((state.stageKnown & stageBit) != 0) {
-                        outcomes.push_back(
-                            {state, (state.stageValue & stageBit) != 0});
-                    } else {
-                        PathState whenTrue = state;
-                        whenTrue.stageKnown |= stageBit;
-                        whenTrue.stageValue |= stageBit;
-                        for (std::size_t other = 0; other < stagePairs.size();
-                             ++other) {
-                            if (other == index ||
-                                stagePairs[other].first != guard.a) {
-                                continue;
-                            }
-                            const uint64_t otherBit = 1ULL << other;
-                            whenTrue.stageKnown |= otherBit;
-                            whenTrue.stageValue &= ~otherBit;
-                        }
-                        PathState whenFalse = state;
-                        whenFalse.stageKnown |= stageBit;
-                        whenFalse.stageValue &= ~stageBit;
-                        outcomes.push_back({whenTrue, true});
-                        outcomes.push_back({whenFalse, false});
-                    }
-                    break;
-                }
                 default:
                     outcomes.push_back({state, true});
                     break;
@@ -966,11 +912,6 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                       std::string(opcodeName(op.kind)) +
                                           " after a queued message is illegal");
                     }
-                    if (advanced.plotPending) {
-                        return failAt(error, slot, op.offset,
-                                      std::string(opcodeName(op.kind)) +
-                                          " follows a pending plot effect");
-                    }
                     terminal = true;
                     break;
                 case EventOpcode::GiveLure:
@@ -984,49 +925,11 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 case EventOpcode::Xp:
                     if (!noteGrant(0x04)) return false;
                     break;
-                case EventOpcode::Harvest:
-                    if (!noteGrant(0x08)) return false;
-                    if (advanced.plotPending) {
-                        return failAt(error, slot, op.offset,
-                                      "harvest follows a pending plot effect");
-                    }
-                    advanced.plotPending = true;
-                    advanced.ok = kOkUnknown;
-                    for (std::size_t i = 0; i < stagePairs.size(); ++i) {
-                        if (stagePairs[i].first == op.a) {
-                            advanced.stageKnown &= ~(1ULL << i);
-                            advanced.stageValue &= ~(1ULL << i);
-                        }
-                    }
-                    break;
-                case EventOpcode::Plant:
-                    if (advanced.plotPending) {
-                        return failAt(error, slot, op.offset,
-                                      "plant follows a pending plot effect");
-                    }
-                    advanced.plotPending = true;
-                    // Runtime plant moves the local stage fact to 1 for
-                    // this plot; keep guarded stage facts consistent.
-                    for (std::size_t i = 0; i < stagePairs.size(); ++i) {
-                        if (stagePairs[i].first == op.a) {
-                            advanced.stageKnown |= 1ULL << i;
-                            if (stagePairs[i].second == 1)
-                                advanced.stageValue |= 1ULL << i;
-                            else
-                                advanced.stageValue &= ~(1ULL << i);
-                        }
-                    }
-                    break;
                 case EventOpcode::Stop:
                     terminal = true;
                     break;
                 case EventOpcode::Warp:
                 case EventOpcode::Move:
-                    if (advanced.plotPending) {
-                        return failAt(error, slot, op.offset,
-                                      std::string(opcodeName(op.kind)) +
-                                          " follows a pending plot effect");
-                    }
                     terminal = true;
                     break;
                 default:

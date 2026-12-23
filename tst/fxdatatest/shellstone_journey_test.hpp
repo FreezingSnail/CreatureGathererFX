@@ -20,7 +20,6 @@
 #include "src/lib/ReadData.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -147,7 +146,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -290,7 +288,7 @@ inline void test_shellstone_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
 
-    // --- explicit SAVE on A1 shore, v6 offsets + reboot/reload -------------
+    // --- explicit SAVE on A1 shore, v7 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
     player.creatureHPs[0] = townHP;
     player.coins = 17;
@@ -303,9 +301,8 @@ inline void test_shellstone_journey(FxTest &test) {
           townWire[2] == 0x0B && townWire[8] == 0 &&
           townWire[9] == 0 && townWire[10] != 255 &&
           townWire[13] == townHP && townWire[16] == 0 &&
-          townWire[26] == plants.ticker && townWire[26] != 0 &&
           townWire[63] == 17;
-    JOURNEY_CHECK(ok); // town save v6 offsets
+    JOURNEY_CHECK(ok); // town save v7 offsets
     ok = rebootLoad();
     StoreRecord townStarter = {};
     ok &= WorldEngine::location() == at(44, 74) &&
@@ -317,10 +314,9 @@ inline void test_shellstone_journey(FxTest &test) {
           player.party[0].level == 3 && player.creatureHPs[0] == townHP &&
           player.coins == 17 &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
-          !LureStation::active() && plants.plantStages.getStage(0) == 0 &&
-          plants.plantStages.getStage(1) == 0 &&
+          !LureStation::active() &&
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
-    JOURNEY_CHECK(ok); // town reboot restores v6
+    JOURNEY_CHECK(ok); // town reboot restores v7
 
     // The bridge requires a new press after the Trail victory.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
@@ -337,32 +333,18 @@ inline void test_shellstone_journey(FxTest &test) {
                   gameState.playerLocation == at(38, 74) &&
                   !dialogMenu.peek()); // arrival has no trigger
 
-    // --- Bay safe walk, plot 1 -> item 4, site 1 offer/reservation/ready ---
+    // --- Bay clue sign, site 1 offer/reservation/ready ----------------------
     rngSeed(HIT_SEED);
     ok = walk(Direction::LEFT, 3) && walk(Direction::DOWN, 2) &&
          walk(Direction::LEFT, 3) && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(32, 76) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Bay safe approach
     face(Direction::UP);
-    ok &= pressA() && plants.plantStages.getStage(1) == 1 &&
-          plants.plantStages.getStage(0) == 0 && dialogMenu.peek();
-    JOURNEY_CHECK(ok); // Bay plant plot1
+    ok &= pressA() && dialogMenu.peek();
+    JOURNEY_CHECK(ok); // clue sign
     pressA();
-    JOURNEY_CHECK(!dialogMenu.peek()); // growing dismissed
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    JOURNEY_CHECK(plants.plantStages.getStage(1) == 3); // Bay plot mature
-    face(Direction::UP);
-    ok = pressA() && plants.plantStages.getStage(1) == 1 &&
-         plants.plantStages.getStage(0) == 0 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              LURE_ITEM) == 1 &&
-         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       LURE_ITEM) == 1 &&
-         dialogMenu.peek();
-    JOURNEY_CHECK(ok); // Bay harvest item4
-    pressA();
-    JOURNEY_CHECK(!dialogMenu.peek()); // lure picked closed
+    JOURNEY_CHECK(!dialogMenu.peek());
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_ITEM, 1);
 
     ok = walk(Direction::LEFT, 2) &&
          gameState.playerLocation == at(30, 76);
@@ -521,13 +503,10 @@ inline void test_shellstone_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
 
-    // --- explicit SAVE on Bay shore, full v6 state + reboot/reload ---------
+    // --- explicit SAVE on Bay shore, full v7 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
     player.creatureHPs[0] = bayHP;
     player.coins = 42;
-    // The return from town and the lighthouse expedition mature this crop.
-    JOURNEY_CHECK(plants.plantStages.getStage(1) == 3); // return matures crop
-    const uint8_t savedTicker = plants.ticker;
     ok = menuSave();
     SaveFile &bay = saveState;
     uint8_t bayWire[64] = {};
@@ -536,10 +515,10 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= bayWire[0] == 36 && bayWire[1] == 79 &&
           bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[8] == 0x25 &&
           bayWire[9] == 12 && bayWire[10] != 255 &&
-          bayWire[13] == bayHP && bayWire[16] == 0x0C &&
-          bayWire[26] == savedTicker && bayWire[27 + LURE_ITEM] == 1 &&
+          bayWire[13] == bayHP &&
+          bayWire[27 + LURE_ITEM] == 1 &&
           bayWire[63] == 42;
-    JOURNEY_CHECK(ok); // Bay save v6 offsets
+    JOURNEY_CHECK(ok); // Bay save v7 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
     ok &= WorldEngine::location() == at(36, 79) &&
@@ -549,9 +528,6 @@ inline void test_shellstone_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.creatureHPs[0] == bayHP && player.coins == 42 &&
-          plants.plantStages.getStage(0) == 0 &&
-          plants.plantStages.getStage(1) == 3 &&
-          plants.ticker == savedTicker &&
           LureStation::active() && LureStation::activeSite() == 1 &&
           LureStation::activeLure() == LURE_ITEM &&
           LureStation::activeSteps() == 12 &&
@@ -565,7 +541,7 @@ inline void test_shellstone_journey(FxTest &test) {
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         LURE_ITEM) == 0 &&
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
-    JOURNEY_CHECK(ok); // Bay reboot restores v6
+    JOURNEY_CHECK(ok); // Bay reboot restores v7
 
     // Inspect the actual packed ground on both approaches to the Bay.
     auto packedWord = [](uint8_t x, uint8_t y) -> uint16_t {
@@ -604,7 +580,6 @@ inline void test_shellstone_journey(FxTest &test) {
           LureStation::activeSite() == 1 &&
           LureStation::activeSteps() == 12 &&
           LureStation::boxFrameForSite(1) == 7 &&
-          plants.plantStages.getStage(1) != 0 &&
           player.creatureHPs[0] == bayHP && player.coins == 42 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                LURE_ITEM) == 1 &&

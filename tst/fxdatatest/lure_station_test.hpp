@@ -114,21 +114,10 @@ void test_lure_station(FxTest &test) {
     test.expectEq(LureZone::pickerOpen(), false, F("explain close"));
     test.expectEq(LureStation::active(), false, F("idle"));
 
-    // --- regular lure from the real plant -----------------------------------
-    gameState.playerLocation = To1D(81, 74); // Open Bay plot 0
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    seedWindow();
-    face(Direction::UP);
-    pressT(test); // plant
-    pressT(test); // growing
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    face(Direction::UP);
-    pressT(test); // harvest
-    pressT(test); // lure picked
+    // Seed one regular lure for the placement and spend checks.
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_ITEM, 1);
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                       LURE_ITEM), 1, F("harvest"));
+                                       LURE_ITEM), 1, F("seed lure"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(1), F("bag one"));
 

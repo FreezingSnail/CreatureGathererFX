@@ -36,7 +36,7 @@ StoreRecord lessonRecord(uint16_t exp, uint8_t hpEncoded, uint8_t mask)
 // swaps in the new species-9 instance (slot 1, 17 HP) and sets the lesson
 // flag, and a second publication is cut at the calibrated commit boundary.
 // The recovered snapshot must be one whole checkpoint, never a mix.
-void test_save_cuts_lesson(FxTest &test)
+inline __attribute__((noinline)) void test_save_cuts_lesson(FxTest &test)
 {
     fresh();
     gameState.flags = FLAG_BIT_ARRAY;
@@ -108,7 +108,7 @@ void test_save_cuts_lesson(FxTest &test)
     test.expectEq(storeInstanceHP(probe), 5, F("committed outgoing HP exact"));
 }
 
-void test_save_cuts_station(FxTest &test)
+inline __attribute__((noinline)) void test_save_cuts_station(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -182,5 +182,13 @@ void test_save_cuts_station(FxTest &test)
 // Interrupted-write "cut" proofs: journal/checkpoint publication and capture
 // cuts (CreatureGathererFX-5j1n split out of test_save so both suites keep flash
 // headroom). Each cut performs full checkpoint verify/erase cycles.
-void setup() { fxTestSetup(); FxTest test; test_save_cuts(test); test_save_cuts_lesson(test); test_save_cuts_station(test); test.report(F("test_save_cuts")); }
+void setup()
+{
+    fxTestSetup();
+    FxTest test;
+    test_save_cuts(test);
+    test_save_cuts_lesson(test);
+    test_save_cuts_station(test);
+    test.report(F("test_save_cuts"));
+}
 void loop() { exit(0); }

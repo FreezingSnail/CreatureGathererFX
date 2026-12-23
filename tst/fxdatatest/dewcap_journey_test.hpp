@@ -2,7 +2,7 @@
 // W4-R permanent production-profile (no TEST/FX_READ_COUNTER) journey proof
 // for A4 Dewcap Grove on the Open Bay packed cart: clean boot and ordinary
 // A1/A2/A3 gate progress, locked Market ferry and High Woods exit, River Forks
-// entry gated by flag_huskfield_complete, local rest house/plot 3/station 3,
+// entry gated by flag_huskfield_complete, local rest house/sign/station 3,
 // mandatory reed-patch wild battle with production GATHER, Ranger Fern,
 // captain 27 victory once and cleared repeat, explicit SAVE/reload on the far
 // side, defeat recovery to Starter Town, west pier recovery and
@@ -23,7 +23,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -225,7 +224,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -395,7 +393,7 @@ inline void test_dewcap_journey(FxTest &test) {
          getFlagById(gameState, flag_huskfield_complete);
     JOURNEY_CHECK(ok); // forks>>
 
-    // --- Dewcap rest house and plot 3 -> item 2 -----------------------------
+    // --- Dewcap rest house and clue sign ------------------------------------
     ok = walkRoute(ROUTE(R_ENTRY_REST)) &&
          gameState.playerLocation == at(71, 27);
     player.creatureHPs[0] = 1;
@@ -405,19 +403,10 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     ok &= walk(Direction::DOWN, 1) && gameState.playerLocation == at(71, 28);
     face(Direction::RIGHT);
-    ok &= pressA() && plants.plantStages.getStage(3) == 1 && dialogMenu.peek();
+    ok &= pressA() && dialogMenu.peek();
+    JOURNEY_CHECK(ok); // rest+clue sign
     pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    face(Direction::RIGHT);
-    ok &= plants.plantStages.getStage(3) == 3 &&
-          pressA() && plants.plantStages.getStage(3) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM2) == 1 &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM2) == 1 &&
-          dialogMenu.peek();
-    JOURNEY_CHECK(ok); // rest+plot
-    pressA();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM2, 1);
 
     // --- mandatory reeds: wild battle + production GATHER (retained) -------
     ok = walk(Direction::DOWN, 2) && gameState.playerLocation == at(71, 30);
@@ -535,8 +524,6 @@ inline void test_dewcap_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    const uint8_t savedTicker = plants.ticker;
-    const uint8_t savedStage = plants.plantStages.getStage(3);
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
     SaveFile &snap = saveState;
@@ -546,8 +533,8 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= wire[0] == 69 && wire[1] == 30 &&
           (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[8] == 0x63 &&
           wire[9] == 12 && wire[10] != 255 && wire[13] == savedHP &&
-          wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v6
+          wire[63] == 37;
+    JOURNEY_CHECK(ok); // save v7
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&
@@ -570,8 +557,6 @@ inline void test_dewcap_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(3) == 7 &&
           LureStation::boxFrameForSite(0) == 4 &&
-          plants.plantStages.getStage(3) == savedStage &&
-          plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
 

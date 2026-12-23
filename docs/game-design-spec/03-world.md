@@ -26,22 +26,22 @@ Growth runs on the same terminal edge as rewards: ordinary wild wins grant exper
 | Player | Masked 16×16 chibi, 4 directions × (idle + 2 walk frames), packed as append-only FX field |
 | Movement | One tile per 16 frames; priority LEFT > RIGHT > UP > DOWN; no diagonals; walk animation from the 16-px step |
 | Collision | Destination tile must be in bounds, non-empty (GID ≠ 0) and carry `PROP_WALKABLE`; properties authored in `maps/tiles.tsx` (walkable / water / encounter / spare / plantable) |
-| Interactions | Face tile + A: lure-box choice (box tile), plant/harvest (`PROP_PLANTABLE`), rest heal (authored rest tile), NPC dialogue — all script/data driven |
+| Interactions | Face tile + A: lure-box choice (box tile), regional lure clues, rest heal (authored rest tile), NPC dialogue — all script/data driven |
 
 ## World scripts and warps <span class="tag live">LIVE</span>
 
-The shipping profile is the bounded event VM: one 128-byte slot per chunk (2048) plus 12 global slots (2060 total), big-endian operands, guarded operations executed one at a time with a single terminal request per dispatch (paged say, flags, warp, heal, plant/harvest, picker, give, move, train in the world; a text-only subset in battle). The world-script profile validator checks slot framing, guard targets, page counts, contexts and references before firmware compilation; zero-filled slots do nothing. Three warps are authored for the first area (door/teleport pair plus a flag-gated door), and defeat recovery warps to the authored start.
+The shipping profile is the bounded event VM: one 128-byte slot per chunk (2048) plus 12 global slots (2060 total), big-endian operands, guarded operations executed one at a time with a single terminal request per dispatch (paged say, flags, warp, heal, picker, give, move, train in the world; a text-only subset in battle). The world-script profile validator checks slot framing, guard targets, page counts, contexts and references before firmware compilation; zero-filled slots do nothing. Three warps are authored for the first area (door/teleport pair plus a flag-gated door), and defeat recovery warps to the authored start.
 
-> **Current content status.** The authored first area is packed, not a test layout: every one of the 93 walkable cells in x8..23, y0..11 carries the encounter property, six zone defs (chunks 1, 2, 33, 34, 65, 66) cover those cells with the five authored tables, the lure box sits at (9,2), the plant plot at (14,2), the rest tile at (10,4), and the warp pair plus flag-gated door close the area. A fresh boot starts empty: the guide gives a lure, the box offers the starter, and the player then walks, draws lures in wild battles, chooses creatures at the box, rests, and can reach the fixed boss with no demo flags.
+Seven signs near the regional lure boxes teach GATHER, lure sources and field collection. Read one by facing it and pressing A. Signs do not consume a turn or award an item. The guide supplies the first lure for choosing a starter.
 
 ## Encounters
 
-Wild battles trigger from world steps: after plants tick, the step commit checks the destination tile. If the tile carries `PROP_ENCOUNTER`, a **10% roll** starts an encounter. Selection is deterministic per zone:
+A completed manual step checks the destination tile. If the tile carries `PROP_ENCOUNTER`, a **10% roll** starts an encounter. Selection is deterministic per zone:
 
 - Zone definitions are packed per chunk: base table, table count, a 4-way group nibble map, and a signed level offset.
 - The destination chunk's zone def selects its table (types 0–3 exposed); chunks without a def use the base table.
 - A slot is rolled from 10 entries; the wild level is `clamp(floor(party average level) + zone offset, table floor, table ceil)`.
-- The encounter catalog is **32 species** in shipping (ids 0–31); ids 32–63 are the opt-in expansion roster used by test builds only.
+- The roster has 128 species. A wild encounter can yield a lure through GATHER.
 
 ### First-beta tables <span class="tag cont">CONTRACT</span>
 

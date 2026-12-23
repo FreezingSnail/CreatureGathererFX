@@ -342,15 +342,14 @@ inline void test_stack(FxTest &test)
     // beta_area_flow guide-cell asserts and the device world suites.
 
     // P02 relocation (continued): the .9 rest-interact + start-global paint
-    // segment and the .10 plot-harvest interact segment also stood here and
-    // were relocated out for the same flash margin. Both were paint-only
-    // (no oracles of their own) and depth subsets of what remains below:
+    // segment was also relocated for flash margin. Its paint-only
+    // paths are subsets of what remains below:
     // the boss face interact paints slot read -> runLocal guards ->
     // request consumption, the picker-spend dispatch below paints the
     // runGlobal heals leg including healParty on the dispatch path, and
     // fireStart's runGlobal say depth is repainted by the trainer_win
-    // runGlobal. Rest/plot/start behavior stays functionally proven by the
-    // host beta_area_flow rest/harvest asserts and the device world suites.
+    // runGlobal. Rest/start behavior stays functionally proven by the
+    // host beta_area_flow rest asserts and the device world suites.
 
     // P08 relocation: the packet .10 picker-spend paint segment (runMap
     // picker branch -> pickerInput A -> deposit dispatch global slot read

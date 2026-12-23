@@ -43,7 +43,7 @@ export function sources(){
     const [item,chance]=bytes(rewards.drawPair+2*id,2)
     return {id,item,chance}
   }).filter(r=>r.chance&&r.item!==255)
-  // Plot 7 has packed rewards but requires an actual plant/harvest interaction.
+  // Unused reward slots must remain disabled in the cart and on the map.
   const plots=lines(8,i=>({
     item:cart[rewards.plotItem+i],count:cart[rewards.plotCount+i],
     active:scripts.some(s=>s.script.includes('plant '+i+';')&&s.script.includes('harvest '+i+';'))
@@ -85,10 +85,13 @@ export function coneletTables(){
   })
 }
 
-export function access({plants=true,proposed=false,fineConelet=false}={}){
-  const {draws,plots}=sources()
+// Frozen outdoor harvest items from the pre-removal study (bb03c80).
+export const formerPlots=[1,4,10,2,7,11,5]
+
+export function access({plants=false,proposed=false,pureConelet=false}={}){
+  const {draws}=sources()
   // No finite chests, purchases or gifts count as renewable stock.
-  const items=sorted([...draws.map(r=>fineConelet&&r.id===40?4:r.item),...plots.filter(r=>plants&&r.active&&r.count).map(r=>r.item)])
+  const items=sorted([...draws.map(r=>pureConelet&&r.id===40?5:r.item),...(plants?formerPlots:[])])
   const lures=new Set(items.map(i=>plan.lures[Math.floor(i/3)]))
   const groups=proposed?plan.routes:plan.stations.flatMap((rows,region)=>
     rows.map((ids,i)=>({region,lure:plan.lures[i],ids})))
@@ -117,15 +120,18 @@ export function report(){
       count(plots.filter(r=>r.active)),shop.find(r=>r.item===i)?.price??'-',count(chests),count(gifts))
   }
   console.log('First-win coin rewards',prizes,'total',prizes.reduce((a,b)=>a+b,0))
-  for(const proposed of [false,true])for(const plants of [true,false]){
-    const {items,fish,groups,species}=access({plants,proposed})
-    console.log(proposed?'Proposed':'Current',plants?'plots':'no plots',
+  const scenarios=[
+    ['historical plots',{plants:true,pureConelet:true}],
+    ['no plots with Pure Conelet',{pureConelet:true}],
+    ['live Fine Conelet',{}]
+  ]
+  for(const proposed of [false,true])for(const [label,scenario] of scenarios){
+    const {items,fish,groups,species}=access({proposed,...scenario})
+    console.log(proposed?'Proposed':'Current',label,
       'renewable items',items.join(','),'fishing rows',fish.length,
       'distinct fish',sorted(fish.flatMap(r=>r.ids)).length,'station routes',groups.length,'species',species.length)
   }
-  const trial=access({plants:false,proposed:true,fineConelet:true})
-  console.log('Fine Conelet without plots',coneletTables(),'distinct fish',
-    sorted(trial.fish.flatMap(r=>r.ids)).length,'species',trial.species.length)
+  console.log('Conelet encounter tables',coneletTables())
   for(const fine of catches.filter(r=>r.tier===1)){
     const pure=catches.find(r=>r.site===fine.site&&r.tier===2)
     console.log(fine.site===0?'Shellstone':'Grotto','Fine Water slots absent from local Pure (zero-based)')
@@ -135,6 +141,6 @@ export function report(){
       console.log(slot,name(id),alternatives.map(g=>plan.regions[g.region]+' '+g.lure).join(', '))
     })
   }
-  console.log('Assumes repeatable wild victories or draws, travel and station access. The one-time guide lure funds the starter. Treasure and first-win arena coins are finite. Fishing spends higher Water tiers first. Plot 7 has no active map script.')
+  console.log('Assumes repeatable wild victories or draws, travel and station access. The one-time guide lure funds the starter. Treasure and first-win arena coins are finite. Fishing spends higher Water tiers first. Plot rewards are historical comparison inputs only.')
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)report()

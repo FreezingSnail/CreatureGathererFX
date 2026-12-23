@@ -10,6 +10,7 @@
 #include "../src/engine/world/TilePropertyWindow.hpp"
 #include "../src/engine/world/World.hpp"
 #include "../src/engine/world/LureZone.hpp"
+#include "../src/engine/world/LureStation.hpp"
 #include "../src/engine/world/Encounter.hpp"
 #include "../src/fxdata.h"
 #include "../src/globals.hpp"
@@ -169,7 +170,6 @@ void StepSuite(TestRunner &runner) {
     Test test(__func__);
     dialogMenu.clear();
     worldMovementFake::reset();
-    plants = PlantGameState{};
     gameState.playerLocation = 0x0203;
     WorldEngine::init(worldState());
     fillStepWindow(worldState(), 3, 2);
@@ -220,25 +220,26 @@ void StepSuite(TestRunner &runner) {
                 "blocked request retains previous walk mask");
 
     WorldEngine::init(worldState());
+    LureStation::reset();
+    LureStation::restore(static_cast<uint8_t>(item::lureId(0, 1) + 1), 0);
     fillStepWindow(worldState(), 3, 2);
 
     worldMovementFake::request(Direction::RIGHT);
     for (uint8_t frame = 0; frame < 15; ++frame) WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "partial movement does not publish the destination");
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "partial movement does not dispatch a step event");
+    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
+                "partial movement does not dispatch a step");
 
     WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0204),
                 "completed movement publishes the destination tile");
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "completed movement dispatches one step event");
+    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+                "completed movement dispatches one step");
     for (uint8_t frame = 0; frame < 32; ++frame) WorldEngine::runMap(worldState());
-    test.assert(plants.ticker, static_cast<uint8_t>(1),
-                "stationary frames do not dispatch duplicate step events");
+    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+                "stationary frames dispatch no duplicate step");
 
-    plants = PlantGameState{};
     gameState.playerLocation = 0x0203;
     WorldEngine::init(worldState());
     fillStepWindow(worldState(), 3, 2, true);
@@ -247,12 +248,13 @@ void StepSuite(TestRunner &runner) {
     for (uint8_t frame = 0; frame < 20; ++frame) WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "blocked movement leaves the player in place");
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "blocked movement does not dispatch a step event");
+    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+                "blocked movement dispatches no step");
 
-    plants = PlantGameState{};
     gameState.playerLocation = 0x0203;
     WorldEngine::init(worldState());
+    LureStation::reset();
+    LureStation::restore(static_cast<uint8_t>(item::lureId(0, 1) + 1), 0);
     fillStepWindow(worldState(), 3, 2);
     worldMovementFake::reset();
     worldMovementFake::request(Direction::RIGHT);
@@ -262,25 +264,12 @@ void StepSuite(TestRunner &runner) {
                 "dialog-gated input does not reach the movement input handler");
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "dialog-gated input does not move the player");
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "dialog-gated input does not dispatch a step event");
+    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
+                "dialog-gated input dispatches no step");
     dialogMenu.clear();
 
-    plants = PlantGameState{};
-    plants.plantStages.increment(FIRST_BETA_PLOT_INDEX); // plant plot 0 (0 -> 1)
-    constexpr uint8_t growthBeforeBoundary = PlantGameState::GROWTH_STEPS - 1;
-    for (uint8_t step = 0; step < growthBeforeBoundary; ++step) onStep(0x0204);
-    test.assert(plants.ticker, growthBeforeBoundary,
-                "plant ticker advances once per step before rollover");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), static_cast<uint8_t>(1),
-                "plant stage stays unchanged before the growth boundary");
-    onStep(0x0204);
-    test.assert(plants.ticker, static_cast<uint8_t>(0),
-                "plant ticker resets on the growth boundary");
-    test.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), static_cast<uint8_t>(2),
-                "growth-boundary step grows the planted plot");
-
     suite.addTest(test);
+    LureStation::reset();
     LureStepTest(suite);
     runner.addTestSuite(suite);
 }

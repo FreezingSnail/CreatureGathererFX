@@ -177,9 +177,6 @@ for index, cp in enumerate(checkpoints):
                 or entry.get("count") < 0
             ):
                 fail("%s: inventory.%s entries need integer id and count" % (cid, list_key))
-    stages = cp.get("plant_stages_hex")
-    if not isinstance(stages, str) or re.fullmatch(r"[0-9a-fA-F]*", stages) is None or len(stages) % 2 != 0:
-        fail("%s: plant_stages_hex must be even-length hex" % cid)
 
 
 def find_checkpoint(cid):
@@ -246,7 +243,6 @@ if mode == "show":
         "inventory: lures=[%s] consumables=[%s] coins=%d\n"
         % (lures, consumables, inventory["coins"])
     )
-    sys.stdout.write("plant stages hex: %s\n" % cp["plant_stages_hex"])
     sys.exit(0)
 
 if mode == "resolve":

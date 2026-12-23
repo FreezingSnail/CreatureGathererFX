@@ -29,8 +29,8 @@ Double-click `playtest.command` in Finder, or run it from a terminal:
 ```
 
 The picker lists each checkpoint's id, region/category, label, party, coordinates and goal.
-`show <id>` prints the save path, sha256, goal, party, coordinates, flags, defeated rows,
-inventory and plant stages. `--dry-run` runs the complete preflight and prints the planned run
+`show <id>` prints the save path, sha256, goal, party, coordinates, flags, defeated rows
+and inventory. `--dry-run` runs the complete preflight and prints the planned run
 directory, tag, layout arithmetic and Ardens command without creating scratch or launching anything.
 Unknown or invalid ids, and any failed preflight check, exit nonzero with a hint and launch nothing.
 
@@ -41,7 +41,7 @@ Useful environment overrides: `ARDENS=/path/to/Ardens` selects the emulator exec
 ## Generated catalog and saves
 
 The single shared catalog is `build/playtest-saves/catalog.json`; its seeds are the sibling
-`build/playtest-saves/<id>.bin` raw 32,768-byte current-v6 saves. The picker reads that catalog
+`build/playtest-saves/<id>.bin` raw 32,768-byte version 7 saves. The picker reads that catalog
 with `/usr/bin/python3` and never creates a second catalog. Do not hand-edit it.
 
 Regenerate the saves and catalog after generation:
@@ -53,8 +53,7 @@ make playtest-saves   # build/tools/playtest-saves --out build/playtest-saves --
 
 The catalog format is `cgfx-playtest-saves` version 1, `save_bytes: 32768`, `fxdata_bytes`,
 `fxdata_sha256` and `checkpoint_count: 16`, with each checkpoint carrying its id, label, goal,
-region, category, x/y, party summary, save filename/hash, flags, defeated rows, inventory and plant
-stages.
+region, category, x/y, party summary, save filename/hash, flags, defeated rows and inventory.
 
 ## Prerequisites and fail-closed checks
 

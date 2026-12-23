@@ -6,12 +6,10 @@
 #include "../../GameState.hpp"
 #include "../../engine/game/Gamestate.hpp"
 #include "../../player/Player.hpp"
-#include "../../plants/PlantGamestate.hpp"
 #include "../../lib/random.hpp"
 
 extern GameState gameState;
 extern Player player;
-extern PlantGameState plants;
 
 namespace {
 #ifdef CGFX_WILD_DEMO
@@ -104,7 +102,6 @@ void onStep(uint16_t tile) {
     // Completed manual steps advance the active station before any battle
     // entry from this same step, so the battle-starting step counts.
     LureStation::onManualStep();
-    plants.tick();
     // P05: no lure-zone decay on steps in ordinary play (a resident charge
     // no longer gates availability, gathers or table selection).
     rollEncounterOnStep(tile);

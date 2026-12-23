@@ -16,17 +16,8 @@ rest_x = 22
 rest_y = 26
 box_x = 20
 box_y = 26
-plant_x = 21
-plant_y = 28
 boss_x = 32
 boss_y = 26
-
-[plant_source]
-plot_index = 2
-lure_type = 3
-lure_tier = 1
-item_id = 10
-count = 1
 
 [encounters]
 allowed_species = [3, 9, 12, 14, 15, 16, 25, 26, 32, 33, 34, 39, 64, 66, 67]

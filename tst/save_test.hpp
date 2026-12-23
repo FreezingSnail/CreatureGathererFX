@@ -17,7 +17,6 @@
 #include "../src/globals.hpp"
 #include "../src/item/Inventory.hpp"
 #include "../src/item/KeyItems.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 #include <Arduboy2.h>
 
 namespace save_test_detail {
@@ -438,23 +437,22 @@ inline void JournalPublicationTest(TestSuite &suite) {
 }
 inline void ShippingSaveRestoreTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();player.basic();SaveController::seedParty();
+    extern SaveFile saveState;
     gameState.playerLocation=0x4321;player.creatureHPs[0]=17;
-    uint8_t stages[8];memset(stages,0xe4,8);plants.plantStages.restore(stages);
-    plants.plantPairs[0].restore(0xa9);plants.plantPairs[1].restore(0x3c);plants.ticker=91;
+    for (uint8_t i = 0; i < sizeof(saveState.lureBookReserved); ++i)
+        saveState.lureBookReserved[i] = static_cast<uint8_t>(0x40 + i);
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
     gameState.playerLocation=0;player.creatureHPs[0]=0;
-    plants.plantStages=PlantStage();plants.plantPairs[0].restore(0);plants.ticker=0;
+    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
     test.assert(SaveController::load(),true,"shipping load works");
     test.assert(gameState.playerLocation,0x4321,"shipping location restored");
     test.assert(player.creatureHPs[0],17,"shipping HP restored");
     test.assert(player.party[0].level,LEVEL_MAX,"party level reconstructed at cap");
-    plants.plantStages.serialize(stages);
-    for(uint8_t i=0;i<8;++i) test.assert(stages[i],0xe4,"canonical plant stage bytes restored");
-    test.assert(plants.plantStages.getStage(31),3,"highest packed stage restored");
-    test.assert(plants.plantPairs[0].serialize(),0xa9,"canonical plant pair restored");
-    test.assert(plants.plantPairs[1].serialize(),0x3c,"second plant pair restored");
-    test.assert(plants.ticker,91,"plant ticker restored");suite.addTest(test);
+    for (uint8_t i = 0; i < sizeof(saveState.lureBookReserved); ++i)
+        test.assert(saveState.lureBookReserved[i], static_cast<uint8_t>(0),
+                    "reserved lure book bytes stay zero");
+    suite.addTest(test);
 }
 inline void SaveFlagExtentTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();player.basic();SaveController::seedParty();
@@ -731,16 +729,14 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(6), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(7), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(sizeof(SaveFile), static_cast<size_t>(152), "SaveFile is 152 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
     test.assert(offsetof(SaveFile,flags), static_cast<size_t>(2), "flags wire offset");
     test.assert(offsetof(SaveFile,partySlots), static_cast<size_t>(10), "party slot wire offset");
     test.assert(offsetof(SaveFile,partyHP), static_cast<size_t>(13), "party HP wire offset");
-    test.assert(offsetof(SaveFile,plantStages), static_cast<size_t>(16), "plant stage wire offset");
-    test.assert(offsetof(SaveFile,plantPairs), static_cast<size_t>(24), "plant pair wire offset");
-    test.assert(offsetof(SaveFile,plantTicker), static_cast<size_t>(26), "plant ticker wire offset");
+    test.assert(offsetof(SaveFile,lureBookReserved), static_cast<size_t>(16), "reserved block wire offset");
     test.assert(offsetof(SaveFile,lures), static_cast<size_t>(27), "lures wire offset");
     test.assert(offsetof(SaveFile,consumables), static_cast<size_t>(51), "consumables wire offset");
     test.assert(offsetof(SaveFile,keyItems), static_cast<size_t>(59), "keyItems wire offset");
@@ -802,7 +798,7 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
 // Check the one-byte wallet through encoding and checkpoint publication.
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(6), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(7), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");

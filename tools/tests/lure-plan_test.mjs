@@ -20,7 +20,6 @@ const station = (region, lure) => {
 function reachable(blocked = null) {
   const items = new Set([
     ...sources.wild.flat().filter(w => w.chance > 0).map(w => w.type),
-    ...sources.plots.filter(type => type !== null), ...sources.shop,
   ].map(type => ordinary[type]));
   assert.deepEqual(items, new Set(ordinary));
   const ids = new Set(sources.starter);

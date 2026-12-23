@@ -23,7 +23,6 @@
 #include "src/save/SaveController.hpp"
 #include "src/save/Journal.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/engine/draw.h"
 #include "src/vm/ScriptVm.hpp"
 #include "src/lib/FxReadCounter.hpp"
@@ -49,7 +48,6 @@ GameState gameState;
 ModeState modeState;
 Player player = Player();
 
-PlantGameState plants;
 
 #if CGFX_DIALOG_QUEUE_ENABLED
 DialogMenu dialogMenu;

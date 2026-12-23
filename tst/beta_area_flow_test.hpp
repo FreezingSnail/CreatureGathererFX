@@ -7,12 +7,12 @@
 // through the real WorldEngine::runMap, LureZone picker, BattleFlow::update,
 // CollectionMenu world menu and SaveController state machines. Component
 // matrices stay in their own suites; this suite proves the loop connects them
-// and that the v3 checkpoint publishes bag, plants, collection, party HP,
+// and that the v3 checkpoint publishes bag, collection, party HP,
 // experience and the completion flag together.
 //
 // Native limitation: the host FX fake has no authored 128 KiB map, so the
 // property window is seeded per frame with the authored pocket's walkability
-// (open floor walkable, the plot/box faced tiles occupied but not walkable).
+// (open floor walkable, the sign and box tiles occupied but not walkable).
 // The device suite (beta_area_test.hpp) proves the real cart data/route state
 // machine and FX save flash; the authored map walk itself is covered by the
 // existing test_world_player/jp8.11.25 map suites.
@@ -83,8 +83,6 @@ namespace beta_flow_test_detail {
 // coordinates; the native walk uses the same coordinates on a seeded window.
 constexpr uint8_t START_X = 12;
 constexpr uint8_t START_Y = 4;
-constexpr uint8_t PLOT_X = 14;
-constexpr uint8_t PLOT_Y = 2;
 constexpr uint8_t BOX_X = 9;
 constexpr uint8_t BOX_Y = 2;
 constexpr uint8_t REST_X = 10;
@@ -92,7 +90,7 @@ constexpr uint8_t REST_Y = 4;
 constexpr uint8_t BOSS_X = 21;
 constexpr uint8_t BOSS_Y = 9;
 constexpr uint16_t START_TILE = static_cast<uint16_t>((START_Y << 8) | START_X);
-constexpr uint8_t LURE_TIER1_TYPE0 = 1; // item::lureId(0, 1), [plant_source]
+constexpr uint8_t LURE_TIER1_TYPE0 = 1; // item::lureId(0, 1)
 constexpr uint8_t NEED_LEVEL3 = 9;      // clamp(8 + 3/2, 8, 24)
 constexpr uint8_t DUEL_HALF_WIN = 7;    // DMG_WIN 14 scaled x0.5
 constexpr uint8_t DUEL_HALF_CHIP = 1;   // DMG_CHIP 2 scaled x0.5
@@ -520,7 +518,6 @@ void freshGame() {
     flashFakeReset();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = START_TILE;
     gameState.flags[0] = 0;
@@ -575,7 +572,6 @@ void freshEmptyGame() {
     flashFakeReset();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = START_TILE;
     memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
@@ -619,7 +615,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     using namespace beta_flow_test_detail;
     TestSuite suite("First-beta ordinary area loop");
 
-    Test flow("Ordinary fresh start, plant, deposit, gather and recovery");
+    Test flow("Ordinary fresh start, deposit, gather and recovery");
     freshGame();
 
     // --- ordinary fresh setup ------------------------------------------------
@@ -640,8 +636,6 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     }
     flow.assert(item::inventoryNonZeroCount(player.inventory),
                 static_cast<uint8_t>(0), "fresh bag is empty");
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(0), "fresh plot is empty");
     flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "fresh game has no completion flag");
     flow.assert(worldInteractionFake::readCount, static_cast<uint16_t>(1),
@@ -675,55 +669,13 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(gateCount, gatesBeforeBox, "world interaction starts no encounter roll");
     menuFrame(LureZone::PICKER_BTN_B);
     flow.assert(LureZone::pickerOpen(), false, "B closes the empty picker");
+    // Seed a spare Fine Spirit to exercise the regular box exchange.
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
+                       LURE_TIER1_TYPE0, 1);
+    flow.assert(walk(Direction::RIGHT, 5), true,
+                "walk away before returning to the box");
 
-    // --- plant growth and harvest -------------------------------------------
-    flow.assert(walk(Direction::RIGHT, 5), true, "walk right to the plot approach");
-    face(Direction::UP, PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Plant);
-    worldInteractionFake::requestA = FIRST_BETA_PLOT_INDEX;
-    pressA(PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "A on the empty plot plants it");
-    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     LURE_TIER1_TYPE0),
-                static_cast<uint8_t>(0), "planting spends no lure");
-
-    const uint16_t plantStepBase = hud.steps;
-    constexpr uint8_t growthSteps = PlantGameState::GROWTH_STEPS;
-    for (uint8_t i = 0; i < growthSteps; ++i) {
-        if (!walk((i & 1) ? Direction::RIGHT : Direction::LEFT, 1)) break;
-    }
-    flow.assert(hud.steps - plantStepBase, static_cast<uint16_t>(growthSteps),
-                "the plot advances after the configured growth steps");
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(2), "the planted plot is growing");
-
-    for (uint8_t i = 0; i < growthSteps; ++i) {
-        if (!walk((i & 1) ? Direction::RIGHT : Direction::LEFT, 1)) break;
-    }
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(3), "the plot matures after two growth windows");
-    face(Direction::UP, PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Harvest);
-    worldInteractionFake::requestA = FIRST_BETA_PLOT_INDEX;
-    worldInteractionFake::requestB = 1;
-    pressA(PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    worldInteractionFake::requestB = 0;
-    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     LURE_TIER1_TYPE0),
-                static_cast<uint8_t>(1), "a mature harvest yields one tier-1 lure");
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(1), "harvest resets the plot to planted");
-    // The picked-up say queues inside the VM during dispatch; on the
-    // host fake seam no text is queued (device proves the wording).
-
-    // --- box exchange: one harvested lure stores one creature ---------------
+    // --- box exchange: one gathered lure stores one creature ----------------
     flow.assert(walk(Direction::LEFT, 5), true, "walk back to the box column");
     face(Direction::UP, BOX_X, BOX_Y, TileProps::PROP_SPARE);
     worldInteractionFake::requestKind =
@@ -733,7 +685,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         static_cast<uint8_t>(EventRequestKind::None);
     flow.assert(LureZone::pickerOpen(), true, "the box opens the lure picker");
     flow.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
-                "the picker lists the harvested lure");
+                "the picker lists the seeded lure");
     boxCommitFromPicker(flow);
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
@@ -1132,36 +1084,11 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 static_cast<uint8_t>(player.party[0].hp - missingBefore - DUEL_HALF_CHIP * 3),
                 "the level-9 increase preserves missing HP including the final chip damage");
 
-    // --- full bag: mature harvest is held, not lost -------------------------
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_TIER1_TYPE0,
-                       item::COUNT_MAX);
-    for (uint8_t i = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX); i < 3; ++i)
-        plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-    gameState.playerLocation = static_cast<uint16_t>((3 << 8) | 14);
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    face(Direction::UP, PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Harvest);
-    worldInteractionFake::requestA = FIRST_BETA_PLOT_INDEX;
-    worldInteractionFake::requestB = 0;
-    pressA(PLOT_X, PLOT_Y, TileProps::PROP_PLANTABLE);
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     LURE_TIER1_TYPE0),
-                item::COUNT_MAX, "a full bag saturates instead of wrapping");
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX),
-                static_cast<uint8_t>(3), "a refused full-bag harvest holds maturity");
-    // The bag-full say queues inside the VM during dispatch (device
-    // proves the wording); the not-ok request adds and resets nothing.
-
     // --- explicit checkpoint: six live categories together ------------------
     uint16_t saveFrames = 0;
     flow.assert(runControllerSave(saveFrames), SaveStep::Done,
                 "the explicit WORLD save completes");
     const uint16_t savedLocation = gameState.playerLocation;
-    const uint8_t savedPlant = plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX);
     const uint8_t savedHP = player.creatureHPs[0];
     const uint8_t savedBag = item::inventoryCount(
         player.inventory, item::ItemKind::Lure, LURE_TIER1_TYPE0);
@@ -1169,14 +1096,11 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the checkpoint carries a non-default party HP");
 
     player = Player();
-    plants = PlantGameState{};
     gameState.playerLocation = 0;
     memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
     flow.assert(SaveController::load(), true, "the explicit checkpoint reloads");
     flow.assert(gameState.playerLocation, savedLocation,
                 "the reload restores the live location");
-    flow.assert(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), savedPlant,
-                "the reload restores the plant stage");
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
                 savedBag, "the reload restores the bag");
@@ -1219,7 +1143,6 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // The interrupted save never claimed persistence: the previous checkpoint
     // is still authoritative.
     player = Player();
-    plants = PlantGameState{};
     flow.assert(SaveController::load(), true, "the pre-cut checkpoint still loads");
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),

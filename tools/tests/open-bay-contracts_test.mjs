@@ -229,12 +229,7 @@ test('contract ids, levels and slots stay within canonical limits', () => {
   assert.deepEqual(starter.species, [0, 3, 6]);
   assert.equal(starter.level, 3, 'shared offer level is 3');
 
-  const plant = contract.plant_source;
-  assert.equal(plant.item_id, plant.lure_type * 3 + plant.lure_tier, 'plant item id is type*3+tier');
-  assert.ok(plant.lure_tier >= 0 && plant.lure_tier <= 2, 'plant tier 0..2');
-  assert.ok(plant.lure_type >= 0 && plant.lure_type <= 3, 'plant type is a supported 0..3');
-  assert.ok(plant.item_id < 24, 'plant item id within the 8x3 lure id space');
-  assert.ok(plant.count >= 1 && plant.count <= 99, 'plant count within the item cap');
+  assert.equal(contract.plant_source, undefined);
 
   assert.equal(encounters.table.length, 5);
   for (const table of encounters.table) {
@@ -263,13 +258,12 @@ test('contract ids, levels and slots stay within canonical limits', () => {
 // ---------------------------------------------------------------------------
 // Reachability over generated collision.
 // ---------------------------------------------------------------------------
-test('authored area is connected start->plant->box->rest->boss and back', () => {
+test('authored area is connected start->box->rest->boss and back', () => {
   const word = loadGeneratedCollision();
   assert.ok(isWalkableWord(word(area.start_x, area.start_y)), 'start must be walkable');
 
   const fromStart = bfsReachable(word, area.start_x, area.start_y);
   const checks = [
-    ['plant', area.plant_x, area.plant_y],
     ['box', area.box_x, area.box_y],
     ['rest', area.rest_x, area.rest_y],
     ['boss', area.boss_x, area.boss_y],
@@ -433,6 +427,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   const TYPE_INDEX = { spirit: 0, water: 1, wind: 2, earth: 3, fire: 4, lightning: 5, plant: 6, elder: 7 };
   const regions = [contract, bayContract, huskfieldContract, dewcapContract,
                    marketCityContract, crystalContract, fossilContract];
+  const tiers = new Map(regions.flatMap(r => r.draw.chance.map(c => [c.species, c.tier ?? 2])));
   const fieldSpecies = new Set(regions.flatMap(region => region.encounters.allowed_species));
   const materialItem = array('materialItem');
   const materialCount = array('materialCount');
@@ -444,9 +439,9 @@ test('generated reward mapping agrees with the authored contract and header', ()
     assert.ok(creature, `roster species ${species} exists`);
     if (fieldSpecies.has(species)) {
       const lureType = TYPE_INDEX[creature.type1] & 3;
-      assert.equal(materialItem[species], lureType * 3 + 2,
-        `species ${species} material is the tier-2 lure of its folded type group`);
-      assert.equal(materialItem[species] % 3, 2, `species ${species} material tier is 2`);
+      assert.equal(materialItem[species], lureType * 3 + tiers.get(species),
+        `species ${species} material is the authored lure of its folded type group`);
+      assert.equal(materialItem[species] % 3, tiers.get(species), `species ${species} material tier`);
       assert.ok(materialItem[species] / 3 < 4, `species ${species} material type is 0..3`);
       assert.equal(materialCount[species], 1, `species ${species} material count is exact`);
     } else {
@@ -458,7 +453,8 @@ test('generated reward mapping agrees with the authored contract and header', ()
   // Reconcile repeated species across all seven regions before checking the cart.
   const chanceBySpecies = new Map();
   for (const region of regions) {
-    for (const {species, percent} of region.draw.chance) {
+    for (const {species, percent, tier = 2} of region.draw.chance) {
+      assert.equal(tier, species === 40 ? 1 : 2);
       if (chanceBySpecies.has(species)) {
         assert.equal(percent, chanceBySpecies.get(species), 'conflicting draw chance for ' + species);
       }
@@ -483,10 +479,8 @@ test('generated reward mapping agrees with the authored contract and header', ()
     [0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9], 'golden offer triples (P00)');
   assert.deepEqual(array('offerLevel'), [starter.level], 'one shared offer level');
 
-  const plant = contract.plant_source;
-  assert.deepEqual(array('plantItem'), [plant.item_id], 'plant item matches plant_source');
-  assert.deepEqual(array('plantCount'), [plant.count], 'plant count matches plant_source');
-  assert.equal(plant.item_id % 3, 1, 'plant reward is a tier-1 lure');
+  for (const area of regions) assert.equal(area.plant_source, undefined);
+  assert.deepEqual(drawPair.slice(80,82), [4,75], 'Conelet draws Fine Water');
 
   const consumableRows = readText('data/consumables.csv')
     .split(/\r?\n/)

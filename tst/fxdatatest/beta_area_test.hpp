@@ -5,9 +5,9 @@
 // ordinary fresh game on the packed cart, walks the authored pocket through the
 // real world loop and proves on hardware ONE end-to-end route: the ordinary
 // fresh boot, the guide's one-time gift, the box starter choice spending
-// exactly one lure, the authored plot growth/harvest, a real step-triggered
+// exactly one lure, clue signs, a real step-triggered
 // gatherable duel with the opponent's HP cost and the capture commit, the free
-// rest, two explicit boss-win/ending v3 checkpoints with bag, plants,
+// rest, two explicit boss-win/ending checkpoints with bag,
 // collection, party HP, experience and the completion flag together, the fixed
 // boss win/ending and the persisted loop fields.
 //
@@ -89,23 +89,6 @@ inline void test_beta_area(FxTest &test) {
     pressT(test);
     test.expectEq(dialogMenu.peek(), false, F("chosen dismissed"));
 
-    // --- plant growth and harvest -------------------------------------------
-    // Packet .10 plot record end to end: empty plants (Growing queues),
-    // maturity harvests exactly one lure and resets (Lure picked
-    // queues); reads are the slot plus one text-count per queued say.
-    // Stage-by-stage guard/text proof lives in testvm and test_scripts.
-    walkT(test, Direction::RIGHT, 3);
-    face(Direction::UP);
-    pressA();
-    test.expectEq(plants.plantStages.getStage(FIRST_BETA_PLOT_INDEX), 1, F("plant"));
-    pressA(); // dismiss the Growing dialog before the maturity press
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick) plants.tick();
-    face(Direction::UP);
-    pressA();
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                       LURE_ITEM), 1, F("harvest"));
-    pressA(); // dismiss the Lure picked dialog
-
     // P08 relocation: the guided deposit-lesson and rest legs stood here
     // (one spend -> instruction says -> latched wild -> escape/retry
     // gather -> store + gift, then rest healing and the
@@ -116,8 +99,7 @@ inline void test_beta_area(FxTest &test) {
     // proven by the host beta_area_flow box/rest matrix (through the
     // host interaction seams) and the device save suite; P11 re-adds the
     // rewired device legs (P11 gift/starter above). Position and bag state for
-    // the boss leg below are unchanged: harvest left exactly one lure, and the
-    // boss leg sets its location explicitly.
+    // the boss leg below is established explicitly.
 
     // --- fixed boss: the persistent ending ----------------------------------
     // WEAKENED FIXTURE (separate from the full-HP demonstrations): the foe
@@ -154,7 +136,7 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(runSave(), true, F("save"));
     SaveFile snap = {};
     test.expectEq(saveFileLoad(snap), true, F("reload"));
-    test.expectEq(snap.lures[LURE_ITEM], 1, F("bag"));
+    test.expectEq(snap.lures[LURE_ITEM], 0, F("starter lure spent"));
     test.expectEq(snap.partyHP[0], endingHP, F("hp"));
 
     // The ordinary wild-win [[reward.heal]] grant and its real Heal-page spend

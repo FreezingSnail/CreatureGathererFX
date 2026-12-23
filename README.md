@@ -95,7 +95,7 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Spirit lure
 at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
 Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 6 saves. If neither checkpoint matches the
+The game loads only version 7 saves. If neither checkpoint matches the
 current format, a new game starts in Starter Town. Saving can overwrite
 older checkpoints.
 
@@ -107,8 +107,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use the expanded Open Bay compiler with support for additional area bounds,
-dungeon objectives, fixed ferry links and habitat tables. To use a matching sibling checkout locally,
+Use CreatureGathererTools commit `7b85f6f` or a newer compiler supporting
+plot-free areas and per-species lure tiers. Earlier builds require plant
+coordinates and cannot generate Conelet’s Fine Water reward. This build
+uses save version 7 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
@@ -213,7 +215,7 @@ records a ten-minute shipping build run through battles, saves and reloads.
 `make lure-demo ARDENS=/path/to/Ardens` uses the clear, sparse environment scenery
 in the existing lure clearing.32px environment artwork is baked into16px render
 cells; sparse white ground, connected foliage and the original16px player preserve
-the current movement scale. The box, plant, collision and encounter/lure data stay
+the current movement scale. The box, clue signs, collision and encounter/lure data stay
 at their existing locations. Normal shipping world art is unchanged.
 See [native previews and art notes](docs/world-environment-32-spike.html#lure-world).
 

@@ -9,8 +9,6 @@ extern GameState gameState;
 
 #include "engine/ModeState.hpp"
 
-#include "plants/PlantGamestate.hpp"
-extern PlantGameState plants;
 
 #include "engine/menu/DialogMenu.hpp"
 extern DialogMenu dialogMenu;

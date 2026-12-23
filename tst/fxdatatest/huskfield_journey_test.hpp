@@ -2,7 +2,7 @@
 // W3-R permanent production-profile (no TEST/FX_READ_COUNTER) journey proof
 // for A3 Huskfield Village on the Open Bay packed cart: clean boot and
 // ordinary A1/A2 gate progress, Orchard Hills route to the (28,37) arrow,
-// locked then unlocked entry, local rest and rest house, plot 2 -> item 10,
+// locked then unlocked entry, local rest and rest house, clue sign,
 // station 2 placement/readiness/offers, practice room and Farmhand Pip,
 // locked River Forks crossing, step-triggered wild-patch battle with the
 // packed GATHER pair, defeat recovery to Starter Town, captain 26 victory once
@@ -24,7 +24,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -87,10 +86,10 @@ const uint8_t R_ENTRY_REST[] PROGMEM = {
     mv(Direction::UP, 1), mv(Direction::LEFT, 6), mv(Direction::UP, 1)};
 const uint8_t R_REST_DOOR[] PROGMEM = {
     mv(Direction::LEFT, 3), mv(Direction::UP, 1)};
-const uint8_t R_DOOR_PLOT[] PROGMEM = {
+const uint8_t R_DOOR_SIGN[] PROGMEM = {
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 2),
     mv(Direction::RIGHT, 1)};
-const uint8_t R_PLOT_STATION[] PROGMEM = {
+const uint8_t R_SIGN_STATION[] PROGMEM = {
     mv(Direction::LEFT, 1), mv(Direction::UP, 2)};
 const uint8_t R_STATION_ROOM[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
@@ -234,7 +233,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -251,15 +249,15 @@ bool rebootLoad() {
 
 #include "journey_routes.hpp"
 
-// Keep both v6 snapshot buffers off the stack during long dungeon walks.
-__attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP, uint8_t savedTicker) {
+// Keep the snapshot buffer off the stack during long dungeon walks.
+__attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP) {
     SaveFile &snap = saveState;
     uint8_t wire[64] = {};
     bool ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 64);
     ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
           wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
-          wire[13] == savedHP && wire[26] == savedTicker &&
+          wire[13] == savedHP &&
           wire[37] == 1 && wire[38] == 1 && wire[63] == 37;
     return ok;
 }
@@ -436,25 +434,16 @@ inline void test_huskfield_journey(FxTest &test) {
           !dialogMenu.peek();
     JOURNEY_CHECK(ok); // house
 
-    // --- plot 2 -> item 10, station 2 placement/readiness/offers ------------
-    ok = walkRoute(ROUTE(R_DOOR_PLOT)) &&
+    // --- clue sign, station 2 placement/readiness/offers --------------------
+    ok = walkRoute(ROUTE(R_DOOR_SIGN)) &&
          gameState.playerLocation == at(21, 29);
     face(Direction::UP);
-    ok &= pressA() && plants.plantStages.getStage(2) == 1 && dialogMenu.peek();
+    ok &= pressA() && dialogMenu.peek();
+    JOURNEY_CHECK(ok); // clue sign
     pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    face(Direction::UP);
-    ok &= plants.plantStages.getStage(2) == 3 && !dialogMenu.peek();
-    ok &= pressA() && plants.plantStages.getStage(2) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM10) == 1 &&
-          dialogMenu.peek();
-    JOURNEY_CHECK(ok); // plot
-    pressA();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM10, 1);
 
-    ok = walkRoute(ROUTE(R_PLOT_STATION)) &&
+    ok = walkRoute(ROUTE(R_SIGN_STATION)) &&
          gameState.playerLocation == at(20, 27);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
@@ -654,12 +643,10 @@ inline void test_huskfield_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    const uint8_t savedTicker = plants.ticker;
-    const uint8_t savedStage = plants.plantStages.getStage(2);
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
-    ok = checkHuskfieldSave(savedHP, savedTicker);
-    JOURNEY_CHECK(ok); // save v6
+    ok = checkHuskfieldSave(savedHP);
+    JOURNEY_CHECK(ok); // save v7
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(33, 26) &&
@@ -682,8 +669,6 @@ inline void test_huskfield_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(2) == 7 &&
           LureStation::boxFrameForSite(0) == 4 &&
-          plants.plantStages.getStage(2) == savedStage &&
-          plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
 

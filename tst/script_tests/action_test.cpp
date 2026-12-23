@@ -7,7 +7,6 @@
 #include "../../src/engine/battle/BattleFlow.hpp"
 #include "../../src/engine/world/LureZone.hpp"
 #include "../../src/engine/world/LureStation.hpp"
-#include "../../src/plants/PlotReward.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
 #define TEST
@@ -514,126 +513,6 @@ void callerStateIsolationTest(TestSuite &t) {
                 "framebuffer scratch bytes untouched");
     test.assert(sBuffer[511], static_cast<uint8_t>(0xA5),
                 "framebuffer scratch area untouched");
-    t.addTest(test);
-}
-
-// Packet .10 plot body (design §5.3) at the VM level: stage guards read
-// the caller-supplied plot stage fact, plant/harvest record pending
-// requests for World and write the transient ok the following says read.
-// The VM never mutates stages or the bag itself.
-void plantHarvestGoldenTest(TestSuite &t) {
-    Test test = Test(__func__);
-    ScriptVm vm = {};
-    uint8_t slot[128];
-    // if stage 0 0 plant 0; if stage 0 1 say {5}; if stage 0 1 stop;
-    // if stage 0 2 say {5}; if stage 0 2 stop; harvest 0;
-    // if ok say {6}; if !ok say {7};
-    const uint8_t plot[] = {
-        op(EventOpcode::IfStage), 0, 0, 2, op(EventOpcode::Plant), 0,
-        op(EventOpcode::IfStage), 0, 1, 4, op(EventOpcode::Say), 1, 0, 5,
-        op(EventOpcode::IfStage), 0, 1, 1, op(EventOpcode::Stop),
-        op(EventOpcode::IfStage), 0, 2, 4, op(EventOpcode::Say), 1, 0, 5,
-        op(EventOpcode::IfStage), 0, 2, 1, op(EventOpcode::Stop),
-        op(EventOpcode::Harvest), 0,
-        op(EventOpcode::IfOk), 4, op(EventOpcode::Say), 1, 0, 6,
-        op(EventOpcode::IfNotOk), 4, op(EventOpcode::Say), 1, 0, 7,
-    };
-    loadBody(slot, plot, sizeof(plot));
-    auto factsForStage = [](uint8_t stage) {
-        EventFacts facts;
-        facts.stagePlot = FIRST_BETA_PLOT_INDEX;
-        facts.stage = stage;
-        return facts;
-    };
-    auto harvestCount = []() {
-        return item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                    FIRST_BETA_HARVEST_ITEM);
-    };
-
-    // Empty plot: plant executes, the local stage fact moves to 1 so the
-    // stage-1 guard queues Growing and stops before harvest; one Plant
-    // request yields at Stop and the bag is untouched.
-    resetState();
-    player = Player();
-    EventRequest request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(0));
-    assertRequest(test, request, EventRequestKind::Plant, 0, 0, 0,
-                  "empty plot yields one Plant request");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "just-planted plot queues Growing and stops");
-    test.assert(dialogText(0), static_cast<uint16_t>(5), "growing text");
-    test.assert(harvestCount(), static_cast<uint8_t>(0),
-                "VM plant grants no item");
-
-    // Stages 1 and 2: the matching guard queues Growing and stops; no
-    // plant, no harvest, no request.
-    for (uint8_t stage = 1; stage <= 2; ++stage) {
-        resetState();
-        player = Player();
-        request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(stage));
-        assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
-                      "growing plot yields no request");
-        test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                    "growing plot queues Growing");
-        test.assert(dialogText(0), static_cast<uint16_t>(5), "growing text");
-        test.assert(harvestCount(), static_cast<uint8_t>(0),
-                    "growing plot grants no item");
-    }
-
-    // Mature with bag room: harvest probes ok, the ok say queues, and a
-    // Harvest(0, ok) request yields; the VM itself adds nothing.
-    resetState();
-    player = Player();
-    request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 1, 2,
-                  "mature harvest with room yields Harvest ok");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "mature harvest queues the picked say");
-    test.assert(dialogText(0), static_cast<uint16_t>(6), "lure picked text");
-    test.assert(harvestCount(), static_cast<uint8_t>(0),
-                "VM harvest probe adds nothing (World adds)");
-
-    // Mature with a full bag: ok is false, the bag-full say queues, and
-    // the Harvest(0, !ok) request tells World to retain maturity.
-    resetState();
-    player = Player();
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       FIRST_BETA_HARVEST_ITEM, item::COUNT_MAX);
-    request = vm.runBody(slot, sizeof(plot) + 1, factsForStage(3));
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 2,
-                  "full-bag harvest yields Harvest not-ok");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "full-bag harvest queues the bag-full say");
-    test.assert(dialogText(0), static_cast<uint16_t>(7), "bag full text");
-    test.assert(harvestCount(), static_cast<uint8_t>(item::COUNT_MAX),
-                "full bag stays at max");
-
-    // Default facts (no plot supplied): every stage guard is false, the
-    // unguarded harvest still executes and reports not-ok.
-    resetState();
-    player = Player();
-    request = vm.runBody(slot, sizeof(plot) + 1, EventFacts());
-    assertRequest(test, request, EventRequestKind::Harvest, 0, 0, 2,
-                  "unsupplied plot fact harvests not-ok");
-    test.assert(dialogText(0), static_cast<uint16_t>(7),
-                "unsupplied fact queues the bag-full say");
-
-    // A terminal after a pending plant is rejected by the host profile
-    // (the interpreter carries one returned request per dispatch).
-
-    // A false-guarded plant is skipped entirely.
-    const uint8_t guardedPlant[] = {op(EventOpcode::IfFlag), 0, 1, 2,
-                                    op(EventOpcode::Plant), 0,
-                                    op(EventOpcode::Say), 1, 0, 1};
-    loadBody(slot, guardedPlant, sizeof(guardedPlant));
-    resetState();
-    player = Player();
-    request = vm.runBody(slot, sizeof(guardedPlant) + 1, factsForStage(0));
-    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
-                  "false-guarded plant yields no request");
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "false-guarded plant: following say runs");
-
-    player = Player();
     t.addTest(test);
 }
 
@@ -1167,91 +1046,6 @@ void arenaCommandsGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
-// W2-P dynamic two-site plot resolution: World supplies PLOT_STAGE_DYNAMIC
-// and the VM resolves the actual plot operand at the first stage guard. Plant
-// and harvest probe the per-plot reward (plot 0 -> item 1, plot 1 -> item 4)
-// and return the encoded reward to World without mutating bag/stages.
-void dynamicPlotGoldenTest(TestSuite &t) {
-    Test test(__func__);
-    ScriptVm vm = {};
-    uint8_t slot[128];
-    // if stage 1 0 plant 1; if stage 1 1 say {5}; if stage 1 1 stop;
-    // if stage 1 2 say {5}; if stage 1 2 stop; harvest 1;
-    // if ok say {6}; if !ok say {7};
-    const uint8_t plot[] = {
-        op(EventOpcode::IfStage), 1, 0, 2, op(EventOpcode::Plant), 1,
-        op(EventOpcode::IfStage), 1, 1, 4, op(EventOpcode::Say), 1, 0, 5,
-        op(EventOpcode::IfStage), 1, 1, 1, op(EventOpcode::Stop),
-        op(EventOpcode::IfStage), 1, 2, 4, op(EventOpcode::Say), 1, 0,5,
-        op(EventOpcode::IfStage), 1, 2, 1, op(EventOpcode::Stop),
-        op(EventOpcode::Harvest), 1,
-        op(EventOpcode::IfOk), 4, op(EventOpcode::Say), 1, 0, 6,
-        op(EventOpcode::IfNotOk), 4, op(EventOpcode::Say), 1, 0, 7,
-    };
-    loadBody(slot, plot, sizeof(plot));
-    EventFacts facts;
-    facts.stagePlot = PLOT_STAGE_DYNAMIC;
-    auto reset = [&](uint8_t plot0Stage) {
-        resetState();
-        plants = PlantGameState{};
-        for (uint8_t i = 0; i < plot0Stage; ++i)
-            plants.plantStages.increment(FIRST_BETA_PLOT_INDEX);
-        player = Player();
-        item::inventoryClear(player.inventory);
-        dialogMenu.clear();
-    };
-
-    test.assert(PlotReward::item(0), static_cast<uint8_t>(1), "plot 0 item 1");
-    test.assert(PlotReward::item(1), static_cast<uint8_t>(4), "plot 1 item 4");
-    test.assert(PlotReward::count(0), static_cast<uint8_t>(1), "plot 0 count 1");
-    test.assert(PlotReward::count(1), static_cast<uint8_t>(1), "plot 1 count 1");
-
-    // Empty plot 1: dynamic guard resolves plot 1, Plant yields a plot-1
-    // request; plot 0 stage and plot 1 live stage are untouched by the VM.
-    reset(2);
-    EventRequest request = vm.runBody(slot, sizeof(plot) + 1, facts);
-    assertRequest(test, request, EventRequestKind::Plant, 1, 0, 0,
-                  "dynamic empty plot 1 yields Plant plot 1");
-    test.assert(plants.plantStages.getStage(1), static_cast<uint8_t>(0),
-                "VM plant leaves plot 1 stage to World");
-    test.assert(plants.plantStages.getStage(0), static_cast<uint8_t>(2),
-                "plot 0 stage stays independent");
-    test.assert(dialogText(0), static_cast<uint16_t>(5),
-                "just-planted plot 1 queues Growing");
-
-    // Mature plot 1 with full item 1 stack: probes item 4, so harvest is ok
-    // and carries reward 4+1 back to World; item 1 saturation is irrelevant.
-    reset(1);
-    for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       PlotReward::item(FIRST_BETA_PLOT_INDEX), item::COUNT_MAX);
-    request = vm.runBody(slot, sizeof(plot) + 1, facts);
-    assertRequest(test, request, EventRequestKind::Harvest, 1, 1, 5,
-                  "dynamic mature plot 1 yields Harvest item 4 encoded");
-    test.assert(dialogText(0), static_cast<uint16_t>(6),
-                "mature plot 1 queues Lure picked");
-
-    // Full item 4 stack rejects harvest on plot 1 (probes item 4) and queues
-    // Bag full; VM still leaves stages/bag to World.
-    reset(1);
-    for (uint8_t i = 0; i < 3; ++i) plants.plantStages.increment(1);
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       PlotReward::item(1), item::COUNT_MAX);
-    request = vm.runBody(slot, sizeof(plot) + 1, facts);
-    test.assert(request.kind, static_cast<uint8_t>(EventRequestKind::Harvest),
-                "full item 4 plot 1 yields Harvest");
-    test.assert(request.a, static_cast<uint8_t>(1), "full refusal targets plot 1");
-    test.assert(request.b, static_cast<uint8_t>(0), "full item 4 refuses plot 1");
-    test.assert(dialogText(0), static_cast<uint16_t>(7),
-                "plot 1 refusal queues Bag full");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     PlotReward::item(1)),
-                static_cast<uint8_t>(item::COUNT_MAX),
-                "plot 1 full stack stays at max");
-    player = Player();
-    t.addTest(test);
-}
-
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1261,8 +1055,6 @@ void ScriptVmTest(TestRunner &r) {
     guardedWarpTerminalGoldenTest(t);
     terminalRequestGoldenTest(t);
     unhandledEffectFailsLoudlyTest(t);
-    plantHarvestGoldenTest(t);
-    dynamicPlotGoldenTest(t);
     wildWinRewardsGoldenTest(t);
     guidedClearLureGoldenTest(t);
     pagedSayGoldenTest(t);

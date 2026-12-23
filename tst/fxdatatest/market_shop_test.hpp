@@ -20,7 +20,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -79,7 +78,6 @@ void freshBoot() {
     eraseSaves();
     player = Player();
     item::inventoryClear(player.inventory);
-    plants = PlantGameState{};
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));

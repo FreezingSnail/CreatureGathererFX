@@ -43,22 +43,13 @@ export function readLureSources(){
     if(packed.chance!==chance)throw new Error(`Packed wild draw mismatch for region ${region}, species ${id}`);
     const type=Math.floor(itemId/3);
     if(type<0||type>3)throw new Error(`Unsupported lure group ${type} in wild draw for species ${id}`);
-    return [{id,type,chance}];
+    return [{id,type,chance,tier:itemId%3}];
   }));
   const draws=Array.from({length:recruited.names.length},(_,id)=>{
     const itemId=cart[rewards.drawPair+2*id],chance=cart[rewards.drawPair+2*id+1];
     return chance===0||itemId===255?null:{id,type:Math.floor(itemId/3),chance};
   }).filter(Boolean);
 
-  const plots=Array.from({length:data.legs.length},(_,region)=>{
-    const itemId=cart[rewards.plotItem+region];
-    return itemId===255?null:Math.floor(itemId/3);
-  });
-  const interiorSource=read('data/areas/interiors.toml').toString();
-  const interiorItem=cart[rewards.plotItem+7];
-  const plantX=Number(interiorSource.match(/\[area\][^]*?\bplant_x\s*=\s*(\d+)/)?.[1]);
-  const plantY=Number(interiorSource.match(/\[area\][^]*?\bplant_y\s*=\s*(\d+)/)?.[1]);
-  const extraPlots=interiorItem===255?[]:[{region:'interiors',type:Math.floor(interiorItem/3),location:[plantX,plantY]}];
   const shopTypes=new Set();
   const shopCount=cart[shopsAddr.count];
   for(let row=0;row<shopCount;row++){
@@ -66,5 +57,5 @@ export function readLureSources(){
     if(kind===1)shopTypes.add(Math.floor(itemId/3));
   }
   return {names:recruited.names,starter:recruited.starter,edges:recruited.edges,
-    stations,fields,wild,draws,plots,extraPlots,shop:[...shopTypes].sort((a,b)=>a-b)};
+    stations,fields,wild,draws,shop:[...shopTypes].sort((a,b)=>a-b)};
 }

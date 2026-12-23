@@ -280,7 +280,6 @@ assert_contains "$test_root/show.out" 'defeated rows: 24, 25, 26, 27, 28, 29' 's
 assert_contains "$test_root/show.out" 'inventory: lures=[' 'show inventory'
 assert_contains "$test_root/show.out" 'consumables=[' 'show inventory consumables'
 assert_contains "$test_root/show.out" 'coins=140' 'show inventory coins'
-assert_contains "$test_root/show.out" 'plant stages hex: 0000000000000000' 'show plant stages'
 
 if ! (cd "$cwd_spaces" && "$picker" --help) >"$test_root/help.out" 2>"$test_root/help.err"; then
     fail "canonical playtest.command --help failed from cwd with spaces"

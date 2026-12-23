@@ -3,7 +3,7 @@
 // for A5 Market City on the Open Bay packed cart: clean boot and ordinary
 // A1/A2/A3/A4 gate progress, locked High Woods exit and unlocked Market entry,
 // ungated return/entry, mandatory wild-patch battle + production GATHER, local
-// rest, plot 4 item 7, station 4 placement/reveal/choice/confirm recruit,
+// rest, clue sign, station 4 placement/reveal/choice/confirm recruit,
 // shop and arena interiors with return mats, Courier Gale trainer 34, locked
 // Moss Hollow gate, captain 28 victory once + cleared repeat, explicit SAVE
 // and reload on the far side, unlocked Moss gate/ungated return, defeat
@@ -27,7 +27,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -246,7 +245,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -480,7 +478,7 @@ inline void test_market_journey(FxTest &test) {
     exitBattle();
     gameState.state = GameState_t::WORLD;
 
-    // --- local rest and plot 4 -> item 7 ------------------------------------
+    // --- local rest and clue sign -------------------------------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_AFTER_WILD)) &&
          gameState.playerLocation == at(128, 29);
@@ -493,24 +491,16 @@ inline void test_market_journey(FxTest &test) {
 
     ok = walk(Direction::LEFT, 1) && gameState.playerLocation == at(127, 29);
     face(Direction::UP);
-    ok &= pressA() && plants.plantStages.getStage(4) == 1 && dialogMenu.peek();
+    ok &= pressA() && dialogMenu.peek();
+    JOURNEY_CHECK(ok); // clue sign
     pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    ok &= plants.plantStages.getStage(4) == 3 &&
-          pressA() && plants.plantStages.getStage(4) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 1 &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM7) == 1 &&
-          dialogMenu.peek();
-    JOURNEY_CHECK(ok); // plot4
-    pressA();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM7, 1);
 
     // --- station 4 placement, ready offers/choice and recruit ----------------
     ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(128, 29);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
-    menuEdge(DOWN_BUTTON); // rows [item5,item7]: select plot item 7
+    menuEdge(DOWN_BUTTON); // rows [item5,item7]: select item 7
     menuEdge(A_BUTTON);
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == 4 &&
@@ -653,8 +643,6 @@ inline void test_market_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    const uint8_t savedTicker = plants.ticker;
-    const uint8_t savedStage = plants.plantStages.getStage(4);
     const bool saved = menuSave();
     SaveFile &snap = saveState;
     uint8_t wire[64] = {};
@@ -665,8 +653,8 @@ inline void test_market_journey(FxTest &test) {
           snap.coins == 37 && wire[0] == 117 && wire[1] == 30 &&
           wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[8] == 0 &&
           wire[9] == 0 && wire[13] == savedHP &&
-          wire[26] == savedTicker && wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v6
+          wire[63] == 37;
+    JOURNEY_CHECK(ok); // save v7
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(117, 30) &&
@@ -684,8 +672,6 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 0 &&
           !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           occupiedRecords() == 2 && recordsOfSpecies(54) == 1 &&
-          plants.plantStages.getStage(4) == savedStage &&
-          plants.ticker == savedTicker &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
 

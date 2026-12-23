@@ -1,6 +1,7 @@
 import {pathToFileURL} from 'node:url';
 import {campaignData} from './campaign-data.mjs';
 import {journey} from './campaign-routes.mjs';
+import {formerPlots} from './plant-access.mjs';
 import {lurePlan} from './lure-plan.mjs';
 
 const groups = ['Spirit', 'Water', 'Wind', 'Earth'];
@@ -12,7 +13,7 @@ export function plantEffort(family) {
   const sources = lurePlan();
   const drawById = new Map(sources.draws.map(draw => [draw.id, draw]));
   return data.legs.map((leg, region) => {
-    const type = family ?? sources.plots[region];
+    const type = family ?? Math.floor(formerPlots[region]/3);
     function targetRateForBase(base) {
       const table = data.wildByBase[base];
       const tableWeight = table.reduce((sum, row) => sum + row.weight, 0);
@@ -71,7 +72,7 @@ export function report() {
   const out = [
     'Plant removal effort study (packed authored data; expectation model)',
     'Assumptions: ordinary encounter-prop steps trigger a wild battle at 10%; each wild battle gets one GATHER attempt; target lure success is the foe draw-pair chance. A failed GATHER costs a battle turn; a won battle still awards normal XP. Route path counts come from campaign-routes.mjs.',
-    'A kept plot gives one fixed lure on each mature harvest; planting to maturity takes 129–256 manual steps depending on ticker phase, which overlap travel. Removal means earning the same lure group through GATHER.',
+    'In the historical comparison, a plot gave one fixed lure on each mature harvest; planting to maturity takes 129–256 manual steps depending on ticker phase, which overlap travel. Removal means earning the same lure group through GATHER.',
     '',
     '| Region | Plot lure | Chance per wild battle | Route wilds expected | Route chance of ≥1 replacement | Expected wild encounters per lure | Encounter-tile steps per lure | Shop type available |',
     '|---|---|---:|---:|---:|---:|---:|---|',

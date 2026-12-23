@@ -2,7 +2,7 @@
 # First-beta content contract (jp8.11.2; revised loop piaw.4/P03).
 #
 # Single machine-readable source for the bounded first area: coordinates,
-# empty boot with starter offer, opponent draw chances, plant lure model, the
+# empty boot with starter offer, opponent draw chances, lure model, the
 # five ten-slot encounter tables, the fixed boss, evolution edges and battle
 # label widths. Dependent beads generate runtime data from this file; they do
 # not reinterpret these values. There is no renewable capture math and no
@@ -38,8 +38,6 @@ rest_x = 75
 rest_y = 76
 box_x = 78
 box_y = 73
-plant_x = 81
-plant_y = 73
 boss_x = 44
 boss_y = 73
 
@@ -56,14 +54,6 @@ empty_boot = true
 species = [0, 3, 6]
 level = 3
 full_hp = true
-
-# The pocket plant yields one type-0 / tier-1 lure (canonical item id
-# type*3+tier = 1) as the optional post-starter renewable source.
-[plant_source]
-lure_type = 0
-lure_tier = 1
-item_id = 1
-count = 1
 
 # Opponent draw chances (P03, frozen P00 fixtures): one row per allowed
 # species. The awarded item is derived, never authored here: the species'
@@ -214,8 +204,8 @@ width = 20
 
 # Selected first-beta heal drops (jp8.11.3). The opponent draw items are
 # derived from `encounters.allowed_species` plus `[[draw.chance]]` percents,
-# box offers are generated from the encounter tables below, and the pocket
-# plant from `plant_source`; these entries are the authored consumable
+# box offers are generated from the encounter tables below; these entries are
+# the authored consumable
 # rewards. Validated host-side against data/consumables.csv (Heal kind only)
 # before packing.
 [[reward.heal]]

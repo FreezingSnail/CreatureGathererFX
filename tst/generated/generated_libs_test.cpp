@@ -984,12 +984,12 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
     }
 }
 
-// Decode the packed ground without warps. The guide, box and plot should
+// Decode the packed ground without warps. The guide, box and clue sign should
 // be approachable safely. The Trail requires grass before the bridge.
 void checkSpawnReachability(Report &report, const std::string &image, uint32_t address) {
     constexpr int START_X = 78, START_Y = 76;
     constexpr int BOX_X = 78, BOX_Y = 73;
-    constexpr int PLANT_X = 81, PLANT_Y = 73;
+    constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
     constexpr std::size_t TOWN_CELLS = 194; // Trail, both piers and Saltwind gatehouse approach
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
@@ -1032,13 +1032,13 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     else
         report.fail("town lure box", "(78,73) spare prop or its (78,74) approach changed");
 
-    const uint16_t plant = wordAt(PLANT_X, PLANT_Y);
-    if (TileProps::tileId(plant) == 551 &&
-        TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE) &&
-        walkableAt(PLANT_X, PLANT_Y + 1))
+    const uint16_t sign = wordAt(SIGN_X, SIGN_Y);
+    if (TileProps::tileId(sign) == 776 &&
+        !walkableAt(SIGN_X, SIGN_Y) &&
+        walkableAt(SIGN_X, SIGN_Y + 1))
         report.pass();
     else
-        report.fail("town plant", "(81,73) plantable prop or its (81,74) approach changed");
+        report.fail("town clue sign", "(81,73) sign or its (81,74) approach changed");
 
     const uint16_t boarding = wordAt(41, 74);
     if (TileProps::tileId(boarding) == 301 &&
@@ -1086,11 +1086,11 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
                     "reachable cells from (78,76) = " + std::to_string(fromStart.size()) +
                     " expected " + std::to_string(TOWN_CELLS));
     const auto safe = search(START_X, START_Y, true);
-    if (reached(safe, BOX_X, BOX_Y + 1) && reached(safe, PLANT_X, PLANT_Y + 1) &&
+    if (reached(safe, BOX_X, BOX_Y + 1) && reached(safe, SIGN_X, SIGN_Y + 1) &&
         reached(safe, 81, 76))
         report.pass();
     else
-        report.fail("town approaches", "guide, box and plot must be reachable without grass");
+        report.fail("town approaches", "guide, box and clue sign must be reachable without grass");
 
     if (reached(fromStart, 44, 74) && reached(fromStart, 41, 74) &&
         !reached(safe, 44, 74) && !reached(safe, 41, 74))
@@ -1476,7 +1476,7 @@ void checkOpenBayAuthoringContract(Report &report, const std::string &root) {
         {"Open Bay authoring script profile", "\"script_profile\":\"compact_warp\""},
         {"Open Bay authoring region", "\"mutable_region\":\"beta\""},
         {"Open Bay authoring landmarks",
-         "\"locked_landmarks\":[\"start\",\"box\",\"plant\",\"rest\",\"boss\"]"},
+         "\"locked_landmarks\":[\"start\",\"box\",\"rest\",\"boss\"]"},
         {"Open Bay authoring gate scenarios", "\"gate_scenarios\":[]"},
     };
     for (const Pin &pin : pins) {

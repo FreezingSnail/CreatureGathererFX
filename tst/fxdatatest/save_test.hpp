@@ -17,7 +17,7 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v6 save suite. It proves the 152-byte snapshot plus
+// Device mirror of the host v7 save suite. It proves the 152-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
@@ -314,7 +314,7 @@ inline void test_saveBoxedInstanceHP(FxTest &test)
     test.expectEq(loaded.partyHP[0], 12, F("unsaved assignment is lost on reboot"));
 }
 
-inline void test_saveBoxedHPPublicationCuts(FxTest &test)
+inline __attribute__((noinline)) void test_saveBoxedHPPublicationCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
     const int32_t cuts[] = {0, SAVE_ERASE_CUT, SAVE_MID_RECORD_CUT, SAVE_HEADER_END_CUT - 8,
@@ -364,7 +364,7 @@ inline void test_saveBoxedHPPublicationCuts(FxTest &test)
     test.expectEq(storeInstanceHP(restored), 7, F("folded record HP agrees with the pending write"));
 }
 
-inline void test_saveControllerCaptureHPCuts(FxTest &test)
+inline __attribute__((noinline)) void test_saveControllerCaptureHPCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
     const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
@@ -449,7 +449,7 @@ inline void test_saveControllerCaptureHPCuts(FxTest &test)
 // slots (the largest legal pending set) still folds into one explicit
 // checkpoint, and the captured party HP reaches the matching record byte. Every
 // snapshot byte and all 128 records are compared.
-inline void test_saveFullJournal(FxTest &test)
+inline __attribute__((noinline)) void test_saveFullJournal(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -511,7 +511,7 @@ inline void test_saveFullJournal(FxTest &test)
 // (signed 16-bit adjacency) and a refused dirty tail is cleared by the next
 // explicit save. The fixture copies a valid checkpoint through the erased spare
 // sector with a patched generation; no production hook is added.
-inline void test_saveEndurance(FxTest &test)
+inline __attribute__((noinline)) void test_saveEndurance(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -577,7 +577,7 @@ inline void test_saveEndurance(FxTest &test)
 // jp8.2.7 HP cut-matrix: a growth/evolution StoreRecord update survives a cut
 // on either side of the checkpoint commit without inventing a heal. The real
 // authored edge is species 0 -> 1 at level 8; KO stays KO and exp is exact.
-inline void test_saveEvolutionPublicationCut(FxTest &test)
+inline __attribute__((noinline)) void test_saveEvolutionPublicationCut(FxTest &test)
 {
     using namespace save_fx_test_detail;
     const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
@@ -631,7 +631,7 @@ inline void test_saveCollectionCapacity(FxTest &test)
     test.expectEq(slot, 127, F("no slot squeeze"));
 }
 
-inline void test_saveCheckpointCuts(FxTest &test)
+inline __attribute__((noinline)) void test_saveCheckpointCuts(FxTest &test)
 {
     using namespace save_fx_test_detail;
     // Byte-write-budget boundaries of one save with the real device write-limit
@@ -1184,7 +1184,10 @@ inline void test_saveBoxCommit(FxTest &test)
     test.expectEq(lureCount(waterLure), 0, F("duplicate spends one"));
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                   F("duplicate checkpoint"));
-    SaveFile loaded = snapshot();
+    // Use the controller's existing buffer for boot probes. Three local
+    // snapshots would consume 456 bytes before any nested save calls.
+    extern SaveFile saveState;
+    SaveFile &loaded = saveState;
     test.expectEq(storeBoot(loaded), true, F("duplicate boots"));
     StoreRecord rec = {};
     test.expectEq(storeRead(1, rec) && rec.id == 6, true, F("duplicate reloads"));
@@ -1278,7 +1281,7 @@ inline void test_saveBoxCommit(FxTest &test)
     test.expectEq(asU8(LureZone::boxCommit({giftLure, 0, 0, 0}, slot)),
                   asU8(LureZone::BoxResult::Stored), F("torn commit returns in RAM"));
     cutEnd();
-    SaveFile bootState = snapshot();
+    SaveFile &bootState = saveState;
     test.expectEq(storeBoot(bootState), true, F("torn commit checkpoint boots"));
     test.expectEq(bootState.partySlots[0], 255, F("torn commit publishes no member"));
     test.expectEq(storeRead(0, rec) && rec.id == 255, true, F("torn commit stores nothing"));
@@ -1339,7 +1342,8 @@ inline void test_save(FxTest &test)
 // (CreatureGathererFX-5j1n) because each performs full checkpoint verify/erase
 // cycles and the combined suite sat at the flash floor. The durable-state cases
 // stay in test_save.
-inline void test_save_cuts(FxTest &test)
+// Keep snapshot buffers in separate stack frames on the ATmega32U4.
+inline __attribute__((noinline)) void test_save_cuts(FxTest &test)
 {
     test_saveBoxedHPPublicationCuts(test);
     test_saveControllerCaptureHPCuts(test);

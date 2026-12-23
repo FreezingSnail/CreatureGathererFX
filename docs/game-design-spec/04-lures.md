@@ -2,7 +2,7 @@
 
 ## Lure items
 
-Lures are the primary resource. A successful GATHER draw grants one lure whose item id is derived from the foe species' authored draw pair (`(type & 3) × 3 + 2`). Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tables distinguish only the four low groups (spirit / water / wind / earth); higher types are future area content.
+Lures are the primary resource. A successful GATHER draw grants one lure whose item id is derived from the foe species' authored draw pair (`(type & 3) × 3 + tier`). The default tier is Pure (2). Conelet uses Fine (1) and yields Fine Water on a successful draw. Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tables distinguish only the four low groups (spirit / water / wind / earth); higher types are future area content.
 
 ## Drawing lures in battle
 
@@ -16,7 +16,7 @@ Lures are the primary resource. A successful GATHER draw grants one lure whose i
 - Confirming spends exactly one lure and stores the chosen creature as a new instance in a stable slot. Refusals (full storage, journal pressure, stale preview) spend nothing and preserve the prior state.
 - The first choice installs the starter in the party; later recruits stay boxed until swapped in through COLLECTION.
 
-> **Planting status.** A mature plot harvest grants a lure directly (one per harvest).
+> **Fishing.** Shellstone’s Conelet grants Fine Water at 75% per attempt. Other Water draws yield Pure Water. Fishing spends the highest available Water tier first.
 
 ## Proposed collectible lure routes
 

@@ -156,7 +156,7 @@ int main() {
         rejectsAt(image, oneText, 2048, 0, "guard addresses an operand");
         image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::IfStage), 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::IfStation), 0,
                  1, 3, oc(EventOpcode::Heal), oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2048, 0, "guard before another guard");
         image = templateImage();
@@ -322,9 +322,9 @@ int main() {
         rejectsAt(image, {0, 0}, 2048, 0, "warp is only legal");
         image = templateImage();
         putBody(image, 2054,
-                {oc(EventOpcode::IfStage), 0, 1, 4, oc(EventOpcode::Say), 1,
+                {oc(EventOpcode::IfStation), 0, 1, 4, oc(EventOpcode::Say), 1,
                  0, 0, oc(EventOpcode::End)});
-        rejectsAt(image, oneText, 2054, 0, "not legal in battle text");
+        rejectsAt(image, oneText, 2054, 0, "if station is only legal");
         image = templateImage();
         putBody(image, 2049,
                 {oc(EventOpcode::IfTrainer), 24, 3, oc(EventOpcode::SetFlag),
@@ -343,7 +343,7 @@ int main() {
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::IfStage), 0, 3, 2,
                               oc(EventOpcode::Plant), 0, oc(EventOpcode::End)})});
-        rejectsAt(image, {0, 0}, 5, 4, "stage 3 exceeds");
+        rejectsAt(image, {0, 0}, 5, 4, "unsupported opcode");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
@@ -369,17 +369,17 @@ int main() {
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::IfFlag), 0, 1, 2,
-                              oc(EventOpcode::Harvest), 0, oc(EventOpcode::IfOk),
+                              oc(EventOpcode::GiveLure), 0, oc(EventOpcode::IfOk),
                               4, oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::End)})});
         rejectsAt(image, oneText, 5, 10, "has no result on this path");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::Harvest), 0, oc(EventOpcode::IfOk),
+                             {oc(EventOpcode::GiveLure), 0, oc(EventOpcode::IfOk),
                               4, oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::End)})});
-        require(accepts(image, oneText), "harvest then if-ok rejected");
+        require(accepts(image, oneText), "give lure then if-ok rejected");
         image = templateImage();
         Bytes seven = {oc(EventOpcode::Say), 6};
         seven.insert(seven.end(), 12, 0);
@@ -994,8 +994,6 @@ int main() {
             {EventOpcode::Picker, {}},
             {EventOpcode::Train, {1}},
             {EventOpcode::ClearLure, {}},
-            {EventOpcode::Plant, {0}},
-            {EventOpcode::Harvest, {0}},
             {EventOpcode::Heals, {}},
             {EventOpcode::Xp, {}},
             {EventOpcode::GiveLure, {1}},
@@ -1020,8 +1018,7 @@ int main() {
         // the whole image is rejected at the illegal opcode's offset.
         for (EventOpcode op : {EventOpcode::Warp, EventOpcode::Heal,
                                EventOpcode::Picker, EventOpcode::Train,
-                               EventOpcode::ClearLure, EventOpcode::Plant,
-                               EventOpcode::Harvest, EventOpcode::Heals,
+                               EventOpcode::ClearLure, EventOpcode::Heals,
                                EventOpcode::Xp}) {
             Bytes image = templateImage();
             Bytes body = {oc(EventOpcode::SetFlag), 0, 4,
@@ -1053,55 +1050,10 @@ int main() {
         rejectsAt(image, {0, 0}, 5, 6, "canonical stand, face, y, x order");
     }
 
-    // Pending plot effects yield their one request at End/Stop; a terminal
-    // request or a second plot effect on the same path is rejected because
-    // the interpreter carries only one returned request per dispatch.
-    {
-        for (uint8_t terminal : {oc(EventOpcode::Warp),
-                                 oc(EventOpcode::PickerStarter),
-                                 oc(EventOpcode::Train),
-                                 oc(EventOpcode::Field), oc(EventOpcode::Shop),
-                                 oc(EventOpcode::Arena),
-                                 oc(EventOpcode::Station), oc(EventOpcode::Move)}) {
-            Bytes image = templateImage();
-            Bytes body = {oc(EventOpcode::Harvest), 0};
-            Bytes tail;
-            if (terminal == oc(EventOpcode::Warp)) {
-                tail = {terminal, 1, 2};
-            } else if (terminal == oc(EventOpcode::Move)) {
-                tail = {terminal, 1, 1};
-            } else if (terminal == oc(EventOpcode::PickerStarter)) {
-                tail = {terminal};
-            } else if (terminal == oc(EventOpcode::Train) ||
-                       terminal == oc(EventOpcode::Field) ||
-                       terminal == oc(EventOpcode::Shop) ||
-                       terminal == oc(EventOpcode::Arena) ||
-                       terminal == oc(EventOpcode::Station)) {
-                tail = {terminal, 0};
-            }
-            body.insert(body.end(), tail.begin(), tail.end());
-            body.push_back(oc(EventOpcode::End));
-            // Harvest/PickerStarter/Station are face-legal; Warp/Train/Field/
-            // Shop/Arena/Move are face-legal too, so use a face record.
-            putLocal(image, 5, {makeRecord(2, 41, 1, body)});
-            rejectsAt(image, {0, 0}, 5, 6, "follows a pending plot effect");
-        }
-        Bytes image = templateImage();
-        putLocal(image, 5,
-                 {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::Plant), 0,
-                              oc(EventOpcode::Harvest), 0,
-                              oc(EventOpcode::End)})});
-        rejectsAt(image, {0, 0}, 5, 6, "harvest follows a pending plot effect");
-        // A plant followed by the normal guarded stage stops is accepted.
-        image = templateImage();
-        putLocal(image, 5,
-                 {makeRecord(2, 41, 1,
-                             {oc(EventOpcode::IfStage), 0, 0, 2,
-                              oc(EventOpcode::Plant), 0,
-                              oc(EventOpcode::IfStage), 0, 1, 1,
-                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
-        require(accepts(image, {0, 0}), "plant then guarded stop rejected");
+    for (auto retired : {EventOpcode::Plant, EventOpcode::Harvest, EventOpcode::IfStage}) {
+        auto image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1, {oc(retired), 0, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "unsupported opcode");
     }
 
     // Sparse generated flag headers (reserved base/arena bit holes) are valid

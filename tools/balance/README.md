@@ -302,7 +302,7 @@ node --test tools/tests/{plant-access,lure-plan}_test.mjs
 ```
 
 The access study compares current and proposed station visits, excluding
-finite rewards from repeatable supply. It also trials a Fine Water draw
-from Conelet. The effort study estimates wild encounters per replacement
+finite rewards from repeatable supply. The historic plot rewards are fixed at revision `bb03c80`. The live
+cart now uses Fine Water from Conelet. The effort study estimates wild encounters per replacement
 lure family. See the [planting comparison](../../docs/reports-archive/2026-12-23-planting.md)
 for fishing, save compatibility and build assumptions.

@@ -7,7 +7,6 @@
 #include "../audio/Audio.hpp"
 #include "../common.hpp"
 #include "../globals.hpp"
-#include "../plants/PlantGamestate.hpp"
 #include "Compaction.hpp"
 #include "SaveFile.hpp"
 #include "../creature/LevelCurve.hpp"
@@ -52,6 +51,7 @@ void captureLiveSaveState()
     }
     // The capture overwrites every prefix field except unused flag bytes.
     memset(saveState.flags, 0, sizeof(saveState.flags));
+    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     LureStation::capture(saveState.stationIdentity, saveState.stationProgress);
@@ -90,10 +90,6 @@ void captureLiveSaveState()
             storeWrite(slot, record);
         }
     }
-    plants.plantStages.serialize(saveState.plantStages);
-    for (uint8_t i = 0; i < 2; ++i)
-        saveState.plantPairs[i] = plants.plantPairs[i].serialize();
-    saveState.plantTicker = plants.ticker;
 
     // The one Player bag tail (inventory + keyItems + pad + coins) is the
     // snapshot authority and matches SaveFile lures..coins byte for byte.
@@ -189,10 +185,6 @@ bool load()
         player.creatureHPs[i] = saveState.partyHP[i] > maxHP ? maxHP : saveState.partyHP[i];
         storeSetPartyHP(i, player.creatureHPs[i]);
     }
-    plants.plantStages.restore(saveState.plantStages);
-    for (uint8_t i = 0; i < 2; ++i)
-        plants.plantPairs[i].restore(saveState.plantPairs[i]);
-    plants.ticker = saveState.plantTicker;
     // Restore the single Player bag tail from the snapshot and re-point any
     // future battle item use at that same live bag.
     memcpy(&player.inventory, saveState.lures, sizeof(player.inventory) +

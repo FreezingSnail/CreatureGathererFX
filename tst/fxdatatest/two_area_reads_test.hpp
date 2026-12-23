@@ -1,6 +1,6 @@
 #pragma once
 // W2-P permanent instrumented (FX_READ_COUNTER duel profile) proof: two-site
-// plot harvest transition reads (3/3: slot + reward item + reward count),
+// clue sign transition reads (1 each for the script slot),
 // station ready offer reads (5), steady far-shore world frame reads (0),
 // synthetic fixture site-1 thresholds/frames, busy elsewhere, both crossings
 // and save/reload on the actual packed cart.
@@ -25,7 +25,7 @@ void placeAt(uint8_t x, uint8_t y, Direction dir) {
     worldState().motion.directionAndFlags = static_cast<uint8_t>(dir);
 }
 
-uint8_t harvestAt(Direction dir) {
+uint8_t readClueAt(Direction dir) {
     face(dir);
     FxReadCounter::resetFrame();
     setButtons(A_BUTTON, 0);
@@ -37,37 +37,23 @@ uint8_t harvestAt(Direction dir) {
 }
 
 void test_two_area_reads(FxTest &test) {
-    uint8_t readsPlot0 = 0, readsPlot1 = 0, readsStation = 0;
+    uint8_t readsClue0 = 0, readsClue1 = 0, readsStation = 0;
     bool ok = false;
     freshGame();
     pressT(test); // start cue
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
 
-    // --- plot 0 harvest (town) -> item 1, transition reads 3 ----------------
-    // Three transition lookups: the 128-byte slot read, the dispatch-time
-    // reward identity probe (PlotReward::item), and the World consumer's
-    // addition probe (PlotReward::count). Say enqueue is RAM-only.
-    placeAt(PLOT_X, PLOT_Y + 1, Direction::UP);
-    pressT(test); // plant
-    test.expectEq(plants.plantStages.getStage(0), static_cast<uint8_t>(1),
-                  F("reads plot0 plant stage1"));
-    pressT(test); // dismiss Growing
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    readsPlot0 = harvestAt(Direction::UP);
-    test.expectEq(readsPlot0, static_cast<uint8_t>(3),
-                  F("reads plot0 harvest transition"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("reads plot0 harvest declared"));
-    test.expectEq(plants.plantStages.getStage(0), static_cast<uint8_t>(1),
-                  F("reads plot0 harvest resets stage"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 1),
-                  static_cast<uint8_t>(1), F("reads plot0 harvest item1"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 4),
-                  static_cast<uint8_t>(0), F("reads plot0 harvest item4 clear"));
-    pressT(test); // dismiss Lure picked
-    Serial.print(F("p0=")); Serial.println(readsPlot0);
+    // Each clue queues a dialog from one script slot without granting items.
+    placeAt(CLUE_X, CLUE_Y + 1, Direction::UP);
+    readsClue0 = readClueAt(Direction::UP);
+    test.expectEq(readsClue0, static_cast<uint8_t>(1), F("clue0 slot"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("clue0 declared"));
+    test.expectEq(dialogMenu.peek(), true, F("clue0 dialog"));
+    test.expectEq(item::inventoryNonZeroCount(player.inventory),
+                  static_cast<uint8_t>(0), F("clue0 empty bag"));
+    pressT(test); // dismiss
+    Serial.print(F("clue0=")); Serial.println(readsClue0);
 
     // --- fresh-A crossing: quiet arrival ------------------------------------
     setFlagById(gameState, flag_beta_complete);
@@ -79,51 +65,19 @@ void test_two_area_reads(FxTest &test) {
     ok &= WorldEngine::location() == To1D(38, 74) && !dialogMenu.peek();
     test.expectEq(ok, true, F("reads crossing quiet"));
 
-    // --- plot 1 harvest (Bay) -> item 4, separate stage, reads 3 -----------
+    // Each clue queues a dialog from one script slot without granting items.
     placeAt(32, 76, Direction::UP);
-    pressT(test); // plant plot 1
-    ok = plants.plantStages.getStage(1) == 1 && plants.plantStages.getStage(0) == 1;
-    test.expectEq(ok, true, F("reads Bay plant"));
-    pressT(test); // dismiss Growing
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    readsPlot1 = harvestAt(Direction::UP);
-    test.expectEq(readsPlot1, static_cast<uint8_t>(3),
-                  F("reads plot1 harvest transition"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("reads plot1 harvest declared"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 4),
-                  static_cast<uint8_t>(1), F("reads plot1 harvest item4"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 1),
-                  static_cast<uint8_t>(1), F("reads plot1 harvest item1 kept"));
-    test.expectEq(plants.plantStages.getStage(1), static_cast<uint8_t>(1),
-                  F("reads plot1 harvest resets stage"));
-    test.expectEq(plants.plantStages.getStage(0), static_cast<uint8_t>(3),
-                  F("reads plot1 plot0 stays mature"));
-    pressT(test); // dismiss Lure picked
-    Serial.print(F("p1=")); Serial.println(readsPlot1);
-
-    // --- full-bag refusal probes item 4 and retry resets plot 1 only -------
-    plants.plantStages.increment(1);
-    plants.plantStages.increment(1);
-    player.inventory.lures[4] = item::COUNT_MAX;
-    face(Direction::UP);
-    pressT(test); // refused Bag full
-    ok = plants.plantStages.getStage(1) == 3 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 4) ==
-             item::COUNT_MAX;
-    pressT(test); // dismiss Bag full
-    player.inventory.lures[4] = static_cast<uint8_t>(item::COUNT_MAX - 1);
-    face(Direction::UP);
-    pressT(test); // retry harvests
-    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 4) ==
-              item::COUNT_MAX &&
-          plants.plantStages.getStage(1) == 1 &&
-          plants.plantStages.getStage(0) == 3;
-    test.expectEq(ok, true, F("reads plot1 refusal retry"));
-    pressT(test); // dismiss Lure picked
+    readsClue1 = readClueAt(Direction::UP);
+    test.expectEq(readsClue1, static_cast<uint8_t>(1), F("clue1 slot"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("clue1 declared"));
+    test.expectEq(dialogMenu.peek(), true, F("clue1 dialog"));
+    test.expectEq(item::inventoryNonZeroCount(player.inventory),
+                  static_cast<uint8_t>(0), F("clue1 empty bag"));
+    pressT(test); // dismiss
+    Serial.print(F("clue1=")); Serial.println(readsClue1);
 
     // --- fixture site 1: threshold 8/14, per-site boxes, busy elsewhere -----
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 1, 1);
     placeAt(30, 76, Direction::UP);
     pressT(test); // station 1 picker (mask group 0 -> item 1)
     ok = LureZone::pickerOpen() && !LureStation::active();
@@ -181,7 +135,7 @@ void test_two_area_reads(FxTest &test) {
     Serial.print(F("st=")); Serial.println(readsStation);
     menuEdge(B_BUTTON); // close ready view; keep the active visit
 
-    // Far-shore save captures v3 fields; reset + load restores exact site.
+    // Far-shore save captures fields; reset + load restores exact site.
     player.coins = 42;
     gameState.playerLocation = To1D(30, 76);
     WorldEngine::init(worldState());
@@ -190,13 +144,11 @@ void test_two_area_reads(FxTest &test) {
     ok &= saveFileLoad(snap);
     ok &= snap.playerLocation == To1D(30, 76) &&
           snap.stationIdentity == ((1 << 5) | 2) &&
-          snap.stationProgress == 14 && snap.coins == 42 &&
-          snap.plantStages[0] == 0x07;
-    test.expectEq(ok, true, F("reads save v3 offsets"));
+          snap.stationProgress == 14 && snap.coins == 42;
+    test.expectEq(ok, true, F("reads save offsets"));
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
     gameState.playerLocation = 0;
     dialogMenu.clear();
@@ -209,10 +161,8 @@ void test_two_area_reads(FxTest &test) {
           LureStation::boxFrameForSite(0) == 4 &&
           item::heldLure() == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
-          plants.plantStages.getStage(0) == 3 &&
-          plants.plantStages.getStage(1) == 1 &&
           player.coins == 42;
-    test.expectEq(ok, true, F("reads reload exact site/stages/coins"));
+    test.expectEq(ok, true, F("reads reload exact site/coins"));
 
     // Reopen ready offers after reload and confirm steady frames read 0.
     placeAt(30, 76, Direction::UP);
@@ -231,12 +181,11 @@ void test_two_area_reads(FxTest &test) {
     ok = !LureStation::openOverlay() && LureStation::activeSite() == 1;
     test.expectEq(ok, true, F("reads reload ready close"));
 
-    // Fresh-A return to town preserves plot/station.
+    // Fresh-A return to town preserves station.
     placeAt(39, 74, Direction::DOWN);
     pressT(test);
     ok = WorldEngine::location() == To1D(42, 74) &&
-         LureStation::activeSite() == 1 &&
-         plants.plantStages.getStage(0) == 3;
+         LureStation::activeSite() == 1;
     test.expectEq(ok, true, F("reads ungated return"));
 
     // Held station bait is preserved against fishing (fixture source 1).

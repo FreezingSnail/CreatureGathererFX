@@ -16,7 +16,6 @@
 #include "../src/item/ItemIds.hpp"
 #include "../src/lib/FxReadCounter.hpp"
 #include "../src/lib/ReadData.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 #include "../src/player/Player.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/save/Journal.hpp"
@@ -52,7 +51,6 @@ void resetAll() {
     flashFakeReset();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     item::inventoryClear(player.inventory);
     item::keyItemsClear(player.keyItems);
     FieldSource::reset();

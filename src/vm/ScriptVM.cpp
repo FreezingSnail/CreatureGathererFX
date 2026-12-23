@@ -7,11 +7,8 @@
 #include "../lib/FxReadCounter.hpp"
 #include "../globals.hpp"
 #include "../item/Inventory.hpp"
-#include "../plants/PlantGamestate.hpp"
-#include "../plants/PlotReward.hpp"
 #include <stdint.h>
 
-extern PlantGameState plants;
 
 namespace {
 
@@ -55,14 +52,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             break;
         case EventOpcode::IfTrainer:
             passes = facts.trainer == *p++;
-            break;
-        case EventOpcode::IfStage:
-            if (facts.stagePlot == PLOT_STAGE_DYNAMIC) {
-                facts.stagePlot = p[0];
-                facts.stage = plants.plantStages.getStage(p[0]);
-            }
-            passes = facts.stagePlot == p[0] && facts.stage == p[1];
-            p += 2;
             break;
         case EventOpcode::IfStation:
             passes = LureStation::phase(p[0]) == p[1];
@@ -117,26 +106,6 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::Heal:
             player.healParty();
             continue;
-        case EventOpcode::Plant: {
-            const uint8_t plot = *p++;
-            if (facts.stagePlot == plot && facts.stage == 0) {
-                pending = makeRequest(EventRequestKind::Plant, plot);
-                facts.stage = 1;
-            }
-            continue;
-        }
-        case EventOpcode::Harvest: {
-            const uint8_t plot = *p++;
-            const uint8_t reward = PlotReward::item(plot);
-            facts.ok =
-                facts.stagePlot == plot && facts.stage == 3 &&
-                item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                     reward) < item::COUNT_MAX;
-            pending = makeRequest(EventRequestKind::Harvest, plot, facts.ok,
-                                  static_cast<uint8_t>(reward + 1));
-            if (facts.ok) facts.stage = 1;
-            continue;
-        }
         case EventOpcode::Heals:
             BattleFlow::awardWildHeals();
             continue;

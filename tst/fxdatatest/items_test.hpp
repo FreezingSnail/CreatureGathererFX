@@ -117,8 +117,10 @@ inline void test_reward_mapping(FxTest &test) {
                 test.expectEqIdx(actual[i] < 24, true, F("reward.materialRange"), i);
                 test.expectEqIdx(static_cast<uint8_t>(actual[i] / 3) < 4, true,
                                  F("reward.materialType"), i);
-                test.expectEqIdx(static_cast<uint8_t>(actual[i] % 3), static_cast<uint8_t>(2),
-                                 F("reward.materialTier"), i);
+                const uint8_t species = base + i;
+                const uint8_t tier = species == 40 ? 1 : 2; // Conelet yields Fine Water.
+                test.expectEqIdx(static_cast<uint8_t>(actual[i] % 3), tier,
+                                 F("reward.materialTier"), species);
             }
         }
         FX::readDataBytes(Rewards::materialCount + base, actual, n);
@@ -127,17 +129,6 @@ inline void test_reward_mapping(FxTest &test) {
             test.expectEqIdx(actual[i], expected[i], F("reward.materialCount"), i);
         }
     }
-
-    // The pocket plant yields the authored tier-1 lure item.
-    FX::readDataBytes(Rewards::plantItem, actual, 1);
-    memcpy_P(expected, RewardFixture::plantItem, 1);
-    test.expectEq(actual[0], expected[0], F("reward.plantItem"));
-    test.expectEq(actual[0], static_cast<uint8_t>(1), F("reward.plantItemId"));
-    test.expectEq(static_cast<uint8_t>(actual[0] % 3), static_cast<uint8_t>(1),
-                  F("reward.plantTier"));
-    FX::readDataBytes(Rewards::plantCount, actual, 1);
-    memcpy_P(expected, RewardFixture::plantCount, 1);
-    test.expectEq(actual[0], expected[0], F("reward.plantCount"));
 
     // Selected heal rewards are valid consumable ids.
     constexpr uint8_t healCount = RewardFixture::healRewardCount;

@@ -7248,7 +7248,7 @@
       19,
       139,
       139,
-      551,
+      776,
       144,
       68,
       68,
@@ -7299,7 +7299,7 @@
       28,
       336,
       165,
-      551,
+      776,
       28,
       166,
       28,
@@ -7354,7 +7354,7 @@
       212,
       210,
       122,
-      551,
+      776,
       545,
       122,
       336,
@@ -10991,7 +10991,7 @@
       210,
       210,
       545,
-      551,
+      776,
       72,
       112,
       112,
@@ -18918,7 +18918,7 @@
       545,
       28,
       29,
-      551,
+      776,
       28,
       28,
       28,
@@ -19226,7 +19226,7 @@
       331,
       2,
       545,
-      551,
+      776,
       72,
       2,
       272,
@@ -19385,7 +19385,7 @@
       107,
       545,
       28,
-      551,
+      776,
       122,
       72,
       28,
@@ -66063,7 +66063,7 @@
       "x": 81,
       "y": 77,
       "sprite_id": 0,
-      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|Own all 64 kinds!|Keep one of each?}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 64 kinds!|B: COMPENDIUM};"
+      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|Own all 128 kinds!|Keep one of each?}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
     },
     {
       "id": 12,
@@ -66090,7 +66090,7 @@
       "id": 16,
       "x": 81,
       "y": 73,
-      "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|then come back}; if !flag_started stop; if stage 0 0 plant 0; if stage 0 1 say {Growing}; if stage 0 1 stop; if stage 0 2 say {Growing}; if stage 0 2 stop; harvest 0; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {GATHER in grass|to find lures.};"
     },
     {
       "id": 17,
@@ -66186,7 +66186,7 @@
       "id": 36,
       "x": 32,
       "y": 75,
-      "script": "on face; if stage 1 0 plant 1; if stage 1 1 say {Growing}; if stage 1 1 stop; if stage 1 2 say {Growing}; if stage 1 2 stop; harvest 1; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {Conelet gives|Fine Water.};"
     },
     {
       "id": 37,
@@ -66210,7 +66210,7 @@
       "id": 44,
       "x": 21,
       "y": 28,
-      "script": "on face; if stage 2 0 plant 2; if stage 2 1 say {Growing}; if stage 2 1 stop; if stage 2 2 say {Growing}; if stage 2 2 stop; harvest 2; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {Find Wind lures|in Dewcap.};"
     },
     {
       "id": 45,
@@ -66234,7 +66234,7 @@
       "id": 50,
       "x": 72,
       "y": 28,
-      "script": "on face; if stage 3 0 plant 3; if stage 3 1 say {Growing}; if stage 3 1 stop; if stage 3 2 say {Growing}; if stage 3 2 stop; harvest 3; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {GATHER here|for Wind lures.};"
     },
     {
       "id": 51,
@@ -66258,7 +66258,7 @@
       "id": 56,
       "x": 127,
       "y": 28,
-      "script": "on face; if stage 4 0 plant 4; if stage 4 1 say {Growing}; if stage 4 1 stop; if stage 4 2 say {Growing}; if stage 4 2 stop; harvest 4; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {Try Grotto|for Earth lures.};"
     },
     {
       "id": 57,
@@ -66282,7 +66282,7 @@
       "id": 64,
       "x": 152,
       "y": 42,
-      "script": "on face; if stage 5 0 plant 5; if stage 5 1 say {Growing}; if stage 5 1 stop; if stage 5 2 say {Growing}; if stage 5 2 stop; harvest 5; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {GATHER here|for Spirit lures.};"
     },
     {
       "id": 65,
@@ -66306,7 +66306,7 @@
       "id": 70,
       "x": 131,
       "y": 74,
-      "script": "on face; if stage 6 0 plant 6; if stage 6 1 say {Growing}; if stage 6 1 stop; if stage 6 2 say {Growing}; if stage 6 2 stop; harvest 6; if ok say {Lure picked}; if !ok say {Bag full};"
+      "script": "on face; say {Fish with Water.|Fossils are free.};"
     },
     {
       "id": 71,
@@ -199712,7 +199712,7 @@
         "tw": 8,
         "th": 4,
         "tiles": "8,9x7,8,9x7,8,9x7,8,9x7",
-        "weight": 1.0,
+        "weight": 1,
         "edge_overrides": [],
         "tags": [
           "block"

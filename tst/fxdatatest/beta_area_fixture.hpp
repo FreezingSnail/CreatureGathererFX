@@ -5,7 +5,7 @@
 // (test_beta_area_refusals.ino) both boot the shipping ordinary fresh game on
 // the packed cart and drive the real world loop. Only fixtures live here: the
 // authored pocket's seeded property window, the real WorldEngine input/step
-// seam, the battle framing, the v3 save erase and the ordinary fresh boot. No
+// seam, the battle framing, the save erase and the ordinary fresh boot. No
 // assertions and no behavior change.
 //
 // Both sketches run in the Makefile's duel profile, so the shared profile gate
@@ -39,7 +39,6 @@
 #include "src/item/ItemIds.hpp"
 #include "src/lib/FxReadCounter.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -53,8 +52,8 @@ namespace beta_area_fx_test_detail {
 
 constexpr uint8_t START_X = 78;
 constexpr uint8_t START_Y = 76;
-constexpr uint8_t PLOT_X = 81;
-constexpr uint8_t PLOT_Y = 73;
+constexpr uint8_t CLUE_X = 81;
+constexpr uint8_t CLUE_Y = 73;
 constexpr uint8_t BOX_X = 78;
 constexpr uint8_t BOX_Y = 73;
 constexpr uint8_t REST_X = 75;
@@ -100,8 +99,8 @@ void seedWindow() {
                 1, TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER);
     if (x == BOX_X && y == BOX_Y + 1)
         cells[1][3] = TileProps::packTile(9, TileProps::PROP_SPARE);
-    if (x == PLOT_X && y == PLOT_Y + 1)
-        cells[1][3] = TileProps::packTile(9, TileProps::PROP_PLANTABLE);
+    if ((x == CLUE_X && y == CLUE_Y + 1) || (x == 32 && y == 76))
+        cells[1][3] = TileProps::packTile(776, 0);
     TilePropertyWindow window(worldState().propertyWindow);
     window.begin(x - 3, y - 2);
     for (uint8_t row = 0; row < TilePropertyWindow::WINDOW_HEIGHT; ++row)
@@ -218,7 +217,6 @@ void freshGame() {
     eraseSaves();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     gameState.playerLocation = 0;
     memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
     gameState.state = GameState_t::WORLD;
@@ -231,7 +229,7 @@ void freshGame() {
     tableSlot = 0;
     StepEventTest::setEncounterRng(encounterRng);
 
-    // The suites erase both v3 sectors, so this is the ordinary no-save boot.
+    // The suites erase both save sectors, so this is the ordinary no-save boot.
     const bool restored = false;
     gameState.playerLocation =
         static_cast<uint16_t>((START_Y << 8) | START_X);

@@ -16,6 +16,7 @@
 #include "world/TilePropertyWindow.hpp"
 #include "world/World.hpp"
 #include "world/FieldSource.hpp"
+#include "world/LureStation.hpp"
 #include "battle/BattleSession.hpp"
 #include "battle/BattleView.hpp"
 #include "battle/BattleLayout.hpp"
@@ -272,8 +273,8 @@ constexpr uint8_t PLAYER_VIEW_TILE_Y = 2;
 constexpr uint8_t PLAYER_DRAW_X = PLAYER_VIEW_TILE_X * 16;
 constexpr uint8_t PLAYER_DRAW_Y = PLAYER_VIEW_TILE_Y * 16;
 
-// Boxes and plots share art. Both props in each region use the same
-// station/plot index from data/areas. Only these two GIDs call this.
+// Deposit boxes share one station frame source; the map coordinates resolve
+// to the corresponding station site.
 static uint8_t stationAt(uint8_t x, uint8_t y) {
     if (y == 73) return 0; // Starter Town
     if (y == 75) return 1; // Shellstone
@@ -364,11 +365,10 @@ static uint8_t drawMapFast(WorldTransient &world) {
 #endif
             uint24_t image = tiles;
             uint16_t frame = static_cast<uint16_t>(tileId - 1);
-            if (tileId == 551 || tileId == 545) {
+            if (tileId == 545) {
                 image = pocketProps + 4;
                 const uint8_t site = stationAt(mapX, mapY);
-                frame = tileId == 551 ? plants.plantStages.getStage(site)
-                                      : LureStation::boxFrameForSite(site);
+                frame = LureStation::boxFrameForSite(site);
             }
             // Guide and trainers are already visible on solid terrain tiles.
             if (tileId == 419 && FieldSource::chestOpened((mapY << 8) | mapX))

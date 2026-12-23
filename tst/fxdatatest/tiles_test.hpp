@@ -198,7 +198,7 @@ inline void test_read_budget(FxTest &test) {
 // ordinary collision samples below remain on the reachable starting path.
 inline void test_spawn_reachability(FxTest &test) {
     // Open Bay ordinary start (data/beta-area.toml): (78,76) connects the
-    // guide, box and plot safely; the Trail captain and bridge require grass.
+    // guide, box and sign safely; the Trail captain and bridge require grass.
     const uint16_t spawn = rawTileWordAt(78, 76);
     test.expectEq(TileProps::tileId(spawn), 57, F("Open Bay spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE), true,
@@ -231,7 +231,7 @@ inline void test_spawn_reachability(FxTest &test) {
     test.expectEq(packedWalkableAt(78, 75), true, F("spawn north neighbour walkable"));
     test.expectEq(packedWalkableAt(78, 77), true, F("spawn south neighbour walkable"));
 
-    // The box and plant are non-walkable props with walkable approaches.
+    // The box and sign are non-walkable props with walkable approaches.
     const uint16_t box = rawTileWordAt(78, 73);
     test.expectEq(TileProps::tileId(box), 545, F("lure box raw tile id"));
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_SPARE), true,
@@ -239,25 +239,27 @@ inline void test_spawn_reachability(FxTest &test) {
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_WALKABLE), false,
                   F("lure box is not walkable"));
     test.expectEq(packedWalkableAt(78, 74), true, F("lure box approach walkable"));
-    const uint16_t plant = rawTileWordAt(81, 73);
-    test.expectEq(TileProps::tileId(plant), 551, F("plant raw tile id"));
-    test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE), true,
-                  F("plant carries plantable prop"));
-    test.expectEq(packedWalkableAt(81, 74), true, F("plant approach walkable"));
+    const uint16_t sign = rawTileWordAt(81, 73);
+    test.expectEq(TileProps::tileId(sign), 776, F("guide sign raw tile id"));
+    test.expectEq(TileProps::hasTileProp(sign, TileProps::PROP_SPARE), false,
+                  F("guide sign has no box prop"));
+    test.expectEq(TileProps::hasTileProp(sign, TileProps::PROP_WALKABLE), false,
+                  F("guide sign is not walkable"));
+    test.expectEq(packedWalkableAt(81, 74), true, F("guide sign approach walkable"));
 
     // The Open Bay town+Trail connected terrain reaches 194 walkable cells;
-    // the safe-only graph still reaches the guide, box and plot approaches.
+    // the safe-only graph still reaches the guide, box and sign approaches.
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
     test.expectEq(fromStart, static_cast<uint8_t>(194), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
-    bool plantReachable = false;
+    bool signReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {
         if (seen[at] == static_cast<uint16_t>((74u << 8) | 78u)) boxReachable = true;
-        if (seen[at] == static_cast<uint16_t>((74u << 8) | 81u)) plantReachable = true;
+        if (seen[at] == static_cast<uint16_t>((74u << 8) | 81u)) signReachable = true;
     }
     test.expectEq(boxReachable, true, F("lure box approach reachable from spawn"));
-    test.expectEq(plantReachable, true, F("plant approach reachable from spawn"));
+    test.expectEq(signReachable, true, F("sign approach reachable from spawn"));
 
     const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((74u << 8) | 78u), seen, 255);
     bool startReachable = false;
@@ -292,7 +294,7 @@ inline void test_tiles(FxTest &test) {
     const uint16_t wallWest = rawTileWordAt(74, 73);
     const uint16_t wallEast = rawTileWordAt(76, 73);
     const uint16_t lureBox = rawTileWordAt(78, 73);
-    const uint16_t plant = rawTileWordAt(81, 73);
+    const uint16_t sign = rawTileWordAt(81, 73);
     const uint16_t trailGrass = rawTileWordAt(67, 76);
     const uint16_t bridge = rawTileWordAt(41, 74);
 
@@ -316,11 +318,11 @@ inline void test_tiles(FxTest &test) {
                   F("lure box carries spare prop"));
     test.expectEq(TileProps::hasTileProp(lureBox, TileProps::PROP_WALKABLE), false,
                   F("lure box is not walkable"));
-    test.expectEq(TileProps::tileId(plant), 551, F("plant raw tile id"));
-    test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_PLANTABLE), true,
-                  F("plant carries plantable prop"));
-    test.expectEq(TileProps::hasTileProp(plant, TileProps::PROP_WALKABLE), false,
-                  F("plant is not walkable"));
+    test.expectEq(TileProps::tileId(sign), 776, F("guide sign raw tile id"));
+    test.expectEq(TileProps::hasTileProp(sign, TileProps::PROP_SPARE), false,
+                  F("guide sign has no box prop"));
+    test.expectEq(TileProps::hasTileProp(sign, TileProps::PROP_WALKABLE), false,
+                  F("guide sign is not walkable"));
     test.expectEq(TileProps::tileId(trailGrass), 338, F("trail grass raw tile id"));
     test.expectEq(TileProps::hasTileProp(trailGrass, TileProps::PROP_WALKABLE), true,
                   F("trail grass is walkable"));
@@ -354,7 +356,7 @@ inline void test_tiles(FxTest &test) {
     test.expectEq(WorldCollision::canEnter(78, 73, 256, 256, storage), false,
                   F("empty box cell collision"));
     test.expectEq(WorldCollision::canEnter(81, 73, 256, 256, storage), false,
-                  F("empty plant cell collision"));
+                  F("clue sign collision"));
     test.expectEq(WorldCollision::canEnter(72, 72, 256, 256, storage), false,
                   F("outside window collision"));
     test.expectEq(WorldCollision::canEnter(-1, 72, 256, 256, storage), false,

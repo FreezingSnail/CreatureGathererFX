@@ -1,10 +1,10 @@
 #pragma once
 // W2-P permanent production-profile (no FX_READ_COUNTER/TEST) proof for the
-// Shellstone Bay plot and lure station, on the actual packed cart. Verifies
-// packed reward/station rows, both crossings, per-plot growth/refusal/retry,
+// Shellstone Bay clue and lure station, on the actual packed cart. Verifies
+// packed reward/station rows, both crossings, clue interactions,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v5 offsets, HP/progress/coins), trainer 25 and the
-// appended Huskfield/Dewcap/Market/Crystal/Fossil site, plot and trainer rows.
+// appended Huskfield/Dewcap/Market/Crystal/Fossil site and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -21,7 +21,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -41,21 +40,17 @@ extern uint16_t flag_heartseed;
 
 namespace two_area_prod_detail {
 
-constexpr uint8_t TOWN_PLOT_X = 81;
-constexpr uint8_t TOWN_PLOT_Y = 73;
+constexpr uint8_t TOWN_SIGN_X = 81;
+constexpr uint8_t TOWN_SIGN_Y = 73;
 constexpr uint8_t TOWN_BOX_X = 78;
 constexpr uint8_t TOWN_BOX_Y = 73;
-constexpr uint8_t BAY_PLOT_X = 32;
-constexpr uint8_t BAY_PLOT_Y = 75;
+constexpr uint8_t BAY_SIGN_X = 32;
+constexpr uint8_t BAY_SIGN_Y = 75;
 constexpr uint8_t BAY_BOX_X = 30;
 constexpr uint8_t BAY_BOX_Y = 75;
 constexpr uint8_t BAY_BOSS_X = 36;
 constexpr uint8_t BAY_BOSS_Y = 80;
-constexpr uint8_t PLOT0_ITEM = 1;
-constexpr uint8_t PLOT1_ITEM = 4;
-constexpr uint8_t PLOT2_ITEM = 10;
-constexpr uint8_t PLOT3_ITEM = 2;
-constexpr uint8_t PLOT4_ITEM = 7;
+constexpr uint8_t FINE_WATER = 4;
 constexpr uint8_t SITE_BAY = 1;
 constexpr uint8_t HUSK_BOX_X = 20;
 constexpr uint8_t HUSK_BOX_Y = 26;
@@ -68,11 +63,9 @@ constexpr uint8_t MARKET_BOX_Y = 28;
 constexpr uint8_t SITE_MARKET = 4;
 constexpr uint8_t CRYSTAL_BOX_X = 151;
 constexpr uint8_t CRYSTAL_BOX_Y = 42;
-constexpr uint8_t PLOT5_ITEM = 11;
 constexpr uint8_t SITE_CRYSTAL = 5;
 constexpr uint8_t FOSSIL_BOX_X = 130;
 constexpr uint8_t FOSSIL_BOX_Y = 74;
-constexpr uint8_t PLOT6_ITEM = 5;
 constexpr uint8_t SITE_FOSSIL = 6;
 
 uint8_t readByte(uint24_t address) {
@@ -116,7 +109,6 @@ void freshBoot() {
     eraseSaves();
     storeFresh();
     player = Player();
-    plants = PlantGameState{};
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
@@ -183,25 +175,12 @@ bool drawPocketCell(uint8_t playerX, uint8_t playerY, uint8_t frame) {
     return pocketCellAtOrigin(frame);
 }
 
-void grow(uint16_t windows) {
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * windows; ++tick)
-        plants.tick();
-}
-
 void test_two_area_prod(FxTest &test) {
     // --- actual packed rows (W2..W7 shipping) -------------------------------
     uint8_t bytes[7] = {};
-    bool ok = true;
-    FX::readDataBytes(Rewards::plotItem, bytes, 7);
-    ok &= bytes[0] == PLOT0_ITEM && bytes[1] == PLOT1_ITEM &&
-          bytes[2] == PLOT2_ITEM && bytes[3] == PLOT3_ITEM &&
-          bytes[4] == PLOT4_ITEM && bytes[5] == PLOT5_ITEM &&
-          bytes[6] == PLOT6_ITEM;
-    FX::readDataBytes(Rewards::plotCount, bytes, 7);
-    ok &= bytes[0] == 1 && bytes[1] == 1 && bytes[2] == 1 && bytes[3] == 1 &&
-          bytes[4] == 1 && bytes[5] == 1 && bytes[6] == 1;
-
-    ok = readByte(Stations::count) == 7;
+    FX::readDataBytes(Rewards::drawPair + 2 * 40, bytes, 2);
+    bool ok = bytes[0] == FINE_WATER && bytes[1] == 75;
+    ok &= readByte(Stations::count) == 7;
     FX::readDataBytes(Stations::siteId, bytes, 7);
     ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK &&
           bytes[3] == SITE_DEWCAP && bytes[4] == SITE_MARKET &&
@@ -248,27 +227,15 @@ void test_two_area_prod(FxTest &test) {
     }
     JOURNEY_CHECK(ok); // packed A6/A7 rows
 
-    // --- fresh boot, plot 0 (town) -> item 1 -------------------------------
+    // --- fresh boot, town clue -------------------------------
     freshBoot();
     JOURNEY_CHECK(item::inventoryNonZeroCount(player.inventory) == 0); // fresh bag
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
-    placeAt(TOWN_PLOT_X, TOWN_PLOT_Y + 1, Direction::UP);
-    ok = pressA();
-    ok &= plants.plantStages.getStage(0) == 1;
-    ok &= plants.plantStages.getStage(1) == 0;
-    JOURNEY_CHECK(ok); // town plant
-    pressA(); // dismiss Growing
-    grow(2);
-    ok = plants.plantStages.getStage(0) == 3 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT0_ITEM) == 0;
-    placeAt(TOWN_PLOT_X, TOWN_PLOT_Y + 1, Direction::UP);
-    pressA(); // harvest plot 0
-    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT0_ITEM) == 1;
-    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT1_ITEM) == 0;
-    ok &= plants.plantStages.getStage(0) == 1;
-    JOURNEY_CHECK(ok); // plot0 grow harvest item1
-    pressA(); // dismiss Lure picked
+    placeAt(TOWN_SIGN_X, TOWN_SIGN_Y + 1, Direction::UP);
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
+    pressA();
 
     // --- fresh-A board gated before beta victory, unlocked crossing --------
     placeAt(41, 74, Direction::DOWN);
@@ -286,55 +253,16 @@ void test_two_area_prod(FxTest &test) {
           !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gated crossing quiet arrival
 
-    // --- Bay plot 1: plant, growth clock, refusal/retry, item 4 -------------
-    placeAt(BAY_PLOT_X, BAY_PLOT_Y + 1, Direction::UP);
-    pressA(); // plant plot 1
-    ok = plants.plantStages.getStage(1) == 1 &&
-         plants.plantStages.getStage(0) == 1;
-    JOURNEY_CHECK(ok); // Bay plant plot1
-    pressA(); // dismiss Growing
-    grow(2); // clock advances both planted plots
-    ok = plants.plantStages.getStage(1) == 3 &&
-         plants.plantStages.getStage(0) == 3;
-    JOURNEY_CHECK(ok); // plant clock grows both plots
-
-    // Full item 4 stack refuses plot 1 and holds maturity; plot 0 stays mature.
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, PLOT1_ITEM,
-                       item::COUNT_MAX);
-    placeAt(BAY_PLOT_X, BAY_PLOT_Y + 1, Direction::UP);
+    // --- Bay clue -------------
+    placeAt(BAY_SIGN_X, BAY_SIGN_Y + 1, Direction::UP);
     pressA();
-    ok = plants.plantStages.getStage(1) == 3 &&
-         plants.plantStages.getStage(0) == 3 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT1_ITEM) ==
-             item::COUNT_MAX &&
-         dialogMenu.peek();
-    JOURNEY_CHECK(ok); // plot1 full-bag refusal holds
-    pressA(); // dismiss Bag full
-
-    // Retry with room: harvest adds item 4, resets only plot 1.
-    player.inventory.lures[PLOT1_ITEM] = static_cast<uint8_t>(item::COUNT_MAX - 1);
-    placeAt(BAY_PLOT_X, BAY_PLOT_Y + 1, Direction::UP);
+    JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
     pressA();
-    ok = item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT1_ITEM) ==
-             item::COUNT_MAX &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, PLOT0_ITEM) == 1 &&
-         plants.plantStages.getStage(1) == 1 &&
-         plants.plantStages.getStage(0) == 3;
-    JOURNEY_CHECK(ok); // plot1 retry harvest item4 only
-    pressA(); // dismiss Lure picked
-
-    // --- per-plot / per-site shared-prop coordinate drawing -----------------
-    uint8_t stageBytes[8] = {};
-    stageBytes[0] = static_cast<uint8_t>((2U << 0) | (3U << 2));
-    plants.plantStages.restore(stageBytes);
-    ok = drawPocketCell(BAY_PLOT_X + 3, BAY_PLOT_Y + 2, 3);
-    ok &= drawPocketCell(TOWN_PLOT_X + 3, TOWN_PLOT_Y + 2, 2);
-    JOURNEY_CHECK(ok); // per-plot coordinate draw
 
     // --- station site 1: cancellation, reservation, per-site box draw -------
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       PLOT1_ITEM, 1);
+                       FINE_WATER, 1);
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA();
     ok = LureZone::pickerOpen() && !LureStation::active();
@@ -342,22 +270,22 @@ void test_two_area_prod(FxTest &test) {
     worldFrame(0, B_BUTTON); // cancel placement
     ok = !LureZone::pickerOpen() && !LureStation::active() &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       PLOT1_ITEM) == 1;
+                                       FINE_WATER) == 1;
     JOURNEY_CHECK(ok); // station cancel frees lure
 
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA(); // open picker
     worldFrame(0, A_BUTTON); // select item 4 and place at site 1
     ok = LureStation::active() && LureStation::activeSite() == SITE_BAY &&
-         LureStation::activeLure() == PLOT1_ITEM &&
+         LureStation::activeLure() == FINE_WATER &&
          LureStation::activeSteps() == 0 &&
          LureStation::boxFrameForSite(1) == 5 &&
          LureStation::boxFrameForSite(0) == 4 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              PLOT1_ITEM) == 1 &&
+                              FINE_WATER) == 1 &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       PLOT1_ITEM) == 0 &&
-         item::heldLure() == PLOT1_ITEM;
+                                       FINE_WATER) == 0 &&
+         item::heldLure() == FINE_WATER;
     JOURNEY_CHECK(ok); // Bay site1 placement reservation
     ok = drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 5);
     ok &= drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
@@ -411,11 +339,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // ready offers from packed row
     worldFrame(0, B_BUTTON); // close ready view, keep active
 
-    // --- exact save/reload (v5 offsets, HP, stage, progress, coins) ---------
-    uint8_t stages[8] = {};
-    stages[0] = 0x07; // plot 0 mature 3, plot 1 planted 1
-    plants.plantStages.restore(stages);
-    plants.ticker = 5;
+    // --- exact save/reload (v7 offsets, HP, progress, coins) ---------
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 2);
     const uint8_t savedHP = player.creatureHPs[0];
@@ -430,21 +354,18 @@ void test_two_area_prod(FxTest &test) {
     SaveFile snap = {};
     ok = saveFileLoad(snap);
     ok &= snap.playerLocation == savedLoc;
-    ok &= snap.stationIdentity == static_cast<uint8_t>((1U << 5) | (PLOT1_ITEM + 1));
+    ok &= snap.stationIdentity == static_cast<uint8_t>((1U << 5) | (FINE_WATER + 1));
     ok &= snap.stationProgress == 12;
     ok &= snap.coins == 42;
-    ok &= snap.plantStages[0] == 0x07;
-    ok &= snap.plantTicker == 5;
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     ok &= wire[8] == snap.stationIdentity && wire[9] == 12 && wire[63] == 42;
-    JOURNEY_CHECK(ok); // saved v5 exact site/progress/coins
+    JOURNEY_CHECK(ok); // saved v7 exact site/progress/coins
 
     // Simulated reboot: clear RAM state, reload the packed checkpoint.
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -458,17 +379,15 @@ void test_two_area_prod(FxTest &test) {
     ok &= getFlagById(gameState, flag_started);
     ok &= !getFlagById(gameState, flag_shellstone_complete);
     ok &= LureStation::activeSite() == SITE_BAY &&
-          LureStation::activeLure() == PLOT1_ITEM &&
+          LureStation::activeLure() == FINE_WATER &&
           LureStation::activeSteps() == 12;
     ok &= LureStation::boxFrameForSite(1) == 7 &&
           LureStation::boxFrameForSite(0) == 4;
-    ok &= item::heldLure() == PLOT1_ITEM &&
+    ok &= item::heldLure() == FINE_WATER &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               PLOT1_ITEM) == 1 &&
+                               FINE_WATER) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        PLOT1_ITEM) == 0;
-    ok &= plants.plantStages.getStage(0) == 3 &&
-          plants.plantStages.getStage(1) == 1 && plants.ticker == 5;
+                                        FINE_WATER) == 0;
     ok &= player.creatureHPs[0] == savedHP &&
           player.party[0].id == savedLead && player.coins == 42;
     JOURNEY_CHECK(ok); // reboot restores exact site/HP/progress
@@ -492,10 +411,8 @@ void test_two_area_prod(FxTest &test) {
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 42U);
     ok &= LureStation::activeSite() == SITE_BAY &&
           LureStation::activeSteps() == 12 &&
-          item::heldLure() == PLOT1_ITEM &&
-          plants.plantStages.getStage(0) == 3 &&
-          plants.plantStages.getStage(1) == 1;
-    JOURNEY_CHECK(ok); // ungated return preserves visit/plots
+          item::heldLure() == FINE_WATER;
+    JOURNEY_CHECK(ok); // ungated return preserves visit
     placeAt(41, 74, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
@@ -517,14 +434,14 @@ void test_two_area_prod(FxTest &test) {
     ok &= !LureStation::active();
     ok &= item::heldLure() == static_cast<uint8_t>(LureStation::LURE_NONE);
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               PLOT1_ITEM) == 0;
+                               FINE_WATER) == 0;
     ok &= occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
     ok &= recordsOfSpecies(6) == static_cast<uint8_t>(species6Before + 1);
     JOURNEY_CHECK(ok); // site1 recruit spends one packed offer
     worldFrame(0, A_BUTTON); // dismiss joining cue; dispatch chosen
     ok = !LureStation::active() && !LureStation::openOverlay() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              PLOT1_ITEM) == 0 &&
+                              FINE_WATER) == 0 &&
          occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
     JOURNEY_CHECK(ok); // join cue dispatch stores once
     pressA(); // dismiss authored chosen page

@@ -84,7 +84,7 @@ function checkSources(data) {
     const [kind, first, count] = data.subarray(offset, offset + 3);
     assert.equal(kind, source % 2);
     assert.equal(count, kind === 0 ? 3 : 1);
-    // The renewable water lure is tier 2. Fossils require no lure.
+    // Use only Pure Water here to prove coverage even without Conelet.
     const start = addr.fieldSourceTables + (first + count - 1) * 12;
     for (const id of data.subarray(start, start + 10)) available.add(id);
   }
@@ -181,4 +181,18 @@ test('packed names, moves, HP seeds and all evolution routes match the level-24 
     const id=cart[addr.learnSpecies+i],bit=cart[addr.learnMask+i];
     assert.equal(bit & cart[addr.attackMask+id],bit,'unexpected learned move '+id);
   }
+});
+
+test('all seven former plots are readable, non-walkable regional clues',()=>{
+  const signs=[[81,73],[32,75],[21,28],[72,28],[127,28],[152,42],[131,74]];
+  for(const [x,y] of signs){
+    const face=map.scripts.filter(s=>s.x===x && s.y===y && s.script.startsWith('on face;'));
+    assert.equal(face.length,1);
+    assert.match(face[0].script,/^on face; say \{[^}]+\};$/);
+    assert.equal(tile(x,y)&1023,776);
+    assert.equal(tile(x,y)&0x0400,0);
+    assert.ok([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tile(x+a,y+b)&0x0400));
+  }
+  for(const event of [...map.scripts,...map.npcs])
+    assert.doesNotMatch(event.script,/\b(?:plant|harvest|if stage) \d/);
 });

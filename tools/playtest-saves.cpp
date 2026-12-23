@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v6 FX save sections.
+// Host-only generator for labeled test-only current-v7 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -44,7 +44,6 @@ constexpr size_t SAVE_BYTES = 32768;
 constexpr uint16_t MAP_WIDTH = 256;
 constexpr uint16_t MAP_HEIGHT = 256;
 constexpr uint8_t CREATURE_ROW_BYTES = 6;
-constexpr uint8_t PLOT0_STAGE3 = 3;
 
 const char *const kCreatureNames[128] = {
     "SquibbleSnail", "SquableSnail", "ScrambleSnail", "SkitterCrab",
@@ -102,7 +101,6 @@ struct CheckpointSpec {
     std::array<uint8_t, item::LURE_COUNT> lures{};
     std::array<uint8_t, item::CONSUMABLE_COUNT> consumables{};
     uint8_t coins = 0;
-    bool starterPlant = false;
 };
 
 struct CheckpointResult {
@@ -397,12 +395,11 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("starter_gather", "Starter & First Gather",
-            "At (78,74) with SquibbleSnail Lv3 and lure 1; harvest the mature pocket plant and challenge the first wild encounters.",
+            "At (78,74) with SquibbleSnail Lv3 and lure 1; challenge the first wild encounters.",
             "starter", "starter", 78, 74);
         setFlags(s, {flag_gift, flag_started});
         setParty(s, {{0, 3}});
         setLures(s, {{1, 1}});
-        s.starterPlant = true;
         specs.push_back(s);
     }
     {
@@ -691,7 +688,6 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
     const std::array<uint8_t, STORY_FLAG_BYTES> flags = flagsFromBits(spec.flagBits);
     std::memcpy(state.flags, flags.data(), flags.size());
     // stationIdentity/stationProgress stay zero (no active station).
-    if (spec.starterPlant) state.plantStages[0] = PLOT0_STAGE3;
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) state.lures[i] = spec.lures[i];
     for (uint8_t i = 0; i < item::CONSUMABLE_COUNT; ++i) state.consumables[i] = spec.consumables[i];
     state.coins = spec.coins;
@@ -765,7 +761,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     const std::array<uint8_t, STORY_FLAG_BYTES> expectedFlags = flagsFromBits(spec.flagBits);
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed v6 checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed v7 checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;
@@ -818,16 +814,6 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
         if (!checkField(err, raw[snapshot + 10 + i] == 255 && raw[snapshot + 13 + i] == 0,
                         spec.id + ": snapshot vacancy not encoded")) return false;
     }
-    for (uint8_t i = 0; i < 8; ++i) {
-        const uint8_t expected = (i == 0 && spec.starterPlant) ? PLOT0_STAGE3 : 0;
-        if (!checkField(err, raw[snapshot + 16 + i] == expected,
-                        spec.id + ": snapshot plant stage mismatch")) return false;
-    }
-    for (size_t i = 0; i < 2; ++i) {
-        if (!checkField(err, raw[snapshot + 24 + i] == 0,
-                        spec.id + ": snapshot plant pair nonzero")) return false;
-    }
-    if (!checkField(err, raw[snapshot + 26] == 0, spec.id + ": snapshot plant ticker nonzero")) return false;
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
         if (!checkField(err, raw[snapshot + 27 + i] == spec.lures[i],
                         spec.id + ": snapshot lure inventory mismatch")) return false;
@@ -908,16 +894,6 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     }
     if (!checkField(err, loaded.stationIdentity == 0 && loaded.stationProgress == 0,
                     spec.id + ": booted station fields nonzero")) return false;
-    for (uint8_t i = 0; i < 8; ++i) {
-        const uint8_t expected = (i == 0 && spec.starterPlant) ? PLOT0_STAGE3 : 0;
-        if (!checkField(err, loaded.plantStages[i] == expected,
-                        spec.id + ": booted plant stage mismatch")) return false;
-    }
-    for (size_t i = 0; i < 2; ++i) {
-        if (!checkField(err, loaded.plantPairs[i] == 0,
-                        spec.id + ": booted plant pair nonzero")) return false;
-    }
-    if (!checkField(err, loaded.plantTicker == 0, spec.id + ": booted plant ticker nonzero")) return false;
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
         if (!checkField(err, loaded.lures[i] == spec.lures[i],
                         spec.id + ": booted lure inventory mismatch")) return false;
@@ -1059,10 +1035,6 @@ std::string buildCatalog(const std::vector<CheckpointResult> &results,
         }
         out << "],\"inventory\":";
         appendInventoryJson(out, spec.lures, spec.consumables, spec.coins);
-        out << ",\"plant_stages_hex\":";
-        const uint8_t stages[8] = {
-            static_cast<uint8_t>(spec.starterPlant ? PLOT0_STAGE3 : 0), 0, 0, 0, 0, 0, 0, 0};
-        appendEscaped(out, hexBytes(stages, sizeof(stages)));
         out << '}';
         if (index + 1 != results.size()) out << ',';
         out << '\n';

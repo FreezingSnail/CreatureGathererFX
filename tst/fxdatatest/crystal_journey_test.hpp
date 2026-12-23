@@ -3,7 +3,7 @@
 // for A6 Crystal Cavern on the Open Bay packed cart: clean boot and ordinary
 // A1-A5 gate progress, locked Crystal ferry pre-victory, locked Moss Hollow
 // and Crystal Cliff Walk crossings, unlocked entry at (150,38)->(150,41),
-// local rest, plot 5 item 11, station 5 placement/reveal, dry wild-patch
+// local rest, clue sign, station 5 placement/reveal, dry wild-patch
 // battle and production GATHER, Cliff Walk tunnel, captain row 29 at
 // (140,50) victory once and cleared repeat, explicit SAVE/reload on the far
 // side, unlocked A6->A7 crossing with ungated return, ungated return to A5,
@@ -25,7 +25,6 @@
 #include "src/item/Inventory.hpp"
 #include "src/lib/random.hpp"
 #include "src/player/Player.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
@@ -272,7 +271,6 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    plants = PlantGameState{};
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     LureZone::clear();
@@ -472,7 +470,7 @@ inline void test_crystal_journey(FxTest &test) {
           !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t28+entry
 
-    // --- A6 local rest, plot 5 item 11 and station 5 placement/reveal ------
+    // --- A6 local rest, clue sign and station 5 placement/reveal ------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_C_ENTRY_REST)) &&
          WorldEngine::location() == at(153, 43);
@@ -484,15 +482,9 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(152, 43);
     face(Direction::UP);
-    ok &= pressA() && plants.plantStages.getStage(5) == 1 && dialogMenu.peek();
+    ok &= pressA() && dialogMenu.peek();
     pressA();
-    for (uint16_t tick = 0; tick < PlantGameState::GROWTH_STEPS * 2; ++tick)
-        plants.tick();
-    ok &= plants.plantStages.getStage(5) == 3 && pressA() &&
-          plants.plantStages.getStage(5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
-          dialogMenu.peek();
-    pressA();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(151, 43);
     face(Direction::UP);
@@ -598,8 +590,6 @@ inline void test_crystal_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    const uint8_t savedTicker = plants.ticker;
-    const uint8_t savedStage = plants.plantStages.getStage(5);
     ok = menuSave();
     SaveFile &snap = saveState;
     uint8_t wire[64] = {};
@@ -608,11 +598,11 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= snap.playerLocation == at(139, 50) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x01 &&
           snap.coins == 37 && snap.stationIdentity == 0xAC &&
-          snap.stationProgress == 12 && snap.plantTicker == savedTicker &&
+          snap.stationProgress == 12 &&
           wire[0] == 139 && wire[1] == 50 &&
           wire[2] == 0xFB && wire[3] == 0x01 && wire[4] == 0x30 &&
           wire[8] == 0xAC && wire[9] == 12 && wire[13] == savedHP &&
-          wire[26] == savedTicker && wire[27 + ITEM11] == 2 &&
+          wire[27 + ITEM11] == 2 &&
           wire[63] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
@@ -636,9 +626,7 @@ inline void test_crystal_journey(FxTest &test) {
           static_cast<uint8_t>(LureStation::phase(STATION5)) ==
               static_cast<uint8_t>(LureStation::Phase::Ready) &&
           LureStation::boxFrameForSite(STATION5) == 7 &&
-          LureStation::boxFrameForSite(0) == 4 &&
-          plants.plantStages.getStage(5) == savedStage &&
-          plants.ticker == savedTicker;
+          LureStation::boxFrameForSite(0) == 4;
     JOURNEY_CHECK(ok); // load
 
     // --- unlocked crossing (137,80)->(134,80), ungated return (135,80) ------

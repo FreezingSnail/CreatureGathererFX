@@ -36,15 +36,9 @@
 // Shop/Arena/Station/Move) are returned, not entered; the caller (World)
 // consumes the returned request directly. Heal executes immediately on the
 // occupied party (the World Heal consumer remains for synthetic callers).
-// Plant/Harvest are non-terminal effects (packet .10): executing one records
-// the single pending Plant/Harvest request, updates the local stage fact
-// (plant 0->1; successful harvest 3->1), and continues so following says and
-// if-ok guards read the authored result; End/Stop returns that request to
-// World. The host profile rejects a terminal request or second plot effect
-// after a pending Plant/Harvest, so one returned request suffices. Heals/Xp
-// (packet .12) execute immediately in authored order during dispatch,
-// consuming the copied foe level in EventFacts; neither writes `ok` (only
-// Harvest does). ClearLure executes immediately (LureZone::clear, authored
+// Heals/Xp (packet .12) execute immediately in authored order during dispatch,
+// consuming the copied foe level in EventFacts; neither writes `ok`. ClearLure
+// executes immediately (LureZone::clear, authored
 // order, no item removal). Unknown opcodes and malformed spans are rejected
 // by the host profile before packing rather than returned as effects.
 
@@ -56,8 +50,8 @@ enum class EventRequestKind : uint8_t {
     Wild = 4,
     UnhandledEffect = 5,
     Heal = 6,
-    Plant = 7,
-    Harvest = 8,
+    Reserved7 = 7,
+    Reserved8 = 8,
     PickerStarter = 9, // stored offer group 0 (starter triple)
     PickerRegular = 10, // lure-derived group (type + 1)
     Move = 11, // P13: a = dir 0..3 (n,e,s,w), b = steps 1..8
@@ -76,27 +70,16 @@ struct EventRequest {
 
 // Facts supplied by value by the caller for one dispatch (design §4.4).
 // trainer: row for IfTrainer. ok: transient guard fact, 0 = false.
-// stage: stage of plot stagePlot for IfStage. The caller supplies the
-// one plot fact per dispatch (World reads the authored plot's live stage,
-// packet .10); Plant/Harvest update this local copy as they execute.
 // foeLevel: defeated foe level copied by value before battle teardown
 // (packet .12, from BattleResultFacts level at the world dispatch); Xp
 // reads foeLevel. Only the wild_win dispatch supplies it -- every other
 // dispatch leaves it zero and its body cannot legally contain that op.
-// W0-4: World sets stagePlot to this sentinel for local dispatch; the first
-// stage guard loads the live plant stage for its plot operand (one plot per
-// compiled body, every authored plot record starts with stage guards) instead
-// of receiving a fixed plot 0 fact.
-constexpr uint8_t PLOT_STAGE_DYNAMIC = 0xFE;
-
 struct EventFacts {
     uint8_t trainer;
-    uint8_t stagePlot;
-    uint8_t stage;
     uint8_t ok;
     uint8_t foeLevel;
     __attribute__((always_inline)) EventFacts()
-        : trainer(0), stagePlot(0xFF), stage(0), ok(0), foeLevel(0) {}
+        : trainer(0), ok(0), foeLevel(0) {}
 };
 
 enum class EventRecordTag : uint8_t {

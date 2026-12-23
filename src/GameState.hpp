@@ -4,7 +4,6 @@
 
 class GameState {
   public:
-    // PlantGameState plants;
     // Player player;
     GameState_t state;
     // WorldEngine world;

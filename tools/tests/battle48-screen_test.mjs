@@ -231,7 +231,7 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(menu, /constexpr uint24_t itemLabel = items;/);
   assert.match(menu, /const uint8_t width = rows == 3 \? 80 : 128;/);
   assert.match(menu, /const uint8_t firstY = rows == 3 \? 40 : 48;/);
-  assert.match(menu, /Blit::fillRect\(0, y, width, 8, WHITE\);/);
+  assert.match(menu, /Blit::fillRectInBounds\(0, y, width, 8, WHITE\);/);
   assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
@@ -280,7 +280,7 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], itemPartWidth\(kind, id, 0\),\s*selected \? 1 : 0\);/);
   assert.match(inventory, /drawText\(66, y, m\.rowName\[row\]\[1\], itemPartWidth\(kind, id, 1\),\s*selected \? 1 : 0\);/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
-  assert.match(inventory, /if \(selected\) Blit::fillRect\(12, y, 116, 8, WHITE\);/);
+  assert.match(inventory, /if \(selected\) Blit::fillRectInBounds\(12, y, 116, 8, WHITE\);/);
 
   // Collection view: rows, 80-px name cell, level/marker gutter, feedback line.
   const collection = read('src/engine/menu/CollectionMenu.cpp');
@@ -291,10 +291,10 @@ test('pinned label widths match authored text and source constants', () => {
     Number(collectionRows[1]) + row * Number(collectionRows[2])), [12, 24, 36, 48],
     'collection row positions from the stepped loop');
   assert.match(collection, /constexpr uint8_t kNameMaxWidth = 80;/);
-  assert.match(collection, /fillRect\(nameX, y, kNameMaxWidth, 8, WHITE\)/);
+  assert.match(collection, /fillRectInBounds\(nameX, y, kNameMaxWidth, 8, WHITE\)/);
   assert.match(collection, /FRAME\(invert \? 1 : 0\)/);
   assert.match(collection, /PpGlyph::number\(levelX, static_cast<uint8_t>\(y \+ 1\), m\.rowLevel\[row\]\);/);
-  assert.match(collection, /drawGlyph\(122, y, 'P', Blit::OVERWRITE\);/);
+  assert.match(collection, /drawGlyph\(122, y, isBook\(m\) \? 'C' : 'P', Blit::OVERWRITE\);/);
   const pstr = new Map([...collection.matchAll(/const char (\w+)\[\] PROGMEM = "([^"]*)";/g)]
     .map((m) => [m[1], m[2]]));
   assert.equal(pstr.get('collectionLabel'), 'COLLECTION');
@@ -316,7 +316,7 @@ test('pinned label widths match authored text and source constants', () => {
     const [key, value] = entryOf(symbol);
     assert.equal(Number(characters), value.length, `${key} caption length`);
   }
-  assert.match(feedback, /Blit::fillRect\(0, 40, 128, 24, BLACK\);/);
+  assert.match(feedback, /Blit::fillRectInBounds\(0, 40, 128, 24, BLACK\);/);
   assert.match(feedback, /Blit::draw\(2, y, width, 8, address, 0, Blit::OVERWRITE\);/);
   assert.match(feedback, /drawLine\(lines_\[0\], widths_\[0\], 48\);/);
   assert.match(feedback, /drawLine\(lines_\[1\], widths_\[1\], 56\);/);
@@ -327,11 +327,9 @@ test('pinned label widths match authored text and source constants', () => {
   // showMessage(lureTextBetaComplete) call in World.cpp.
   assert.ok(!read('src/engine/world/World.cpp').includes('lureTextBetaComplete'),
     'native ending message is gone from World.cpp (packet .16)');
-  // Packet .10: harvest feedback is the plot record's authored say
-  // (Lure picked / Bag full in the map text table), not a native
-  // showMessage; World consumes the Harvest request with the one
-  // authored harvest item identity.
-  assert.match(read('src/engine/world/World.cpp'), /FIRST_BETA_HARVEST_ITEM/);
+  const gatherHint = authored('LureText.lureTextIntroGather');
+  assert.equal(gatherHint, 'GATHER in battles.');
+  assert.equal(textWidth(gatherHint), 95, 'hint fits the empty lure picker');
   assert.doesNotMatch(read('src/engine/world/World.cpp'),
     /lureTextGathered|lureTextFull/);
   assert.equal(textWidth(authored('LureText.lureTextBetaComplete')), 125);

@@ -1,4 +1,4 @@
-# 9. Items, economy and plants
+# 9. Items, economy and gathering
 
 ## Items
 
@@ -13,8 +13,8 @@
 - First-beta heal rewards: item 0/1, count 1 each, awarded on ordinary wild wins in the area.
 - The bag UI contract is a non-wrapping 4-row list; the world root menu exposes BAG / COLLECTION / SAVE, with SAVE publishing an explicit checkpoint (`docs/save-system.md`); the battle item page remains planned under `jp8.5.19`.
 
-## Plants
+## Renewable lures
 
-- Model: 32 plant indices, each with a 2-bit stage (0–3) packed into 8 bytes; two plant pairs of (3-bit type + active flag) per byte.
-- Growth: a 128-step world ticker increments every stage (mod 4) for each committed step; the ticker and stage bytes persist in the save snapshot.
-- Staged loop (shipped): face a plantable tile, A plants (stage 1); maturity holds at stage 3 until harvested — harvest grants one lure and resets to stage 1; a full bag holds maturity rather than overflowing.
+The four common lure families come from GATHER. Signs near stations give regional clues. The seven former planting sites have no timer, harvest or save state. The Plant creature type is unchanged.
+
+Conelet supplies renewable Fine Water. The other Water sources in its wild tables still supply Pure Water. This preserves 22 repeatable fishing species across Shellstone and Grotto. Fossil sites use no lure.

@@ -126,7 +126,7 @@ while read -r id x y flags_hex; do
         exit 1
     }
     for field in '"label":"' '"goal":"' '"region":"' '"category":"' '"party":"' \
-                 '"defeated_rows":[' '"inventory":{' '"plant_stages_hex":"'; do
+                 '"defeated_rows":[' '"inventory":{'; do
         printf '%s\n' "$line" | grep -Fq "$field" || {
             echo "playtest-saves test: $id missing catalog field $field" >&2
             exit 1

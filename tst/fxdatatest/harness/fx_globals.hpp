@@ -16,7 +16,6 @@ DialogMenu dialogMenu;
 #include "../src/engine/world/World.hpp"
 #include "../src/fxdata.h"
 #include "../src/player/Player.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 
 decltype(arduboy) arduboy;
 
@@ -24,7 +23,6 @@ GameState gameState;
 ModeState modeState;
 MenuV2 menu = MenuV2();
 Player player = Player();
-PlantGameState plants;
 DialogMenu dialogMenu;
 #endif
 

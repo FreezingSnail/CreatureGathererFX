@@ -1,7 +1,6 @@
 #include "../test.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/globals.hpp"
-#include "../../src/plants/PlantGamestate.hpp"
 
 #include "action_test.hpp"
 #include "movement_test.hpp"
@@ -12,7 +11,6 @@ GameState gameState;
 uint8_t sBuffer[1024];
 DialogMenu dialogMenu;
 Player player;
-PlantGameState plants;
 
 int main() {
     std::cout << "Starting Runner" << std::endl;

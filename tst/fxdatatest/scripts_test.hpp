@@ -1,7 +1,7 @@
 #pragma once
 // Open Bay packed-script device proof: real authored face/stand records
 // dispatched through WorldEngine::interact on the shipping cart. Covers the
-// guide gift/repeat, starter box and plot landmarks, rest heal, boss entry and
+// guide gift/repeat, starter box and clue signs, rest heal, boss entry and
 // reminder, the four flag_beta_complete doors/ferry gates and their return
 // mats, plus the fixed ferry gates after each regional captain flag.
 #include <string.h>
@@ -22,7 +22,6 @@
 #include "src/save/Compaction.hpp"
 #include "src/engine/menu/DialogMenu.hpp"
 #include "src/flags/flag_bit_array.hpp"
-#include "src/plants/PlantGamestate.hpp"
 #include "src/vm/ScriptVM.hpp"
 
 extern uint16_t flag_beta_complete;
@@ -124,7 +123,7 @@ inline void test_scripts(FxTest &test) {
     dialogMenu.clear();
     test.expectEq(ok, true, F("guide gift and repeat"));
 
-    // --- starter box, plot and rest landmarks on the packed map ------------
+    // --- starter box, clue sign and rest landmarks on the packed map -------
     clearFlags();
     LureZone::closePicker();
     setFlagById(gameState, flag_gift);
@@ -138,13 +137,12 @@ inline void test_scripts(FxTest &test) {
     clearFlags();
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
-    plants = PlantGameState{};
     facePlayer(81, 74, Direction::UP);
     pressInteract();
-    ok = plants.plantStages.getStage(0) == 1 && dialogMenu.peek();
+    ok = dialogMenu.peek();
     releaseButtons();
     dialogMenu.clear();
-    test.expectEq(ok, true, F("plot plants stage 1"));
+    test.expectEq(ok, true, F("clue sign opens dialog"));
 
     clearFlags();
     player.basic();

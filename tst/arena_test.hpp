@@ -22,7 +22,6 @@
 #include "../src/lib/ReadData.hpp"
 #include "../src/lib/Type.hpp"
 #include "../src/player/Player.hpp"
-#include "../src/plants/PlantGamestate.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/save/FlashBackend.hpp"
 #include "../src/save/SaveController.hpp"
@@ -41,7 +40,6 @@ void resetAll() {
     storeFresh();
     player = Player();
     for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
-    plants = PlantGameState{};
     item::inventoryClear(player.inventory);
     item::keyItemsClear(player.keyItems);
     FieldSource::reset();
