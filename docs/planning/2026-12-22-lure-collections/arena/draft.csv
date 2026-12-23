@@ -1,0 +1,129 @@
+book,name,final,seed,defense,moves
+33,NibWeevil,false,6,Plant,Plant
+34,HuskWeevil,false,8,Earth / Plant,Earth / Plant
+35,GranaryWeevil,true,12,Earth / Plant,Earth / Plant
+13,hedge,true,10,Plant,Earth / Plant
+65,Syrupip,false,5,Plant,Plant
+66,HoneyPot,true,10,Earth / Plant,Earth / Fire / Plant
+67,Staglet,true,11,Water / Earth,Earth / Fire
+68,SugarGlass,true,11,Fire / Plant,Spirit / Earth / Fire
+36,DewBud,false,6,Water / Plant,Water / Plant
+37,NectarBloom,true,7,Water / Plant,Spirit / Water / Plant
+28,flickerfly,false,5,Fire,Water / Fire
+29,flitfly,true,11,Water / Fire,Water / Fire
+26,suculent,false,7,Plant,Spirit / Plant
+27,cactus,true,8,Earth / Plant,Spirit / Earth / Plant
+69,DustBun,false,6,Water / Plant,Fire / Plant
+70,VelvetBee,true,8,Fire / Plant,Spirit / Earth / Fire / Plant
+16,wiggleworm,false,5,Earth,Earth / Fire
+17,waggleworm,true,6,Earth / Fire,Water / Earth / Fire
+71,Rollip,false,6,Earth,Earth
+72,Lockpill,false,9,Spirit / Earth,Earth / Plant
+91,Vaultbug,true,11,Spirit / Earth,Earth / Plant
+73,Twiglet,false,4,Plant,Plant
+74,Forktwig,false,6,Water / Plant,Earth / Plant
+80,CrownTwig,true,8,Water / Plant,Spirit / Earth / Plant
+40,MossMole,true,13,Earth / Plant,Spirit / Earth
+38,Sporeling,false,6,Spirit / Plant,Plant
+39,SporeKeeper,false,8,Spirit / Plant,Spirit / Plant
+81,SporeKing,true,10,Spirit / Plant,Spirit / Earth / Plant
+76,Puffpin,false,5,Water / Plant,Water
+77,Poofball,true,8,Spirit / Water,Water / Plant
+78,Inkcap,false,6,Water / Plant,Water / Plant
+79,Quillcap,true,7,Spirit / Water,Water / Fire / Plant
+7,squid,false,3,Water,Water
+8,bigsquid,false,5,Water,Spirit / Water
+9,BiggestSquid,true,8,Water / Fire,Spirit / Water / Plant
+18,skimskate,false,6,Water,Water / Plant
+19,skimray,true,8,Water / Plant,Water / Fire / Plant
+82,GlassGill,false,5,Water,Spirit / Water
+83,MoonVeil,true,7,Spirit / Water,Spirit / Water / Plant
+84,SaltSkip,true,13,Water,Water
+1,SquibbleSnail,false,4,Water,Water
+2,SquableSnail,false,7,Water,Water / Plant
+3,ScrambleSnail,true,12,Water / Plant,Water / Plant
+41,Conelet,false,6,Water / Earth,Water / Earth
+42,SpireSquid,true,8,Spirit / Water,Spirit / Water / Earth
+85,RentClaw,false,5,Water / Earth,Water / Earth
+86,SuiteClaw,true,6,Earth / Plant,Spirit / Water / Earth / Fire
+87,EchoPearl,true,9,Spirit / Water,Spirit / Earth / Plant
+75,Barkeft,true,9,Water / Earth,Spirit / Earth / Fire
+4,SkitterCrab,false,5,Earth,Earth
+5,ScatterCrab,false,9,Earth,Earth / Fire
+6,ShatterCrab,true,13,Earth / Fire,Earth / Fire
+88,Knotkin,false,5,Water / Plant,Water / Plant
+89,Rootwake,true,6,Water / Earth,Water / Fire / Plant
+90,BorerBit,true,14,Water / Earth,Earth
+92,BuoyBud,true,10,Water / Plant,Spirit / Water
+59,ShardWisp,false,7,Spirit / Earth,Spirit / Earth
+60,Reliquary,true,14,Spirit,Spirit / Earth
+93,Chiplet,false,5,Water,Water
+94,PrismPeep,false,6,Water / Fire,Water / Fire
+98,WinkTile,true,8,Spirit / Fire,Water / Fire / Plant
+95,Stopper,true,10,Water / Earth,Spirit / Earth
+96,TearDrop,true,12,Spirit / Water,Spirit / Plant
+97,LensLimpet,true,11,Spirit / Water,Fire / Plant
+15,rock,true,12,Earth,Spirit / Earth
+52,Flintling,false,6,Earth / Fire,Fire
+53,GeodeGuard,true,10,Earth / Fire,Spirit / Earth / Fire
+99,Garnip,true,11,Earth / Fire,Plant
+100,OpalEye,true,5,Spirit / Earth,Spirit / Water / Fire / Plant
+101,Amethistle,true,11,Water / Earth,Spirit / Plant
+102,JadeBud,true,14,Earth / Plant,Plant
+103,StarCut,true,5,Spirit / Earth,Spirit / Water / Earth / Plant
+43,Horseshoe,false,9,Water / Earth,Earth
+44,Shieldshoe,true,13,Spirit / Earth,Spirit / Earth
+45,SiltSkorp,false,5,Water / Earth,Water / Earth
+46,ReefReaper,true,7,Spirit / Water,Water / Earth / Plant
+47,Platefin,true,6,Water / Earth,Spirit / Water / Plant
+48,AncientJaw,true,14,Spirit / Water,Water
+104,TriloBit,true,15,Spirit / Earth,Earth / Fire
+105,LilyStar,true,12,Spirit / Plant,Fire / Plant
+61,SaplingSage,false,5,Spirit / Plant,Spirit / Plant
+62,GroveKeeper,true,8,Spirit / Plant,Spirit / Water / Plant
+63,FossilBloom,false,7,Spirit / Plant,Spirit / Plant
+64,OrbitRelic,true,11,Spirit,Spirit / Earth / Plant
+30,dragon,true,11,Spirit / Plant,Spirit / Water
+106,SunSpeck,false,4,Fire / Plant,Fire
+107,TimeFly,true,5,Spirit / Water,Water / Earth / Fire
+108,FernPrint,true,13,Spirit / Plant,Spirit / Earth / Fire
+49,CoalGrub,false,6,Earth / Fire,Fire
+50,CinderCocoon,false,7,Earth / Fire,Earth / Fire
+51,FurnaceBeetle,true,8,Earth / Fire,Earth / Fire / Plant
+109,Filing,false,4,Earth,Earth
+110,IronFuzz,false,6,Earth / Fire,Earth / Fire
+111,PolePair,true,7,Spirit / Fire,Water / Earth / Fire
+112,NorthPin,true,13,Water / Fire,Spirit / Water
+113,Pyrite,true,9,Earth / Fire,Fire / Plant
+12,cuircuit,true,14,Fire,Earth / Fire
+24,zip,false,5,Fire,Spirit / Fire
+25,zap,true,6,Water / Fire,Spirit / Water / Fire / Plant
+32,ardu,true,7,Spirit / Fire,Spirit / Earth / Fire / Plant
+56,StaticMite,true,11,Fire / Plant,Fire / Plant
+114,Coilbug,true,10,Earth / Fire,Spirit / Plant
+115,GlowDiode,true,9,Fire,Earth / Fire / Plant
+116,DialTone,true,9,Spirit / Fire,Spirit / Water / Earth
+10,bell,true,13,Spirit,Spirit / Plant
+22,item1,false,8,Spirit,Spirit
+23,item2,true,12,Spirit,Spirit / Water
+57,ChimeSeed,false,6,Spirit / Plant,Spirit
+58,BoughBell,false,7,Spirit / Plant,Spirit / Fire
+117,Carillon,true,7,Spirit / Plant,Spirit / Water / Fire / Plant
+118,Thimble,true,13,Spirit / Earth,Plant
+119,KeyCurl,true,9,Spirit / Water,Water / Earth
+11,ember,true,10,Fire,Fire / Plant
+31,skull,true,6,Spirit / Fire,Spirit / Water / Earth / Fire
+122,SootDot,false,6,Spirit,Spirit / Fire
+123,ShadeMoth,true,10,Spirit / Water,Spirit / Fire / Plant
+124,MatchTwig,false,5,Fire / Plant,Fire
+120,Wicklet,false,7,Fire,Spirit / Fire
+121,Dripwick,true,11,Spirit / Fire,Spirit / Earth / Fire
+125,Snuffer,true,7,Spirit / Earth,Earth / Fire / Plant
+14,cloud,true,8,Water,Water / Fire
+20,billow,false,6,Water,Water / Fire
+21,howl,true,6,Water / Fire,Water / Earth / Fire / Plant
+54,Tuftling,false,5,Water / Plant,Water / Plant
+55,GustTuft,true,5,Water / Plant,Spirit / Water / Earth / Plant
+126,Whiff,false,5,Water,Water
+127,Twizzle,true,7,Water / Earth,Spirit / Water / Earth
+128,KiteTail,true,10,Spirit / Water,Water / Fire

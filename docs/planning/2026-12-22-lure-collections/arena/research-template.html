@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Bay · Battle research</title>
+<style>/*STYLE*/
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:22px 0}
+strong{display:block;color:#f6da9a;font:38px Georgia}article{padding:16px}
+input{width:200px}th,td{padding:8px}td img{width:32px;vertical-align:middle;image-rendering:pixelated;margin-right:8px}
+.mark{color:#854314;font-weight:bold}table a{font-weight:600}td:first-child{white-space:nowrap}
+#list{max-height:510px}#list td:first-child{position:sticky;left:0;background:#fffdf6}th{z-index:1}
+</style>
+<header>Open Bay / Battle research <a href="index.html?study=trial">Play the trial ↗</a></header>
+<h1>Level 24 field test</h1>
+<p>Half HP growth after level 8. A lost clash deals 2 base damage. Wins deal 14, ties and switch entries deal 6. Compare the Round 2 draft with a trial that changes individual moves or HP seeds. Both are simulator presets. The game data is unchanged.</p>
+<div id="cards"></div>
+<nav><a href="#creatures">Creatures</a><a href="#team">Parties</a><a href="#choices">Decisions</a><a href="#levels">Progression</a><a href="research.json">Raw results ↓</a></nav>
+<section id="creatures"><h2>Who earns a party slot?</h2>
+<p>Each row puts one creature in all three positions with random partners. Score counts a draw as half a win. Amber marks scores outside 40–60%, a review threshold. Small differences can be sampling noise.</p>
+<nav><input id="find" type="search" placeholder="Find a creature" aria-label="Find a creature">
+<select id="mode" aria-label="Strategy"><option value="Mixed">Mixed · 1,800</option><option value="">Counter · 3,000</option><option value="Forecast">Forecast · 3,000</option></select>
+<select id="sort" aria-label="Order"><option value="high">Strongest trial</option><option value="low">Weakest trial</option><option value="shift">Biggest change</option><option value="book">Book order</option></select>
+<label><input type="checkbox" id="only" style="display:inline;width:auto"> Proposed changes only</label></nav>
+<div class="scroll" id="list"></div>
+<p class="note">Mixed uses equal numbers of all four Counter and Forecast pairings. The same team draws and seeds repeat across rosters. Multiple creatures change together, so a score shift includes changes to partners and opponents. <a href="proposals.csv">Changes ↓</a> · <a href="validation.csv">Scores ↓</a></p></section>
+<section><h2>HP after a knockout</h2>
+<p>At level 24 both creatures can hit a weakness in <b id="both"></b> of the trial’s 3,003 distinct pairs. A strong move alone is a poor guide to safety. Check the other side’s moves before committing.</p>
+<div class="scroll" id="survival"></div>
+<p class="note">16 seeds per ordered pair with Counter on both sides. In one-sided matchups HP refers to the favored side on wins. In mutual matchups it refers to either winner. Close means at most 25% HP. <a href="survival.csv">Survival data ↓</a></p></section>
+<section id="team"><h2>Can one party dominate?</h2>
+<p>Each side uses the indicated strategy. We tried all 720 orders of three from the ten highest scoring creatures per strategy and roster. Five finalists per group faced 5,000 new random parties each. These are strong candidates, not a proof of optimal play.</p>
+<div class="scroll" id="parties"></div>
+<h3>Deliberate counters</h3>
+<p>Three separate parties challenge each leading team. Scores below belong to the challengers. Random and selected parties use the same mixed strategy schedule. Each link loads the matchup for manual play against Counter.</p>
+<div class="scroll" id="answers"></div>
+<p class="note">The arena lets you alternate Draft and Trial without changing party order or seed. <a href="parties.csv">Earlier coverage search ↓</a> · <a href="answers.csv">Counters ↓</a></p></section>
+<section id="choices"><h2>What does a better decision buy?</h2>
+<p>Counter sometimes counters the last move and otherwise prioritizes weaknesses. Forecast knows the opposing species’ moves and picks the best average damage trade across all replies, without seeing the actual choice. Early adds switches out of bad trades when a reserve improves the expected margin by more than 6 HP.</p>
+<div class="scroll" id="choicesTable"></div>
+<p class="note">10,000 matched draft battles per pairing. Gain compares each strategy with Counter against the same opponent. ± shows the approximate 95% paired margin in points. Forecast fixed cannot switch. <a href="decisions.csv">Decisions ↓</a></p></section>
+<section id="levels"><h2>How long do fights last?</h2>
+<div class="scroll" id="pace"></div>
+<h3>Growth and chip damage</h3><p>6,000 draft party battles per setting. +3 measures the score gain against a party three levels lower. A sweep means one lead won without switching. Median HP measures one-sided favorable wins. Close means the winner had at most 25% HP when both sides could hit a weakness.</p>
+<div class="scroll" id="growth"></div>
+<p class="note">Level endpoints use equal-level final forms at full HP. No campaign, encounter, XP or player behavior model. P90 is the round count covering 90% of battles. <a href="settings.csv">Settings ↓</a> · <a href="checks.csv">Trial checks ↓</a></p></section>
+<script>
+const {data:d,images}=/*RESULTS*/;
+const el=id=>document.getElementById(id);
+function table(id,headers,rows){
+ el(id).innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+const pct=x=>x.toFixed(1)+'%';
+const flagged=x=>Math.abs(x-50)>10;
+const outliers=k=>d.validation.filter(r=>flagged(r[k])).length;
+const card=(label,x)=>'<article><small>'+label+'</small><strong>'+x+'</strong></article>';
+el('cards').innerHTML=card('Simulated battles',d.battles.toLocaleString('en-US'))+card('Trial changes',d.proposals.length+' / 78')+card('Mixed outliers',outliers('originalMixed')+' → '+outliers('trialMixed'))+card('Trial rounds · Lv 24',d.checks.at(-1).mean);
+const mark=x=>flagged(x)?'<span class="mark">'+pct(x)+'</span>':pct(x);
+const edit=r=>d.proposals.find(p=>p.book===r.book);
+function list(){
+ const a='original'+el('mode').value,b='trial'+el('mode').value;
+ const score=r=>({high:-r[b],low:r[b],book:r.book,shift:-Math.abs(r[a]-r[b])})[el('sort').value];
+ const results=d.validation.filter(r=>r.name.toLowerCase().includes(el('find').value.toLowerCase())&&(!el('only').checked||edit(r))).sort((x,y)=>score(x)-score(y));
+ table('list',['Creature','Draft','Trial','Δ points','Proposed change'],results.map(r=>{
+ const p=edit(r);
+ return ['<img alt="" src="'+images[r.book].front+'">'+r.name,mark(r[a]),mark(r[b]),(r[b]-r[a]).toFixed(1),!p?'—':p.seed!==p.newSeed?'HP seed '+p.seed+' → '+p.newSeed:p.before+' → '+p.after];
+ }));
+ el('list').scrollTop=0;
+}
+for(const id of ['find','mode','sort','only'])el(id).oninput=list;
+list();
+const ids=s=>s.split(' / ').map(n=>d.validation.find(r=>r.name===n).book).join(',');
+const link=(r,s)=>'<a href="index.html?study='+r.roster+'&foe='+ids(r.leader||r.party)+(r.answer?'&amp;you='+ids(r.answer):'')+'">'+s+'</a>';
+el('both').textContent=(d.survival.find(r=>r.roster==='trial'&&r.mutual).pairs/2).toLocaleString('en-US');
+table('survival',['Roster','Weaknesses','Chip','Duels','Favored wins','Median HP left','Close'],d.survival.map(r=>[r.roster,r.mutual?'Both sides':'One side',r.chip==='half'?2:4,r.duels,r.mutual?'—':pct(r.favoredWin),pct(r.medianLeft),pct(r.low)]));
+table('parties',['Roster','Strategy','Play against','Score'],d.stress.map(r=>[r.roster,r.policy,link(r,r.party),pct(r.test)]));
+table('answers',['Roster','Leading party','Play as','Random','Selected'],d.answers.map(r=>[r.roster,r.leader,link(r,r.answer),pct(r.randomScore),pct(r.mixed)]));
+table('choicesTable',['Opponent','Strategy','Score','Gain ± margin','Switches','Rounds'],d.decisions.map(r=>[r.policy,r.name,pct(r.score),r.delta+' ± '+r.margin95,r.switches,r.rounds]));
+table('pace',['Roster','Level','Rounds','P90','Sweep','Counter score','Forecast early vs Counter'],d.checks.map(r=>[r.roster,r.level,r.mean,r.p90,pct(r.sweep),pct(r.score),pct(r.forecastEarly)]));
+table('growth',['Level','HP growth','Chip','Rounds','P90','+3 points','Zero HP gains','Sweep','Median HP','Close'],d.settings.map(r=>[r.cap,r.curve,r.chip==='half'?2:4,r.rounds,r.p90,r.edge3,pct(r.zeroGain),pct(r.sweep),pct(r.medianHP),pct(r.mutualLow)]));
+</script></html>

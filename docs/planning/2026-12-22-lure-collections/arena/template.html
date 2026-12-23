@@ -1,0 +1,256 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · Pacing arena</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:24px;background:#f6f3e8;color:#183931;font:16px/1.45 system-ui}header,.line,nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}
+a{color:inherit}small,label,th,header{font:bold 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.06em}h1,h2,h3,p{margin:8px 0}h1,h2{font:normal clamp(36px,5vw,64px)/1.1 Georgia;letter-spacing:-.04em}h2{font-size:31px}p{max-width:830px}
+button,select,input{font:15px system-ui;letter-spacing:normal;color:#183931;background:#fffdf6;border:1px solid #c9ccbc;border-radius:5px;padding:8px;max-width:100%;min-width:0}button,select,summary{cursor:pointer}button{font-weight:600}button:hover:enabled,button:focus-visible{background:#efd18f}button:disabled{opacity:.5;cursor:default}input{width:86px}label>select,label>input{display:block;margin-top:4px;width:100%}nav{margin:15px 0;justify-content:flex-start}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:16px;align-items:start}
+article,aside{padding:18px;background:#fffdf6;border-radius:10px}article{background:#12352f;color:#f5f3de}aside{border-top:4px solid #347666}article .note{color:#c3dfca}article .line{font-size:14px}
+#field{background:#0d2423;border-radius:8px;padding:12px 16px;margin:12px 0}
+.unit{display:grid;grid-template-columns:1fr 42%;align-items:center;gap:12px}.unit.mine{grid-template-columns:42% 1fr}.unit.mine img{order:-1}
+.unit img{image-rendering:pixelated;width:100%;max-width:160px;justify-self:center}.unit h3{font-size:clamp(16px,2.7vw,25px);margin:0;overflow-wrap:anywhere}
+.unit small{color:#b7d1bc}.unit+.unit{border-top:1px dotted #52766a}.tag{color:#f5d592;font-size:14px}
+.hp,.bar{display:block;background:#42605a;height:8px;border-radius:2px;overflow:hidden;margin:5px 0}.hp i,.bar i{display:block;background:#bada93;height:100%}
+#message{min-height:52px;color:#f6da9a;margin:9px 0}#attacks,#bench,.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin:7px 0 13px}
+#attacks button{background:#f1ce82}#attacks button:hover:enabled{background:white}article button small{display:block;text-transform:none;font-weight:normal;letter-spacing:0}#bench button{background:#dfead7}
+.cols{grid-template-columns:1fr 1fr}.cols select{width:100%}#start{background:#215746;color:white}#start:hover{background:#307565}.note{font-size:14px;color:#4d675c}.scroll{overflow:auto;max-height:340px}details{margin:12px 0}summary{font-weight:600}
+table{border-collapse:collapse;width:100%;background:#fffdf6;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{padding:9px;border-bottom:1px solid #d5d4c5;text-align:right}th:first-child,td:first-child{text-align:left}th{position:sticky;top:0;background:#e2e3d3}tr.active{background:#e4eed7}.bar{background:#e7e8dc;min-width:100px}.bar i{background:#478674}
+section{margin:25px 0}#log{max-height:155px;overflow:auto;font-size:14px}#log p{border-top:1px solid #49675f;padding-top:5px}#err{color:#9a361a}#curveButtons{justify-content:start}#curveButtons [aria-pressed=true]{background:#183931;color:white}#curveButtons button{flex:1}
+@media(max-width:810px){main{grid-template-columns:1fr}body{padding:12px}article,aside{padding:12px}.unit img{max-width:126px}}
+</style>
+<header>Open Bay / JS research <a href="research.html">Balance results</a> <a href="pacing.csv">Download pacing data ↓</a></header>
+<h1>Pacing arena</h1>
+<p>Play a fight, change HP growth and replay the same opening. Changing growth or chip damage restarts the fight. The rules below affect this page only.</p>
+<nav id="curveButtons" aria-label="HP growth"></nav>
+<label>Damage from a losing attack <select id="chip"></select></label>
+<p class="note">Light halves chip. Guard blocks chip when the winning move hits a weakness. Clean blocks all chip. Ties and switches stay the same.</p>
+<main>
+<article>
+<div class="line"><small id="round"></small><span id="clock"></span><button id="rematch">Rematch</button></div>
+<div id="field"></div><p id="threat" class="note"></p>
+<div id="message" aria-live="polite"></div>
+<small>Attack · ↑ strong &nbsp; ↓ resisted</small><div id="attacks"></div>
+<small>Switch · uses your turn</small><div id="bench"></div>
+<div class="line"><button id="skip" disabled>Skip delay</button><select id="speed" aria-label="Round timing"><option value="1">Device timing</option><option value="0.25">4× speed</option><option value="0">Instant</option></select></div>
+<details><summary>Round history</summary><div id="log"></div></details>
+</article>
+<aside>
+<h2>Match setup</h2>
+<nav><button id="draftTest">Lv 24 · Draft</button><button id="trialTest">Lv 24 · Trial</button></nav>
+<p class="note">Replay the loaded draft teams with half growth and Light damage. Trial changes only the proposed moves and HP seeds. Both use the same seed.</p>
+<form id="setup">
+<div class="cols"><label>Roster<select id="pool"><option value="draft">Round 2 · 128</option><option value="trial">Trial · 128</option><option value="authored">Game · 64</option></select></label>
+<label>Opponents<select id="size"><option value="1">Wild · 1</option><option value="2">Trainer · 2</option><option selected value="3">Full party · 3</option></select></label>
+<label>Your level<input type="number" id="la" value="16" min="1" max="31" required></label><label>Foe level<input type="number" id="lb" value="16" min="1" max="31" required></label>
+<label>Foe strategy<select id="policy"><option value="reader">Counter</option><option value="tier">Best matchup</option><option value="uniform">Random</option></select></label>
+<label>Seed<input id="seed" type="number" value="42" required min="1" max="4294967295"></label></div>
+<div class="cols"><small>Your party</small><small>Opponent</small></div><div class="cols" id="slots"></div>
+<label><input style="display:inline;width:auto" type="checkbox" id="swaps" checked> Foe may switch</label>
+<p class="note">Lead first. Any stage is playable. Random teams use final forms and standalones.</p>
+<div class="line"><button type="button" id="shuffle">Randomize</button><button id="start">Start fight</button></div>
+<p id="err" role="alert"></p></form>
+<details><summary>Rules and controls</summary>
+<p class="note">Choose an attack by clicking or pressing its number. The opponent commits before you choose. Type arrows show the multiplier against its defense. The clash between attacks also decides damage. Switching takes 3, 6 or 9 damage if attacked. Two switches do no damage.</p>
+<p class="note">The counter strategy has a 50% chance to answer your last attack if possible. Otherwise it prefers the best matchup. Random samples attacks uniformly. All use the same optional conservative switch rule. No items, escape or gathering.</p>
+<p class="note">Device timing uses 29 conceal frames and 68 result frames at 52 fps. Press Space to advance early. Browser timing is approximate. Active match time includes your decisions. Rematch resets both teams and the random seed.</p>
+</details>
+</aside>
+</main>
+<section><h2>Same matchup, different HP</h2>
+<p id="matchDesc"></p><div class="scroll" id="local"></div>
+<p class="note">250 simulated fights per curve using the loaded parties and fixed order. The player uses Counter and can switch. Score counts draws as half wins. Changed includes any different win, loss or draw versus current HP. P90 is the round count that 90% of fights finish within.</p></section>
+<section><div class="line"><h2>Playtest notes</h2><button id="download">Export trials</button></div>
+<p class="note">Completed fights appear below. Rate the pace after each one. Results stay in this tab until you close or reload it.</p><div class="scroll" id="history">No completed fights yet.</div></section>
+<section><h2>How often does a winner barely survive?</h2>
+<div class="scroll" id="survival"></div>
+<p class="note">Level 16 · Round 2 final forms · current HP growth · Counter on both sides. In 11,616 duels only one side can hit a weakness. Win rate, median HP left and low HP (≤25%) refer to that side, with HP measured only on wins. Both threats shows low HP among winners of 3,000 duels where either side can hit a weakness. Sweeps count 3v3 battles won by the lead acting alone across 3,000 teams per rule.</p></section>
+<section><h2>How the roster plays · current chip</h2>
+<nav><select aria-label="Study roster" id="researchPool"><option value="draft">Round 2 roster</option><option value="authored">Game roster</option></select>
+<select aria-label="Study encounter" id="researchSize"><option value="3">Three opponents</option><option value="2">Two opponents</option><option value="1">One opponent</option></select></nav>
+<div class="scroll" id="study"></div>
+<p>Each row uses 1,000 matched fights between equal-level teams. The same random draws are reused across levels and curves. Both sides use Counter except lone opponents, who pick for type advantage. Samples use final forms and standalones, independent of level. These are controlled team sizes, not campaign encounters.</p>
+<p class="note">Current HP = 30 + 2 × level + seed × floor(level / 3). Half and third preserve the first eight levels and scale only the additional HP, rounding to the nearest point. All damage values stay fixed. The presentation estimate excludes decisions and assumes no skips.</p>
+</section>
+<script>
+(()=>{
+/*ENGINE*/
+const {pools,rule,order:types,images,rows,endurance}=/*DATA*/;
+const el=id=>document.getElementById(id);
+const label={current:'Current growth',half:'Half after Lv 8',third:'Third after Lv 8'};
+let config,teams,game,foe,curve='current',timer,next,started,ended,phase,matchRows,fast,timing;
+const records=[];
+const fmt=n=>n.toFixed(1);
+const names=t=>t.map(c=>c.name).join(' / ');
+function options(books){
+ const list=pools[el('pool').value].map(c=>'<option value="'+c.book+'">'+c.book+' · '+c.name+'</option>').join('');
+ el('slots').innerHTML=[0,1,2].flatMap(i=>['a','b'].map(s=>'<select id="'+s+i+'" aria-label="'+(s==='a'?'Your':'Foe')+' slot '+(i+1)+'">'+list+'</select>')).join('');
+ choose(books);size();
+}
+function choose(books){books.forEach((t,i)=>t.forEach((n,j)=>el((i?'b':'a')+j).value=n))}
+function size(){for(let i=1;i<=2;i++)el('b'+i).disabled=i>=+el('size').value}
+el('pool').onchange=()=>options([[3,6,9],[19,31,51]]);
+el('size').onchange=()=>{size();el('policy').value=+el('size').value===1?'tier':'reader'};
+el('shuffle').onclick=()=>{
+ const rng={value:(+el('seed').value+1)>>>0||1},pool=pools[el('pool').value].filter(c=>c.final);
+ el('seed').value=rng.value;
+ choose([0,1].map(()=>randomParty(pool,rng).map(c=>c.book)));
+ el('err').textContent='New lineup ready. Start fight to apply.';
+};
+function setup(){
+ const pool=pools[el('pool').value];
+ const parties=['a','b'].map(side=>[0,1,2].map(i=>el(side+i)).filter(s=>!s.disabled).map(s=>pool.find(c=>c.book===+s.value)));
+ if(parties.some(t=>!t.every(Boolean)||new Set(t).size!==t.length)){
+  el('err').textContent='Pick distinct creatures within each party.';return;
+ }
+ el('err').textContent='';
+ teams=parties;config={levelA:+el('la').value,levelB:+el('lb').value,seed:+el('seed').value,
+   chip:el('chip').value,policy:el('policy').value,swapB:el('swaps').checked,pool:el('pool').value};
+ matchRows=compare();
+ el('researchPool').value=config.pool==='trial'?'draft':config.pool;el('researchSize').value=teams[1].length;
+ restart();
+}
+el('setup').onsubmit=e=>{e.preventDefault();setup()};
+el('setup').oninput=()=>el('err').textContent='Start fight to apply the new setup.';
+function elapsed(){return started==null?0:((ended??performance.now())-started)/1000}
+function clock(){el('clock').textContent=fmt(elapsed())+' s · '+label[curve]}
+setInterval(clock,250);
+function restart(){
+ clearTimeout(timer);next=null;phase='pick';started=null;ended=null;fast=false;
+ game=battle(teams,{...config,curve},rule);
+ foe=game.ai(1);
+ el('log').innerHTML='';
+ el('message').textContent='Your opponent has chosen. Pick a move or switch.';
+ el('curveButtons').innerHTML=Object.keys(label).map(k=>'<button aria-pressed="'+(k===curve)+'" data-curve="'+k+'">'+label[k]+'</button>').join('');
+ draw();panels();
+}
+el('curveButtons').onclick=e=>{if(e.target.dataset.curve){curve=e.target.dataset.curve;restart()}};
+el('rematch').onclick=restart;
+function draw(){
+ clock();
+ el('round').textContent=game.winner!==null?'Finished · '+game.round+' rounds':'Round '+(game.round+(phase==='reveal'?0:1));
+ el('field').innerHTML=[1,0].map(i=>{
+  const s=game.sides[i],c=s.team[s.active],hp=s.health[s.active],max=s.max[s.active];
+  const defense=types.filter((_,k)=>c.mask&(1<<k)).join(' / ');
+  return '<div class="unit '+(i?'':'mine')+'"><div><small>'+(i?'Foe':'You')+' · Lv '+(i?config.levelB:config.levelA)+' · '+s.health.filter(Boolean).length+' left</small><h3>'+c.name+'</h3><span class="tag">'+defense+'</span><span class="hp"><i style="width:'+100*hp/max+'%"></i></span>'+hp+' / '+max+' HP</div><img alt="" src="'+images[c.book][i?'front':'back']+'"></div>';
+ }).join('');
+ const [me,enemy]=game.sides,defender=enemy.team[enemy.active];
+ const mine=me.team[me.active];
+ const strong=(a,b)=>a.moves.filter(m=>rule.hits[b.mask][m][m]===9);
+ const danger=strong(defender,mine),advantage=strong(mine,defender).length;
+ el('threat').textContent=game.winner!==null?'':danger.length?
+   (advantage?'Both sides can hit a weakness. ':'')+defender.name+' can hit your weakness with '+danger.map(m=>types[m]).join(' or ')+'.':
+   advantage?'Only you can hit a weakness. You can still lose the clash.':'Neither side can hit a weakness.';
+ const off=phase==='pick'?'':' disabled';
+ el('attacks').innerHTML=me.team[me.active].moves.map((m,i)=>{
+ const marker=rule.hits[defender.mask][m][m];
+ return '<button'+off+' data-move="'+m+'">'+(i+1)+' · '+types[m]+(marker===9?' ↑':marker===3?' ↓':'')+'</button>';
+ }).join('');
+ el('bench').innerHTML=me.team.map((c,i)=>i===me.active?'':'<button'+(me.health[i]?off:' disabled')+' data-swap="'+i+'">'+c.name+'<small>'+me.health[i]+' / '+me.max[i]+' HP</small></button>').join('');
+ el('skip').disabled=!next;
+}
+function pause(ms,fn){
+ const delay=ms*Number(el('speed').value);
+ if(!delay)return fn();
+ next=()=>{clearTimeout(timer);next=null;fn()};
+ el('skip').disabled=false;timer=setTimeout(next,delay);
+}
+el('skip').onclick=()=>{if(next){fast=true;next()}};
+el('speed').onchange=()=>{if(started!==null&&ended===null)timing='Mixed'};
+function pick(action){
+ if(phase!=='pick')return;
+ if(started===null){started=performance.now();timing=el('speed').selectedOptions[0].textContent}
+ phase='conceal';el('message').textContent='Both choices locked in…';draw();
+ pause(29000/52,()=>{
+  const events=game.resolve(action,foe);
+  phase='reveal';
+  let line=events.map((e,i)=>{
+    const who=teams[i][e.slot].name;
+    return (e.swap!==undefined?(i?'Foe sent in ':'You sent in ')+who:(i?'Foe’s ':'Your ')+who+' used '+types[e.move])+' · −'+e.hit+' HP'+(e.ko?' · KO':'');
+  }).join('  /  ');
+  if(events.every(e=>e.move!==undefined)){
+    const clash=rule.chart[events[0].move][events[1].move];
+    line+=(clash===1?' · Tied clash':clash>1?' · You won the clash':' · Foe won the clash');
+  }
+  if(events[0].ko!==events[1].ko){
+    const i=events[0].ko?1:0,s=game.sides[i],j=events[i].slot;
+    line+=' · '+s.team[j].name+' kept '+s.health[j]+' HP ('+fmt(100*s.health[j]/s.max[j])+'%)';
+  }
+  const log=document.createElement('p');log.textContent=game.round+' · '+line;el('log').prepend(log);
+  el('message').textContent=line;draw();
+  pause(68000/52,()=>{
+   if(game.winner===null){phase='pick';foe=game.ai(1)}
+   else{
+    ended=performance.now();phase='end';
+    const result=['Win','Loss'][game.winner]??(game.winner===-1?'Draw':'Timeout');
+    el('message').textContent=result+' · '+line;
+    records.unshift({...config,curve,player:names(teams[0]),foe:names(teams[1]),rounds:game.round,result,
+      seconds:fmt(elapsed()),swaps:game.sides[0].swaps,timing:timing,skipped:fast,rating:''});
+    historyTable();
+   }
+   draw();
+  });
+ });
+}
+el('attacks').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pick({move:+b.dataset.move})};
+el('bench').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)pick({swap:+b.dataset.swap})};
+document.onkeydown=e=>{
+ if(e.repeat||e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(/^[1-5]$/.test(e.key))el('attacks').children[+e.key-1]?.click();
+ if(e.code==='Space'&&next){e.preventDefault();el('skip').click()}
+};
+function table(id,headers,lines){
+ el(id).innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+lines.map(([active,...row])=>'<tr class="'+(active?'active':'')+'">'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function historyTable(){
+ table('history',['Roster','Pace','Chip','Level','Foes','Rounds','Time','Result','Feel'],records.map((r,i)=>[false,r.pool,label[r.curve],chipModes[r.chip],r.levelA,r.foe,r.rounds,r.seconds+' s',r.result,
+ '<select aria-label="Rate fight" data-row="'+i+'">'+['','Too short','Right','Too long'].map(v=>'<option '+(r.rating===v?'selected':'')+'>'+v+'</option>').join('')+'</select>']));
+}
+el('history').onchange=e=>records[e.target.dataset.row].rating=e.target.value;
+el('download').onclick=()=>{
+ if(!records.length)return;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));a.download='playtest.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+function compare(){
+ let ref=[];
+ return Object.keys(curves).map(c=>{
+  const games=Array.from({length:250},(_,i)=>simulate(teams,{...config,curve:c,seed:(config.seed+Math.imul(i,2654435761))>>>0},rule));
+  if(c==='current')ref=games.map(g=>g.winner);
+  return {...measure(games),curve:c,changed:games.filter((g,i)=>g.winner!==ref[i]).length};
+ });
+}
+function panels(){
+ table('survival',['Chip','Win rate','Median HP left','Low HP','Both threats','3v3 rounds','Sweeps'],
+   endurance.filter(r=>r.level===16).map(r=>[config.chip===r.chip,chipModes[r.chip],fmt(100*r.wins/r.duels)+'%',fmt(r.medianLeft)+'%',fmt(r.lowPct)+'%',fmt(r.tradeLowPct)+'%',fmt(r.meanRounds),fmt(r.sweepPct)+'%']));
+ el('matchDesc').textContent=config.pool+' · '+names(teams[0])+' (Lv '+config.levelA+') vs '+names(teams[1])+' (Lv '+config.levelB+') · '+chipModes[config.chip];
+ table('local',['Curve','Lead HP','Mean rounds','Median','P90','Score','Changed'],matchRows.map(r=>[r.curve===curve,label[r.curve],maxHP(teams[0][0],config.levelA,r.curve),fmt(r.mean),r.median,r.p90,fmt(r.score)+'%',fmt(100*r.changed/r.n)+'%']));
+ research();
+}
+function research(){
+ const source=rows.filter(r=>r.pool===el('researchPool').value&&r.foes===+el('researchSize').value);
+ table('study',['Level','Growth','Mean rounds','Median','P90','Presentation','Changed'],source.map(r=>[r.curve===curve,r.level,label[r.curve],fmt(r.mean)+'<span class="bar"><i style="width:'+100*r.mean/Math.max(...source.map(x=>x.mean))+'%"></i></span>',r.median,r.p90,fmt(r.mean*97/52)+' s',fmt(100*r.changed/r.n)+'%']));
+}
+el('researchPool').onchange=el('researchSize').onchange=research;
+for(const [key,name] of Object.entries(chipModes))el('chip').add(new Option(name,key));
+el('chip').onchange=()=>{config.chip=el('chip').value;matchRows=compare();restart()};
+function preset(pool,books){
+ const current=books??teams.map(t=>t.map(c=>c.book));
+ el('pool').value=pool;el('size').value=current[1].length;
+ el('la').value=el('lb').value=24;
+ el('chip').value=curve='half';
+ if(config){
+  el('seed').value=config.seed;el('policy').value=config.policy;el('swaps').checked=config.swapB;
+ }
+ options(current);setup();
+}
+el('draftTest').onclick=()=>preset('draft');
+el('trialTest').onclick=()=>preset('trial');
+const start=new URLSearchParams(location.search);
+const lineup=(start.get('foe')||'').split(',').map(Number);
+if(start.has('study')){
+ const enemy=lineup.length===3&&new Set(lineup).size===3&&lineup.every(n=>pools.draft.some(c=>c.book===n))?lineup:[21,55,46];
+ const own=(start.get('you')||'').split(',').map(Number);
+ const player=own.length===3&&new Set(own).size===3&&own.every(n=>pools.draft.some(c=>c.book===n))?own:[80,91,9];
+ preset(start.get('study')==='trial'?'trial':'draft',[player,enemy]);
+}else{options([[80,91,9],[114,42,64]]);setup();}
+})();
+</script></html>
