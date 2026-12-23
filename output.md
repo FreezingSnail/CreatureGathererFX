@@ -344,3 +344,18 @@ make fxtest-compile-all passed 54 silent suites in 80s. make clean-build-artifac
 preview then CLEAN_APPLY=1. Build 2 GiB, evidence 1.4 MiB, 55 GiB free.
 Elapsed ~21 min including parallel workers (~16 min through save diagnostics),
 3 gate attempts (~6 min total), orchestration and checks overlapped.
+
+## 2026-12-23 CreatureGathererFX-sq0f — Compendium lure mock
+Base 766b870. Standalone docs/lure-book.html, Pearl review screens and
+tools/balance/build-lure-book.mjs. No firmware or game content changes.
+node tools/balance/build-lure-book.mjs --check passed against the packed cart.
+Chrome launch closed and Firefox headless produced no screenshot. Used
+NODE_PATH="$PWD/build/studies/atlas-render/node_modules:$PWD/../CreatureGathererTools/ui/node_modules"
+with node build/studies/book/render.cjs and node build/studies/book/input.cjs
+to test 14 entries, 38 routes, three sample saves, key and button events,
+discovery locks and alternate sources. Inspected four native 128×64 screens
+and enlarged Pearl sheet. Browser layout unverified. Shared build 2 GiB,
+scratch 52 KiB and 55 GiB free. Astra reviewed design constraints in parallel.
+make final-gate ARDENS="$ARDENS" with local tools passed 20261223T233945Z-50574,
+168s, make suite-report 52/52, flash 28940 and RAM 1897 unchanged. Mock and
+review ~9 min including local harness, gate overlapped the last checks.
