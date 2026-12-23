@@ -77,18 +77,14 @@ inline uint8_t relation(uint8_t moveType, uint8_t defendType)
 }
 #endif
 
-// Damage bases and x1.5/x0.5/x1 as tenths (fixed point, no float).
-enum : uint8_t { DMG_WIN = 14, DMG_CHIP = 4, DMG_TRADE = 6 };
-enum : uint8_t { MOD_HALF = 5, MOD_SAME = 10, MOD_BONUS = 15 };
+// All bases are positive and even. Count modifiers in half units so every
+// product is exact and fits in a byte, including 14 x 1.5.
+enum : uint8_t { DMG_WIN = 14, DMG_CHIP = 4, DMG_TRADE = 6, DMG_SWITCH = 6 };
+enum : uint8_t { MOD_HALF = 1, MOD_SAME = 2, MOD_BONUS = 3 };
 
-#ifdef __AVR__
-__attribute__((noinline))
-#endif
-inline uint8_t scaleDamage(uint8_t base, uint8_t modifier10)
+inline uint8_t scaleDamage(uint8_t base, uint8_t halfUnits)
 {
-    const uint16_t scaled =
-        (static_cast<uint16_t>(base) * modifier10 + 5u) / 10u;
-    return scaled == 0 ? 1 : static_cast<uint8_t>(scaled);
+    return static_cast<uint8_t>((base / 2) * halfUnits);
 }
 
 // Advantage-first creature-type matchup: any beaten defender type gives x1.5,
@@ -277,15 +273,13 @@ inline Outcome resolveRound(State &state, const Action actions[2],
         // Both swaps complete and deal zero damage.
         out.relation = NO_TYPE;
     } else if (switchPick[0] || switchPick[1]) {
-        // The side that did not switch lands a default win against the
-        // incoming creature's type, scaled by the attacker's move matchup.
+        // Only an attack can damage the incoming creature.
         const uint8_t attacker = switchPick[0] ? 1 : 0;
         const uint8_t defender = 1 - attacker;
-        const Member &att = state.sides[attacker].members[state.sides[attacker].active];
         const Member &incoming = state.sides[defender].members[state.sides[defender].active];
         if (moveType[attacker] != NO_TYPE) {
             damage[defender] = scaleDamage(
-                DMG_WIN,
+                DMG_SWITCH,
                 creatureModifier(moveType[attacker], incoming.types, incoming.typeCount));
         }
         out.relation = NO_TYPE;

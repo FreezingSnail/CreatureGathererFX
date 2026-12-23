@@ -1,7 +1,7 @@
 import {hp} from './sweep.mjs';
 
 const MAX_ROUNDS = 200;
-const WIN_HIT = 14;
+const SWITCH_HIT = 6;
 
 function random32(state) {
   state.value ^= state.value << 13;
@@ -86,7 +86,7 @@ function incomingDamage(attacker, incoming, rules) {
     if (value === 0.5) resisted = true;
   }
   if (modifier === 1 && resisted) modifier = 0.5;
-  return Math.max(1, Math.round(WIN_HIT * modifier));
+  return Math.max(1, Math.round(SWITCH_HIT * modifier));
 }
 
 /**

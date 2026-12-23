@@ -273,8 +273,8 @@ void DuelSwitchSuite(TestSuite &suite)
         duel::resolveRound(state, actions, rng, out);
         test.assert(state.sides[1].active, static_cast<uint8_t>(1), "foe switched");
         test.assert(out.damage[0], static_cast<uint8_t>(0), "switcher deals no damage");
-        // spirit (player) beats spirit? no: spirit vs spirit neutral -> 14.
-        test.assert(out.damage[1], static_cast<uint8_t>(14), "default win 14");
+        // A neutral attack catches a voluntary switch for the base trade hit.
+        test.assert(out.damage[1], static_cast<uint8_t>(6), "switch hit base 6");
     }
 
     // Both switch: zero damage, both active change.
@@ -307,20 +307,42 @@ void DuelSwitchSuite(TestSuite &suite)
         duel::State state = makeState(
             makeMember(1, playerTypes, 1, playerOpts, 1, 100),
             makeMember(2, foeTypes, 1, foeOpts, 1, 100));
-        // Incoming is a fresh creature with only 10 HP.
+        // Fire beats plant: the switch hit is base 6 x1.5 = 9.
         const uint8_t incomingTypes[1] = {Plant};
         const uint8_t incomingOpts[1] = {Spirit};
-        state.sides[1].members[1] = makeMember(3, incomingTypes, 1, incomingOpts, 1, 10);
+        state.sides[1].members[1] = makeMember(3, incomingTypes, 1, incomingOpts, 1, 9);
         state.sides[1].count = 2;
         const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
                                          {duel::ActionKind::Switch, 1}};
         battle::Rng rng = makeRng();
         duel::RoundResult out = {};
         duel::resolveRound(state, actions, rng, out);
+        test.assert(out.damage[1], static_cast<uint8_t>(9), "bonus switch hit is 9");
         test.assert(state.sides[1].members[1].hp, static_cast<uint8_t>(0),
                     "incoming KO'd");
         test.assert(state.sides[1].active, static_cast<uint8_t>(0),
                     "incoming KO reverts to the outgoing member");
+    }
+
+    // A weak matchup scales the switch hit down from 6 to 3.
+    {
+        const uint8_t playerTypes[1] = {Fire};
+        const uint8_t foeTypes[1] = {Spirit};
+        const uint8_t playerOpts[1] = {Fire};
+        const uint8_t foeOpts[1] = {Spirit};
+        duel::State state = makeState(
+            makeMember(1, playerTypes, 1, playerOpts, 1, 100),
+            makeMember(2, foeTypes, 1, foeOpts, 1, 100));
+        const uint8_t incomingTypes[1] = {Spirit};
+        const uint8_t incomingOpts[1] = {Fire};
+        state.sides[1].members[1] = makeMember(3, incomingTypes, 1, incomingOpts, 1, 100);
+        state.sides[1].count = 2;
+        const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
+                                         {duel::ActionKind::Switch, 1}};
+        battle::Rng rng = makeRng();
+        duel::RoundResult out = {};
+        duel::resolveRound(state, actions, rng, out);
+        test.assert(out.damage[1], static_cast<uint8_t>(3), "weak switch hit is 3");
     }
 
     suite.addTest(test);

@@ -35,12 +35,12 @@ The shipped battle is a hidden-simultaneous-pick duel over a five-type complete 
 |---|---|
 | Attack vs attack, one beats the other | Winner deals **14**, loser chips **4** |
 | Attack vs attack, mirror or neutral | Both deal **6** (trade) |
-| Exactly one side switches | The non-switching side lands a default win (**14**) against the incoming creature |
+| Attack vs voluntary switch | The incoming creature takes **6** base damage (3 resisted, 6 neutral, 9 weak). Switching against WAIT deals no damage |
 | Both switch | No damage |
-| Exactly one side waits | The other lands a default win (**14**) |
+| Attack vs WAIT | The waiting creature takes a default hit (**14** base) |
 | Both wait / unusable kit | No damage |
 
-Every attack then multiplies its base by its own matchup against the defender: **×1.5** if the move type beats any of the defender's types, **×0.5** if it loses to any, otherwise ×1 (advantage checked first; no stacking of dual weaknesses). Fixed-point tenths, rounded up, minimum 1. Both damages are computed against the same pre-hit state and applied together, so simultaneous KOs are exact; if both sides are wiped the duel is a DRAW. A KO on a member that was swapped in reverts to the (living) outgoing member; otherwise the first living member promotes.
+Every attack then multiplies its base by its own matchup against the defender: **×1.5** if the move type beats any of the defender's types, **×0.5** if it loses to any, otherwise ×1 (advantage checked first; no stacking of dual weaknesses). The modifiers are stored in half units. All damage bases are even, so the result is exact. Both damages are computed against the same pre-hit state and applied together, so simultaneous KOs are exact; if both sides are wiped the duel is a DRAW. A KO on a member that was swapped in reverts to the (living) outgoing member; otherwise the first living member promotes.
 
 ## Attack kits
 

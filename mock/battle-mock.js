@@ -417,7 +417,7 @@ function duelPick(state, index) {
 // Flat scoring: relation only, fixed damage, no power or affinity. Two
 // spellings ride on it — pure RPS (flat) and RPS plus the creature-type bonus
 // on winning hits (bonus).
-const FLAT_WIN = 14, FLAT_CHIP = 4, FLAT_TRADE = 6;
+const FLAT_WIN = 14, FLAT_CHIP = 4, FLAT_TRADE = 6, SWITCH_HIT = 6;
 
 // Creature-type bonus: your move's type against the opposing creature's types.
 // 1.5 when it beats any of them, else 1 (bonus-only, no penalty).
@@ -525,13 +525,9 @@ function duelResolve(state) {
     duelState.activeSlot[switcher] = switchTargetSlot(state, switcher, duelState.picks[switcher]);
     const attackerSide = 1 - switcher;
     const attackerMove = attackerSide === 0 ? yourMove : foeMove;
-    const incoming = duelCreature(state, switcher);
-    const incomingTypes = duelTypeList(state, switcher);
-    const modifier = scoring === 'bonus' && attackerMove.type
-      ? (incomingTypes.some((type) => duelBeats(state, attackerMove.type, type)) ? 1.5
-        : incomingTypes.some((type) => duelValue(state, attackerMove.type, type) === 0.5) ? 0.5 : 1)
-      : 1;
-    const hit = Math.max(1, Math.round(FLAT_WIN * modifier));
+    const hit = !attackerMove ? 0 : scoring === 'bonus'
+      ? Math.round(SWITCH_HIT * duelCreatureBonus(state, attackerSide, attackerMove.type))
+      : FLAT_WIN;
     if (attackerSide === 0) yourDamage = hit; else foeDamage = hit;
     duelState.lines = ['DEFAULT WIN', `-${yourDamage} -${foeDamage}`];
     duelState.last = [yourMove ? yourMove.type : null, foeMove ? foeMove.type : null];

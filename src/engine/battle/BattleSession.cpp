@@ -500,6 +500,16 @@ void BattleSession::duelCommitOpponent()
     duelCommittedOpponent_ = {duel::ActionKind::Attack, pool[rng_.roll(count)]};
 }
 
+// A non-attacking side deals zero damage. Unpack the target only when
+// needed, after both voluntary switches have resolved.
+static uint8_t attackModifier(uint8_t move, uint8_t defender)
+{
+    if (move == duel::NO_TYPE) return 0;
+    uint8_t types[2];
+    const uint8_t count = duel::activeTypes(defender, types);
+    return duel::creatureModifier(move, types, count);
+}
+
 // One atomic round: attacks, switches and WAIT resolve together against the
 // same pre-hit state. Returns false only for the still-legacy gather/escape
 // bridge, which the caller then handles.
@@ -600,77 +610,39 @@ bool BattleSession::duelResolveRound()
         attackType[opponentSide] =
             duelOptionType(state_, opponentSide, opponentDuel.index);
 
-    uint8_t playerTypes[2], opponentTypes[2];
-    const uint8_t playerTypeCount =
-        duel::activeTypes(state_.active[playerSide].duelTypes, playerTypes);
-    const uint8_t opponentTypeCount =
-        duel::activeTypes(state_.active[opponentSide].duelTypes, opponentTypes);
-
-    uint8_t damage[2] = {0, 0};
-    uint8_t bothAttackFeedback = 0;
-    const bool playerAttacks = attackType[playerSide] != duel::NO_TYPE;
-    const bool opponentAttacks = attackType[opponentSide] != duel::NO_TYPE;
-    if (playerSwitch && opponentSwitch) {
-        // Both swaps complete and deal zero damage.
-    } else if (playerAttacks && opponentAttacks) {
+    const uint8_t playerMod = attackModifier(
+        attackType[playerSide], state_.active[opponentSide].duelTypes);
+    const uint8_t opponentMod = attackModifier(
+        attackType[opponentSide], state_.active[playerSide].duelTypes);
+    uint8_t playerBase = opponentSwitch ? duel::DMG_SWITCH : duel::DMG_WIN;
+    uint8_t opponentBase = playerSwitch ? duel::DMG_SWITCH : duel::DMG_WIN;
+    duel::Feedback feedback;
+    if (playerMod && opponentMod) {
         const uint8_t rel =
             duel::relation(attackType[playerSide], attackType[opponentSide]);
-        const uint8_t playerMod = duel::creatureModifier(
-            attackType[playerSide], opponentTypes, opponentTypeCount);
-        const uint8_t opponentMod = duel::creatureModifier(
-            attackType[opponentSide], playerTypes, playerTypeCount);
-        bothAttackFeedback =
-            static_cast<uint8_t>(duel::attackFeedback(rel, playerMod, opponentMod));
-        if (rel == duel::REL_WIN) {
-            damage[opponentSide] = duel::scaleDamage(duel::DMG_WIN, playerMod);
-            damage[playerSide] = duel::scaleDamage(duel::DMG_CHIP, opponentMod);
-        } else if (rel == duel::REL_LOSE) {
-            damage[playerSide] = duel::scaleDamage(duel::DMG_WIN, opponentMod);
-            damage[opponentSide] = duel::scaleDamage(duel::DMG_CHIP, playerMod);
-        } else {
-            // Trade: each side's outgoing hit scales by its OWN matchup and lands
-            // on the opponent, so damage[playerSide] (received) uses the foe's mod
-            // and damage[opponentSide] uses the player's mod (mock/duel-bonus).
-            damage[opponentSide] = duel::scaleDamage(duel::DMG_TRADE, playerMod);
-            damage[playerSide] = duel::scaleDamage(duel::DMG_TRADE, opponentMod);
-        }
+        feedback = duel::attackFeedback(rel, playerMod, opponentMod);
+        if (rel == duel::REL_WIN) opponentBase = duel::DMG_CHIP;
+        else if (rel == duel::REL_LOSE) playerBase = duel::DMG_CHIP;
+        else playerBase = opponentBase = duel::DMG_TRADE;
+    } else if (playerGathering) {
+        feedback = duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::Hit)
+            ? duel::Feedback::Gathered : duel::Feedback::Gather;
+    } else if (playerSwitch && opponentSwitch) {
+        feedback = duel::Feedback::Swap;
     } else {
-        // Exactly one side lands a default win (the other switched or waited).
-        if (playerAttacks) {
-            damage[opponentSide] = duel::scaleDamage(
-                duel::DMG_WIN, duel::creatureModifier(attackType[playerSide],
-                                                      opponentTypes, opponentTypeCount));
-        } else if (opponentAttacks) {
-            damage[playerSide] = duel::scaleDamage(
-                duel::DMG_WIN, duel::creatureModifier(attackType[opponentSide],
-                                                      playerTypes, playerTypeCount));
-        }
+        feedback = playerMod || opponentMod
+            ? duel::Feedback::DefaultWin : duel::Feedback::Wait;
     }
 
-    // Publish the compact round facts the duel UI reveals: both folded move
-    // types, both damage amounts, and the caption kind. The player's relation is
-    // against the opponent's move; the bonus label rides on the winning side.
+    // Damage is indexed by the recipient.
+    uint8_t damage[2];
+    damage[playerSide] = duel::scaleDamage(opponentBase, opponentMod);
+    damage[opponentSide] = duel::scaleDamage(playerBase, playerMod);
     state_.reveal[playerSide] = attackType[playerSide];
     state_.reveal[opponentSide] = attackType[opponentSide];
     state_.damage[playerSide] = damage[playerSide];
     state_.damage[opponentSide] = damage[opponentSide];
-    if (playerGathering) {
-        // P04: a hit has already granted its lure at acceptance, so the band
-        // can name the draw without ending the battle; a miss keeps the
-        // in-progress gather caption. P12 owns the final draw wording.
-        state_.feedback = static_cast<uint8_t>(
-            duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::Hit)
-                ? duel::Feedback::Gathered
-                : duel::Feedback::Gather);
-    } else if (playerSwitch && opponentSwitch) {
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Swap);
-    } else if (playerAttacks && opponentAttacks) {
-        state_.feedback = bothAttackFeedback;
-    } else if (playerAttacks || opponentAttacks) {
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::DefaultWin);
-    } else {
-        state_.feedback = static_cast<uint8_t>(duel::Feedback::Wait);
-    }
+    state_.feedback = static_cast<uint8_t>(feedback);
 
     // Ordinary gather (P04): no gauge progress here -- the attempt was
     // rolled and granted at acceptance, before the opponent's committed
@@ -701,15 +673,9 @@ bool BattleSession::duelResolveRound()
     ActionResult promotion;
     for (uint8_t side = 0; side < 2; ++side) {
         if (state_.active[side].hp != 0) continue;
-        uint8_t target = 255;
-        if (outgoing[side] != 255 && outgoing[side] != state_.activeSlot[side]) {
-            const uint8_t original = outgoing[side];
-            const uint8_t bench = original < state_.activeSlot[side]
-                ? original : static_cast<uint8_t>(original - 1);
-            if (state_.bench[side][bench].hp != 0) target = original;
-        }
-        if (target == 255)
-            target = firstLiveBenchSlot(static_cast<Side>(side));
+        // The outgoing member was alive on entry and benched before damage.
+        const uint8_t target = outgoing[side] != 255
+            ? outgoing[side] : firstLiveBenchSlot(static_cast<Side>(side));
         if (target != 255)
             applySwitch(state_, static_cast<Side>(side), target, true, promotion);
     }

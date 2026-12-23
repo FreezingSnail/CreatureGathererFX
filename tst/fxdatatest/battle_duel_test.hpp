@@ -202,12 +202,13 @@ void battle_duel_device_test(FxTest &test)
         state.sides[1].active = 0;
         const uint8_t foeOpts[1] = {Spirit};
         state.sides[1].members[0] = makeMember(2, Spirit, foeOpts, 1, 100);
-        state.sides[1].members[1] = makeMember(3, Plant, foeOpts, 1, 10);
+        state.sides[1].members[1] = makeMember(3, Plant, foeOpts, 1, 9);
         const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
                                          {duel::ActionKind::Switch, 1}};
         battle::Rng rng = makeRng();
         duel::RoundResult out = {};
         duel::resolveRound(state, actions, rng, out);
+        test.expectEq(out.damage[1], 9, F("switchHitBonus"));
         test.expectEq(state.sides[1].members[1].hp, 0, F("inKO"));
         test.expectEq(state.sides[1].active, 0, F("revert"));
     }

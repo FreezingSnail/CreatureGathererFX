@@ -463,7 +463,7 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
 
     state.bench[0][0].id = slot0Id;
     state.bench[0][0].level = slot0Level;
-    state.bench[0][0].hp = 10; // incoming: dies to the default win
+    state.bench[0][0].hp = 9; // incoming: dies to the bonus switch hit
     state.bench[0][1].id = player.party[1].id;
     state.bench[0][1].level = player.party[1].level;
     state.bench[0][1].hp = 50; // living first-live slot that must NOT be chosen
@@ -483,6 +483,34 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
                 "the restored member is the outgoing creature");
     test.assert(state.active[0].hp, static_cast<uint8_t>(50),
                 "the restored member keeps its original-slot HP");
+    test.assert(state.damage[0], static_cast<uint8_t>(9),
+                "incoming switch damage uses base 6 with the type bonus");
+    test.assert(state.feedback, static_cast<uint8_t>(duel::Feedback::DefaultWin),
+                "switch hit keeps the default-win feedback caption");
+}
+
+// A switch does not create an attack when the opponent is waiting or has an
+// unusable kit; that turn keeps the no-damage result.
+void duelSwitchAgainstWaitDealsNoDamage(Test &test) {
+    preparePlayer();
+    battle::BattleSession session;
+    session.setRng({scriptedRng});
+    rngDraws = 0;
+    session.beginWild(4, 1, false, 0);
+    battle::BattleState &state = session.stateForTest();
+    state.active[1].attackMask = 0;
+    const uint8_t incomingSlot = 1;
+    const uint8_t hpBefore = state.bench[0][0].hp;
+
+    test.assert(session.submitIntent({MenuIntentKind::SelectParty, incomingSlot}), true,
+                "switch against waiting opponent submits");
+    uint16_t revealTicks = 0;
+    test.assert(runToResult(session, revealTicks), true,
+                "switch against waiting opponent resolves");
+    test.assert(state.damage[0], static_cast<uint8_t>(0),
+                "WAIT does no damage to incoming member");
+    test.assert(state.active[0].hp, hpBefore,
+                "incoming member keeps its HP against WAIT");
 }
 
 // An ordinary KO promotes the lowest living original slot.
@@ -2928,6 +2956,10 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     Test swapKo("duelSwapKoRevertsToOutgoing");
     duelSwapKoRevertsToOutgoing(swapKo);
     suite.addTest(swapKo);
+
+    Test swapWait("duelSwitchAgainstWaitDealsNoDamage");
+    duelSwitchAgainstWaitDealsNoDamage(swapWait);
+    suite.addTest(swapWait);
 
     Test promote("duelOrdinaryKoPromotesFirstLiving");
     duelOrdinaryKoPromotesFirstLiving(promote);

@@ -115,7 +115,7 @@ data test re-runs the proof over all 64 creatures.
 - **Switching** forfeits the round: teams are 3v3, rolled randomly from the battle seed at start
   (rerolling the seed rerolls teams; the spike uses one pinned creature per side to isolate the read
   model). Picking the swap cell sends out the next living member and hands the other side a default
-  win on the arrival — flat 14, or 21 in the bonus spelling when the attacker's move type beats it.
+  win on the arrival — 14 in flat mode or 3, 6 or 9 in bonus mode based on the incoming types.
   Both sides switching deals no damage. A KO on an incoming swap reverts to the outgoing creature; a
   side loses only when all three members have fainted. The AI switches only when its active kit
   holds no counter for its guess and a living member does; it picks the member holding the counter.

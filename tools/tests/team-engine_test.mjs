@@ -90,11 +90,11 @@ test('opponent picks against outgoing defense but hits the incoming mask',()=>{
   r.hits[2][2][2]=9;
   r.hits[2][2][0]=2;
   r.hits[4][0][0]=9;
-  r.hits[4][0][1]=10;
+  r.hits[4][0][1]=9;
   const result=duel(a,b,r,{level:1,policyA:'tier',swapA:true});
-  // 16 hits each for slots 0 and 2. Slot 1 takes 14 on entry plus two
-  // ten-point hits. Choosing after the switch or using its moves takes 3.
-  assert.equal(result.rounds,35);
+  // 16 hits each for slots 0 and 2. Slot 1 takes 6 on entry plus three
+  // nine-point hits. Choosing after the switch or using its moves takes 4.
+  assert.equal(result.rounds,36);
   assert.equal(result.winner,1);
   assert.deepEqual(result.switches,[1,0]);
 });

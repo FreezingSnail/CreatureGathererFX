@@ -293,8 +293,8 @@ test('switching forfeits the round: the non-switcher lands a default win', () =>
   M.duelResolve(swap);
   assert.equal(swap.duelState.lines[0], 'DEFAULT WIN');
   assert.equal(swap.duelState.activeSlot[0], 1, 'player swap applied');
-  // cloud folds to water; fire loses to water -> modifier 0.5 -> round(14 * 0.5) = 7.
-  assert.equal(hp(swap, 0), incoming.maxHp - 7, 'incoming takes the default win');
+  // cloud folds to water; fire loses to water -> modifier 0.5 -> round(6 * 0.5) = 3.
+  assert.equal(hp(swap, 0), incoming.maxHp - 3, 'resisted entry hit');
   assert.equal(hp(swap, 1), M.creature(ember).maxHp, 'attacker untouched');
   // Targeted switch (AI-style encoding) goes to the requested slot.
   const targeted = make();
@@ -302,6 +302,17 @@ test('switching forfeits the round: the non-switcher lands a default win', () =>
   targeted.duelState.picks = [M.SWITCH_BASE + 2, 0];
   M.duelResolve(targeted);
   assert.equal(targeted.duelState.activeSlot[0], 2, 'targeted slot chosen');
+  assert.equal(hp(targeted, 0), M.creature(hedge).maxHp - 9, 'weak entry hit');
+  const neutral = make();
+  pinTeam(neutral, 0, [ember]);
+  pinTeam(neutral, 1, [hedge, ember]);
+  neutral.duelState.picks = [0, M.SWITCH_BASE + 1];
+  M.duelResolve(neutral);
+  assert.equal(hp(neutral, 1), M.creature(ember).maxHp - 6, 'neutral opponent entry hit');
+  const wait = make();
+  wait.duelState.picks = [-1, M.WAIT_PICK];
+  M.duelResolve(wait);
+  assert.equal(hp(wait, 0), incoming.maxHp, 'switch against WAIT is safe');
   // Both sides switch: no damage at all.
   const both = make();
   const beforeHp = JSON.parse(JSON.stringify(both.duelState.hp));
@@ -316,7 +327,7 @@ test('a KO on the incoming swap reverts to the outgoing creature, and the side d
   const hedge = index('hedge'), ember = index('ember'), cloud = index('cloud');
   const state = duelMock({ scoring: 'bonus', you: hedge, foe: ember, seed: 3 });
   pinTeam(state, 0, [hedge, cloud]);
-  state.duelState.hp[0][1] = 5; // fragile incoming
+  state.duelState.hp[0][1] = 3; // fragile incoming
   state.duelState.picks = [-1, 0];
   M.duelResolve(state);
   assert.equal(state.duelState.hp[0][1], 0, 'incoming faints');

@@ -42,7 +42,7 @@
     ['10', scoring === 'flat'
       ? 'Result — RPS WIN / RPS LOSE (flat 14 / 4), TRADE (6 both), or DEFAULT WIN (14) when the other side swaps.'
       : scoring === 'bonus'
-        ? 'Result — BONUS WIN / BONUS LOSE (×1.5), WEAK WIN / WEAK LOSE (×0.5), base RPS WIN / RPS LOSE (14 / 4), TRADE; DEFAULT WIN when the other side swaps.'
+        ? 'Result — BONUS WIN / BONUS LOSE (×1.5), WEAK WIN / WEAK LOSE (×0.5), base RPS WIN / RPS LOSE (14 / 4), TRADE; DEFAULT WIN (3, 6 or 9) when the other side swaps.'
         : 'Result — WHEEL WIN / WHEEL LOSE (damage scales with power), TRADE, or DEFAULT WIN when the other side swaps.'],
     ['11', 'AI READ — appears when the AI countered your previous type at the read rate.'],
   ];
