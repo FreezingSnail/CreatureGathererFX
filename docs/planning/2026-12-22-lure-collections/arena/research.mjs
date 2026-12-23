@@ -2,13 +2,13 @@
 import {survival} from './survival.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {input} from './inputs.mjs';
+import {input,studyRules} from './inputs.mjs';
 import {charts,roster} from '../../../../tools/balance/run.mjs';
 import {duel} from '../../../../tools/balance/team-engine.mjs';
 const here=new URL('.',import.meta.url);
 const pool=roster(input).filter(c=>c.final).sort((a,b)=>a.book-b.book);
 assert.equal(pool.length,78);
-const rules=charts()[0];
+const gameRules=charts()[0],rules=studyRules(gameRules);
 const src=['../../../../tools/balance/sweep.mjs','../../../../tools/balance/team-engine.mjs','arena.js']
  .map(p=>fs.readFileSync(new URL(p,here),'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')).join('\n');
 const {battle,random32,randomParty,maxHP,attackHit,simulate}=new Function(src+'\nreturn {battle,random32,randomParty,maxHP,attackHit,simulate}')();
@@ -75,8 +75,8 @@ function play([a,b,seed],settings=target){
 }
 for(const row of samples(305,300)){
  const [a,b,seed]=row;
- const g=play(row,{...target,curve:'current',chip:'current'});
- const ref=duel(a,b,rules,{level:24,seed,swapA:true,swapB:true});
+ const g=play(row);
+ const ref=duel(a,b,gameRules,{level:24,seed,swapA:true,swapB:true});
  assert.deepEqual([g.rounds,g.score,g.swaps],[ref.rounds,ref.winner===-1?.5:1-ref.winner,ref.switches[0]]);
 }
 const batch=samples(6047,6000);

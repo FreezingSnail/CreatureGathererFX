@@ -71,8 +71,8 @@ void Creature::loadDuelTypes(CreatureData_t seed) {
 }
 
 void Creature::setStats(CreatureData_t seed) {
-    // need to bulk up lineraly
-    this->hp = seedToStat((seed.hpSeed)) + 30;
+    level = clampLevel(level);
+    this->hp = levelHP(seed.hpSeed, level);
 }
 
 // some ai to find best advantage should move this out of this class though
@@ -82,6 +82,5 @@ uint8_t Creature::getAdvantage(DualType opponent) {
 }
 
 uint8_t Creature::seedToStat(uint8_t seed) {
-    return 2 * level + (seed * (level / 3));
-    // return (2*this->level)*(seed/3);
+    return static_cast<uint8_t>(levelHP(seed, level) - 30u);
 }

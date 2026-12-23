@@ -47,7 +47,7 @@ level = 16
 [[evolution.edge]]
 from_id = 33
 to_id = 34
-level = 24
+level = 20
 
 [[evolution.edge]]
 from_id = 35
@@ -57,7 +57,7 @@ level = 16
 [[evolution.edge]]
 from_id = 37
 to_id = 38
-level = 16
+level = 8
 
 [[evolution.edge]]
 from_id = 40
@@ -82,7 +82,7 @@ level = 16
 [[evolution.edge]]
 from_id = 49
 to_id = 50
-level = 24
+level = 20
 
 [[evolution.edge]]
 from_id = 51
@@ -97,7 +97,7 @@ level = 16
 [[evolution.edge]]
 from_id = 56
 to_id = 57
-level = 16
+level = 8
 
 [[evolution.edge]]
 from_id = 58
@@ -113,6 +113,116 @@ level = 16
 from_id = 62
 to_id = 63
 level = 16
+
+[[evolution.edge]]
+from_id = 38
+to_id = 80
+level = 16
+
+[[evolution.edge]]
+from_id = 57
+to_id = 116
+level = 16
+
+[[evolution.edge]]
+from_id = 64
+to_id = 65
+level = 14
+
+[[evolution.edge]]
+from_id = 68
+to_id = 69
+level = 14
+
+[[evolution.edge]]
+from_id = 70
+to_id = 71
+level = 8
+
+[[evolution.edge]]
+from_id = 71
+to_id = 90
+level = 16
+
+[[evolution.edge]]
+from_id = 72
+to_id = 73
+level = 8
+
+[[evolution.edge]]
+from_id = 73
+to_id = 79
+level = 16
+
+[[evolution.edge]]
+from_id = 75
+to_id = 76
+level = 14
+
+[[evolution.edge]]
+from_id = 77
+to_id = 78
+level = 14
+
+[[evolution.edge]]
+from_id = 81
+to_id = 82
+level = 14
+
+[[evolution.edge]]
+from_id = 84
+to_id = 85
+level = 14
+
+[[evolution.edge]]
+from_id = 87
+to_id = 88
+level = 14
+
+[[evolution.edge]]
+from_id = 92
+to_id = 93
+level = 8
+
+[[evolution.edge]]
+from_id = 93
+to_id = 97
+level = 16
+
+[[evolution.edge]]
+from_id = 105
+to_id = 106
+level = 14
+
+[[evolution.edge]]
+from_id = 108
+to_id = 109
+level = 8
+
+[[evolution.edge]]
+from_id = 109
+to_id = 110
+level = 16
+
+[[evolution.edge]]
+from_id = 119
+to_id = 120
+level = 16
+
+[[evolution.edge]]
+from_id = 121
+to_id = 122
+level = 14
+
+[[evolution.edge]]
+from_id = 123
+to_id = 119
+level = 8
+
+[[evolution.edge]]
+from_id = 125
+to_id = 126
+level = 14
 
 [[learn]]
 species = 9

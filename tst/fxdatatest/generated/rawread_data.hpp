@@ -3,9 +3,9 @@
 
 // fxdata symbol opponent_seeds + 0x000000: parsed opponent seed 0.
 constexpr OpponentSeed rawReadOpponentSeed = {
-    { 0, 31, 1 },
-    { 3, 31, 1 },
-    { 6, 31, 1 },
+    { 0, 24, 1 },
+    { 3, 24, 1 },
+    { 6, 24, 1 },
 };
 
 // fxdata symbol opponent_seeds + 0x000000: first FX data cursor page.

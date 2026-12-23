@@ -492,7 +492,7 @@ inline void test_huskfield_journey(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 14 && s1 == 39 && s2 == 26 &&
+          s0 == 67 && s1 == 39 && s2 == 26 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && LureStation::active() &&

@@ -29,7 +29,7 @@ item_id = 11
 count = 1
 
 [encounters]
-allowed_species = [9, 10, 14, 15, 23, 27, 28, 48, 49, 50, 51, 52]
+allowed_species = [9, 10, 14, 15, 23, 27, 28, 48, 49, 50, 51, 52, 92, 95, 108, 112]
 level_min = 12
 level_max = 14
 table_count = 5
@@ -59,6 +59,22 @@ species = [50, 28, 50, 15, 48, 28, 49, 15, 48, 9]
 name = "earth"
 lure_type = 3
 species = [51, 52, 51, 14, 48, 52, 49, 14, 48, 9]
+
+[[draw.chance]]
+species = 92
+percent = 50
+
+[[draw.chance]]
+species = 95
+percent = 50
+
+[[draw.chance]]
+species = 108
+percent = 50
+
+[[draw.chance]]
+species = 112
+percent = 50
 
 [[draw.chance]]
 species = 9
@@ -129,19 +145,39 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 48, 27]
+species = [92, 48, 27]
 [[station.group]]
 lure_type = 1
-species = [49, 23, 10]
+species = [49, 23, 95]
 [[station.group]]
 lure_type = 2
-species = [50, 28, 15]
+species = [50, 28, 108]
 [[station.group]]
 lure_type = 3
-species = [51, 52, 14]
+species = [51, 52, 112]
 
 [labels]
 glyph_width = 5
+
+[[labels.creature]]
+species = 92
+text = "Chiplet"
+width = 35
+
+[[labels.creature]]
+species = 95
+text = "TearDrop"
+width = 40
+
+[[labels.creature]]
+species = 108
+text = "Filing"
+width = 30
+
+[[labels.creature]]
+species = 112
+text = "Pyrite"
+width = 30
 
 [[labels.creature]]
 species = 10

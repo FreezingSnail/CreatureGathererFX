@@ -735,7 +735,7 @@ test-encounter-profile: encounter-profile-check
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tools/tests/encounter-profile_test.cpp -o "$(ENCOUNTER_PROFILE_TEST_BIN)"
 	"$(ENCOUNTER_PROFILE_TEST_BIN)"
 
-$(ENCOUNTER_PROFILE_BIN): tools/check-encounter-profile.cpp src/engine/world/Encounter.hpp src/engine/world/Chunk.hpp
+$(ENCOUNTER_PROFILE_BIN): tools/check-encounter-profile.cpp src/engine/world/Encounter.hpp src/engine/world/Chunk.hpp src/creature/Creature.hpp src/creature/LevelCurve.hpp
 	@mkdir -p "$(dir $@)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tools/check-encounter-profile.cpp -o "$@"
 

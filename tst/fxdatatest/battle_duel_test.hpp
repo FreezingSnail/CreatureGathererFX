@@ -101,11 +101,11 @@ void battle_duel_device_test(FxTest &test)
         }
     }
 
-    // Pinned integer amounts 21/7/14, 6/2/4, 9/3/6.
+    // Pinned integer amounts 21/7/14, 3/1/2, 9/3/6.
     test.expectEq(duel::scaleDamage(14, duel::MOD_BONUS), 21, F("win1.5"));
     test.expectEq(duel::scaleDamage(14, duel::MOD_HALF), 7, F("win0.5"));
-    test.expectEq(duel::scaleDamage(4, duel::MOD_BONUS), 6, F("chip1.5"));
-    test.expectEq(duel::scaleDamage(4, duel::MOD_HALF), 2, F("chip0.5"));
+    test.expectEq(duel::scaleDamage(duel::DMG_CHIP, duel::MOD_BONUS), 3, F("chip1.5"));
+    test.expectEq(duel::scaleDamage(duel::DMG_CHIP, duel::MOD_HALF), 1, F("chip0.5"));
     test.expectEq(duel::scaleDamage(6, duel::MOD_BONUS), 9, F("trade1.5"));
     test.expectEq(duel::scaleDamage(6, duel::MOD_HALF), 3, F("trade0.5"));
 
@@ -127,7 +127,7 @@ void battle_duel_device_test(FxTest &test)
         state.sides[0].members[0] = makeMember(1, Spirit, playerOpts, 1, 4);
         state.sides[1].count = 1;
         state.sides[1].active = 0;
-        state.sides[1].members[0] = makeMember(2, Spirit, foeOpts, 1, 4);
+        state.sides[1].members[0] = makeMember(2, Spirit, foeOpts, 1, 2);
         const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
                                          {duel::ActionKind::Attack, 0}};
         battle::Rng rng = makeRng();

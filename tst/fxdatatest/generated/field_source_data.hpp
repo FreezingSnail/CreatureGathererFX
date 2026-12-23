@@ -13,7 +13,7 @@ constexpr uint8_t fieldSourceRowBytes = 12;
 constexpr uint8_t fieldSourceDefBytes = 4;
 constexpr uint8_t fieldSourceKindFish = 0;
 constexpr uint8_t fieldSourceKindFossil = 1;
-constexpr uint8_t fieldSourceShippingSpeciesMax = 63;
+constexpr uint8_t fieldSourceShippingSpeciesMax = 127;
 const uint8_t fieldSourceDefs[] PROGMEM = { 0, 0, 3, 0, 1, 3, 1, 0, 0, 4, 3, 0, 1, 7, 1, 0 };
-const uint8_t fieldSourceTables[] PROGMEM = { 6, 40, 3, 6, 17, 40, 17, 42, 6, 14, 4, 6, 6, 40, 17, 41, 24, 18, 6, 42, 24, 18, 4, 6, 7, 18, 41, 40, 17, 18, 7, 24, 41, 42, 4, 6, 3, 42, 14, 44, 4, 15, 9, 43, 14, 42, 4, 6, 6, 46, 17, 40, 45, 18, 6, 24, 17, 46, 14, 16, 6, 45, 18, 46, 7, 41, 47, 24, 17, 18, 14, 16, 7, 18, 45, 47, 46, 8, 24, 41, 47, 45, 14, 16, 14, 30, 5, 62, 2, 15, 59, 43, 63, 1, 14, 16 };
+const uint8_t fieldSourceTables[] PROGMEM = { 6, 40, 3, 6, 17, 40, 17, 42, 6, 14, 4, 6, 6, 40, 17, 41, 24, 18, 6, 42, 24, 18, 4, 6, 7, 18, 41, 74, 83, 87, 91, 24, 89, 81, 4, 6, 3, 42, 70, 44, 72, 15, 96, 43, 94, 98, 4, 6, 6, 46, 17, 40, 45, 18, 6, 24, 17, 46, 14, 16, 6, 45, 18, 46, 7, 41, 47, 24, 17, 18, 14, 16, 7, 18, 45, 47, 46, 8, 99, 100, 101, 102, 14, 16, 113, 30, 114, 115, 118, 121, 123, 124, 127, 111, 14, 16 };
 } // namespace FieldSourceFixture

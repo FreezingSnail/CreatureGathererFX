@@ -318,7 +318,7 @@ void menuRunPicker(FxTest &test) {
 // --- World BAG/COLLECTION root --------------------------------------------
 // Root navigation is RAM-only. The bag page uses the shared four-row cache;
 // the collection list resolves one name per occupied visible row on open and on
-// a window scroll, and the box-to-party swap installs one species read.
+// a window scroll, and a swap checks max HP and loads the incoming member.
 void menuRunWorld(FxTest &test) {
     item::Inventory &bag = LureZone::inventory();
     item::inventoryClear(bag);
@@ -507,8 +507,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("box-to-party swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("swap resolves its member plus three rebuilt rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
+                  F("swap checks HP, loads member and rebuilds three rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(6),
@@ -516,8 +516,7 @@ void menuRunWorld(FxTest &test) {
     test.expectEq(player.creatureHPs[0], static_cast<uint8_t>(2),
                   F("the incoming instance keeps its stored HP"));
 
-    // A legacy full-HP instance adds the one max-HP lookup the encoded-HP
-    // record omits, so the boundary count is data-dependent by design.
+    // Both full and encoded HP are checked against the current HP curve.
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag); // row 2
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // party page
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // confirm slot 1

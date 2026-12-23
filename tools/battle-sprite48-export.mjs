@@ -29,9 +29,9 @@ export function exportBattle48() {
   if (Object.keys(orientations).length !== creatures.length) throw Error('Orientation roster must cover every creature');
   const root = 'docs/assets/battle-sprites48';
   fs.mkdirSync(`${root}/48x48`, { recursive: true });
-  const sheet = { width: 96, height: 48 * 64, pixels: new Uint8Array(96 * 48 * 64 * 4) };
+  const sheet = { width: 96, height: 48 * creatures.length, pixels: new Uint8Array(96 * 48 * creatures.length * 4) };
   const manifest = { size: 48, method: 'native 48px pairs, oriented for battle without resampling', sprites: [] };
-  for (let group = 0; group < 8; group++) {
+  for (let group = 0; group < creatures.length / 8; group++) {
     const contact = { width: 192, height: 192, pixels: new Uint8Array(192 * 192 * 4) };
     const source = `docs/assets/creature-roster/native48/pair-${group + 1}.png`;
     const board = decodePng(fs.readFileSync(source));
@@ -81,7 +81,7 @@ export function exportBattle48() {
     }
   }
   fs.writeFileSync('images/Battleoptions48_128x16.png', encodePng(menu));
-  console.log('PASS: 128 validated native48 views, paired 96x3072 source and compact menu exported');
+  console.log('PASS: 256 validated native48 views, paired 96x6144 source and compact menu exported');
   return manifest;
 }
 

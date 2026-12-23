@@ -183,13 +183,15 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(book.rowName[3], menu.rowName[0], "book uses roster order");
     drawCollectionMenu(book);
     test.assert(FxReadCounter::count(), uint8_t(4), "only four cached names");
-    test.assert(storeAdd(creature(63, 8), slot2), true, "last kind accepted");
+    test.assert(storeAdd(creature(static_cast<uint8_t>(Creature::SPECIES_COUNT - 1), 8), slot2),
+                true, "last kind accepted");
     for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i) {
         FxReadCounter::resetFrame();
         collectionMenuMove(book, 1);
     }
-    test.assert(book.view.cursor, uint8_t(63), "book stops at last kind");
-    test.assert(book.rowLevel[3], uint8_t(64), "last number");
+    test.assert(book.view.cursor, static_cast<uint8_t>(Creature::SPECIES_COUNT - 1),
+                "book stops at last kind");
+    test.assert(book.rowLevel[3], Creature::SPECIES_COUNT, "last number");
     test.assert(book.rowParty, uint8_t(8), "last kind marked");
     test.assert(book.slotCursor, uint8_t(3), "three kinds ever owned");
 
@@ -276,8 +278,21 @@ void CollectionMenuTest(TestSuite &suite) {
 
     FxReadCounter::resetFrame();
     collectionMenuOpen(book);
+    if (Creature::SPECIES_COUNT > 64) {
+        test.assert(speciesStatus(64), uint8_t('O'), "first expanded kind retained owned status");
+        test.assert(speciesStatus(127), uint8_t('O'), "last expanded kind retained owned status");
+        uint8_t expandedOwned = 0;
+        for (uint8_t entry : worldProgress().species)
+            if (entry & 0x80) ++expandedOwned;
+        test.assert(expandedOwned, uint8_t(64), "all expanded owned flags survive checkpoints");
+    }
     test.assert(book.slotCursor, Creature::SPECIES_COUNT, "two of each kind completes the book");
     test.assert(book.rowParty, uint8_t(15), "all visible kinds gathered");
+    if (Creature::SPECIES_COUNT > 99) {
+        drawCollectionMenu(book);
+        test.assert(frameInk(34, 1, 50, 7), true, "three-digit OWNED count is visible");
+        test.assert(frameInk(66, 1, 80, 7), true, "three-digit OF total is visible");
+    }
 
     // World root menu: BAG/COLLECTION/SAVE/COMPENDIUM, fresh edges
     // only, B closes, and each page freezes the world by owning the frame.

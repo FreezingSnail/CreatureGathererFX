@@ -118,9 +118,9 @@ void DuelFoldAndDamageSuite(TestSuite &suite)
     test.assert(duel::scaleDamage(14, duel::MOD_BONUS), static_cast<uint8_t>(21), "win x1.5");
     test.assert(duel::scaleDamage(14, duel::MOD_SAME), static_cast<uint8_t>(14), "win x1");
     test.assert(duel::scaleDamage(14, duel::MOD_HALF), static_cast<uint8_t>(7), "win x0.5");
-    test.assert(duel::scaleDamage(4, duel::MOD_BONUS), static_cast<uint8_t>(6), "chip x1.5");
-    test.assert(duel::scaleDamage(4, duel::MOD_SAME), static_cast<uint8_t>(4), "chip x1");
-    test.assert(duel::scaleDamage(4, duel::MOD_HALF), static_cast<uint8_t>(2), "chip x0.5");
+    test.assert(duel::scaleDamage(duel::DMG_CHIP, duel::MOD_BONUS), static_cast<uint8_t>(3), "chip x1.5");
+    test.assert(duel::scaleDamage(duel::DMG_CHIP, duel::MOD_SAME), static_cast<uint8_t>(2), "chip x1");
+    test.assert(duel::scaleDamage(duel::DMG_CHIP, duel::MOD_HALF), static_cast<uint8_t>(1), "chip x0.5 rounds to one");
     test.assert(duel::scaleDamage(6, duel::MOD_BONUS), static_cast<uint8_t>(9), "trade x1.5");
     test.assert(duel::scaleDamage(6, duel::MOD_SAME), static_cast<uint8_t>(6), "trade x1");
     test.assert(duel::scaleDamage(6, duel::MOD_HALF), static_cast<uint8_t>(3), "trade x0.5");
@@ -162,9 +162,9 @@ void DuelRoundSuite(TestSuite &suite)
         duel::resolveRound(state, actions, rng, out);
         test.assert(out.relation, duel::REL_WIN, "spirit beats fire");
         test.assert(out.damage[1], static_cast<uint8_t>(14), "win deals 14");
-        test.assert(out.damage[0], static_cast<uint8_t>(4), "chip deals 4");
+        test.assert(out.damage[0], static_cast<uint8_t>(2), "chip deals 2");
         test.assert(state.sides[1].members[0].hp, static_cast<uint8_t>(86), "foe hp");
-        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(96), "player hp");
+        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(98), "player hp");
     }
 
     // Bonus/weak scaling on a winning hit: spirit beats fire and also beats the
@@ -184,7 +184,7 @@ void DuelRoundSuite(TestSuite &suite)
         duel::resolveRound(state, actions, rng, out);
         test.assert(out.relation, duel::REL_WIN, "spirit beats fire move relation");
         test.assert(out.damage[1], static_cast<uint8_t>(21), "bonus win deals 21");
-        test.assert(out.damage[0], static_cast<uint8_t>(4), "chip deals 4");
+        test.assert(out.damage[0], static_cast<uint8_t>(2), "chip deals 2");
     }
 
     // Trade: mirrored same type deals 6/6.
@@ -210,12 +210,12 @@ void DuelRoundSuite(TestSuite &suite)
         const uint8_t foeOpts[1] = {Water};
         duel::State state = makeState(
             makeMember(1, types, 1, playerOpts, 1, 4),
-            makeMember(2, types, 1, foeOpts, 1, 4));
+            makeMember(2, types, 1, foeOpts, 1, 2));
         const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
                                          {duel::ActionKind::Attack, 0}};
         battle::Rng rng = makeRng();
         duel::RoundResult out = {};
-        // water beats spirit: water wins 21 vs chip 4, both fall in one round.
+        // water beats spirit: water wins 21 vs chip 2, both fall in one round.
         duel::resolveRound(state, actions, rng, out);
         test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(0), "player KO");
         test.assert(state.sides[1].members[0].hp, static_cast<uint8_t>(0), "foe KO");

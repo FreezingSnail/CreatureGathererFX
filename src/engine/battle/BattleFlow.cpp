@@ -184,7 +184,7 @@ namespace {
 // 8 * foeLevel (the copied level fact, never a resident BattleState) to
 // every living occupied party instance, once. A KO'd member never receives
 // the reward. Each member's stable store slot is read once: the stored
-// cumulative exp is the growth authority, saturates at the level-31
+// cumulative exp is the growth authority, saturates at the level-24
 // threshold and derives the capped level. A level increase preserves the
 // member's missing HP (the live HP grows by the maximum-HP delta, capped
 // at the new maximum). Every mutation is journaled before the live
@@ -192,13 +192,14 @@ namespace {
 // per-instance state exactly as it was and never invents awarded exp.
 // jp8.11.12: on the same dispatch, a member whose derived level has
 // reached its authored evolution threshold replaces its species with the
-// explicit target in the same stable record, keeping exp, stable slot and
-// attack mask (moves); the target's stats/types are recomputed at the
+// explicit target in the same stable record, keeping exp and stable slot.
+// The target supplies the new moves and stats at the
 // unchanged derived level and a living member keeps its missing HP (a KO
 // member never reaches this path). A refused write leaves the old species
 // in place, so the pending evolution stays derivable from exp and
 // retryable on the next eligible transition.
 __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
+    foeLevel = clampLevel(foeLevel);
     const uint16_t gain = static_cast<uint16_t>(foeLevel) * 8u;
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {

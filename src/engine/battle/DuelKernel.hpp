@@ -79,7 +79,7 @@ inline uint8_t relation(uint8_t moveType, uint8_t defendType)
 
 // All bases are positive and even. Count modifiers in half units so every
 // product is exact and fits in a byte, including 14 x 1.5.
-enum : uint8_t { DMG_WIN = 14, DMG_CHIP = 4, DMG_TRADE = 6, DMG_SWITCH = 6 };
+enum : uint8_t { DMG_WIN = 14, DMG_CHIP = 2, DMG_TRADE = 6, DMG_SWITCH = 6 };
 enum : uint8_t { MOD_HALF = 1, MOD_SAME = 2, MOD_BONUS = 3 };
 
 inline uint8_t scaleDamage(uint8_t base, uint8_t halfUnits)

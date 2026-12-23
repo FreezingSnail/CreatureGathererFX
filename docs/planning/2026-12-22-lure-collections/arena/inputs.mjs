@@ -18,3 +18,13 @@ export function artwork(){
  }
  return images;
 }
+
+// The experiment starts with the pre-change damage table. The game now
+// ships Light chip, so restore only losing attacks for the historical arm.
+export function studyRules(game){
+ const copy=structuredClone(game);
+ for(const hits of Object.values(copy.hits))for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+  if(copy.chart[i][j]===0.5)hits[i][j]*=2;
+ }
+ return copy;
+}

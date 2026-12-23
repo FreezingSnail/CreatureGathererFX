@@ -1,6 +1,11 @@
 // Shared by Node and the offline report. Each unordered pair has an independent
 // random stream so filtering or changing a different pair cannot perturb it.
 export function hp(seed, level) {
+  const start = fullHP(seed, Math.min(8, level));
+  return start + Math.ceil((fullHP(seed, Math.min(24, level)) - start) / 2);
+}
+
+export function fullHP(seed, level) {
   return 30 + 2 * level + seed * Math.floor(level / 3);
 }
 

@@ -58,7 +58,7 @@ and Windward Shoals to Briar Isle and Wreck Cove. See the
 For an observed run, use the [campaign playtest sheet](docs/campaign-playtest.md). For the 16
 generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtest save picker](docs/playtest-saves.md).
 
-### Collecting all 64 creatures
+### Collecting all 128 creatures
 
 The guide lost their field notes in a shipwreck. To help rebuild them, press
 B in the overworld, choose COMPENDIUM below SAVE and press A. Scroll with
@@ -70,7 +70,7 @@ Up and Down. Each row shows a name, number and up to two marks.
 | O | **Owned** at least once, including through evolution. Replaces S. |
 | C | **Collected** right now. Appears beside O while at least one is in your party or storage. |
 
-The goal is **64 owned**. If your only SquibbleSnail evolves, its O stays
+The goal is **128 owned**. If your only SquibbleSnail evolves, its O stays
 and its C moves to SquableSnail, which also gets an O. For the optional
 living collection, keep an extra of each form so every row shows C.
 Duplicates never increase the total. Press B to return and use SAVE to
@@ -79,8 +79,12 @@ keep your progress. You can keep filling the book after the last captain.
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
 to earn lures, deposit one at a gathering box, then walk 12 steps and return.
-Each region offers three choices per lure type. Fishing and fossils in Shellstone
-Bay and Fossil Grotto cover the remaining species.
+Each visit offers three choices. Fishing, fossils and evolution also help
+complete the collection.
+
+The level cap is 24 (13,824 XP). After level 8, each creature gains half
+its previous additional HP, rounded up. Older saves keep their creatures
+and collection progress, with XP and HP limited to the new maximums.
 
 Both capsule creatures appear in the wild in Market City. Try a Spirit lure
 at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
@@ -242,7 +246,7 @@ packs it as the append-only `worldPlayerSprites` FX field.
 ## Authoring trainer teams
 
 In `data/opponents.csv`, use the lowercase names from `data/json/creatures.json`
-for any of the 64 species in slots `c1` through `c3`. For example, `nibweevil`
+for any of the 128 species in slots `c1` through `c3`. For example, `nibweevil`
 and `orbitrelic` select IDs 32 and 63. Keep active members together at the
 start of the row. Use `none` with level 0 for trailing empty slots. The four
 attack columns per member define that trainer's moves. Run `make gen` with
@@ -263,7 +267,7 @@ Rock (Ironbody), and Hedge (Rejuvenate/Pollen). Selected move PP appears at the 
 of the move menu; `*` means unlimited. Battles still have one active creature per side.
 To preview the gathering expansion roster, run `make battle-test BATTLE_TEST_EXPANSION=1`
 with `ARDENS=/path/to/Ardens`. This isolated build uses creatures 32–63 for its player and trainer
-parties. The regular game also supports all 64 species.
+parties. The regular game also supports all 128 species.
 
 ```sh
 make build BUILD_DIR=build/trainer-demo \
@@ -340,7 +344,7 @@ cp -f dist/fxdata-save.bin build/arena-demo/isolated/fxdata-save.bin
 
 `dist/fxdata.bin` is the flashable FX cart image; Ardens takes its FX data and save regions as
 separate inputs as shown above. The demo draws a random match every time: boot rolls one of the
-three level-31 premade teams (Blitz, Bulwark, Utility) and one of the five premade opponents
+three level-24 premade teams (Blitz, Bulwark, Utility) and one of the five premade opponents
 (Starter, Speed, Fortress, Tricks, Champion) from the shared game RNG — seeded once in setup from
 the hardware entropy source — and starts the duel immediately, with no team picker. After terminal
 battle feedback, `arena::finishBattle` re-rolls both sides and starts the next match, so the demo

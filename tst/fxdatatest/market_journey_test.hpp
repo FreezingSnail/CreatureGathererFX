@@ -541,7 +541,7 @@ inline void test_market_journey(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 53 && s1 == 54 && s2 == 13 &&
+          s0 == 53 && s1 == 54 && s2 == 125 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(A_BUTTON); // Reveal -> Choice
     ok &= static_cast<uint8_t>(LureStation::page()) ==

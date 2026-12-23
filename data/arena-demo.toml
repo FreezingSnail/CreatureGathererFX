@@ -6,17 +6,17 @@ label = "Blitz"
 
 [[player_team.members]]
 species = "ScrambleSnail"
-level = 31
+level = 24
 moves = ["water", "plant"]
 
 [[player_team.members]]
 species = "ScatterCrab"
-level = 31
+level = 24
 moves = ["earth"]
 
 [[player_team.members]]
 species = "bigsquid"
-level = 31
+level = 24
 moves = ["water"]
 
 [[player_team]]
@@ -25,17 +25,17 @@ label = "Bulwark"
 
 [[player_team.members]]
 species = "rock"
-level = 31
+level = 24
 moves = ["earth", "spirit"]
 
 [[player_team.members]]
 species = "ShatterCrab"
-level = 31
+level = 24
 moves = ["earth", "fire"]
 
 [[player_team.members]]
 species = "item2"
-level = 31
+level = 24
 moves = ["spirit", "water"]
 
 [[player_team]]
@@ -44,17 +44,17 @@ label = "Utility"
 
 [[player_team.members]]
 species = "bell"
-level = 31
+level = 24
 moves = ["spirit"]
 
 [[player_team.members]]
 species = "hedge"
-level = 31
+level = 24
 moves = ["plant"]
 
 [[player_team.members]]
 species = "cloud"
-level = 31
+level = 24
 moves = ["water", "fire"]
 
 [[opponent_team]]

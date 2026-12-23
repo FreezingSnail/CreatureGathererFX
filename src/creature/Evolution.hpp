@@ -37,14 +37,11 @@ constexpr uint8_t kMoveMaskCap = 4;
 // needed cell is read in place (no full-table stack copy) via FxRead.
 inline uint8_t learnMaskFor(uint8_t species, uint8_t level, uint8_t mask) {
     for (uint8_t i = 0; i < kLearnRowCount; ++i) {
-        uint8_t rowSpecies = 0;
-        FxRead::bytes(Evolution::learnSpecies + i, &rowSpecies, 1);
+        const uint8_t rowSpecies = FxRead::indexed8(Evolution::learnSpecies, i);
         if (rowSpecies != species) continue;
-        uint8_t rowLevel = 0;
-        FxRead::bytes(Evolution::learnLevel + i, &rowLevel, 1);
+        const uint8_t rowLevel = FxRead::indexed8(Evolution::learnLevel, i);
         if (rowLevel > level) continue;
-        uint8_t rowMask = 0;
-        FxRead::bytes(Evolution::learnMask + i, &rowMask, 1);
+        const uint8_t rowMask = FxRead::indexed8(Evolution::learnMask, i);
         const uint8_t added = static_cast<uint8_t>(rowMask & ~mask);
         if (added == 0) continue;
         // Four or more set bits leaves a nonzero value after three clears.
@@ -68,11 +65,9 @@ inline uint8_t targetFor(uint8_t species, uint8_t level) {
     FxRead::bytes(Evolution::evolutionSource, sources, kEdgeCount);
     for (uint8_t i = 0; i < kEdgeCount; ++i) {
         if (sources[i] != species) continue;
-        uint8_t threshold = 0;
-        FxRead::bytes(Evolution::evolutionLevel + i, &threshold, 1);
+        const uint8_t threshold = FxRead::indexed8(Evolution::evolutionLevel, i);
         if (level < threshold) return NO_TARGET;
-        uint8_t target = 0;
-        FxRead::bytes(Evolution::evolutionTarget + i, &target, 1);
+        const uint8_t target = FxRead::indexed8(Evolution::evolutionTarget, i);
         return target;
     }
     return NO_TARGET;

@@ -86,7 +86,7 @@ const uint8_t kFull[PARTY_SIZE] = {0, 0, 0};
 // jp8.11.10: an ordinary wild Win grows every living occupied member's stored
 // exp by exactly 8 * opponentLevel once; levels follow the exact thresholds, a
 // full level-up reaches its new derived maximum, a damaged one keeps its missing
-// HP, a KO member gets nothing, and exp saturates at the level-31 cap.
+// HP, a KO member gets nothing, and exp saturates at the level-24 cap.
 __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     const uint16_t start = levelExpThreshold(3);
 
@@ -132,16 +132,16 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
                   static_cast<uint8_t>(player.party[2].hp - 5),
                   F("damaged lvl-up HP"));
 
-    // Bounded growth at the level-31 cap; a KO member is untouched.
+    // Bounded growth at the level-24 cap; a KO member is untouched.
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     const uint16_t nearCap[PARTY_SIZE] = {static_cast<uint16_t>(cap - 1), cap, start};
     const uint8_t ko[PARTY_SIZE] = {0, 0, 255};
     seedPartyInstances(nearCap, ko);
-    beginWildWinSession(31, false); // gain = 248
+    beginWildWinSession(31, false); // foe level clamps to 24; gain = 192
     wildWinToWorld();
-    test.expectEq(storedExp(0), cap, F("exp caps at lvl-31"));
+    test.expectEq(storedExp(0), cap, F("exp caps at lvl-24"));
     test.expectEq(player.party[0].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
-                  F("lvl caps at 31"));
+                  F("lvl caps at 24"));
     test.expectEq(storedExp(2), start, F("KO gets no exp"));
     test.expectEq(player.creatureHPs[2], static_cast<uint8_t>(0),
                   F("KO never revived"));

@@ -5,6 +5,7 @@
 #include "../src/lib/FxReadCounter.hpp"
 #include "../src/lib/ReadData.hpp"
 #include "../src/player/Player.hpp"
+#include "../src/creature/LevelCurve.hpp"
 
 namespace battle_presets_test {
 
@@ -27,8 +28,7 @@ void checkPreset(Test &test, const BattlePresets::Preset &stored)
         const CreatureData_t seed = getCreatureFromStore(member.species);
         test.assert(creature.id, member.species, "preset member species");
         test.assert(creature.level, member.level, "preset member level");
-        const uint8_t hp = static_cast<uint8_t>(
-            2 * member.level + seed.hpSeed * (member.level / 3) + 30);
+        const uint8_t hp = levelHP(seed.hpSeed, member.level);
         test.assert(creature.hp, hp, "preset level-derived max HP");
         test.assert(party.creatureHPs[slot], hp, "preset starts at full persistent HP");
         test.assert(creature.attackMask, member.attackMask,

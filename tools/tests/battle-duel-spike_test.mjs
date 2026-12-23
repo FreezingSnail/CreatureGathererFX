@@ -27,8 +27,8 @@ test('the balance-contract policies are present', () => {
 
 test('tier mirrors the AI creature-type tier and is deterministic', () => {
   const { state } = buildDuel({ seed: 4, policy: TIER_POLICY });
-  state.duelState.partyIndex = [[37], [6]];
-  state.duelState.hp = [[mock.creature(37).maxHp], [mock.creature(6).maxHp]];
+  state.duelState.partyIndex = [[62], [6]];
+  state.duelState.hp = [[mock.creature(62).maxHp], [mock.creature(6).maxHp]];
   state.duelState.activeSlot = [0, 0];
   const options = mock.duelOptions(state, 0);
   const bonuses = options.map((option) => mock.duelCreatureBonus(state, 0, option.type));
@@ -109,8 +109,8 @@ test('runMatrix splits outcomes and reports compact metrics with denominators', 
 
 test('repeat and rotation are deterministic over owned options + self history', () => {
   const { state } = buildDuel({ seed: 2, policy: 'repeat' });
-  state.duelState.partyIndex = [[37], [6]];
-  state.duelState.hp = [[mock.creature(37).maxHp], [mock.creature(6).maxHp]];
+  state.duelState.partyIndex = [[62], [6]];
+  state.duelState.hp = [[mock.creature(62).maxHp], [mock.creature(6).maxHp]];
   state.duelState.activeSlot = [0, 0];
   const options = mock.duelOptions(state, 0);
   const throwing = { int: () => { throw new Error('repeat/rotation must be deterministic'); } };
@@ -139,11 +139,11 @@ test('repeat and rotation are deterministic over owned options + self history', 
 
 test('policies fold through duelValue, not the 8-type wheel', () => {
   const { state } = buildDuel({ seed: 1, policy: 'counter' });
-  // Sporeling's kit is [spirit, plant] (mask bits ascending). A revealed wind
+  // FossilBloom's kit is [spirit, plant] (mask bits ascending). A revealed wind
   // (folded to water in matrix5) is beaten only by plant, so the folded counter
   // must pick the plant option at index 1 - not an index-based 8-type wheel pick.
-  state.duelState.partyIndex = [[37], [6]];
-  state.duelState.hp = [[mock.creature(37).maxHp], [mock.creature(6).maxHp]];
+  state.duelState.partyIndex = [[62], [6]];
+  state.duelState.hp = [[mock.creature(62).maxHp], [mock.creature(6).maxHp]];
   state.duelState.activeSlot = [0, 0];
   state.duelState.last = [null, 'wind'];
   state.duelState.history = [];
@@ -165,8 +165,8 @@ test('policies fold through duelValue, not the 8-type wheel', () => {
 
 test('every policy ignores the opponent current hidden pick (revealed history only)', () => {
   const { state } = buildDuel({ seed: 9, policy: 'counter' });
-  state.duelState.partyIndex = [[37], [6]];
-  state.duelState.hp = [[mock.creature(37).maxHp], [mock.creature(6).maxHp]];
+  state.duelState.partyIndex = [[62], [6]];
+  state.duelState.hp = [[mock.creature(62).maxHp], [mock.creature(6).maxHp]];
   state.duelState.activeSlot = [0, 0];
   state.duelState.last = [null, 'wind'];
   state.duelState.history = ['fire'];

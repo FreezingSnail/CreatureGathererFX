@@ -95,7 +95,7 @@ constexpr uint16_t START_TILE = static_cast<uint16_t>((START_Y << 8) | START_X);
 constexpr uint8_t LURE_TIER1_TYPE0 = 1; // item::lureId(0, 1), [plant_source]
 constexpr uint8_t NEED_LEVEL3 = 9;      // clamp(8 + 3/2, 8, 24)
 constexpr uint8_t DUEL_HALF_WIN = 7;    // DMG_WIN 14 scaled x0.5
-constexpr uint8_t DUEL_HALF_CHIP = 2;   // DMG_CHIP 4 scaled x0.5
+constexpr uint8_t DUEL_HALF_CHIP = 1;   // DMG_CHIP 2 scaled x0.5
 constexpr uint16_t EVOLVE_EXP = 512;    // LEVEL_EXP[8]
 constexpr uint8_t HEAL_ARG0 = 16;       // data/consumables.csv row 0: Heal 16
 
@@ -749,7 +749,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the spirit group's first offer is species 9");
     flow.assert(levelFromExp(recruited.exp), static_cast<uint8_t>(3),
                 "a recruited instance keeps the authored level");
-    flow.assert(storeInstanceHP(recruited), static_cast<uint8_t>(45),
+    flow.assert(storeInstanceHP(recruited),
+                levelHP(getCreatureFromStore(recruited.id).hpSeed, 3),
                 "a full-HP recruit reads back at its derived maximum");
     flow.assert(occupiedSlots(), static_cast<uint8_t>(4),
                 "the preset party plus one recruit occupy four records");
@@ -827,10 +828,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // suite): three parallel arrays anchored at the published source address.
     installEvolutionFixture();
     // --- ordinary wins to the exact level-8 evolution -----------------------
-    // The authored first-area foe is the PLANT creature (species 12) with no
+    // The authored first-area foe is the EARTH creature (rock, species 14) with one
     // usable attack, so the ordinary win loop is deterministic; the foe level
     // tracks the clamped party average exactly as Encounter::select does.
-    const uint8_t ladderMaterialItem = RewardFixture::materialItem[9];
+    const uint8_t ladderMaterialItem = RewardFixture::materialItem[14];
     const uint8_t lureBeforeLadder = item::inventoryCount(
         player.inventory, item::ItemKind::Lure, ladderMaterialItem);
     for (uint8_t win = 1; win <= 14; ++win) {
@@ -846,7 +847,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
             storeRead(0, record);
             return record.exp;
         }();
-        ordinaryWin(9, level);
+        ordinaryWin(14, level);
         StoreRecord record = {};
         storeRead(0, record);
         flow.assert(record.exp, static_cast<uint16_t>(before + 8u * level),
@@ -1130,7 +1131,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
 
     // --- final damage battle for a non-default saved HP ---------------------
     const uint8_t beforeFinal = player.creatureHPs[0];
-    ordinaryWin(9, 5);
+    ordinaryWin(14, 5);
     flow.assert(player.creatureHPs[0],
                 static_cast<uint8_t>(beforeFinal - DUEL_HALF_CHIP * 3),
                 "the final ordinary win costs the authored chip damage");
@@ -1333,8 +1334,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // P05 companion: fill the old foe-material stack to the cap too; a
     // plain win grants no lure at any count. Heals and xp still land.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       RewardFixture::materialItem[9], item::COUNT_MAX);
-    ordinaryWin(9, 3);
+                       RewardFixture::materialItem[14], item::COUNT_MAX);
+    ordinaryWin(14, 3);
     fullStore.assert(item::inventoryCount(player.inventory,
                                           item::ItemKind::Consumable, 0),
                      item::COUNT_MAX, "a near-full authored heal saturates at 99");
@@ -1344,7 +1345,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                      "saturation of one entry still grants the other");
     fullStore.assert(item::inventoryCount(player.inventory,
                                           item::ItemKind::Lure,
-                                          RewardFixture::materialItem[9]),
+                                          RewardFixture::materialItem[14]),
                      static_cast<uint8_t>(item::COUNT_MAX),
                      "a full material stack gains nothing and never wraps");
     suite.addTest(fullStore);

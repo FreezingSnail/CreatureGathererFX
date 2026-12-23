@@ -23,11 +23,11 @@ test('reviewed front orientation is baked into exports and backs are never mirro
   }
 });
 
-test('all64 species have validated48px front/back exports matching packed source slots', () => {
+test('all 128 species have validated 48px front/back exports matching packed source slots', () => {
   const manifest = JSON.parse(fs.readFileSync('docs/assets/battle-sprites48/manifest.json'));
   const sheet = decodePng(fs.readFileSync('images/Battlecreatures_48x48.png'));
-  assert.equal(manifest.sprites.length, 128);
-  assert.equal(sheet.width, 96); assert.equal(sheet.height, 3072);
+  assert.equal(manifest.sprites.length, 256);
+  assert.equal(sheet.width, 96); assert.equal(sheet.height, 6144);
   const seen = new Set();
   for (const entry of manifest.sprites) {
     const sprite = decodePng(fs.readFileSync(`docs/assets/battle-sprites48/${entry.file}`));
@@ -38,7 +38,7 @@ test('all64 species have validated48px front/back exports matching packed source
       assert.deepEqual(sheet.pixels.subarray(((entry.id * 48 + y) * 96 + view * 48) * 4,
           ((entry.id * 48 + y) * 96 + view * 48 + 48) * 4), sprite.pixels.subarray(y * 48 * 4, (y + 1) * 48 * 4));
   }
-  assert.equal(seen.size, 128);
+  assert.equal(seen.size, 256);
 });
 
 test('compact options have four128x16 opaque binary frames and a full cell selection', () => {

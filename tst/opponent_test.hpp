@@ -4,6 +4,7 @@
 
 #include "../src/lib/ReadData.hpp"
 #include "../src/creature/Creature.hpp"
+#include "../src/creature/LevelCurve.hpp"
 
 void OpponentTest(TestSuite &t) {
     Test test = Test(__func__);
@@ -21,16 +22,16 @@ void OpponentTest(TestSuite &t) {
     test.assert(first.id, 0, "Opponent Creature 1 ID");
     test.assert(second.id, 3, "Opponent Creature 2 ID");
     test.assert(third.id, 6, "Opponent Creature 3 ID");
-    test.assert(first.level, 31, "Opponent Creature 1 Level");
-    test.assert(second.level, 31, "Opponent Creature 2 Level");
-    test.assert(third.level, 31, "Opponent Creature 3 Level");
+    test.assert(first.level, LEVEL_MAX, "Opponent Creature 1 Level is capped");
+    test.assert(second.level, LEVEL_MAX, "Opponent Creature 2 Level is capped");
+    test.assert(third.level, LEVEL_MAX, "Opponent Creature 3 Level is capped");
 
     for (uint8_t id = 32; id < Creature::SPECIES_COUNT; ++id) {
         const CreatureData_t data = getCreatureFromStore(id);
         Creature member;
         member.loadFromOpponentSeed({id, 18, 5});
         test.assert(member.id, id, "Expansion trainer species");
-        test.assert(member.hp, 66 + data.hpSeed * 6, "Expansion trainer HP");
+        test.assert(member.hp, levelHP(data.hpSeed, 18), "Expansion trainer HP");
         test.assert(member.attackMask, 5, "Trainer keeps authored attacks");
     }
 
@@ -46,7 +47,7 @@ void OpponentTest(TestSuite &t) {
     test.assert(encounter.id, encounterCreature, "Encounter Creature ID");
     test.assert(encounter.level, encounterLevel, "Encounter Creature Level");
     test.assert(encounter.hp,
-                2 * encounterLevel + encounterSeed.hpSeed * (encounterLevel / 3) + 30,
+                levelHP(encounterSeed.hpSeed, encounterLevel),
                 "Encounter Creature HP");
 
     t.addTest(test);

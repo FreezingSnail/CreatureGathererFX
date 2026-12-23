@@ -214,7 +214,7 @@ void checkArenaCatalog(Report &report, const std::string &root, const AddressTab
             std::vector<std::string> types;
             for (const char *ty : member.types) if (ty[0] != '\0') types.push_back(ty);
             playerBytes.push_back(*species);
-            playerBytes.push_back(31);
+            playerBytes.push_back(24);
             playerBytes.push_back(foldMask(types));
         }
     }
@@ -272,8 +272,8 @@ void checkArenaCatalog(Report &report, const std::string &root, const AddressTab
             const auto id = canonicalLookup(creatures, (*sourceRow)[s], true);
             if (!id || *id != speciesIds[s]) report.fail("arena trainer species", "CSV trainer species differs from catalog order");
             expected.push_back(speciesIds[s]);
-            if ((*sourceRow)[s + 3] != "31") report.fail("arena trainer level", "arena opponent is not level 31");
-            expected.push_back(31);
+            if ((*sourceRow)[s + 3] != "24") report.fail("arena trainer level", "arena opponent is not level 24");
+            expected.push_back(24);
             std::vector<std::string> types;
             for (std::size_t m = 0; m < 4; ++m) types.push_back((*sourceRow)[7 + s * 4 + m]);
             expected.push_back(foldMask(types));
@@ -1159,7 +1159,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                                      data[at + 1]);
     };
     if (!inside(*encounterRows, 2048u * 16u) || !inside(*tables, 7u * 5u * 12u) ||
-        !inside(*drawPair, 128) || !inside(*groupSpecies, 84) ||
+        !inside(*drawPair, 256) || !inside(*groupSpecies, 84) ||
         !inside(*fieldTables, 96)) {
         error = "Open Bay packed table runs past image";
         return false;
@@ -1168,7 +1168,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     std::set<uint8_t> lures;
     for (uint8_t i = 0; i < 10; ++i) {
         const uint8_t id = data[*tables + i];
-        if (id >= 64) continue;
+        if (id >= 128) continue;
         const uint32_t draw = *drawPair + static_cast<uint32_t>(id) * 2u;
         if (data[draw + 1] > 0) lures.insert(data[draw]);
     }
@@ -1259,12 +1259,29 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         if (!inside(start, 10)) { error = "field source table out of range"; return false; }
         for (uint8_t k = 0; k < 10; ++k) available.insert(data[start + k]);
     }
-    if (available.size() != 64) {
-        error = "renewable coverage has " + std::to_string(available.size()) +
-                " species, expected 64";
+    // Renewable recruits include descendants reachable at the level cap.
+    const auto from = address("Evolution::evolutionSource");
+    const auto to = address("Evolution::evolutionTarget");
+    const auto level = address("Evolution::evolutionLevel");
+    if (!from || !to || !level || *to <= *from || *level - *to != *to - *from ||
+        !inside(*level, *to - *from)) {
+        error = "invalid packed evolution columns";
         return false;
     }
-    for (uint8_t id = 0; id < 64; ++id) {
+    std::size_t previous;
+    do {
+        previous = available.size();
+        for (uint32_t i = 0; i < *to - *from; ++i) {
+            if (data[*level + i] <= 24 && available.count(data[*from + i]))
+                available.insert(data[*to + i]);
+        }
+    } while (available.size() != previous);
+    if (available.size() != 128) {
+        error = "renewable coverage has " + std::to_string(available.size()) +
+                " species, expected 128";
+        return false;
+    }
+    for (uint8_t id = 0; id < 128; ++id) {
         if (!available.count(id)) {
             error = "missing recruit " + std::to_string(id);
             return false;
@@ -1292,8 +1309,8 @@ bool checkOpenBayRoster(const std::vector<uint8_t> &data,
     auto inside = [&](uint32_t at, std::size_t length) {
         return static_cast<std::size_t>(at) + length <= data.size();
     };
-    if (!inside(*sprites, 4 + 128u * 576u) || !inside(*creatureData, 64u * 6u) ||
-        !inside(*attackMask, 64) || *evoTarget <= *evoSource) {
+    if (!inside(*sprites, 4 + 256u * 576u) || !inside(*creatureData, 128u * 6u) ||
+        !inside(*attackMask, 128) || *evoTarget <= *evoSource) {
         error = "roster packed ranges invalid";
         return false;
     }
@@ -1302,7 +1319,7 @@ bool checkOpenBayRoster(const std::vector<uint8_t> &data,
         error = "48px sprite header is not 48x48";
         return false;
     }
-    for (uint8_t id = 0; id < 64; ++id) {
+    for (uint8_t id = 0; id < 128; ++id) {
         const uint32_t record = *creatureData + static_cast<uint32_t>(id) * 6u;
         if (data[record] != id || data[record + 5] != data[*attackMask + id]) {
             error = "creature record/mask mismatch for species " + std::to_string(id);
@@ -1310,15 +1327,15 @@ bool checkOpenBayRoster(const std::vector<uint8_t> &data,
         }
     }
     std::set<std::string> poses;
-    for (uint8_t id = 0; id < 64; ++id) {
+    for (uint8_t id = 0; id < 128; ++id) {
         for (uint8_t side = 0; side < 2; ++side) {
             const uint32_t start = *sprites + 4u +
                 (static_cast<uint32_t>(id) * 2u + side) * 576u;
             poses.insert(std::string(reinterpret_cast<const char *>(&data[start]), 576));
         }
     }
-    if (poses.size() != 128) {
-        error = "unique 48px poses = " + std::to_string(poses.size()) + ", expected 128";
+    if (poses.size() != 256) {
+        error = "unique 48px poses = " + std::to_string(poses.size()) + ", expected 256";
         return false;
     }
     const std::size_t edgeCount = *evoTarget - *evoSource;

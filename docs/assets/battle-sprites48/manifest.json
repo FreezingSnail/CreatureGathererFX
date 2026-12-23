@@ -521,9 +521,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 704,
-      "transparent": 1600,
-      "white": 704
+      "opaque": 1236,
+      "transparent": 1068,
+      "white": 824
     },
     {
       "id": 14,
@@ -538,9 +538,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 785,
-      "transparent": 1519,
-      "white": 785
+      "opaque": 1204,
+      "transparent": 1100,
+      "white": 848
     },
     {
       "id": 15,
@@ -629,9 +629,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 464,
-      "transparent": 1840,
-      "white": 390
+      "opaque": 563,
+      "transparent": 1741,
+      "white": 397
     },
     {
       "id": 17,
@@ -646,9 +646,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 437,
-      "transparent": 1867,
-      "white": 384
+      "opaque": 514,
+      "transparent": 1790,
+      "white": 368
     },
     {
       "id": 18,
@@ -665,9 +665,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 838,
-      "transparent": 1466,
-      "white": 695
+      "opaque": 704,
+      "transparent": 1600,
+      "white": 448
     },
     {
       "id": 18,
@@ -682,9 +682,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 884,
-      "transparent": 1420,
-      "white": 708
+      "opaque": 700,
+      "transparent": 1604,
+      "white": 456
     },
     {
       "id": 19,
@@ -773,9 +773,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 549,
-      "transparent": 1755,
-      "white": 405
+      "opaque": 563,
+      "transparent": 1741,
+      "white": 341
     },
     {
       "id": 21,
@@ -790,9 +790,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 555,
-      "transparent": 1749,
-      "white": 430
+      "opaque": 561,
+      "transparent": 1743,
+      "white": 351
     },
     {
       "id": 22,
@@ -809,9 +809,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 910,
-      "transparent": 1394,
-      "white": 646
+      "opaque": 721,
+      "transparent": 1583,
+      "white": 369
     },
     {
       "id": 22,
@@ -826,9 +826,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 906,
-      "transparent": 1398,
-      "white": 720
+      "opaque": 722,
+      "transparent": 1582,
+      "white": 395
     },
     {
       "id": 23,
@@ -1061,9 +1061,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 845,
-      "transparent": 1459,
-      "white": 804
+      "opaque": 999,
+      "transparent": 1305,
+      "white": 626
     },
     {
       "id": 29,
@@ -1078,9 +1078,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 800,
-      "transparent": 1504,
-      "white": 764
+      "opaque": 801,
+      "transparent": 1503,
+      "white": 525
     },
     {
       "id": 30,
@@ -1097,9 +1097,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 483,
-      "transparent": 1821,
-      "white": 343
+      "opaque": 683,
+      "transparent": 1621,
+      "white": 424
     },
     {
       "id": 30,
@@ -1114,9 +1114,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 403,
-      "transparent": 1901,
-      "white": 388
+      "opaque": 665,
+      "transparent": 1639,
+      "white": 447
     },
     {
       "id": 31,
@@ -2305,6 +2305,2310 @@
       "opaque": 548,
       "transparent": 1756,
       "white": 548
+    },
+    {
+      "id": 64,
+      "name": "Syrupip",
+      "view": "front",
+      "file": "48x48/64-syrupip-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1064,
+      "transparent": 1240,
+      "white": 688
+    },
+    {
+      "id": 64,
+      "name": "Syrupip",
+      "view": "back",
+      "file": "48x48/64-syrupip-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 898,
+      "transparent": 1406,
+      "white": 561
+    },
+    {
+      "id": 65,
+      "name": "HoneyPot",
+      "view": "front",
+      "file": "48x48/65-honeypot-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1291,
+      "transparent": 1013,
+      "white": 888
+    },
+    {
+      "id": 65,
+      "name": "HoneyPot",
+      "view": "back",
+      "file": "48x48/65-honeypot-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1262,
+      "transparent": 1042,
+      "white": 875
+    },
+    {
+      "id": 66,
+      "name": "Staglet",
+      "view": "front",
+      "file": "48x48/66-staglet-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1060,
+      "transparent": 1244,
+      "white": 644
+    },
+    {
+      "id": 66,
+      "name": "Staglet",
+      "view": "back",
+      "file": "48x48/66-staglet-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1019,
+      "transparent": 1285,
+      "white": 625
+    },
+    {
+      "id": 67,
+      "name": "SugarGlass",
+      "view": "front",
+      "file": "48x48/67-sugarglass-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1207,
+      "transparent": 1097,
+      "white": 764
+    },
+    {
+      "id": 67,
+      "name": "SugarGlass",
+      "view": "back",
+      "file": "48x48/67-sugarglass-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1127,
+      "transparent": 1177,
+      "white": 740
+    },
+    {
+      "id": 68,
+      "name": "DustBun",
+      "view": "front",
+      "file": "48x48/68-dustbun-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1060,
+      "transparent": 1244,
+      "white": 750
+    },
+    {
+      "id": 68,
+      "name": "DustBun",
+      "view": "back",
+      "file": "48x48/68-dustbun-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 974,
+      "transparent": 1330,
+      "white": 718
+    },
+    {
+      "id": 69,
+      "name": "VelvetBee",
+      "view": "front",
+      "file": "48x48/69-velvetbee-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1128,
+      "transparent": 1176,
+      "white": 681
+    },
+    {
+      "id": 69,
+      "name": "VelvetBee",
+      "view": "back",
+      "file": "48x48/69-velvetbee-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1076,
+      "transparent": 1228,
+      "white": 671
+    },
+    {
+      "id": 70,
+      "name": "Rollip",
+      "view": "front",
+      "file": "48x48/70-rollip-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1099,
+      "transparent": 1205,
+      "white": 683
+    },
+    {
+      "id": 70,
+      "name": "Rollip",
+      "view": "back",
+      "file": "48x48/70-rollip-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1093,
+      "transparent": 1211,
+      "white": 718
+    },
+    {
+      "id": 71,
+      "name": "Lockpill",
+      "view": "front",
+      "file": "48x48/71-lockpill-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1192,
+      "transparent": 1112,
+      "white": 724
+    },
+    {
+      "id": 71,
+      "name": "Lockpill",
+      "view": "back",
+      "file": "48x48/71-lockpill-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-9.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1246,
+      "transparent": 1058,
+      "white": 877
+    },
+    {
+      "id": 72,
+      "name": "Twiglet",
+      "view": "front",
+      "file": "48x48/72-twiglet-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1021,
+      "transparent": 1283,
+      "white": 627
+    },
+    {
+      "id": 72,
+      "name": "Twiglet",
+      "view": "back",
+      "file": "48x48/72-twiglet-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1026,
+      "transparent": 1278,
+      "white": 645
+    },
+    {
+      "id": 73,
+      "name": "Forktwig",
+      "view": "front",
+      "file": "48x48/73-forktwig-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1164,
+      "transparent": 1140,
+      "white": 661
+    },
+    {
+      "id": 73,
+      "name": "Forktwig",
+      "view": "back",
+      "file": "48x48/73-forktwig-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1145,
+      "transparent": 1159,
+      "white": 654
+    },
+    {
+      "id": 74,
+      "name": "Barkeft",
+      "view": "front",
+      "file": "48x48/74-barkeft-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 873,
+      "transparent": 1431,
+      "white": 535
+    },
+    {
+      "id": 74,
+      "name": "Barkeft",
+      "view": "back",
+      "file": "48x48/74-barkeft-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 837,
+      "transparent": 1467,
+      "white": 550
+    },
+    {
+      "id": 75,
+      "name": "Puffpin",
+      "view": "front",
+      "file": "48x48/75-puffpin-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 774,
+      "transparent": 1530,
+      "white": 507
+    },
+    {
+      "id": 75,
+      "name": "Puffpin",
+      "view": "back",
+      "file": "48x48/75-puffpin-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 738,
+      "transparent": 1566,
+      "white": 518
+    },
+    {
+      "id": 76,
+      "name": "Poofball",
+      "view": "front",
+      "file": "48x48/76-poofball-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1433,
+      "transparent": 871,
+      "white": 1037
+    },
+    {
+      "id": 76,
+      "name": "Poofball",
+      "view": "back",
+      "file": "48x48/76-poofball-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1395,
+      "transparent": 909,
+      "white": 1039
+    },
+    {
+      "id": 77,
+      "name": "Inkcap",
+      "view": "front",
+      "file": "48x48/77-inkcap-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 906,
+      "transparent": 1398,
+      "white": 598
+    },
+    {
+      "id": 77,
+      "name": "Inkcap",
+      "view": "back",
+      "file": "48x48/77-inkcap-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 822,
+      "transparent": 1482,
+      "white": 557
+    },
+    {
+      "id": 78,
+      "name": "Quillcap",
+      "view": "front",
+      "file": "48x48/78-quillcap-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1177,
+      "transparent": 1127,
+      "white": 743
+    },
+    {
+      "id": 78,
+      "name": "Quillcap",
+      "view": "back",
+      "file": "48x48/78-quillcap-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1111,
+      "transparent": 1193,
+      "white": 740
+    },
+    {
+      "id": 79,
+      "name": "CrownTwig",
+      "view": "front",
+      "file": "48x48/79-crowntwig-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 938,
+      "transparent": 1366,
+      "white": 483
+    },
+    {
+      "id": 79,
+      "name": "CrownTwig",
+      "view": "back",
+      "file": "48x48/79-crowntwig-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-10.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 948,
+      "transparent": 1356,
+      "white": 502
+    },
+    {
+      "id": 80,
+      "name": "SporeKing",
+      "view": "front",
+      "file": "48x48/80-sporeking-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1174,
+      "transparent": 1130,
+      "white": 721
+    },
+    {
+      "id": 80,
+      "name": "SporeKing",
+      "view": "back",
+      "file": "48x48/80-sporeking-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1218,
+      "transparent": 1086,
+      "white": 769
+    },
+    {
+      "id": 81,
+      "name": "GlassGill",
+      "view": "front",
+      "file": "48x48/81-glassgill-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1266,
+      "transparent": 1038,
+      "white": 496
+    },
+    {
+      "id": 81,
+      "name": "GlassGill",
+      "view": "back",
+      "file": "48x48/81-glassgill-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1225,
+      "transparent": 1079,
+      "white": 448
+    },
+    {
+      "id": 82,
+      "name": "MoonVeil",
+      "view": "front",
+      "file": "48x48/82-moonveil-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 974,
+      "transparent": 1330,
+      "white": 542
+    },
+    {
+      "id": 82,
+      "name": "MoonVeil",
+      "view": "back",
+      "file": "48x48/82-moonveil-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 967,
+      "transparent": 1337,
+      "white": 558
+    },
+    {
+      "id": 83,
+      "name": "SaltSkip",
+      "view": "front",
+      "file": "48x48/83-saltskip-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1491,
+      "transparent": 813,
+      "white": 495
+    },
+    {
+      "id": 83,
+      "name": "SaltSkip",
+      "view": "back",
+      "file": "48x48/83-saltskip-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1483,
+      "transparent": 821,
+      "white": 475
+    },
+    {
+      "id": 84,
+      "name": "RentClaw",
+      "view": "front",
+      "file": "48x48/84-rentclaw-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1131,
+      "transparent": 1173,
+      "white": 752
+    },
+    {
+      "id": 84,
+      "name": "RentClaw",
+      "view": "back",
+      "file": "48x48/84-rentclaw-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1109,
+      "transparent": 1195,
+      "white": 786
+    },
+    {
+      "id": 85,
+      "name": "SuiteClaw",
+      "view": "front",
+      "file": "48x48/85-suiteclaw-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1230,
+      "transparent": 1074,
+      "white": 799
+    },
+    {
+      "id": 85,
+      "name": "SuiteClaw",
+      "view": "back",
+      "file": "48x48/85-suiteclaw-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1189,
+      "transparent": 1115,
+      "white": 805
+    },
+    {
+      "id": 86,
+      "name": "EchoPearl",
+      "view": "front",
+      "file": "48x48/86-echopearl-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1019,
+      "transparent": 1285,
+      "white": 766
+    },
+    {
+      "id": 86,
+      "name": "EchoPearl",
+      "view": "back",
+      "file": "48x48/86-echopearl-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1018,
+      "transparent": 1286,
+      "white": 818
+    },
+    {
+      "id": 87,
+      "name": "Knotkin",
+      "view": "front",
+      "file": "48x48/87-knotkin-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1046,
+      "transparent": 1258,
+      "white": 671
+    },
+    {
+      "id": 87,
+      "name": "Knotkin",
+      "view": "back",
+      "file": "48x48/87-knotkin-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-11.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1022,
+      "transparent": 1282,
+      "white": 663
+    },
+    {
+      "id": 88,
+      "name": "Rootwake",
+      "view": "front",
+      "file": "48x48/88-rootwake-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 916,
+      "transparent": 1388,
+      "white": 526
+    },
+    {
+      "id": 88,
+      "name": "Rootwake",
+      "view": "back",
+      "file": "48x48/88-rootwake-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 891,
+      "transparent": 1413,
+      "white": 554
+    },
+    {
+      "id": 89,
+      "name": "BorerBit",
+      "view": "front",
+      "file": "48x48/89-borerbit-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1006,
+      "transparent": 1298,
+      "white": 578
+    },
+    {
+      "id": 89,
+      "name": "BorerBit",
+      "view": "back",
+      "file": "48x48/89-borerbit-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 968,
+      "transparent": 1336,
+      "white": 590
+    },
+    {
+      "id": 90,
+      "name": "Vaultbug",
+      "view": "front",
+      "file": "48x48/90-vaultbug-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1214,
+      "transparent": 1090,
+      "white": 674
+    },
+    {
+      "id": 90,
+      "name": "Vaultbug",
+      "view": "back",
+      "file": "48x48/90-vaultbug-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1209,
+      "transparent": 1095,
+      "white": 727
+    },
+    {
+      "id": 91,
+      "name": "BuoyBud",
+      "view": "front",
+      "file": "48x48/91-buoybud-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1016,
+      "transparent": 1288,
+      "white": 691
+    },
+    {
+      "id": 91,
+      "name": "BuoyBud",
+      "view": "back",
+      "file": "48x48/91-buoybud-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 985,
+      "transparent": 1319,
+      "white": 710
+    },
+    {
+      "id": 92,
+      "name": "Chiplet",
+      "view": "front",
+      "file": "48x48/92-chiplet-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1203,
+      "transparent": 1101,
+      "white": 893
+    },
+    {
+      "id": 92,
+      "name": "Chiplet",
+      "view": "back",
+      "file": "48x48/92-chiplet-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1202,
+      "transparent": 1102,
+      "white": 913
+    },
+    {
+      "id": 93,
+      "name": "PrismPeep",
+      "view": "front",
+      "file": "48x48/93-prismpeep-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1072,
+      "transparent": 1232,
+      "white": 693
+    },
+    {
+      "id": 93,
+      "name": "PrismPeep",
+      "view": "back",
+      "file": "48x48/93-prismpeep-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1078,
+      "transparent": 1226,
+      "white": 780
+    },
+    {
+      "id": 94,
+      "name": "Stopper",
+      "view": "front",
+      "file": "48x48/94-stopper-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1049,
+      "transparent": 1255,
+      "white": 596
+    },
+    {
+      "id": 94,
+      "name": "Stopper",
+      "view": "back",
+      "file": "48x48/94-stopper-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1061,
+      "transparent": 1243,
+      "white": 598
+    },
+    {
+      "id": 95,
+      "name": "TearDrop",
+      "view": "front",
+      "file": "48x48/95-teardrop-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1017,
+      "transparent": 1287,
+      "white": 724
+    },
+    {
+      "id": 95,
+      "name": "TearDrop",
+      "view": "back",
+      "file": "48x48/95-teardrop-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-12.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 979,
+      "transparent": 1325,
+      "white": 731
+    },
+    {
+      "id": 96,
+      "name": "LensLimpet",
+      "view": "front",
+      "file": "48x48/96-lenslimpet-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1070,
+      "transparent": 1234,
+      "white": 687
+    },
+    {
+      "id": 96,
+      "name": "LensLimpet",
+      "view": "back",
+      "file": "48x48/96-lenslimpet-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1082,
+      "transparent": 1222,
+      "white": 802
+    },
+    {
+      "id": 97,
+      "name": "WinkTile",
+      "view": "front",
+      "file": "48x48/97-winktile-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1745,
+      "transparent": 559,
+      "white": 1221
+    },
+    {
+      "id": 97,
+      "name": "WinkTile",
+      "view": "back",
+      "file": "48x48/97-winktile-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1691,
+      "transparent": 613,
+      "white": 1137
+    },
+    {
+      "id": 98,
+      "name": "Garnip",
+      "view": "front",
+      "file": "48x48/98-garnip-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1319,
+      "transparent": 985,
+      "white": 842
+    },
+    {
+      "id": 98,
+      "name": "Garnip",
+      "view": "back",
+      "file": "48x48/98-garnip-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1396,
+      "transparent": 908,
+      "white": 1033
+    },
+    {
+      "id": 99,
+      "name": "OpalEye",
+      "view": "front",
+      "file": "48x48/99-opaleye-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 971,
+      "transparent": 1333,
+      "white": 622
+    },
+    {
+      "id": 99,
+      "name": "OpalEye",
+      "view": "back",
+      "file": "48x48/99-opaleye-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1039,
+      "transparent": 1265,
+      "white": 741
+    },
+    {
+      "id": 100,
+      "name": "Amethistle",
+      "view": "front",
+      "file": "48x48/100-amethistle-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1250,
+      "transparent": 1054,
+      "white": 820
+    },
+    {
+      "id": 100,
+      "name": "Amethistle",
+      "view": "back",
+      "file": "48x48/100-amethistle-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1232,
+      "transparent": 1072,
+      "white": 852
+    },
+    {
+      "id": 101,
+      "name": "JadeBud",
+      "view": "front",
+      "file": "48x48/101-jadebud-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1330,
+      "transparent": 974,
+      "white": 913
+    },
+    {
+      "id": 101,
+      "name": "JadeBud",
+      "view": "back",
+      "file": "48x48/101-jadebud-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1308,
+      "transparent": 996,
+      "white": 982
+    },
+    {
+      "id": 102,
+      "name": "StarCut",
+      "view": "front",
+      "file": "48x48/102-starcut-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1265,
+      "transparent": 1039,
+      "white": 799
+    },
+    {
+      "id": 102,
+      "name": "StarCut",
+      "view": "back",
+      "file": "48x48/102-starcut-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1253,
+      "transparent": 1051,
+      "white": 732
+    },
+    {
+      "id": 103,
+      "name": "TriloBit",
+      "view": "front",
+      "file": "48x48/103-trilobit-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1167,
+      "transparent": 1137,
+      "white": 782
+    },
+    {
+      "id": 103,
+      "name": "TriloBit",
+      "view": "back",
+      "file": "48x48/103-trilobit-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-13.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1182,
+      "transparent": 1122,
+      "white": 812
+    },
+    {
+      "id": 104,
+      "name": "LilyStar",
+      "view": "front",
+      "file": "48x48/104-lilystar-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1077,
+      "transparent": 1227,
+      "white": 720
+    },
+    {
+      "id": 104,
+      "name": "LilyStar",
+      "view": "back",
+      "file": "48x48/104-lilystar-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1066,
+      "transparent": 1238,
+      "white": 758
+    },
+    {
+      "id": 105,
+      "name": "SunSpeck",
+      "view": "front",
+      "file": "48x48/105-sunspeck-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1120,
+      "transparent": 1184,
+      "white": 569
+    },
+    {
+      "id": 105,
+      "name": "SunSpeck",
+      "view": "back",
+      "file": "48x48/105-sunspeck-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1124,
+      "transparent": 1180,
+      "white": 451
+    },
+    {
+      "id": 106,
+      "name": "TimeFly",
+      "view": "front",
+      "file": "48x48/106-timefly-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1006,
+      "transparent": 1298,
+      "white": 543
+    },
+    {
+      "id": 106,
+      "name": "TimeFly",
+      "view": "back",
+      "file": "48x48/106-timefly-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 995,
+      "transparent": 1309,
+      "white": 543
+    },
+    {
+      "id": 107,
+      "name": "FernPrint",
+      "view": "front",
+      "file": "48x48/107-fernprint-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1038,
+      "transparent": 1266,
+      "white": 688
+    },
+    {
+      "id": 107,
+      "name": "FernPrint",
+      "view": "back",
+      "file": "48x48/107-fernprint-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1059,
+      "transparent": 1245,
+      "white": 705
+    },
+    {
+      "id": 108,
+      "name": "Filing",
+      "view": "front",
+      "file": "48x48/108-filing-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 963,
+      "transparent": 1341,
+      "white": 689
+    },
+    {
+      "id": 108,
+      "name": "Filing",
+      "view": "back",
+      "file": "48x48/108-filing-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 908,
+      "transparent": 1396,
+      "white": 650
+    },
+    {
+      "id": 109,
+      "name": "IronFuzz",
+      "view": "front",
+      "file": "48x48/109-ironfuzz-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1159,
+      "transparent": 1145,
+      "white": 779
+    },
+    {
+      "id": 109,
+      "name": "IronFuzz",
+      "view": "back",
+      "file": "48x48/109-ironfuzz-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1128,
+      "transparent": 1176,
+      "white": 784
+    },
+    {
+      "id": 110,
+      "name": "PolePair",
+      "view": "front",
+      "file": "48x48/110-polepair-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 977,
+      "transparent": 1327,
+      "white": 518
+    },
+    {
+      "id": 110,
+      "name": "PolePair",
+      "view": "back",
+      "file": "48x48/110-polepair-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 918,
+      "transparent": 1386,
+      "white": 484
+    },
+    {
+      "id": 111,
+      "name": "NorthPin",
+      "view": "front",
+      "file": "48x48/111-northpin-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 618,
+      "transparent": 1686,
+      "white": 363
+    },
+    {
+      "id": 111,
+      "name": "NorthPin",
+      "view": "back",
+      "file": "48x48/111-northpin-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-14.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 601,
+      "transparent": 1703,
+      "white": 378
+    },
+    {
+      "id": 112,
+      "name": "Pyrite",
+      "view": "front",
+      "file": "48x48/112-pyrite-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1115,
+      "transparent": 1189,
+      "white": 683
+    },
+    {
+      "id": 112,
+      "name": "Pyrite",
+      "view": "back",
+      "file": "48x48/112-pyrite-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 976,
+      "transparent": 1328,
+      "white": 645
+    },
+    {
+      "id": 113,
+      "name": "Coilbug",
+      "view": "front",
+      "file": "48x48/113-coilbug-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1058,
+      "transparent": 1246,
+      "white": 643
+    },
+    {
+      "id": 113,
+      "name": "Coilbug",
+      "view": "back",
+      "file": "48x48/113-coilbug-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1064,
+      "transparent": 1240,
+      "white": 683
+    },
+    {
+      "id": 114,
+      "name": "GlowDiode",
+      "view": "front",
+      "file": "48x48/114-glowdiode-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 845,
+      "transparent": 1459,
+      "white": 518
+    },
+    {
+      "id": 114,
+      "name": "GlowDiode",
+      "view": "back",
+      "file": "48x48/114-glowdiode-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 825,
+      "transparent": 1479,
+      "white": 555
+    },
+    {
+      "id": 115,
+      "name": "DialTone",
+      "view": "front",
+      "file": "48x48/115-dialtone-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1156,
+      "transparent": 1148,
+      "white": 754
+    },
+    {
+      "id": 115,
+      "name": "DialTone",
+      "view": "back",
+      "file": "48x48/115-dialtone-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1101,
+      "transparent": 1203,
+      "white": 761
+    },
+    {
+      "id": 116,
+      "name": "Carillon",
+      "view": "front",
+      "file": "48x48/116-carillon-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 969,
+      "transparent": 1335,
+      "white": 510
+    },
+    {
+      "id": 116,
+      "name": "Carillon",
+      "view": "back",
+      "file": "48x48/116-carillon-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 953,
+      "transparent": 1351,
+      "white": 605
+    },
+    {
+      "id": 117,
+      "name": "Thimble",
+      "view": "front",
+      "file": "48x48/117-thimble-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1071,
+      "transparent": 1233,
+      "white": 722
+    },
+    {
+      "id": 117,
+      "name": "Thimble",
+      "view": "back",
+      "file": "48x48/117-thimble-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1114,
+      "transparent": 1190,
+      "white": 791
+    },
+    {
+      "id": 118,
+      "name": "KeyCurl",
+      "view": "front",
+      "file": "48x48/118-keycurl-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1132,
+      "transparent": 1172,
+      "white": 733
+    },
+    {
+      "id": 118,
+      "name": "KeyCurl",
+      "view": "back",
+      "file": "48x48/118-keycurl-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1114,
+      "transparent": 1190,
+      "white": 697
+    },
+    {
+      "id": 119,
+      "name": "Wicklet",
+      "view": "front",
+      "file": "48x48/119-wicklet-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 999,
+      "transparent": 1305,
+      "white": 674
+    },
+    {
+      "id": 119,
+      "name": "Wicklet",
+      "view": "back",
+      "file": "48x48/119-wicklet-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-15.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 980,
+      "transparent": 1324,
+      "white": 701
+    },
+    {
+      "id": 120,
+      "name": "Dripwick",
+      "view": "front",
+      "file": "48x48/120-dripwick-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 886,
+      "transparent": 1418,
+      "white": 589
+    },
+    {
+      "id": 120,
+      "name": "Dripwick",
+      "view": "back",
+      "file": "48x48/120-dripwick-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 875,
+      "transparent": 1429,
+      "white": 613
+    },
+    {
+      "id": 121,
+      "name": "SootDot",
+      "view": "front",
+      "file": "48x48/121-sootdot-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 961,
+      "transparent": 1343,
+      "white": 484
+    },
+    {
+      "id": 121,
+      "name": "SootDot",
+      "view": "back",
+      "file": "48x48/121-sootdot-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 883,
+      "transparent": 1421,
+      "white": 675
+    },
+    {
+      "id": 122,
+      "name": "ShadeMoth",
+      "view": "front",
+      "file": "48x48/122-shademoth-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 897,
+      "transparent": 1407,
+      "white": 543
+    },
+    {
+      "id": 122,
+      "name": "ShadeMoth",
+      "view": "back",
+      "file": "48x48/122-shademoth-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 894,
+      "transparent": 1410,
+      "white": 573
+    },
+    {
+      "id": 123,
+      "name": "MatchTwig",
+      "view": "front",
+      "file": "48x48/123-matchtwig-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 543,
+      "transparent": 1761,
+      "white": 309
+    },
+    {
+      "id": 123,
+      "name": "MatchTwig",
+      "view": "back",
+      "file": "48x48/123-matchtwig-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 48,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 534,
+      "transparent": 1770,
+      "white": 321
+    },
+    {
+      "id": 124,
+      "name": "Snuffer",
+      "view": "front",
+      "file": "48x48/124-snuffer-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 1026,
+      "transparent": 1278,
+      "white": 631
+    },
+    {
+      "id": 124,
+      "name": "Snuffer",
+      "view": "back",
+      "file": "48x48/124-snuffer-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 874,
+      "transparent": 1430,
+      "white": 568
+    },
+    {
+      "id": 125,
+      "name": "Whiff",
+      "view": "front",
+      "file": "48x48/125-whiff-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 952,
+      "transparent": 1352,
+      "white": 609
+    },
+    {
+      "id": 125,
+      "name": "Whiff",
+      "view": "back",
+      "file": "48x48/125-whiff-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 96,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 979,
+      "transparent": 1325,
+      "white": 667
+    },
+    {
+      "id": 126,
+      "name": "Twizzle",
+      "view": "front",
+      "file": "48x48/126-twizzle-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 0,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 858,
+      "transparent": 1446,
+      "white": 541
+    },
+    {
+      "id": 126,
+      "name": "Twizzle",
+      "view": "back",
+      "file": "48x48/126-twizzle-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 48,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 842,
+      "transparent": 1462,
+      "white": 545
+    },
+    {
+      "id": 127,
+      "name": "KiteTail",
+      "view": "front",
+      "file": "48x48/127-kitetail-front_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 96,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 671,
+      "transparent": 1633,
+      "white": 467
+    },
+    {
+      "id": 127,
+      "name": "KiteTail",
+      "view": "back",
+      "file": "48x48/127-kitetail-back_48x48.png",
+      "source": "docs/assets/creature-roster/native48/pair-16.png",
+      "mirrored": false,
+      "sourceCell": {
+        "x": 144,
+        "y": 144,
+        "width": 48,
+        "height": 48
+      },
+      "opaque": 695,
+      "transparent": 1609,
+      "white": 506
     }
   ]
 }

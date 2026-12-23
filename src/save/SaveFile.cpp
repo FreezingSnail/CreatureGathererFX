@@ -1,5 +1,6 @@
 #include "SaveFile.hpp"
 #include <string.h>
+#include "../creature/Creature.hpp"
 #include "Compaction.hpp"
 #include "../item/ItemIds.hpp"
 #include "../item/Inventory.hpp"
@@ -9,9 +10,38 @@ SaveFile saveState = {};
 WorldProgress &worldProgress() { return saveState.progress; }
 
 void recordSeen(uint8_t id) {
-    if (id >= 64) return;
-    uint8_t &entry = worldProgress().species[id];
-    if (!entry) entry = 'S';
+    if (id >= Creature::SPECIES_COUNT) return;
+    if (Creature::SPECIES_COUNT <= 64) {
+        uint8_t &entry = worldProgress().species[id];
+        if (!entry) entry = 'S';
+        return;
+    }
+    uint8_t &entry = worldProgress().species[id & 63];
+    if (!(id & 0x40)) {
+        if (!(entry & 0x40)) entry |= 'S';
+    } else {
+        entry |= 0x20;
+    }
+}
+
+uint8_t speciesStatus(uint8_t id) {
+    if (id >= Creature::SPECIES_COUNT) return 0;
+    if (Creature::SPECIES_COUNT <= 64) return worldProgress().species[id];
+    const uint8_t entry = worldProgress().species[id & 63];
+    if (!(id & 0x40)) return entry & 0x5F;
+    return entry & 0x80 ? 'O' : (entry & 0x20 ? 'S' : 0);
+}
+
+void recordOwned(uint8_t id) {
+    if (id >= Creature::SPECIES_COUNT) return;
+    if (Creature::SPECIES_COUNT <= 64) {
+        uint8_t &entry = worldProgress().species[id];
+        entry = 'O';
+        return;
+    }
+    uint8_t &entry = worldProgress().species[id & 63];
+    if (!(id & 0x40)) entry = (entry & 0xA0) | 'O';
+    else entry |= 0x80;
 }
 
 // Share one shift and address calculation across both field interactions

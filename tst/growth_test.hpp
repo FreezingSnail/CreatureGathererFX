@@ -225,8 +225,8 @@ void GrowthLearnMaskTest(TestSuite &suite) {
 void GrowthLaterEdgeTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(28),
-                "six starter edges and 22 regional edges");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(50),
+                "six starter edges and 44 regional edges");
     for (uint8_t i = 6; i < CreatureEvolution::kEdgeCount; ++i) {
         const uint8_t id = EvolutionFixture::evolutionSource[i];
         const uint8_t level = EvolutionFixture::evolutionLevel[i];
@@ -310,7 +310,7 @@ void GrowthWildWinLevelUpLearnTest(TestSuite &suite) {
                 "no learn when neither level rose nor evolved");
     test.assert(player.party[0].attackMask, kPlant,
                 "live member mask unchanged without a level rise");
-    BattleFlow::awardWildXp(31); // +248 crosses level 8
+    BattleFlow::awardWildXp(31); // capped foe level 24 still crosses level 8
     test.assert(storedMask(0), static_cast<uint8_t>(kPlant | kFire),
                 "later level rise applies the level-7 row once");
     test.assert(player.party[0].attackMask,

@@ -417,7 +417,7 @@ function duelPick(state, index) {
 // Flat scoring: relation only, fixed damage, no power or affinity. Two
 // spellings ride on it — pure RPS (flat) and RPS plus the creature-type bonus
 // on winning hits (bonus).
-const FLAT_WIN = 14, FLAT_CHIP = 4, FLAT_TRADE = 6, SWITCH_HIT = 6;
+const FLAT_WIN = 14, FLAT_CHIP = 2, FLAT_TRADE = 6, SWITCH_HIT = 6;
 
 // Creature-type bonus: your move's type against the opposing creature's types.
 // 1.5 when it beats any of them, else 1 (bonus-only, no penalty).

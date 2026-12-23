@@ -187,6 +187,7 @@ bool load()
         }
         const uint8_t maxHP = player.party[i].hp;
         player.creatureHPs[i] = saveState.partyHP[i] > maxHP ? maxHP : saveState.partyHP[i];
+        storeSetPartyHP(i, player.creatureHPs[i]);
     }
     plants.plantStages.restore(saveState.plantStages);
     for (uint8_t i = 0; i < 2; ++i)

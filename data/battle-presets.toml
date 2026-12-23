@@ -4,17 +4,17 @@ trainer_species = ["SquibbleSnail", "SkitterCrab", "squid"]
 
 [[preset.player]]
 species = "SquibbleSnail"
-level = 31
+level = 24
 moves = ["water"]
 
 [[preset.player]]
 species = "SkitterCrab"
-level = 31
+level = 24
 moves = ["earth"]
 
 [[preset.player]]
 species = "squid"
-level = 31
+level = 24
 moves = ["water"]
 
 [[preset]]
@@ -23,17 +23,17 @@ trainer_species = ["SquableSnail", "ScatterCrab", "bigsquid"]
 
 [[preset.player]]
 species = "SquableSnail"
-level = 31
+level = 24
 moves = ["water"]
 
 [[preset.player]]
 species = "ScatterCrab"
-level = 31
+level = 24
 moves = ["earth"]
 
 [[preset.player]]
 species = "bigsquid"
-level = 31
+level = 24
 moves = ["water"]
 
 [[preset]]
@@ -42,17 +42,17 @@ trainer_species = ["SquableSnail", "ScatterCrab", "bigsquid"]
 
 [[preset.player]]
 species = "bell"
-level = 31
+level = 24
 moves = ["spirit"]
 
 [[preset.player]]
 species = "rock"
-level = 31
+level = 24
 moves = ["earth", "spirit"]
 
 [[preset.player]]
 species = "hedge"
-level = 31
+level = 24
 moves = ["plant"]
 
 # First-beta starter roster (jp8.11.2): species 0/3/6 at level 3, canonical

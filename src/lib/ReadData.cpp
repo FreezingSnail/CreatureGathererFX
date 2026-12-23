@@ -4,17 +4,19 @@
 #include "../fxdata.h"
 
 namespace {
-// Precomputed exact bitmap pixel widths: five pixels per glyph, retaining the
-// leading blank cell the legacy string parser keeps; 0 for an empty entry.
-const uint8_t creatureNameWidths[] PROGMEM = {
-    70, 65, 70, 60, 60, 60, 30, 45, 65, 25, 30, 45, 30, 30, 25, 55,
-    55, 50, 40, 35, 25, 30, 30, 20, 20, 45, 35, 55, 40, 40, 30, 25,
-    50, 55, 70, 35, 60, 50, 60, 45,
-    40, 55, 50, 55, 50, 55, 45, 55,
-    45, 65, 70, 50, 55, 45, 45, 55,
-    50, 50, 50, 50, 60, 60, 60, 55,
+// Two name lengths per byte, low nibble first. Each glyph including the
+// leading space is five pixels wide. Keep these in flash for read-free draws.
+const uint8_t nameWidths[] PROGMEM = {
+    0xDE, 0xCE, 0xCC, 0x96, 0x5D, 0x96, 0x66, 0xB5,
+    0xAB, 0x78, 0x65, 0x46, 0x94, 0xB7, 0x88, 0x56,
+    0xBA, 0x7E, 0xAC, 0x9C, 0xB8, 0xBA, 0xBA, 0xB9,
+    0xD9, 0xAE, 0x9B, 0xB9, 0xAA, 0xAA, 0xCC, 0xBC,
+    0x98, 0xB8, 0xA8, 0x97, 0x98, 0x88, 0x79, 0xA9,
+    0xAA, 0x99, 0xA9, 0x8A, 0x99, 0x89, 0xA8, 0x98,
+    0x9B, 0x87, 0x8B, 0x98, 0x99, 0xA8, 0x97, 0x99,
+    0x87, 0x9A, 0x89, 0x88, 0x89, 0xAA, 0x68, 0x98,
 };
-static_assert(sizeof(creatureNameWidths) == Creature::SPECIES_COUNT, "one name per species");
+static_assert(sizeof(nameWidths) * 2 == Creature::SPECIES_COUNT, "one width per species");
 static_assert(battleSprites48Frames == 2 * Creature::SPECIES_COUNT, "front and back for every species");
 const uint8_t moveNameWidths[] PROGMEM = {
     30, 40, 35, 30, 35, 35, 25, 40, 35, 35, 40, 25, 50, 45, 45, 40, 25,
@@ -31,7 +33,10 @@ uint8_t bitmapWidth(const uint8_t *widths, uint8_t count, uint16_t id) {
 } // namespace
 
 uint8_t readCreatureNameWidth(uint8_t id) {
-    return bitmapWidth(creatureNameWidths, sizeof(creatureNameWidths), id);
+    if (id >= Creature::SPECIES_COUNT) return 0;
+    uint8_t pair = pgm_read_byte(nameWidths + (id >> 1));
+    if (id & 1) pair >>= 4;
+    return static_cast<uint8_t>(pair & 15) * 5;
 }
 
 uint8_t readMoveNameWidth(uint16_t id) {
@@ -75,9 +80,7 @@ CreatureData_t getCreatureFromStore(uint8_t id) {
 uint8_t readCreatureMask(uint8_t id) {
     // The authored per-species duel kit mask is a single byte in the packed
     // AttackMasks table; read it directly instead of the whole species record.
-    uint8_t mask = 0;
-    FxRead::bytes(AttackMasks::attackMask + id, &mask, 1);
-    return mask;
+    return FxRead::indexed8(AttackMasks::attackMask, id);
 }
 
 uint16_t ReadFXu16(uint24_t addr) {

@@ -128,13 +128,13 @@ void test_growth(FxTest &test) {
     checkLearnTable(test);
 
     // --- real wild-win transition: evolve kit + cap-4 + multi-row learn -----
-    // slot0: 15 level 13 -> 14 evolves to 16, source mask 8 -> target kit 14;
+    // slot0: 15 level 13 -> 14 evolves to 16, source mask 8 -> target kit 15;
     // slot1: 31 level 9 -> 10 cap-4 learns spirit (mask 30 -> 29);
     // slot2: 13 level 11 -> 12 learns water@6 and fire@12 (mask 16 -> 26).
     const uint8_t species[3] = {15, 31, 13};
     const uint8_t masks[3] = {8, 30, 16};
     const uint16_t exps[3] = {
-        static_cast<uint16_t>(levelExpThreshold(14) - 1), 2743,
+        static_cast<uint16_t>(levelExpThreshold(14) - 1), 999,
         static_cast<uint16_t>(levelExpThreshold(12) - 8)};
     seedParty(species, masks, exps, 3);
     beginWin(1); // +8
@@ -154,12 +154,12 @@ void test_growth(FxTest &test) {
     StoreRecord r2 = readRecord(2);
     test.expectEq(r0.id, static_cast<uint8_t>(16), F("15->16"));
     test.expectEq(r0.exp, static_cast<uint16_t>(exps[0] + 8), F("exp kept"));
-    test.expectEq(r0.attackMask, static_cast<uint8_t>(14), F("kit mask"));
+    test.expectEq(r0.attackMask, static_cast<uint8_t>(15), F("kit mask"));
     test.expectEq(r1.id, static_cast<uint8_t>(31), F("31 id"));
     test.expectEq(r1.attackMask, static_cast<uint8_t>(29), F("cap4 29"));
     test.expectEq(r2.attackMask, static_cast<uint8_t>(26), F("multi mask"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(16), F("live id"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(14),
+    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(15),
                   F("live kit"));
     test.expectEq(player.party[1].attackMask, static_cast<uint8_t>(29),
                   F("live cap4"));
@@ -189,7 +189,7 @@ void test_growth(FxTest &test) {
     test.expectEq(r10.attackMask, static_cast<uint8_t>(16), F("flat mask"));
     test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(16),
                   F("flat live"));
-    beginWin(31); // +248 = 656 crosses level 8: applies row 10@7 fire
+    beginWin(31); // +192 = 600 crosses level 8: applies row 10@7 fire
     winToWorld();
     WorldEngine::runMap(worldState());
     r10 = readRecord(0);
@@ -208,7 +208,7 @@ void test_growth(FxTest &test) {
     test.expectEq(storeEvolve(0), true, F("se ok"));
     StoreRecord evolved = readRecord(0);
     test.expectEq(evolved.id, static_cast<uint8_t>(16), F("se id"));
-    test.expectEq(evolved.attackMask, static_cast<uint8_t>(14),
+    test.expectEq(evolved.attackMask, static_cast<uint8_t>(15),
                   F("se kit"));
     test.expectEq(evolved.exp, levelExpThreshold(14), F("se exp"));
     test.expectEq(storeEvolve(0), false, F("se term"));
@@ -231,7 +231,7 @@ void test_growth(FxTest &test) {
     test.expectEq(storeEvolve(0), true, F("se retry"));
     evolved = readRecord(0);
     test.expectEq(evolved.id, static_cast<uint8_t>(16), F("retry id"));
-    test.expectEq(evolved.attackMask, static_cast<uint8_t>(14), F("retry kit"));
+    test.expectEq(evolved.attackMask, static_cast<uint8_t>(15), F("retry kit"));
 
     // --- trainer victory awards no growth -----------------------------------
     // (The matching arena no-growth device proof lives in test_arena, which

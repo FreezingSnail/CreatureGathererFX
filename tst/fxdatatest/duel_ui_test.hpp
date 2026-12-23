@@ -357,14 +357,14 @@ void duelDeviceFeedback(FxTest &test) {
     beginWildDuel(false, 0);
     // Player creature fire / move fire; foe creature water / move spirit. Fire
     // loses to spirit, so the foe wins: 14 x1.5 (spirit beats fire) = 21 to the
-    // player, while the player's chip 4 x0.5 (fire loses to water) = 2.
+    // player, while the player's chip 2 x0.5 (fire loses to water) = 1.
     configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
                      SpiritAuthored, 100, 100);
     test.expectEq(battleSession().submitIntent({MenuIntentKind::SelectMove, 0}), 1,
                   F("the losing attack submits"));
     uint16_t revealTicks = 0;
     test.expectEq(runToResult(battleSession(), revealTicks), 1, F("the round reveals"));
-    test.expectEq(battleSession().state().damage[1], 2, F("player dealt 2 (foe slot)"));
+    test.expectEq(battleSession().state().damage[1], 1, F("player dealt 1 (foe slot)"));
     test.expectEq(battleSession().state().damage[0], 21, F("foe dealt 21 (player slot)"));
     duelClearBuffer();
     renderBattle();
@@ -579,9 +579,12 @@ __attribute__((noinline)) void duelDeviceTargetReaction(FxTest &test) {
                   battleSession().duelResultTick() == 4, 1,
                   F("switch-in damaged player recoils only"));
 
+    // Set the player type before entry so the foe commits to Spirit (slot 0)
+    // before configureMatchup narrows its available moves.
     // GATHER reply: only the player receives damage, so only the player
     // recoils while the foe stays put.
     preparePlayer();
+    player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
     beginWildDuel(true, 0, false, 9, 3);
@@ -758,6 +761,7 @@ __attribute__((noinline)) void duelDeviceHpDrain(FxTest &test) {
     // GATHER reply: only the player's received damage interpolates; the foe
     // bar stays full through every tick.
     preparePlayer();
+    player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
     beginWildDuel(true, 0, false, 9, 3);
@@ -1089,6 +1093,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     preparePlayer();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
+    player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     beginWildDuel(true, 0, false, 9, 3);
     battleSession().setRng({duelHitRng});
     configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
@@ -1145,6 +1150,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     preparePlayer();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
+    player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     beginWildDuel(true, 0, false, 9, 3);
     battleSession().setRng({duelMissRng});
     configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
@@ -1180,6 +1186,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 99);
+    player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     beginWildDuel(true, 0, false, 9, 3);
     battleSession().setRng({duelHitRng});
     BattleFlow::update(0);

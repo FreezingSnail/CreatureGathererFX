@@ -7,7 +7,6 @@ import {duel} from './team-engine.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const draft = path.join(root,'docs/planning/2026-12-22-lure-collections/round2/roster.csv');
 const permutations = [[0,1,2],[1,2,0],[2,0,1],[0,2,1],[1,0,2],[2,1,0]];
 const order = (team,k) => permutations[k%6].map(i=>team[i]);
 
@@ -157,7 +156,7 @@ export function restrict(pool,cap,seed) {
   return pool.map(a=>({...a,moves:shuffled(a.moves,randomStream(seed ^ Math.imul(a.book,2654435761))).slice(0,cap).sort()}));
 }
 if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const limits={level:[16,1,31],seed:[42,0,4294967295],screen:[36,6,600],holdout:[240,6,2400],
+  const limits={level:[16,1,24],seed:[42,0,4294967295],screen:[36,6,600],holdout:[240,6,2400],
     keep:[500,1,5000],pairs:[3000,1,100000],cap:[5,1,5]};
   const {values}=parseArgs({options:Object.fromEntries([...Object.keys(limits),'input','out'].map(k=>[k,{type:'string'}]))});
   const settings={};
@@ -166,7 +165,7 @@ if(process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta.
     if(!Number.isInteger(n)||n<min||n>max||(['screen','holdout'].includes(k)&&n%6))throw Error('Invalid '+k);
     settings[k]=n;
   }
-  const file=values.input==='authored'?null:values.input??(fs.existsSync(draft)?draft:null);
+  const file=values.input==='authored'?null:values.input??null;
   settings.source=file?path.relative(root,file):'Authored defaults';
   const pool=roster(file).filter(a=>a.final).sort((a,b)=>a.book-b.book);
   const out=path.resolve(values.out??path.join(root,'build/studies/teams'));

@@ -38,10 +38,10 @@ test('mirror classification needs an internal edge', () => {
     'flame>bloom is an internal edge, so the mirror has a win both ways');
 });
 
-test('roster team counts partition C(64,3) over the compositions', () => {
+test('roster team counts partition C(128,3) over the compositions', () => {
   const { combos, records } = census();
   const total = records.reduce((sum, record) => sum + record.teams, 0);
-  assert.equal(total, choose(64, 3));
+  assert.equal(total, choose(128, 3));
   const distinctTriples = combos.filter((combo) => new Set(combo).size === 3);
   assert.equal(distinctTriples.length, 4);
   for (const record of records) {
@@ -53,7 +53,7 @@ test('roster team counts partition C(64,3) over the compositions', () => {
 test('roster pools fold the authored types onto the four-cycle', () => {
   const { pool } = census();
   assert.deepEqual(Object.keys(pool).sort(), ['bloom', 'flame', 'stone', 'tide']);
-  assert.equal(Object.values(pool).reduce((sum, count) => sum + count, 0), 64);
+  assert.equal(Object.values(pool).reduce((sum, count) => sum + count, 0), 128);
 });
 
 test('five types, three slots: 35 compositions, 125 sequences, 60 distinct triples', () => {
@@ -72,7 +72,7 @@ test('five types, three slots: 35 compositions, 125 sequences, 60 distinct tripl
     assert.equal(record.advantages + record.mutual + record.disadvantages + record.dead, 34,
       `${record.combo.join('+')} has 34 opponents`);
   }
-  assert.equal(records.reduce((sum, record) => sum + record.teams, 0), choose(64, 3));
+  assert.equal(records.reduce((sum, record) => sum + record.teams, 0), choose(128, 3));
 });
 
 test('six and eight types stay enumerable but explode: counts grow with C(n+2,3)^2', () => {

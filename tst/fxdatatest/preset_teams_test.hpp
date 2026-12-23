@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "fxtest.hpp"
+#include "src/creature/LevelCurve.hpp"
 #include "generated/battle_preset_data.hpp"
 #include "generated/creature_data.hpp"
 #include "generated/opponent_data.hpp"
@@ -42,8 +43,7 @@ void verify(FxTest &test, const BattlePresets::Preset &stored)
         const Creature &actual = player.party[slot];
         test.expectEqIdx(actual.id, source.id, F("preset player species"), slot);
         test.expectEqIdx(actual.level, member.level, F("preset player level"), slot);
-        const uint8_t maxHP = static_cast<uint8_t>(
-            2 * member.level + source.hpSeed * (member.level / 3) + 30);
+        const uint8_t maxHP = levelHP(source.hpSeed, member.level);
         test.expectEqIdx(actual.hp, maxHP, F("preset player max HP"), slot);
         test.expectEqIdx(player.creatureHPs[slot], maxHP,
                          F("preset player current HP"), slot);

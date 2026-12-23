@@ -37,6 +37,7 @@ constexpr uint8_t kFeedbackSaveNeeded =
 const char legend[] PROGMEM = "S SEEN O OWNED C HELD";
 const char ownedLabel[] PROGMEM = "OWNED";
 const char totalLabel[] PROGMEM = "OF 64";
+const char ofLabel[] PROGMEM = "OF";
 const char bookLabel[] PROGMEM = "COMPENDIUM";
 const char menuLabel[] PROGMEM = "MENU";
 const char bagLabel[] PROGMEM = "BAG";
@@ -80,17 +81,23 @@ uint8_t refreshRows(CollectionMenu &m) {
     for (uint8_t row = 0; row < kVisibleRows; ++row)
         m.rowSlot[row] = kNoSlot;
     m.rowParty = 0;
-    static_assert(Creature::SPECIES_COUNT == 64, "update compendium total");
     uint8_t occupied = 0;
     uint8_t reads = 0;
     if (isBook(m)) {
         m.slotCursor = 0;
-        for (uint8_t entry : worldProgress().species)
-            if (entry == 'O') ++m.slotCursor;
+        if (Creature::SPECIES_COUNT <= 64) {
+            for (uint8_t entry : worldProgress().species)
+                if (entry == 'O') ++m.slotCursor;
+        } else {
+            for (uint8_t id = 0; id < Creature::SPECIES_COUNT; ++id)
+                if (speciesStatus(id) == 'O') ++m.slotCursor;
+        }
         occupied = Creature::SPECIES_COUNT;
         for (; reads < kVisibleRows; ++reads) {
             const uint8_t id = m.view.windowStart + reads;
-            cacheRow(m, reads, worldProgress().species[id], id, id + 1);
+            const uint8_t status = Creature::SPECIES_COUNT <= 64
+                ? worldProgress().species[id] : speciesStatus(id);
+            cacheRow(m, reads, status, id, id + 1);
         }
     }
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
@@ -165,8 +172,14 @@ void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
 void drawList(const CollectionMenu &m) {
     if (isBook(m)) {
         drawLabel(0, 0, ownedLabel);
-        PpGlyph::number(64, 1, m.slotCursor);
-        drawLabel(74, 0, totalLabel);
+        if (Creature::SPECIES_COUNT > 99) {
+            PpGlyph::number(34, 1, m.slotCursor);
+            drawLabel(52, 0, ofLabel);
+            PpGlyph::number(66, 1, Creature::SPECIES_COUNT);
+        } else {
+            PpGlyph::number(64, 1, m.slotCursor);
+            drawLabel(74, 0, totalLabel);
+        }
     } else {
         drawLabel(0, 0, collectionLabel);
     }

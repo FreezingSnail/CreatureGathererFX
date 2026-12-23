@@ -5,10 +5,23 @@
 #include "../lib/Stats.hpp"
 #include "../save/StoreRecord.hpp"
 
+#ifndef CGFX_SPECIES_COUNT
+#ifdef __AVR__
+#include "../fxdata.h"
+#define CGFX_SPECIES_COUNT (battleSprites48Frames / 2)
+#else
+// Host tests exercise the full supported roster capacity. Production AVR
+// builds use the generated packed catalogue count above.
+#define CGFX_SPECIES_COUNT 128
+#endif
+#endif
+
 class Creature {
 
   public:
-    static constexpr uint8_t SPECIES_COUNT = 64;
+    // The packed sprite catalogue is generated in front/back pairs and is
+    // authoritative for the active contiguous roster in this data build.
+    static constexpr uint8_t SPECIES_COUNT = CGFX_SPECIES_COUNT;
     uint8_t id;
     // Precomputed folded duel pair from the species record (low nibble
     // primary, high nibble secondary; 15 = absent). Authored types stay in the
@@ -18,7 +31,7 @@ class Creature {
 
     // Folded 5-bit duel attack set; bit i = duel type i, 0 = WAIT.
     uint8_t attackMask;
-    // Maximum HP: 2*level + hpSeed*(level/3) + 30. The duel reads only HP.
+    // Maximum HP follows the capped, half-growth curve in LevelCurve.hpp.
     uint8_t hp;
 
     Creature();

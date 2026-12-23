@@ -244,7 +244,7 @@ test('contract ids, levels and slots stay within canonical limits', () => {
       assert.ok(creaturesById.has(species), `table ${table.name} species ${species} exists`);
     }
   }
-  assert.ok(Number.isInteger(boss.level) && boss.level >= 1 && boss.level <= 31);
+  assert.ok(Number.isInteger(boss.level) && boss.level >= 1 && boss.level <= 24);
   assert.equal(boss.trainer, true);
   assert.equal(boss.gather_allowed, false);
   assert.equal(boss.escape_allowed, false);
@@ -641,7 +641,7 @@ test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market, Cr
   }
 });
 
-test('all habitats have live wild tiles and the combined wild roster spans all 64 species', () => {
+test('all habitats have live wild tiles and the combined wild roster spans all 128 species', () => {
   const { zones, tables } = parseEncounterSource();
   const word = loadGeneratedCollision();
   const active = new Set();

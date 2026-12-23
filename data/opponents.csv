@@ -1,28 +1,28 @@
 c1,c2,c3,l1,l2,l3,name,c1m1,c1m2,c1m3,c1m4,c1m1,c1m2,c1m3,c1m4,c1m1,c1m2,c1m3,c1m4
-squibblesnail,skittercrab,squid,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-squablesnail,scattercrab,bigsquid,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-scramblesnail,shattercrab,biggestsquid,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-squibblesnail,squablesnail,scramblesnail,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-skittercrab,scattercrab,shattercrab,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-squid,bigsquid,biggestsquid,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-cuircuit,zip,zap,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-ember,flickerfly,flitfly,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-hedge,suculent,cactus,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-cloud,billow,howl,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-rock,wiggleworm,waggleworm,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-waggleworm,skimray,howl,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-zap,cactus,flitfly,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-biggestsquid,skimray,zap,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-shattercrab,waggleworm,cactus,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-scramblesnail,howl,flitfly,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-bell,item1,item2,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-skimray,skimray,skimray,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-dragon,skull,ardu,31,31,31,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
-skittercrab,squid,squibblesnail,31,31,31,jimbo,earth,none,none,none,water,none,none,none,water,none,none,none
-skimray,waggleworm,flitfly,31,31,31,jimbo,water,plant,none,none,earth,fire,water,none,fire,water,none,none
-rock,shattercrab,biggestsquid,31,31,31,jimbo,earth,spirit,none,none,earth,fire,none,none,water,fire,none,none
-bell,hedge,cloud,31,31,31,jimbo,spirit,none,none,none,plant,none,none,none,water,fire,none,none
-ardu,dragon,skull,31,31,31,jimbo,spirit,fire,earth,plant,spirit,water,none,none,spirit,fire,earth,none
+squibblesnail,skittercrab,squid,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+squablesnail,scattercrab,bigsquid,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+scramblesnail,shattercrab,biggestsquid,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+squibblesnail,squablesnail,scramblesnail,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+skittercrab,scattercrab,shattercrab,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+squid,bigsquid,biggestsquid,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+cuircuit,zip,zap,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+ember,flickerfly,flitfly,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+hedge,suculent,cactus,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+cloud,billow,howl,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+rock,wiggleworm,waggleworm,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+waggleworm,skimray,howl,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+zap,cactus,flitfly,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+biggestsquid,skimray,zap,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+shattercrab,waggleworm,cactus,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+scramblesnail,howl,flitfly,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+bell,item1,item2,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+skimray,skimray,skimray,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+dragon,skull,ardu,24,24,24,jimbo,spirit,none,none,none,spirit,none,none,none,spirit,none,none,none
+skittercrab,squid,squibblesnail,24,24,24,jimbo,earth,none,none,none,water,none,none,none,water,none,none,none
+skimray,waggleworm,flitfly,24,24,24,jimbo,water,plant,none,none,earth,fire,water,none,fire,water,none,none
+rock,shattercrab,biggestsquid,24,24,24,jimbo,earth,spirit,none,none,earth,fire,none,none,water,fire,none,none
+bell,hedge,cloud,24,24,24,jimbo,spirit,none,none,none,plant,none,none,none,water,fire,none,none
+ardu,dragon,skull,24,24,24,jimbo,spirit,fire,earth,plant,spirit,water,none,none,spirit,fire,earth,none
 ardu,ardu,ardu,8,0,0,Trail Captain,spirit,fire,earth,plant,none,none,none,none,none,none,none,none
 biggestsquid,none,none,10,0,0,Shellstone Captain,water,fire,none,none,none,none,none,none,none,none,none,none
 scattercrab,none,none,12,0,0,Huskfield Captain,earth,fire,none,none,none,none,none,none,none,none,none,none
@@ -44,79 +44,79 @@ squid,skittercrab,none,5,6,0,Angler Kit,water,none,none,none,earth,none,none,non
 skimskate,none,none,6,0,0,Diver Nia,water,plant,none,none,none,none,none,none,none,none,none,none
 siltskorp,none,none,7,0,0,Rigger Oren,water,earth,none,none,none,none,none,none,none,none,none,none
 spiresquid,none,none,8,0,0,Keeper Mae,water,spirit,none,none,none,none,none,none,none,none,none,none
-horseshoe,shieldshoe,none,8,9,0,Salvager Dex,water,earth,none,none,earth,spirit,none,none,none,none,none,none
+lenslimpet,suiteclaw,none,8,9,0,Salvager Dex,fire,plant,none,none,spirit,water,earth,fire,none,none,none,none
 dewbud,none,none,10,0,0,Scout Ivy,plant,water,none,none,none,none,none,none,none,none,none,none
 wiggleworm,none,none,11,0,0,Picker Moss,earth,fire,none,none,none,none,none,none,none,none,none,none
-mossmole,sporekeeper,none,10,11,0,Warden Ash,earth,plant,none,none,plant,spirit,none,none,none,none,none,none
-suculent,nectarbloom,none,10,11,0,Guide Rue,plant,spirit,none,none,plant,water,none,none,none,none,none,none
-saplingsage,none,none,12,0,0,Keeper Elm,plant,spirit,none,none,none,none,none,none,none,none,none,none
-waggleworm,grovekeeper,none,12,13,0,Forager Pip,earth,fire,water,none,spirit,plant,none,none,none,none,none,none
-conelet,none,none,5,0,0,Fitter Ada,water,earth,none,none,none,none,none,none,none,none,none,none
-squid,none,none,5,0,0,Sailor Bo,water,none,none,none,none,none,none,none,none,none,none,none
-squibblesnail,horseshoe,none,5,6,0,Diver Jem,water,none,none,none,water,earth,none,none,none,none,none,none
-siltskorp,none,none,6,0,0,Plumber Cal,water,earth,none,none,none,none,none,none,none,none,none,none
-spiresquid,none,none,7,0,0,Mate Lin,water,spirit,none,none,none,none,none,none,none,none,none,none
-ember,shieldshoe,none,6,7,0,Rigger Wes,fire,none,none,none,earth,spirit,none,none,none,none,none,none
+twiglet,inkcap,none,10,11,0,Warden Ash,plant,none,none,none,water,plant,none,none,none,none,none,none
+rollip,nectarbloom,none,10,11,0,Guide Rue,earth,none,none,none,plant,water,none,none,none,none,none,none
+forktwig,none,none,12,0,0,Keeper Elm,earth,plant,none,none,none,none,none,none,none,none,none,none
+waggleworm,coilbug,none,12,13,0,Forager Pip,earth,fire,water,none,spirit,plant,none,none,none,none,none,none
+glassgill,none,none,5,0,0,Fitter Ada,spirit,water,none,none,none,none,none,none,none,none,none,none
+saltskip,none,none,5,0,0,Sailor Bo,water,none,none,none,none,none,none,none,none,none,none,none
+squibblesnail,buoybud,none,5,6,0,Diver Jem,water,none,none,none,spirit,water,none,none,none,none,none,none
+rentclaw,none,none,6,0,0,Plumber Cal,water,earth,none,none,none,none,none,none,none,none,none,none
+knotkin,none,none,7,0,0,Mate Lin,water,plant,none,none,none,none,none,none,none,none,none,none
+ember,borerbit,none,6,7,0,Rigger Wes,fire,none,none,none,earth,none,none,none,none,none,none,none
 horseshoe,none,none,7,0,0,Deckhand Ari,water,earth,none,none,none,none,none,none,none,none,none,none
-cuircuit,siltskorp,none,7,8,0,Welder Jo,fire,none,none,none,water,earth,none,none,none,none,none,none
-spiresquid,shieldshoe,none,7,8,0,Keeper Len,water,spirit,none,none,earth,spirit,none,none,none,none,none,none
-sporeling,none,none,9,0,0,Scout Fen,plant,spirit,none,none,none,none,none,none,none,none,none,none
-dewbud,none,none,10,0,0,Guide Bea,plant,water,none,none,none,none,none,none,none,none,none,none
-nibweevil,none,none,10,0,0,Picker Liv,plant,none,none,none,none,none,none,none,none,none,none,none
-sporekeeper,none,none,10,0,0,Ranger Gil,plant,spirit,none,none,none,none,none,none,none,none,none,none
-nectarbloom,none,none,11,0,0,Forager Nel,plant,water,none,none,none,none,none,none,none,none,none,none
+cuircuit,echopearl,none,7,8,0,Welder Jo,fire,none,none,none,spirit,earth,plant,none,none,none,none,none
+spiresquid,stopper,none,7,8,0,Keeper Len,water,spirit,none,none,spirit,earth,none,none,none,none,none,none
+moonveil,none,none,9,0,0,Scout Fen,spirit,water,plant,none,none,none,none,none,none,none,none,none
+rootwake,none,none,10,0,0,Guide Bea,water,plant,none,none,none,none,none,none,none,none,none,none
+staglet,none,none,10,0,0,Picker Liv,earth,fire,none,none,none,none,none,none,none,none,none,none
+syrupip,none,none,10,0,0,Ranger Gil,plant,none,none,none,none,none,none,none,none,none,none,none
+puffpin,none,none,11,0,0,Forager Nel,water,none,none,none,none,none,none,none,none,none,none,none
 flickerfly,none,none,11,0,0,Scout Asa,fire,water,none,none,none,none,none,none,none,none,none,none
-hedge,mossmole,none,11,12,0,Guide Oak,plant,none,none,none,earth,plant,none,none,none,none,none,none
-saplingsage,none,none,12,0,0,Ranger Eda,plant,spirit,none,none,none,none,none,none,none,none,none,none
-boughbell,grovekeeper,none,12,13,0,Forager Soli,spirit,plant,none,none,spirit,plant,none,none,none,none,none,none
+dustbun,quillcap,none,11,12,0,Guide Oak,fire,plant,none,none,spirit,water,fire,none,none,none,none,none
+velvetbee,none,none,12,0,0,Ranger Eda,spirit,earth,fire,plant,none,none,none,none,none,none,none,none
+honeypot,poofball,none,12,13,0,Forager Soli,earth,fire,plant,none,water,plant,none,none,none,none,none,none
 flintling,none,none,15,0,0,Scout Flint,earth,fire,none,none,none,none,none,none,none,none,none,none
-bell,shardwisp,none,15,16,0,Keeper Ivo,spirit,none,none,none,spirit,earth,none,none,none,none,none,none
-platefin,none,none,15,0,0,Digger Tess,water,earth,none,none,none,none,none,none,none,none,none,none
+matchtwig,shardwisp,none,15,16,0,Keeper Ivo,fire,none,none,none,spirit,earth,none,none,none,none,none,none
+glowdiode,none,none,15,0,0,Digger Tess,earth,fire,plant,none,none,none,none,none,none,none,none,none
 reliquary,none,none,16,0,0,Scribe Ren,spirit,none,none,none,none,none,none,none,none,none,none,none
-rock,ancientjaw,none,15,16,0,Warden Paz,earth,spirit,none,none,water,spirit,none,none,none,none,none,none
+sootdot,fernprint,none,15,16,0,Warden Paz,spirit,fire,none,none,spirit,earth,fire,none,none,none,none,none
 geodeguard,none,none,17,0,0,Miner Gil,earth,fire,none,none,none,none,none,none,none,none,none,none
-reefreaper,platefin,none,15,16,0,Diver Sia,water,spirit,none,none,water,earth,none,none,none,none,none,none
-zip,chimeseed,none,16,17,0,Reader Ori,fire,spirit,none,none,spirit,plant,none,none,none,none,none,none
-shardwisp,none,none,17,0,0,Surveyor Bo,spirit,earth,none,none,none,none,none,none,none,none,none,none
-cindercocoon,none,none,17,0,0,Guard Rae,fire,earth,none,none,none,none,none,none,none,none,none,none
-ancientjaw,none,none,18,0,0,Carver Val,water,spirit,none,none,none,none,none,none,none,none,none,none
-billow,fossilbloom,none,17,18,0,Monk Teo,water,fire,none,none,spirit,plant,none,none,none,none,none,none
-fossilbloom,geodeguard,none,17,18,0,Seeker Uma,spirit,plant,none,none,earth,fire,none,none,none,none,none,none
-reliquary,none,none,19,0,0,Curator Lux,spirit,none,none,none,none,none,none,none,none,none,none,none
-shardwisp,ancientjaw,orbitrelic,17,18,19,Keeper Noa,spirit,earth,none,none,water,spirit,none,none,spirit,none,none,none
-howl,reefreaper,none,20,21,0,Bosun Lee,water,fire,none,none,water,spirit,none,none,none,none,none,none
-shattercrab,platefin,none,20,21,0,Pilot Kai,earth,fire,none,none,water,earth,none,none,none,none,none,none
+lilystar,trilobit,none,15,16,0,Diver Sia,water,plant,none,none,earth,fire,none,none,none,none,none,none
+sunspeck,filing,none,16,17,0,Reader Ori,fire,none,none,none,earth,none,none,none,none,none,none,none
+garnip,none,none,17,0,0,Surveyor Bo,plant,none,none,none,none,none,none,none,none,none,none,none
+chiplet,none,none,17,0,0,Guard Rae,water,none,none,none,none,none,none,none,none,none,none,none
+dialtone,none,none,18,0,0,Carver Val,spirit,water,earth,none,none,none,none,none,none,none,none,none
+billow,starcut,none,17,18,0,Monk Teo,water,fire,none,none,spirit,water,earth,none,none,none,none,none
+pyrite,winktile,none,17,18,0,Seeker Uma,fire,plant,none,none,water,fire,none,none,none,none,none,none
+opaleye,none,none,19,0,0,Curator Lux,spirit,earth,fire,plant,none,none,none,none,none,none,none,none
+shardwisp,timefly,prismpeep,17,18,19,Keeper Noa,spirit,earth,none,none,water,earth,fire,none,water,fire,none,none
+amethistle,reefreaper,none,20,21,0,Bosun Lee,spirit,plant,none,none,water,spirit,none,none,none,none,none,none
+jadebud,platefin,none,20,21,0,Pilot Kai,spirit,plant,none,none,water,earth,none,none,none,none,none,none
 tuftling,howl,none,20,21,0,Scout Nori,water,plant,none,none,water,fire,none,none,none,none,none,none
-flitfly,gusttuft,none,20,21,0,Birder Jo,fire,water,none,none,water,plant,none,none,none,none,none,none
+flitfly,vaultbug,none,20,21,0,Birder Jo,fire,water,none,none,earth,plant,none,none,none,none,none,none
 scattercrab,horseshoe,none,20,21,0,Diver Ty,earth,fire,none,none,water,earth,none,none,none,none,none,none
 siltskorp,shattercrab,none,20,21,0,Rigger May,water,earth,none,none,earth,fire,none,none,none,none,none,none
 bell,item1,none,21,22,0,Keeper Ian,spirit,none,none,none,spirit,none,none,none,none,none,none,none
-reefreaper,howl,none,21,22,0,Sailor Rue,water,spirit,none,none,water,fire,none,none,none,none,none,none
-coalgrub,skull,none,20,21,0,Miner Ava,fire,earth,none,none,spirit,fire,earth,none,none,none,none,none
-shattercrab,geodeguard,none,21,22,0,Fossil Len,earth,fire,none,none,earth,fire,none,none,none,none,none,none
-flintling,bell,none,21,22,0,Delver Kit,earth,fire,none,none,spirit,none,none,none,none,none,none,none
-cindercocoon,shardwisp,furnacebeetle,21,22,23,Scout Paz,fire,earth,none,none,spirit,earth,none,none,fire,earth,none,none
-gusttuft,platefin,biggestsquid,21,22,23,Captain Finn,water,plant,none,none,water,earth,none,none,water,fire,none,none
-skimray,horseshoe,none,21,22,0,Sailor Ada,water,plant,none,none,water,earth,none,none,none,none,none,none
-tuftling,flitfly,none,20,21,0,Tamer Nell,water,plant,none,none,fire,water,none,none,none,none,none,none
-bigsquid,gusttuft,none,20,21,0,Diver Cam,water,none,none,none,water,plant,none,none,none,none,none,none
+reefreaper,teardrop,none,21,22,0,Sailor Rue,water,spirit,none,none,spirit,water,none,none,none,none,none,none
+coalgrub,twizzle,none,20,21,0,Miner Ava,fire,earth,none,none,spirit,water,earth,none,none,none,none,none
+whiff,ironfuzz,none,21,22,0,Fossil Len,water,none,none,none,earth,fire,none,none,none,none,none,none
+kitetail,polepair,none,21,22,0,Delver Kit,water,fire,none,none,water,earth,fire,none,none,none,none,none
+cindercocoon,northpin,furnacebeetle,21,22,23,Scout Paz,fire,earth,none,none,spirit,water,none,none,fire,earth,none,none
+gusttuft,sugarglass,biggestsquid,21,22,23,Captain Finn,water,plant,none,none,spirit,earth,fire,none,water,fire,none,none
+keycurl,lockpill,none,21,22,0,Sailor Ada,water,earth,none,none,earth,plant,none,none,none,none,none,none
+tuftling,thimble,none,20,21,0,Tamer Nell,water,plant,none,none,water,plant,none,none,none,none,none,none
+bigsquid,carillon,none,20,21,0,Diver Cam,water,none,none,none,spirit,water,earth,fire,none,none,none,none
 sporekeeper,saplingsage,grovekeeper,22,23,24,Warden Bri,plant,spirit,none,none,plant,spirit,none,none,spirit,plant,none,none
 suculent,granaryweevil,none,21,22,0,Scout Moss,plant,spirit,none,none,plant,earth,none,none,none,none,none,none
-cactus,boughbell,none,21,22,0,Keeper Fern,plant,spirit,earth,none,spirit,plant,none,none,none,none,none,none
+cactus,barkeft,none,21,22,0,Keeper Fern,plant,spirit,earth,none,spirit,earth,fire,none,none,none,none,none
 scramblesnail,mossmole,none,21,22,0,Ranger Nia,water,plant,none,none,earth,plant,none,none,none,none,none,none
-shieldshoe,reliquary,ancientjaw,24,25,26,Crown Sage,earth,spirit,none,none,spirit,none,none,none,water,spirit,none,none
-rock,siltskorp,none,23,24,0,Carver Lux,earth,spirit,none,none,water,earth,none,none,none,none,none,none
+shieldshoe,reliquary,ancientjaw,24,24,24,Crown Sage,earth,spirit,none,none,spirit,none,none,none,water,spirit,none,none
+crowntwig,siltskorp,none,23,24,0,Carver Lux,spirit,earth,plant,none,water,earth,none,none,none,none,none,none
 reliquary,skull,none,23,24,0,Monk Hal,spirit,none,none,none,spirit,fire,earth,none,none,none,none,none
-platefin,shattercrab,none,22,23,0,Guard Una,water,earth,none,none,earth,fire,none,none,none,none,none,none
+sporeking,shattercrab,none,22,23,0,Guard Una,spirit,earth,plant,none,earth,fire,none,none,none,none,none,none
 skimray,spiresquid,none,22,23,0,Seeker Liv,water,plant,none,none,water,spirit,none,none,none,none,none,none
-squablesnail,reefreaper,none,21,22,0,Salvager Mai,water,none,none,none,water,spirit,none,none,none,none,none,none
-horseshoe,shattercrab,none,21,22,0,Skipper Baz,water,earth,none,none,earth,fire,none,none,none,none,none,none
+squablesnail,wicklet,none,21,22,0,Salvager Mai,water,none,none,none,spirit,fire,none,none,none,none,none,none
+horseshoe,dripwick,none,21,22,0,Skipper Baz,water,earth,none,none,spirit,water,fire,none,none,none,none,none
 zip,staticmite,none,22,23,0,Deckhand Liv,fire,spirit,none,none,fire,plant,none,none,none,none,none,none
-reefreaper,item2,boughbell,22,23,24,Keeper Maeve,water,spirit,none,none,spirit,water,none,none,spirit,plant,none,none
-geodeguard,skull,none,22,23,0,Keeper Tess,earth,fire,none,none,spirit,fire,earth,none,none,none,none,none
+shademoth,item2,boughbell,22,23,24,Keeper Maeve,spirit,fire,plant,none,spirit,water,none,none,spirit,plant,none,none
+snuffer,skull,none,22,23,0,Keeper Tess,earth,fire,plant,none,spirit,fire,earth,none,none,none,none,none
 zap,coalgrub,none,22,23,0,Guide Zen,fire,spirit,water,none,fire,earth,none,none,none,none,none,none
 skull,furnacebeetle,none,23,24,0,Miner Lee,spirit,fire,earth,none,fire,earth,none,none,none,none,none,none
 dragon,shardwisp,none,23,24,0,Monk Oren,spirit,water,none,none,spirit,earth,none,none,none,none,none,none
-orbitrelic,fossilbloom,ardu,24,25,26,Oracle Fay,spirit,none,none,none,spirit,plant,none,none,spirit,fire,earth,plant
+orbitrelic,fossilbloom,ardu,24,24,24,Oracle Fay,spirit,none,none,none,spirit,plant,none,none,spirit,fire,earth,plant
 squid,conelet,none,5,6,0,Intake Kit,water,none,none,none,water,earth,none,none,none,none,none,none
 spiresquid,none,none,8,0,0,Pumpkeeper Sol,water,spirit,none,none,none,none,none,none,none,none,none,none

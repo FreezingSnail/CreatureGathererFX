@@ -196,8 +196,8 @@ const SQ = 6;        // water — options [water]
 const CRAB = 3;      // earth — options [earth]
 const SCRAMBLE = 2;  // options [water, plant]
 const CACTUS = 26;   // options [spirit, earth, plant]
-const COAL = 48;     // options [earth, fire]
-const SPORELING = 37;// options [spirit, plant]
+const CINDER = 49;     // options [earth, fire]
+const FOSSIL = 62;// options [spirit, plant]
 const DRAGON = 29;   // options [spirit, water]
 
 function attack(index) { return { kind: 0, index }; }
@@ -211,8 +211,8 @@ const ROUND_CASES = [
   { name: 'ordinary-trade', youParty: [SQ], foeParty: [SQ], actions: [attack(0), attack(0)] },
   { name: 'trade-asymmetric', youParty: [DRAGON], foeParty: [SQ], actions: [attack(1), attack(0)] },
   { name: 'ordinary-lose', youParty: [CRAB], foeParty: [SQ], actions: [attack(0), attack(0)] },
-  { name: 'fire-beats-plant-win', youParty: [COAL], foeParty: [CACTUS], actions: [attack(1), attack(2)] },
-  { name: 'spirit-loses-to-earth', youParty: [SPORELING], foeParty: [CACTUS], actions: [attack(0), attack(1)] },
+  { name: 'fire-beats-plant-win', youParty: [CINDER], foeParty: [CACTUS], actions: [attack(1), attack(2)] },
+  { name: 'spirit-loses-to-earth', youParty: [FOSSIL], foeParty: [CACTUS], actions: [attack(0), attack(1)] },
   { name: 'custom-option-index', youParty: [SCRAMBLE], foeParty: [SQ], actions: [attack(1), attack(0)] },
   { name: 'retype-override', youParty: [SCRAMBLE], foeParty: [SCRAMBLE],
     foeTypes: ['plant', 'plant', 'plant'], youTypes: null, actions: [attack(0), attack(0)] },
@@ -340,7 +340,7 @@ test('AI committed pick matches the mock on fixed states', () => {
   const commands = [];
   const expectedPicks = [];
   for (const setup of setups) {
-    const state = makeState({ youParty: [SCRAMBLE], foeParty: [COAL] });
+    const state = makeState({ youParty: [SCRAMBLE], foeParty: [CINDER] });
     state.duel.aiPersona = { 0: 'random', 1: 'reader', 2: 'frequency', 3: 'anti-repeat' }[setup.persona];
     state.duel.aiRead = setup.readRate;
     state.duelState.history = setup.raw.slice();

@@ -448,7 +448,7 @@ inline void ShippingSaveRestoreTest(TestSuite &suite) {
     test.assert(SaveController::load(),true,"shipping load works");
     test.assert(gameState.playerLocation,0x4321,"shipping location restored");
     test.assert(player.creatureHPs[0],17,"shipping HP restored");
-    test.assert(player.party[0].level,31,"party level reconstructed");
+    test.assert(player.party[0].level,LEVEL_MAX,"party level reconstructed at cap");
     plants.plantStages.serialize(stages);
     for(uint8_t i=0;i<8;++i) test.assert(stages[i],0xe4,"canonical plant stage bytes restored");
     test.assert(plants.plantStages.getStage(31),3,"highest packed stage restored");
@@ -617,6 +617,42 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     test.assert(player.creatureHPs[0],9,"reassigned party HP restores after load");
     test.assert(player.party[2].id,255,"empty entry restores id 255");
     test.assert(player.creatureHPs[2],0,"empty entry restores HP zero");
+    suite.addTest(test);
+}
+
+inline void OldLevelRecordClampsOnLoadTest(TestSuite &suite) {
+    using namespace save_test_detail;
+    Test test(__func__);
+    fresh();
+    StoreRecord record = creature(levelExpThreshold(LEVEL_MAX));
+    record.hpEncoded = 0;
+    uint8_t slot = 255;
+    test.assert(storeAdd(record, slot), true, "seed max-level instance");
+    test.assert(storeAssign(0, slot, 250), true, "seed oversized party HP");
+    SaveFile state = snapshot();
+    test.assert(save(state), SaveStep::Done, "write old checkpoint fixture");
+
+    // Simulate a valid older v6 store whose level/HP exceed the new cap.
+    record.exp = 65535;
+    record.hpEncoded = 251;
+    uint8_t wire[STORE_RECORD_BYTES];
+    storeRecordEncode(record, wire);
+    flashFakeSetBytes(storeRecordAddr(8192, slot), wire, sizeof(wire));
+    const uint8_t oldSnapshotHP = 250;
+    flashFakeSetBytes(8192 + 16 + offsetof(SaveFile, partyHP), &oldSnapshotHP, 1);
+
+    player = Player();
+    test.assert(SaveController::load(), true, "load older over-cap checkpoint");
+    StoreRecord loaded = {};
+    test.assert(storeRead(slot, loaded), true, "clamped record remains readable");
+    test.assert(loaded.exp, levelExpThreshold(LEVEL_MAX), "old XP clamps to level 24");
+    test.assert(player.party[0].level, LEVEL_MAX, "old party level clamps to 24");
+    test.assert(player.creatureHPs[0], player.party[0].hp,
+                "old snapshot HP clamps to the new maximum");
+    test.assert(storePartyHP(0), player.party[0].hp,
+                "party HP cache agrees with clamped live HP");
+    test.assert(storeInstanceHP(loaded), player.party[0].hp,
+                "old encoded HP reads clamped to the new maximum");
     suite.addTest(test);
 }
 // Empty-party initializer and restore (P01): seedEmptyParty publishes three
@@ -850,7 +886,7 @@ inline void FreshBetaStartTest(TestSuite &suite) {
     test.assert(gameState.playerLocation,0x4321,"alternate location retained");
     for(uint8_t i=0;i<3;++i)
         test.assert(player.party[i].id,i,"restored party is not overwritten by the beta start");
-    test.assert(player.party[0].level,31,"restored level is not rewritten by the beta start");
+    test.assert(player.party[0].level,LEVEL_MAX,"restored level is not rewritten by the beta start");
     suite.addTest(test);
 }
 // A boxed (non-party) stable instance whose accepted stored experience has
@@ -892,7 +928,7 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(book.slotCursor, uint8_t(3), "owned total excludes seen-only");
     test.assert(book.rowParty, uint8_t(6), "only evolved and plain forms still held");
     test.assert(evolved.exp,levelExpThreshold(8),"exp is preserved");
-    test.assert(evolved.attackMask,2,"the target species kit mask is adopted (species 1, mask 2)");
+    test.assert(evolved.attackMask,18,"the target species adopts water and plant");
     test.assert(evolved.hpEncoded,0,"a full instance stays full after evolution");
     test.assert(storeEvolve(edgeSlot),false,"an evolved instance never re-evolves");
     test.assert(storeEvolve(plainSlot),false,"a species without an authored edge never evolves");
@@ -936,7 +972,7 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(evSnail.attackMask,18,"the snail adopts the water/plant kit (mask 2 -> 18)");
     test.assert(storeRead(squidSlot,evSquid),true,"the evolved squid is readable");
     test.assert(evSquid.id,8,"species 7 becomes 8");
-    test.assert(evSquid.attackMask,10,"the squid adopts the water/fire kit (mask 2 -> 10)");
+    test.assert(evSquid.attackMask,19,"the squid adopts spirit, water and plant");
 
     fresh();
     StoreRecord injured=creature(levelExpThreshold(8));injured.id=6;injured.attackMask=2;
@@ -969,7 +1005,7 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     StoreRecord filler=creature(27);
     for(uint8_t n=0;n<16;++n){uint8_t s=255;test.assert(storeAdd(filler,s),true,"fill the pending index");}
     test.assert(storeEvolve(retrySlot),false,"a saturated journal refuses the evolution");
-    test.assert(worldProgress().species[1], 0, "refused evolution does not unlock target");
+    test.assert(speciesStatus(1), 0, "refused evolution does not unlock target");
     held={};test.assert(storeRead(retrySlot,held),true,"the refused instance is readable");
     test.assert(held.id,0,"a refused evolution keeps the old species");
     SaveFile drain=snapshot();test.assert(save(drain),SaveStep::Done,"the journal drains into a checkpoint");
@@ -1097,10 +1133,18 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
         item::inventoryAdd(player.inventory,item::ItemKind::Consumable,5,6);
         item::keyItemUnlock(player.keyItems,6);
         recordSeen(63);
+        recordSeen(128);
         uint8_t added;
         StoreRecord recruit = creature(27);
         recruit.id = 62;
         test.assert(storeAdd(recruit, added), true, "new kind before cut");
+        if (Creature::SPECIES_COUNT > 64) {
+            recordSeen(127);
+            recruit.id = 64;
+            test.assert(storeAdd(recruit, added), true, "first expanded species recruits into store");
+            recruit.id = 127;
+            test.assert(storeAdd(recruit, added), true, "expanded last species recruits into store");
+        }
         worldProgress().opened[7]=128;
         worldProgress().defeated[15]=64;
         player.creatureHPs[0]=fullHP;
@@ -1121,8 +1165,17 @@ inline void InventoryPartyCheckpointTest(TestSuite &suite) {
                     "party HP agrees with the same authority");
         test.assert(player.creatureHPs[1],static_cast<uint8_t>(committed?3:0),
                     "second member HP agrees");
-        test.assert(worldProgress().species[63], committed ? 'S' : 0, "seen follows checkpoint");
-        test.assert(worldProgress().species[62], committed ? 'O' : 0, "owned follows checkpoint");
+        test.assert(speciesStatus(63), committed ? 'S' : 0, "seen follows checkpoint");
+        test.assert(speciesStatus(62), committed ? 'O' : 0, "owned follows checkpoint");
+        if (Creature::SPECIES_COUNT > 64) {
+            test.assert(speciesStatus(64), committed ? 'O' : 0,
+                        "expanded owned status follows checkpoint");
+            test.assert(speciesStatus(127), committed ? 'O' : 0,
+                        "expanded recruited status follows checkpoint");
+        }
+        test.assert(speciesStatus(0), 'O', "expanded flags preserve original species status");
+        test.assert(speciesStatus(128), 0, "species 128 remains invalid");
+        test.assert(speciesStatus(255), 0, "vacancy id remains invalid");
         test.assert(worldProgress().opened[7],committed?128:0,"chest follows inventory publication");
         test.assert(worldProgress().defeated[15],committed?64:0,"victory follows inventory publication");
         test.assert(storeBootFailed(),false,"pair cut stays recoverable");
@@ -1225,6 +1278,7 @@ inline void SaveSuite(TestRunner &runner) {
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
     SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LiveReadBoundedTest(suite);
     PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
+    OldLevelRecordClampsOnLoadTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);

@@ -14,8 +14,8 @@
 #include "src/engine/battle/BattleSetup.hpp"
 
 static_assert(sizeof(Effect) == sizeof(uint8_t), "Effect must be one byte on AVR");
-static_assert(creatureFixtureCount == 64,
-              "model fixture covers 32 original and 32 expansion species");
+static_assert(creatureFixtureCount == 128,
+              "model fixture covers 32 original and 96 expansion species");
 static_assert(CreatureBoundaryFixture::totalSpecies == creatureFixtureCount,
               "boundary fixture count matches the model fixture");
 static_assert(battleSprites48Frames == creatureFixtureCount * 2,
@@ -123,12 +123,12 @@ void test_evolution_edges(FxTest &test) {
 }
 
 // Expansion boundary proof (CreatureGathererFX-ed7.1): ids 31 (last original),
-// 32 (first expansion) and 63 (last expansion) carry the authored names, move
-// masks and 48px front/back sprites in the packed cart, and all 64 records
+// 32 (first expansion) and 63, 64 and 127 carry the authored names, move
+// masks and 48px front/back sprites in the packed cart, and all 128 records
 // stay indexed by their original ids. Values come from the generated model
 // fixture and symbolic FX symbols, never literal packed offsets.
 void test_expansion_boundaries(FxTest &test) {
-    test.expectEq(CreatureBoundaryFixture::totalSpecies, 64,
+    test.expectEq(CreatureBoundaryFixture::totalSpecies, 128,
                   F("boundary roster count"));
     test.expectEq(CreatureBoundaryFixture::originalSpecies, 32,
                   F("original species count"));
@@ -146,11 +146,13 @@ void test_expansion_boundaries(FxTest &test) {
     test.expectEq(header[2], 0, F("48px header height high"));
     test.expectEq(header[3], 48, F("48px header height low"));
 
-    const uint8_t ids[] = {31, 32, 63};
+    static const char firstNew[] PROGMEM = "Syrupip";
+    static const char lastNew[] PROGMEM = "KiteTail";
+    const uint8_t ids[] = {31, 32, 63, 64, 127};
     const char *const names[] = {
         CreatureBoundaryFixture::name31,
         CreatureBoundaryFixture::name32,
-        CreatureBoundaryFixture::name63,
+        CreatureBoundaryFixture::name63, firstNew, lastNew,
     };
     for (uint8_t slot = 0; slot < sizeof(ids); ++slot) {
         const uint8_t id = ids[slot];
@@ -179,7 +181,8 @@ void test_expansion_boundaries(FxTest &test) {
                          static_cast<uint8_t>(5 * (nameLength + 1)),
                          F("boundary.nameWidth"), id);
         const uint24_t expectedName =
-            id == 31 ? creature31 : (id == 32 ? creature32 : creature63);
+            id == 31 ? creature31 : id == 32 ? creature32 : id == 63 ? creature63 :
+            id == 64 ? creature64 : creature127;
         test.expectEqIdx(readCreatureNameAddress(id) == expectedName, true,
                          F("boundary.nameSymbol"), id);
         test.expectEqIdx(

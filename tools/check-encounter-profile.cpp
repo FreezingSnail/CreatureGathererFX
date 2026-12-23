@@ -1,3 +1,4 @@
+#include "../src/creature/LevelCurve.hpp"
 #include "../src/engine/world/Encounter.hpp"
 #include "../src/engine/world/Chunk.hpp"
 
@@ -115,8 +116,8 @@ bool validateEncounterData(const std::vector<uint8_t> &zones,
         }
         const uint8_t floor = tables[base + Encounter::SLOT_COUNT];
         const uint8_t ceil = tables[base + Encounter::SLOT_COUNT + 1];
-        if (floor == 0 || floor > ceil) {
-            error = "table inclusive level bounds must be within 1..255";
+        if (floor == 0 || floor > ceil || ceil > LEVEL_MAX) {
+            error = "table inclusive level bounds must be within 1..24";
             return false;
         }
     }
@@ -248,8 +249,8 @@ bool validateDerivedEncounterRows(const std::vector<uint8_t> &zones,
         }
         const uint8_t floor = rows[row + kRowMinOffset];
         const uint8_t ceil = rows[row + kRowMaxOffset];
-        if (floor == 0 || floor > ceil) {
-            error = "derived row level bounds must be within 1..255";
+        if (floor == 0 || floor > ceil || ceil > LEVEL_MAX) {
+            error = "derived row level bounds must be within 1..24";
             return false;
         }
         if (rows[row + kRowPresentOffset + 1] != 0 ||

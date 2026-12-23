@@ -1,8 +1,8 @@
 // Research adapter. Uses the same attack, switch, damage and KO helpers as the team study.
 const curves = {current:1, half:0.5, third:1/3};
 function maxHP(creature,level,curve){
-  const start=hp(creature.seed,Math.min(level,8));
-  return start+Math.round((hp(creature.seed,level)-start)*curves[curve]);
+  const start=fullHP(creature.seed,Math.min(level,8));
+  return start+Math.round((fullHP(creature.seed,level)-start)*curves[curve]);
 }
 
 function battle(teams,settings,rule){
@@ -85,7 +85,7 @@ function measure(games){
 }
 
 // Only the losing move's chip changes. Ties, wins and switch-ins are unchanged.
-const chipModes={current:'Current · 4',half:'Light · 2',guard:'Guard',zero:'Clean · 0'};
+const chipModes={current:'Original · 4',half:'Light · 2',guard:'Guard',zero:'Clean · 0'};
 function attackHit(rule,mode,move,reply,targetMask,ownMask){
  const hit=rule.hits[targetMask][move][reply];
  if(rule.chart[move][reply]!==0.5)return hit;

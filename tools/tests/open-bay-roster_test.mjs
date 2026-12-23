@@ -88,11 +88,22 @@ function checkSources(data) {
     const start = addr.fieldSourceTables + (first + count - 1) * 12;
     for (const id of data.subarray(start, start + 10)) available.add(id);
   }
-  for (let id = 0; id < 64; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
-  assert.equal(available.size, 64);
+  // A box recruit may evolve twice. Expand only reachable links with legal thresholds.
+  const count=addr.evolutionTarget-addr.evolutionSource;
+  assert.equal(count,50);
+  for(let step=0;step<2;step++) {
+    const reached=new Set(available);
+    for(let i=0;i<count;i++){
+      const level=data[addr.evolutionLevel+i];
+      assert.ok(level>=1 && level<=24);
+      if(reached.has(data[addr.evolutionSource+i]))available.add(data[addr.evolutionTarget+i]);
+    }
+  }
+  for (let id = 0; id < 128; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
+  assert.equal(available.size, 128);
 }
 
-test('all 64 species have renewable sources and regional encounters use live tiles', () => {
+test('all 128 species have renewable sources and regional encounters use live tiles', () => {
   checkSources(cart);
 });
 
@@ -106,11 +117,11 @@ test('a missing box choice or fossil-only recruit breaks coverage', () => {
   assert.throws(() => checkSources(fossils), /missing recruit 30/);
 });
 
-test('the packed roster has 64 record/mask pairs, 128 poses and the capsule evolution', () => {
+test('the packed roster has 128 record/mask pairs, 256 poses and the capsule evolution', () => {
   const poses = new Set();
   const frameBytes = 48 * 6 * 2; // six pages with interleaved masks
   assert.deepEqual([...cart.subarray(addr.battleSprites48, addr.battleSprites48 + 4)], [0, 48, 0, 48]);
-  for (let id = 0; id < 64; ++id) {
+  for (let id = 0; id < 128; ++id) {
     const record = addr.creatureData + id * 6;
     assert.equal(cart[record], id);
     assert.equal(cart[record + 5], cart[addr.attackMask + id]);
@@ -119,7 +130,7 @@ test('the packed roster has 64 record/mask pairs, 128 poses and the capsule evol
       poses.add(cart.subarray(start, start + frameBytes).toString('hex'));
     }
   }
-  assert.equal(poses.size, 128);
+  assert.equal(poses.size, 256);
   const index = cart.subarray(addr.evolutionSource, addr.evolutionTarget).indexOf(21);
   assert.ok(index >= 0);
   assert.equal(cart[addr.evolutionTarget + index], 22);
@@ -137,5 +148,37 @@ test('the offline gallery lists the actual box, Pure Water and fossil choices', 
     const row = addr.fieldSourceTables + (site === 1 ? 2 : 6) * 12;
     assert.deepEqual(region.fish, [...cart.subarray(row, row + 10)]);
     assert.deepEqual(region.fossil, [...cart.subarray(row + 12, row + 22)]);
+  }
+});
+
+test('packed names, moves, HP seeds and all evolution routes match the level-24 roster', () => {
+  const creatures=JSON.parse(read('data/json/creatures.json'));
+  const strings=new Map([...read('data/text/strings.txt').toString().matchAll(/creature(\d+)\s*=\s*"([^"]+)"/g)].map(m=>[+m[1],m[2]]));
+  const folded={spirit:1,elder:1,water:2,wind:2,earth:4,fire:8,lightning:8,plant:16};
+  assert.equal(creatures.length,128);
+  const targets=new Set();
+  const widths=read('src/lib/ReadData.cpp').toString().split('nameWidths[] PROGMEM = {')[1].split('};')[0]
+    .match(/0x[0-9a-f]+/gi).flatMap(pair=>[5*(pair&15),5*(pair>>4)]);
+  assert.equal(widths.length,creatures.length);
+  for(const {id,hp,moves} of creatures){
+    assert.equal(widths[id],5*(strings.get(id).length+1),'width '+id);
+    assert.equal(cart.readUIntBE(addr.CreatureNames+3*id,3),addr['creature'+id],'name '+id);
+    assert.equal(cart[addr.creatureData+6*id+4],hp);
+    assert.equal(cart[addr.attackMask+id],moves.reduce((mask,m)=>mask|folded[m],0));
+  }
+  const edges=new Map();
+  for(let i=0;i<addr.evolutionTarget-addr.evolutionSource;i++){
+    const id=cart[addr.evolutionSource+i],target=cart[addr.evolutionTarget+i];
+    assert.equal(cart[addr.evolutionLevel+i],creatures[id].evelevel);
+    assert.ok(target<128 && !targets.has(target));
+    edges.set(id,target);
+    targets.add(target);
+  }
+  assert.equal(edges.size,50);
+  assert.equal([...edges.keys()].filter(id=>targets.has(id)).length,12);
+  for(const id of [33,49])assert.equal(creatures[id].evelevel,20);
+  for(let i=0;i<addr.learnLevel-addr.learnSpecies;i++){
+    const id=cart[addr.learnSpecies+i],bit=cart[addr.learnMask+i];
+    assert.equal(bit & cart[addr.attackMask+id],bit,'unexpected learned move '+id);
   }
 });

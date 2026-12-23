@@ -66,10 +66,10 @@ test('a duel side picks one option per mask bit in ascending duel-type order', (
 test("duel uses each creature's own attack types and the table decides the clash", () => {
   const state = duelMock({ you: index('ember'), foe: index('hedge'), seed: 3 });
   const mine = M.duelMoves(state, 0);
-  assert.deepEqual(mine.map((o) => o.type), ['fire']);
+  assert.deepEqual(mine.map((o) => o.type), ['spirit', 'fire', 'plant']);
   const beforeYou = hp(state, 0), beforeFoe = hp(state, 1);
   // fire beats plant: bonus win (x1.5) vs the plant creature.
-  state.duelState.picks = [0, 0];
+  state.duelState.picks = [1, 1];
   M.duelResolve(state);
   assert.equal(state.duelState.lines[0], 'BONUS WIN');
   assert.equal(beforeFoe - hp(state, 1), 21);
@@ -84,14 +84,14 @@ test("duel uses each creature's own attack types and the table decides the clash
 test('duel losses and trades resolve on the correct sides', () => {
   const state = duelMock({ you: index('hedge'), foe: index('ember'), seed: 3 });
   const beforeYou = hp(state, 0), beforeFoe = hp(state, 1);
-  state.duelState.picks = [0, 0]; // plant vs fire: plant loses to fire
+  state.duelState.picks = [1, 1]; // plant vs fire: plant loses to fire
   M.duelResolve(state);
   assert.equal(state.duelState.lines[0], 'BONUS LOSE');
   assert.ok(beforeYou - hp(state, 0) > beforeFoe - hp(state, 1), 'loser takes the full hit');
   // Trade: same type on both sides, fixed 6 each.
   const same = duelMock({ you: index('ember'), foe: index('ember'), seed: 3 });
   const tradeYou = hp(same, 0), tradeFoe = hp(same, 1);
-  same.duelState.picks = [0, 0];
+  same.duelState.picks = [1, 1];
   M.duelResolve(same);
   assert.equal(same.duelState.lines[0], 'TRADE');
   assert.equal(tradeYou - hp(same, 0), 6);
@@ -161,19 +161,19 @@ test('stance duel resolves damage with affinity on the correct sides', () => {
 test('pure RPS scoring ignores the creature matchup, fixed numbers', () => {
   const state = duelMock({ scoring: 'flat', you: index('ember'), foe: index('hedge'), seed: 3 });
   const beforeYou = hp(state, 0), beforeFoe = hp(state, 1);
-  state.duelState.picks = [0, 0]; // fire vs plant: fire wins
+  state.duelState.picks = [1, 1]; // fire vs plant: fire wins
   M.duelResolve(state);
   assert.equal(state.duelState.lines[0], 'RPS WIN');
   assert.equal(beforeFoe - hp(state, 1), 14, 'flat win damage');
-  assert.equal(beforeYou - hp(state, 0), 4, 'flat chip damage');
+  assert.equal(beforeYou - hp(state, 0), 2, 'flat chip damage');
   // Same result for a different creature matchup: the pure spelling scales nothing.
   const other = duelMock({ scoring: 'flat', you: index('cactus'), foe: index('ember'), seed: 3 });
   const otherYou = hp(other, 0), otherFoe = hp(other, 1);
-  other.duelState.picks = [0, 0]; // spirit vs fire: spirit wins
+  other.duelState.picks = [0, 1]; // spirit vs fire: spirit wins
   M.duelResolve(other);
   assert.equal(other.duelState.lines[0], 'RPS WIN');
   assert.equal(otherFoe - hp(other, 1), 14);
-  assert.equal(otherYou - hp(other, 0), 4);
+  assert.equal(otherYou - hp(other, 0), 2);
 });
 
 test('bonus spelling scales hits by the creature matchup, penalty included', () => {
@@ -184,22 +184,22 @@ test('bonus spelling scales hits by the creature matchup, penalty included', () 
     M.duelResolve(state);
     return { line: state.duelState.lines[0], dealt: beforeFoe - hp(state, 1), taken: beforeYou - hp(state, 0) };
   };
-  // fire beats the plant creature: bonus win = round(14 * 1.5) = 21, chip 4 * 0.5 = 2.
-  const bonusHedge = run('bonus', index('hedge'), [0, 0]);
+  // fire beats the plant creature: bonus win = round(14 * 1.5) = 21, chip 2 * 0.5 = 1.
+  const bonusHedge = run('bonus', index('hedge'), [1, 1]);
   assert.equal(bonusHedge.line, 'BONUS WIN');
   assert.equal(bonusHedge.dealt, 21);
-  assert.equal(bonusHedge.taken, 2);
-  // fire loses the clash and the matchup to the water creature: 21 against, chip 2.
-  const weakLoss = run('bonus', index('squid'), [0, 0]);
+  assert.equal(bonusHedge.taken, 1);
+  // fire loses the clash and the matchup to the water creature: 21 against, chip 1.
+  const weakLoss = run('bonus', index('squid'), [1, 0]);
   assert.equal(weakLoss.line, 'BONUS LOSE');
-  assert.equal(weakLoss.dealt, 2);
+  assert.equal(weakLoss.dealt, 1);
   assert.equal(weakLoss.taken, 21);
   // Pure spelling stays 14 regardless, on the same matchup.
-  const pureHedge = run('flat', index('hedge'), [0, 0]);
+  const pureHedge = run('flat', index('hedge'), [1, 1]);
   assert.equal(pureHedge.line, 'RPS WIN');
   assert.equal(pureHedge.dealt, 14);
   // Trade scales both sides by their own matchup modifier: ember vs ember neutral.
-  const trade = run('bonus', index('ember'), [0, 0], index('ember'));
+  const trade = run('bonus', index('ember'), [1, 1], index('ember'));
   assert.equal(trade.line, 'TRADE');
   assert.equal(trade.dealt, 6);
   assert.equal(trade.taken, 6);
@@ -255,8 +255,8 @@ test('personas: frequency, anti-repeat and exploiter guess the player type', () 
 });
 
 test('fallback when no counter exists is uniform random, not a boost preference', () => {
-  // player ember (fire); AI ember (fire, cannot beat fire): no read counter.
-  const state = duelMock({ scoring: 'bonus', you: index('ember'), foe: index('ember'), seed: 4 });
+  // player CoalGrub (fire); AI CoalGrub (fire, cannot beat fire): no read counter.
+  const state = duelMock({ scoring: 'bonus', you: index('CoalGrub'), foe: index('CoalGrub'), seed: 4 });
   state.duel.aiRead = 100;
   state.duel.aiPersona = 'reader';
   state.duelState.history = ['fire'];
@@ -264,7 +264,7 @@ test('fallback when no counter exists is uniform random, not a boost preference'
   assert.equal(state.duelState.aiRead, false, 'no counter -> no read flag');
   assert.equal(state.duelState.picks[1], 0, 'single option picked');
   // Player history recording feeds the models.
-  const recorded = duelMock({ scoring: 'bonus', you: index('ember'), foe: index('ember'), seed: 2 });
+  const recorded = duelMock({ scoring: 'bonus', you: index('CoalGrub'), foe: index('CoalGrub'), seed: 2 });
   recorded.duelState.readFiredPrev = true;
   M.recordPlayerPick(recorded, 'fire');
   recorded.duelState.thisReadFired = true;
@@ -283,13 +283,13 @@ test('switching forfeits the round: the non-switcher lands a default win', () =>
     return state;
   };
   const attack = make();
-  attack.duelState.picks = [0, 0];
+  attack.duelState.picks = [1, 1];
   M.duelResolve(attack);
   const clashLines = attack.duelState.lines[0];
   // Player switches (-1 = next living member) while the foe attacks: default win.
   const swap = make();
   const incoming = M.creature(cloud);
-  swap.duelState.picks = [-1, 0];
+  swap.duelState.picks = [-1, 1];
   M.duelResolve(swap);
   assert.equal(swap.duelState.lines[0], 'DEFAULT WIN');
   assert.equal(swap.duelState.activeSlot[0], 1, 'player swap applied');
@@ -299,14 +299,14 @@ test('switching forfeits the round: the non-switcher lands a default win', () =>
   // Targeted switch (AI-style encoding) goes to the requested slot.
   const targeted = make();
   pinTeam(targeted, 0, [hedge, cloud, hedge]);
-  targeted.duelState.picks = [M.SWITCH_BASE + 2, 0];
+  targeted.duelState.picks = [M.SWITCH_BASE + 2, 1];
   M.duelResolve(targeted);
   assert.equal(targeted.duelState.activeSlot[0], 2, 'targeted slot chosen');
   assert.equal(hp(targeted, 0), M.creature(hedge).maxHp - 9, 'weak entry hit');
   const neutral = make();
   pinTeam(neutral, 0, [ember]);
   pinTeam(neutral, 1, [hedge, ember]);
-  neutral.duelState.picks = [0, M.SWITCH_BASE + 1];
+  neutral.duelState.picks = [1, M.SWITCH_BASE + 1];
   M.duelResolve(neutral);
   assert.equal(hp(neutral, 1), M.creature(ember).maxHp - 6, 'neutral opponent entry hit');
   const wait = make();
@@ -328,7 +328,7 @@ test('a KO on the incoming swap reverts to the outgoing creature, and the side d
   const state = duelMock({ scoring: 'bonus', you: hedge, foe: ember, seed: 3 });
   pinTeam(state, 0, [hedge, cloud]);
   state.duelState.hp[0][1] = 3; // fragile incoming
-  state.duelState.picks = [-1, 0];
+  state.duelState.picks = [-1, 1];
   M.duelResolve(state);
   assert.equal(state.duelState.hp[0][1], 0, 'incoming faints');
   assert.equal(state.duelState.activeSlot[0], 0, 'reverted to the outgoing creature');
@@ -337,7 +337,7 @@ test('a KO on the incoming swap reverts to the outgoing creature, and the side d
   const promoted = duelMock({ scoring: 'bonus', you: hedge, foe: ember, seed: 3 });
   pinTeam(promoted, 0, [hedge, cloud]);
   promoted.duelState.hp[0][0] = 3;
-  promoted.duelState.picks = [0, 0];
+  promoted.duelState.picks = [1, 1];
   M.duelResolve(promoted);
   assert.equal(promoted.duelState.hp[0][0], 0, 'active faints');
   assert.equal(promoted.duelState.activeSlot[0], 1, 'bench promoted');
@@ -347,23 +347,23 @@ test('a KO on the incoming swap reverts to the outgoing creature, and the side d
 });
 
 test('the AI switches when only the bench holds a counter for its guess', () => {
-  const hasCounter = duelMock({ scoring: 'bonus', you: index('ember'), foe: index('squid'), seed: 3 });
+  const hasCounter = duelMock({ scoring: 'bonus', you: index('CoalGrub'), foe: index('squid'), seed: 3 });
   hasCounter.duel.aiPersona = 'reader';
   hasCounter.duel.aiRead = 100;
   hasCounter.duelState.history = ['fire'];
   M.duelPick(hasCounter, 0);
   assert.ok(hasCounter.duelState.picks[1] < M.SWITCH_BASE, 'active counter is used directly');
-  // AI ember (fire, no fire counter) with a water bench: switch to the counter.
-  const swapping = duelMock({ scoring: 'bonus', you: index('ember'), foe: index('ember'), seed: 3 });
-  pinTeam(swapping, 1, [index('ember'), index('bigsquid')]);
+  // AI CoalGrub (fire, no fire counter) with a water bench: switch to the counter.
+  const swapping = duelMock({ scoring: 'bonus', you: index('CoalGrub'), foe: index('CoalGrub'), seed: 3 });
+  pinTeam(swapping, 1, [index('CoalGrub'), index('bigsquid')]);
   swapping.duel.aiPersona = 'reader';
   swapping.duel.aiRead = 100;
   swapping.duelState.history = ['fire'];
   M.duelPick(swapping, 0);
   assert.equal(swapping.duelState.picks[1], M.SWITCH_BASE + 1, 'switched to the bench counter');
   assert.equal(swapping.duelState.aiRead, true);
-  const noCounter = duelMock({ scoring: 'bonus', you: index('ember'), foe: index('ember'), seed: 3 });
-  pinTeam(noCounter, 1, [index('ember'), index('ember')]);
+  const noCounter = duelMock({ scoring: 'bonus', you: index('CoalGrub'), foe: index('CoalGrub'), seed: 3 });
+  pinTeam(noCounter, 1, [index('CoalGrub'), index('CoalGrub')]);
   noCounter.duel.aiPersona = 'reader';
   noCounter.duel.aiRead = 100;
   noCounter.duelState.history = ['fire'];
@@ -372,7 +372,7 @@ test('the AI switches when only the bench holds a counter for its guess', () => 
 });
 
 test('a zero-option kit yields WAIT and never throws (kernel unusable-kit parity)', () => {
-  const ember = index('ember');
+  const ember = index('CoalGrub');
   const savedMoves = M.DATA.creatures[ember].moves;
   // An unusable kit: no authored move folds onto the active table.
   M.DATA.creatures[ember].moves = [];

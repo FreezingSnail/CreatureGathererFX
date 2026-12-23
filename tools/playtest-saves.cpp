@@ -46,7 +46,7 @@ constexpr uint16_t MAP_HEIGHT = 256;
 constexpr uint8_t CREATURE_ROW_BYTES = 6;
 constexpr uint8_t PLOT0_STAGE3 = 3;
 
-const char *const kCreatureNames[64] = {
+const char *const kCreatureNames[128] = {
     "SquibbleSnail", "SquableSnail", "ScrambleSnail", "SkitterCrab",
     "ScatterCrab", "ShatterCrab", "squid", "bigsquid",
     "BiggestSquid", "bell", "ember", "cuircuit",
@@ -63,6 +63,22 @@ const char *const kCreatureNames[64] = {
     "GeodeGuard", "Tuftling", "GustTuft", "StaticMite",
     "ChimeSeed", "BoughBell", "ShardWisp", "Reliquary",
     "SaplingSage", "GroveKeeper", "FossilBloom", "OrbitRelic",
+    "Syrupip", "HoneyPot", "Staglet", "SugarGlass",
+    "DustBun", "VelvetBee", "Rollip", "Lockpill",
+    "Twiglet", "Forktwig", "Barkeft", "Puffpin",
+    "Poofball", "Inkcap", "Quillcap", "CrownTwig",
+    "SporeKing", "GlassGill", "MoonVeil", "SaltSkip",
+    "RentClaw", "SuiteClaw", "EchoPearl", "Knotkin",
+    "Rootwake", "BorerBit", "Vaultbug", "BuoyBud",
+    "Chiplet", "PrismPeep", "Stopper", "TearDrop",
+    "LensLimpet", "WinkTile", "Garnip", "OpalEye",
+    "Amethistle", "JadeBud", "StarCut", "TriloBit",
+    "LilyStar", "SunSpeck", "TimeFly", "FernPrint",
+    "Filing", "IronFuzz", "PolePair", "NorthPin",
+    "Pyrite", "Coilbug", "GlowDiode", "DialTone",
+    "Carillon", "Thimble", "KeyCurl", "Wicklet",
+    "Dripwick", "SootDot", "ShadeMoth", "MatchTwig",
+    "Snuffer", "Whiff", "Twizzle", "KiteTail",
 };
 
 const std::vector<uint8_t> *gPackedData = nullptr;
@@ -287,9 +303,7 @@ std::string maxHpError(uint8_t species, uint8_t level)
 uint8_t maxHPFor(uint8_t species, uint8_t level)
 {
     const CreatureData_t row = getCreatureFromStore(species);
-    const uint16_t hp = static_cast<uint16_t>(2u * level +
-        static_cast<uint16_t>(row.hpSeed) * (level / 3) + 30u);
-    return static_cast<uint8_t>(hp);
+    return levelHP(row.hpSeed, level);
 }
 
 uint16_t locationWord(const CheckpointSpec &spec)
@@ -325,7 +339,7 @@ std::string partySummary(const CheckpointSpec &spec)
     for (size_t i = 0; i < spec.party.size(); ++i) {
         if (i != 0) out << ", ";
         const PartyMember &member = spec.party[i];
-        if (member.species >= 64) return "unknown";
+        if (member.species >= Creature::SPECIES_COUNT) return "unknown";
         out << kCreatureNames[member.species] << " Lv"
             << static_cast<unsigned>(member.level);
     }
@@ -695,8 +709,7 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
             err = spec.id + ": packed creature row id mismatch";
             return false;
         }
-        const uint16_t hpCalc = static_cast<uint16_t>(2u * member.level +
-            static_cast<uint16_t>(row.hpSeed) * (member.level / 3) + 30u);
+        const uint16_t hpCalc = levelHP(row.hpSeed, member.level);
         if (hpCalc >= 255) {
             err = spec.id + ": " + maxHpError(member.species, member.level);
             return false;
@@ -838,10 +851,12 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
                         spec.id + ": snapshot opened chest bits nonzero")) return false;
     }
 
-    for (uint8_t id = 0; id < Creature::SPECIES_COUNT; ++id) {
+    for (uint8_t id = 0; id < 64; ++id) {
         uint8_t history = 0;
-        for (const PartyMember &member : spec.party)
-            if (member.species == id) history = 'O';
+        for (const PartyMember &member : spec.party) {
+            if (member.species == id) history |= 'O';
+            if (member.species == static_cast<uint8_t>(id + 64)) history |= 0xA0;
+        }
         if (!checkField(err, raw[snapshot + 88 + id] == history,
                         spec.id + ": compendium mismatch")) return false;
     }

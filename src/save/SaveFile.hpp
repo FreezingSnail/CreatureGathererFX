@@ -9,12 +9,15 @@ constexpr uint8_t SAVE_SNAPSHOT_BYTES = 152;
 struct WorldProgress {
     uint8_t defeated[16];
     uint8_t opened[8];
-    // One entry per species. Zero is unknown, S seen, O ever owned.
+    // One legacy byte per original species. Its 0/S/O value retains the v6
+    // wire encoding; bit5 and bit7 record seen/ever-owned for ids 64..127.
     // Current possession is derived from the store and never saved here.
     uint8_t species[64];
 };
 WorldProgress &worldProgress();
+uint8_t speciesStatus(uint8_t id);
 void recordSeen(uint8_t id);
+void recordOwned(uint8_t id);
 // Bits 0..127 are trainer rows. Bits 128..191 are chest rows.
 constexpr uint8_t CHEST_BIT_BASE = 128;
 bool progressBit(uint8_t index, bool mark = false);

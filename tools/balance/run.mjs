@@ -8,7 +8,6 @@ import {sweep} from './sweep.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../..');
-const draft = path.join(root,'docs/planning/2026-12-22-lure-collections/balance.csv');
 const matrix = loadMock().MATRIX_DATA.matrices.find(m => m.id === '5');
 const order = matrix.order;
 const map = fn => order.map((_,i) => fn(i));
@@ -81,10 +80,10 @@ export function roster(file) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const {values:v} = parseArgs({options:{grid:{type:'boolean'},...Object.fromEntries(
     ['input','out','level','trials','seed','policy','scope'].map(k=>[k,{type:'string'}]))}});
-  const file = v.input === 'authored' ? null : v.input ?? (fs.existsSync(draft) ? draft : null);
+  const file = v.input === 'authored' ? null : v.input ?? null;
   const settings = {level:Number(v.level??16),trials:Number(v.trials??32),seed:Number(v.seed??42),policy:v.policy??'reader'};
   const scope = v.scope??'final';
-  for (const [k,min,max] of [['level',1,31],['trials',1,512],['seed',0,4294967295]]) {
+  for (const [k,min,max] of [['level',1,24],['trials',1,512],['seed',0,4294967295]]) {
     if (!Number.isInteger(settings[k]) || settings[k]<min || settings[k]>max) throw Error('Invalid '+k);
   }
   if (!['reader','uniform','tier'].includes(settings.policy) || !['final','all'].includes(scope)) throw Error('Invalid policy or scope');
@@ -101,7 +100,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({...data,reports}));
   if (v.grid) {
     const lines = ['level,policy,chart,seed,trials,games,spread,draw_pct,mean_rounds,highest_book,highest_score,lowest_book,lowest_score'];
-    for (const level of [8,16,24,31]) {
+    for (const level of [8,12,16,24]) {
       for (const policy of ['uniform','tier','reader']) {
         for (const [i,rule] of data.rules.entries()) {
           const result = sweep(pool,rule,{...settings,level,policy});

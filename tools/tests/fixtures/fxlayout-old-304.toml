@@ -944,6 +944,326 @@ source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Fo
 name = "OrbitRelic"
 namespace = "Teams::StockCreatures"
 source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "OrbitRelic" } }
+
+[[entry]]
+name = "Syrupip"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Syrupip" } }
+
+[[entry]]
+name = "HoneyPot"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "HoneyPot" } }
+
+[[entry]]
+name = "Staglet"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Staglet" } }
+
+[[entry]]
+name = "SugarGlass"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SugarGlass" } }
+
+[[entry]]
+name = "DustBun"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "DustBun" } }
+
+[[entry]]
+name = "VelvetBee"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "VelvetBee" } }
+
+[[entry]]
+name = "Rollip"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Rollip" } }
+
+[[entry]]
+name = "Lockpill"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Lockpill" } }
+
+[[entry]]
+name = "Twiglet"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Twiglet" } }
+
+[[entry]]
+name = "Forktwig"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Forktwig" } }
+
+[[entry]]
+name = "Barkeft"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Barkeft" } }
+
+[[entry]]
+name = "Puffpin"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Puffpin" } }
+
+[[entry]]
+name = "Poofball"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Poofball" } }
+
+[[entry]]
+name = "Inkcap"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Inkcap" } }
+
+[[entry]]
+name = "Quillcap"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Quillcap" } }
+
+[[entry]]
+name = "CrownTwig"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "CrownTwig" } }
+
+[[entry]]
+name = "SporeKing"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SporeKing" } }
+
+[[entry]]
+name = "GlassGill"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "GlassGill" } }
+
+[[entry]]
+name = "MoonVeil"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "MoonVeil" } }
+
+[[entry]]
+name = "SaltSkip"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SaltSkip" } }
+
+[[entry]]
+name = "RentClaw"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "RentClaw" } }
+
+[[entry]]
+name = "SuiteClaw"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SuiteClaw" } }
+
+[[entry]]
+name = "EchoPearl"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "EchoPearl" } }
+
+[[entry]]
+name = "Knotkin"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Knotkin" } }
+
+[[entry]]
+name = "Rootwake"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Rootwake" } }
+
+[[entry]]
+name = "BorerBit"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "BorerBit" } }
+
+[[entry]]
+name = "Vaultbug"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Vaultbug" } }
+
+[[entry]]
+name = "BuoyBud"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "BuoyBud" } }
+
+[[entry]]
+name = "Chiplet"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Chiplet" } }
+
+[[entry]]
+name = "PrismPeep"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "PrismPeep" } }
+
+[[entry]]
+name = "Stopper"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Stopper" } }
+
+[[entry]]
+name = "TearDrop"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "TearDrop" } }
+
+[[entry]]
+name = "LensLimpet"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "LensLimpet" } }
+
+[[entry]]
+name = "WinkTile"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "WinkTile" } }
+
+[[entry]]
+name = "Garnip"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Garnip" } }
+
+[[entry]]
+name = "OpalEye"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "OpalEye" } }
+
+[[entry]]
+name = "Amethistle"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Amethistle" } }
+
+[[entry]]
+name = "JadeBud"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "JadeBud" } }
+
+[[entry]]
+name = "StarCut"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "StarCut" } }
+
+[[entry]]
+name = "TriloBit"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "TriloBit" } }
+
+[[entry]]
+name = "LilyStar"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "LilyStar" } }
+
+[[entry]]
+name = "SunSpeck"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SunSpeck" } }
+
+[[entry]]
+name = "TimeFly"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "TimeFly" } }
+
+[[entry]]
+name = "FernPrint"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "FernPrint" } }
+
+[[entry]]
+name = "Filing"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Filing" } }
+
+[[entry]]
+name = "IronFuzz"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "IronFuzz" } }
+
+[[entry]]
+name = "PolePair"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "PolePair" } }
+
+[[entry]]
+name = "NorthPin"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "NorthPin" } }
+
+[[entry]]
+name = "Pyrite"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Pyrite" } }
+
+[[entry]]
+name = "Coilbug"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Coilbug" } }
+
+[[entry]]
+name = "GlowDiode"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "GlowDiode" } }
+
+[[entry]]
+name = "DialTone"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "DialTone" } }
+
+[[entry]]
+name = "Carillon"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Carillon" } }
+
+[[entry]]
+name = "Thimble"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Thimble" } }
+
+[[entry]]
+name = "KeyCurl"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "KeyCurl" } }
+
+[[entry]]
+name = "Wicklet"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Wicklet" } }
+
+[[entry]]
+name = "Dripwick"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Dripwick" } }
+
+[[entry]]
+name = "SootDot"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "SootDot" } }
+
+[[entry]]
+name = "ShadeMoth"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "ShadeMoth" } }
+
+[[entry]]
+name = "MatchTwig"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "MatchTwig" } }
+
+[[entry]]
+name = "Snuffer"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Snuffer" } }
+
+[[entry]]
+name = "Whiff"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Whiff" } }
+
+[[entry]]
+name = "Twizzle"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "Twizzle" } }
+
+[[entry]]
+name = "KiteTail"
+namespace = "Teams::StockCreatures"
+source = { carray = { path = "../../../fxdata/generated/teams.txt", symbol = "KiteTail" } }
 [[entry]]
 name = "jimbo"
 namespace = "Teams::Names"
@@ -1593,6 +1913,262 @@ source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "
 [[entry]]
 name = "creature63"
 source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature63" } }
+
+[[entry]]
+name = "creature64"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature64" } }
+
+[[entry]]
+name = "creature65"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature65" } }
+
+[[entry]]
+name = "creature66"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature66" } }
+
+[[entry]]
+name = "creature67"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature67" } }
+
+[[entry]]
+name = "creature68"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature68" } }
+
+[[entry]]
+name = "creature69"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature69" } }
+
+[[entry]]
+name = "creature70"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature70" } }
+
+[[entry]]
+name = "creature71"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature71" } }
+
+[[entry]]
+name = "creature72"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature72" } }
+
+[[entry]]
+name = "creature73"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature73" } }
+
+[[entry]]
+name = "creature74"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature74" } }
+
+[[entry]]
+name = "creature75"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature75" } }
+
+[[entry]]
+name = "creature76"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature76" } }
+
+[[entry]]
+name = "creature77"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature77" } }
+
+[[entry]]
+name = "creature78"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature78" } }
+
+[[entry]]
+name = "creature79"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature79" } }
+
+[[entry]]
+name = "creature80"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature80" } }
+
+[[entry]]
+name = "creature81"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature81" } }
+
+[[entry]]
+name = "creature82"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature82" } }
+
+[[entry]]
+name = "creature83"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature83" } }
+
+[[entry]]
+name = "creature84"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature84" } }
+
+[[entry]]
+name = "creature85"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature85" } }
+
+[[entry]]
+name = "creature86"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature86" } }
+
+[[entry]]
+name = "creature87"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature87" } }
+
+[[entry]]
+name = "creature88"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature88" } }
+
+[[entry]]
+name = "creature89"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature89" } }
+
+[[entry]]
+name = "creature90"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature90" } }
+
+[[entry]]
+name = "creature91"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature91" } }
+
+[[entry]]
+name = "creature92"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature92" } }
+
+[[entry]]
+name = "creature93"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature93" } }
+
+[[entry]]
+name = "creature94"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature94" } }
+
+[[entry]]
+name = "creature95"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature95" } }
+
+[[entry]]
+name = "creature96"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature96" } }
+
+[[entry]]
+name = "creature97"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature97" } }
+
+[[entry]]
+name = "creature98"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature98" } }
+
+[[entry]]
+name = "creature99"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature99" } }
+
+[[entry]]
+name = "creature100"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature100" } }
+
+[[entry]]
+name = "creature101"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature101" } }
+
+[[entry]]
+name = "creature102"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature102" } }
+
+[[entry]]
+name = "creature103"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature103" } }
+
+[[entry]]
+name = "creature104"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature104" } }
+
+[[entry]]
+name = "creature105"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature105" } }
+
+[[entry]]
+name = "creature106"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature106" } }
+
+[[entry]]
+name = "creature107"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature107" } }
+
+[[entry]]
+name = "creature108"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature108" } }
+
+[[entry]]
+name = "creature109"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature109" } }
+
+[[entry]]
+name = "creature110"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature110" } }
+
+[[entry]]
+name = "creature111"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature111" } }
+
+[[entry]]
+name = "creature112"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature112" } }
+
+[[entry]]
+name = "creature113"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature113" } }
+
+[[entry]]
+name = "creature114"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature114" } }
+
+[[entry]]
+name = "creature115"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature115" } }
+
+[[entry]]
+name = "creature116"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature116" } }
+
+[[entry]]
+name = "creature117"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature117" } }
+
+[[entry]]
+name = "creature118"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature118" } }
+
+[[entry]]
+name = "creature119"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature119" } }
+
+[[entry]]
+name = "creature120"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature120" } }
+
+[[entry]]
+name = "creature121"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature121" } }
+
+[[entry]]
+name = "creature122"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature122" } }
+
+[[entry]]
+name = "creature123"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature123" } }
+
+[[entry]]
+name = "creature124"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature124" } }
+
+[[entry]]
+name = "creature125"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature125" } }
+
+[[entry]]
+name = "creature126"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature126" } }
+
+[[entry]]
+name = "creature127"
+source = { carray = { path = "../../../fxdata/generated/Sprites.txt", symbol = "creature127" } }
 [[entry]]
 name = "CreatureNames"
 namespace = "CreatureNames"

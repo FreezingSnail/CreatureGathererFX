@@ -1,4 +1,4 @@
-import {input,artwork} from './inputs.mjs';
+import {input,artwork,studyRules} from './inputs.mjs';
 import {study} from './endurance.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ const here=new URL('.',import.meta.url);
 const read=p=>fs.readFileSync(new URL(p,here),'utf8');
 const write=(p,s)=>fs.writeFileSync(new URL(p,here),s);
 const order=['Spirit','Water','Earth','Fire','Plant'];
-const rule=charts()[0];
+const gameRules=charts()[0],rule=studyRules(gameRules);
 // Round 2 has simple comma-separated columns without escaped values.
 const draft=fs.readFileSync(input,'utf8').trim().split(/\r?\n/).slice(1).map(line=>{
   const fields=line.split(',');
@@ -47,8 +47,9 @@ for(const [key,all] of Object.entries(pools)){
          if(curve==='current'){
            ref[i]=g.winner;
            if(n===3){
-             const original=duel(...teams,rule,{level,seed,swapA:true,swapB:true});
-             assert.deepEqual([g.round,g.winner,g.sides.map(s=>s.swaps)],[original.rounds,original.winner,original.switches]);
+             const original=duel(...teams,gameRules,{level:Math.min(level,24),seed,swapA:true,swapB:true});
+             const live=simulate(teams,{levelA:Math.min(level,24),levelB:Math.min(level,24),curve:'half',chip:'half',policy,seed},rule);
+             assert.deepEqual([live.round,live.winner,live.sides.map(s=>s.swaps)],[original.rounds,original.winner,original.switches]);
            }
          }else if(ref[i]!==g.winner)changed++;
          return g;
@@ -85,6 +86,7 @@ if(fs.existsSync(new URL('template.html',here))){
    assert(!moves.includes(-1));
    return {...c,seed:edit.newSeed,moves};
  });
+ assert.deepEqual(pools.trial,pools.authored);
  const html=read('template.html').replace('/*ENGINE*/',()=>engine)
   .replace('/*DATA*/',()=>JSON.stringify({order,rule,pools,images,rows,endurance}).replaceAll('<','\\u003c'));
  write('index.html',html);

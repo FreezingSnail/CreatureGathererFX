@@ -15,12 +15,13 @@ void CreatureLoadTest(TestSuite &t) {
     Creature creature = Creature();
     creature.load(getCreatureFromStore(0));
     test.assert(creature.id, 0, "Creature ID");
-    test.assert(creature.level, 31, "Creature Level");
+    test.assert(creature.level, LEVEL_MAX, "Creature Level is capped");
     // A06: wind folds to water (primary nibble), the absent secondary is 15.
     test.assert(duelPairPrimary(creature.duelTypes), 1, "Creature folded primary (wind->water)");
     test.assert(duelPairSecondary(creature.duelTypes), 15, "Creature has one folded type");
     test.assert(creature.attackMask, 2, "Creature attack mask (water)");
-    test.assert(creature.hp, creature.seedToStat(3) + 30, "Creature HP");
+    test.assert(creature.hp, levelHP(getCreatureFromStore(0).hpSeed, LEVEL_MAX),
+                "Creature HP follows capped curve");
 
     t.addTest(test);
 }
@@ -30,7 +31,7 @@ void CreatureLoadFromOpponnetSeed(TestSuite &t) {
     Creature creature = Creature();
     creature.loadFromOpponentSeed({0, 31, 2});
     test.assert(creature.id, 0, "Creature ID");
-    test.assert(creature.level, 31, "Creature Level");
+    test.assert(creature.level, LEVEL_MAX, "opponent level is capped");
     // A06: wind folds to water (primary nibble), the absent secondary is 15.
     test.assert(duelPairPrimary(creature.duelTypes), 1, "Creature folded primary (wind->water)");
     test.assert(duelPairSecondary(creature.duelTypes), 15, "Creature has one folded type");
@@ -40,7 +41,7 @@ void CreatureLoadFromOpponnetSeed(TestSuite &t) {
     test.assert(creature.level, 17, "Creature uses opponent seed level");
     test.assert(creature.attackMask, 4, "Opponent seed attack mask follows the seed");
     test.assert(creature.hp,
-                static_cast<uint8_t>(2 * 17 + 3 * (17 / 3) + 30),
+                levelHP(getCreatureFromStore(0).hpSeed, 17),
                 "Opponent HP uses the seed level");
 
     t.addTest(test);
@@ -54,7 +55,7 @@ void CreatureStoredRecordTest(TestSuite &t) {
     test.assert(creature.id, record.id, "Stored creature ID");
     test.assert(creature.level, 3, "Stored experience derives level");
     test.assert(creature.attackMask, record.attackMask, "Stored mask overrides species default");
-    test.assert(creature.hp, creature.seedToStat(3) + 30,
+    test.assert(creature.hp, levelHP(getCreatureFromStore(0).hpSeed, 3),
                 "Stored creature HP uses derived level");
 
     StoreRecord edge = {0, 0, 2, {0, 0, 0}, 0};
@@ -65,18 +66,20 @@ void CreatureStoredRecordTest(TestSuite &t) {
     test.assert(creature.level, 1, "Stored one experience reloads level 1");
     edge.exp = 29790;
     creature.load(edge);
-    test.assert(creature.level, 30, "Stored experience below final threshold reloads level 30");
+    test.assert(creature.level, LEVEL_MAX, "old high experience reloads at capped level");
     edge.exp = 29791;
     creature.load(edge);
-    test.assert(creature.level, 31, "Stored final threshold reloads level 31");
+    test.assert(creature.level, LEVEL_MAX, "old final threshold reloads at capped level");
     edge.exp = 65535;
     creature.load(edge);
-    test.assert(creature.level, 31, "Stored saturation reloads level 31");
+    test.assert(creature.level, LEVEL_MAX, "stored saturation reloads at capped level");
     t.addTest(test);
 }
 
 void CreatureLevelCurveTest(TestSuite &t) {
     Test test = Test(__func__);
+    test.assert(Creature::SPECIES_COUNT, static_cast<uint8_t>(128),
+                "host supports the full species capacity");
     test.assert(levelFromExp(0), 1, "Zero experience has minimum level");
     test.assert(levelFromExp(1), 1, "One experience stays at minimum level");
     for (uint8_t level = 0; level < LEVEL_COUNT; ++level) {
@@ -97,7 +100,7 @@ void CreatureLevelCurveTest(TestSuite &t) {
                         "Above threshold " + std::to_string(level));
         }
     }
-    test.assert(levelFromExp(65535), LEVEL_COUNT - 1,
+    test.assert(levelFromExp(65535), LEVEL_MAX,
                 "Experience above the final threshold caps at maximum level");
     t.addTest(test);
 }
@@ -111,7 +114,7 @@ constexpr uint16_t kReferenceLevelExp[LEVEL_COUNT] = {
     0, 1, 8, 27, 64, 125, 216, 343,
     512, 729, 1000, 1331, 1728, 2197, 2744, 3375,
     4096, 4913, 5832, 6859, 8000, 9261, 10648, 12167,
-    13824, 15625, 17576, 19683, 21952, 24389, 27000, 29791,
+    13824,
 };
 constexpr bool referenceTableIsCubic() {
     for (uint8_t level = 0; level < LEVEL_COUNT; ++level) {
@@ -128,6 +131,7 @@ static_assert(referenceTableIsCubic(), "The reference thresholds are level cubed
 // Linear scan over the reference table: the highest level whose threshold is
 // satisfied, never below level one.
 constexpr uint8_t referenceLevelFromExp(uint16_t exp) {
+    if (exp >= kReferenceLevelExp[LEVEL_MAX]) return LEVEL_MAX;
     uint8_t level = 1;
     for (uint8_t candidate = 2; candidate < LEVEL_COUNT; ++candidate) {
         if (exp >= kReferenceLevelExp[candidate]) {
@@ -135,6 +139,19 @@ constexpr uint8_t referenceLevelFromExp(uint16_t exp) {
         }
     }
     return level;
+}
+
+void CreatureCappedHpCurveTest(TestSuite &t) {
+    Test test = Test(__func__);
+    test.assert(levelHP(7, 8), static_cast<uint8_t>(30 + 16 + 7 * 2),
+                "level 8 keeps authored HP exactly");
+    test.assert(levelHP(7, 9), static_cast<uint8_t>(65),
+                "first post-8 increment rounds up after halving");
+    test.assert(levelHP(7, 24), static_cast<uint8_t>(97),
+                "level 24 applies half incremental HP growth");
+    test.assert(levelHP(16, clampLevel(31)), levelHP(16, 24),
+                "old opponent level clamps to level-24 HP");
+    t.addTest(test);
 }
 
 void CreatureLevelCurveExhaustiveTest(TestSuite &t) {
@@ -187,8 +204,8 @@ void installEvolutionEdges() {
 void CreatureEvolutionEdgeTest(TestSuite &t) {
     Test test = Test(__func__);
     installEvolutionEdges();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(28),
-                "six starter edges and 22 regional edges");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(50),
+                "six starter edges and 44 regional edges");
     test.assert(CreatureEvolution::targetFor(0, 8), static_cast<uint8_t>(1),
                 "the first link 0 -> 1 at its threshold");
     test.assert(CreatureEvolution::targetFor(1, 16), static_cast<uint8_t>(2),
@@ -227,6 +244,7 @@ void CreatureSuite(TestRunner &r) {
     CreatureLoadFromOpponnetSeed(t);
     CreatureStoredRecordTest(t);
     CreatureLevelCurveTest(t);
+    CreatureCappedHpCurveTest(t);
     CreatureLevelCurveExhaustiveTest(t);
     CreatureEvolutionEdgeTest(t);
     r.addTestSuite(t);

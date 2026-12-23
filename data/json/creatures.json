@@ -5,7 +5,7 @@
     "type1": "wind",
     "type2": "none",
     "evelevel": 8,
-    "hp": 3,
+    "hp": 4,
     "evolves_to": 1,
     "moves": [
       "water"
@@ -17,10 +17,11 @@
     "type1": "wind",
     "type2": "none",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 7,
     "evolves_to": 2,
     "moves": [
-      "water"
+      "water",
+      "plant"
     ]
   },
   {
@@ -41,7 +42,7 @@
     "type1": "earth",
     "type2": "none",
     "evelevel": 8,
-    "hp": 4,
+    "hp": 5,
     "evolves_to": 4,
     "moves": [
       "earth"
@@ -90,10 +91,11 @@
     "type1": "water",
     "type2": "none",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 5,
     "evolves_to": 8,
     "moves": [
-      "water"
+      "water",
+      "spirit"
     ]
   },
   {
@@ -102,10 +104,11 @@
     "type1": "water",
     "type2": "fire",
     "evelevel": 24,
-    "hp": 12,
+    "hp": 8,
     "moves": [
       "water",
-      "fire"
+      "spirit",
+      "plant"
     ]
   },
   {
@@ -114,9 +117,11 @@
     "type1": "spirit",
     "type2": "none",
     "evelevel": 0,
-    "hp": 9,
+    "hp": 13,
     "moves": [
-      "spirit"
+      "spirit",
+      "fire",
+      "plant"
     ]
   },
   {
@@ -125,9 +130,11 @@
     "type1": "fire",
     "type2": "none",
     "evelevel": 0,
-    "hp": 4,
+    "hp": 10,
     "moves": [
-      "fire"
+      "fire",
+      "spirit",
+      "plant"
     ]
   },
   {
@@ -136,9 +143,10 @@
     "type1": "lightning",
     "type2": "none",
     "evelevel": 0,
-    "hp": 4,
+    "hp": 14,
     "moves": [
-      "fire"
+      "fire",
+      "earth"
     ]
   },
   {
@@ -147,9 +155,10 @@
     "type1": "plant",
     "type2": "none",
     "evelevel": 0,
-    "hp": 6,
+    "hp": 8,
     "moves": [
-      "plant"
+      "plant",
+      "earth"
     ]
   },
   {
@@ -170,10 +179,9 @@
     "type1": "earth",
     "type2": "none",
     "evelevel": 0,
-    "hp": 11,
+    "hp": 12,
     "moves": [
-      "earth",
-      "spirit"
+      "earth"
     ]
   },
   {
@@ -182,7 +190,7 @@
     "type1": "earth",
     "type2": "none",
     "evelevel": 14,
-    "hp": 4,
+    "hp": 5,
     "moves": [
       "earth",
       "fire"
@@ -198,7 +206,8 @@
     "moves": [
       "earth",
       "fire",
-      "water"
+      "water",
+      "spirit"
     ]
   },
   {
@@ -222,7 +231,8 @@
     "hp": 8,
     "moves": [
       "water",
-      "plant"
+      "spirit",
+      "fire"
     ]
   },
   {
@@ -231,7 +241,7 @@
     "type1": "wind",
     "type2": "none",
     "evelevel": 14,
-    "hp": 8,
+    "hp": 6,
     "moves": [
       "water",
       "fire"
@@ -243,10 +253,12 @@
     "type1": "wind",
     "type2": "lightning",
     "evelevel": 0,
-    "hp": 10,
+    "hp": 6,
     "moves": [
-      "water",
-      "fire"
+      "fire",
+      "spirit",
+      "earth",
+      "plant"
     ]
   },
   {
@@ -278,7 +290,7 @@
     "type1": "lightning",
     "type2": "none",
     "evelevel": 14,
-    "hp": 8,
+    "hp": 5,
     "moves": [
       "fire",
       "spirit"
@@ -290,11 +302,12 @@
     "type1": "lightning",
     "type2": "water",
     "evelevel": 0,
-    "hp": 10,
+    "hp": 6,
     "moves": [
       "fire",
       "spirit",
-      "water"
+      "water",
+      "earth"
     ]
   },
   {
@@ -303,7 +316,7 @@
     "type1": "plant",
     "type2": "none",
     "evelevel": 14,
-    "hp": 8,
+    "hp": 7,
     "moves": [
       "plant",
       "spirit"
@@ -315,7 +328,7 @@
     "type1": "plant",
     "type2": "earth",
     "evelevel": 0,
-    "hp": 12,
+    "hp": 8,
     "moves": [
       "plant",
       "spirit",
@@ -328,7 +341,7 @@
     "type1": "fire",
     "type2": "none",
     "evelevel": 14,
-    "hp": 8,
+    "hp": 5,
     "moves": [
       "fire",
       "water"
@@ -340,7 +353,7 @@
     "type1": "fire",
     "type2": "wind",
     "evelevel": 0,
-    "hp": 8,
+    "hp": 11,
     "moves": [
       "fire",
       "water"
@@ -352,7 +365,7 @@
     "type1": "elder",
     "type2": "plant",
     "evelevel": 0,
-    "hp": 13,
+    "hp": 11,
     "moves": [
       "spirit",
       "water"
@@ -364,11 +377,12 @@
     "type1": "elder",
     "type2": "fire",
     "evelevel": 0,
-    "hp": 14,
+    "hp": 6,
     "moves": [
       "spirit",
       "fire",
-      "earth"
+      "earth",
+      "water"
     ]
   },
   {
@@ -377,7 +391,7 @@
     "type1": "elder",
     "type2": "lightning",
     "evelevel": 0,
-    "hp": 14,
+    "hp": 7,
     "moves": [
       "spirit",
       "fire",
@@ -391,7 +405,7 @@
     "type1": "plant",
     "type2": "none",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 6,
     "moves": [
       "plant"
     ]
@@ -401,8 +415,8 @@
     "id": 33,
     "type1": "plant",
     "type2": "earth",
-    "evelevel": 24,
-    "hp": 9,
+    "evelevel": 20,
+    "hp": 8,
     "moves": [
       "plant",
       "earth"
@@ -426,7 +440,7 @@
     "type1": "plant",
     "type2": "water",
     "evelevel": 16,
-    "hp": 11,
+    "hp": 6,
     "moves": [
       "plant",
       "water"
@@ -438,10 +452,11 @@
     "type1": "plant",
     "type2": "water",
     "evelevel": 0,
-    "hp": 8,
+    "hp": 7,
     "moves": [
       "plant",
-      "water"
+      "water",
+      "spirit"
     ]
   },
   {
@@ -449,11 +464,10 @@
     "id": 37,
     "type1": "plant",
     "type2": "spirit",
-    "evelevel": 16,
-    "hp": 9,
+    "evelevel": 8,
+    "hp": 6,
     "moves": [
-      "plant",
-      "spirit"
+      "plant"
     ]
   },
   {
@@ -461,8 +475,8 @@
     "id": 38,
     "type1": "plant",
     "type2": "spirit",
-    "evelevel": 0,
-    "hp": 10,
+    "evelevel": 16,
+    "hp": 8,
     "moves": [
       "plant",
       "spirit"
@@ -474,10 +488,10 @@
     "type1": "earth",
     "type2": "plant",
     "evelevel": 0,
-    "hp": 11,
+    "hp": 13,
     "moves": [
       "earth",
-      "plant"
+      "spirit"
     ]
   },
   {
@@ -486,7 +500,7 @@
     "type1": "water",
     "type2": "earth",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 6,
     "moves": [
       "water",
       "earth"
@@ -498,10 +512,11 @@
     "type1": "water",
     "type2": "elder",
     "evelevel": 0,
-    "hp": 9,
+    "hp": 8,
     "moves": [
       "water",
-      "spirit"
+      "spirit",
+      "earth"
     ]
   },
   {
@@ -510,9 +525,8 @@
     "type1": "water",
     "type2": "earth",
     "evelevel": 16,
-    "hp": 10,
+    "hp": 9,
     "moves": [
-      "water",
       "earth"
     ]
   },
@@ -522,7 +536,7 @@
     "type1": "earth",
     "type2": "elder",
     "evelevel": 0,
-    "hp": 11,
+    "hp": 13,
     "moves": [
       "earth",
       "spirit"
@@ -534,7 +548,7 @@
     "type1": "water",
     "type2": "earth",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 5,
     "moves": [
       "water",
       "earth"
@@ -546,10 +560,11 @@
     "type1": "water",
     "type2": "elder",
     "evelevel": 0,
-    "hp": 9,
+    "hp": 5,
     "moves": [
       "water",
-      "spirit"
+      "earth",
+      "plant"
     ]
   },
   {
@@ -558,10 +573,11 @@
     "type1": "water",
     "type2": "earth",
     "evelevel": 0,
-    "hp": 10,
+    "hp": 6,
     "moves": [
       "water",
-      "earth"
+      "spirit",
+      "plant"
     ]
   },
   {
@@ -570,10 +586,9 @@
     "type1": "water",
     "type2": "elder",
     "evelevel": 0,
-    "hp": 11,
+    "hp": 14,
     "moves": [
-      "water",
-      "spirit"
+      "water"
     ]
   },
   {
@@ -582,10 +597,9 @@
     "type1": "fire",
     "type2": "earth",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 6,
     "moves": [
-      "fire",
-      "earth"
+      "fire"
     ]
   },
   {
@@ -593,8 +607,8 @@
     "id": 49,
     "type1": "fire",
     "type2": "earth",
-    "evelevel": 24,
-    "hp": 9,
+    "evelevel": 20,
+    "hp": 7,
     "moves": [
       "fire",
       "earth"
@@ -606,10 +620,11 @@
     "type1": "fire",
     "type2": "earth",
     "evelevel": 0,
-    "hp": 10,
+    "hp": 8,
     "moves": [
       "fire",
-      "earth"
+      "earth",
+      "plant"
     ]
   },
   {
@@ -618,9 +633,8 @@
     "type1": "earth",
     "type2": "lightning",
     "evelevel": 16,
-    "hp": 11,
+    "hp": 6,
     "moves": [
-      "earth",
       "fire"
     ]
   },
@@ -630,10 +644,11 @@
     "type1": "earth",
     "type2": "lightning",
     "evelevel": 0,
-    "hp": 8,
+    "hp": 10,
     "moves": [
-      "earth",
-      "fire"
+      "fire",
+      "spirit",
+      "plant"
     ]
   },
   {
@@ -642,7 +657,7 @@
     "type1": "wind",
     "type2": "plant",
     "evelevel": 16,
-    "hp": 9,
+    "hp": 5,
     "moves": [
       "water",
       "plant"
@@ -654,10 +669,12 @@
     "type1": "wind",
     "type2": "plant",
     "evelevel": 0,
-    "hp": 10,
+    "hp": 5,
     "moves": [
-      "water",
-      "plant"
+      "plant",
+      "spirit",
+      "earth",
+      "fire"
     ]
   },
   {
@@ -669,7 +686,8 @@
     "hp": 11,
     "moves": [
       "fire",
-      "plant"
+      "plant",
+      "spirit"
     ]
   },
   {
@@ -677,11 +695,10 @@
     "id": 56,
     "type1": "spirit",
     "type2": "plant",
-    "evelevel": 16,
-    "hp": 8,
+    "evelevel": 8,
+    "hp": 6,
     "moves": [
-      "spirit",
-      "plant"
+      "spirit"
     ]
   },
   {
@@ -689,11 +706,11 @@
     "id": 57,
     "type1": "spirit",
     "type2": "plant",
-    "evelevel": 0,
-    "hp": 9,
+    "evelevel": 16,
+    "hp": 7,
     "moves": [
       "spirit",
-      "plant"
+      "fire"
     ]
   },
   {
@@ -702,7 +719,7 @@
     "type1": "spirit",
     "type2": "earth",
     "evelevel": 16,
-    "hp": 10,
+    "hp": 7,
     "moves": [
       "spirit",
       "earth"
@@ -714,9 +731,10 @@
     "type1": "spirit",
     "type2": "elder",
     "evelevel": 0,
-    "hp": 11,
+    "hp": 14,
     "moves": [
-      "spirit"
+      "spirit",
+      "earth"
     ]
   },
   {
@@ -725,7 +743,7 @@
     "type1": "plant",
     "type2": "elder",
     "evelevel": 16,
-    "hp": 8,
+    "hp": 5,
     "moves": [
       "plant",
       "spirit"
@@ -737,10 +755,11 @@
     "type1": "elder",
     "type2": "plant",
     "evelevel": 0,
-    "hp": 9,
+    "hp": 8,
     "moves": [
       "spirit",
-      "plant"
+      "plant",
+      "water"
     ]
   },
   {
@@ -749,7 +768,7 @@
     "type1": "elder",
     "type2": "plant",
     "evelevel": 16,
-    "hp": 10,
+    "hp": 7,
     "moves": [
       "spirit",
       "plant"
@@ -763,7 +782,791 @@
     "evelevel": 0,
     "hp": 11,
     "moves": [
-      "spirit"
+      "spirit",
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "Syrupip",
+    "id": 64,
+    "type1": "plant",
+    "type2": "none",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "plant"
+    ]
+  },
+  {
+    "name": "HoneyPot",
+    "id": 65,
+    "type1": "plant",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "earth",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "Staglet",
+    "id": 66,
+    "type1": "earth",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "SugarGlass",
+    "id": 67,
+    "type1": "plant",
+    "type2": "fire",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "spirit",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "DustBun",
+    "id": 68,
+    "type1": "wind",
+    "type2": "plant",
+    "evelevel": 14,
+    "hp": 6,
+    "moves": [
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "VelvetBee",
+    "id": 69,
+    "type1": "lightning",
+    "type2": "plant",
+    "evelevel": 0,
+    "hp": 8,
+    "moves": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "Rollip",
+    "id": 70,
+    "type1": "earth",
+    "type2": "none",
+    "evelevel": 8,
+    "hp": 6,
+    "moves": [
+      "earth"
+    ]
+  },
+  {
+    "name": "Lockpill",
+    "id": 71,
+    "type1": "earth",
+    "type2": "spirit",
+    "evelevel": 16,
+    "hp": 9,
+    "moves": [
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "Twiglet",
+    "id": 72,
+    "type1": "plant",
+    "type2": "none",
+    "evelevel": 8,
+    "hp": 4,
+    "moves": [
+      "plant"
+    ]
+  },
+  {
+    "name": "Forktwig",
+    "id": 73,
+    "type1": "plant",
+    "type2": "wind",
+    "evelevel": 16,
+    "hp": 6,
+    "moves": [
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "Barkeft",
+    "id": 74,
+    "type1": "water",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "spirit",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "Puffpin",
+    "id": 75,
+    "type1": "plant",
+    "type2": "wind",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "water"
+    ]
+  },
+  {
+    "name": "Poofball",
+    "id": 76,
+    "type1": "wind",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 8,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "Inkcap",
+    "id": 77,
+    "type1": "plant",
+    "type2": "water",
+    "evelevel": 14,
+    "hp": 6,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "Quillcap",
+    "id": 78,
+    "type1": "water",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "spirit",
+      "water",
+      "fire"
+    ]
+  },
+  {
+    "name": "CrownTwig",
+    "id": 79,
+    "type1": "plant",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 8,
+    "moves": [
+      "spirit",
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "SporeKing",
+    "id": 80,
+    "type1": "plant",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "spirit",
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "GlassGill",
+    "id": 81,
+    "type1": "water",
+    "type2": "none",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "spirit",
+      "water"
+    ]
+  },
+  {
+    "name": "MoonVeil",
+    "id": 82,
+    "type1": "water",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "spirit",
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "SaltSkip",
+    "id": 83,
+    "type1": "water",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 13,
+    "moves": [
+      "water"
+    ]
+  },
+  {
+    "name": "RentClaw",
+    "id": 84,
+    "type1": "earth",
+    "type2": "water",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "water",
+      "earth"
+    ]
+  },
+  {
+    "name": "SuiteClaw",
+    "id": 85,
+    "type1": "earth",
+    "type2": "plant",
+    "evelevel": 0,
+    "hp": 6,
+    "moves": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "EchoPearl",
+    "id": 86,
+    "type1": "spirit",
+    "type2": "water",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "spirit",
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "Knotkin",
+    "id": 87,
+    "type1": "plant",
+    "type2": "water",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "Rootwake",
+    "id": 88,
+    "type1": "wind",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 6,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "BorerBit",
+    "id": 89,
+    "type1": "water",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 14,
+    "moves": [
+      "earth"
+    ]
+  },
+  {
+    "name": "Vaultbug",
+    "id": 90,
+    "type1": "earth",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "earth",
+      "plant"
+    ]
+  },
+  {
+    "name": "BuoyBud",
+    "id": 91,
+    "type1": "water",
+    "type2": "plant",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "spirit",
+      "water"
+    ]
+  },
+  {
+    "name": "Chiplet",
+    "id": 92,
+    "type1": "water",
+    "type2": "none",
+    "evelevel": 8,
+    "hp": 5,
+    "moves": [
+      "water"
+    ]
+  },
+  {
+    "name": "PrismPeep",
+    "id": 93,
+    "type1": "water",
+    "type2": "lightning",
+    "evelevel": 16,
+    "hp": 6,
+    "moves": [
+      "water",
+      "fire"
+    ]
+  },
+  {
+    "name": "Stopper",
+    "id": 94,
+    "type1": "earth",
+    "type2": "water",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "spirit",
+      "earth"
+    ]
+  },
+  {
+    "name": "TearDrop",
+    "id": 95,
+    "type1": "water",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 12,
+    "moves": [
+      "spirit",
+      "water"
+    ]
+  },
+  {
+    "name": "LensLimpet",
+    "id": 96,
+    "type1": "water",
+    "type2": "elder",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "WinkTile",
+    "id": 97,
+    "type1": "spirit",
+    "type2": "fire",
+    "evelevel": 0,
+    "hp": 8,
+    "moves": [
+      "water",
+      "fire"
+    ]
+  },
+  {
+    "name": "Garnip",
+    "id": 98,
+    "type1": "earth",
+    "type2": "fire",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "plant"
+    ]
+  },
+  {
+    "name": "OpalEye",
+    "id": 99,
+    "type1": "earth",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 5,
+    "moves": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "Amethistle",
+    "id": 100,
+    "type1": "earth",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "spirit",
+      "plant"
+    ]
+  },
+  {
+    "name": "JadeBud",
+    "id": 101,
+    "type1": "earth",
+    "type2": "plant",
+    "evelevel": 0,
+    "hp": 14,
+    "moves": [
+      "spirit",
+      "plant"
+    ]
+  },
+  {
+    "name": "StarCut",
+    "id": 102,
+    "type1": "earth",
+    "type2": "elder",
+    "evelevel": 0,
+    "hp": 5,
+    "moves": [
+      "spirit",
+      "water",
+      "earth"
+    ]
+  },
+  {
+    "name": "TriloBit",
+    "id": 103,
+    "type1": "earth",
+    "type2": "elder",
+    "evelevel": 0,
+    "hp": 15,
+    "moves": [
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "LilyStar",
+    "id": 104,
+    "type1": "plant",
+    "type2": "elder",
+    "evelevel": 0,
+    "hp": 12,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "SunSpeck",
+    "id": 105,
+    "type1": "fire",
+    "type2": "plant",
+    "evelevel": 14,
+    "hp": 4,
+    "moves": [
+      "fire"
+    ]
+  },
+  {
+    "name": "TimeFly",
+    "id": 106,
+    "type1": "wind",
+    "type2": "elder",
+    "evelevel": 0,
+    "hp": 5,
+    "moves": [
+      "water",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "FernPrint",
+    "id": 107,
+    "type1": "plant",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 13,
+    "moves": [
+      "spirit",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "Filing",
+    "id": 108,
+    "type1": "earth",
+    "type2": "none",
+    "evelevel": 8,
+    "hp": 4,
+    "moves": [
+      "earth"
+    ]
+  },
+  {
+    "name": "IronFuzz",
+    "id": 109,
+    "type1": "earth",
+    "type2": "lightning",
+    "evelevel": 16,
+    "hp": 6,
+    "moves": [
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "PolePair",
+    "id": 110,
+    "type1": "lightning",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "water",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "NorthPin",
+    "id": 111,
+    "type1": "lightning",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 13,
+    "moves": [
+      "spirit",
+      "water"
+    ]
+  },
+  {
+    "name": "Pyrite",
+    "id": 112,
+    "type1": "earth",
+    "type2": "fire",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "Coilbug",
+    "id": 113,
+    "type1": "lightning",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "spirit",
+      "plant"
+    ]
+  },
+  {
+    "name": "GlowDiode",
+    "id": 114,
+    "type1": "lightning",
+    "type2": "fire",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "earth",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "DialTone",
+    "id": 115,
+    "type1": "lightning",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "spirit",
+      "water",
+      "earth"
+    ]
+  },
+  {
+    "name": "Carillon",
+    "id": 116,
+    "type1": "spirit",
+    "type2": "plant",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+    ]
+  },
+  {
+    "name": "Thimble",
+    "id": 117,
+    "type1": "earth",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 13,
+    "moves": [
+      "water",
+      "plant"
+    ]
+  },
+  {
+    "name": "KeyCurl",
+    "id": 118,
+    "type1": "spirit",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 9,
+    "moves": [
+      "water",
+      "earth"
+    ]
+  },
+  {
+    "name": "Wicklet",
+    "id": 119,
+    "type1": "fire",
+    "type2": "none",
+    "evelevel": 16,
+    "hp": 7,
+    "moves": [
+      "spirit",
+      "fire"
+    ]
+  },
+  {
+    "name": "Dripwick",
+    "id": 120,
+    "type1": "fire",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 11,
+    "moves": [
+      "spirit",
+      "water",
+      "fire"
+    ]
+  },
+  {
+    "name": "SootDot",
+    "id": 121,
+    "type1": "spirit",
+    "type2": "none",
+    "evelevel": 14,
+    "hp": 6,
+    "moves": [
+      "spirit",
+      "fire"
+    ]
+  },
+  {
+    "name": "ShadeMoth",
+    "id": 122,
+    "type1": "spirit",
+    "type2": "wind",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "spirit",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "MatchTwig",
+    "id": 123,
+    "type1": "fire",
+    "type2": "plant",
+    "evelevel": 8,
+    "hp": 5,
+    "moves": [
+      "fire"
+    ]
+  },
+  {
+    "name": "Snuffer",
+    "id": 124,
+    "type1": "earth",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "earth",
+      "fire",
+      "plant"
+    ]
+  },
+  {
+    "name": "Whiff",
+    "id": 125,
+    "type1": "wind",
+    "type2": "none",
+    "evelevel": 14,
+    "hp": 5,
+    "moves": [
+      "water"
+    ]
+  },
+  {
+    "name": "Twizzle",
+    "id": 126,
+    "type1": "wind",
+    "type2": "earth",
+    "evelevel": 0,
+    "hp": 7,
+    "moves": [
+      "spirit",
+      "water",
+      "earth"
+    ]
+  },
+  {
+    "name": "KiteTail",
+    "id": 127,
+    "type1": "wind",
+    "type2": "spirit",
+    "evelevel": 0,
+    "hp": 10,
+    "moves": [
+      "water",
+      "fire"
     ]
   }
 ]

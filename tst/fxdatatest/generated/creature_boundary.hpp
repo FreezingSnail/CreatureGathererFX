@@ -4,7 +4,7 @@
 
 // Symbolic boundary records: 31 last original, 32 first expansion, 63 last.
 namespace CreatureBoundaryFixture {
-constexpr uint8_t totalSpecies = 64;
+constexpr uint8_t totalSpecies = 128;
 constexpr uint8_t originalSpecies = 32;
 constexpr uint8_t firstExpansionId = 32;
 const char name31[] PROGMEM = "ardu";

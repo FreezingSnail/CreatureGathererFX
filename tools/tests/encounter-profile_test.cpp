@@ -67,7 +67,7 @@ std::vector<uint8_t> validTables() {
             tables[base + slot] = static_cast<uint8_t>((table + slot) % Creature::SPECIES_COUNT);
         }
         tables[base + Encounter::SLOT_COUNT] = 1;
-        tables[base + Encounter::SLOT_COUNT + 1] = 31;
+        tables[base + Encounter::SLOT_COUNT + 1] = LEVEL_MAX;
     }
     return tables;
 }
@@ -236,24 +236,26 @@ int main() {
             "base-table nibble mapping rejected");
 
     std::vector<uint8_t> invalidTables = validTables();
-    invalidTables[0] = 32;
-    invalidTables[1] = 63;
-    require(validateEncounterData(validZones(), invalidTables, error), "expansion species rejected");
     invalidTables[0] = 64;
+    invalidTables[1] = 127;
+    require(validateEncounterData(validZones(), invalidTables, error), "expansion species rejected");
+    invalidTables[0] = 128;
     expectRejected(validZones(), invalidTables, "species ID");
     invalidTables = validTables();
     invalidTables[Encounter::SLOT_COUNT] = 0;
     expectRejected(validZones(), invalidTables, "level bounds");
     invalidTables = validTables();
-    invalidTables[Encounter::SLOT_COUNT] = 31;
-    invalidTables[Encounter::SLOT_COUNT + 1] = 30;
+    invalidTables[Encounter::SLOT_COUNT] = 24;
+    invalidTables[Encounter::SLOT_COUNT + 1] = 23;
     expectRejected(validZones(), invalidTables, "level bounds");
     invalidTables = validTables();
     const std::size_t lureBase =
         static_cast<std::size_t>(kLegacyTables - 1) * Encounter::TABLE_BYTES;
-    invalidTables[lureBase + Encounter::SLOT_COUNT + 1] = 255;
+    invalidTables[lureBase + Encounter::SLOT_COUNT + 1] = LEVEL_MAX;
     require(validateEncounterData(validZones(), invalidTables, error),
-            "maximum byte-sized ceiling rejected");
+            "maximum level rejected");
+    invalidTables[lureBase + Encounter::SLOT_COUNT + 1] = LEVEL_MAX + 1;
+    expectRejected(validZones(), invalidTables, "level bounds");
 
     const auto arraySource = [](const char *name, const std::vector<uint8_t> &values) {
         std::string source = std::string("uint8_t ") + name + "[] = {";

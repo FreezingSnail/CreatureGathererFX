@@ -29,7 +29,7 @@ item_id = 10
 count = 1
 
 [encounters]
-allowed_species = [3, 9, 12, 14, 15, 16, 25, 26, 32, 33, 34, 39]
+allowed_species = [3, 9, 12, 14, 15, 16, 25, 26, 32, 33, 34, 39, 64, 66, 67]
 level_min = 6
 level_max = 8
 table_count = 5
@@ -59,6 +59,18 @@ species = [34, 16, 34, 3, 32, 16, 33, 3, 34, 9]
 name = "earth"
 lure_type = 3
 species = [14, 39, 14, 26, 32, 39, 33, 26, 34, 9]
+
+[[draw.chance]]
+species = 64
+percent = 50
+
+[[draw.chance]]
+species = 66
+percent = 50
+
+[[draw.chance]]
+species = 67
+percent = 50
 
 [[draw.chance]]
 species = 3
@@ -129,19 +141,34 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 33, 25]
+species = [64, 33, 25]
 [[station.group]]
 lure_type = 1
 species = [12, 32, 15]
 [[station.group]]
 lure_type = 2
-species = [34, 16, 3]
+species = [34, 16, 66]
 [[station.group]]
 lure_type = 3
-species = [14, 39, 26]
+species = [67, 39, 26]
 
 [labels]
 glyph_width = 5
+
+[[labels.creature]]
+species = 64
+text = "Syrupip"
+width = 35
+
+[[labels.creature]]
+species = 66
+text = "Staglet"
+width = 35
+
+[[labels.creature]]
+species = 67
+text = "SugarGlass"
+width = 50
 
 [[labels.creature]]
 species = 12

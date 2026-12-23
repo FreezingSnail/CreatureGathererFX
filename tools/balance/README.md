@@ -10,10 +10,9 @@ node --test tools/tests/balance-sweep_test.mjs
 make sim-test
 ```
 
-Open `build/studies/balance/index.html` locally. The default input is
-`docs/planning/2026-12-22-lure-collections/balance.csv` when present. Otherwise
-it uses authored defaults from creatures.json with evolution edges from that
-file and growth.toml. The report names its input. To pin a study pass
+Open `build/studies/balance/index.html` locally. The default input is the
+authored roster in creatures.json with evolution edges from that file and
+growth.toml. HP growth above level 8 is halved, rounded up. The report names its input. To pin a study pass
 `--input path/to/balance.csv` explicitly. The tool never writes to the game.
 
 Select a creature by name, change moves or HP seed and apply. Compare with
@@ -22,13 +21,13 @@ persist across runs in the open page. Save candidate CSV before refreshing
 to keep the edited roster. Reimporting it starts a new baseline. CSV columns
 are book (unique positive number), name, final (true/false), seed (0–16),
 defense and moves (slash-separated type names). The upper seed bound keeps
-level 31 HP within one byte. Check evolution and learn rules separately
+level 24 HP within one byte. Check evolution and learn rules separately
 before adopting edits. Comparison JSON includes both rosters and pair counts.
 
 The CLI writes a self-contained report and results.json under `--out`. The
-optional `--grid` adds grid.csv for levels 8/16/24/31 across all policies
+optional `--grid` adds grid.csv for levels 8/12/16/24 across all policies
 and charts. Reuse the same input, seed, trials and scope for paired studies.
-Defaults are level 16 (1–31), 32 trials per pair (1–512), seed 42 (unsigned
+Defaults are level 16 (1–24), 32 trials per pair (1–512), seed 42 (unsigned
 32-bit), policy reader and scope final (including standalones). Scope all
 compares every stage at the selected level. Changing the pool changes the
 opponents and therefore the denominator.
@@ -53,8 +52,8 @@ presets. For team behavior see `tools/battle-duel-spike.mjs`.
 
 ## Three-creature parties
 
-Run from the FX root. The default is the round 2 planning CSV if present,
-otherwise the authored roster. Both modes select final forms and standalones.
+Run from the FX root. The default is the authored roster.
+Both modes select final forms and standalones.
 Use an explicit input for comparisons. No game data is written.
 
 ```sh
@@ -72,7 +71,7 @@ lineup. The page keeps the study table fixed when experimenting.
 
 - `--input` accepts the same CSV as the solo runner, or `authored`. Every
   trio has three distinct book numbers. Opposing parties can overlap.
-- `--level` defaults to 16 (1–31), `--seed` to 42 (unsigned 32-bit).
+- `--level` defaults to 16 (1–24), `--seed` to 42 (unsigned 32-bit).
 - `--screen` defaults to 36 (6–600) and `--holdout` to 240 (6–2400).
   Both are multiples of six. Candidates rotate through all six orders
   against a shared panel of randomly ordered parties. The validation panel

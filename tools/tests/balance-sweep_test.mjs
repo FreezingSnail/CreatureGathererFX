@@ -15,7 +15,7 @@ test('lookup uses advantage first, preserves mock fixtures and flips exactly two
   charts();
   assert.equal(JSON.stringify([mock.DATA.creatures,mock.MATRIX_DATA]),before);
   assert.equal(current.hits[8|16][1][3],21);
-  assert.equal(current.hits[2][3][1],2);
+  assert.equal(current.hits[2][3][1],1);
   for (const rule of [a,b]) {
     assert.ok(rule.chart.every(row=>row.filter(x=>x===2).length===2));
     assert.equal(rule.chart.flat().filter((v,i)=>v!==current.chart.flat()[i]).length,4);
@@ -23,9 +23,9 @@ test('lookup uses advantage first, preserves mock fixtures and flips exactly two
 });
 
 test('simultaneous knockouts count as draws and changing the chart reverses the winner',()=>{
-  assert.equal(hp(8,16),102);
-  assert.equal(hp(16,31),252);
-  assert.deepEqual(matchup(water,fire,current,settings),{wins:32,losses:0,draws:0,rounds:160});
+  assert.equal(hp(8,16),82);
+  assert.equal(hp(16,24),142);
+  assert.deepEqual(matchup(water,fire,current,settings),{wins:32,losses:0,draws:0,rounds:128});
   assert.equal(matchup(water,fire,b,settings).losses,32);
   assert.equal(matchup(water,{...water,book:2},current,settings).draws,32);
 });

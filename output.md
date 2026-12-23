@@ -97,3 +97,92 @@ checks PASS). `make suite-report` confirmed 53/53, run status PASS, shipping
 Post-gate canonical picker dry-run from `/` passed with default ARDENS path;
 list returned 16 rows; no scratch left; generated seeds/catalog remain under
 `build/playtest-saves/`.
+
+## 2026-12-22 · 1hu6 · 128-species runtime and compiler support
+
+Runtime species count now follows generated 48px front/back sprite pairs;
+generated frame metadata is 16-bit so 256 frames can represent 128 species.
+The 152-byte snapshot and v6 byte layout remain unchanged: ids 0..63 retain
+their byte-for-byte 0/S/O entries, while expanded builds store id+64 seen in
+bit5 and ever-owned in bit7 of the corresponding legacy byte. Compendium
+navigation and totals use the active generated count and render three-digit
+counts. Tools accepts contiguous 0..127 rosters, derives encounter validation
+from the selected roster length, and emits frame count constants wide enough
+for 256.
+
+Evidence: `make gen` and `make verify-generated` passed; `cargo test --locked
+-p cgfx-core` passed (386 unit tests and all integration suites, one parity
+suite intentionally ignored). Shipping `make test` passed; the 128 fixture lane
+`make test CPPFLAGS='-I. -DCGFX_DUEL_BATTLE -DCGFX_SPECIES_COUNT=128'` passed
+62,915 host assertions (the 64-species run passed 62,710) including IDs
+0/63/64/127, invalid 128/255, recruitment, save/reload, full compendium
+navigation and three-digit counters. The production packed image is 912,896 B
+(SHA256 d25a89e921cae95f0a3b42c854870c7a9f200744432647f7ab8810e3d978e36a).
+Focused
+`make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino` passed save
+526/0 and stack 10/0; worst frame 2,268 µs, named stack headroom 378 B (mode
+transition), 409 B (station), 467 B (growth/menu). Shipping `make ram` reports
+29,696/29,696 B flash (0 B effective reserve), 1,910/2,160 B static RAM (250 B
+project-budget free). This meets the hardware limit but misses the project’s
+~150 B flash reserve by 150 B; 128-species AVR image measurement is still
+blocked on resolving that budget shortfall. No production species or placeholder
+assets were added.
+
+## CreatureGathererFX-yt82 · offline balance testing
+Local implementation and study ~8 min including experiments. Three sweep tests,
+six duel parity checks and jsdom score comparison passed. Chrome exited 134.
+Gate 20261223T043422Z-48998 failed in generation (installed cgfx-tools rejected
+existing item1 in opponents.csv). Using sibling target/debug first on PATH and
+the Ardens binary under code/arduboy passed 20261223T043434Z-49828 in 160 s.
+Reports in build/studies/balance, no game data edits.
+
+## CreatureGathererFX-xzcz · party simulator
+Luna implemented the engine, root integrated tournament and offline UI.
+About 10 min elapsed including repeated study runs and gate (168 s).
+20 focused and parity tests passed. All six reports reproduced byte-identical
+JSON and passed jsdom controls. Gate 20261223T151524Z-19525 passed with sibling
+target/debug cgfx-tools and Ardens under code/arduboy. Reports under
+build/studies/teams*/. Removed duplicate JSON snapshots. 60 GiB free.
+
+## CreatureGathererFX-hmjb · voluntary switch damage
+Luna implemented the switch rule and focused tests. Root aligned the bonus mock
+and simulator, optimized the shipping damage and KO path and ran validation.
+About 7 min including 158 s gate. Initial 29,744 B and corrected 29,708 B builds
+exceeded flash. Half-unit damage plus shared resolution and guaranteed living
+outgoing slot reduced the final build to 29,532 B, 1,910 B static RAM.
+64 JS tests, 150 switch matchups and gate 20261223T153321Z-79040 passed
+with sibling target/debug tools and code/arduboy Ardens. Evidence in
+build/studies/switch*.log. 60 GiB free. Test package build/CreatureGathererFX-Switch6.arduboy.
+
+## 2026-12-23 · 3lds and 1hu6 · level 24 and the 128-species roster
+
+Luna implemented the duel and progression changes, save handling and
+regressions. Root integrated the trial roster, habitats, real sprites, Tools
+contracts, JS reports and firmware size optimizations. The 128-species build
+supersedes the earlier 64-species capacity checkpoint. The packed acquisition
+check finds 102 direct recruits plus 26 additional species via evolution.
+Parties still have three slots. Win/trade/switch base damage stays 14/6/6,
+chip drops to 2. HP growth after level 8 is halved, rounded up.
+
+Initial shipping builds exceeded flash. Moving name widths to the cart and
+using indexed reads reached 29,540 B but caused extra reads during offer
+rendering. Restored read-free name widths with two glyph counts per flash
+byte, used indexed single-byte reads and a bounded XP threshold scan.
+First gate 20261223T175600Z-66421 found old 64-species and level-31 packed
+expectations. Gate 20261223T175717Z-80861 caught the extra menu reads and
+stale HP, kit, combat, trainer and offer fixtures. Focused reruns caught a
+missing LevelCurve include and a gathering fixture invalidating a committed
+enemy move. The swap checks both legacy and encoded HP against current max.
+
+100 JS tests passed. The sibling cgfx-core test run hit a temporary font PNG
+decode failure in arena_demo under parallel execution. Serial rerun passed
+652 tests with one ignored. Used the sibling target/debug cgfx-tools and the
+headless Ardens under code/arduboy. Evidence in build/studies/l24-*.log.
+
+The corrected UI suites passed 60 and 78 checks. Full final-gate
+20261223T180406Z-18505 passed (157 s check, 1 s RAM), including generation,
+62,954 host, 346 world and 1,547 VM assertions, 16 playtest checkpoints and
+Ardens. Shipping flash 29,542/29,696 B (154 B free, +10 B vs Switch6),
+static RAM unchanged at 1,910 B. Stack headroom 378 B. Cart 993,536 B.
+Verified build/CreatureGathererFX-Level24.arduboy against the shipping HEX,
+960,649 B data and 32,768 B blank save. 59 GiB disk free.

@@ -18,8 +18,7 @@ inline uint8_t item(uint8_t plot) {
     static const uint8_t kItems[PLOT_COUNT] = {1, 4, 255, 255, 255, 255, 255, 255};
     return plot < PLOT_COUNT ? kItems[plot] : 255;
 #else
-    uint8_t value = 0;
-    FxRead::bytes(Rewards::plotItem + plot, &value, 1);
+    const uint8_t value = FxRead::indexed8(Rewards::plotItem, plot);
     FxReadCounter::transitionExact(1);
     return value;
 #endif
@@ -30,8 +29,7 @@ inline uint8_t count(uint8_t plot) {
     static const uint8_t kCounts[PLOT_COUNT] = {1, 1, 0, 0, 0, 0, 0, 0};
     return plot < PLOT_COUNT ? kCounts[plot] : 0;
 #else
-    uint8_t value = 0;
-    FxRead::bytes(Rewards::plotCount + plot, &value, 1);
+    const uint8_t value = FxRead::indexed8(Rewards::plotCount, plot);
     FxReadCounter::transitionExact(1);
     return value;
 #endif

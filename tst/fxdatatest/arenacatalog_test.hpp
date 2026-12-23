@@ -13,7 +13,7 @@ inline void test_arenacatalog(FxTest &test)
                   true, F("first player member reads"));
     test.expectEq(member.species, static_cast<uint8_t>(2),
                   F("first player species"));
-    test.expectEq(member.level, static_cast<uint8_t>(31),
+    test.expectEq(member.level, static_cast<uint8_t>(24),
                   F("first player level"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("player member transition reads exactly once"));

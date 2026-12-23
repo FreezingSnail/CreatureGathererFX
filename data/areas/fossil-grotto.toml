@@ -29,7 +29,7 @@ item_id = 5
 count = 1
 
 [encounters]
-allowed_species = [3, 9, 14, 15, 31, 45, 46, 47, 58, 59, 62, 63]
+allowed_species = [3, 9, 14, 15, 31, 45, 46, 47, 58, 59, 62, 63, 103, 104, 105, 107]
 level_min = 14
 level_max = 16
 table_count = 5
@@ -59,6 +59,22 @@ species = [31, 9, 31, 15, 46, 9, 45, 15, 59, 9]
 name = "earth"
 lure_type = 3
 species = [62, 14, 62, 3, 46, 14, 45, 3, 59, 9]
+
+[[draw.chance]]
+species = 103
+percent = 50
+
+[[draw.chance]]
+species = 104
+percent = 50
+
+[[draw.chance]]
+species = 105
+percent = 50
+
+[[draw.chance]]
+species = 107
+percent = 50
 
 [[draw.chance]]
 species = 3
@@ -135,13 +151,33 @@ lure_type = 1
 species = [45, 46, 47]
 [[station.group]]
 lure_type = 2
-species = [31, 9, 15]
+species = [31, 105, 107]
 [[station.group]]
 lure_type = 3
-species = [62, 14, 3]
+species = [62, 103, 104]
 
 [labels]
 glyph_width = 5
+
+[[labels.creature]]
+species = 103
+text = "TriloBit"
+width = 40
+
+[[labels.creature]]
+species = 104
+text = "LilyStar"
+width = 40
+
+[[labels.creature]]
+species = 105
+text = "SunSpeck"
+width = 40
+
+[[labels.creature]]
+species = 107
+text = "FernPrint"
+width = 45
 
 [[labels.creature]]
 species = 15
@@ -190,14 +226,14 @@ level_min = 14
 level_max = 16
 tier0 = [6, 46, 17, 40, 45, 18, 6, 24, 17, 46]
 tier1 = [6, 45, 18, 46, 7, 41, 47, 24, 17, 18]
-tier2 = [7, 18, 45, 47, 46, 8, 24, 41, 47, 45]
+tier2 = [7, 18, 45, 47, 46, 8, 99, 100, 101, 102]
 
 [[field_source]]
 id = 3
 kind = "fossil"
 level_min = 14
 level_max = 16
-tier0 = [14, 30, 5, 62, 2, 15, 59, 43, 63, 1]
+tier0 = [113, 30, 114, 115, 118, 121, 123, 124, 127, 111]
 
 [[link]]
 from = "crystal-cavern"

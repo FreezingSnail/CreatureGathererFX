@@ -20,7 +20,7 @@ section{margin:25px 0}#log{max-height:155px;overflow:auto;font-size:14px}#log p{
 </style>
 <header>Open Bay / JS research <a href="research.html">Balance results</a> <a href="pacing.csv">Download pacing data ↓</a></header>
 <h1>Pacing arena</h1>
-<p>Play a fight, change HP growth and replay the same opening. Changing growth or chip damage restarts the fight. The rules below affect this page only.</p>
+<p>The game uses half growth after level 8 and Light damage. Levels above 24 are research only. Changing growth or chip damage restarts the fight. The rules below affect this page only.</p>
 <nav id="curveButtons" aria-label="HP growth"></nav>
 <label>Damage from a losing attack <select id="chip"></select></label>
 <p class="note">Light halves chip. Guard blocks chip when the winning move hits a weakness. Clean blocks all chip. Ties and switches stay the same.</p>
@@ -39,7 +39,7 @@ section{margin:25px 0}#log{max-height:155px;overflow:auto;font-size:14px}#log p{
 <nav><button id="draftTest">Lv 24 · Draft</button><button id="trialTest">Lv 24 · Trial</button></nav>
 <p class="note">Replay the loaded draft teams with half growth and Light damage. Trial changes only the proposed moves and HP seeds. Both use the same seed.</p>
 <form id="setup">
-<div class="cols"><label>Roster<select id="pool"><option value="draft">Round 2 · 128</option><option value="trial">Trial · 128</option><option value="authored">Game · 64</option></select></label>
+<div class="cols"><label>Roster<select id="pool"><option value="draft">Round 2 · 128</option><option value="trial">Trial · 128</option><option value="authored">Game · 128</option></select></label>
 <label>Opponents<select id="size"><option value="1">Wild · 1</option><option value="2">Trainer · 2</option><option selected value="3">Full party · 3</option></select></label>
 <label>Your level<input type="number" id="la" value="16" min="1" max="31" required></label><label>Foe level<input type="number" id="lb" value="16" min="1" max="31" required></label>
 <label>Foe strategy<select id="policy"><option value="reader">Counter</option><option value="tier">Best matchup</option><option value="uniform">Random</option></select></label>
@@ -58,25 +58,25 @@ section{margin:25px 0}#log{max-height:155px;overflow:auto;font-size:14px}#log p{
 </main>
 <section><h2>Same matchup, different HP</h2>
 <p id="matchDesc"></p><div class="scroll" id="local"></div>
-<p class="note">250 simulated fights per curve using the loaded parties and fixed order. The player uses Counter and can switch. Score counts draws as half wins. Changed includes any different win, loss or draw versus current HP. P90 is the round count that 90% of fights finish within.</p></section>
+<p class="note">250 simulated fights per curve using the loaded parties and fixed order. The player uses Counter and can switch. Score counts draws as half wins. Changed includes any different win, loss or draw versus original HP. P90 is the round count that 90% of fights finish within.</p></section>
 <section><div class="line"><h2>Playtest notes</h2><button id="download">Export trials</button></div>
 <p class="note">Completed fights appear below. Rate the pace after each one. Results stay in this tab until you close or reload it.</p><div class="scroll" id="history">No completed fights yet.</div></section>
 <section><h2>How often does a winner barely survive?</h2>
 <div class="scroll" id="survival"></div>
-<p class="note">Level 16 · Round 2 final forms · current HP growth · Counter on both sides. In 11,616 duels only one side can hit a weakness. Win rate, median HP left and low HP (≤25%) refer to that side, with HP measured only on wins. Both threats shows low HP among winners of 3,000 duels where either side can hit a weakness. Sweeps count 3v3 battles won by the lead acting alone across 3,000 teams per rule.</p></section>
-<section><h2>How the roster plays · current chip</h2>
+<p class="note">Level 16 · Round 2 final forms · original HP growth · Counter on both sides. In 11,616 duels only one side can hit a weakness. Win rate, median HP left and low HP (≤25%) refer to that side, with HP measured only on wins. Both threats shows low HP among winners of 3,000 duels where either side can hit a weakness. Sweeps count 3v3 battles won by the lead acting alone across 3,000 teams per rule.</p></section>
+<section><h2>How the roster plays · original chip</h2>
 <nav><select aria-label="Study roster" id="researchPool"><option value="draft">Round 2 roster</option><option value="authored">Game roster</option></select>
 <select aria-label="Study encounter" id="researchSize"><option value="3">Three opponents</option><option value="2">Two opponents</option><option value="1">One opponent</option></select></nav>
 <div class="scroll" id="study"></div>
 <p>Each row uses 1,000 matched fights between equal-level teams. The same random draws are reused across levels and curves. Both sides use Counter except lone opponents, who pick for type advantage. Samples use final forms and standalones, independent of level. These are controlled team sizes, not campaign encounters.</p>
-<p class="note">Current HP = 30 + 2 × level + seed × floor(level / 3). Half and third preserve the first eight levels and scale only the additional HP, rounding to the nearest point. All damage values stay fixed. The presentation estimate excludes decisions and assumes no skips.</p>
+<p class="note">Original HP = 30 + 2 × level + seed × floor(level / 3). Half and third preserve the first eight levels and scale only the additional HP, rounding to the nearest point. All damage values stay fixed. The presentation estimate excludes decisions and assumes no skips.</p>
 </section>
 <script>
 (()=>{
 /*ENGINE*/
 const {pools,rule,order:types,images,rows,endurance}=/*DATA*/;
 const el=id=>document.getElementById(id);
-const label={current:'Current growth',half:'Half after Lv 8',third:'Third after Lv 8'};
+const label={current:'Original growth',half:'Half after Lv 8',third:'Third after Lv 8'};
 let config,teams,game,foe,curve='current',timer,next,started,ended,phase,matchRows,fast,timing;
 const records=[];
 const fmt=n=>n.toFixed(1);
@@ -251,6 +251,10 @@ if(start.has('study')){
  const own=(start.get('you')||'').split(',').map(Number);
  const player=own.length===3&&new Set(own).size===3&&own.every(n=>pools.draft.some(c=>c.book===n))?own:[80,91,9];
  preset(start.get('study')==='trial'?'trial':'draft',[player,enemy]);
-}else{options([[80,91,9],[114,42,64]]);setup();}
+ }else{
+ el('pool').value='authored';
+ el('chip').value=curve='half';
+ options([[80,91,9],[114,42,64]]);setup();
+}
 })();
 </script></html>

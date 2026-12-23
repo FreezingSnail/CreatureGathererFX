@@ -28,8 +28,7 @@ bool pendingEntry(uint8_t slot, uint8_t &entry) {
 uint8_t maxHP(const StoreRecord &record) {
     const uint8_t level=levelFromExp(record.exp);
     const CreatureData_t seed=getCreatureFromStore(record.id);
-    const uint8_t stat=2*level+seed.hpSeed*(level/3);
-    return stat+30;
+    return levelHP(seed.hpSeed, level);
 }
 bool append(uint8_t slot, const StoreRecord *record) {
     if (slot >= STORE_CAPACITY || saveInProgress()) return false;
@@ -111,14 +110,18 @@ bool storeRead(uint8_t slot, StoreRecord &out) {
         return true;
     }
     storeRecordDecode(log.payload, out);
+    out.exp = clampLevelExp(out.exp);
     return true;
 }
 uint8_t storeInstanceHP(const StoreRecord &record) {
-    return record.hpEncoded ? record.hpEncoded - 1 : maxHP(record);
+    const uint8_t max = maxHP(record);
+    if (!record.hpEncoded) return max;
+    const uint8_t stored = static_cast<uint8_t>(record.hpEncoded - 1u);
+    return stored > max ? max : stored;
 }
 bool storeWrite(uint8_t slot,const StoreRecord &in) {
     if (in.id == STORE_RECORD_TOMBSTONE_ID || !append(slot, &in)) return false;
-    if (in.id < 64) worldProgress().species[in.id] = 'O';
+    recordOwned(in.id);
     return true;
 }
 bool storeEvolve(uint8_t slot) {

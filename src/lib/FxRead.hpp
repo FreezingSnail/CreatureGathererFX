@@ -36,11 +36,18 @@ inline void bytes(uint24_t address, uint8_t *destination, size_t length) {
     FX::readDataBytes(address, destination, length);
 }
 
-#ifndef TEST
 inline uint8_t indexed8(uint24_t address, uint16_t index) {
     FxReadCounter::record();
+#ifdef TEST
+    uint8_t value;
+    FX::readDataBytes(address + index, &value, 1);
+    return value;
+#else
     return FX::readIndexedUInt8(address, index);
+#endif
 }
+
+#ifndef TEST
 
 inline uint16_t indexed16(uint24_t address, uint16_t index) {
     FxReadCounter::record();

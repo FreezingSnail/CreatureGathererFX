@@ -145,7 +145,7 @@ inline void test_duel_session(FxTest &test) {
     using namespace duel_boss_test_detail;
     const uint8_t id = bossId();
 
-    checkAuthoredTrainer(test, opponent_seed_52, 40, 5, 1);
+    checkAuthoredTrainer(test, opponent_seed_52, 81, 5, 1);
     checkAuthoredTrainer(test, opponent_seed_118, 63, 24, 3);
 
     beginTrainerAtTrail(id);

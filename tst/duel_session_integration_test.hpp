@@ -166,7 +166,7 @@ void duelCommitBeforeSubmission(Test &test) {
     rngDraws = 0;
     worldProgress().species[0] = 0;
     session.beginWild(0, 1, true, 1);
-    test.assert(worldProgress().species[0], uint8_t('S'), "wild encounter counts before gathering");
+    test.assert(speciesStatus(0), uint8_t('S'), "wild encounter counts before gathering");
 
     test.assert(session.isActive(), true, "wild duel session is active");
     test.assert(session.awaitingPlayer(), true, "wild duel opens at a choice");
@@ -230,8 +230,8 @@ void duelConcealAndDwellFlow(Test &test) {
                 "the reveal publishes the round");
     test.assert(battleSession().state().active[1].hp, static_cast<uint8_t>(79),
                 "winning hit lands 21 at the reveal");
-    test.assert(battleSession().state().active[0].hp, static_cast<uint8_t>(96),
-                "chip lands 4 at the reveal");
+    test.assert(battleSession().state().active[0].hp, static_cast<uint8_t>(98),
+                "chip lands 2 at the reveal");
 
     uint16_t dwell = 0;
     bool dwellReads = true;
@@ -351,8 +351,8 @@ void duelAtomicAttackRound(Test &test) {
     test.assert(revealTicks, kConcealTicks, "the reveal is 29 updates later");
     test.assert(session.result().kind, battle::ResultKind::Attack,
                 "the revealed result is the shared attack");
-    test.assert(session.state().active[0].hp, static_cast<uint8_t>(96),
-                "chip keeper loses 4");
+    test.assert(session.state().active[0].hp, static_cast<uint8_t>(98),
+                "chip keeper loses 2");
     test.assert(session.state().active[1].hp, static_cast<uint8_t>(79),
                 "winning hit lands 21");
 
@@ -932,7 +932,7 @@ void duelOriginalSlotHpSync(Test &test) {
     uint16_t dwellTicks = 0;
     test.assert(runToBoundary(session, dwellTicks), true, "the win dwell settles");
     test.assert(session.exitReady(), true, "win is terminal");
-    test.assert(player.creatureHPs[0], static_cast<uint8_t>(96),
+    test.assert(player.creatureHPs[0], static_cast<uint8_t>(98),
                 "active original slot syncs its post-round HP");
     test.assert(player.creatureHPs[1], bench1Hp, "living bench original slot 1 syncs");
     test.assert(player.creatureHPs[2], bench2Hp, "living bench original slot 2 syncs");
@@ -1074,7 +1074,7 @@ void duelAuthoredPersonaRows(Test &test) {
 void duelTrainerOpponentSeenOnEntry(Test &test) {
     preparePlayer();
     for (uint8_t id = 0; id < 64; ++id) worldProgress().species[id] = 0;
-    worldProgress().species[1] = 'O';
+    recordOwned(1);
 
     battle::BattleSession session;
     session.setRng({scriptedRng});
@@ -1082,15 +1082,15 @@ void duelTrainerOpponentSeenOnEntry(Test &test) {
     const battle::BattleState &state = session.state();
     const uint8_t activeId = state.active[static_cast<uint8_t>(battle::Side::Opponent)].id;
     test.assert(session.isActive(), true, "trainer duel starts for seen tracking");
-    test.assert(worldProgress().species[activeId], uint8_t('S'),
+    test.assert(speciesStatus(activeId), uint8_t('S'),
                 "active trainer opponent is marked seen on entry");
-    test.assert(worldProgress().species[1], uint8_t('O'),
+    test.assert(speciesStatus(1), uint8_t('O'),
                 "trainer entry preserves an owned species marker");
     for (uint8_t slot = 0; slot < state.partyCount[1]; ++slot) {
         const uint8_t id = slot == state.activeSlot[1]
             ? state.active[1].id : state.bench[1][slot < state.activeSlot[1] ? slot : slot - 1].id;
         if (id != activeId && id != 1)
-            test.assert(worldProgress().species[id], uint8_t(0),
+            test.assert(speciesStatus(id), uint8_t(0),
                         "inactive trainer opponent stays unseen on entry");
     }
 
@@ -1100,7 +1100,7 @@ void duelTrainerOpponentSeenOnEntry(Test &test) {
                                         1, false, switched), true,
                     "bench trainer opponent can switch in for coverage");
         const uint8_t incomingId = session.state().active[1].id;
-        test.assert(worldProgress().species[incomingId], uint8_t('S'),
+        test.assert(speciesStatus(incomingId), uint8_t('S'),
                     "incoming trainer opponent is marked seen on switch");
     }
 }
@@ -1975,8 +1975,8 @@ void duelWildWinLevelUpBoundaries(Test &test) {
                 "a damaged member that levels up preserves its missing HP");
 }
 
-// Bounded growth: the stored exp saturates at the level-31 threshold and the
-// derived level never exceeds 31.
+// Bounded growth: stored experience saturates at the level-24 threshold and
+// old maximum-level records remain capped.
 void duelWildWinLevelCapAt31(Test &test) {
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     const uint16_t exps[PARTY_SIZE] = {
@@ -1985,16 +1985,16 @@ void duelWildWinLevelCapAt31(Test &test) {
         levelExpThreshold(3),
     };
     seedPartyInstances(exps, kFull);
-    beginWildWinSession(31, false); // gain = 8 * 31 = 248
+    beginWildWinSession(31, false); // incoming level clamps to 24; gain = 192
     wildKoToWorld();
 
-    test.assert(storedExp(0), cap, "exp saturates exactly at the level-31 threshold");
+    test.assert(storedExp(0), cap, "exp saturates exactly at the level-24 threshold");
     test.assert(player.party[0].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
-                "the derived level caps at 31");
+                "the derived level caps at 24");
     test.assert(storedExp(1), cap, "an already-capped member stays at the threshold");
     test.assert(player.party[1].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
-                "an already-capped member stays at level 31");
-    test.assert(storedExp(2), static_cast<uint16_t>(levelExpThreshold(3) + 248),
+                "an already-capped member stays at level 24");
+    test.assert(storedExp(2), static_cast<uint16_t>(levelExpThreshold(3) + 8u * LEVEL_MAX),
                 "an uncapped member still grows by the exact amount");
 }
 
@@ -2311,8 +2311,8 @@ void duelWildWinEvolvesAtEdge(Test &test) {
                 "the derived level reaches the edge");
     test.assert(storedExp(0), static_cast<uint16_t>(before + 8),
                 "exp is preserved exactly across evolution");
-    test.assert(player.party[0].attackMask, static_cast<uint8_t>(2),
-                "species 1 keeps the water kit (mask 2)");
+    test.assert(player.party[0].attackMask, static_cast<uint8_t>(18),
+                "species 1 adopts water and plant");
     test.assert(player.party[1].attackMask, static_cast<uint8_t>(12),
                 "species 4 adopts the earth/fire kit (mask 4 -> 12)");
     StoreRecord crab = {};
@@ -2337,8 +2337,8 @@ void duelWildWinEvolutionChainMask(Test &test) {
     test.assert(player.party[0].attackMask, static_cast<uint8_t>(18),
                 "snail 2 adopts the water/plant kit (mask 2 -> 18)");
     test.assert(player.party[1].id, static_cast<uint8_t>(8), "squid 7 evolves to 8");
-    test.assert(player.party[1].attackMask, static_cast<uint8_t>(10),
-                "squid 8 adopts the water/fire kit (mask 2 -> 10)");
+    test.assert(player.party[1].attackMask, static_cast<uint8_t>(19),
+                "squid 8 adopts spirit, water and plant");
     test.assert(player.party[2].id, static_cast<uint8_t>(2),
                 "a terminal species at level 16 never evolves");
     StoreRecord snail = {};

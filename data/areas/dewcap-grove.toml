@@ -34,7 +34,7 @@ item_id = 2
 count = 1
 
 [encounters]
-allowed_species = [0, 6, 9, 12, 13, 19, 20, 29, 35, 36, 37, 38, 60, 61]
+allowed_species = [0, 6, 9, 12, 13, 19, 20, 29, 35, 36, 37, 38, 60, 61, 68, 75, 77]
 level_min = 8
 level_max = 10
 table_count = 5
@@ -64,6 +64,18 @@ species = [13, 19, 13, 20, 35, 19, 60, 20, 38, 9]
 name = "earth"
 lure_type = 3
 species = [60, 61, 60, 29, 35, 61, 60, 29, 38, 9]
+
+[[draw.chance]]
+species = 68
+percent = 50
+
+[[draw.chance]]
+species = 75
+percent = 50
+
+[[draw.chance]]
+species = 77
+percent = 50
 
 [[draw.chance]]
 species = 0
@@ -142,19 +154,34 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [9, 37, 38]
+species = [77, 37, 38]
 [[station.group]]
 lure_type = 1
-species = [35, 36, 12]
+species = [35, 36, 75]
 [[station.group]]
 lure_type = 2
-species = [13, 19, 20]
+species = [68, 19, 20]
 [[station.group]]
 lure_type = 3
 species = [60, 61, 29]
 
 [labels]
 glyph_width = 5
+
+[[labels.creature]]
+species = 68
+text = "DustBun"
+width = 35
+
+[[labels.creature]]
+species = 75
+text = "Puffpin"
+width = 35
+
+[[labels.creature]]
+species = 77
+text = "Inkcap"
+width = 30
 
 [[labels.creature]]
 species = 12

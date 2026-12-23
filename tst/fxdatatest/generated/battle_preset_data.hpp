@@ -14,25 +14,25 @@ struct Preset { Member player[3]; uint8_t trainerId; };
 static_assert(sizeof(Preset) == 10, "preset layout changed");
 const Preset opening BATTLE_PRESET_STORAGE = {
     {
-        { 0, 31, 2 },
-        { 3, 31, 4 },
-        { 6, 31, 2 },
+        { 0, 24, 2 },
+        { 3, 24, 4 },
+        { 6, 24, 2 },
     },
     0
 };
 const Preset switch_drill BATTLE_PRESET_STORAGE = {
     {
-        { 1, 31, 2 },
-        { 4, 31, 4 },
-        { 7, 31, 2 },
+        { 1, 24, 2 },
+        { 4, 24, 4 },
+        { 7, 24, 2 },
     },
     1
 };
 const Preset utility BATTLE_PRESET_STORAGE = {
     {
-        { 9, 31, 1 },
-        { 14, 31, 5 },
-        { 12, 31, 16 },
+        { 9, 24, 1 },
+        { 14, 24, 5 },
+        { 12, 24, 16 },
     },
     1
 };

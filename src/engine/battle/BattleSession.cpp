@@ -75,12 +75,10 @@ duel::Persona duelTrainerPersona(uint8_t trainerId)
 {
 #if defined(CGFX_ARENA_DEMO)
     (void)trainerId;
-    uint8_t persona = 0;
-    FxRead::bytes(DuelData::duelDemoPersona, &persona, 1);
+    const uint8_t persona = FxRead::indexed8(DuelData::duelDemoPersona, 0);
     return static_cast<duel::Persona>(persona);
 #else
-    uint8_t persona = 0;
-    FxRead::bytes(DuelData::duelTrainerPersona + trainerId, &persona, 1);
+    const uint8_t persona = FxRead::indexed8(DuelData::duelTrainerPersona, trainerId);
     return static_cast<duel::Persona>(persona);
 #endif
 }
@@ -89,12 +87,10 @@ uint8_t duelTrainerReadRate(uint8_t trainerId)
 {
 #if defined(CGFX_ARENA_DEMO)
     (void)trainerId;
-    uint8_t rate = 0;
-    FxRead::bytes(DuelData::duelDemoRate, &rate, 1);
+    const uint8_t rate = FxRead::indexed8(DuelData::duelDemoRate, 0);
     return rate;
 #else
-    uint8_t rate = 0;
-    FxRead::bytes(DuelData::duelTrainerRate + trainerId, &rate, 1);
+    const uint8_t rate = FxRead::indexed8(DuelData::duelTrainerRate, trainerId);
     return rate;
 #endif
 }
@@ -186,7 +182,7 @@ void BattleSession::beginWild(uint8_t id, uint8_t level, bool gatherable,
     state_.gather.drawItem = 255;
     state_.gather.drawChance = 0;
 #if defined(CGFX_DUEL_BATTLE)
-    if (!state_.over && id < 64) {
+    if (!state_.over && id < Creature::SPECIES_COUNT) {
         uint8_t pair[2];
         FxRead::bytes(Rewards::drawPair + static_cast<uint16_t>(id) * 2, pair, 2);
         state_.gather.drawItem = pair[0];
