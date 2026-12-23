@@ -359,3 +359,13 @@ scratch 52 KiB and 55 GiB free. Astra reviewed design constraints in parallel.
 make final-gate ARDENS="$ARDENS" with local tools passed 20261223T233945Z-50574,
 168s, make suite-report 52/52, flash 28940 and RAM 1897 unchanged. Mock and
 review ~9 min including local harness, gate overlapped the last checks.
+
+## CreatureGathererFX-eav3 — Lure portraits
+Mock only. Added 14 monochrome 48×48 charm portraits and refreshed the Pearl
+screens. node tools/balance/build-lure-book.mjs --check passed. With NODE_PATH
+as above, node build/studies/book/{render,input,portraits}.cjs (run separately)
+passed the JS DOM checks including 74 source selections. Reviewed native and
+enlarged screens plus the contact sheet. No browser or on-device mock test.
+make final-gate ARDENS="$ARDENS" 20261223T235522Z-3675 passed in 150s,
+make suite-report 52/52. About 5 minutes total, no worker dispatch.
+Shared build 2 GiB, scratch 88 KiB, 55 GiB free.

@@ -8,14 +8,16 @@ All Water qualities share one entry.
 
 ![Pearl log, source, station and visitors](pearl-preview.png)
 
+![Fourteen lure portraits](lures-preview.png)
+
 The mock uses the [proposed lure routes](../../lure-routes.md).
 The arrows and A/B keys work alongside the on-screen controls.
 The sample save picker changes the history without touching a real save.
 
 * [Log](log.png) — Up/down selects a lure. Left/right jumps four rows.
 * [Source](source.png) — A opens this page even before discovery. The
-  portrait shows the creature to gather from or release. Up/down cycles
-  sources. Try Honeycomb to compare the two ways to get it.
+  portrait shows the lure. The text names the creature to gather from or
+  release. Up/down cycles sources. Try Honeycomb to compare the two ways to get it.
 * [Stations](stations.png) — After the first pickup, A or right advances.
   Common lures list seven stations. Choose one with up/down. Single-station
   lures use the remaining space for sample field notes.
