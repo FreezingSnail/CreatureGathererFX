@@ -290,3 +290,19 @@ Run `node tools/balance/build-lure-atlas.mjs` from the FX root to rebuild
 Use `--check` to detect stale output. Edit `lure-plan.mjs` for the proposed
 station changes. The builder reads packed data and existing front portraits.
 Run `node --test tools/tests/lure-plan_test.mjs` to check reachability and exclusivity.
+
+### Planting removal study
+
+Run from the FX root against the generated campaign data.
+
+```sh
+node tools/balance/plant-access.mjs
+node tools/balance/plant-effort.mjs
+node --test tools/tests/{plant-access,lure-plan}_test.mjs
+```
+
+The access study compares current and proposed station visits, excluding
+finite rewards from repeatable supply. It also trials a Fine Water draw
+from Conelet. The effort study estimates wild encounters per replacement
+lure family. See the [planting comparison](../../docs/reports-archive/2026-12-23-planting.md)
+for fishing, save compatibility and build assumptions.

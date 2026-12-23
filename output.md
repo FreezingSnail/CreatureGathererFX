@@ -309,3 +309,17 @@ node --test tools/tests/lure-plan_test.mjs
 after rendering with scratch Sharp. XML checks found 126 portraits (14 chain
 cards plus 28 common trios) and 11 releases. About 100s elapsed including
 parallel worker setup (~45s), checks under 2s. No firmware changes.
+
+## CreatureGathererFX-lwdy · planting study
+node tools/balance/plant-access.mjs
+node tools/balance/plant-effort.mjs
+node --test tools/tests/{plant-access,lure-plan,regional-offers,campaign-data,collection-progression,open-bay-roster}_test.mjs
+34 passed, 0 failed. Both collections retain 128 species. Conelet trial restores 22 repeatable catches.
+Control make ram BUILD_DIR=/private/tmp/plant-resource-study-1223/build
+Variant cd /private/tmp/plant-avr/CreatureGathererFX && make ram BUILD_DIR=build
+29,492→29,092 flash and 1,910→1,899 static RAM. No FX repack or gameplay smoke.
+Initial wrong sketch directory and stale draw lookup / missing LureStation declaration corrected.
+Accidental recursive scratch copy interrupted and removed after exceeding 5 GiB scratch budget.
+Evidence in build/studies/planting (540 KiB, ELFs, logs and checked patch against 1919c86).
+Shared build 2 GiB, 56 GiB disk free. About 8 min elapsed, parallel workers ~7.5 min
+including AVR builds, JS checks ~1s. No changes to shipping sources or game assets.
