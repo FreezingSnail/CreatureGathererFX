@@ -246,3 +246,25 @@ produced the tables archived in docs/reports-archive/2026-12-23-captain-trios.md
 covering captain-study, campaign-data and team-engine. make spec and
 make test-spec passed, plus 3 game-design-spec tests. About 7 minutes
 elapsed including concurrent study work. No AVR gate for offline research.
+
+## 2026-12-23 · ghre · Player parties and regional recruitment
+
+Recorded the regional recruitment goal in section 7. Luna traced baseline
+party composition and local lure sources. Astra screened recruits on
+500 runs per candidate and verified picks on 3,000 separate paired runs.
+The original policy stopped gathering at three, leaving 99.1% of final
+parties with only the starter and Trail recruits. All six transitions
+had a useful station recruit. BorerBit pushed Huskfield to 99.5% wins
+when leading. Station travel and lure acquisition time remain unmodeled.
+
+node tools/balance/player-parties.mjs 5000 50000
+node tools/balance/regional-study.mjs >build/studies/regional.md
+The latter was identical after correcting lure odds to be per wild foe.
+Reports archived under docs/reports-archive/2026-12-23-{player-parties,regional-recruits}.md.
+make spec and make test-spec passed with 3 spec tests. Astra ran 37/37 JS tests
+across player-parties, regional-study, captain-study, campaign-data,
+team-engine and collection-progression. Research only. No AVR gate.
+Luna corrected two initial fixture mismatches for lure group 0 and
+field-source overlap. node --test tools/tests/regional-offers_test.mjs
+passed 3/3. node tools/balance/regional-offers.mjs produced the station
+report. Total elapsed about 8 min including parallel worker time.

@@ -85,8 +85,8 @@ export function simulate(data,runs,scenario){
     const run=index+(scenario.offset??0)
     const players=[],seen=new Set()
     const recruit=stream(run+9001)
-    function add({id,level}){
-      const m={...roster[id],id,level,xp:level**3,slot:players.length}
+    function add({id,level},origin=0){
+      const m={...roster[id],id,original:id,origin,level,xp:level**3,slot:players.length}
       m.hp=maxHP(m)
       players.push(m)
       seen.add(id)
@@ -100,7 +100,7 @@ export function simulate(data,runs,scenario){
       while(!scenario.gather && players.length<count){
         const options=leg.offers.filter(o=>!seen.has(o.id))
         if(!options.length)break
-        add(choose(options,recruit))
+        add(choose(options,recruit),i)
       }
       const bases=journey[i].rolls.filter(()=>route()<0.1)
       const extra=scenario.extra??(5+Math.floor(stream(key+30000001)()*6))
@@ -109,6 +109,9 @@ export function simulate(data,runs,scenario){
       // Each leg is a checkpoint. Give every scenario the same chance to
       // reach later tests, even after a failed first captain attempt.
       rest(players)
+      // Regional experiments may change the rested lineup and nominate
+      // a slot to lead the captain fight. Default ordering stays by XP.
+      const leadSlot=scenario.onLeg?.(i,players,run)
       function fight(team,opponents,options){
         const result=check(campaignDuel(team,opponents,rule,{...options,policyA,swapA,bag:items?bag:undefined,oneItem:scenario.oneItem}))
         if(items){
@@ -132,7 +135,7 @@ export function simulate(data,runs,scenario){
           // A successful draw survives a KO. Equip the new recruit after
           // resolving this fight, without charging for a trip to the station.
           const choices=draw.offers.filter(o=>!seen.has(o.id))
-          add(choose(choices.length?choices:draw.offers,recruit))
+          add(choose(choices.length?choices:draw.offers,recruit),i)
         }
         if(base>=35){row.deep++;row.deepWins+=win(result)}
         row.attempts++
@@ -170,6 +173,10 @@ export function simulate(data,runs,scenario){
       row.level+=team[0].level
       row.weak+=team.at(-1).level
       row.ready+=Number(team.length===3 && team.every(m=>m.level>peak && m.level<=peak+2))
+      if(leadSlot!=null){
+        const pos=team.findIndex(m=>m.slot===leadSlot)
+        if(pos>0)team.unshift(...team.splice(pos,1))
+      }
       row.fresh+=win(check(campaignDuel(team.map(m=>({...m,hp:maxHP(m)})),captain,rule,options)))
       const beforeFight=items?bag:undefined
       scenario.onCaptain?.(i,team,captain,{...options,bag:beforeFight,oneItem:scenario.oneItem})

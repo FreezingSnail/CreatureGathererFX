@@ -228,3 +228,30 @@ GATHER and attempt 5–10 extra wild battles per region. A rested party
 recovers before every fight. The other policy rests after every third
 wild attempt and uses at most one earned heal per battle. Both use the
 checkpoint and travel assumptions above.
+
+## Player parties and regional recruits
+
+Use the same generated cart as the captain study. Run from the FX root.
+
+```sh
+mkdir -p build/studies
+node tools/balance/player-parties.mjs 5000 50000
+node tools/balance/regional-offers.mjs > build/studies/regional-offers.md
+node tools/balance/regional-study.mjs > build/studies/regional.md
+node --test tools/tests/{player-parties,regional-offers,regional-study,campaign-data,captain-study,team-engine}_test.mjs
+```
+
+The [party audit](../../docs/reports-archive/2026-12-23-player-parties.md)
+tracks who actually reached each proposed trio in the first study.
+The [regional study](../../docs/reports-archive/2026-12-23-regional-recruits.md)
+tests one transfer at a time, then follows a party that changes at every
+transition. Use the unchanged team to estimate the player's benefit and
+the reordered team to separate the effect of changing the lead. The
+level-matched replay isolates a matchup without giving the recruit a
+free heal. Only the route comparisons charge the training time.
+
+Candidates must be available from the previous region's station using
+a lure obtainable in that same region. The study assumes the player
+secures that lure, visits the station and equips the recruit. It excludes
+time spent finding the lure or traveling back to the station. Extra wild
+attempts, rest timing and automated choices follow the captain study.

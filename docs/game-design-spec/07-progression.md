@@ -10,6 +10,12 @@ Aim for a regular player's three strongest creatures to reach each captain **one
 
 The current game data still gives each captain one creature. The three-creature lineups are under evaluation in the campaign simulator. Compare rested parties with parties that carry injuries into the battle, and check each starter separately before adopting a lineup.
 
+## Recruiting for the next captain
+
+Each mainland region with a following captain should offer at least one local creature that helps against that next captain. For example, a Trail recruit should be useful at Shellstone. A player can also keep a favorite team. The last mainland region has no following captain in this sequence.
+
+Check the full recruitment path. A player must be able to obtain the lure and claim the creature locally before leaving. Compare the existing party with one that trains the new recruit on the way to the next captain. Record the recruit's actual level, evolution and attacks at that fight. A matchup that helps only after extra training should be labeled accordingly.
+
 ## Wild victory XP
 
 Every living party member earns its own award once per ordinary wild victory, even if it never entered combat. Switching in battle does not split XP. Knocked-out creatures and creatures in storage earn nothing. GATHER alone gives no XP. A later wild victory still qualifies.
