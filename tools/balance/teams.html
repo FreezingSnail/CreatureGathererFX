@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · Party trials</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1190px;background:#f6f3e8;color:#183931;padding:3vw;font:16px/1.5 system-ui}
+h1,h2,p{margin:10px 0}h1,h2,.big{font:normal clamp(38px,6vw,74px)/1 Georgia;letter-spacing:-.04em}h2{font-size:32px}.big{font-size:40px;display:block;margin:10px 0}
+small,th,header{font:bold 12px monospace;letter-spacing:.06em;text-transform:uppercase}p{max-width:865px}header,nav{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}a{color:inherit}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin:16px 0}
+article{background:#fffdf6;border-top:4px solid #347666;padding:16px;min-width:0}form{background:#183931;padding:16px;margin:24px 0;color:white}
+select,input,button{padding:8px;border:1px solid #d6d4c4;background:#fffdf6;color:#183931;border-radius:4px;font:inherit;max-width:100%}
+button,select,summary{cursor:pointer}button{background:#efcb83;border:none}form article{color:#183931}form select{width:100%;margin:3px 0}form input{vertical-align:middle}input[type=number]{width:100px}nav{justify-content:flex-start;align-items:center}
+output{display:block;margin:12px 0;font-size:19px}table{border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums;background:#fffdf6}
+th,td{padding:8px;text-align:right;border-bottom:1px solid #ddd9c7}th{background:#e5e0cd;position:sticky;top:0}td:first-child,th:first-child{text-align:left}
+.scroll{max-height:425px;overflow:auto}details{margin:16px 0}td button{background:#dcebcf;padding:4px 9px}summary{font-weight:600}footer{margin:22px 0;overflow-wrap:anywhere}
+</style>
+<header>Open Bay / 3 vs 3 <span><a href="screen.csv">All parties CSV</a> · <a href="teams.json">Study JSON</a></span></header>
+<h1>Party trials</h1>
+<p id="intro"></p><section id="cards"></section>
+<details><summary>How to read the results</summary>
+<p id="method"></p>
+<p>Score is the percentage of wins plus half the draw percentage. Timeouts are excluded. The same creatures can appear on opposing teams. Forced replacements follow slot order. No healing, items or progression. These policies are simulations of play, not a measure of human skill.</p>
+<p>Uniform samples all attacks. Best matchup prefers the strongest damage modifier against the active defender. Counter has a 50% chance to counter the last revealed attack when possible, otherwise it plays best matchup. Switching requires that attack to beat every active move and a reserve to offer a counter without being weak to it. Switches cost a turn. The incoming creature takes a default winning hit unless both switch.</p>
+<p>Rankings are estimates. Picking leaders from thousands of noisy results biases them upward. Use the fresh opponent scores and try other seeds before changing the game.</p></details>
+<h2>Strategy tests</h2><div class="scroll" id="experiments"></div>
+<p>Each matchup is played again with parties reversed. Score and voluntary swaps refer to the first strategy. Repeat measures how often the same party won a replay with a new random seed, among pairs of decisive results.</p>
+<form id="duels"><h2>Try a matchup</h2>
+<p>First slot leads. Pick three different creatures on each side. A replay keeps the order fixed.</p>
+<section id="sides"></section>
+<nav><label>Level <input type="number" required min="1" max="31" id="level"></label>
+<label>Seed <input type="number" required min="0" max="4294967295" id="seed"></label>
+<label>Duels <input type="number" required min="1" max="10000" id="trials" value="500"></label>
+<button>Run matchup</button><button type="button" id="reverse">Swap parties</button></nav>
+<output id="result"></output></form>
+<h2>Retested parties</h2><p>Choose A or B to load a party into the matchup above. Scores average over all six slot orders. The peer column shows a round robin among the top retested parties with all 36 order combinations per pairing.</p>
+<div class="scroll" id="finalists"></div>
+<h2>Who makes the cut?</h2><p id="speciesNote"></p>
+<div class="scroll" id="species"></div>
+<footer id="source"></footer>
+<script>
+(()=>{
+/*ENGINE*/
+const data=/*DATA*/;
+const {settings:s,finalists,species,threshold,pool,rule}=data;
+const el=id=>document.getElementById(id);
+const pct=n=>n==null?'—':n.toFixed(1)+'%';
+const esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const find=n=>pool.find(a=>a.book===Number(n));
+const name=n=>esc(find(n).name);
+function table(id,headers,rows){
+ el(id).innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+el('intro').textContent=data.screen.count.toLocaleString()+' parties · '+pool.length+' final forms · level '+s.level+' · seed '+s.seed+(s.cap<5?' · randomized '+s.cap+'-move cap':' · original movesets');
+const distinct=species.filter(a=>a.uses).length;
+el('cards').innerHTML=[
+ ['Full attack coverage',pct(100*data.coverage/data.screen.count),'of parties cover all five types'],
+ ['Retested median',pct(data.validation.median),'vs '+pct(data.reference.median)+' for a random sample'],
+ ['Roster diversity',distinct+' / '+pool.length,'creatures in the top '+threshold+' retested parties'],
+ ['Strongest showing',pct(finalists[0].score),finalists[0].books.map(name).join(' · ')]
+].map(([k,v,n])=>'<article><small>'+k+'</small><span class="big">'+v+'</span>'+n+'</article>').join('');
+el('method').textContent='Every trio faces the same '+s.screen+' screening battles. The top '+finalists.length+' and a random sample of '+data.reference.count+' then play '+s.holdout+' battles each against a separate panel. Both use counter with switching enabled. '+data.validation.above60+' finalists scored at least 60%. Screening and finalist timeouts totaled '+(data.screen.timeouts+data.validation.timeouts)+'.';
+table('experiments',['Strategies','Score','W / D / L','Timeouts','Rounds','Swaps','Repeat'],data.experiments.map(r=>[r.name,pct(r.score),[r.wins,r.draws,r.losses].join(' / '),r.timeouts,(r.rounds/r.games).toFixed(1),(r.switches/r.games).toFixed(2),r.decisive?pct(100*r.repeat/r.decisive):'—']));
+const choices=pool.map(a=>'<option value="'+a.book+'">'+a.book+' · '+name(a.book)+'</option>').join('');
+el('sides').innerHTML=['A','B'].map(side=>'<article><small>Party '+side+'</small>'+[0,1,2].map(i=>'<select aria-label="'+side+' slot '+(i+1)+'" id="'+side+i+'">'+choices+'</select>').join('')+
+ '<select aria-label="'+side+' policy" id="'+side+'policy"><option value="reader">Counter</option><option value="tier">Best matchup</option><option value="uniform">Uniform</option></select><label><input type="checkbox" checked id="'+side+'swap"> Allow switching</label></article>').join('');
+function load(side,books){books.forEach((book,i)=>el(side+i).value=book)}
+function team(side){return [0,1,2].map(i=>find(el(side+i).value))}
+function play(){
+ if(!el('duels').reportValidity())return;
+ const a=team('A'),b=team('B'),trials=+el('trials').value;
+ if([a,b].some(t=>new Set(t).size!==3)){el('result').textContent='Choose three different creatures per party.';return}
+ const opts={level:+el('level').value,policyA:el('Apolicy').value,policyB:el('Bpolicy').value,swapA:el('Aswap').checked,swapB:el('Bswap').checked};
+ let wins=0,losses=0,draws=0,rounds=0,sa=0,sb=0;
+ for(let i=0;i<trials;i++){
+  const g=duel(a,b,rule,{...opts,seed:(+el('seed').value+Math.imul(i,2654435761))>>>0});
+  wins+=g.winner===0;losses+=g.winner===1;draws+=g.winner===-1;rounds+=g.rounds;sa+=g.switches[0];sb+=g.switches[1];
+ }
+ const done=wins+losses+draws;
+ el('result').textContent='A scored '+pct(done?100*(wins+draws/2)/done:null)+' · A won '+wins+' · B won '+losses+' · '+draws+' draws · '+(trials-done)+' timeouts · '+(rounds/trials).toFixed(1)+' rounds per duel · swaps A '+(sa/trials).toFixed(2)+' / B '+(sb/trials).toFixed(2);
+}
+el('level').value=s.level;el('seed').value=s.seed;
+load('A',finalists[0].books);load('B',finalists[1]?.books??pool.slice(-3).map(a=>a.book));
+el('duels').onsubmit=e=>{e.preventDefault();play()};
+el('duels').oninput=()=>el('result').textContent='Run matchup to refresh.';
+el('reverse').onclick=()=>{const a=team('A');load('A',team('B').map(x=>x.book));load('B',a.map(x=>x.book));play()};
+table('finalists',['Party','Screen','Retest','Peers','W / D / L','Timeouts','Load'],finalists.map((t,i)=>[t.books.map(name).join(' · '),pct(t.screen),pct(t.score),pct(t.peer?.score),[t.wins,t.draws,t.losses].join(' / '),t.timeouts,['A','B'].map(x=>'<button data-side="'+x+'" data-rank="'+i+'">'+x+'</button>').join(' ')]));
+el('finalists').onclick=e=>{const {side,rank}=e.target.dataset;if(side){load(side,finalists[rank].books);play();el('duels').scrollIntoView()}};
+el('speciesNote').textContent='Appearances among the top '+threshold+' retested trios. The mean uses every screened party containing that creature.';
+table('species',['Creature','Appearances','Share','Screen mean','Moves'],species.map(a=>[name(a.book),a.uses,pct(100*a.uses/threshold),pct(a.mean),find(a.book).moves.map(i=>['Spirit','Water','Earth','Fire','Plant'][i]).join(' / ')]));
+el('source').textContent='Input · '+s.source;
+play();
+})();
+</script></html>

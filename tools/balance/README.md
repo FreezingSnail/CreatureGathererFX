@@ -50,3 +50,61 @@ pairings, draw rate and rounds alongside spread. Run multiple seeds before
 acting on small differences. This isolates species and chart effects in
 full-health duels. It excludes switches, items, level progression and trainer
 presets. For team behavior see `tools/battle-duel-spike.mjs`.
+
+## Three-creature parties
+
+Run from the FX root. The default is the round 2 planning CSV if present,
+otherwise the authored roster. Both modes select final forms and standalones.
+Use an explicit input for comparisons. No game data is written.
+
+```sh
+node tools/balance/teams.mjs
+node tools/balance/teams.mjs --cap 2 --out build/studies/teams-cap2
+node tools/balance/teams.mjs --input authored --seed 101 --out build/studies/teams-authored
+node --test tools/tests/team-engine_test.mjs tools/tests/team-tournament_test.mjs
+```
+
+Open `build/studies/teams/index.html`. The offline page includes a custom
+matchup tester. Slot one leads and the remaining slots determine replacement
+order. Select A or B in the ranking table to load any retested party. Reverse
+parties without reversing policies to check whether a result depends on the
+lineup. The page keeps the study table fixed when experimenting.
+
+- `--input` accepts the same CSV as the solo runner, or `authored`. Every
+  trio has three distinct book numbers. Opposing parties can overlap.
+- `--level` defaults to 16 (1–31), `--seed` to 42 (unsigned 32-bit).
+- `--screen` defaults to 36 (6–600) and `--holdout` to 240 (6–2400).
+  Both are multiples of six. Candidates rotate through all six orders
+  against a shared panel of randomly ordered parties. The validation panel
+  uses different opponents. Small pools cycle opponents within each panel.
+- `--keep` defaults to 500 (1–5000). The best screening scores and an equal
+  random sample are independently scored against the validation panel.
+  Screening ties use seeded random order. Leaders on validation are
+  compared against one another in all 36 order pairings, up to 100 leaders.
+- `--pairs` defaults to 3000 (1–100000). Each policy comparison uses that
+  many random party pairs with both assignments of parties to policies.
+  Counter vs uniform and counter vs best matchup disable voluntary switches.
+  Switch vs stay uses counter on both sides. Repeatability reruns the same
+  ordered matchup with fresh randomness, counting only two decisive outcomes.
+  It measures consistency for that policy and order, not the percentage of
+  outcomes attributable to skill.
+- `--cap` defaults to 5 (1–5). Lower values randomly trim each creature's
+  moves once using the seed and book number. This is a sensitivity test.
+  Compare the same seed and vary it across runs before drawing conclusions.
+  Trimming does not check evolution requirements.
+- `--out` contains the page, `screen.csv` (every trio) and `teams.json`
+  (settings, roster, chart, finalists, strategy and species summaries).
+
+Scores count draws as half wins and exclude 200-round timeouts. The party
+engine uses the mock's simultaneous damage table, carries HP through swaps,
+and resolves a KO on entry by returning to the outgoing member when alive.
+The first living original slot replaces other KOs. The policy simulator
+does not reproduce trainer scripts, consumables, progression or player
+knowledge. Rank differences of a few points can easily be sampling noise.
+
+Counter uses a 50% chance to counter the last revealed opposing attack if
+possible and otherwise uses best matchup. The optional switch policy looks
+for a revealed move that beats every active attack. It requires a reserve
+with a counter that is not weak to that move, choosing the largest summed
+matchup damage across the reserve's attacks. It cannot switch twice on the
+same observation. This is one conservative heuristic, not optimal play.
