@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · Duel balance</title>
+<style>
+*{box-sizing:border-box}body{max-width:1250px;margin:auto;background:#f6f3e8;color:#183931;padding:3vw;font:16px/1.45 system-ui}
+h1,h2,p{margin:8px 0}h1,h2{font:normal clamp(38px,6vw,68px)/1.1 Georgia;letter-spacing:-.04em}h2{font-size:29px}
+small,label,th{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.05em}p{max-width:900px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}nav{background:#183931;padding:16px;color:white}
+select,input,button{padding:8px;border-radius:4px;border:1px solid #bbb;background:#fffdf6;color:#183931;font:15px system-ui;max-width:100%}
+label>select,label>input{display:block;margin-top:5px}input[type=number]{width:95px}#seed{width:122px}button,summary,select{cursor:pointer}
+button{background:#235c4c;color:white;border:0}nav button{background:#f1ce82;color:#183931}button:hover{filter:brightness(1.2)}
+section,main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article{min-width:0;background:#fffdf6;border-top:4px solid #347666;padding:16px}
+article.active{border-color:#ba5619}main{margin-top:18px;grid-template-columns:1.2fr 1fr}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px;border-bottom:1px solid #ddd9c7;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:#f6f3e8}td button{color:inherit;background:none;text-decoration:underline;padding:0}
+tr.selected{background:#f6dfab}.scroll{max-height:490px;overflow:auto}.down{color:#a04419}.up{color:#176753}summary{font-weight:bold}
+#moves label{display:inline-flex;align-items:center;gap:4px;margin-right:8px}#moves input{margin:0}details{margin:14px 0}
+@media(max-width:900px){section,main{grid-template-columns:1fr}}
+</style>
+<small id="source"></small><h1>Duel balance</h1>
+<p>Compare the original roster on the current chart with two alternatives. Both alternatives give every type two wins and two losses. Changes you make below apply to the candidate roster only.</p>
+<form id="run"><nav>
+<label>Level<input type="number" id="level" min="1" max="31" required></label>
+<label>Trials per pair<input type="number" id="trials" min="1" max="512" required></label>
+<label>Random seed<input type="number" id="seed" min="0" max="4294967295" required></label>
+<label>Both sides<select id="policy"><option value="reader">Counter last · 50%</option><option value="uniform">Uniform random</option><option value="tier">Best type matchup</option></select></label>
+<label>Pool<select id="scope"><option value="final">Final forms</option><option value="all">All stages</option></select></label>
+<button>Run comparison</button></nav></form>
+<div id="status" role="status"></div><section></section>
+<details><summary>Reading the results</summary>
+<p>Each pair fights at full HP with simultaneous attacks until one or both faint. Both sides use the same policy. Best matchup picks randomly among attacks with the highest modifier against the defender. Counter last takes a 50% chance to counter the previous opposing move when possible, otherwise uses best matchup. Uniform samples all attacks equally.</p>
+<p>Score is the percentage of wins plus half the draw percentage. Spread is the standard deviation of creature scores in percentage points. A smaller spread means scores cluster nearer 50%. Check individual counters and fight length too. Δ is the change in score from the unedited current chart. W/D/L counts wins, draws and losses.</p>
+<p>Each pair has a reproducible random stream. Vary the seed and increase trials to check close results. These are symmetric 1v1 experiments without switching, items, trainer overrides or progression. All stages includes unevolved creatures at the same level. Alternatives change both move clashes and defensive modifiers.</p></details>
+<div class="controls"><label>Candidate chart<select id="choice"><option>Current</option><option>Alternative A</option><option>Alternative B</option></select></label>
+<label>Sort by<select id="sort"><option>Highest score</option><option>Lowest score</option><option>Biggest change</option></select></label>
+<button id="save">Save comparison JSON</button><button id="csv">Save candidate CSV</button></div>
+<main><article><h2>Roster</h2><div class="scroll" id="ranking"></div></article>
+<article><h2 id="name"></h2><p id="description"></p>
+<form id="edit"><div id="moves"></div><div class="controls"><label>HP seed<input type="number" id="hpseed" min="0" max="16" required></label><button>Apply &amp; run</button><button type="button" id="reset">Reset all edits</button></div></form>
+<p id="summary"></p><div class="scroll" id="pairs"></div></article></main>
+<script>
+/*ENGINE*/
+const data=/*INPUT*/;
+const by=id=>document.getElementById(id);
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const one=n=>n.toFixed(1);
+const delta=n=>'<span class="'+(n<0?'down':'up')+'">'+(n>0?'+':'')+one(n)+'</span>';
+const titles=['Current','Alternative A','Alternative B'];
+let edits={},selected,results,baseline,settings,scope;
+by('source').textContent='Open Bay / '+data.source;
+for(const [k,v] of Object.entries(data.settings))by(k).value=v;
+by('scope').value=data.scope;
+by('choice').selectedIndex=0;
+const candidate=()=>data.roster.map(a=>edits[a.book]||a);
+const pool=a=>scope==='all'||a.final;
+function run(){
+  if(!by('run').reportValidity())return;
+  const nextScope=by('scope').value;
+  if(nextScope==='final'&&data.roster.filter(a=>a.final).length<2)return alert('Select all stages for this roster.');
+  scope=nextScope;
+  settings={policy:by('policy').value};
+  for(const k of ['level','trials','seed'])settings[k]=Number(by(k).value);
+  results=data.rules.map(rule=>sweep(candidate().filter(pool),rule,settings));
+  baseline=Object.keys(edits).length?sweep(data.roster.filter(pool),data.rules[0],settings):results[0];
+  if(!baseline.rows.some(a=>a.book===selected))selected=baseline.rows[0].book;
+  by('status').textContent=baseline.rows.length+' creatures · '+baseline.games.toLocaleString()+' duels per chart · '+Object.keys(edits).length+' edited · Original spread '+one(baseline.spread)+' pp';
+  render();
+}
+function table(head,body){
+  return '<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table>';
+}
+function render(){
+  const i=by('choice').selectedIndex,rows=results[i].rows;
+  document.querySelector('section').innerHTML=results.map((r,j)=>
+    '<article class="'+(j===i?'active':'')+'"><small>'+titles[j]+' · Candidate</small><h2>'+one(r.spread)+' pp spread</h2>'+data.rules[j].changes+'<p>'+one(r.rounds)+' rounds on average · '+one(r.draws)+'% draws</p></article>').join('');
+  const change=a=>a.score-baseline.rows.find(b=>b.book===a.book).score;
+  const sorted=[...rows].sort([(a,b)=>b.score-a.score,(a,b)=>a.score-b.score,(a,b)=>Math.abs(change(b))-Math.abs(change(a))][by('sort').selectedIndex]);
+  const link=a=>'<button data-book="'+a.book+'">'+safe(a.name)+(edits[a.book]?' *':'')+'</button>';
+  const wdl=a=>[a.wins,a.draws,a.losses].join('/');
+  by('ranking').innerHTML=table(['Creature','Score','Δ pp','W/D/L'],sorted.map(a=>
+    '<tr class="'+(a.book===selected?'selected':'')+'"><td>'+link(a)+'</td><td>'+one(a.score)+'%</td><td>'+delta(change(a))+'</td><td>'+wdl(a)+'</td></tr>'));
+  const a=rows.find(x=>x.book===selected);
+  by('name').textContent=a.name+' · '+hp(a.seed,settings.level)+' HP';
+  by('description').textContent='Defense · '+data.order.filter((_,k)=>a.mask&(1<<k)).join(' / ')+' · '+one(a.score)+'% score';
+  by('hpseed').value=a.seed;
+  by('moves').innerHTML=data.order.map((t,k)=>'<label><input type="checkbox" value="'+k+'" '+(a.moves.includes(k)?'checked':'')+'>'+t+'</label>').join('');
+  by('summary').textContent='Opponents from hardest to easiest';
+  const score=b=>a.pairs[b.book].wins-a.pairs[b.book].losses;
+  by('pairs').innerHTML=table(['Opponent','W/D/L','Avg rounds'],rows.filter(b=>b!==a).sort((b,c)=>score(b)-score(c)).map(b=>{
+    const p=a.pairs[b.book];
+    return '<tr><td>'+link(b)+'</td><td>'+wdl(p)+'</td><td>'+one(p.rounds/settings.trials)+'</td></tr>';
+  }));
+  by('pairs').scrollTop=0;
+}
+by('run').onsubmit=e=>{e.preventDefault();run()};
+by('run').oninput=()=>by('status').textContent='Settings changed. Run comparison to refresh the results.';
+by('choice').onchange=by('sort').onchange=render;
+document.querySelector('main').onclick=e=>{if(e.target.dataset.book){selected=Number(e.target.dataset.book);render()}};
+by('edit').onsubmit=e=>{
+  e.preventDefault();
+  const moves=Array.from(document.querySelectorAll('#moves input:checked'),x=>Number(x.value));
+  if(!moves.length)return alert('Choose at least one attack.');
+  if(!by('run').reportValidity())return;
+  edits[selected]={...data.roster.find(a=>a.book===selected),seed:Number(by('hpseed').value),moves};
+  run();
+};
+by('reset').onclick=()=>{edits={};run()};
+function save(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+by('save').onclick=()=>save('comparison.json',JSON.stringify({...data,settings,scope,edits,baseline,results}));
+by('csv').onclick=()=>save('candidate.csv','book,name,final,seed,defense,moves\n'+candidate().map(a=>
+  [a.book,'"'+a.name.replaceAll('"','""')+'"',a.final,a.seed,data.order.filter((_,k)=>a.mask&(1<<k)).join('/'),a.moves.map(k=>data.order[k]).join('/')].join(',')).join('\n'));
+run();
+</script></html>
