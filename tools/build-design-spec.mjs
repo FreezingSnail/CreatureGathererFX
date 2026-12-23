@@ -36,7 +36,9 @@ function inline(text) {
     codes.push(c);
     return `\u0000${codes.length - 1}\u0000`;
   });
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+  // The compiled spec lives one directory above its Markdown sources.
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label, href) =>
+    `<a href="${href.replace(/^\.\.\//, "")}">${label}</a>`);
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
   s = s.replace(/\u0000(\d+)\u0000/g, (_m, i) => `<code>${codes[Number(i)]}</code>`);

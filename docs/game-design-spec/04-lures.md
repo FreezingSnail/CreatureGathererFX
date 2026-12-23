@@ -17,3 +17,24 @@ Lures are the primary resource. A successful GATHER draw grants one lure whose i
 - The first choice installs the starter in the party; later recruits stay boxed until swapped in through COLLECTION.
 
 > **Planting status.** A mature plot harvest grants a lure directly (one per harvest).
+
+## Proposed collectible lure routes
+
+Collect 14 lure designs. Spirit, Water, Wind and Earth are renewable and work at every station. Seven regional lures and three secret lures each have a destination. Quality still affects Water fishing and counts as one design in the lure book. Fossil sites remain lure-free.
+
+Each station and lure pair attracts three visitors. **KEEP** recruits one. Where a visitor can **DRAW**, the preview shows the guaranteed next lure. Release that visitor to take the lure away with you. The same creature found at another station or with another lure cannot unlock that step. Preview and cancellation are free. Either confirmed choice costs one input lure. Failed transactions spend nothing.
+
+Read across each row. At each of the first three stops, use the named lure and release the visitor in parentheses. At the last stop, keep one of the three secrets.
+
+| First draw | Second draw | Third draw | Final visit | Choose one |
+|---|---|---|---|---|
+| Shellstone · Spirit (EchoPearl) | Crystal · Pearl (GeodeGuard) | Dewcap · Prism (GroveKeeper) | Dewcap · Elder | Dragon, FernPrint, LilyStar |
+| Trail · Wind (Cloud) | Huskfield · Amber (Syrupip) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonlight | Staglet, SugarGlass, Thimble |
+| Dewcap · Earth (SaplingSage) | Huskfield · Spore (GranaryWeevil) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonlight | Staglet, SugarGlass, Thimble |
+| Market · Water (Cuircuit) | Grotto · Static (OrbitRelic) | Shellstone · Ancient (ReefReaper) | Grotto · Abyss | TearDrop, Pyrite, TriloBit |
+
+Amber and Spore converge on Honeycomb. Dragon requires all three draws and a fresh Elder visit at Dewcap. Replace the nine ordinary offers that previously gave away secrets, including the Earth shortcut to Dragon. Keep all 28 ordinary trios available alongside ten new visits.
+
+The lure book permanently records each discovery on acquisition and marks each station route used on a successful KEEP or DRAW. Spending the last copy preserves the entry. Track creature ownership separately. Repeat a chain to complete its trio. Routes require access to the station and the input lure, with no extra story flags. Keep the current pacing of six manual steps to tracks and twelve to ready.
+
+Explore the [interactive lure atlas](../lure-atlas.html) or compare all 38 visits in the [route table](../lure-routes.md).

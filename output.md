@@ -285,3 +285,18 @@ node tools/balance/rotation-study.mjs >build/studies/rotation.md
 node --test tools/tests/{bell-study,rotation-study,huskfield-study,regional-study,regional-offers,captain-study,player-parties,campaign-data,team-engine,collection-progression,team-tournament,balance-sweep,game-design-spec}_test.mjs
 57 passed, 0 failed. Evidence in build/studies/regional-review-tests.log.
 About 10 min elapsed including parallel worker runs and review.
+
+## CreatureGathererFX-rvtb · collectible lure design and atlas
+
+Proposed 14 lures across 38 visits. All 128 reachable, nine exclusive secrets.
+Offline docs/lure-atlas.html and docs/lure-routes.md use the same plan.
+node tools/balance/build-lure-atlas.mjs
+node tools/balance/build-lure-atlas.mjs --check
+make spec && make test-spec
+node --test tools/tests/{lure-plan,game-design-spec,regional-offers,collection-progression,open-bay-roster}_test.mjs
+24 passed, 0 failed (build/studies/lure-tests.log). Initial spec sync failure
+during concurrent edits cleared after regeneration. Chrome headless exited
+without a screenshot. jsdom smoke passed navigation, filters, search and 38
+rows after correcting stale details. Visual layout unverified.
+About 7.5 min elapsed including parallel worker runs (~6 min window),
+focused checks under 5s. Design and JS only, no firmware gate.

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lure atlas · Creature Gatherer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f3ea;color:#203c37;font:15px/1.45 system-ui,sans-serif}
+header{background:#153d37;color:#fcf9ec}
+header>div,main{max-width:1540px;margin:auto;padding:22px 3vw}
+header>div,nav,.line,.tabs,.portraits,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:500;letter-spacing:-.035em}
+h1{font-size:38px}h2{font-size:29px}h3{font-size:17px}
+header p{color:#cae1d6;margin-left:auto}
+small,.tag,label{font: bold 11px/1.4 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.tag{color:#f7cf82;border:1px solid #958659;padding:4px 8px;border-radius:4px}
+button,input,select{font:inherit;color:inherit;background:#fffef7;border:1px solid #cdd4c7;padding:8px 13px;border-radius:8px}
+button{cursor:pointer;font-weight:600}
+button:hover,button:focus-visible{outline:2px solid #297666;outline-offset:1px}
+[aria-pressed=true],.active{background:#20584e;color:white;border-color:#20584e}
+nav{justify-content:space-between;margin-bottom:20px}
+nav button{padding:9px 18px}
+main{padding-top:18px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+aside,.paper{background:#fffef8;border:1px solid #d4d7ca;border-radius:14px;padding:18px}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+aside p,.hint{color:#526760;font-size:14px;margin:5px 0 14px}
+aside button{display:flex;width:100%;align-items:center;gap:8px;margin:6px 0;text-align:left;padding:6px 9px;font-size:14px}
+aside small{display:block;color:#557269;margin:15px 0 6px}
+aside .back{display:none}aside button span{margin-left:auto;font-size:12px}
+.next{background:#e6f3df;border-color:#b6d3ac}
+img{image-rendering:pixelated;mix-blend-mode:multiply;object-fit:contain}
+.scroll{overflow:auto;border:1px solid #cbd3c8;border-radius:14px;background:radial-gradient(#cfdbcd .85px,transparent 1px) 0 0/16px 16px,#e9eee4}
+.map{min-width:760px;position:relative;height:579px}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:20%;height:113px;border:1px solid #b9c9bb;border-top:4px solid var(--ink);padding:6px 4px;box-shadow:0 3px 0 #183e3410}
+.node strong{display:block;font: bold 20px Georgia;color:var(--ink)}
+.node small{color:#51665e}
+.node.selected{outline:3px solid var(--ink);outline-offset:3px}
+.node.end{background:var(--tint)}
+.node.related{border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.node:hover{background:#fff}
+.portraits{font-size:12px;justify-content:center;gap:3px;margin-top:4px;flex-wrap:nowrap}
+.col{position:absolute;top:15px;transform:translateX(-50%);white-space:nowrap;color:#496259}
+.row{margin-top:10px;padding:10px;display:grid;grid-template-columns:1fr repeat(3,1.4fr)}
+.row button{padding:5px;font-size:13px;overflow-wrap:anywhere;height:100%}
+.row img,.index img{display:block;margin:auto}
+.index{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:15px}
+.index button{font-size:13px;overflow-wrap:anywhere}
+.rare:not(.active){background:#fbebcc}
+.foot{padding:14px 0;font-size:14px;color:#496259}
+details{font-size:13px;margin-top:10px}summary{cursor:pointer;font-weight:600}
+@media(max-width:1140px){.layout{grid-template-columns:100%}aside{position:static;max-height:none}header p{margin:0}aside button{max-width:520px}aside .back{display:block}}
+@media(max-width:640px){nav button{padding:8px}.tabs{gap:5px}header p{font-size:13px}.row{grid-template-columns:repeat(3,1fr);gap:4px}.row button:first-child{grid-column:1/-1}.row button{font-size:11px}.map{min-width:740px}.hint{font-size:13px}}
+</style>
+<header><div>
+<svg width="42" height="48" viewBox="0 0 14 16" fill="#ffcf79" aria-hidden="true"><path d="M6 0h3v2H6zM5 3h5v2h2v4h-2v2H8v3H6v-3H4V9H2V5h3zM4 12h2v2H4zm-2-2h2v2H2z"/><path fill="#153d37" d="M5 5h2v2H5zM4 8h6v1H4z"/></svg>
+<h1>Lure atlas</h1><span class="tag">Proposal</span><p id="stats"></p></div></header>
+<main>
+<nav><div class="tabs" id="tabs"></div><input type="search" aria-label="Find a creature" placeholder="Find a creature…" id="search"></nav>
+<div class="layout"><section id="view"></section><aside id="detail" aria-live="polite"></aside></div>
+</main>
+<script>
+const D=__DATA__
+const $=id=>document.getElementById(id)
+const {regions,lures,routes,secrets}=D
+const name=id=>D.names[id].replace(/^./,c=>c.toUpperCase())
+const icon=(id,w=42)=>'<img width="'+w+'" height="'+w+'" alt="" title="'+name(id)+'" src="'+D.icons[id]+'">'
+const button=(html,action,cls='')=>'<button class="'+cls+'" data-action="'+action+'">'+html+'</button>'
+const choices=(list,current,action)=>list.map((s,i)=>'<button aria-pressed="'+(i===current)+'" data-action="'+action+i+'">'+s+'</button>').join('')
+const visit=r=>r.lure+' · '+regions[r.region]
+const stages=routes.filter(r=>r.draw||r.ids.some(id=>secrets.includes(id)))
+const stage=l=>stages.find(r=>r.lure===l)
+const source=l=>stages.filter(r=>r.draw?.lure===l)
+const stationButton=r=>button(visit(r)+' <span>→</span>','visit '+routes.indexOf(r))
+let allStations=false,tab=0,current=stage('Elder'),region=current.region,creature=29,filter=0
+$('stats').textContent=lures.length+' lures   /   '+routes.length+' station visits   /   '+secrets.length+' secret creatures'
+const lines=['Spirit','Wind','Earth','Water'].map(start=>{
+  const path=[start]
+  while(stage(path.at(-1)).draw){
+    const next=stage(path.at(-1)).draw.lure
+    if(path.includes(next))throw Error('Circular lure route')
+    path.push(next)
+  }
+  return path
+})
+const colors=[['#006b64','#cff3e5'],['#98520b','#ffedc6'],['#98520b','#ffedc6'],['#634695','#ece3fa']]
+function point(l){
+  const i=lines.findIndex(line=>line.includes(l)),x=lines[i].indexOf(l)
+  return {x:125+250*x,y:105+135*(i===1&&x>1?1.5:i),col:x,ink:colors[i][0],tint:colors[i][1]}
+}
+function graph(){
+  const related=new Set(lines.filter(line=>line.includes(current.lure)).flat())
+  const edges=stages.filter(r=>r.draw).map(r=>{
+    const a=point(r.lure),b=point(r.draw.lure),x=a.x+100,y=b.x-104
+    return '<path fill="none" stroke="'+a.ink+'" stroke-width="'+(related.has(r.lure)?4:1.7)+'" d="M'+x+' '+a.y+' C'+(x+25)+' '+a.y+' '+(y-25)+' '+b.y+' '+(y-7)+' '+b.y+'"/><path fill="'+a.ink+'" d="M'+y+' '+b.y+'l-10 -5v10Z"/>'
+  }).join('')
+  const cards=stages.map(r=>{
+    const {x,y,ink,tint}=point(r.lure)
+    const faces=r.draw?icon(r.draw.id,38)+name(r.draw.id):r.ids.map(id=>icon(id,39)).join('')
+    return '<button data-action="chain '+r.lure+'" style="left:'+x/10+'%;top:'+y+'px;--ink:'+ink+';--tint:'+tint+'" class="node '+(r.draw?'':'end ')+(current===r?'selected':related.has(r.lure)?'related':'')+'"><strong>'+r.lure+'</strong><small>'+regions[r.region]+'</small><div class="portraits">'+faces+'</div></button>'
+  }).join('')
+  return '<h2>Secret routes</h2><p class="hint">Use each lure at the station shown. Release the pictured visitor to draw the next lure. At the last stop, keep one of three.</p><div class="scroll"><div class="map"><svg viewBox="0 0 1000 579" preserveAspectRatio="none">'+edges+'</svg>'+
+    ['01 · Common','02 · Regional','03 · Regional','04 · Secret'].map((t,i)=>'<small class="col" style="left:'+(12.5+i*25)+'%">'+t+'</small>').join('')+cards+'</div></div><div class="foot">Select a card to see all three visitors. Both Huskfield branches lead to Honeycomb. Repeat a chain to collect the whole trio.</div>'
+}
+function stations(){
+  return '<h2>Station offers</h2><p class="hint">Choose a region. Each row shows one lure and its three visitors. Select a portrait to trace that creature.</p><div class="tabs">'+choices([...regions,'All stations'],allStations?regions.length:region,'region ')+'</div>'+
+    regions.map((label,i)=>!allStations&&i!==region?'':(allStations?'<h3 style="margin-top:20px">'+label+'</h3>':'')+
+    routes.filter(r=>r.region===i).map(r=>'<div class="paper row">'+
+      button(r.lure+' →','visit '+routes.indexOf(r),current===r?'active':'')+
+      r.ids.map(id=>button(icon(id,48)+name(id)+(r.draw?.id===id?'<br>Draw '+r.draw.lure:''),
+        'species '+id,r.draw?.id===id?'next':secrets.includes(id)?'rare':'')).join('')+'</div>').join('')).join('')
+}
+function index(){
+  const query=$('search').value.trim().toLowerCase()
+  const ids=D.names.map((_,i)=>i).filter(id=>D.names[id].toLowerCase().includes(query)&&
+    [true,secrets.includes(id),D.fields.some(f=>f.ids.includes(id)),Object.values(D.edges).some(e=>e.to===id)][filter])
+  if(ids.length&&!ids.includes(creature))creature=ids[0]
+  return '<h2>Creature index</h2><p class="hint">Select a creature to see every way to recruit it. Gold marks a secret.</p><div class="tabs">'+
+    choices(['All','Secret','Field','Evolution'],filter,'filter ')+'<small>'+ids.length+' found</small></div><div class="index">'+
+    ids.map(id=>button(icon(id,64)+name(id),'species '+id,id===creature?'active':secrets.includes(id)?'rare':'')).join('')+'</div>'
+}
+function profile(id){
+  const from=Object.keys(D.edges).find(i=>D.edges[i].to===id)
+  const next=D.edges[id]
+  return '<div class="line">'+icon(id,84)+'<h2>'+name(id)+'</h2></div><small>Recruitment</small>'+
+    (D.starter.includes(id)?'<p>Starter choice</p>':'')+
+    routes.filter(r=>r.ids.includes(id)).map(stationButton).join('')+
+    D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+(f.kind==='Fishing'?'Fishing with Water':f.kind)+'</p>').join('')+
+    (from===undefined?'':button('From '+name(from)+' at Lv. '+D.edges[from].level,'species '+from))+
+    (next?'<small>Evolution</small>'+button(name(next.to)+' at Lv. '+next.level,'species '+next.to):'')+
+    stages.filter(r=>r.draw?.id===id).map(r=>'<small>Release as a visitor</small>'+button(visit(r)+' → '+r.draw.lure,'chain '+r.lure,'next')).join('')
+}
+function sources(l){
+  const t=lures.indexOf(l)
+  if(t>=4)return source(l).map(r=>button(icon(r.draw.id,32)+'<div>'+visit(r)+'<br>Release '+name(r.draw.id)+'</div>','chain '+r.lure)).join('')
+  const plots=regions.filter((_,i)=>D.plots[i]===t).concat(D.extraPlots.filter(p=>p.type===t).map(p=>p.region))
+  return '<p>Harvest in '+plots.join(', ')+'. '+(D.shop.includes(t)?'Also sold at the shop.':'')+'</p><details><summary>Wild GATHER odds by region</summary>'+
+    D.wild.map((group,i)=>{
+      const rows=group.filter(w=>w.type===t).map(w=>name(w.id)+' '+w.chance+'%')
+      return rows.length?'<b>'+regions[i]+'</b> · '+rows.join(', ')+'<br>':''
+    }).join('')+'</details>'
+}
+function inspect(r){
+  const other=routes.filter(v=>v!==r&&v.lure===r.lure)
+  return '<small>'+regions[r.region]+' station</small><h2>'+r.lure+' lure</h2><p>Preview for free. Spend one lure to confirm one choice.</p><small>Keep one visitor</small>'+
+    r.ids.map(id=>button(icon(id,48)+name(id)+'<span>Info ↗</span>','species '+id)).join('')+
+    (r.draw?'<small>Or draw a lure</small>'+button('Release '+name(r.draw.id)+' → '+r.draw.lure,'chain '+r.draw.lure,'next')+'<p>Guaranteed on this visit. The visitor leaves.</p>':
+      secrets.includes(r.ids[0])?'<p>Each secret needs its own visit.</p>':'')+
+    '<small>How to get '+r.lure+'</small>'+sources(r.lure)+
+    (stages.includes(r)?'<small>Full chains</small>'+lines.filter(line=>line.includes(r.lure)).map(line=>'<p>'+line.join(' → ')+'</p>').join(''):'')+
+    (other.length?'<small>Other stations</small>'+other.map(stationButton).join(''):'')
+}
+function render(){
+  const scroll=document.querySelector('.scroll')?.scrollLeft||0
+  $('tabs').innerHTML=choices(['Chains','Stations','Creatures'],tab,'tab ')
+  $('view').innerHTML=[graph,stations,index][tab]()
+  if(tab===0)document.querySelector('.scroll').scrollLeft=scroll
+  $('detail').innerHTML=tab===2?($('view').querySelector('.index button')?profile(creature):'<p>No matching creature.</p>'):inspect(current)
+  $('detail').insertAdjacentHTML('beforeend',button('↑ Back to '+['chains','stations','creatures'][tab],'back','back'))
+  $('detail').scrollTop=0
+}
+$('search').oninput=()=>{
+  tab=2
+  filter=0
+  const id=D.names.findIndex(n=>n.toLowerCase().includes($('search').value.trim().toLowerCase()))
+  if(id>=0)creature=id
+  render()
+}
+document.addEventListener('click',event=>{
+  const b=event.target.closest('button')
+  if(!b)return
+  const [action,key]=b.dataset.action.split(' ')
+  if(action==='back'){window.scrollTo(0,0);return}
+  const i=Number(key)
+  if(action==='tab')tab=i
+  if(action==='filter')filter=i
+  if(action==='region'){
+    allStations=i===regions.length
+    if(!allStations){region=i;current=routes.find(r=>r.region===i)}
+  }
+  if(action==='visit'){if(tab!==1)allStations=false;tab=1;current=routes[i];region=current.region}
+  if(action==='chain'){allStations=false;tab=0;current=stage(key);region=current.region}
+  if(action==='species'){
+    if(tab!==2||$('detail').contains(b)){filter=0;$('search').value=''}
+    tab=2;creature=i
+  }
+  if(tab!==2)$('search').value=''
+  render()
+  if(action==='visit'&&window.innerWidth>1140)document.querySelector('.row .active').scrollIntoView({block:'nearest'})
+  if(action==='chain')document.querySelector('.selected').scrollIntoView({block:'nearest',inline:'nearest'})
+  if(['visit','chain','species'].includes(action)&&window.innerWidth<=1140)$('detail').scrollIntoView({block:'start'})
+  else if(action==='tab'||action==='region')window.scrollTo(0,0)
+})
+render()
+</script></html>

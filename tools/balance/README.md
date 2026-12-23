@@ -282,3 +282,11 @@ node --test tools/tests/{rotation,huskfield,bell}-study_test.mjs
 
 See the [regional balance review](../../docs/reports-archive/2026-12-23-regional-balance.md)
 for findings and the limits of these tests.
+
+### Lure atlas
+
+Run `node tools/balance/build-lure-atlas.mjs` from the FX root to rebuild
+[the offline atlas](../../docs/lure-atlas.html) and [visit table](../../docs/lure-routes.md).
+Use `--check` to detect stale output. Edit `lure-plan.mjs` for the proposed
+station changes. The builder reads packed data and existing front portraits.
+Run `node --test tools/tests/lure-plan_test.mjs` to check reachability and exclusivity.
