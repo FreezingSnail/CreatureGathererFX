@@ -229,3 +229,20 @@ docs/reports-archive/2026-12-23-campaign-battles.md. The progression
 node --test tools/tests/{team-engine,campaign-data,collection-progression,team-tournament,balance-sweep,battle-teams,battle-duel-spike,battle-team-permutations,battle-design-spike-matrix}_test.mjs
 passed 70/70 including compiled damage parity and packed roster checks.
 No AVR gate for this offline tooling study.
+
+## 2026-12-23 · zsoh · Three-member captains
+
+Recorded three creatures for every mainland captain in design section 7.
+Astra Low screened all seven teams. Luna screened Trail separately and
+audited trainer support. Initial Trail tests mixed up defense and attack
+types. The corrected study changes only moves. Dewcap initially gave
+68.4% player wins with injuries. Replacing its partners and validating
+on new seeds reached 79.6%. All seven carry cases met their targets.
+Rested Trail, Dewcap, Market and Grotto exceeded theirs. No game edits.
+
+node tools/balance/trail-study.mjs and node tools/balance/captain-study.mjs
+produced the tables archived in docs/reports-archive/2026-12-23-captain-trios.md.
+5,000 paired runs per case after selection. Workers passed 23 JS tests
+covering captain-study, campaign-data and team-engine. make spec and
+make test-spec passed, plus 3 game-design-spec tests. About 7 minutes
+elapsed including concurrent study work. No AVR gate for offline research.

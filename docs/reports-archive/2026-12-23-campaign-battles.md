@@ -1,5 +1,7 @@
 # Campaign difficulty after scaled XP
 
+**Subsequent design decision.** Every captain will have three creatures. The comparisons below describe the single-creature baseline and the initial experiments. Section 7 of the game design spec supersedes the team-size recommendations.
+
 **Keep the XP curve for the next playtest. Test party formation before Trail and stronger late captain lineups separately.** All seven captains field one creature. The first captain is the main obstacle for a player building a party from scratch. Later battles give a rested trio very little reason to train.
 
 ## What the simulations show

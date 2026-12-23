@@ -205,3 +205,26 @@ Percentages pool equal numbers of captain attempts per leg. Wild rates
 pool encounters. “All +1/+2” requires all three members in that band.
 The paired level experiment changes only HP, keeping the learned moves,
 evolution stage, team order and initial random seed fixed.
+
+## Three-creature captains
+
+All seven captains should field a full team. The study below compares
+candidate trios with the single-creature teams in the current cart. Each
+candidate uses two local partners followed by the original ace. A captain
+can use a subset of the species' attacks. Every species keeps its usual
+defensive types.
+
+```sh
+node tools/balance/trail-study.mjs
+node tools/balance/captain-study.mjs > build/studies/captain-teams.md
+node --test tools/tests/{captain-study,campaign-data,team-engine}_test.mjs
+```
+
+The first command writes `build/studies/trail-teams.md` and compares each
+starter separately. The second evaluates both lineups on the same routes
+and seeds. Read the [captain study](../../docs/reports-archive/2026-12-23-captain-trios.md)
+for exact moves, levels and player win rates. Both policies recruit through
+GATHER and attempt 5–10 extra wild battles per region. A rested party
+recovers before every fight. The other policy rests after every third
+wild attempt and uses at most one earned heal per battle. Both use the
+checkpoint and travel assumptions above.

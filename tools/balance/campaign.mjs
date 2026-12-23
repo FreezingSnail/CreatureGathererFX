@@ -74,11 +74,15 @@ function check(r){
   return r
 }
 
+// offset reserves separate seed ranges for screening and validation.
+// onCaptain observes the live party before the first attempt. Retained
+// snapshots must copy player records, which keep growing on later legs.
 export function simulate(data,runs,scenario){
   const {legs,roster,rule,wildByBase,starter}=data
   const {interval=1,items=false,policyA='reader',swapA=true,probe=false}=scenario
   const totals=legs.map(counters)
-  for(let run=0;run<runs;run++){
+  for(let index=0;index<runs;index++){
+    const run=index+(scenario.offset??0)
     const players=[],seen=new Set()
     const recruit=stream(run+9001)
     function add({id,level}){
@@ -168,6 +172,7 @@ export function simulate(data,runs,scenario){
       row.ready+=Number(team.length===3 && team.every(m=>m.level>peak && m.level<=peak+2))
       row.fresh+=win(check(campaignDuel(team.map(m=>({...m,hp:maxHP(m)})),captain,rule,options)))
       const beforeFight=items?bag:undefined
+      scenario.onCaptain?.(i,team,captain,{...options,bag:beforeFight,oneItem:scenario.oneItem})
       const first=fight(team,captain,options)
       row.captain+=win(first)
       if(!probe && !scenario.lineups)continue

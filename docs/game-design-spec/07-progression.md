@@ -4,6 +4,12 @@
 
 Aim for a regular player's three strongest creatures to reach each captain **one or two levels ahead**. Exploring and training should help. Rushing can leave a party behind, and raising a large collection takes extra battles. Captain victories advance the campaign without granting XP or forcing anyone up to a minimum level.
 
+## Captain teams
+
+**Every mainland captain fields three creatures, including Trail.** This rule applies to all seven captain battles. The captain level in the pacing table is the highest level on the team. Tune the opening challenge through partner levels, move choices and the opportunity to recruit and heal before Trail.
+
+The current game data still gives each captain one creature. The three-creature lineups are under evaluation in the campaign simulator. Compare rested parties with parties that carry injuries into the battle, and check each starter separately before adopting a lineup.
+
 ## Wild victory XP
 
 Every living party member earns its own award once per ordinary wild victory, even if it never entered combat. Switching in battle does not split XP. Knocked-out creatures and creatures in storage earn nothing. GATHER alone gives no XP. A later wild victory still qualifies.
