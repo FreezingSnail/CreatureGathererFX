@@ -300,3 +300,12 @@ without a screenshot. jsdom smoke passed navigation, filters, search and 38
 rows after correcting stale details. Visual layout unverified.
 About 7.5 min elapsed including parallel worker runs (~6 min window),
 focused checks under 5s. Design and JS only, no firmware gate.
+
+## CreatureGathererFX-d2a5 · route poster
+node tools/balance/build-lure-atlas.mjs
+node tools/balance/build-lure-atlas.mjs --check
+node --test tools/tests/lure-plan_test.mjs
+6 passed. Fixed initial missing newline in generator and white sprite contrast
+after rendering with scratch Sharp. XML checks found 126 portraits (14 chain
+cards plus 28 common trios) and 11 releases. About 100s elapsed including
+parallel worker setup (~45s), checks under 2s. No firmware changes.

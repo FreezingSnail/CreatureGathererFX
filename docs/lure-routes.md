@@ -1,6 +1,6 @@
 # Proposed lure routes
 
-[Interactive atlas](lure-atlas.html) · [Design notes](game-design-spec/04-lures.md)
+[Full route map](lure-map.svg) · [Interactive atlas](lure-atlas.html) · [Design notes](game-design-spec/04-lures.md)
 
 Each visit costs one lure on confirmation. Keep one visitor or release the listed visitor for a guaranteed lure. A release works only on its listed visit. The last column shows changes from the packed station tables.
 
