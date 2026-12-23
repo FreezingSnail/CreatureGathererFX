@@ -33,6 +33,11 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveFile.hpp"
 #include "fxdatatest/duel_test_pair.hpp"
+#include "fxdatatest/flag_operand.hpp"
+
+extern uint16_t flag_beta_complete, flag_shellstone_complete, flag_huskfield_complete;
+extern uint16_t flag_dewcap_complete, flag_market_complete, flag_crystal_complete;
+extern uint16_t flag_fossil_complete, flag_started, flag_gift, flag_lesson;
 
 namespace growth_test_detail {
 
@@ -240,6 +245,36 @@ void GrowthLaterEdgeTest(TestSuite &suite) {
 
 // --- wild-win growth terminal ----------------------------------------------
 
+// Exercise the production dispatch with generated flag IDs, including unrelated
+// flags in the same save bytes. A level-19 opponent pays 1,026 before scaling.
+void GrowthCampaignXpTest(TestSuite &suite) {
+    Test test(__func__);
+    installGrowthTable();
+    const uint16_t clears[] = {flag_beta_complete, flag_shellstone_complete,
+        flag_huskfield_complete, flag_dewcap_complete, flag_market_complete,
+        flag_crystal_complete, flag_fossil_complete};
+    const uint8_t references[] = {5, 6, 8, 10, 12, 14, 16};
+    for (uint8_t stage = 0; stage <= 7; ++stage) {
+        resetGame();
+        setFlagById(gameState, flag_started);
+        setFlagById(gameState, flag_gift);
+        setFlagById(gameState, flag_lesson);
+        for (uint8_t j = 0; j < stage; ++j) setFlagById(gameState, clears[j]);
+        const uint8_t level = stage == 7 ? 20 : references[stage] + 5;
+        const uint16_t start = levelExpThreshold(level);
+        seedPartyMember(0, 13, start, kPlant);
+        seedPartyMember(1, 13, levelExpThreshold(3), kPlant);
+        seedPartyMember(2, 13, levelExpThreshold(22), kPlant);
+        BattleFlow::awardWildXp(19);
+        test.assert(storedExp(0), static_cast<uint16_t>(start + (stage == 7 ? 1026 : 256)),
+                    "campaign flags select the per-member taper and release it after Fossil");
+        test.assert(storedExp(1), levelExpThreshold(4), "recruit advances at most one level");
+        test.assert(storedExp(2), static_cast<uint16_t>(levelExpThreshold(22) +
+                    (stage == 7 ? 1026 : 0)), "six levels ahead earns zero before Fossil");
+    }
+    suite.addTest(test);
+}
+
 void GrowthWildWinKitThenLearnTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
@@ -255,11 +290,12 @@ void GrowthWildWinKitThenLearnTest(TestSuite &suite) {
     resetGame();
     const uint16_t before = static_cast<uint16_t>(levelExpThreshold(14) - 1);
     seedPartyMember(0, 15, before, kFire);
-    BattleFlow::awardWildXp(1); // +8 crosses level 14 and the 15->16 edge
+    setFlagById(gameState, flag_dewcap_complete);
+    BattleFlow::awardWildXp(10); // +360 crosses level 14 and the 15->16 edge
 
     test.assert(storedSpecies(0), static_cast<uint8_t>(16),
                 "wild win evolves 15 to 16 at threshold 14");
-    test.assert(storedExp(0), static_cast<uint16_t>(before + 8),
+    test.assert(storedExp(0), static_cast<uint16_t>(before + 360),
                 "exp preserved exactly across evolution");
     test.assert(storedMask(0), static_cast<uint8_t>(0x0F),
                 "target kit replaces stored mask, then target learn row applies");
@@ -281,9 +317,10 @@ void GrowthWildWinLevelUpLearnTest(TestSuite &suite) {
     setLearnRow(1, 13, 12, kFire);
 
     resetGame();
-    const uint16_t below = static_cast<uint16_t>(levelExpThreshold(12) - 8);
+    const uint16_t below = static_cast<uint16_t>(levelExpThreshold(12) - 360);
     seedPartyMember(0, 13, below, kPlant);
-    BattleFlow::awardWildXp(1); // +8 crosses level 12, no evolution edge
+    setFlagById(gameState, flag_dewcap_complete);
+    BattleFlow::awardWildXp(10); // +360 crosses level 12, no evolution edge
 
     test.assert(storedSpecies(0), static_cast<uint8_t>(13),
                 "species without an edge never evolves");
@@ -303,8 +340,8 @@ void GrowthWildWinLevelUpLearnTest(TestSuite &suite) {
     setLearnRow(0, 10, 7, kFire);
     resetGame();
     seedPartyMember(0, 10, 400, kPlant); // level 7, below level 8 threshold 512
-    BattleFlow::awardWildXp(1);           // +8 = 408, still level 7
-    test.assert(storedExp(0), static_cast<uint16_t>(408),
+    BattleFlow::awardWildXp(3);           // +33 = 433, still level 7
+    test.assert(storedExp(0), static_cast<uint16_t>(433),
                 "exp still grows below the next level");
     test.assert(storedMask(0), kPlant,
                 "no learn when neither level rose nor evolved");
@@ -328,6 +365,7 @@ void GrowthWildWinRefusalRetryTest(TestSuite &suite) {
     resetGame();
     const uint16_t before = static_cast<uint16_t>(levelExpThreshold(14) - 1);
     seedPartyMember(0, 15, before, kFire);
+    setFlagById(gameState, flag_dewcap_complete);
     drainSave(); // drain the pending index into a checkpoint
     fillPendingIndex();
     const StoreRecord accepted = readRecord(0);
@@ -336,7 +374,7 @@ void GrowthWildWinRefusalRetryTest(TestSuite &suite) {
     const uint8_t liveLevel = player.party[0].level;
     const uint8_t liveHp = player.creatureHPs[0];
 
-    BattleFlow::awardWildXp(1); // refused: accepted state must stay byte-identical
+    BattleFlow::awardWildXp(10); // refused: accepted state must stay byte-identical
     const StoreRecord afterRefusal = readRecord(0);
     test.assert(sameRecord(afterRefusal, accepted), true,
                 "refused wild growth leaves stored record unchanged");
@@ -350,7 +388,7 @@ void GrowthWildWinRefusalRetryTest(TestSuite &suite) {
                 "refused wild growth keeps live HP");
 
     drainSave(); // persists the accepted pre-growth record and clears pending
-    BattleFlow::awardWildXp(1); // retry recomputes and applies evolve+learn
+    BattleFlow::awardWildXp(10); // retry recomputes and applies evolve+learn
     test.assert(storedSpecies(0), static_cast<uint8_t>(16),
                 "retry applies the pending evolution");
     test.assert(storedMask(0), static_cast<uint8_t>(0x0F),
@@ -516,6 +554,7 @@ inline void GrowthSuite(TestRunner &runner) {
     TestSuite suite("GS-3 growth permanent acceptance");
     GrowthLearnMaskTest(suite);
     GrowthLaterEdgeTest(suite);
+    GrowthCampaignXpTest(suite);
     GrowthWildWinKitThenLearnTest(suite);
     GrowthWildWinLevelUpLearnTest(suite);
     GrowthWildWinRefusalRetryTest(suite);

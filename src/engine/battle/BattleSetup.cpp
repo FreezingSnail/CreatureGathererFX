@@ -32,16 +32,6 @@ void clearState(BattleState &state)
     state.trainerId = 255;
 }
 
-void loadSpecies(Creature &creature, uint8_t id, uint8_t level)
-{
-    const CreatureData_t seed = getCreatureFromStore(id);
-    creature.id = seed.id;
-    creature.level = level;
-    creature.loadDuelTypes(seed);
-    creature.setStats(seed);
-    creature.attackMask = seed.attackMask;
-}
-
 uint8_t trainerSpeciesForSlot(uint8_t slot, uint8_t sourceSpecies)
 {
 #ifdef CGFX_TRAINER_DEMO_EXPANSION
@@ -269,7 +259,7 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
         return true;
     }
 
-    loadSpecies(creature, slot.id, slot.level);
+    creature.loadSpecies(slot.id, slot.level);
     reads = speciesCreatureReads(creature);
     copyCreature(incoming, creature, slot.hp);
     return true;
@@ -310,7 +300,7 @@ void beginWild(BattleState &state, uint8_t creatureId, uint8_t level,
     }
 
     Creature creature;
-    loadSpecies(creature, creatureId, level);
+    creature.loadSpecies(creatureId, level);
     recordSeen(creatureId);
     copyCreature(state.active[static_cast<uint8_t>(Side::Opponent)],
                  creature, creature.hp);

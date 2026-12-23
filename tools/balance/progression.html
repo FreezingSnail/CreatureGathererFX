@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Gatherer · Campaign atlas</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192f32;--sea:#007868;--line:#dadfd6;--rust:#bc4626;--paper:#fffefa}
+body{margin:0;background:#f3f4ed;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1500px;margin:auto;padding:26px 4vw 44px}
+header,.bar,.row,.legend,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,3vw,39px);letter-spacing:-1.6px;line-height:1.2}
+h2{font-size:19px;letter-spacing:-.6px}
+small,.sub{color:#546865;font-size:13px}
+.tag{color:var(--sea);font:700 11px/1.9 ui-monospace,monospace;letter-spacing:1.6px;text-transform:uppercase}
+button,select,input{font:inherit;color:inherit;border:1px solid #cad3c9;border-radius:7px;background:var(--paper);padding:8px 11px;cursor:pointer}
+input{cursor:text}button:hover,select:hover{border-color:var(--sea);background:#edf7ef}
+:focus-visible{outline:3px solid #e89d37;outline-offset:2px}
+select{font-weight:600;max-width:100%}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:hidden}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(365px,1fr);gap:16px;margin:20px 0 16px}
+.pad{padding:17px 20px}
+aside{display:flex;flex-direction:column;gap:14px;min-width:0}
+#map{position:relative;overflow:hidden;background:#10292c;touch-action:none;cursor:grab;flex:1;min-height:470px}
+#map:active{cursor:grabbing}
+.mapCard{display:flex;flex-direction:column}
+canvas,#pins{position:absolute;inset:0;width:100%;height:100%}
+.pin{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;padding:0;background:var(--c);border:1.6px solid #0d2929;border-radius:50%;box-shadow:0 0 0 1px #ffffff70}
+.pin.boss{z-index:1;width:26px;height:26px;font:bold 14px ui-monospace,monospace;border:2px solid white;border-radius:8px;color:#10292c}
+.pin:hover,.pin:focus-visible,.pin.selected{background:var(--c);box-shadow:0 0 0 3px #fff,0 0 0 6px #18353899;z-index:3}
+.actions{gap:5px}.actions button{font-weight:600;min-width:33px;padding:5px 9px}
+.legend{font-size:12px;gap:8px 14px}.dot{display:inline-block;width:10px;height:10px;border-radius:100%;background:var(--c);margin-right:5px}
+.mapFoot{padding:12px 17px}.mapFoot label{cursor:pointer}
+input[type=checkbox]{accent-color:var(--sea);vertical-align:middle;margin:0 4px 2px 0}
+#chart{width:100%;display:block;overflow:visible}
+#chart g{cursor:pointer}
+#chart g:hover rect{fill:#edf3e9}
+#detail{flex:1}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin:13px 0;border-block:1px solid var(--line);padding:10px 0}
+.nums b{font-size:26px;display:block;line-height:1.25;font-variant-numeric:tabular-nums}
+.bad{color:var(--rust)}.good{color:var(--sea)}
+#team{margin:8px 0;gap:5px}
+#team span{background:#eef2ea;padding:4px 8px;border-radius:5px;font-size:13px}
+#team span:first-letter{text-transform:uppercase}
+#scenarioNote{min-height:38px}
+.scroll{overflow:auto;max-height:430px}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+th,td{padding:10px 18px;border-top:1px solid #e5e8e1}
+th{background:#f0f3eb;font-size:12px;position:sticky;top:0;z-index:1}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td button{background:none;color:var(--sea);border:0;font-weight:650;padding:1px 0}
+tbody tr:hover,tr.active{background:#edf7ef}
+details{padding:16px 0;color:#52645f;max-width:960px}summary{font-weight:650;cursor:pointer}details p{margin-top:9px}
+@media(max-width:920px){.layout{grid-template-columns:1fr}#map{min-height:440px}aside{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:710px){aside{display:flex}main{padding:16px 10px}.pad{padding:14px}.mapCard .bar{gap:7px}#map{min-height:410px}.row{gap:6px}select,input{min-width:0;max-width:100%}#query{width:100%}}
+</style>
+<main>
+<header>
+<div><div class="tag">Creature Gatherer FX &nbsp; / &nbsp; Balance study</div><h1>Campaign atlas</h1></div>
+<div><label class="tag" for="scenario">Simulation</label><br>
+<select id="scenario">
+<option value="collection">Persistent collection</option>
+<optgroup label="Historical flat XP">
+<option value="baseline">Flat XP · Direct route</option>
+<option value="explore">Flat XP · 5 extra wins per leg</option>
+<option value="boosted">Flat XP · 4× wild XP</option>
+</optgroup>
+<optgroup label="Historical captain trials">
+<option value="candidate">XP floor · Direct route</option>
+<option value="skip">XP floor · Skip half the fights</option>
+<option value="collect">XP floor · 5 extra wins per leg</option>
+<option value="rotate">XP floor · Rotate slot three</option>
+<option value="fixed">Fixed reward · Direct route</option>
+<option value="fixedExtra">Fixed reward · 5 extra wins per leg</option>
+</optgroup></select></div>
+</header>
+<section id="controls" class="card pad" style="margin-top:18px">
+<div class="bar"><h2>Collection &amp; training</h2><small>Current captain levels · No level floors · 500 seeded runs</small></div>
+<div class="row" style="margin:12px 0">
+<label>Playstyle<br><select id="profile"></select></label>
+<label>Train first<br><select id="policy"><option value="core">First three</option><option value="rotate">Lowest XP</option><option value="evolve">Nearest evolution</option><option value="anchor">Starter + two trainees</option></select></label>
+<label>Extra wild wins / leg<br><select id="effort"><option value="">Profile range</option></select></label>
+<label>KO risk / win<br><select id="ko"><option value="0">0%</option><option value=".1" selected>10%</option><option value=".25">25%</option></select></label>
+<label>Wild XP<br><select id="wildRate"><option value="scaled" selected>Scaled · current</option><option value="uncapped">Scaled · foe only</option><option value="relative">Relative · earlier</option><option value="quadratic">Foe level squared</option><option value="1">1× flat</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select></label>
+<label>Extra wins location<br><select id="deep"><option value="0">Mainland</option><option value=".5">Half deep</option><option value="1">Highest route band</option></select></label>
+<label>Captain XP<br><select id="trainerRate"><option value="0">None</option><option value="1">1× base</option><option value="3">3× base</option><option value="5">5× base</option></select></label>
+</div>
+<p id="summary" class="sub"></p>
+<details><summary>Check XP for an individual party member</summary>
+<p>Scaled XP starts at 2 × foe × (foe + 8). For the penalty, compare the member to the lower of the foe and the current mainland maximum. At four, five or six levels ahead, pay half, a quarter or zero. A win grants at most one level’s XP span. Foe only ignores the mainland maximum. Earlier relative XP multiplies 8 × foe by 10–150% depending on the gap.</p>
+<div class="row" style="margin-top:12px">
+<label>Campaign stage <select id="stage"></select></label>
+<label>Member level <select id="member"></select></label>
+<label>Foe level <select id="foe"></select></label>
+</div>
+<p id="preview"></p>
+</details>
+</section>
+<div class="layout">
+<section class="card mapCard">
+<div class="bar pad"><h2>World map</h2><div class="actions">
+<select id="scope" aria-label="Locations"><option value="all">All 97 opponents</option><option value="boss">7 captains</option><option value="isles">34 postgame</option></select>
+<button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button>
+</div></div>
+<div id="map"><canvas></canvas><div id="pins"></div></div>
+<div class="mapFoot">
+<div class="bar legend"><span><i class="dot" style="--c:#ff8966"></i>Behind</span><span><i class="dot" style="--c:#efc556"></i>Even</span><span><i class="dot" style="--c:#4cdbac"></i>+1 to +2</span><span><i class="dot" style="--c:#8dbfff"></i>+3 or more</span><span><i class="dot" style="--c:#b0bdc2"></i>Unmodeled</span></div>
+<div class="bar legend" style="margin-top:10px"><span>Drag to pan · Scroll to zoom · Numbers mark captains</span><div class="row"><label><input type="checkbox" id="route" checked>Route</label><label><input type="checkbox" id="grass">Wild tiles</label></div></div>
+</div>
+</section>
+<aside>
+<section class="card pad">
+<div class="bar"><h2>Level at each captain</h2><small id="runs">Median of 10,000 runs</small></div>
+<div class="legend" style="margin:8px 0"><span><i class="dot" style="--c:#007868"></i>Player</span><span><i class="dot" style="--c:#bc4626"></i>Captain</span><span id="score"></span></div>
+<svg id="chart" viewBox="0 0 400 187" aria-label="Select a captain to locate them"></svg>
+<p class="sub" id="scenarioNote"></p>
+</section>
+<section class="card pad" id="detail">
+<div class="bar"><div><div class="tag" id="place"></div><h2 id="name"></h2></div><button id="locate">Locate ↗</button></div>
+<div class="nums" id="stats"></div>
+<div id="team" class="row"></div>
+<p id="info" class="sub"></p><p id="extra" class="sub" style="margin-top:5px"></p>
+</section>
+</aside>
+</div>
+<section id="roster" class="card" style="margin-bottom:16px">
+<div class="bar pad"><h2>How much of the collection keeps up?</h2><small>Before each captain · Medians across runs</small></div>
+<div class="scroll"><table><thead><tr><th>Captain</th><th>Wild wins¹</th><th>Boss</th><th>Lead (P10–90)</th><th>Party low</th><th>Above boss</th><th>Party ahead²</th><th>Evolutions</th><th>KOs</th></tr></thead><tbody id="training"></tbody></table></div>
+<div class="mapFoot sub">¹ Route wins + deliberate wins on this leg. ² Share of runs where everyone in the strongest available party exceeds the boss level. Evolutions and KOs are cumulative.</div>
+<div class="bar pad"><h2>One run, slot by slot</h2><select id="checkpoint" aria-label="Inspect roster at captain"></select></div>
+<div class="scroll"><table><thead><tr><th>Slot · Current species</th><th>Joined as</th><th>Source</th><th>Joined at</th><th>Level</th><th>XP</th><th>XP awards</th><th>Missed (KO)</th><th>Next evolution</th></tr></thead><tbody id="members"></tbody></table></div>
+<div class="mapFoot sub">● In the captain party. This is the first seeded run, so its levels may differ from the medians. Stored creatures retain XP.</div>
+<details style="padding:12px 18px"><summary>Assumptions and limits</summary>
+<p>Profiles set recruitment counts and deliberate wins, not observed player behavior. Each leg starts with distinct recruits sampled from local station and renewable field offers, revisiting old regions if needed. Station recruits start at the packed offer level. Fishing and fossil levels use the entering party average within source limits. Lures, duplicate rolls, gathering time and travel costs are omitted.</p>
+<p>Every fight is won. KO risk is the chance that one random party member misses that win’s XP, with recovery before the next fight. Solo wins always survive. Training picks up to three members before each wild win. Nearest evolution prioritizes the fewest XP remaining until an evolution, then defaults to lowest XP. Starter + two trainees keeps the original starter active and uses the same evolution priority for the other two slots. Captains face the three highest-XP members.</p>
+<p>Numeric wild multipliers apply to 8 × foe level per survivor. The current rule and alternatives are explained below the controls. The highest route band is the highest wild ceiling available across the leg and its mainland region. Optional experimental captain rewards use 8 × captain level × the displayed factor, independent of the wild multiplier. Other trainers are excluded. These projections measure XP, not whether the party can win the battles.</p>
+</details>
+</section>
+<section class="card" style="margin-bottom:16px">
+<div class="bar pad"><h2>Historical captain comparison</h2><small>Direct route · Median arrival levels · Select a captain to locate them</small></div>
+<div class="scroll"><table><thead><tr><th>Captain</th><th>Wild wins¹</th><th>Player (flat XP)</th><th>Boss now</th><th>Gap</th><th>Player with floor</th><th>Trial boss</th><th>Gap</th><th>Fixed XP award</th></tr></thead><tbody id="comparison"></tbody></table></div>
+<div class="mapFoot sub">¹ Expected wins on each leg assuming every encounter is won. The final fixed award models a level 22 island entry.</div>
+</section>
+<section class="card">
+<div class="bar pad"><h2>Opponent index <small id="count"></small></h2><div class="row">
+<select id="area" aria-label="Filter by region"><option value="">All regions</option></select>
+<input type="search" placeholder="Find trainer or species" aria-label="Find trainer or species" id="query"></div></div>
+<div class="scroll"><table><thead><tr><th>Opponent</th><th>Region</th><th>Tile (x, y)</th><th>Wild</th><th>Current peak</th><th>Trial peak</th><th>Player</th><th>Gap</th></tr></thead><tbody id="opponents"></tbody></table></div>
+</section>
+<details><summary>How to read this study</summary>
+<p>Each marker sits at the center of the trainer script’s zero-based map tile. Colors compare the median player level before the regional captain with the strongest opponent slot. For other trainers this is a regional reference, not an estimate of when you meet them. The postgame uses a hypothetical level 22 for trial scenarios only.</p>
+<p>The white path follows the campaign test walks, including Bell, Heartseed and Orrery. Gaps represent transfers and omitted detours. The selected region’s walk is highlighted in gold. Wild tiles use the encounter property from the tile sheet. Eligible steps roll independently at 10%. The original nine scenarios assume every fight is won and all three members survive. Persistent collection uses the KO setting above. No retries, losses or optional trainer XP are modeled.</p>
+<p>Historical flat XP runs start at level 3. Each wild win grants 8 × opponent level XP to every survivor. Wild levels follow the party average within local limits. Trials start at 5 and lower the captains. A first clear either grants normal battle XP with a minimum level one above the next captain, or a fixed award equal to the difference between consecutive target XP totals. Both use cubic XP and a level 24 cap. Rotation replaces slot three at each new leg’s local wild minimum. The chart tracks the lead.</p>
+<p>Rebuild from the game repository with <code>node tools/balance/progression.mjs --html build/studies/progression.html</code>.</p>
+</details>
+</main>
+<script>
+/*COLLECTION*/
+const data=/*STUDY*/
+const {fights,journey,bands,proposed,scenarios,grid}=data
+const $=id=>document.getElementById(id)
+const regions=['Starter Town','Shellstone Bay','Huskfield Village','Dewcap Grove','Market City','Crystal Cavern','Fossil Grotto','Postgame']
+const labels=['Trail','Bay','Husk','Dew','Market','Crystal','Fossil']
+let selected=journey[0].boss
+let trial,results
+const board=$('map'),canvas=board.querySelector('canvas'),ctx=canvas.getContext('2d')
+const terrain=document.createElement('canvas'), ink=terrain.getContext('2d')
+terrain.width=terrain.height=4096
+const sheet=new Image()
+const wildTiles=[]
+sheet.onload=()=>{
+  grid.forEach((row,y)=>row.forEach((gid,x)=>{
+    if(!gid)return
+    const t=(gid&1023)-1
+    ink.drawImage(sheet,t%16*16,Math.floor(t/16)*16,16,16,x*16,y*16,16,16)
+    if(data.grass.includes(gid&1023))wildTiles.push([x,y])
+  }))
+  ink.globalCompositeOperation='source-atop'
+  ink.fillStyle='#13383acc'
+  ink.fillRect(0,0,4096,4096)
+  draw()
+}
+sheet.src='data:image/png;base64,'+data.atlas
+const boss=f=>f.id>=24&&f.id<=30
+const peak=f=>trial&&boss(f)?proposed[f.region]:f.peak
+const player=f=>results[f.region]?.median??(trial?22:null)
+const gap=f=>player(f)==null?null:player(f)-peak(f)
+const signed=n=>n==null?'—':n>0?'+'+n:String(n)
+const color=n=>n==null?'#b0bdc2':n<0?'#ff8966':n===0?'#efc556':n<=2?'#4cdbac':'#8dbfff'
+const visible=f=>$('scope').value==='all'||($('scope').value==='boss'?boss(f):f.region===7)
+const desc=f=>f.name+' · '+f.x+', '+f.y+' · Lv. '+peak(f)+' · Gap '+signed(gap(f))
+let cx=90,cy=120,zoom=2
+const pins=fights.map(f=>{
+  const pin=document.createElement('button')
+  pin.className='pin'+(boss(f)?' boss':'')
+  pin.textContent=boss(f)?f.region+1:''
+  pin.onclick=()=>select(f)
+  $('pins').append(pin)
+  return {f,pin}
+})
+function draw(){
+  const w=board.clientWidth,h=board.clientHeight,dpr=window.devicePixelRatio||1
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
+    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0)
+  ctx.clearRect(0,0,w,h)
+  const left=w/2-cx*zoom,top=h/2-cy*zoom
+  ctx.imageSmoothingEnabled=zoom<10
+  ctx.drawImage(terrain,left,top,256*zoom,256*zoom)
+  if($('grass').checked){
+    ctx.fillStyle='#51efac99'
+    for(const [x,y] of wildTiles)ctx.fillRect(left+x*zoom,top+y*zoom,zoom,zoom)
+  }
+  if($('route').checked&&$('scope').value!=='isles'){
+    journey.forEach(({paths},i)=>{
+      ctx.strokeStyle=i===selected.region?'#ffd455':'#ffffffaa'
+      ctx.lineWidth=i===selected.region?3:1.6
+      ctx.beginPath()
+      for(const path of paths)path.forEach(([x,y],j)=>ctx[j?'lineTo':'moveTo'](left+(x+.5)*zoom,top+(y+.5)*zoom))
+      ctx.stroke()
+    })
+  }
+  for(const {f,pin} of pins){
+    const x=left+(f.x+.5)*zoom,y=top+(f.y+.5)*zoom
+    pin.hidden=!visible(f)||x<0||x>w||y<0||y>h
+    pin.style.left=x+'px';pin.style.top=y+'px'
+    pin.classList.toggle('selected',selected.id===f.id)
+    pin.style.setProperty('--c',color(gap(f)))
+    pin.title=desc(f);pin.setAttribute('aria-label',pin.title)
+  }
+}
+function fit(){
+  const points=fights.filter(visible).map(f=>[f.x,f.y])
+  if($('scope').value!=='isles'&&$('route').checked)points.push(...journey.flatMap(j=>j.paths.flat()))
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y
+  cx=x+dx/2+.5;cy=y+dy/2+.5
+  zoom=Math.min((board.clientWidth-60)/dx,(board.clientHeight-60)/dy)
+  draw()
+}
+function scale(factor,x=0,y=0){
+  const old=zoom
+  zoom=Math.max(1,Math.min(48,zoom*factor))
+  cx+=x*(1/old-1/zoom);cy+=y*(1/old-1/zoom)
+  draw()
+}
+$('plus').onclick=()=>scale(1.6)
+$('minus').onclick=()=>scale(1/1.6)
+$('fit').onclick=fit
+board.onwheel=e=>{
+  e.preventDefault()
+  const r=board.getBoundingClientRect()
+  scale(Math.exp(-e.deltaY*.002),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)
+}
+let drag
+board.onpointerdown=e=>{
+  if(e.target.closest('button'))return
+  drag=[e.clientX,e.clientY,cx,cy]
+  board.setPointerCapture(e.pointerId)
+}
+board.onpointermove=e=>{
+  if(!drag)return
+  cx=drag[2]+(drag[0]-e.clientX)/zoom;cy=drag[3]+(drag[1]-e.clientY)/zoom
+  draw()
+}
+board.onlostpointercapture=()=>drag=null
+$('grass').onchange=draw
+$('route').onchange=draw
+$('scope').onchange=()=>{
+  if(!visible(selected))select(fights.find(visible))
+  fit()
+}
+function locate(){
+  if(!visible(selected))$('scope').value='all'
+  cx=selected.x+.5;cy=selected.y+.5;zoom=16
+  draw()
+  board.scrollIntoView({block:'nearest'})
+}
+$('locate').onclick=locate
+function chart(){
+  const x=i=>43+55*i,y=l=>159-l*6.1
+  const leaders=results.map(r=>r.median),opponents=journey.map(j=>peak(j.boss))
+  const line=(levels,c)=>'<polyline points="'+levels.map((l,i)=>x(i)+','+y(l)).join(' ')+'" stroke="'+c+'" stroke-width="2.6" fill="none"/>'+
+    levels.map((l,i)=>'<circle cx="'+x(i)+'" cy="'+y(l)+'" r="4.4" fill="'+c+'" stroke="white"/>').join('')
+  const svg=$('chart')
+  svg.innerHTML=[0,6,12,18,24].map(l=>'<path d="M23 '+y(l)+'H397" stroke="#e2e6dc"/><text x="0" y="'+(y(l)+4)+'" fill="#637472" font-size="11">'+l+'</text>').join('')+
+    line(opponents,'#bc4626')+line(leaders,'#007868')+
+    journey.map(({boss:f},i)=>'<g tabindex="0" role="button" aria-label="'+desc(f)+'"><title>'+desc(f)+'</title><rect x="'+(x(i)-23)+'" width="46" height="185" rx="6" fill="'+(selected.region===i?'#007868':'transparent')+'" fill-opacity=".1"/><text x="'+x(i)+'" y="178" text-anchor="middle" font-size="11.5" font-weight="600" fill="#192f32">'+labels[i]+'</text><text x="'+x(i)+'" y="'+(y(Math.max(leaders[i],opponents[i]))-9)+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+(gap(f)>0?'#007868':'#bc4626')+'">'+signed(gap(f))+'</text></g>').join('')
+  svg.querySelectorAll('g').forEach((g,i)=>{
+    g.onclick=()=>{select(journey[i].boss);locate()}
+    g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}}
+  })
+  $('score').textContent=journey.filter(j=>[1,2].includes(gap(j.boss))).length+' / 7 within +1 to +2'
+}
+function select(f){
+  selected=f
+  const i=f.region,r=results[i],j=journey[i],n=gap(f)
+  $('place').textContent=regions[i]+' · '+f.x+', '+f.y
+  $('name').textContent=f.name
+  $('stats').innerHTML='<div><small>Player</small><b>'+(player(f)??'—')+'</b></div><div><small>Opponent</small><b>'+peak(f)+'</b></div><div><small>Level gap</small><b class="'+(n<0?'bad':n>0?'good':'')+'">'+signed(n)+'</b></div>'
+  $('team').replaceChildren(...f.team.map(t=>{
+    const s=document.createElement('span')
+    s.textContent=t.name+' · Lv. '+(boss(f)?peak(f):t.level)
+    return s
+  }))
+  $('info').textContent='Local wild Lv. '+bands[f.base].join('–')+' · '+(boss(f)?'Current Lv. '+f.peak+' → trial Lv. '+proposed[i]:i===7?'Postgame opponent':'Using the regional captain arrival level.')
+  $('extra').textContent=!j?(trial?'Level 22 is an assumed island entry point.':'The route ends before the islands.') :
+    'Regional route · '+j.rolls.length+' wild tiles crossed · '+(j.rolls.length/10).toFixed(1)+' expected encounters. '+(boss(f)?r.ahead+'% of runs within +1 to +2. ':'')+($('scenario').value==='rotate'?'Slot three reaches Lv. '+r.back+'.':'')
+  chart();index();draw()
+}
+for(const [i,name] of regions.entries())$('area').add(new Option(name,i))
+function index(){
+  const q=$('query').value.trim().toLowerCase(),area=$('area').value
+  const rows=fights.filter(f=>(area===''||f.region===+area)&&[f.name,...f.team.map(t=>t.name)].some(s=>s.toLowerCase().includes(q)))
+  $('count').textContent=rows.length+' / '+fights.length
+  const body=$('opponents')
+  body.replaceChildren()
+  for(const f of rows){
+    const tr=body.insertRow()
+    if(f.id===selected.id)tr.className='active'
+    const b=document.createElement('button')
+    b.textContent=f.name;b.onclick=()=>{select(f);locate()}
+    tr.insertCell().append(b)
+    for(const v of [regions[f.region],f.x+', '+f.y,bands[f.base].join('–'),f.peak,boss(f)?proposed[f.region]:f.peak,player(f)??'—',signed(gap(f))])tr.insertCell().textContent=v
+    tr.lastChild.className=gap(f)<0?'bad':gap(f)>0?'good':''
+  }
+}
+$('query').oninput=index
+$('area').onchange=index
+let collection
+profiles.forEach((p,i)=>$('profile').add(new Option(p.name,i)))
+$('profile').value='1'
+for(const n of [0,5,10,15,20,25,35,50])$('effort').add(new Option(String(n),n))
+journey.forEach(({boss},i)=>$('checkpoint').add(new Option(boss.name,i)))
+$('checkpoint').value='6'
+function members(){
+  const body=$('members')
+  body.replaceChildren()
+  const {edges,names}=data.recruits
+  for(const m of collection.sample[+$('checkpoint').value]){
+    const row=body.insertRow(),edge=edges[m.id]
+    for(const value of [(m.active?'● ':'')+(m.slot+1)+' · '+names[m.id],names[m.original],
+      m.source+' · '+labels[m.leg],m.start,m.lv,m.xp,m.paid,m.missed,
+      edge?names[edge.to]+' at '+edge.level:'—'])row.insertCell().textContent=value
+  }
+}
+$('checkpoint').onchange=members
+const rewardRule=()=>rewards[$('wildRate').value]??(f=>8*f*Number($('wildRate').value))
+regions.forEach((name,i)=>$('stage').add(new Option(name,i)))
+for(const id of ['member','foe']){
+  for(let lv=1;lv<=24;lv++)$(id).add(new Option(String(lv),lv))
+  $(id).onchange=preview
+}
+$('stage').value='6'
+$('member').value='20'
+$('foe').value='16'
+$('stage').onchange=preview
+function preview(){
+  const f=+$('foe').value,l=+$('member').value
+  const leg=journey[+$('stage').value]
+  const max=leg?bands[leg.boss.base][1]:24
+  const room=24**3-l**3
+  const gain=Math.min(room,rewardRule()(f,l,max))
+  $('preview').textContent='Selected rule gives '+gain+' XP. Flat rule gives '+Math.min(room,8*f)+' XP. '+
+    (leg?'Mainland maximum is Lv. '+max+'. ':'After Fossil only the foe level matters. ')+
+    (l===24?'At level cap.':gain?'From the start of Lv. '+l+', '+Math.ceil(((l+1)**3-l**3)/gain)+' wins like this reach the next level.':'This fight cannot advance this member.')
+}
+function runCollection(){
+  preview()
+  const p=profiles[+$('profile').value]
+  const n=+$('effort').value
+  const wins=$('effort').value===''?p.wins:[n,n]
+  collection=collectionStudy(data,{...p,wins,policy:$('policy').value,
+    ko:+$('ko').value,reward:rewardRule(),deep:+$('deep').value,trainerRate:+$('trainerRate').value})
+  results=collection.results
+  const end=results.at(-1)
+  const target=Math.round(results.reduce((total,r)=>total+r.target,0)/results.length)
+  $('summary').textContent=target+'% of captain arrivals have the entire party 1–2 levels ahead. Roster by region: '+p.counts.join(' → ')+'. '+(wins[0]===wins[1]?n:wins.join('–'))+
+    ' extra wild wins per leg. At Fossil, '+end.ready+' of '+end.size+' creatures exceed Lv. 20 in the median run.'
+  $('training').replaceChildren()
+  results.forEach((r,i)=>{
+    const f=journey[i].boss,row=$('training').insertRow(),link=document.createElement('button')
+    link.textContent=f.name
+    link.onclick=()=>{$('checkpoint').value=String(i);members();select(f);locate()}
+    row.insertCell().append(link)
+    for(const v of [r.natural+' + '+r.extra,f.peak,r.median+' ('+r.low+'–'+r.high+')',
+      r.weak,r.ready+' / '+r.size,r.party+'%',r.evolutions,r.misses])row.insertCell().textContent=v
+  })
+  members()
+}
+function preset(){
+  const p=profiles[+$('profile').value]
+  $('policy').value=p.policy
+  $('effort').value=''
+  $('effort').options[0].textContent=p.wins.join('–')+' (profile)'
+}
+preset()
+$('profile').onchange=()=>{preset();refresh()}
+for(const id of ['effort','ko','wildRate','deep','trainerRate','policy'])$(id).onchange=refresh
+function refresh(){
+  const mode=$('scenario').value
+  const persistent=mode==='collection'
+  $('controls').hidden=$('roster').hidden=!persistent
+  $('runs').textContent=persistent?'Median of 500 runs':'Median of 10,000 runs'
+  if(persistent){
+    trial=false
+    runCollection()
+    $('scenarioNote').textContent='Strongest member vs. captain. The weakest party member reaches Fossil at Lv. '+results[6].weak+'. See the full roster below.'
+    select(selected)
+    return
+  }
+  trial=!['baseline','explore','boosted'].includes(mode)
+  results=scenarios[mode]
+  $('scenarioNote').textContent=trial?
+    'Lv. 5 start · '+(mode.startsWith('fixed')?'Fixed first-clear XP preserves exploration gains.':'First clears guarantee a minimum level for survivors.') :
+    'Lv. 3 start · Trainer wins give no XP. The lead reaches Fossil at Lv. '+results[6].median+' against Lv. 20.'
+  select(selected)
+}
+$('scenario').onchange=refresh
+journey.forEach(({boss:f,rolls},i)=>{
+  const row=$('comparison').insertRow(),link=document.createElement('button')
+  link.textContent=f.name
+  link.onclick=()=>{select(f);locate()}
+  row.insertCell().append(link)
+  const now=scenarios.baseline[i].median,after=scenarios.candidate[i].median
+  const award=((proposed[i+1]??21)+1)**3-(proposed[i]+1)**3
+  for(const v of [(rolls.length/10).toFixed(1),now,f.peak,signed(now-f.peak),after,proposed[i],signed(after-proposed[i]),award]){
+    const cell=row.insertCell()
+    cell.textContent=v
+    if(typeof v==='string' && /^[+-]/.test(v))cell.className=+v<0?'bad':'good'
+  }
+})
+refresh()
+new ResizeObserver(fit).observe(board)
+</script>
+</html>

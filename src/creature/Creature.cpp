@@ -43,20 +43,23 @@ void Creature::load(const StoreRecord &record) {
         clearVacancy();
         return;
     }
-    id = record.id;
-    level = levelFromExp(record.exp);
-    CreatureData_t seed = getCreatureFromStore(id);
-    loadDuelTypes(seed);
-    setStats(seed);
+    loadSpecies(record.id, levelFromExp(record.exp));
     attackMask = record.attackMask;
 }
 
+// Share the single species read and stat calculation across wild, trainer
+// and stored creatures. The latter two override the default attack kit.
+void Creature::loadSpecies(uint8_t species, uint8_t atLevel) {
+    const CreatureData_t seed = getCreatureFromStore(species);
+    id = species;
+    level = atLevel;
+    loadDuelTypes(seed);
+    setStats(seed);
+    attackMask = seed.attackMask;
+}
+
 void Creature::loadFromOpponentSeed(CreatureSeed seed) {
-    id = seed.id;
-    CreatureData_t cSeed = getCreatureFromStore(id);
-    loadDuelTypes(cSeed);
-    level = seed.lvl;
-    setStats(cSeed);
+    loadSpecies(seed.id, seed.lvl);
     attackMask = seed.attackMask;
     // loadSprite(cSeed);
 }

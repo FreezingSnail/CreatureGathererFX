@@ -23,7 +23,7 @@ function pick(plan, policy, last, random) {
   return choices[Math.floor(random() * choices.length)];
 }
 
-export function matchup(a, b, rules, {level, trials, seed, policy}) {
+export function matchup(a, b, rules, {level, opponentLevel=level, trials, seed, policy}) {
   let state = (seed ^ Math.imul(a.book, 0x9e3779b1) ^ Math.imul(b.book, 0x85ebca6b)) >>> 0 || 1;
   function random() {
     state ^= state << 13;
@@ -35,7 +35,7 @@ export function matchup(a, b, rules, {level, trials, seed, policy}) {
   const hitA = rules.hits[a.mask], hitB = rules.hits[b.mask];
   let wins = 0, losses = 0, rounds = 0;
   for (let trial = 0; trial < trials; trial++) {
-    let ha = hp(a.seed, level), hb = hp(b.seed, level), x = -1, y = -1;
+    let ha = hp(a.seed, level), hb = hp(b.seed, opponentLevel), x = -1, y = -1;
     while (ha > 0 && hb > 0) {
       const nextX = pick(left, policy, y, random);
       y = pick(right, policy, x, random);

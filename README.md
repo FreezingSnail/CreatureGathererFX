@@ -82,6 +82,12 @@ to earn lures, deposit one at a gathering box, then walk 12 steps and return.
 Each visit offers three choices. Fishing, fossils and evolution also help
 complete the collection.
 
+Each wild victory trains all surviving party members, including those
+you never sent out. Bring new recruits along to catch up. If a creature
+has stopped earning XP, try stronger opponents or clear the next captain.
+See the [wild XP rules](docs/game-design-spec/07-progression.md) for the
+level gaps and regional limits.
+
 The level cap is 24 (13,824 XP). After level 8, each creature gains half
 its previous additional HP, rounded up. Older saves keep their creatures
 and collection progress, with XP and HP limited to the new maximums.

@@ -1,19 +1,38 @@
 # 7. Progression: levels, evolution and stats
 
-## Experience and levels
+## Campaign pacing
 
-- Curve: cumulative exp for level *L* is *L³* (level 1 = 1 exp), stored as a 32-entry u16 table; cap 29,791 at level 31. Level is derived from exp — it is never stored.
-- Gain: `8 × foe level` per ordinary wild win, to every living occupied party member, saturating at the level-31 threshold.
-- Level-up effect: max HP is recomputed from species seed and level; a living member keeps its missing HP (HP grows by the max-HP delta, capped at the new maximum).
+Aim for a regular player's three strongest creatures to reach each captain **one or two levels ahead**. Exploring and training should help. Rushing can leave a party behind, and raising a large collection takes extra battles. Captain victories advance the campaign without granting XP or forcing anyone up to a minimum level.
 
-## Stats model <span class="tag plan">PLANNED</span>
+## Wild victory XP
 
-Authoring currently carries six stat seeds per species (atk, def, spcAtk, spcDef, hp, speed), but the duel reads only **hp**: max HP = `2×level + hpSeed×(level/3) + 30`. The five other seeds are unread in shipping and their trials were measured inert (e.g., a special-defense seed change moved 0/25 matchup pairs). Owner decision (2026-10-17): retire the five dead seeds, keep HP as the only stat, and make the **attack mask the progression/customization axis** — evolution unlocks types now, item-driven custom kits later. One attack-scaling seed and a per-level learnset table remain parked options (see the retired/open section).
+Every living party member earns its own award once per ordinary wild victory, even if it never entered combat. Switching in battle does not split XP. Knocked-out creatures and creatures in storage earn nothing. GATHER alone gives no XP. A later wild victory still qualifies.
 
-## Evolution
+1. Use the defeated wild creature's actual level **F** for the base award `2 × F × (F + 8)`.
+2. For each eligible creature, use its pre-award level **L**. The gap is `L − min(F, R)`, where **R** is the mainland maximum for the current campaign stage. Determine the stage from completed captains, even inside dungeons or when revisiting older areas.
+3. Apply the gap multiplier below, rounding down. This lets tougher dungeon enemies pay more without letting a dungeon bypass the campaign's training limits.
+4. Limit the award to `(L + 1)³ − L³`, the XP span of one level. Add it to existing XP, preserving partial progress, and saturate at 13,824 XP (level 24).
 
-- Edges are explicit authored `from → to @ level` mappings; id adjacency is never inferred. The generator validates duplicates, self/missing targets, thresholds, kit presence and cycles before packing.
-- Live beta edges: `0→1`, `3→4`, `6→7`, each at level 8 (the starter trio).
-- On the same wild-win terminal edge as exp: an instance at or over its edge threshold replaces its species in place, preserving exp, stable slot and current mask, and recomputing types/HP at the unchanged derived level; a living member keeps its missing HP.
-- A refused save write leaves the old species in place — the evolution stays derivable from exp and retries on the next eligible transition. The collection path can evolve boxed instances the same way.
-- <span class="tag plan">PLANNED</span> Growth rearch (`rhs7`): author the full starter chains (`1→2`, `4→5`, `7→8` at level 16) and adopt the target species' kit on evolution, which restores the "instance kit == species kit" invariant and turns stage transitions into type unlocks (crab gains fire at 8; snail gains plant and squid gains fire at 16).
+| Next captain | Trail | Shellstone | Huskfield | Dewcap | Market | Crystal | Fossil | Postgame |
+|---|---|---|---|---|---|---|---|---|
+| Captain level | 8 | 10 | 12 | 14 | 16 | 18 | 20 | — |
+| Reference R | 5 | 6 | 8 | 10 | 12 | 14 | 16 | 24 |
+
+| Member's gap | 3 or less | 4 | 5 | 6 or more |
+|---|---|---|---|---|
+| Share of base XP | Full | Half | Quarter | Zero |
+
+Before Fossil, beating a level 16 wild creature yields 768 XP at level 19, 384 at level 20, 192 at level 21 and zero at level 22. In that same battle a level 3 recruit earns 37 XP, enough to reach level 4 from 27 XP. A level 20 member beating a level 19 dungeon foe earns 513 XP before Fossil and 1,026 XP after it.
+
+## Growth and evolution
+
+- Level derives from cumulative XP. The threshold for level L is `L³`. Saved XP stays in the same two-byte field.
+- Through level 8, maximum HP is `30 + 2 × L + seed × floor(L / 3)`. After 8, add half the further growth of that formula to the level 8 maximum, rounding the increase up. Living members retain missing HP when their maximum changes.
+- Evolution follows explicit authored source, target and level entries. The three starter families evolve at levels 8 and 16. The roster has 50 transitions across 128 species.
+- A qualifying evolution keeps the creature's XP and storage slot, installs the target species' moves and stats, and preserves missing HP. A refused write leaves the previous record intact so evolution can be retried.
+
+## Balance evidence
+
+In 2,000 simulated campaigns per profile, the entire captain party reached the target band at 95% of casual checkpoints, 97% of explorer checkpoints and 77% of collector checkpoints. Their respective training assumptions were 5–10, 10–20 and 20–35 extra wild wins per region. Doubled flat-rate XP reached 67%, 51% and 21% under the same conditions.
+
+These are model results. Each encounter ends in a win, with one random member missing XP on 10% of multi-member wins. In a separate no-KO example, a level 3 recruit alongside two level 20 veterans reached level 20 in 19 mainland Fossil wins. The veterans reached level 22. Check actual training time and party rotation in playtests. Reproduce the comparisons with `node tools/balance/progression.mjs --xp-study`.

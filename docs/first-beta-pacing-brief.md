@@ -1,5 +1,7 @@
 # First-beta pacing and lure economy — brief
 
+> Historical pacing study. Section 7 of the [game design spec](game-design-spec/07-progression.md) supersedes the flat XP award and win counts below.
+
 Pinning input, 2026-10-17 (CreatureGathererFX-jp8.11.26). Scope: `first-beta`.
 This document records control numbers and candidate levers. It authorizes **no
 production number changes**: `data/beta-area.toml` is the contract and its

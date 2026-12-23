@@ -14,6 +14,25 @@ inline uint8_t clampLevel(uint8_t level) {
     return level > LEVEL_MAX ? LEVEL_MAX : level;
 }
 
+// Wild XP scales against the mainland's level frontier and never lets a
+// member jump more than one level from a single win. Rounding is downward.
+inline uint16_t scaledWildXpGain(uint8_t foeLevel, uint8_t level,
+                                 uint8_t mainlandMax) {
+    const uint8_t foe = clampLevel(foeLevel);
+    const uint8_t current = clampLevel(level);
+    const uint8_t frontier = clampLevel(mainlandMax);
+    const uint8_t reference = foe < frontier ? foe : frontier;
+    const uint8_t gap = current > reference ? static_cast<uint8_t>(current - reference) : 0;
+    if (gap >= 6) return 0;
+    uint16_t gain = static_cast<uint16_t>(
+        static_cast<uint8_t>(2u * (foe + 8u)) * foe);
+    if (gap == 4) gain /= 2;
+    else if (gap == 5) gain /= 4;
+    const uint16_t step = static_cast<uint16_t>(
+        static_cast<uint8_t>(3u * (current + 1u)) * current + 1u);
+    return gain < step ? gain : step;
+}
+
 inline uint16_t levelExpThreshold(uint8_t level) {
     level = clampLevel(level);
     const uint16_t squared = static_cast<uint16_t>(level) * level;

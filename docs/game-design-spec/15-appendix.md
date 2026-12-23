@@ -23,21 +23,21 @@
 | FIR | L | L | L | T | W |
 | PLA | W | W | L | L | T |
 
-<span class="w">W</span> = 14, <span class="l">L</span> = 4, <span class="t">T</span> = 6 before the creature matchup multiplier (×1.5 / ×0.5 / ×1).
+<span class="w">W</span> = 14, <span class="l">L</span> = 2, <span class="t">T</span> = 6 before the creature matchup multiplier (×1.5 / ×0.5 / ×1).
 
 ## Experience curve (cumulative, selected levels)
 
-| Level | 1 | 3 | 5 | 8 | 16 | 24 | 31 |
-|---|---|---|---|---|---|---|---|
-| Exp | 1 | 27 | 125 | 512 | 4,096 | 13,824 | 29,791 |
+| Level | 1 | 3 | 5 | 8 | 16 | 24 |
+|---|---|---|---|---|---|---|
+| Exp | 1 | 27 | 125 | 512 | 4,096 | 13,824 |
 
-Exp = L³. Max HP at a level = `2×L + hpSeed×(L/3) + 30`; starter seeds (hp 3–4) give 46–56 HP at level 8 for typical wild creatures.
+XP = L³. Section 7 gives the HP formula and the reduced growth after level 8.
 
 ## Quick numbers
 
 | Constant | Value |
 |---|---|
-| Damage win / chip / trade | 14 / 4 / 6 |
+| Damage win / chip / trade | 14 / 2 / 6 |
 | Matchup modifiers | ×1.5 / ×1.0 / ×0.5 (tenths 15/10/5) |
 | Party size / team pips | 3 per side |
 | Pick options cap | 5 attack types (+ SWAP/WAIT cells) |
@@ -46,8 +46,8 @@ Exp = L³. Max HP at a level = `2×L + hpSeed×(L/3) + 30`; starter seeds (hp 3�
 | Encounter step chance | 10% on encounter tiles |
 | Gather need | clamp(8 + level/2, 8, 24) |
 | Gather flee window | 6 rounds (paused on KO rounds) |
-| Wild win exp | 8 × foe level |
-| Level cap / exp cap | 31 / 29,791 |
+| Wild win exp | 2 × F × (F + 8), adjusted per survivor under section 7 |
+| Level cap / exp cap | 24 / 13,824 |
 | Lure charge / rate by tier | 16/32/64 steps; 1/2/4 per gather round |
 | Item saturation | 99 per stack |
 | Collection capacity | 128 instances × 8 B records |

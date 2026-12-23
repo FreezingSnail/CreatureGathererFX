@@ -45,6 +45,9 @@
 #include "../src/fxdata.h"
 #include "fxdatatest/generated/duel_data.hpp"
 
+#include "fxdatatest/flag_operand.hpp"
+extern uint16_t flag_fossil_complete;
+
 namespace worldMovementFake {
 extern uint8_t pendingButtons;
 }
@@ -1916,22 +1919,22 @@ uint16_t storedExp(uint8_t slot) {
 
 const uint8_t kFull[PARTY_SIZE] = {0, 0, 0};
 
-// An ordinary wild Win grants exactly 8 * opponentLevel to every living occupied
+// An ordinary wild Win grants the scaled award to every living occupied
 // member with no rounding drift; a member that stays below the next threshold
 // keeps its level, its stored exp grows exactly, and its HP is untouched.
 void duelWildWinAwardsExactExp(Test &test) {
     const uint16_t start = levelExpThreshold(3); // level 3
     const uint16_t exps[PARTY_SIZE] = {start, start, start};
     seedPartyInstances(exps, kFull);
-    beginWildWinSession(4, false); // gain = 8 * 4 = 32
+    beginWildWinSession(1, false); // gain = 18
     wildKoToWorld();
 
     test.assert(gameState.state, GameState_t::WORLD, "the ordinary win returns to the world");
-    const uint16_t expected = static_cast<uint16_t>(start + 32);
+    const uint16_t expected = static_cast<uint16_t>(start + 18);
     test.assert(levelExpThreshold(4), static_cast<uint16_t>(64),
                 "the next threshold is 64: the pinned total stays unrounded");
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
-        test.assert(storedExp(i), expected, "stored exp grows by exactly 8 * opponentLevel");
+        test.assert(storedExp(i), expected, "a level-1 foe awards 18 XP");
         test.assert(player.party[i].level, static_cast<uint8_t>(3),
                     "a member below the next threshold keeps its level");
     }
@@ -1945,13 +1948,13 @@ void duelWildWinAwardsExactExp(Test &test) {
 // preserves its missing HP across the increase.
 void duelWildWinLevelUpBoundaries(Test &test) {
     const uint16_t exps[PARTY_SIZE] = {
-        31,   // +32 = 63 = threshold(4) - 1: no level up
-        32,   // +32 = 64 = threshold(4): level 3 -> 4
-        100,  // +32 = 132 > threshold(5): level 4 -> 5, remainder 7
+        45,   // +18 = 63 = threshold(4) - 1: no level up
+        46,   // +18 = 64 = threshold(4): level 3 -> 4
+        114,  // +18 = 132 > threshold(5): level 4 -> 5, remainder 7
     };
     const uint8_t missing[PARTY_SIZE] = {0, 0, 5};
     seedPartyInstances(exps, missing);
-    beginWildWinSession(4, false); // gain = 32
+    beginWildWinSession(1, false); // gain = 18
     wildKoToWorld();
 
     test.assert(storedExp(0), static_cast<uint16_t>(63),
@@ -1977,15 +1980,16 @@ void duelWildWinLevelUpBoundaries(Test &test) {
 
 // Bounded growth: stored experience saturates at the level-24 threshold and
 // old maximum-level records remain capped.
-void duelWildWinLevelCapAt31(Test &test) {
+void duelWildWinLevelCapAt24(Test &test) {
     const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
     const uint16_t exps[PARTY_SIZE] = {
-        static_cast<uint16_t>(cap - 1), // level 30, +248 crosses the cap
+        static_cast<uint16_t>(cap - 1), // level 23, one XP below cap
         cap,                            // already at the cap
         levelExpThreshold(3),
     };
     seedPartyInstances(exps, kFull);
-    beginWildWinSession(31, false); // incoming level clamps to 24; gain = 192
+    setFlagById(gameState, flag_fossil_complete);
+    beginWildWinSession(24, false);
     wildKoToWorld();
 
     test.assert(storedExp(0), cap, "exp saturates exactly at the level-24 threshold");
@@ -1994,19 +1998,20 @@ void duelWildWinLevelCapAt31(Test &test) {
     test.assert(storedExp(1), cap, "an already-capped member stays at the threshold");
     test.assert(player.party[1].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
                 "an already-capped member stays at level 24");
-    test.assert(storedExp(2), static_cast<uint16_t>(levelExpThreshold(3) + 8u * LEVEL_MAX),
-                "an uncapped member still grows by the exact amount");
+    test.assert(storedExp(2), levelExpThreshold(4),
+                "the level-3 party member gains a single level");
+    clearFlagById(gameState, flag_fossil_complete);
 }
 
 // XP and promotion with a middle vacancy (P01): only the real members at
 // slots 0 and 2 grow; the vacant slot gains no exp, no level and no species.
 void duelWildWinXpWithGap(Test &test) {
-    const uint16_t exps[PARTY_SIZE] = {31, levelExpThreshold(3), 32};
+    const uint16_t exps[PARTY_SIZE] = {45, levelExpThreshold(3), 46};
     seedPartyInstances(exps, kFull);
     player.party[1].clearVacancy();
     player.creatureHPs[1] = 0;
     storeAssign(1, 255, 0);
-    BattleFlow::awardWildXp(4); // gain = 32
+    BattleFlow::awardWildXp(1); // gain = 18
     test.assert(storedExp(0), static_cast<uint16_t>(63),
                 "gap XP: slot 0 grows by the exact amount");
     test.assert(player.party[0].level, static_cast<uint8_t>(3),
@@ -2028,10 +2033,10 @@ void duelWildWinAwardsOnce(Test &test) {
     const uint16_t start = levelExpThreshold(3);
     const uint16_t exps[PARTY_SIZE] = {start, start, start};
     seedPartyInstances(exps, kFull);
-    beginWildWinSession(4, false); // gain = 32
+    beginWildWinSession(4, false); // gain = 37
     wildKoToWorld();
 
-    const uint16_t once = static_cast<uint16_t>(start + 32);
+    const uint16_t once = static_cast<uint16_t>(start + 37);
     test.assert(storedExp(0), once, "the first terminal awards once");
     for (uint8_t f = 0; f < 16; ++f) BattleFlow::update(0);
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
@@ -2088,13 +2093,13 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
     BattleFlow::awardWildXp(facts.level);
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                 static_cast<uint8_t>(0), "a plain win grants no lure (P05)");
-    test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
+    test.assert(storedExp(0), static_cast<uint16_t>(start + 37),
                 "exp granted once from facts");
 
     drainBattleResultFrame();
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                 static_cast<uint8_t>(0), "a later frame grants no lure either");
-    test.assert(storedExp(0), static_cast<uint16_t>(start + 32),
+    test.assert(storedExp(0), static_cast<uint16_t>(start + 37),
                 "a later frame grants no second exp");
 }
 
@@ -2173,7 +2178,7 @@ void duelNonWinAwardsNoExp(Test &test) {
     beginWildWinSession(4, true);
     wildKoToWorld();
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
-        test.assert(storedExp(i), static_cast<uint16_t>(start + 32),
+        test.assert(storedExp(i), static_cast<uint16_t>(start + 37),
                     "a gatherable-target KO awards ordinary-win exp (P05)");
 
     // Trainer/boss victory is not an ordinary wild win.
@@ -2194,16 +2199,16 @@ void duelWildWinKoMemberAwardsNothing(Test &test) {
     beginWildWinSession(4, false);
     wildKoToWorld();
 
-    test.assert(storedExp(0), static_cast<uint16_t>(start + 32), "a living member grows");
+    test.assert(storedExp(0), static_cast<uint16_t>(start + 37), "a living member grows");
     test.assert(storedExp(2), start, "a KO member receives no exp");
     test.assert(player.creatureHPs[2], static_cast<uint8_t>(0), "a KO member is never revived");
 }
 
 // Accepted growth survives a v3 checkpoint and reboot exactly.
 void duelWildWinExpSurvivesSave(Test &test) {
-    const uint16_t exps[PARTY_SIZE] = {32, 32, 32}; // each levels 3 -> 4
+    const uint16_t exps[PARTY_SIZE] = {27, 27, 27}; // each levels 3 -> 4
     seedPartyInstances(exps, kFull);
-    beginWildWinSession(4, false); // gain = 32 -> 64 = threshold(4)
+    beginWildWinSession(4, false); // gain = 37 -> 64 = threshold(4)
     wildKoToWorld();
 
     SaveFile save = {};
@@ -2299,7 +2304,7 @@ void duelWildWinEvolvesAtEdge(Test &test) {
     const uint8_t species[PARTY_SIZE] = {0, 3, 6};
     const uint16_t exps[PARTY_SIZE] = {before, before, before};
     seedSpeciesInstances(species, exps, kFull);
-    beginWildWinSession(1, false); // gain 8 crosses the level-8 edge
+    beginWildWinSession(3, false); // gain 33 crosses the level-8 edge
     wildKoToWorld();
 
     test.assert(player.party[0].id, static_cast<uint8_t>(1), "species 0 evolves to 1");
@@ -2309,7 +2314,7 @@ void duelWildWinEvolvesAtEdge(Test &test) {
     test.assert(storedSpecies(2), static_cast<uint8_t>(7), "the third stable slot evolves");
     test.assert(player.party[0].level, static_cast<uint8_t>(8),
                 "the derived level reaches the edge");
-    test.assert(storedExp(0), static_cast<uint16_t>(before + 8),
+    test.assert(storedExp(0), static_cast<uint16_t>(before + 33),
                 "exp is preserved exactly across evolution");
     test.assert(player.party[0].attackMask, static_cast<uint8_t>(18),
                 "species 1 adopts water and plant");
@@ -2330,8 +2335,10 @@ void duelWildWinEvolutionChainMask(Test &test) {
     const uint8_t species[PARTY_SIZE] = {1, 7, 2};
     const uint16_t exps[PARTY_SIZE] = {before, before, before};
     seedSpeciesInstances(species, exps, kFull);
-    beginWildWinSession(1, false); // gain 8 crosses the level-16 edge
+    setFlagById(gameState, flag_fossil_complete);
+    beginWildWinSession(14, false); // crosses the level-16 edge
     wildKoToWorld();
+    clearFlagById(gameState, flag_fossil_complete);
 
     test.assert(player.party[0].id, static_cast<uint8_t>(2), "snail 1 evolves to 2");
     test.assert(player.party[0].attackMask, static_cast<uint8_t>(18),
@@ -2353,15 +2360,15 @@ void duelWildWinNoEdgeNoEvolution(Test &test) {
     installEvolutionFixture();
 
     // Species 0 one below its threshold after the gain: no evolution.
-    const uint16_t below = static_cast<uint16_t>(levelExpThreshold(8) - 9); // +8 stays level 7
+    const uint16_t below = static_cast<uint16_t>(levelExpThreshold(8) - 34); // +33 stays level 7
     const uint8_t edgeSpecies[PARTY_SIZE] = {0, 3, 6};
     const uint16_t exps[PARTY_SIZE] = {below, below, below};
     seedSpeciesInstances(edgeSpecies, exps, kFull);
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
     test.assert(player.party[0].id, static_cast<uint8_t>(0),
                 "below the edge the species is unchanged");
-    test.assert(storedExp(0), static_cast<uint16_t>(below + 8),
+    test.assert(storedExp(0), static_cast<uint16_t>(below + 33),
                 "below the edge the exact exp is stored");
 
     // Non-edge species at level 8 still level up but never evolve.
@@ -2369,7 +2376,7 @@ void duelWildWinNoEdgeNoEvolution(Test &test) {
     const uint8_t plainSpecies[PARTY_SIZE] = {2, 5, 9};
     const uint16_t plainExps[PARTY_SIZE] = {atEdge, atEdge, atEdge};
     seedSpeciesInstances(plainSpecies, plainExps, kFull);
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
     for (uint8_t i = 0; i < PARTY_SIZE; ++i)
         test.assert(player.party[i].id, plainSpecies[i],
@@ -2386,17 +2393,17 @@ void duelWildWinEvolutionOnce(Test &test) {
     const uint8_t species[PARTY_SIZE] = {0, 3, 6};
     const uint16_t exps[PARTY_SIZE] = {before, before, before};
     seedSpeciesInstances(species, exps, kFull);
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
     test.assert(player.party[0].id, static_cast<uint8_t>(1), "the first eligible win evolves");
     const uint16_t afterFirst = storedExp(0);
 
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
     test.assert(player.party[0].id, static_cast<uint8_t>(1),
                 "the evolved target never re-evolves");
     test.assert(storedSpecies(1), static_cast<uint8_t>(4), "the second edge stays evolved");
-    test.assert(storedExp(0), static_cast<uint16_t>(afterFirst + 8),
+    test.assert(storedExp(0), static_cast<uint16_t>(afterFirst + 16),
                 "the target still grows exp");
 }
 
@@ -2410,7 +2417,7 @@ void duelWildWinEvolutionPreservesHP(Test &test) {
     const uint16_t exps[PARTY_SIZE] = {before, before, before};
     const uint8_t missing[PARTY_SIZE] = {0, 5, 255}; // member 2 KO
     seedSpeciesInstances(species, exps, missing);
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
 
     test.assert(player.party[1].id, static_cast<uint8_t>(4), "the damaged member evolves");
@@ -2430,7 +2437,7 @@ void duelWildWinEvolutionSurvivesSave(Test &test) {
     const uint8_t species[PARTY_SIZE] = {0, 3, 6};
     const uint16_t exps[PARTY_SIZE] = {before, before, before};
     seedSpeciesInstances(species, exps, kFull);
-    beginWildWinSession(1, false);
+    beginWildWinSession(3, false);
     wildKoToWorld();
 
     SaveFile save = {};
@@ -2447,7 +2454,7 @@ void duelWildWinEvolutionSurvivesSave(Test &test) {
                 "the evolved species survives reboot");
     test.assert(storedSpecies(2), static_cast<uint8_t>(7),
                 "the third evolved species survives reboot");
-    test.assert(storedExp(0), static_cast<uint16_t>(before + 8),
+    test.assert(storedExp(0), static_cast<uint16_t>(before + 33),
                 "the exact exp survives reboot");
 
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) player.party[i].id = 255;
@@ -3098,8 +3105,8 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     duelWildWinLevelUpBoundaries(xpBoundary);
     suite.addTest(xpBoundary);
 
-    Test xpCap("duelWildWinLevelCapAt31");
-    duelWildWinLevelCapAt31(xpCap);
+    Test xpCap("duelWildWinLevelCapAt24");
+    duelWildWinLevelCapAt24(xpCap);
     suite.addTest(xpCap);
 
     Test xpOnce("duelWildWinAwardsOnce");

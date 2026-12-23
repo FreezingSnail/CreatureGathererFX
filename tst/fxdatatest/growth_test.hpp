@@ -12,6 +12,8 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "flag_operand.hpp"
+extern uint16_t flag_dewcap_complete;
 #include "duel_session_fixture.hpp"
 #include "generated/evolution_data.hpp"
 #include "src/creature/LevelCurve.hpp"
@@ -135,9 +137,10 @@ void test_growth(FxTest &test) {
     const uint8_t masks[3] = {8, 30, 16};
     const uint16_t exps[3] = {
         static_cast<uint16_t>(levelExpThreshold(14) - 1), 999,
-        static_cast<uint16_t>(levelExpThreshold(12) - 8)};
+        static_cast<uint16_t>(levelExpThreshold(12) - 360)};
     seedParty(species, masks, exps, 3);
-    beginWin(1); // +8
+    setFlagById(gameState, flag_dewcap_complete);
+    beginWin(10); // +360 for levels 11 and 13
     winToWorld();
     test.expectEq(static_cast<uint8_t>(gameState.state),
                   static_cast<uint8_t>(GameState_t::WORLD), F("wild w"));
@@ -153,7 +156,7 @@ void test_growth(FxTest &test) {
     StoreRecord r1 = readRecord(1);
     StoreRecord r2 = readRecord(2);
     test.expectEq(r0.id, static_cast<uint8_t>(16), F("15->16"));
-    test.expectEq(r0.exp, static_cast<uint16_t>(exps[0] + 8), F("exp kept"));
+    test.expectEq(r0.exp, static_cast<uint16_t>(exps[0] + 360), F("exp kept"));
     test.expectEq(r0.attackMask, static_cast<uint8_t>(15), F("kit mask"));
     test.expectEq(r1.id, static_cast<uint8_t>(31), F("31 id"));
     test.expectEq(r1.attackMask, static_cast<uint8_t>(29), F("cap4 29"));
@@ -181,15 +184,15 @@ void test_growth(FxTest &test) {
     const uint8_t m16[1] = {16};
     const uint16_t e400[1] = {400};
     seedParty(s10, m16, e400, 1);
-    beginWin(1); // 400 + 8 = 408, still level 7: no learn
+    beginWin(3); // 400 + 33 = 433, still level 7: no learn
     winToWorld();
     WorldEngine::runMap(worldState());
     StoreRecord r10 = readRecord(0);
-    test.expectEq(r10.exp, static_cast<uint16_t>(408), F("flat exp"));
+    test.expectEq(r10.exp, static_cast<uint16_t>(433), F("flat exp"));
     test.expectEq(r10.attackMask, static_cast<uint8_t>(16), F("flat mask"));
     test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(16),
                   F("flat live"));
-    beginWin(31); // +192 = 600 crosses level 8: applies row 10@7 fire
+    beginWin(31); // +169 = 602 crosses level 8: applies row 10@7 fire
     winToWorld();
     WorldEngine::runMap(worldState());
     r10 = readRecord(0);

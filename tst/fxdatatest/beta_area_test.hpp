@@ -14,7 +14,7 @@
 // Independent refusal and replay cases (box before the gift, gift repeat talk,
 // post-completion reminder, ordinary wild-win [[reward.heal]] grant and its
 // real Heal-page spend) moved to tst/fxdatatest/test_beta_area_refusals.ino so
-// the route keeps its own device-flash margin (n2rv.2). The 14-win XP/evolution
+// the route keeps its own device-flash margin (n2rv.2). The six-win XP/evolution
 // ladder, the boss loss/retry, the world menu and the interrupted-save matrix
 // stay in the host suite and the existing device suites (test_duel_session,
 // test_collection, test_save).

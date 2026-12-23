@@ -186,3 +186,32 @@ Ardens. Shipping flash 29,542/29,696 B (154 B free, +10 B vs Switch6),
 static RAM unchanged at 1,910 B. Stack headroom 378 B. Cart 993,536 B.
 Verified build/CreatureGathererFX-Level24.arduboy against the shipping HEX,
 960,649 B data and 32,768 B blank save. 59 GiB disk free.
+
+## 2026-12-23 · 9130 · Wild XP and campaign pacing
+
+Luna implemented the per-survivor award, captain reference and growth
+changes in about 7 min. Updated the spec, campaign atlas and test fixtures.
+Old fixed-XP assertions failed initially. The first four make ram builds
+used 29,866 / 29,762 / 29,768 / 29,784 B. Resolving evolution before
+loading stats fit at 29,680 B. Gate 20261223T191512Z-7735 passed in 159 s
+but left only 16 B. Link flag trials did not help. Compiling audio builds
+with -fno-tree-loop-im reached 29,600 B. Combining award writes and
+scanning the captain bits reached 29,566 B. Sharing species loading across
+wild, stored and trainer creatures reached 29,492 B. Measurements in
+build/studies/scaled-{link,opt}.txt and xp-{compact,shared}.log.
+
+make test-spec passed. 82 node tests passed including 4,608 C++ vs JS
+award comparisons. See build/studies/scaled-js.log. Rebuilt the report
+with node tools/balance/progression.mjs --html build/studies/progression.html
+--xp-study >build/studies/xp-study.md. node build/studies/check-atlas.cjs
+passed map, scenario, party and reward controls for 97 locations.
+
+make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"
+passed 20261223T192146Z-53078 (220 s checks, 1 s RAM). Used sibling
+CreatureGathererTools/target/debug first on PATH. 62,952 host, 346 world,
+1,547 VM, 16 save checkpoints and 53 Ardens suites passed. Growth 42/0,
+win XP 37/0 and audio 347/0 with zero underruns. Shipping 29,492 B flash
+(204 free, 50 B smaller than Level24), 1,910 B static RAM (650 free).
+Verified build/CreatureGathererFX-ScaledXP.arduboy against shipping HEX,
+960,649 B cart data and 32,768 B blank save. About 19 min elapsed from
+claim including worker and both gates. Build 2.1 GiB, disk free 56 GiB.

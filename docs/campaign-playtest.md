@@ -10,7 +10,7 @@ Start the clock when control begins in town. Exclude breaks and record
 each split at the first captain victory. Include detours and retries.
 Count time spent deliberately gaining levels separately within each split.
 
-| Region | Split minutes | Lead level at captain | Losses | Grinding minutes | What slowed the player down? |
+| Region | Split minutes | Party levels at captain | Losses | Grinding minutes | What slowed the player down? |
 | --- | --- | --- | --- | --- | --- |
 | Starter Town | | | | | |
 | Shellstone Bay | | | | | |
@@ -20,6 +20,16 @@ Count time spent deliberately gaining levels separately within each split.
 | Crystal Cavern | | | | | |
 | Fossil Grotto | | | | | |
 | Postgame until first island return | | | | | |
+
+## Training and party changes
+
+Record the levels of all occupied slots before the first attempt at each
+captain. Note the number of wild wins, deliberate training wins, knockouts
+and storage swaps on that leg. The [progression target](game-design-spec/07-progression.md)
+is a party one or two levels above the captain. Keep the target hidden
+from the player. If they train a late recruit, record its starting level
+and how many wins it needs to catch up. Note when a player stays in an
+area after XP stops or reaches the level cap before Fossil.
 
 ## What to observe
 

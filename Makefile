@@ -29,7 +29,7 @@ AUDIO ?= 1
 AVR_AUDIO_DEFINES = -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64
 # AVR GCC 7.3, measured on the complete FX image (9d7x). Keep the audio smoke
 # sketch on the same size profile as shipping C and C++ code.
-AVR_AUDIO_SIZE_FLAGS = -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining
+AVR_AUDIO_SIZE_FLAGS = -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining -fno-tree-loop-im
 AVR_AUDIO_FLAGS = $(if $(filter 1,$(AUDIO)),$(AVR_AUDIO_DEFINES) $(AVR_AUDIO_SIZE_FLAGS))
 AVR_FXTEST_AUDIO_FLAGS = $(if $(filter 1,$(FXTEST_AUDIO)),$(AVR_AUDIO_DEFINES) $(AVR_AUDIO_SIZE_FLAGS) -DATM_FX_COMPACT_DIAG=1)
 AVR_FXTEST_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \

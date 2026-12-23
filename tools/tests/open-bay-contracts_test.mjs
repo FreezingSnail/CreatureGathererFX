@@ -1,5 +1,6 @@
 // Check live area contracts against generated data after make gen.
 import test from 'node:test';
+import {scaledXP} from '../balance/collection.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -338,10 +339,9 @@ test('draw chances pin one valid percent per allowed species and no renewable ma
 // ---------------------------------------------------------------------------
 // Growth pacing arithmetic (CreatureGathererFX-jp8.11.26).
 // ---------------------------------------------------------------------------
-// The brief docs/first-beta-pacing-brief.md pins these controls. Assertions read
-// the shipping sources so a future rebalance (curve, gain constant or encounter
-// level range) fails loudly instead of the numbers silently drifting.
-test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge', () => {
+// The campaign uses per-member awards. The cross-language test checks the
+// entire XP grid against the shipping LevelCurve.hpp implementation.
+test('cubic curve and scaled wild victories to the level-8 edge', () => {
   // LEVEL_EXP[n] = n^3 from the shipping level curve. A04 removed the linked
   // PROGMEM table; LevelCurve.hpp now computes the cumulative threshold with
   // bounded 16-bit cubic arithmetic, so the contract is the level^3 identity
@@ -352,8 +352,8 @@ test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge'
     'LevelCurve.hpp defines the cumulative threshold function');
   assert.ok(/squared\s*\*\s*level/.test(levelCurve),
     'the threshold is the cubic level*squared product');
-  const LEVEL_EXP = Array.from({ length: 32 }, (_, n) => n * n * n);
-  assert.equal(LEVEL_EXP.length, 32, 'the level curve carries 32 cumulative thresholds');
+  const LEVEL_EXP = Array.from({ length: 25 }, (_, n) => n * n * n);
+  assert.equal(LEVEL_EXP[24], 13824);
   assert.equal(LEVEL_EXP[3], 27, 'level-3 threshold is 27');
   assert.equal(LEVEL_EXP[8], 512, 'level-8 threshold is 512');
 
@@ -365,25 +365,21 @@ test('exp curve, ordinary-wild gain constant and win bounds to the level-8 edge'
   const expToEdge = LEVEL_EXP[firstStageLevel] - LEVEL_EXP[startLevel];
   assert.equal(expToEdge, 485, 'exp from level 3 to the level-8 edge is 512-27');
 
-  // Ordinary-wild exp gain is 8 * foeLevel, read from the shipping source.
-  // Packet .12: the helper consumes the copied foe-level fact instead of
-  // the resident battle state (the grants run from the wild_win script).
-  const battleFlow = readText('src/engine/battle/BattleFlow.cpp');
-  const gainMatch = battleFlow.match(
-    /const uint16_t gain = static_cast<uint16_t>\(foeLevel\) \* (\d+)u;/);
-  assert.ok(gainMatch,
-    'BattleFlow.cpp still computes the ordinary-wild gain as foeLevel * constant');
-  const gainPerLevel = Number(gainMatch[1]);
-  assert.equal(gainPerLevel, 8, 'ordinary-wild exp gain constant is 8 * foeLevel');
-
-  const levelMin = encounters.level_min;
-  const levelMax = encounters.level_max;
-  assert.deepEqual([levelMin, levelMax], [2, 5], 'authored encounter levels are 2..5');
-  const minGain = gainPerLevel * levelMin;
-  const maxGain = gainPerLevel * levelMax;
-  assert.deepEqual([minGain, maxGain], [16, 40], 'win gains span 16..40 exp');
-  assert.equal(Math.ceil(expToEdge / maxGain), 13, 'fastest path to the level-8 edge is 13 wins');
-  assert.equal(Math.ceil(expToEdge / minGain), 31, 'slowest path to the level-8 edge is 31 wins');
+  const {level_min:lo, level_max:hi} = encounters;
+  assert.deepEqual([lo,hi], [2,5]);
+  // Compare fixed-foe bounds. In play, party average selects the actual level.
+  const counts = [];
+  for (let foe=lo; foe<=hi; foe++) {
+    let xp = LEVEL_EXP[startLevel], wins = 0;
+    while (xp < LEVEL_EXP[firstStageLevel]) {
+      const gain = scaledXP(foe, Math.floor(Math.cbrt(xp)), hi);
+      assert.ok(gain > 0);
+      xp += gain;
+      wins++;
+    }
+    counts.push(wins);
+  }
+  assert.deepEqual(counts, [28,10,7,6]);
 });
 
 test('boss level 8 and the level-8 edges are the authored contract values', () => {

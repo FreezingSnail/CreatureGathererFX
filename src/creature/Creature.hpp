@@ -44,6 +44,7 @@ class Creature {
     void clearVacancy();
     void load(CreatureData_t seed);
     void load(const StoreRecord &record);
+    void loadSpecies(uint8_t species, uint8_t atLevel);
     void loadFromOpponentSeed(CreatureSeed seed);
 
     void setStats(CreatureData_t seed);

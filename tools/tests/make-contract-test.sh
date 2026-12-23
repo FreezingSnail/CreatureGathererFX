@@ -340,7 +340,7 @@ printf '%s\n' "$audio_build" | grep -Fq '"build/contract/tests/music" .'
 printf '%s\n' "$audio_build" | grep -Fq 'tools/convert-music.c'
 printf '%s\n' "$audio_build" | grep -Fq 'data/music/source/$theme.bin'
 printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
-printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64 -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining"'
+printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64 -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining -fno-tree-loop-im"'
 printf '%s\n' "$audio_build" | grep -E 'compiler.cpp.extra_flags=.*-DCGFX_AUDIO=1' >/dev/null
 audio_fxtest=$(make --no-print-directory -B -n fxtest-build AUDIO=1 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \

@@ -177,81 +177,68 @@ void awardWildHeals() {
 }
 
 namespace {
-
+// Highest completed captain wins, including during revisits and dungeon trips.
+// GrowthCampaignXpTest checks these masks against the generated flag IDs.
+__attribute__((noinline)) uint8_t mainlandXpMax() {
+    const uint8_t later = gameState.flags[1];
+    if (later & 0x02) return LEVEL_MAX; // Fossil
+    const uint8_t earlier = gameState.flags[0];
+    // Shellstone through Crystal occupy five consecutive bits. Each
+    // completed region advances the frontier by two from Trail's six.
+    uint8_t regions = (earlier >> 4) | ((later & 1) << 4);
+    if (!regions) return earlier & 1 ? 6 : 5;
+    uint8_t frontier = 6;
+    do {
+        frontier += 2;
+        regions >>= 1;
+    } while (regions);
+    return frontier;
+}
 } // namespace
 
-// jp8.11.10 / packet .12: the ordinary wild-win dispatch grants exactly
-// 8 * foeLevel (the copied level fact, never a resident BattleState) to
-// every living occupied party instance, once. A KO'd member never receives
-// the reward. Each member's stable store slot is read once: the stored
-// cumulative exp is the growth authority, saturates at the level-24
-// threshold and derives the capped level. A level increase preserves the
-// member's missing HP (the live HP grows by the maximum-HP delta, capped
-// at the new maximum). Every mutation is journaled before the live
-// creature is installed, so a refused write leaves the accepted
-// per-instance state exactly as it was and never invents awarded exp.
-// jp8.11.12: on the same dispatch, a member whose derived level has
-// reached its authored evolution threshold replaces its species with the
-// explicit target in the same stable record, keeping exp and stable slot.
-// The target supplies the new moves and stats at the
-// unchanged derived level and a living member keeps its missing HP (a KO
-// member never reaches this path). A refused write leaves the old species
-// in place, so the pending evolution stays derivable from exp and
-// retryable on the next eligible transition.
+// The wild_win script passes the copied foe level after battle exit. Award
+// each survivor separately. Resolve the final species and its kit before
+// loading stats, keep missing HP, and journal before updating the live party.
+// A refused write leaves the accepted record intact for the next attempt.
 __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
     foeLevel = clampLevel(foeLevel);
-    const uint16_t gain = static_cast<uint16_t>(foeLevel) * 8u;
-    const uint16_t cap = levelExpThreshold(LEVEL_COUNT - 1);
+    const uint8_t mainlandMax = mainlandXpMax();
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         if (player.creatureHPs[i] == 0 || !player.party[i].occupied())
             continue; // vacancy or KO: no reward, no species-255 lookup
         const uint8_t slot = storePartySlot(i);
         StoreRecord record;
-        // A 255/absent stable slot refuses here: storeRead's bound check.
         if (!storeRead(slot, record) || record.id == 255) continue;
         const uint8_t oldMax = player.party[i].hp;
-        uint8_t newMax = oldMax;
         uint8_t newHP = player.creatureHPs[i];
-        const uint16_t room = static_cast<uint16_t>(cap - record.exp);
-        record.exp = room <= gain ? cap : static_cast<uint16_t>(record.exp + gain);
-        Creature grown;
-        grown.load(record); // derived level and stats (one species read)
-        if (grown.level > player.party[i].level) {
-            newMax = grown.hp;
-            const uint16_t grownHp = static_cast<uint16_t>(newHP) +
-                                     static_cast<uint16_t>(newMax - oldMax);
-            newHP = grownHp > newMax ? newMax : static_cast<uint8_t>(grownHp);
-        }
-        const uint8_t target = CreatureEvolution::targetFor(record.id, grown.level);
+        const uint8_t missing = static_cast<uint8_t>(oldMax - newHP);
+        const uint8_t currentLevel = player.party[i].level;
+        const uint16_t gain = scaledWildXpGain(foeLevel, currentLevel, mainlandMax);
+        // storeRead caps XP at 13,824 and the largest award is 1,536.
+        record.exp = clampLevelExp(record.exp + gain);
+        const uint8_t newLevel = levelFromExp(record.exp);
+        const uint8_t target = CreatureEvolution::targetFor(record.id, newLevel);
         const bool evolved = target != CreatureEvolution::NO_TARGET &&
                              target != record.id;
-        const bool levelRose = grown.level > player.party[i].level;
-        if (evolved) {
-            const uint8_t missing = static_cast<uint8_t>(newMax - newHP);
-            record.id = target;
-            // Adopt the target species authored kit: its mask replaces the source
-            // instance mask, so the record and the live member agree again.
-            record.attackMask = readCreatureMask(target);
-            grown.load(record); // target species at the same derived level
-            newMax = grown.hp;
-            newHP = missing >= newMax ? 0 : static_cast<uint8_t>(newMax - missing);
-        }
+        Creature grown = player.party[i];
+        const bool levelRose = newLevel > currentLevel;
         if (evolved || levelRose) {
-            // GS-2(b): post-evolution kit then authored learn rows for the
-            // resulting species at this derived level, in the same write.
+            if (evolved) {
+                record.id = target;
+                record.attackMask = readCreatureMask(target);
+            }
+            grown.load(record);
+            const uint8_t newMax = grown.hp;
+            newHP = missing >= newMax ? 0 : static_cast<uint8_t>(newMax - missing);
             record.attackMask =
-                CreatureEvolution::learnMaskFor(record.id, grown.level, record.attackMask);
+                CreatureEvolution::learnMaskFor(record.id, newLevel, record.attackMask);
             grown.attackMask = record.attackMask;
         }
-        record.hpEncoded = newHP >= newMax ? 0 : static_cast<uint8_t>(newHP + 1);
-        if (!storeWrite(slot, record)) continue; // refused: keep accepted state
-        if (evolved || levelRose) {
-            player.party[i] = grown;
-            player.creatureHPs[i] = newHP;
-        }
+        record.hpEncoded = newHP >= grown.hp ? 0 : static_cast<uint8_t>(newHP + 1);
+        if (!storeWrite(slot, record)) continue;
+        player.party[i] = grown;
+        player.creatureHPs[i] = newHP;
     }
-    // Variable lookup count (per-member creature/evolution reads):
-    // declare everything since the last allowance as this transition.
     FxReadCounter::transitionCurrent();
 }
 

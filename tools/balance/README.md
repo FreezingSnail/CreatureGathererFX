@@ -107,3 +107,46 @@ for a revealed move that beats every active attack. It requires a reserve
 with a counter that is not weak to that move, choosing the largest summed
 matchup damage across the reserve's attacks. It cannot switch twice on the
 same observation. This is one conservative heuristic, not optimal play.
+
+## Campaign atlas
+
+Run `make gen` after source changes to refresh the packed cart. From the game
+repository root, generate the standalone map and the text report.
+
+```sh
+mkdir -p build/studies
+node tools/balance/progression.mjs --html build/studies/progression.html
+node tools/balance/progression.mjs > build/studies/progression.md
+```
+
+Open `build/studies/progression.html` locally. Select a chart point or trainer
+to locate them. The map uses the authored tiles, script positions and test
+journey. Non-captain gaps use regional arrival estimates. The study assumes
+every fight is won and does not model combat outcomes. Regenerate after edits
+to the map, trainers, encounter tables or journey fixtures.
+
+The HTML opens with persistent collections. Profiles specify recruits and
+training wins per region. The map tracks the highest-level member, while
+the training table reports the lowest level in the strongest party and
+the fraction of runs where the entire party exceeds the captain. The roster
+view follows individual members through one seeded run. The original
+direct-route comparisons remain available in the simulation dropdown
+and the Markdown report. Run the model checks after generation with
+`node --test tools/tests/collection-progression_test.mjs`.
+
+### Wild XP experiments
+
+Run `node tools/balance/progression.mjs --xp-study > build/studies/xp-study.md`
+after cart generation. The report compares wild rewards with the current
+captains and no trainer rewards. Each profile uses 2,000 runs starting at
+seed index 100,000, separate from the 500 interactive atlas runs. The
+target requires every captain party member to be one or two levels ahead.
+The atlas chart and map show only the leading member.
+
+The scaled firmware rule pays each surviving member separately. For foe
+level F and member level L, start at 2 × F × (F + 8). Compute the gap as
+L minus the lower of F and the current mainland maximum (5, 6, 8, 10, 12,
+14, 16 in captain order). At gaps 4 and 5 divide by 2 and 4 respectively,
+rounding down. At 6 or more pay zero. After Fossil, use F alone for the
+gap. Limit each award to (L + 1)³ − L³ and cumulative XP to 24³.
+A nonzero reward can advance at most one level. No game data is written.

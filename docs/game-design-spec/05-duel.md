@@ -33,7 +33,7 @@ The shipped battle is a hidden-simultaneous-pick duel over a five-type complete 
 
 | Case | Result |
 |---|---|
-| Attack vs attack, one beats the other | Winner deals **14**, loser chips **4** |
+| Attack vs attack, one beats the other | Winner deals **14**, loser chips **2** |
 | Attack vs attack, mirror or neutral | Both deal **6** (trade) |
 | Attack vs voluntary switch | The incoming creature takes **6** base damage (3 resisted, 6 neutral, 9 weak). Switching against WAIT deals no damage |
 | Both switch | No damage |
@@ -67,7 +67,7 @@ On a reading turn: pick a countering attack if the active kit has one; otherwise
 
 ## Rewards on the terminal edge
 
-- **Ordinary wild win:** every living occupied party member gains `8 × foe level` exp; authored heals apply on the terminal edge (saturating counts).
+- **Ordinary wild win:** apply authored heals and calculate scaled XP separately for each surviving party member using section 7.
 - **GATHER hit:** one lure item (named in feedback, count shown) is granted at acceptance, even if the enemy reply KOs; the foe creature is never stored from battle — spend the lure at the box to choose a creature.
 - **Trainer/boss win:** the authored victory flag gates the ending once; re-visits only repeat a reminder, with no repeated reward.
 - Misses, escapes, losses and draws award no lure; heals/XP apply only via the authored wild-win script.

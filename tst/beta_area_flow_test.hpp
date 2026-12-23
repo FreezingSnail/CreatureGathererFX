@@ -834,24 +834,20 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     const uint8_t ladderMaterialItem = RewardFixture::materialItem[14];
     const uint8_t lureBeforeLadder = item::inventoryCount(
         player.inventory, item::ItemKind::Lure, ladderMaterialItem);
-    for (uint8_t win = 1; win <= 14; ++win) {
+    const uint16_t ladder[] = {64, 125, 216, 343, 473, 603};
+    for (uint8_t win = 1; win <= 6; ++win) {
         // Accelerated checkpoint: the authored rest tile is proven above; the
-        // 14-win ladder heals between battles so the exact XP/evolution edge
+        // six-win ladder heals between battles so the exact XP/evolution edge
         // is measured without repeating the free-rest walk each time.
         player.healParty();
         uint8_t level = Encounter::partyAverageLevel(player.party);
         if (level < 2) level = 2;
         if (level > 5) level = 5;
-        const uint16_t before = [&]() {
-            StoreRecord record;
-            storeRead(0, record);
-            return record.exp;
-        }();
         ordinaryWin(14, level);
         StoreRecord record = {};
         storeRead(0, record);
-        flow.assert(record.exp, static_cast<uint16_t>(before + 8u * level),
-                    "each ordinary win grants exactly 8 x opponent level");
+        flow.assert(record.exp, ladder[win - 1],
+                    "scaled wild XP tracks the level-dependent win ladder");
         flow.assert(item::inventoryCount(player.inventory,
                                          item::ItemKind::Consumable, 0),
                     win, "each ordinary win banks the first authored heal once");
@@ -869,8 +865,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     for (uint8_t i = 0; i < 3; ++i) {
         StoreRecord record = {};
         storeRead(i, record);
-        flow.assert(record.exp, static_cast<uint16_t>(539),
-                    "fourteen authored wins land on exact cumulative exp");
+        flow.assert(record.exp, static_cast<uint16_t>(603),
+                    "six authored wins land on exact cumulative exp");
         flow.assert(levelFromExp(record.exp), static_cast<uint8_t>(8),
                     "the party reaches the authored level-8 evolution edge");
         flow.assert(player.party[i].level, static_cast<uint8_t>(8),
@@ -884,19 +880,19 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "species 6 evolves to 7 at level 8");
     flow.assert(EVOLVE_EXP, static_cast<uint16_t>(512),
                 "the evolution edge is the authored 512 threshold");
-    flow.assert(hud.wins, static_cast<uint8_t>(14),
-                "the measured ordinary win count is inside the derived 13..31 band");
+    flow.assert(hud.wins, static_cast<uint8_t>(6),
+                "the measured ordinary win count is inside the derived 6..28 band");
 
     // --- a Heal acquired by ordinary play, spent in a later duel ------------
-    // The ladder's fourteen ordinary wins banked the authored drops; the last
+    // The ladder's six ordinary wins banked the authored drops; the last
     // win left the hero injured through the real damage path. This duel reads
     // and takes the Heal from the live bag (no injected inventory) and proves
     // the authored 16-point restore lands before the wild's committed hit.
     installConsumableFixture();
     const uint8_t healsBefore = item::inventoryCount(
         player.inventory, item::ItemKind::Consumable, 0);
-    flow.assert(healsBefore, static_cast<uint8_t>(14),
-                "fourteen ordinary wins bank fourteen authored heals");
+    flow.assert(healsBefore, static_cast<uint8_t>(6),
+                "six ordinary wins bank six authored heals");
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().setRng({flexibleBattleRng});
@@ -1130,11 +1126,11 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the completed boss reminder keeps completion, no refight");
 
     // --- final damage battle for a non-default saved HP ---------------------
-    const uint8_t beforeFinal = player.creatureHPs[0];
+    const uint8_t missingBefore = player.party[0].hp - player.creatureHPs[0];
     ordinaryWin(14, 5);
     flow.assert(player.creatureHPs[0],
-                static_cast<uint8_t>(beforeFinal - DUEL_HALF_CHIP * 3),
-                "the final ordinary win costs the authored chip damage");
+                static_cast<uint8_t>(player.party[0].hp - missingBefore - DUEL_HALF_CHIP * 3),
+                "the level-9 increase preserves missing HP including the final chip damage");
 
     // --- full bag: mature harvest is held, not lost -------------------------
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_TIER1_TYPE0,
@@ -1188,7 +1184,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the reload restores the party HP");
     StoreRecord restored = {};
     flow.assert(storeRead(0, restored), true, "the reload restores the collection");
-    flow.assert(restored.exp, static_cast<uint16_t>(579),
+    flow.assert(restored.exp, static_cast<uint16_t>(733),
                 "the reload restores exact stored experience");
     flow.assert(storeRead(3, restored), true, "the captured instance survives reload");
     flow.assert(restored.id, static_cast<uint8_t>(9),

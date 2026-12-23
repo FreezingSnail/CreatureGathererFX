@@ -102,6 +102,18 @@ void CreatureLevelCurveTest(TestSuite &t) {
     }
     test.assert(levelFromExp(65535), LEVEL_MAX,
                 "Experience above the final threshold caps at maximum level");
+    test.assert(scaledWildXpGain(8, 11, 8), static_cast<uint16_t>(256),
+                "gap three earns full base XP");
+    test.assert(scaledWildXpGain(8, 12, 8), static_cast<uint16_t>(128),
+                "gap four earns half base XP");
+    test.assert(scaledWildXpGain(8, 13, 8), static_cast<uint16_t>(64),
+                "gap five earns quarter base XP");
+    test.assert(scaledWildXpGain(8, 14, 8), static_cast<uint16_t>(0),
+                "gap six earns no XP");
+    test.assert(scaledWildXpGain(24, 1, 16), static_cast<uint16_t>(7),
+                "one win cannot advance more than one cubic level");
+    test.assert(scaledWildXpGain(99, 99, 99), static_cast<uint16_t>(1536),
+                "XP arithmetic clamps input levels before calculating");
     t.addTest(test);
 }
 
