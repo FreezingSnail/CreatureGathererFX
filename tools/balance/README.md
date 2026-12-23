@@ -150,3 +150,58 @@ L minus the lower of F and the current mainland maximum (5, 6, 8, 10, 12,
 rounding down. At 6 or more pay zero. After Fossil, use F alone for the
 gap. Limit each award to (L + 1)³ − L³ and cumulative XP to 24³.
 A nonzero reward can advance at most one level. No game data is written.
+
+## Campaign battle study
+
+Use the current generated FX cart and headers. From the FX root run
+
+```sh
+mkdir -p build/studies
+node tools/balance/campaign.mjs 5000 > build/studies/campaign.md
+node --test tools/tests/{campaign-data,team-engine,collection-progression}_test.mjs
+```
+
+The study replays seven checkpoints with individual HP, survivor XP, learned
+moves and evolutions. It uses the same route as the atlas (123 qualifying
+steps, independent 10% encounter rolls). Each leg also has 5–10 extra
+mainland battle **attempts** unless marked route only. Sample the ten slots
+in the base encounter table with their original repetitions. Clamp the
+occupied party's mean level, rounded down, to the local band. Dungeon
+denotes the route's dungeon tables, not a measured difficulty rank.
+
+- **Rest each fight** gives a starter and two distinct regional recruits
+  before training. It isolates combat with free recovery. Route only,
+  random attacks and solo starter vary one setup at a time, except random
+  attacks also disables switching. Rotate six trains the lowest-XP three
+  out of 3/4/4/5/5/6/6 available creatures, recruiting at the local offer
+  minimum. Captains face the three highest-XP creatures, strongest first.
+- **Gather** begins with one starter. Until the party fills, try once on
+  the opening turn if a lure is available. Use the packed draw chance and
+  grant on success even if the player loses. Afterward assume access to the
+  current region's station, prefer an unseen member of the lure's triple
+  and equip immediately. No travel cost, repeated draws or escape.
+- **Carryover** starts each leg rested and keeps injuries until the
+  specified rest interval or defeat. Rest every 3 restores after each
+  third wild attempt including just before the captain if due. A failed
+  battle includes draws, heals the party and pays no XP. Do not count
+  return travel or retries. Sample the next leg regardless of captain
+  outcome. Rates describe first attempts conditional on reaching each
+  checkpoint, not the probability of completing a run without a loss.
+- **Items** start empty. Each wild victory adds one Heal 16 and Heal 32
+  up to 99 each. At 20 HP or less spend a turn on the largest fully useful
+  available heal, before the enemy hit. This aggressive policy can spend
+  multiple items in one fight. The one-item case limits use to one per
+  battle. No shops. Fresh replays remove injuries and items at the captain.
+- **Actions** use the existing reader policy (occasionally counter the
+  previous attack, otherwise favor type advantage) and switch only with a
+  revealed losing matchup and a safe counter. Opponents use the game's
+  tier choice, packed kits, personas and read rates. Seeds restart at each
+  encounter. The JS study exercises game rules with modeled player actions.
+  It does not replay the whole device RNG stream or measure real players.
+  Optional trainers, deliberate matchups, detours and biased lure tables
+  are outside the route. The alternative lineups change no game data.
+
+Percentages pool equal numbers of captain attempts per leg. Wild rates
+pool encounters. “All +1/+2” requires all three members in that band.
+The paired level experiment changes only HP, keeping the learned moves,
+evolution stage, team order and initial random seed fixed.

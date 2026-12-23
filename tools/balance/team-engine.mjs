@@ -76,7 +76,7 @@ function switchTarget(team, hps, current, opponent, rules, lastAttack, observati
   return chosen;
 }
 
-function incomingDamage(attacker, incoming, rules) {
+function incomingDamage(attacker, incoming, rules, base = SWITCH_HIT) {
   let modifier = 1;
   let resisted = false;
   for (let type = 0; type < rules.chart.length; type++) {
@@ -86,7 +86,7 @@ function incomingDamage(attacker, incoming, rules) {
     if (value === 0.5) resisted = true;
   }
   if (modifier === 1 && resisted) modifier = 0.5;
-  return Math.max(1, Math.round(SWITCH_HIT * modifier));
+  return Math.max(1, Math.round(base * modifier));
 }
 
 /**
@@ -156,3 +156,122 @@ export function duel(teamA, teamB, rule, options = {}) {
 }
 
 export {MAX_ROUNDS};
+
+// src/lib/random.cpp: a committed opponent pick consumes even bound-one draws.
+// The player policy uses its own sweep stream and never advances the game RNG.
+function battleRoll(rng, bound) {
+  let x = rng.value;
+  x ^= (x << 7) & 65535;
+  x ^= x >>> 9;
+  x ^= (x << 8) & 65535;
+  rng.value = x;
+  return ((x >>> 8) * bound) >>> 8;
+}
+
+function predict(history, persona, rng) {
+  if (!history.length || persona === 'reader') return history.at(-1);
+  const n = history.length - Number(persona === 'anti_repeat');
+  if (!n) return history.at(-1);
+  const counts = [0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) counts[history[i]]++;
+  const best = Math.max(...counts);
+  const ties = [];
+  for (let i = 0; i < counts.length; i++) if (counts[i] === best) ties.push(i);
+  return ties[battleRoll(rng, ties.length)];
+}
+
+// BattleSession::duelCommitOpponent and DuelKernel::predictPlayerType.
+function commitOpponent(team, hps, active, player, rule, persona, rate, history, rng) {
+  const moves = team[active].moves;
+  if (!moves.length) return {move: -1};
+  let pool;
+  if (persona !== 'random' && battleRoll(rng, 100) < rate) {
+    const guess = predict(history, persona, rng);
+    if (guess !== undefined) {
+      const beats = move => rule.chart[move][guess] === 2;
+      pool = moves.filter(beats);
+      if (!pool.length) {
+        const target = team.findIndex((member, i) =>
+          i !== active && alive(hps, i) && member.moves.some(beats));
+        if (target >= 0) return {target, move: -1};
+      }
+    }
+    // Even an opening read with no history bypasses the tier preference.
+    if (!pool?.length) pool = moves;
+  } else {
+    const hits = rule.hits[player.mask];
+    const best = Math.max(...moves.map(m => hits[m][m]));
+    pool = moves.filter(m => hits[m][m] === best);
+  }
+  return {move: pool[battleRoll(rng, pool.length)]};
+}
+
+function campaignDamage(move, reply, victim, switched, rule) {
+  if (move < 0) return 0;
+  if (reply < 0) return incomingDamage(move, victim, rule, switched ? SWITCH_HIT : 14);
+  return rule.hits[victim.mask][move][reply];
+}
+
+/**
+ * One combat-only encounter, optionally trying GATHER on turn one. Supply
+ * sweep rows (ascending unique folded moves) with level and optional current
+ * hp. Optional bag counts [16 HP, 32 HP] are copied and carried out.
+ * Slot order is permanent. The seed's low 16 bits start at opponent commit.
+ * Default wild AI uses tier preference. Pass trainer persona and percentage
+ * readRate from duel.toml. Only voluntary switches count. As in duel(), -2
+ * indicates the study round limit, including mutually unusable kits.
+ */
+export function campaignDuel(teamA, teamB, rule, {
+  seed = 1, swapA = false, policyA = 'reader', persona = 'random', readRate = 0, bag: inventory, gatherChance = 0, oneItem = false,
+} = {}) {
+  if (![teamA, teamB].every(team => team.length >= 1 && team.length <= 3))
+    throw Error('Each campaign team needs one to three creatures');
+  if (!['reader', 'uniform', 'tier'].includes(policyA)) throw Error('Unknown policy: ' + policyA);
+  if (!['random', 'reader', 'frequency', 'anti_repeat'].includes(persona))
+    throw Error('Unknown persona: ' + persona);
+  const bag = inventory?.slice();
+  const current = row => row.hp ?? hp(row.seed, row.level);
+  const hpA = teamA.map(current), hpB = teamB.map(current);
+  const player = {value: seed >>> 0 || 1}, opponent = {value: (seed & 65535) || 1};
+  const history = [], switches = [0, 0];
+  let usedItem = false, gathered = false, a = firstLive(hpA), b = firstLive(hpB), rounds = 0;
+  let lastB = -1, observation = 0, used = -1;
+  while (a >= 0 && b >= 0 && rounds < MAX_ROUNDS) {
+    const oldA = a, oldB = b;
+    const {move: moveB, target: targetB = -1} =
+      commitOpponent(teamB, hpB, b, teamA[a], rule, persona, readRate, history, opponent);
+    // Study policy: spend the largest fully useful heal before considering
+    // a switch. The active takes the committed attack as a default win.
+    let heal = 0;
+    const gathering = !rounds && gatherChance > 0;
+    if (gathering) gathered = battleRoll(opponent, 100) < gatherChance;
+    if (!gathering && bag && !(oneItem && usedItem) && hpA[a] <= 20) {
+      const missing = hp(teamA[a].seed, teamA[a].level) - hpA[a];
+      if (missing >= 32 && bag[1] > 0) { heal = 32; bag[1]--; }
+      else if (missing >= 16 && bag[0] > 0) { heal = 16; bag[0]--; }
+      hpA[a] += heal;
+      if (heal) usedItem = true;
+    }
+    const targetA = !gathering && !heal && swapA
+      ? switchTarget(teamA, hpA, a, teamB[b], rule, lastB, observation, used) : -1;
+    const moveA = gathering || heal || targetA >= 0 || !teamA[a].moves.length ? -1
+      : chooseAttack(teamA[a], teamB[b], rule, policyA, lastB, player);
+    if (targetA >= 0) { a = targetA; switches[0]++; used = observation; }
+    if (targetB >= 0) { b = targetB; switches[1]++; }
+    hpA[a] = Math.max(0, hpA[a] - campaignDamage(moveB, moveA, teamA[a], a !== oldA, rule));
+    hpB[b] = Math.max(0, hpB[b] - campaignDamage(moveA, moveB, teamB[b], b !== oldB, rule));
+    if (moveA >= 0) {
+      if (history.length === 8) history.shift();
+      history.push(moveA);
+    }
+    if (moveB >= 0) { lastB = moveB; observation++; }
+    if (!hpA[a]) a = hpA[oldA] ? oldA : firstLive(hpA);
+    if (!hpB[b]) b = hpB[oldB] ? oldB : firstLive(hpB);
+    rounds++;
+  }
+  const winner = a < 0 ? (b < 0 ? -1 : 1) : b < 0 ? 0 : -2;
+  const result = {winner, rounds, switches, hpA, hpB};
+  if (gatherChance) result.gathered = gathered;
+  if (bag) result.bag = bag;
+  return result;
+}

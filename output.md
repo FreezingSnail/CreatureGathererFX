@@ -215,3 +215,17 @@ win XP 37/0 and audio 347/0 with zero underruns. Shipping 29,492 B flash
 Verified build/CreatureGathererFX-ScaledXP.arduboy against shipping HEX,
 960,649 B cart data and 32,768 B blank save. About 19 min elapsed from
 claim including worker and both gates. Build 2.1 GiB, disk free 56 GiB.
+
+## 2026-12-23 · o3km · Campaign battle research
+
+Astra Low added campaign combat. Luna built the data join and audited
+recovery. Parent verified packed trainer kits, added gathering, campaign
+runs and paired controls. About 8 min elapsed including concurrent workers
+(about 2 min). Research only. No changes to firmware or game data.
+node tools/balance/campaign.mjs 5000 >build/studies/campaign.md
+ran 14 cases. Snapshot and recommendations in
+docs/reports-archive/2026-12-23-campaign-battles.md. The progression
+--html output compared byte-identical after route extraction.
+node --test tools/tests/{team-engine,campaign-data,collection-progression,team-tournament,balance-sweep,battle-teams,battle-duel-spike,battle-team-permutations,battle-design-spike-matrix}_test.mjs
+passed 70/70 including compiled damage parity and packed roster checks.
+No AVR gate for this offline tooling study.

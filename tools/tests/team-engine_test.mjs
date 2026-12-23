@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {duel, MAX_ROUNDS} from '../balance/team-engine.mjs';
+import {charts} from '../balance/run.mjs';
+import {campaignDuel, duel, MAX_ROUNDS} from '../balance/team-engine.mjs';
 
 const team = (book, move, mask = 1, seed = 0, reserveMove = move, reserveMask = mask) => [0, 1, 2].map(i => ({
   book: book + i, name: `c${book + i}`, seed,
@@ -97,4 +98,75 @@ test('opponent picks against outgoing defense but hits the incoming mask',()=>{
   assert.equal(result.rounds,36);
   assert.equal(result.winner,1);
   assert.deepEqual(result.switches,[1,0]);
+});
+
+const live = charts()[0];
+const member = (type, hp, moves = [type]) => ({mask: 1 << type, moves, hp, seed: 0, level: 1});
+
+test('campaign promotes original slots, carries injuries and resolves simultaneous KOs', () => {
+  const a = [member(0, 0), member(1, 6), member(3, 6)];
+  const b = [member(1, 6), member(3, 6)];
+  assert.deepEqual(campaignDuel(a, b, live), {
+    winner: -1, rounds: 2, switches: [0, 0], hpA: [0, 0, 0], hpB: [0, 0],
+  });
+  assert.equal(a[1].hp, 6);
+  assert.equal(b[1].hp, 6);
+});
+
+test('wild tier picks water over fire against spirit, dealing 21 and receiving 1', () => {
+  const a = [member(0, 21)], b = [member(1, undefined, [1, 3])];
+  assert.deepEqual(campaignDuel(a, b, live), {
+    winner: 1, rounds: 1, switches: [0, 0], hpA: [0], hpB: [31],
+  });
+  // Seed 2: roll(100) fires and the next byte selects the second slot.
+  const opts = {persona: 'reader', readRate: 50, seed: 2};
+  assert.equal(campaignDuel(a, [member(1, 7, [1, 3])], live, opts).winner, 0);
+});
+
+test('read after first reveal switches to first living counter and takes resisted switch hit', () => {
+  for (const persona of ['reader', 'frequency', 'anti_repeat']) {
+    const result = campaignDuel([member(1, 22)],
+      [member(0, 22), member(4, 20), member(4, 20)], live, {persona, readRate: 100});
+    // Water hits spirit for 21, incoming plant for 3, then deals 1 chip.
+    assert.deepEqual(result, {
+      winner: 1, rounds: 3, switches: [0, 1], hpA: [0], hpB: [1, 16, 20],
+    });
+  }
+});
+
+test('player tactical switch spends an action and a fainted incoming returns to outgoing', () => {
+  const result = campaignDuel([member(0, 22), member(4, 3)], [member(1, 32)], live, {swapA: true});
+  assert.deepEqual(result, {
+    winner: 1, rounds: 3, switches: [1, 0], hpA: [0, 0], hpB: [30],
+  });
+});
+
+test('WAIT receives default-win damage and two waits hit the study cap', () => {
+  const waits = [member(0, 21, [])];
+  assert.deepEqual(campaignDuel([member(1, 2)], waits, live), {
+    winner: 0, rounds: 1, switches: [0, 0], hpA: [2], hpB: [0],
+  });
+  assert.equal(campaignDuel(waits, waits, live).winner, -2);
+});
+
+test('healing spends a turn before the enemy hit, using the largest fully useful item', () => {
+  const bag = [1, 1];
+  const opponent = [member(1, 6)];
+  // Water trade deals 6. Default win on the item turn deals 14.
+  const small = campaignDuel([member(1, 16)], opponent, live, {bag});
+  assert.deepEqual(small, {
+    winner: 0, rounds: 2, switches: [0, 0], hpA: [12], hpB: [0], bag: [0, 1],
+  });
+  const large = campaignDuel([{...member(1, 12), level: 8}], opponent, live, {bag});
+  assert.deepEqual(large, {
+    winner: 0, rounds: 2, switches: [0, 0], hpA: [24], hpB: [0], bag: [1, 0],
+  });
+  assert.deepEqual(bag, [1, 1]);
+});
+
+test('a first-turn draw can succeed before a lethal reply, without attacking', () => {
+  const result=campaignDuel([member(0,10)],[member(1,20)],live,{gatherChance:100});
+  assert.equal(result.gathered,true);
+  assert.equal(result.winner,1);
+  assert.deepEqual(result.hpB,[20]);
 });
