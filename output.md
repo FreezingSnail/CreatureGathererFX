@@ -268,3 +268,20 @@ Luna corrected two initial fixture mismatches for lure group 0 and
 field-source overlap. node --test tools/tests/regional-offers_test.mjs
 passed 3/3. node tools/balance/regional-offers.mjs produced the station
 report. Total elapsed about 8 min including parallel worker time.
+
+## 2026-12-23 · tsxp · Regional balance review
+
+Astra Low measured Huskfield alternatives and repeated rotation across
+3,000 paired campaigns per policy. Luna tested Bell on 5,000 paired
+campaigns per treatment and reviewed optional hint placement. The early
+Bell smoke check shared the roster with foes. The corrected run isolates
+player-only changes using a study copy and counts offers before draw success.
+No firmware edits or AVR gate. Research results and recommendations are
+in docs/reports-archive/2026-12-23-regional-balance.md.
+
+node tools/balance/bell-study.mjs 5000 160000
+node tools/balance/huskfield-study.mjs >build/studies/huskfield.md
+node tools/balance/rotation-study.mjs >build/studies/rotation.md
+node --test tools/tests/{bell-study,rotation-study,huskfield-study,regional-study,regional-offers,captain-study,player-parties,campaign-data,team-engine,collection-progression,team-tournament,balance-sweep,game-design-spec}_test.mjs
+57 passed, 0 failed. Evidence in build/studies/regional-review-tests.log.
+About 10 min elapsed including parallel worker runs and review.

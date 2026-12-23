@@ -255,3 +255,30 @@ a lure obtainable in that same region. The study assumes the player
 secures that lure, visits the station and equips the recruit. It excludes
 time spent finding the lure or traveling back to the station. Extra wild
 attempts, rest timing and automated choices follow the captain study.
+
+## Testing regional balance suggestions
+
+These offline studies use the [candidate captain trios](../../docs/reports-archive/2026-12-23-captain-trios.md)
+and the generated cart. Run from the FX root.
+
+```sh
+mkdir -p build/studies
+node tools/balance/rotation-study.mjs > build/studies/rotation.md
+node tools/balance/huskfield-study.mjs > build/studies/huskfield.md
+node tools/balance/bell-study.mjs 5000 160000
+node --test tools/tests/{rotation,huskfield,bell}-study_test.mjs
+```
+
+- **Rotation** compares keeping the original party with three ways of
+  choosing a new recruit. The hint cases assume players act on the clue.
+  The simulation cannot tell us whether they will understand it.
+- **Huskfield** replays proposed lineups against identical pre-fight
+  snapshots. Use `--screen` for the exploratory candidates. Check both
+  wild training positions because switching the lead changes how much
+  damage the other two party members take on the way to the captain.
+- **Bell** writes `build/studies/bell.md`. Compare paired changes in wins
+  against party frequency. The simulation fills the team from early
+  offers, so appearing often in the final party can reflect availability.
+
+See the [regional balance review](../../docs/reports-archive/2026-12-23-regional-balance.md)
+for findings and the limits of these tests.
