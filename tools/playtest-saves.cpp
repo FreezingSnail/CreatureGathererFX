@@ -407,7 +407,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_starter", "Starter Town Captain",
             "At (44,74). Face the Trail trio. Try a Dandelion at the town box for Cloud.",
             "starter", "region", 44, 74);
-        setFlags(s, {flag_gift, flag_started});
+        setFlags(s, {flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
         setLures(s, {{1, 2}, {4, 1}, {7, 2}});
         setConsumables(s, {{0, 1}});
@@ -418,7 +418,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_shellstone", "Shellstone Bay",
             "At (38,74). Ring the signal bell, then try Cloud against the Bay trio. Set an Acorn for BorerBit.",
             "shellstone", "region", 38, 74);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 11}, {4, 11}, {13, 10}});
         s.lastDefeatedRow = 24;
         setLures(s, {{1, 3}, {4, 2}, {10, 2}, {5, 3}});
@@ -430,7 +430,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_huskfield", "Huskfield Village",
             "At (28,34). Try BorerBit against the Huskfield trio. Use Bell or Sap for Syrupip.",
             "huskfield", "region", 28, 34);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {89, 12}});
         s.lastDefeatedRow = 25;
@@ -443,7 +443,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_dewcap", "Dewcap Grove",
             "At (66,30). Wake the Heartseed. Train Syrupip for the Dewcap trio and try a Dandelion for Billow.",
             "dewcap", "region", 66, 30);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
         setParty(s, {{1, 15}, {4, 15}, {64, 12}});
@@ -457,7 +457,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_market", "Market City",
             "At (114,28). Train Billow for the Market trio. Use a Sponge for Cuircuit or DRAW a Battery.",
             "market", "region", 114, 28);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 17}, {5, 17}, {19, 12}});
@@ -471,7 +471,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_crystal", "Crystal Cavern",
             "At (150,41). Try Cuircuit against the Crystal trio. Set a Bell for Flickerfly or a Pearl for Quartz.",
             "crystal", "region", 150, 41);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_signal_bell, flag_heartseed});
@@ -486,7 +486,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("region_fossil", "Fossil Grotto",
             "At (134,80). Align the Orrery and try Flickerfly against the Grotto trio. Try Scale at the box.",
             "fossil", "region", 134, 80);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
@@ -501,7 +501,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("dungeon_bell", "Shellstone Sunken Works",
             "At the Shellstone Sunken Works stair (21,72) with Lv9 party; solve the dungeon route and challenge the bell objective with beta completion set.",
             "shellstone", "dungeon", 21, 72);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
         s.lastDefeatedRow = 24;
         setLures(s, {{1, 3}, {4, 1}});
@@ -513,7 +513,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("dungeon_heartseed", "Dewcap Hollow Stump",
             "At the Dewcap hollow stump stair (78,24) with Lv13 party; descend to the Heartseed objective before heartseed is set.",
             "dewcap", "dungeon", 78, 24);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {7, 13}});
@@ -527,7 +527,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("dungeon_orrery", "Fossil Skull Arch",
             "At the Fossil skull arch stair (126,70) with Lv18 party; enter the Orrery before reliquary or fossil completion.",
             "fossil", "dungeon", 126, 70);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
@@ -542,7 +542,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("pre_final_captain", "Reliquary Steps",
             "At (117,73) before the Reliquary Steps final captain with Lv20 party; reliquary_complete is set and fossil_complete is still clear.",
             "reliquary", "pre_final", 117, 73);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_reliquary_complete,
@@ -558,7 +558,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("postgame_bridge", "Postgame Bridge",
             "At the postgame bridge (12,138) with Lv22 party and all story flags set; cross to the postgame island and test ferry landings.",
             "postgame", "postgame", 12, 138);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_fossil_complete,
@@ -574,7 +574,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("postgame_west", "Postgame West",
             "At the postgame west landing (74,64) with Lv22 party and all flags set; test the west island chain and return ferry.",
             "postgame", "postgame", 74, 64);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_fossil_complete,
@@ -590,7 +590,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("postgame_east", "Postgame East",
             "At the postgame east landing (99,50) with Lv24 party and all flags set; test the east islands and all 14 lure designs.",
             "postgame", "postgame", 99, 50);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started,
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_fossil_complete,
@@ -607,7 +607,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("field_fishing", "Shellstone Fishing Preview",
             "Face north and press A to fish. B declines for free. A keeps the fish for one Pure Sponge.",
             "shellstone", "field", 17, 74);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 24;
         setLures(s, {{1, 3}, {4, 2}, {5, 1}});
@@ -619,7 +619,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("field_fossil", "Shellstone Fossil Preview",
             "Face north and press A to inspect a fossil. A keeps it and B declines. No lure needed.",
             "shellstone", "field", 26, 82);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 24;
         setLures(s, {{1, 3}, {4, 2}, {5, 1}});
@@ -631,7 +631,7 @@ std::vector<CheckpointSpec> buildSpecs()
         CheckpointSpec s = makeSpec("collection_release", "Shellstone Collection Release",
             "In COLLECTION select the fourth creature, a spare SquableSnail. Scroll past slot three and press A to release or B to cancel.",
             "shellstone", "collection", 38, 74);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.extraCollection.push_back({1, 8});
         s.lastDefeatedRow = 24;

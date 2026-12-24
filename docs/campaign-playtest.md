@@ -70,3 +70,15 @@ with Ardens configured. The scripted journey supplies trainer outcomes
 and controls encounter rolls. After saving, reloading and defeat recovery
 it walks through both island chains and checks the ferry landings.
 Keep human timing, difficulty and readability observations separate.
+
+## Follow-up · Fishing and fossils (CreatureGathererFX-8ygq)
+
+Revisit both activities together. The shell at Fossil Skull Arch currently
+allows repeated free fossil recruits. Fishing checks for a Sponge but spends
+one only on KEEP, so declining allows unlimited rerolls.
+
+The goal is for both activities to require a lure. Leave the exact cost and
+timing open until the next design pass. Compare the effect on duplicates
+and the last missing species against the [collection study](collection-effort.md).
+Test a decline, a full box and a reserved lure in both regions. Selector
+entries 17 and 18 put the player beside the Shellstone sites.

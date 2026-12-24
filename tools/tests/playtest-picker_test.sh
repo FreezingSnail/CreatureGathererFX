@@ -276,7 +276,7 @@ assert_contains "$test_root/show.out" \
 assert_contains "$test_root/show.out" \
     "save path: $fixture/build/playtest-saves/pre_final_captain.bin" 'show save path'
 assert_contains "$test_root/show.out" 'save sha256: ' 'show save sha'
-assert_contains "$test_root/show.out" 'flags hex: fb0530000000' 'show flags'
+assert_contains "$test_root/show.out" 'flags hex: ff0530000000' 'show flags'
 assert_contains "$test_root/show.out" 'defeated rows: 24, 25, 26, 27, 28, 29' 'show defeated rows'
 assert_contains "$test_root/show.out" 'inventory: lures=[' 'show inventory'
 assert_contains "$test_root/show.out" 'consumables=[' 'show inventory consumables'

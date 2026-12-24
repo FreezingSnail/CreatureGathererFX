@@ -13,6 +13,9 @@ Both interfaces use the same 19 generated saves and launch checks.
 
 ## Testing collection choices
 
+Only Fresh Start and Starter & First Gather show the first-battle lesson.
+All other saves start with that lesson completed.
+
 The original sixteen positions keep their IDs. The seven region saves
 include two trained starters and, after Trail, the recruit suggested by
 the previous region. Each recruit has its own level. The final captain

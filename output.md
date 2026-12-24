@@ -103,3 +103,6 @@ emulator session or physical hardware validation.
 overall. Shared build 2.1 GiB, 55 GiB free. Retained logs and patch in
 build/studies/selector. Previewed and cleaned 116 compiler cache files
 (3 MB) with `make clean-build-artifacts` then CLEAN_APPLY=1.
+
+### CreatureGathererFX-sjyu — selector lesson state
+Later saves now remember the combat lesson. All 19 raw seeds checked independently, with the first two retaining the lesson. Fishing and fossil costs deferred to 8ygq. Ran make playtest-saves test-playtest-saves test-playtest-picker and make final-gate with Ardens (20261224T024809Z-19220, 185s, 54/54, 29518 flash, 668 SRAM free), make suite-report and previewed then applied cleanup of 116 compiler artifacts. About 4m elapsed including worker review and integration. 55 GiB free. Evidence in build/studies/lesson.
