@@ -168,7 +168,10 @@ path. When `ARDENS` is not passed, the Makefile default resolves
 that build-directory runner is the supported local headless binary on this host, while
 `/Applications/Ardens.app` (0.24.4) has no `captureserial`.
 
-`cgfx-tools` must be available on `PATH`. Run `make doctor` to verify the selected executable.
+Make resolves `cgfx-tools` through `tools/resolve-cgfx-tools.sh`: an explicit
+`CGFX_TOOLS=/path/to/cgfx-tools` (validated fail-closed), otherwise a compatible
+tool on `PATH`, otherwise the sibling `../CreatureGathererTools/target/debug`
+(then `target/release`) build. Run `make doctor` to verify the selected executable.
 Run `make gen` before `make test`, `make testvm` or `make test-contracts` on a clean checkout:
 those suites read ignored generated fixtures (`scripts.hpp`, `arena_demo_ids.hpp`,
 `scripts.bin`, `text.bin`) that generation produces.

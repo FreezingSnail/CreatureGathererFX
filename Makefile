@@ -99,6 +99,16 @@ RUN_DISPLAY ?= ssd1306
 FX_LAYOUT ?= fxlayout.toml
 FXDATA_MANIFEST ?= fxdata/generated/manifest.json
 FXDATA_DIST_DIR ?= $(DIST_DIR)
+# Native cgfx-tools selection is durable project policy, not PATH luck. An
+# explicit CGFX_TOOLS (environment or command line) is validated fail-closed;
+# otherwise a compatible cgfx-tools on PATH is preferred, and otherwise the
+# sibling CreatureGathererTools target/debug (then target/release) build is
+# used. tools/resolve-cgfx-tools.sh is the single resolver shared by every
+# recipe below and by tools/ensure-generated.sh fingerprinting, so recursive
+# makes and the gen cache stamp always execute and record the same binary.
+CGFX_TOOLS ?=
+export CGFX_TOOLS
+CGFX_TOOL_RESOLVER = ./tools/resolve-cgfx-tools.sh
 # Prefer the local headless build over the GUI-only /Applications bundle.
 # A stale exported ARDENS is replaced unless the caller passed ARDENS=.
 ARDENS_HEADLESS ?= $(HOME)/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens
@@ -215,7 +225,7 @@ help:
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
 		'  fxtest-compile-all  compile every applicable tst/fxdatatest/*.ino without Ardens' \
 		'' \
-		'Overrides: CXX, ARDUINO_CLI, FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, WORLD_SCRIPT_PROFILE_FIELD_SOURCES, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO, DUNGEON_DEMO_BUILD_DIR, DUNGEON_DEMO_CART_DIR, DUNGEON_DEMO_CPP_FLAGS, DUNGEON_DEMO_FLASH_BUDGET.'
+		'Overrides: CXX, ARDUINO_CLI, CGFX_TOOLS (explicit compatible cgfx-tools path or PATH name; incompatible choices fail closed), FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, WORLD_SCRIPT_PROFILE_FIELD_SOURCES, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO, DUNGEON_DEMO_BUILD_DIR, DUNGEON_DEMO_CART_DIR, DUNGEON_DEMO_CPP_FLAGS, DUNGEON_DEMO_FLASH_BUDGET.'
 
 setup:
 	@printf '%s\n' \
@@ -562,28 +572,32 @@ gen-if-needed:
 
 gen-data:
 	@set -e; \
-	cgfx-tools --project cgfx-project.json; \
+	tool="$$($(CGFX_TOOL_RESOLVER) .)"; \
+	"$$tool" --project cgfx-project.json; \
 	: 'Firmware includes generated headers from src; refresh copies atomically with generation.'; \
 	cp -f fxdata/generated/opcodes.hpp src/vm/opcodes.hpp; \
 	cp -f fxdata/generated/flags.hpp src/flags/flags.hpp; \
 	cp -f fxdata/generated/flag_bit_array.hpp src/flags/flag_bit_array.hpp; \
 	cp -f fxdata/generated/flag_bit_array.cpp src/flags/flag_bit_array.cpp; \
-	cgfx-tools --arena-csv data/arena.csv --arena-output fxdata/generated; \
-	cgfx-tools --type-table-csv data/typetable.csv --type-table-output fxdata/generated; \
-	cgfx-tools --consumables-csv data/consumables.csv --consumables-output fxdata/generated; \
+	"$$tool" --arena-csv data/arena.csv --arena-output fxdata/generated; \
+	"$$tool" --type-table-csv data/typetable.csv --type-table-output fxdata/generated; \
+	"$$tool" --consumables-csv data/consumables.csv --consumables-output fxdata/generated; \
 
 gen-fixtures:
 	@set -e; \
-	cgfx-tools --project cgfx-project.json --emit-fixtures; \
+	tool="$$($(CGFX_TOOL_RESOLVER) .)"; \
+	"$$tool" --project cgfx-project.json --emit-fixtures; \
 	./tools/emit-rust-teams.sh; \
 	./tools/emit-tool-version-stamp.sh
 
 gen-sprites:
 	@set -e; \
-	cgfx-tools --sprite-config fxsprites.toml
+	tool="$$($(CGFX_TOOL_RESOLVER) .)"; \
+	"$$tool" --sprite-config fxsprites.toml
 
 pack: music-convert encounter-profile-check
 	@set -e; \
+	tool="$$($(CGFX_TOOL_RESOLVER) .)"; \
 	mkdir -p "$(BUILD_DIR)" "$(DIST_DIR)"; \
 	stage="$$(cd "$$(mktemp -d "$(BUILD_DIR)/cgfx-pack.XXXXXX")" && pwd -P)"; \
 	trap 'rm -rf "$$stage"' 0; \
@@ -592,7 +606,7 @@ pack: music-convert encounter-profile-check
 	    --exclude='./.git' --exclude='./.beads' --exclude='./.codex' \
 	    --exclude='./.battle-carve-spike' --exclude='./build' --exclude='./dist' \
 	    --exclude='./.cache' --exclude='./harness/workspaces' . | tar -xf - -C "$$stage"; \
-	cgfx-tools --project "$$stage/cgfx-project.json" --pack --layout "$$stage/fxlayout.toml"; \
+	"$$tool" --project "$$stage/cgfx-project.json" --pack --layout "$$stage/fxlayout.toml"; \
 	mv -f "$$stage/src/fxdata.h" src/fxdata.h; \
 	mv -f "$$stage/dist/fxdata.bin" "$(DIST_DIR)/fxdata.bin"; \
 	mv -f "$$stage/dist/fxdata-data.bin" "$(DIST_DIR)/fxdata-data.bin"; \
@@ -622,7 +636,9 @@ test-beta-area: test-open-bay
 # Rust world validator cover contracts, encounters, rewards, roster/assets,
 # catalog properties, image parity and station frames.
 test-open-bay: gen
-	cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate
+	@set -e; \
+	tool="$$($(CGFX_TOOL_RESOLVER) .)"; \
+	"$$tool" world --project cgfx-project.json --authoring data/world-authoring.json validate
 
 # Final pre-commit gate. Keep the integrated check and shipping RAM report
 # sequential even when the caller invokes make with -j. The check stage runs the
@@ -711,6 +727,7 @@ verify-generated:
 test-manifest:
 	./tools/tests/fxdata-manifest_test.sh
 	./tools/tests/ensure-generated_test.sh
+	./tools/tests/resolve-cgfx-tools_test.sh
 
 $(MUSIC_CONVERTER_BIN): tools/convert-music.c
 	@mkdir -p "$(dir $@)"

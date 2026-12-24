@@ -67,13 +67,18 @@ default_paths() {
 
 fingerprint() {
     local tool file
-    tool=$(command -v cgfx-tools) || return 1
+    # Resolve (and validate) the tool exactly as generation executes it, so
+    # the recorded path/hash can never describe a different binary than the
+    # one `make gen` ran. An explicit CGFX_TOOLS in the environment is
+    # honoured fail-closed by the resolver.
+    tool=$(./tools/resolve-cgfx-tools.sh .) || return 1
     test -f "$tool" && test -x "$tool" || return 1
     {
         printf 'schema=1\n'
         printf 'tool-path=%s\n' "$tool"
         printf 'tool-sha256=%s\n' "$(sha256_file "$tool")"
-        for file in Makefile tools/ensure-generated.sh tools/convert-music.c \
+        for file in Makefile tools/ensure-generated.sh tools/resolve-cgfx-tools.sh \
+            tools/convert-music.c \
             tools/emit-rust-teams.sh tools/emit-tool-version-stamp.sh \
             tools/record-fxdata-manifest.sh tools/assert-fxdata-manifest.sh \
             tools/fxdata-manifest-lib.sh; do

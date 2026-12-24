@@ -11,7 +11,8 @@ fixture=$(CDPATH= cd -- "$fixture" && pwd -P)
 mkdir -p "$fixture"/bin "$fixture"/build/gen-cache "$fixture"/data \
     "$fixture"/maps "$fixture"/images "$fixture"/fxdata/generated \
     "$fixture"/src/vm "$fixture"/src/flags "$fixture"/dist "$fixture"/tools
-for path in Makefile tools/ensure-generated.sh tools/convert-music.c \
+for path in Makefile tools/ensure-generated.sh tools/resolve-cgfx-tools.sh \
+    tools/convert-music.c \
     tools/fxdata-manifest-lib.sh tools/record-fxdata-manifest.sh \
     tools/assert-fxdata-manifest.sh tools/emit-rust-teams.sh \
     tools/emit-tool-version-stamp.sh; do
@@ -40,6 +41,19 @@ printf '%s\n' save >"$fixture/dist/fxdata-save.bin"
 
 cat >"$fixture/bin/cgfx-tools" <<'MOCK'
 #!/bin/sh
+case "${1:-}" in
+    --help)
+        for option in --project --arena-csv --arena-output --type-table-csv \
+            --type-table-output --consumables-csv --consumables-output \
+            --sprite-config --emit-fixtures --pack --layout \
+            --assert-layout-equivalent; do
+            printf '  %s\n' "$option"
+        done
+        ;;
+    --version)
+        printf '%s\n' 'cgfx-tools 0.3.0+fixture'
+        ;;
+esac
 exit 0
 MOCK
 cat >"$fixture/bin/mock-gen" <<'MOCK'
@@ -161,6 +175,9 @@ must_be_stale 'music converter changed'
 record_stamp
 printf '\n# freshness policy change\n' >>"$fixture/tools/ensure-generated.sh"
 must_be_stale 'freshness helper changed'
+record_stamp
+printf '\n# tool resolver change\n' >>"$fixture/tools/resolve-cgfx-tools.sh"
+must_be_stale 'tool resolver changed'
 record_stamp
 
 # A failed regeneration after a stale input must leave the previous stamp intact.

@@ -11,6 +11,7 @@ core_data="$root/tools/tests/fixtures/doctor/core-data"
 
 run_doctor() {
     PATH="$mock_bin:$PATH" \
+    CGFX_TOOLS="$mock_bin/cgfx-tools" \
     DOCTOR_FXDATA="$1/fxdata.txt" \
     DOCTOR_MANIFEST="$1/generated/manifest.json" \
     CXX="${CXX:-g++}" \
@@ -37,15 +38,62 @@ printf '%s\n' "$output" | grep -Fq 'version=0.3.0+g00000000'
 printf '%s\n' "$output" | grep -Fq 'PASS cgfx-tools project capabilities'
 printf '%s\n' "$output" | grep -Fq 'doctor: READY'
 
+# A stale legacy tool first on PATH must not be reported ready: doctor
+# resolves the compatible sibling build beside the (fabricated) root.
+doctor_tmp=$(mktemp -d "${TMPDIR:-/tmp}/cgfx-doctor-sibling.XXXXXX")
+trap 'rm -rf "$doctor_tmp"' EXIT HUP INT TERM
+doctor_tmp=$(CDPATH= cd -- "$doctor_tmp" && pwd -P)
+mkdir -p "$doctor_tmp/project/tools" \
+    "$doctor_tmp/CreatureGathererTools/target/debug" "$doctor_tmp/stale-bin"
+cp -f "$root/tools/resolve-cgfx-tools.sh" "$doctor_tmp/project/tools/resolve-cgfx-tools.sh"
+chmod +x "$doctor_tmp/project/tools/resolve-cgfx-tools.sh"
+cp -f "$mock_bin/cgfx-tools" "$doctor_tmp/CreatureGathererTools/target/debug/cgfx-tools"
+cat >"$doctor_tmp/stale-bin/cgfx-tools" <<'MOCK'
+#!/bin/sh
+case "${1:-}" in
+    --version) printf '%s\n' 'cgfx-tools 0.3.0+gstale0000' ;;
+    --help)
+        for option in --project --arena-csv --arena-output --type-table-csv \
+            --type-table-output --consumables-csv --consumables-output \
+            --sprite-config --emit-fixtures --pack --layout \
+            --assert-layout-equivalent --opponents-csv --opponents-output; do
+            printf '  %s\n' "$option"
+        done
+        ;;
+esac
+exit 0
+MOCK
+chmod +x "$doctor_tmp/CreatureGathererTools/target/debug/cgfx-tools" \
+    "$doctor_tmp/stale-bin/cgfx-tools"
+output=$(PATH="$doctor_tmp/stale-bin:$mock_bin:$PATH" \
+    CGFX_TOOLS= \
+    DOCTOR_ROOT="$doctor_tmp/project" \
+    DOCTOR_ASSERT="$root/tools/assert-fxdata-manifest.sh" \
+    DOCTOR_FXDATA="$valid/fxdata.txt" \
+    DOCTOR_MANIFEST="$valid/generated/manifest.json" \
+    CXX="${CXX:-g++}" \
+    ARDUINO_CLI="$mock_bin/arduino-cli" \
+    ARDENS= \
+    "$doctor" 2>&1)
+printf '%s\n' "$output" | grep -Fq "PASS cgfx-tools: path=$doctor_tmp/CreatureGathererTools/target/debug/cgfx-tools"
+printf '%s\n' "$output" | grep -Fq 'version=0.3.0+gdeadbeef'
+printf '%s\n' "$output" | grep -Fq 'doctor: READY'
+if printf '%s\n' "$output" | grep -Fq "path=$doctor_tmp/stale-bin/cgfx-tools"; then
+    printf 'stale PATH cgfx-tools reported as the resolved tool\n' >&2
+    exit 1
+fi
+
 # Same advertised version as the compatible fixture, but each missing
-# required generation mode must independently reject the binary.
+# required generation mode must independently reject the binary. The
+# harness pins the mock via explicit CGFX_TOOLS, so rejection is
+# fail-closed with no sibling fallback.
 for capability in --consumables-csv --sprite-config --emit-fixtures --pack; do
     if output=$(DOCTOR_MOCK_CGFX_MISSING="$capability" run_doctor "$valid"); then
         printf 'missing cgfx-tools capability %s unexpectedly passed\n' "$capability" >&2
         exit 1
     fi
-    printf '%s\n' "$output" | grep -Fq "FAIL cgfx-tools capabilities: help_status=0 missing=$capability"
-    printf '%s\n' "$output" | grep -Fq 'remedy: rebuild/install cgfx-tools from current CreatureGathererTools source'
+    printf '%s\n' "$output" | grep -Fq 'FAIL cgfx-tools: resolve-cgfx-tools: explicit CGFX_TOOLS='
+    printf '%s\n' "$output" | grep -Fq 'remedy: build/install a compatible map-native cgfx-tools from current CreatureGathererTools source'
 done
 
 for failure in bad-version bad-help; do

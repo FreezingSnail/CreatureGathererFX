@@ -26,7 +26,7 @@ test "$(grep -c '^\[\[entry\]\]' "$new_layout")" -eq 20 || {
 }
 
 # Compare both plans using the existing generated inputs.
-tool=cgfx-tools
+tool=$(./tools/resolve-cgfx-tools.sh .)
 "$tool" --assert-layout-equivalent "$old_layout" "$new_layout"
 
 # Permanent negative proof: removing one early declaration must name the first

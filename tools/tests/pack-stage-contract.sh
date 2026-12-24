@@ -50,6 +50,21 @@ done
 cat >"$fixture/bin/cgfx-tools" <<'MOCK'
 #!/bin/sh
 set -eu
+case "${1:-}" in
+    --help)
+        for option in --project --arena-csv --arena-output --type-table-csv \
+            --type-table-output --consumables-csv --consumables-output \
+            --sprite-config --emit-fixtures --pack --layout \
+            --assert-layout-equivalent; do
+            printf '  %s\n' "$option"
+        done
+        exit 0
+        ;;
+    --version)
+        printf '%s\n' 'cgfx-tools 0.3.0+fixture'
+        exit 0
+        ;;
+esac
 [ "$1" = --project ]
 stage=${2%/cgfx-project.json}
 printf '%s\n' "$stage" >"$PACK_FIXTURE_STAGE_LOG"
@@ -77,6 +92,9 @@ set -eu
 MOCK
     chmod +x "$fixture/tools/$script"
 done
+
+cp -f "$ROOT/tools/resolve-cgfx-tools.sh" "$fixture/tools/resolve-cgfx-tools.sh"
+chmod +x "$fixture/tools/resolve-cgfx-tools.sh"
 
 cd "$fixture"
 PACK_FIXTURE_STAGE_LOG="$tmp/stage-success" PATH="$fixture/bin:$PATH" \

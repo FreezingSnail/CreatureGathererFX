@@ -497,7 +497,8 @@ grep -Fxq 'fxtest: fxtest-headless' Makefile
 grep -Fxq 'dev: gen' Makefile
 dev=$(make --no-print-directory -n dev \
     ARDENS=fixture-ardens ARDUINO_CLI=fixture-arduino BUILD_DIR=build/contract)
-printf '%s\n' "$dev" | grep -Fq 'cgfx-tools --project cgfx-project.json'
+printf '%s\n' "$dev" | grep -Fq './tools/resolve-cgfx-tools.sh .'
+printf '%s\n' "$dev" | grep -Fq '"$tool" --project cgfx-project.json'
 printf '%s\n' "$dev" | grep -Fq 'fixture-arduino compile'
 printf '%s\n' "$dev" | grep -Fq 'file="build/contract/CreatureGathererFX.ino.elf"'
 printf '%s\n' "$dev" | grep -Fq 'save="dist/fxdata-save.bin"'
@@ -529,9 +530,9 @@ fi
 # Open Bay content validation is native: no Node/npm in gen, test-open-bay or
 # its test-beta-area alias. Optional gallery/preview export stays separate.
 open_bay=$(make --no-print-directory -n test-open-bay BUILD_DIR=build/contract DIST_DIR=dist/contract)
-printf '%s\n' "$open_bay" | grep -Fq 'cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate'
+printf '%s\n' "$open_bay" | grep -Fq '"$tool" world --project cgfx-project.json --authoring data/world-authoring.json validate'
 open_bay_alias=$(make --no-print-directory -n test-beta-area BUILD_DIR=build/contract DIST_DIR=dist/contract)
-printf '%s\n' "$open_bay_alias" | grep -Fq 'cgfx-tools world --project cgfx-project.json --authoring data/world-authoring.json validate'
+printf '%s\n' "$open_bay_alias" | grep -Fq '"$tool" world --project cgfx-project.json --authoring data/world-authoring.json validate'
 for surface in gen open_bay open_bay_alias; do
     case $surface in
         gen) text=$gen ;;
@@ -547,7 +548,7 @@ preview=$(make --no-print-directory -n lure-world-preview)
 printf '%s\n' "$preview" | grep -Fq 'node tools/export-lure-world-spike.mjs'
 
 pack=$(make --no-print-directory -n pack BUILD_DIR=build/contract DIST_DIR=dist/contract)
-printf '%s\n' "$pack" | grep -Fq 'cgfx-tools --project "$stage/cgfx-project.json"'
+printf '%s\n' "$pack" | grep -Fq '"$tool" --project "$stage/cgfx-project.json"'
 printf '%s\n' "$pack" | grep -Fq -- '--pack --layout "$stage/fxlayout.toml"'
 for excluded in .git .beads .codex .battle-carve-spike build dist .cache harness/workspaces; do
     printf '%s\n' "$pack" | grep -Fq -- "--exclude='./$excluded'"

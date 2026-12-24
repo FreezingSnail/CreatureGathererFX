@@ -106,7 +106,27 @@ else
     remedy 'install arduino-cli and put it on PATH; then run SETUP_APPLY=1 tools/setup.sh'
 fi
 
-if cgfx_tool=$(command -v cgfx-tools 2>/dev/null); then
+# Report the tool make will actually execute. The shared resolver honours an
+# explicit CGFX_TOOLS fail-closed, prefers a compatible PATH tool, and falls
+# back to the sibling CreatureGathererTools build, so a stale legacy binary
+# first on PATH is not reported as ready when generation would reject it.
+cgfx_tool=
+cgfx_resolve_error=
+if test -x "$root/tools/resolve-cgfx-tools.sh"; then
+    if ! cgfx_tool=$("$root/tools/resolve-cgfx-tools.sh" "$root" 2>&1); then
+        cgfx_resolve_error=$cgfx_tool
+        cgfx_tool=
+    fi
+elif cgfx_tool=$(command -v cgfx-tools 2>/dev/null); then
+    :
+else
+    cgfx_resolve_error='cgfx-tools not found on PATH'
+fi
+
+if test -n "$cgfx_resolve_error"; then
+    fail "cgfx-tools: $cgfx_resolve_error"
+    remedy 'build/install a compatible map-native cgfx-tools from current CreatureGathererTools source (sibling target/debug or target/release), put its bin directory on PATH, or set CGFX_TOOLS=/path/to/cgfx-tools; version alone does not establish compatibility'
+elif test -n "$cgfx_tool"; then
     cgfx_version=$("$cgfx_tool" --version 2>&1)
     cgfx_status=$?
     if test "$cgfx_status" -ne 0 || test -z "$cgfx_version"; then
