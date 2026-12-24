@@ -359,7 +359,7 @@ if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_FULL_WORLD_VM'; then
     printf 'shipping build retains the retired full-world VM selector\n' >&2
     exit 1
 fi
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
 printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
 printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
 printf '%s\n' "$build" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" FX'
@@ -377,11 +377,11 @@ mini=$(make --no-print-directory -n mini \
 printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"'
-if printf '%s\n' "$mini" | grep -Fq -- '-fno-gcse'; then
+if printf '%s\n' "$mini" | grep -o -- 'compiler.c.elf.extra_flags=[^"]*' | grep -Fq -- '-fno-gcse'; then
     printf 'Mini build retains the FX-only link flag\n' >&2
     exit 1
 fi

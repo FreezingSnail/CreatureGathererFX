@@ -9,9 +9,12 @@ MINI_FQBN ?= arduboy-homemade:avr:arduboy-mini
 # linking plus shared function prologues save flash without changing measured
 # static RAM or painted stack. Shipping builds add the no-USB entry separately.
 AVR_RELAX_FLAGS ?= -mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X
-# Link-only -fno-gcse for shipping FX and matched device links (confirmed on
-# compiler.c.elf.extra_flags; C/C++ compile flags and AVR_RELAX_FLAGS stay
-# unchanged). Mini uses AVR_MINI_BUILD_PROPERTIES to keep its baseline link.
+# -fno-gcse at link for shipping FX and matched device links (confirmed on
+# compiler.c.elf.extra_flags), and compile-wide for shipping C++ only via
+# AVR_SHIPPING_CPP_FLAGS (biug.12). AVR_RELAX_FLAGS and the C compile
+# flags stay unchanged. Mini inherits the shipping C++ compile flags (so it
+# also gets compile-wide -fno-gcse) but uses AVR_MINI_BUILD_PROPERTIES to keep
+# its baseline link flags (no FX-only link -fno-gcse).
 AVR_LINK_GCSE_FLAGS ?= -fno-gcse
 # Propagate only battle-profile selection to tests, preserving their USB entry.
 # There is no world-VM profile selector anymore (packet .8): the single
@@ -56,7 +59,10 @@ AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # because the engine is C and the facade is C++.
 # Only shipping FX/Mini sketches compile their no-USB main. Device-test
 # sketches keep the stock core main so Serial P/F output remains available.
-AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
+# -fno-gcse compile-wide for shipping C++ (biug.12): measured whole-image
+# 29,532 -> 29,408 B program flash, SRAM unchanged 1,905 B; link flag below
+# retained so device-test links keep their matched profile.
+AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
