@@ -20,14 +20,14 @@ function terrain(w,h){
   const x=left+Math.floor((i+.5)*width/w),y=top+Math.floor((j+.5)*height/h)
   const region=boxes.findIndex(b=>x>=b.x&&x<=b.right&&y>=b.y&&y<=b.bottom)
   if(region<0)return 0
-  // Broaden narrow paths slightly so they survive the 26-pixel overview.
+  // Broaden narrow paths slightly so they survive the habitat map.
   for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
    if(dx*dx+dy*dy<=5&&(tile(x+dx,y+dy)&1024))return region+1
   }
   return 0
  }))
 }
-const atlas={regions,small:terrain(26,12),large:terrain(90,40)}
+const atlas={regions,large:terrain(90,40)}
 const header=read('src/fxdata.h','utf8'), cart=read('dist/fxdata-data.bin')
 const at=k=>Number(header.match(new RegExp(k+' = (0x[0-9A-Fa-f]+)'))[1])
 // Building study uses existing world art without changing any terrain or door scripts.
