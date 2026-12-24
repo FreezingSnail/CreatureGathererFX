@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <string.h>
+#include "Ice.hpp"
 #ifdef ARDUINO
 #include <avr/pgmspace.h>
 #define DUNG_PGM PROGMEM
@@ -21,7 +22,7 @@ static const char kMaps[7][8][17] DUNG_PGM = {
     {"################", "#....#....#....#", "#.a..#..c.#..E.#", "#....#....#....#",
      "#.S..#.a..#.c..#", "#....#..b.#....#", "#.b..#....#....#", "################"},
     {"################", "#~~~~#~~~~~~~E~#", "#~~#~~~~~#~~~~~#", "#~~~~~~#~~~~~~##",
-     "#~#~~~~~~~#~~~~#", "#S~~~#~~~~~~~#~#", "#~~~~~~~#~~~~~~#", "################"},
+     "#~#~~~~~~~#~~~~#", "#S.~~#~~~~~~~#~#", "#~~~~~~~#~~~~~~#", "################"},
     {"################", "#......#.....E.#", "#...B.O#..B....#", "#.S............#",
      "#......#..O....#", "#..##..#....##.#", "#......#.......#", "################"},
     {"################", "#.....#......E.#", "#..1..#...3....#", "#.....#.....##.#",
@@ -195,13 +196,14 @@ inline Outcome handleDir(DungeonState &s, uint8_t d) {
             setMsg(s, DUNG_STR("Blocked. Reset if a cube gets stuck.")); return OBlocked;
         }
     }
-    if (s.room == 1) s.sliding = true;
+    s.sliding = s.room == 1 && Ice::continues(
+        cellRaw(s, s.x, s.y) == '~', canStep(s, d));
     return OMoved;
 }
 inline bool slideContinue(const DungeonState &s) {
-    if (!s.sliding || s.won) return false;
-    char c = cellRaw(s, s.x + dxOf(s.dir), s.y + dyOf(s.dir));
-    return c != '#' && (c != 'E' || gateOpen(s));
+    if (s.won) return false;
+    const bool onIce = cellRaw(s, s.x, s.y) == '~';
+    return Ice::continues(onIce, canStep(s, s.dir));
 }
 inline void pressA(DungeonState &s) {
     if (s.selectMode) return;

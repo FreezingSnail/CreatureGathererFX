@@ -11,6 +11,8 @@ static uint16_t stHash = 0;
 static bool stHashInit = false;
 static uint8_t stPage = 0;
 static uint8_t selPage = 0;
+static uint8_t iceStopFrames = 0;
+static int16_t iceStopX = -1, iceStopY = -1;
 inline bool statusVisible() { return stShow; }
 inline uint8_t statusPageNow() { return stPage; }
 inline uint8_t selPageNow() { return selPage; }
@@ -22,6 +24,8 @@ static inline void detectMsg() {
 }
 
 static inline void syncEnginePos() {
+    iceStopFrames = 0;
+    iceStopX = iceStopY = -1;
     WorldEngine::setPos(worldState(), S.x, S.y);
     WorldEngine::syncFromLocation(worldState());
     // Re-set facing (engine Direction order matches dungeon Dir).
@@ -210,6 +214,7 @@ inline void frame() {
                 // Always feed the direction so bumps still turn facing; the
                 // engine's moveable() (dungeonCanStep) gates actual motion.
                 WorldEngine::inputFromButtons(worldState(), dirButtonMask(d));
+                WorldEngine::setGliding(worldState(), S.sliding);
                 if (o == dungeon::OMoved && WorldEngine::view(worldState()).mask) WorldEngine::moveChar(worldState());
             }
         }
@@ -222,11 +227,23 @@ inline void frame() {
         uint16_t loc = WorldEngine::location();
         uint8_t lx = static_cast<uint8_t>(loc), ly = static_cast<uint8_t>(loc >> 8);
         if (!S.selectMode && !S.editing && (lx != S.x || ly != S.y) && WorldEngine::view(worldState()).mask == 0) {
+            const bool wasGliding = S.room == 1 && S.sliding;
             dungeon::arrive(S, lx, ly);
             if (S.warpPending) runWarpVm();
             else if (S.x != lx || S.y != ly) syncEnginePos(); // door return to S
-            if (S.room == 1 && dungeon::slideContinue(S)) {
-                WorldEngine::inputFromButtons(worldState(), dirButtonMask(S.dir));
+            if (S.room == 1) {
+                S.sliding = dungeon::slideContinue(S);
+                if (wasGliding && !S.sliding && dungeon::cellRaw(S, S.x, S.y) == '~') {
+                    iceStopFrames = 6;
+                    iceStopX = static_cast<int16_t>(S.x + dungeon::dxOf(S.dir));
+                    iceStopY = static_cast<int16_t>(S.y + dungeon::dyOf(S.dir));
+                }
+                if (S.sliding) {
+                    WorldEngine::inputFromButtons(worldState(), dirButtonMask(S.dir));
+                    WorldEngine::setGliding(worldState(), true);
+                } else {
+                    WorldEngine::setGliding(worldState(), false);
+                }
             }
             if (S.won) S.sliding = false;
         }
@@ -234,6 +251,7 @@ inline void frame() {
     if (S.editing) { drawTablet(); return; }
     drawMapFast(worldState());
     drawPlayer(worldState());
+    if (iceStopFrames) --iceStopFrames;
     drawStatus();
 }
 } // namespace DungeonDemo
@@ -256,6 +274,23 @@ void dungeonMark(int16_t mapX, int16_t mapY, int16_t x, int16_t y) {
         Blit::fillRect(static_cast<int16_t>(x + 2), static_cast<int16_t>(y + 4), 12, 6, BLACK);
         for (uint8_t v = 0; v < n; ++v)
             Blit::fillRect(static_cast<int16_t>(x + 8 - 2 * n + v * 4), static_cast<int16_t>(y + 6), 2, 2, WHITE);
+    }
+    if (s.room == 1 && c == '~') {
+        for (int8_t i = 0; i < 5; ++i) {
+            const int16_t ax = static_cast<int16_t>(x + 2 + i);
+            const int16_t ay = static_cast<int16_t>(y + 6 - i);
+            const int16_t bx = static_cast<int16_t>(x + 9 + i);
+            const int16_t by = static_cast<int16_t>(y + 13 - i);
+            if (ax >= 0 && ax < 128 && ay >= 0 && ay < 64) Blit::fillRect(ax, ay, 1, 1, WHITE);
+            if (bx >= 0 && bx < 128 && by >= 0 && by < 64) Blit::fillRect(bx, by, 1, 1, WHITE);
+        }
+    }
+    if (s.room == 1 && DungeonDemo::iceStopFrames && mapX == DungeonDemo::iceStopX && mapY == DungeonDemo::iceStopY &&
+        x >= 0 && x + 15 < 128 && y >= 0 && y + 15 < 64) {
+        Blit::fillRect(x + 3, y + 4, 2, 2, WHITE);
+        Blit::fillRect(x + 11, y + 6, 2, 2, WHITE);
+        Blit::fillRect(x + 6, y + 11, 2, 2, WHITE);
+        Blit::fillRect(x + 13, y + 13, 1, 1, WHITE);
     }
 }
 bool dungeonCanStep(Direction d) {

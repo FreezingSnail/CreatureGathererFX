@@ -61,6 +61,31 @@ void WorldTest(TestSuite &suite) {
     test.assert(view.y, static_cast<int8_t>(0), "teleport sync clears y offset");
     test.assert(view.mask, static_cast<uint8_t>(0), "teleport sync clears walk mask");
 
+    // Real packed properties and the regular WorldEngine movement path.
+    uint16_t lane[TilePropertyWindow::WINDOW_HEIGHT][TilePropertyWindow::WINDOW_WIDTH] = {};
+    lane[2][4] = lane[2][5] = TileProps::packTile(392, TileProps::ICE);
+    lane[2][6] = TileProps::packTile(1, TileProps::PROP_WALKABLE);
+    for (bool wall : {false, true}) {
+        if (wall) lane[2][6] = TileProps::packTile(9, TileProps::PROP_SPARE);
+        WorldEngine::setPos(world, 3, 2);
+        fillWorldWindow(world, 0, 0, lane);
+        WorldEngine::inputFromButtons(world, RIGHT_BUTTON);
+        for (int i = 0; i < 16; ++i) WorldEngine::moveChar(world);
+        test.assert(WorldEngine::location(), uint16_t(0x0204), "walk onto ice at ordinary speed");
+        fillWorldWindow(world, 0, 0, lane);
+        for (int i = 1; i <= 8; ++i) {
+            WorldEngine::moveChar(world);
+            test.assert(WorldEngine::playerFrame(world), uint8_t(3), "glide faces right without walking");
+        }
+        test.assert(WorldEngine::location(), uint16_t(0x0205), "ice carries player in eight frames");
+        if (!wall) {
+            fillWorldWindow(world, 0, 0, lane);
+            for (int i = 0; i < 8; ++i) WorldEngine::moveChar(world);
+        }
+        test.assert(WorldEngine::location(), uint16_t(wall ? 0x0205 : 0x0206), "stop before wall or on stone");
+        test.assert(WorldEngine::view(world).mask, uint8_t(0), "stopped glide releases movement");
+    }
+
     suite.addTest(test);
 }
 

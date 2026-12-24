@@ -412,6 +412,20 @@ fully visible). In Room Select, D-pad picks a room (wrap-around), A enters it
 fresh, and B pages through the full goal/hint/clue text, then cycles to the
 next. Cleared rooms stay marked for the session only (RAM, never saved).
 
+### Ice playtest
+
+Select **Ice / Glacier run**, press A, and dismiss the opening message.
+Tap right once to walk onto stone. Tap right again to cross the striped ice.
+Tap left to glide back and stop on stone. The collector keeps a fixed pose
+and direction while sliding, covering one tile in eight frames. A brief
+spark marks the wall on impact. B resets the room.
+
+The campaign engine recognizes the exact packed property combination
+`TileProps::ICE` (walkable plus spare, 0x21). Solid tiles with the spare bit
+remain solid. Scripted walks retain their authored length and pace.
+The current campaign map contains no ice. The striped floor and impact
+effect are specific to the demo.
+
 ## Overworld wild-battle demo (opt-in)
 
 Build with `CGFX_WILD_DEMO` instead of `CGFX_TRAINER_DEMO`. It applies the named `opening`

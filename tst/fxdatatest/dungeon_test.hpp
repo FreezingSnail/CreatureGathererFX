@@ -255,6 +255,21 @@ inline void test_dungeon(FxTest &test) {
     // Room 1: one shell DOWN slides continuously to the wall.
     enterRoomShell(1); shellAct(DDown);
     test.expectEq(DungeonDemo::S.y, 6, F("shell ice slide stops at wall"));
+    pressFrame(RIGHT_BUTTON);
+    test.expectEq(worldState().motion.step, 2, F("glide advances two pixels"));
+    pressFrame(UP_BUTTON);
+    test.expectEq(WorldEngine::playerFrame(worldState()), 3, F("fixed right pose despite up input"));
+    for (uint8_t i = 2; i < 48; ++i) idleFrame();
+    test.expectEq(DungeonDemo::S.x, 7, F("six ice cells in 48 ticks"));
+    test.expectEq(DungeonDemo::S.sliding, false, F("ice stopped"));
+    pressFrame(B_BUTTON);
+    dismissStatus();
+    shellAct(DRight);
+    test.expectEq(DungeonDemo::S.x, 2, F("stone takes one step"));
+    shellAct(DRight);
+    test.expectEq(DungeonDemo::S.x, 4, F("stone into ice"));
+    shellAct(DLeft);
+    test.expectEq(DungeonDemo::S.x, 2, F("ice onto stone"));
     // Room 2: push left cube right twice onto its plate via shell.
     enterRoomShell(2);
     shellAct(DUp); shellAct(DRight); shellAct(DRight); shellAct(DRight);

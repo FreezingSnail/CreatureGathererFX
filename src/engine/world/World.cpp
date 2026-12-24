@@ -1,4 +1,5 @@
 #include "World.hpp"
+#include "Ice.hpp"
 #include "WorldCollision.hpp"
 #include "StepEvent.hpp"
 #include "Encounter.hpp"
@@ -44,6 +45,7 @@ constexpr uint8_t TILE_SIZE = 16;
 constexpr uint8_t DIRECTION_MASK = 0x03;
 constexpr uint8_t MOVING_MASK = 0x04;
 constexpr uint8_t WALK_MASK_BITS = 0x38;
+constexpr uint8_t GLIDE = 0x40;
 constexpr uint8_t WALK_SHIFT = 3;
 
 #ifndef WORLD_TEST
@@ -158,6 +160,7 @@ void setOrigin(WorldMotion &motion, uint16_t value) {
 
 __attribute__((noinline)) void clearStep(WorldMotion &motion, uint16_t newOrigin) {
     motion.step = 0;
+    motion.directionAndFlags &= ~GLIDE;
     setMoving(motion, false);
     setWalkMask(motion, WALK_NONE);
     setOrigin(motion, newOrigin);
@@ -487,6 +490,7 @@ ViewOffset WorldEngine::view(const WorldTransient &world) {
 uint8_t WorldEngine::playerFrame(const WorldTransient &world) {
     const WorldMotion &motion = world.motion;
     const uint8_t base = static_cast<uint8_t>(direction(motion)) * 3;
+    if (motion.directionAndFlags & GLIDE) return base;
     return static_cast<uint8_t>(
         base + (motion.step != 0) + (motion.step >= 8));
 }
@@ -504,6 +508,19 @@ void WorldEngine::syncFromLocation(WorldTransient &world) {
 void WorldEngine::input(WorldTransient &world) {
     inputFromButtons(world, movementButtons());
 }
+
+#ifndef CGFX_DUNGEON_DEMO
+// Read from the rendered window before it is invalidated at the tile boundary.
+// Scripted walks retain their authored step count and speed.
+static bool standingOnIce(const WorldTransient &world) {
+    uint8_t properties;
+    bool occupied;
+    const uint16_t pos = gameState.playerLocation;
+    return TilePropertyWindow(world.propertyWindow).lookup(
+               static_cast<uint8_t>(pos), pos >> 8, properties, occupied) &&
+           occupied && properties == TileProps::ICE;
+}
+#endif
 
 void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
     Direction requested;
@@ -527,6 +544,9 @@ void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
     }
     setDirection(motion, requested);
     if (moveable(world)) {
+#ifndef CGFX_DUNGEON_DEMO
+        if (standingOnIce(world)) setGliding(world, true);
+#endif
         setMoving(motion, true);
         setWalkMask(motion, walkMaskFor(requested));
     }
@@ -667,11 +687,16 @@ void WorldEngine::queueScriptMove(WorldTransient &world, Direction direction,
     setDirection(world.motion, direction);
 }
 
+void WorldEngine::setGliding(WorldTransient &world, bool enabled) {
+    if (enabled) world.motion.directionAndFlags |= GLIDE;
+    else world.motion.directionAndFlags &= ~GLIDE;
+}
+
 void WorldEngine::moveChar(WorldTransient &world) {
     WorldMotion &motion = world.motion;
     if (!moving(motion)) return;
     const Direction moveDirection = direction(motion);
-    ++motion.step;
+    motion.step += (motion.directionAndFlags & GLIDE) ? Ice::STEP_PIXELS : 1;
     if (motion.step != TILE_SIZE) return;
 
     const uint16_t oldLocation = gameState.playerLocation;
@@ -680,6 +705,9 @@ void WorldEngine::moveChar(WorldTransient &world) {
     const uint16_t newLocation = static_cast<uint16_t>(x) |
                                  (static_cast<uint16_t>(y) << 8);
     gameState.playerLocation = newLocation;
+#ifndef CGFX_DUNGEON_DEMO
+    const uint8_t glideFlags = motion.directionAndFlags | GLIDE;
+#endif
     clearStep(motion, newLocation);
 
     const uint16_t oldChunk = Chunk::chunkOfLocation(oldLocation);
@@ -691,7 +719,12 @@ void WorldEngine::moveChar(WorldTransient &world) {
     // P13: scripted walking reuses this step path but never rolls an
     // encounter or fires a step effect; manual steps keep the ordinary path.
 #ifndef CGFX_DUNGEON_DEMO
-    if (scriptSteps == 0) onStep(newLocation);
+    if (scriptSteps == 0) {
+        if (standingOnIce(world) && moveable(world)) {
+            motion.directionAndFlags = glideFlags;
+        }
+        onStep(newLocation);
+    }
 #endif
     if (gameState.state == GameState_t::WORLD) {
         TilePropertyWindow::invalidate(world.propertyWindow);
