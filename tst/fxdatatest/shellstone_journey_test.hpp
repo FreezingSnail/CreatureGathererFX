@@ -258,7 +258,7 @@ inline void test_shellstone_journey(FxTest &test) {
     face(Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 24 &&
+         battleSession().state().trainerId == 92 &&
          battleSession().state().active[1].id == 10 &&
          battleSession().state().active[1].level == 4;
     JOURNEY_CHECK(ok); // trainer24 entry
@@ -267,7 +267,7 @@ inline void test_shellstone_journey(FxTest &test) {
     storeRead(storePartySlot(0), exp24Before);
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 24, 8});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 92, 8});
     worldFrame(0, 0);
     StoreRecord exp24After = {};
     storeRead(storePartySlot(0), exp24After);
@@ -475,7 +475,7 @@ inline void test_shellstone_journey(FxTest &test) {
     face(Direction::DOWN);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 25 &&
+         battleSession().state().trainerId == 88 &&
          battleSession().state().active[1].id == 43 &&
          battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // trainer25 entry
@@ -484,7 +484,7 @@ inline void test_shellstone_journey(FxTest &test) {
     storeRead(storePartySlot(0), exp25Before);
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 10});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 10});
     worldFrame(0, 0);
     StoreRecord exp25After = {};
     storeRead(storePartySlot(0), exp25After);

@@ -664,28 +664,25 @@ test('all habitats have live wild tiles and the combined wild roster spans all 1
 });
 
 test('collectors use independent opponent rows within the saved defeat bitset', () => {
-  const opponents = readText('data/opponents.csv').trim().split(/\r?\n/).slice(1);
-  const seen = new Set();
-  for (const { script } of worldMap.scripts) {
-    for (const [, value] of script.matchAll(/\btrain (\d+);/g)) {
-      const id = Number(value);
-      assert.ok(id < 128 && opponents[id], 'missing or unsavable opponent ' + id);
-      assert.ok(!seen.has(id), 'shared defeat bit for opponent ' + id);
-      seen.add(id);
-    }
-  }
+  // biug.8 cutover: placed trainer records own the dense defeat rows
+  // (sorted-key allocation); no opponents.csv rows remain.
+  const trainers = worldMap.trainers ?? [];
+  assert.equal(trainers.length, 97, 'every placed trainer resolves once');
+  const keys = new Set();
+  const sortedKeys = trainers.map(t => t.key).sort();
   const roster = new Set();
-  for (const id of seen) {
-    const row = opponents[id].split(',');
-    for (let slot = 0; slot < 3; slot++) {
-      if (Number(row[slot + 3]) > 0) roster.add(row[slot].toLowerCase());
+  for (const trainer of trainers) {
+    assert.ok(!keys.has(trainer.key), 'duplicate trainer key ' + trainer.key);
+    keys.add(trainer.key);
+    const denseRow = sortedKeys.indexOf(trainer.key);
+    assert.ok(denseRow < 128, 'trainer ' + trainer.key + ' dense row leaves the save bitset');
+    for (const stage of trainer.stages) {
+      if (!stage.battle) continue;
+      for (const member of stage.battle.team) roster.add(member.creature.toLowerCase());
     }
   }
   assert.deepEqual(roster, new Set(creatures.map(c => c.name.toLowerCase())),
     'active teams on the map cover the full creature roster');
-  for (let id = 42; id < opponents.length; id++) {
-    assert.ok(seen.has(id), 'unused expansion opponent ' + id);
-  }
 });
 
 test('the unpacked map encounter grids stay inert sentinels', () => {
@@ -705,18 +702,18 @@ test('offshore landings lead to each chest, collector and return pad without wal
     .filter(r => r.script.startsWith('on stand;') && r.script.includes('warp '))
     .map(r => `${r.x},${r.y}`));
   const trainers = new Map();
-  for (const {x, y, script} of worldMap.scripts) {
-    const match = script.match(/\btrain (\d+);/);
-    if (match) trainers.set(Number(match[1]), [x, y]);
+  const sortedKeys = (worldMap.trainers ?? []).map(t => t.key).sort();
+  for (const trainer of worldMap.trainers ?? []) {
+    trainers.set(sortedKeys.indexOf(trainer.key), [trainer.x, trainer.y]);
   }
   const routes = [
-    // Start, return pads, chests, and inclusive trainer ranges.
-    [[74, 64], [[74, 65]], [[65, 64], [69, 44], [50, 46], [55, 58]], [[97, 104], [110, 113]]],
+    // Start, return pads, chests, and dense trainer-row id lists (biug.8).
+    [[74, 64], [[74, 65]], [[65, 64], [69, 44], [50, 46], [55, 58]], [[3, 17, 41, 67, 72, 81, 91, 94], [76, 89, 13, 46]]],
     [[99, 50], [[99, 51], [91, 56], [106, 57]], [[99, 60], [103, 45], [122, 59], [116, 50]],
-      [[87, 88], [105, 109], [114, 118]]],
-    [[100, 196], [[100, 197], [135, 195]], [[115, 186]], [[89, 92]]],
-    [[149, 184], [[149, 185], [169, 196]], [[162, 194]], [[93, 96]]],
-    [[90, 74], [[89, 74], [94, 73], [112, 73], [114, 74]], [], [[85, 86]]],
+      [[1, 82], [4, 9, 33, 54, 86], [37, 48, 53, 55, 57]]],
+    [[100, 196], [[100, 197], [135, 195]], [[115, 186]], [[21, 69, 42, 74]]],
+    [[149, 184], [[149, 185], [169, 196]], [[162, 194]], [[51, 30, 14, 83]]],
+    [[90, 74], [[89, 74], [94, 73], [112, 73], [114, 74]], [], [[2, 61]]],
   ];
   for (const [[x, y], pads, chests, ranges] of routes) {
     const reached = bfsReachable(word, x, y, exits);
@@ -728,8 +725,9 @@ test('offshore landings lead to each chest, collector and return pad without wal
       assert.equal(tileIdOf(word(cx, cy)), 419, 'closed chest ' + [cx, cy]);
       assert.ok(reachablePoint(reached, word, cx, cy), 'chest ' + [cx, cy]);
     }
-    for (const [first, last] of ranges) {
-      for (let id = first; id <= last; id++) {
+    for (const range of ranges) {
+      const ids = Array.isArray(range) ? range : [range];
+      for (const id of ids) {
         assert.ok(reachablePoint(reached, word, ...trainers.get(id)), 'collector ' + id);
       }
     }

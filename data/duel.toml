@@ -118,32 +118,25 @@ species = "Shieldshoe"
 level = 8
 types = ["earth"]
 
-# --- Beta world trainers. Each entry binds persona/rate and original-slot
-# retypes to one canonical authored opponent row (matched by species triple).
-# Gameplay levels/kits stay in data/opponents.csv; this layer only overrides the
-# duel AI persona and matchup retypes.
+# --- Beta world trainers (biug.8 cutover). Each entry binds by battle key
+# into the one opponent registry (map trainers + team_library): persona/rate
+# come from the bound record; this layer only carries slot retypes.
 
 [[trainer]]
-trainer_species = ["squibblesnail", "skittercrab", "squid"]
-persona = "reader"
+battle_key = "library/opening-trio"
 
 [[trainer]]
-trainer_species = ["bell", "hedge", "cloud"]
-persona = "frequency"
+battle_key = "library/demo-tricks"
 
 [[trainer]]
-trainer_species = ["rock", "shattercrab", "biggestsquid"]
-persona = "reader"
-rate = 50
+battle_key = "library/demo-fortress"
 
 [[trainer]]
-trainer_species = ["ardu", "dragon", "skull"]
-persona = "anti_repeat"
+battle_key = "library/demo-champion"
 [[trainer.member]]
 slot = 0
 types = ["fire"]
 
 # Trail captain. The original reader persona applies to all three members.
 [[trainer]]
-trainer_species = ["ember", "bell", "ardu"]
-persona = "reader"
+battle_key = "trail/first"

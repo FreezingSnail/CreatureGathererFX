@@ -314,7 +314,8 @@ inline void ArenaShippingSuite(TestRunner &runner) {
     test.assert(gameState.playerLocation, arenaReturnLocation,
                 "arena return keeps overworld location");
 
-    // Explicit world save after arena reflects exactly flags and coins.
+    // Explicit world save after arena reflects exactly flags, coins and
+    // the fixture lead opponent's seen-status byte.
     saveAll();
     SaveFile afterSave = {};
     test.assert(saveFileLoad(afterSave), true, "post-arena save loads");
@@ -327,12 +328,14 @@ inline void ArenaShippingSuite(TestRunner &runner) {
     for (uint8_t i = 0; i < SAVE_SNAPSHOT_BYTES; ++i) {
         if (beforeBytes[i] == afterBytes[i]) continue;
         ++diffs;
-        if (i != 2 && i != 63) onlyExpected = false;
+        // Offset 94 is species[6] seen-status: the fixture bout's lead
+        // opponent (packed row 0 lead) is recorded seen on entry.
+        if (i != 2 && i != 63 && i != 94) onlyExpected = false;
     }
     test.assert(onlyExpected, true,
-                "post-arena save changes only flags byte 0 and coins");
-    test.assert(diffs, static_cast<uint8_t>(2),
-                "flags and coins are the two snapshot diffs");
+                "post-arena save changes only flags byte 0, coins and lead seen-status");
+    test.assert(diffs, static_cast<uint8_t>(3),
+                "flags, coins and seen-status are the snapshot diffs");
     test.assert(beforeBytes[2], static_cast<uint8_t>(0),
                 "baseline flag byte clear");
     test.assert(afterBytes[2], static_cast<uint8_t>(0x20),

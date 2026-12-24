@@ -110,7 +110,7 @@ percent = 50
 [boss]
 species = 24
 level = 16
-trainer_row = 28
+trainer_row = 49
 trainer = true
 gather_allowed = false
 escape_allowed = false
@@ -245,17 +245,17 @@ price = 25
 
 [[arena]]
 id = 0
-trainer = 26
+trainer_key = "huskfield/first"
 reward = 20
 flag = "flag_arena_market_0"
 [[arena]]
 id = 1
-trainer = 27
+trainer_key = "dewcap/first"
 reward = 30
 flag = "flag_arena_market_1"
 [[arena]]
 id = 2
-trainer = 28
+trainer_key = "market/first"
 reward = 60
 flag = "flag_arena_market_2"
 

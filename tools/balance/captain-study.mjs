@@ -82,9 +82,9 @@ export function proposed(plan=picks){
   })}
 }
 
-// Keep the original one-creature fights as an explicit paired baseline. Once
-// opponents.csv ships the trios, reading the old captain from packed data would
-// accidentally compare the new teams against themselves.
+// Keep the original one-creature fights as an explicit paired baseline (the
+// pre-cutover single-creature captains, hardcoded here so they never drift
+// with the authored trios in maps/world_map.json).
 const originalCaptains=[
   [31,8,[0,2,3,4]],[8,10,[1,3]],[4,12,[2,3]],[29,14,[0,1]],
   [24,16,[0,1,3]],[30,18,[0,2,3]],[5,20,[2,3]],

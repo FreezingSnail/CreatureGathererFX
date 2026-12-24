@@ -11,5 +11,5 @@ constexpr uint8_t maxArenaBoutId = 7;
 constexpr uint8_t arenaBoutRowBytes = 4;
 constexpr uint8_t minReward = 1;
 constexpr uint8_t maxReward = 100;
-const uint8_t arenaBoutRows[] PROGMEM = { 26, 20, 1, 16, 27, 30, 1, 32, 28, 60, 1, 64 };
+const uint8_t arenaBoutRows[] PROGMEM = { 38, 20, 1, 16, 15, 30, 1, 32, 49, 60, 1, 64 };
 } // namespace ArenaBoutFixture

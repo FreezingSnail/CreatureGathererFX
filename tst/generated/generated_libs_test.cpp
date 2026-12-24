@@ -230,7 +230,42 @@ void checkArenaCatalog(Report &report, const std::string &root, const AddressTab
         {{"rock","ShatterCrab","BiggestSquid"}}, {{"bell","hedge","cloud"}},
         {{"ardu","dragon","skull"}}
     }};
-    const auto csv = csvRows(root + "/data/opponents.csv");
+    // biug.8: arena opponent teams bind keyed library entries in the map;
+    // expected packed records derive from maps/world_map.json team_library.
+    const auto mapText = readFile(root + "/maps/world_map.json");
+    const std::array<std::string, 5> libraryKeys{"demo-starter", "demo-speed", "demo-fortress", "demo-tricks", "demo-champion"};
+    auto libraryTeam = [&](const std::string &key) {
+        std::vector<std::array<std::string, 3>> members;
+        if (!mapText) return members;
+        const auto at = mapText->find("\"" + key + "\"");
+        if (at == std::string::npos) return members;
+        std::size_t endAt = mapText->size();
+        for (const auto &other : libraryKeys) {
+            if (other == key) continue;
+            const auto otherAt = mapText->find("\"" + other + "\"", at + 1);
+            if (otherAt != std::string::npos) endAt = std::min(endAt, otherAt);
+        }
+        const std::string slice = mapText->substr(at, endAt - at);
+        const std::regex memberRe(R"regex(\{\s*"creature"\s*:\s*"([^"]+)",\s*"level"\s*:\s*(\d+),\s*"custom"\s*:\s*\[([^\]]*)\]\s*\})regex");
+        const std::regex typeRe(R"regex("([^"]+)")regex");
+        std::string rest = slice;
+        std::smatch m;
+        while (std::regex_search(rest, m, memberRe)) {
+            const std::string creature = m[1].str();
+            const std::string level = m[2].str();
+            std::string joined;
+            std::string typeRest = m[3].str();
+            std::smatch tm;
+            while (std::regex_search(typeRest, tm, typeRe)) {
+                if (!joined.empty()) joined += ",";
+                joined += tm[1].str();
+                typeRest = tm.suffix().str();
+            }
+            members.push_back({creature, level, joined});
+            rest = m.suffix().str();
+        }
+        return members;
+    };
     const auto opponentsDescriptor = readFile(root + "/fxdata/generated/opponents.txt");
     std::optional<DecoderT> opponentDecoder;
     if (opponentsDescriptor) opponentDecoder.emplace(*opponentsDescriptor);
@@ -250,36 +285,26 @@ void checkArenaCatalog(Report &report, const std::string &root, const AddressTab
             speciesIds[s] = id.value_or(0);
             speciesRows.push_back(speciesIds[s]);
         }
-        auto sourceRow = csv.end();
-        for (auto row = csv.begin() + std::min<std::size_t>(1, csv.size()); row != csv.end(); ++row) {
-            if (row->size() < 19) continue;
-            bool match = true;
-            for (std::size_t s = 0; s < 3; ++s) {
-                const auto rowSpecies = canonicalLookup(creatures, (*row)[s], true);
-                if (!rowSpecies || *rowSpecies != speciesIds[s]) match = false;
-            }
-            if (match) {
-                if (sourceRow != csv.end()) report.fail("arena trainer row", "species triple is not unique in opponents.csv");
-                sourceRow = row;
-            }
-        }
-        if (sourceRow == csv.end()) {
-            report.fail("arena trainer row", "catalog species triple has no authored opponents.csv row");
+        const auto team = libraryTeam(libraryKeys[t]);
+        if (team.size() != 3) {
+            report.fail("arena trainer row", "catalog species triple has no authored team_library row");
             continue;
         }
         std::vector<uint8_t> expected;
         for (std::size_t s = 0; s < 3; ++s) {
-            const auto id = canonicalLookup(creatures, (*sourceRow)[s], true);
-            if (!id || *id != speciesIds[s]) report.fail("arena trainer species", "CSV trainer species differs from catalog order");
+            const auto id = canonicalLookup(creatures, team[s][0], true);
+            if (!id || *id != speciesIds[s]) report.fail("arena trainer species", "team_library species differs from catalog order");
             expected.push_back(speciesIds[s]);
-            if ((*sourceRow)[s + 3] != "24") report.fail("arena trainer level", "arena opponent is not level 24");
+            if (team[s][1] != "24") report.fail("arena trainer level", "arena opponent is not level 24");
             expected.push_back(24);
             std::vector<std::string> types;
-            for (std::size_t m = 0; m < 4; ++m) types.push_back((*sourceRow)[7 + s * 4 + m]);
+            std::stringstream stream(team[s][2]);
+            std::string type;
+            while (std::getline(stream, type, ',')) if (!type.empty()) types.push_back(type);
             expected.push_back(foldMask(types));
         }
         const auto seed = opponentDecoder ? opponentDecoder->carrayBytes(trainer == 0 ? "opponent_seeds" : "opponent_seed_" + std::to_string(trainer)) : std::nullopt;
-        if (!seed || *seed != expected) report.fail("arena trainer record", "resolved opts row differs from canonical CSV records");
+        if (!seed || *seed != expected) report.fail("arena trainer record", "resolved opts row differs from canonical team_library records");
         else report.pass();
         if (opts && (static_cast<std::size_t>(trainer) + 1) * 3 <= opts->size()) {
             const std::size_t at = static_cast<std::size_t>(trainer) * 3;

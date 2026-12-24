@@ -60,24 +60,24 @@ moves = ["water", "fire"]
 [[opponent_team]]
 key = "starter"
 label = "Starter"
-trainer_species = ["SkitterCrab", "squid", "SquibbleSnail"]
+opponent_key = "library/demo-starter"
 
 [[opponent_team]]
 key = "speed"
 label = "Speed"
-trainer_species = ["skimray", "waggleworm", "flitfly"]
+opponent_key = "library/demo-speed"
 
 [[opponent_team]]
 key = "fortress"
 label = "Fortress"
-trainer_species = ["rock", "ShatterCrab", "BiggestSquid"]
+opponent_key = "library/demo-fortress"
 
 [[opponent_team]]
 key = "tricks"
 label = "Tricks"
-trainer_species = ["bell", "hedge", "cloud"]
+opponent_key = "library/demo-tricks"
 
 [[opponent_team]]
 key = "champion"
 label = "Champion"
-trainer_species = ["ardu", "dragon", "skull"]
+opponent_key = "library/demo-champion"

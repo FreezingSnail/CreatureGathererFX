@@ -334,13 +334,13 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 24 &&
+         battleSession().state().trainerId == 92 &&
          battleSession().state().active[1].id == 10 &&
          battleSession().state().active[1].level == 4;
     JOURNEY_CHECK(ok); // t24
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 24, 8});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 92, 8});
     worldFrame(0, 0);
     ok = getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_shellstone_complete) &&
@@ -385,13 +385,13 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::DOWN);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
-          battleSession().state().trainerId == 25 &&
+          battleSession().state().trainerId == 88 &&
           battleSession().state().active[1].id == 43 &&
           battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // t25
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 10});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 10});
     worldFrame(0, 0);
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
@@ -506,7 +506,7 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::UP);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
-          battleSession().state().trainerId == 33 &&
+          battleSession().state().trainerId == 7 &&
           battleSession().state().active[1].id == 14 &&
           battleSession().state().active[1].level == 8;
     exitBattle();
@@ -522,7 +522,7 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::UP);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
-          battleSession().state().trainerId == 31 &&
+          battleSession().state().trainerId == 22 &&
           battleSession().state().active[1].id == 12 &&
           battleSession().state().active[1].level == 7;
     exitBattle();
@@ -613,13 +613,13 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::LEFT);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
-          battleSession().state().trainerId == 26 &&
+          battleSession().state().trainerId == 38 &&
           battleSession().state().active[1].id == 14 &&
           battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // t26
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 26, 12});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 12});
     worldFrame(0, 0);
     StoreRecord afterWin = {};
     storeRead(storePartySlot(0), afterWin);

@@ -458,8 +458,8 @@ inline void test_fossil_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && WorldEngine::location() == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(24, 10, 4);
-    winTrainer(24, 8);
+    ok &= enterTrainer(92, 10, 4);
+    winTrainer(92, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete);
     pressA();
@@ -479,8 +479,8 @@ inline void test_fossil_journey(FxTest &test) {
          WorldEngine::location() == at(36, 79);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(25, 43, 8);
-    winTrainer(25, 10);
+    ok &= enterTrainer(88, 43, 8);
+    winTrainer(88, 10);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete);
     pressA();
@@ -503,8 +503,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
           WorldEngine::location() == at(33, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(26, 14, 10);
-    winTrainer(26, 12);
+    ok &= enterTrainer(38, 14, 10);
+    winTrainer(38, 12);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete);
     pressA();
@@ -522,8 +522,8 @@ inline void test_fossil_journey(FxTest &test) {
           WorldEngine::location() == at(69, 30);
     JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(27, 13, 12);
-    winTrainer(27, 14);
+    ok &= enterTrainer(15, 13, 12);
+    winTrainer(15, 14);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           !getFlagById(gameState, flag_market_complete);
     pressA();
@@ -540,8 +540,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
           WorldEngine::location() == at(117, 30);
     face(Direction::RIGHT);
-    ok &= enterTrainer(28, 54, 12);
-    winTrainer(28, 16);
+    ok &= enterTrainer(49, 54, 12);
+    winTrainer(49, 16);
     ok &= getFlagById(gameState, flag_market_complete) &&
           !getFlagById(gameState, flag_crystal_complete);
     pressA();
@@ -571,8 +571,8 @@ inline void test_fossil_journey(FxTest &test) {
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
     face(Direction::RIGHT);
-    ok = enterTrainer(29, 50, 16);
-    winTrainer(29, 18);
+    ok = enterTrainer(10, 50, 16);
+    winTrainer(10, 18);
     ok &= getFlagById(gameState, flag_crystal_complete) &&
           WorldEngine::location() == at(139, 50);
     pressA();
@@ -668,8 +668,8 @@ inline void test_fossil_journey(FxTest &test) {
     // --- captain row 30 victory once, repeat and current completion message -
     JOURNEY_CHECK(completeObjective(Direction::UP, flag_reliquary_complete, ORRERY_WALK)); // Orrery
     face(Direction::UP);
-    ok = enterTrainer(30, 58, 16);
-    winTrainer(30, 20);
+    ok = enterTrainer(31, 58, 16);
+    winTrainer(31, 20);
     ok &= getFlagById(gameState, flag_fossil_complete) && allRegions() &&
           WorldEngine::location() == at(117, 73) && dialogMenu.peek() &&
           dialogTextHasPrefix("Journey complete");

@@ -321,11 +321,15 @@ std::array<uint8_t, STORY_FLAG_BYTES> flagsFromBits(uint64_t bits)
     return flags;
 }
 
-std::array<uint8_t, 16> defeatedFromLastRow(uint8_t lastRow)
+// biug.8: captain dense rows in progression order (trail, shellstone,
+// huskfield, dewcap, market, crystal, grotto); the argument is the count
+// of defeated captains, not a packed row bound.
+constexpr uint8_t CAPTAIN_DENSE_ROWS[] = {92, 88, 38, 15, 49, 10, 31};
+std::array<uint8_t, 16> defeatedFromLastRow(uint8_t captainCount)
 {
     std::array<uint8_t, 16> defeated{};
-    if (lastRow < 24) return defeated;
-    for (uint8_t row = 24; row <= lastRow; ++row) {
+    for (uint8_t i = 0; i < captainCount && i < 7; ++i) {
+        const uint8_t row = CAPTAIN_DENSE_ROWS[i];
         defeated[row >> 3] |= static_cast<uint8_t>(1u << (row & 7));
     }
     return defeated;
@@ -420,7 +424,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "shellstone", "region", 38, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 11}, {4, 11}, {13, 10}});
-        s.lastDefeatedRow = 24;
+        s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{1, 3}, {4, 2}, {10, 2}, {5, 3}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
@@ -433,7 +437,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {89, 12}});
-        s.lastDefeatedRow = 25;
+        s.lastDefeatedRow = 2; // 2 captain(s) defeated
         setLures(s, {{1, 3}, {4, 2}, {10, 1}, {12, 1}});
         setConsumables(s, {{0, 2}, {1, 1}});
         s.coins = 45;
@@ -447,7 +451,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
         setParty(s, {{1, 15}, {4, 15}, {64, 12}});
-        s.lastDefeatedRow = 26;
+        s.lastDefeatedRow = 3; // 3 captain(s) defeated
         setLures(s, {{1, 4}, {4, 2}, {7, 1}, {10, 2}, {14, 1}});
         setConsumables(s, {{0, 3}, {1, 1}});
         s.coins = 60;
@@ -461,7 +465,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 17}, {5, 17}, {19, 12}});
-        s.lastDefeatedRow = 27;
+        s.lastDefeatedRow = 4; // 4 captain(s) defeated
         setLures(s, {{1, 4}, {4, 3}, {7, 2}, {10, 2}, {13, 1}});
         setConsumables(s, {{0, 3}, {1, 2}});
         s.coins = 80;
@@ -476,7 +480,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_dewcap_complete, flag_market_complete,
                      flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 19}, {5, 19}, {11, 18}});
-        s.lastDefeatedRow = 28;
+        s.lastDefeatedRow = 5; // 5 captain(s) defeated
         setLures(s, {{1, 5}, {4, 3}, {7, 3}, {10, 2}, {13, 2}, {16, 1}});
         setConsumables(s, {{0, 4}, {1, 2}});
         s.coins = 100;
@@ -491,7 +495,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 21}, {5, 21}, {27, 13}});
-        s.lastDefeatedRow = 29;
+        s.lastDefeatedRow = 6; // 6 captain(s) defeated
         setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {19, 1}, {21, 1}, {5, 4}});
         setConsumables(s, {{0, 4}, {1, 3}, {3, 1}});
         s.coins = 120;
@@ -503,7 +507,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "shellstone", "dungeon", 21, 72);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
-        s.lastDefeatedRow = 24;
+        s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{1, 3}, {4, 1}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
@@ -517,7 +521,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {7, 13}});
-        s.lastDefeatedRow = 26;
+        s.lastDefeatedRow = 3; // 3 captain(s) defeated
         setLures(s, {{1, 4}, {7, 2}, {10, 1}});
         setConsumables(s, {{0, 3}, {1, 1}});
         s.coins = 60;
@@ -532,7 +536,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 18}, {5, 18}, {8, 18}});
-        s.lastDefeatedRow = 29;
+        s.lastDefeatedRow = 6; // 6 captain(s) defeated
         setLures(s, {{1, 5}, {4, 4}, {10, 2}, {16, 1}});
         setConsumables(s, {{0, 4}, {1, 2}});
         s.coins = 100;
@@ -548,7 +552,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_reliquary_complete,
                      flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 20}, {5, 20}, {8, 20}});
-        s.lastDefeatedRow = 29;
+        s.lastDefeatedRow = 6; // 6 captain(s) defeated
         setLures(s, {{1, 6}, {4, 5}, {7, 4}, {10, 3}, {13, 2}, {16, 2}, {19, 1}});
         setConsumables(s, {{0, 5}, {1, 3}, {2, 1}});
         s.coins = 140;
@@ -564,7 +568,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_fossil_complete,
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 22}, {5, 22}, {8, 22}});
-        s.lastDefeatedRow = 30;
+        s.lastDefeatedRow = 7; // 7 captain(s) defeated
         setLures(s, {{1, 7}, {4, 6}, {7, 5}, {10, 4}, {13, 3}, {16, 2}, {19, 1}});
         setConsumables(s, {{0, 5}, {1, 4}, {2, 2}});
         s.coins = 160;
@@ -580,7 +584,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_fossil_complete,
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 22}, {5, 22}, {8, 22}});
-        s.lastDefeatedRow = 30;
+        s.lastDefeatedRow = 7; // 7 captain(s) defeated
         setLures(s, {{1, 8}, {4, 6}, {7, 5}, {10, 4}, {13, 3}, {16, 3}, {19, 2}});
         setConsumables(s, {{0, 5}, {1, 4}, {2, 2}});
         s.coins = 175;
@@ -596,7 +600,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_fossil_complete,
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 24}, {5, 24}, {8, 24}});
-        s.lastDefeatedRow = 30;
+        s.lastDefeatedRow = 7; // 7 captain(s) defeated
         setLures(s, {{1, 8}, {4, 7}, {7, 6}, {10, 5}, {13, 4}, {16, 3}, {19, 2},
                      {5, 8}, {12, 3}, {14, 3}, {15, 3}, {17, 3}, {18, 3}, {20, 3}, {21, 3}});
         setConsumables(s, {{0, 6}, {1, 5}, {2, 3}, {3, 2}});
@@ -609,7 +613,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "shellstone", "field", 17, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
-        s.lastDefeatedRow = 24;
+        s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{1, 3}, {4, 2}, {5, 1}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
@@ -621,7 +625,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "shellstone", "field", 26, 82);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
-        s.lastDefeatedRow = 24;
+        s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{1, 3}, {4, 2}, {5, 1}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
@@ -634,7 +638,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.extraCollection.push_back({1, 8});
-        s.lastDefeatedRow = 24;
+        s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{1, 3}, {4, 2}, {5, 1}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
@@ -1083,7 +1087,8 @@ std::string buildCatalog(const std::vector<CheckpointResult> &results,
         appendEscaped(out, hexBytes(result.flags.data(), result.flags.size()));
         out << ",\"defeated_rows\":[";
         bool firstRow = true;
-        for (uint8_t row = 24; row <= spec.lastDefeatedRow && row < 128; ++row) {
+        for (uint8_t ci = 0; ci < spec.lastDefeatedRow && ci < 7; ++ci) {
+            const uint8_t row = CAPTAIN_DENSE_ROWS[ci];
             const uint8_t bit = static_cast<uint8_t>(1u << (row & 7));
             if ((result.defeated[row >> 3] & bit) == 0) continue;
             if (!firstRow) out << ',';

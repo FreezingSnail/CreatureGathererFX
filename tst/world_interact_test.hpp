@@ -171,7 +171,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     // host checks below exercise requests through the fake seam.
     {
         constexpr uint8_t requestTrainerId =
-            static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
+            static_cast<uint8_t>((opponent_seed_92 - opponent_seeds) / 9);
         auto faceOpenTile = []() {
             gameState.playerLocation = static_cast<uint16_t>((64U << 8) | 7U);
             WorldEngine::init(worldState());
@@ -557,7 +557,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     // (20,9). The appended one-member ardu opponent row is addressed through
     // generated symbols, never a hardcoded packed row.
     constexpr uint8_t bossTrainerId =
-        static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
+        static_cast<uint8_t>((opponent_seed_92 - opponent_seeds) / 9);
     auto faceBoss = []() {
         gameState.playerLocation = static_cast<uint16_t>((9U << 8) | 20U);
         WorldEngine::init(worldState());

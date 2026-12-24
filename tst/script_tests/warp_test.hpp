@@ -412,11 +412,11 @@ inline void EventFixtureTest(TestRunner &runner) {
             const char *problem, *hint, *result, *aftermath;
         };
         const Objective goals[] = {
-            {23, 216, 68, 98, 36, 80, 25, 20,
+            {23, 216, 68, 98, 36, 80, 88, 20, // shellstone dense row
              "Three boats lost", "Ring the bell", "Three horns reply", "made it home"},
-            {71, 215, 79, 25, 68, 30, 27, 21,
+            {71, 215, 79, 25, 68, 30, 15, 21, // dewcap dense row
              "no leaves grew", "inside the stump", "Buds line the path", "have leaves again"},
-            {111, 165, 127, 71, 117, 72, 30, 10,
+            {111, 165, 127, 71, 117, 72, 31, 10, // grotto dense row
              "star chart", "Align the Orrery", "Six islands glow", "Island boats sail"},
         };
         for (const auto &g : goals) {
@@ -507,8 +507,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 vm.runLocal(slot, To1D(44, 74), To1D(44, 73), EventFacts());
             assertClaimed(terminals, request,
                           "boss train consumed as typed request");
-            assertRequest(terminals, request, EventRequestKind::Train, 24,
-                          0, 0, "boss face returns train 24 when incomplete");
+            assertRequest(terminals, request, EventRequestKind::Train, 92,
+                          0, 0, "boss face returns train 92 when incomplete");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "incomplete boss queues its challenge");
 
@@ -523,7 +523,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "complete boss queues its text");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(17),
+            terminals.assert(dialogText(0), static_cast<uint16_t>(74),
                              "complete boss text");
         }
     }
@@ -567,7 +567,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped start queues its cue");
-                globals.assert(dialogText(0), static_cast<uint16_t>(20),
+                globals.assert(dialogText(0), static_cast<uint16_t>(17),
                                "shipped start cue text");
                 continue;
             }
@@ -605,7 +605,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(30),
+                globals.assert(dialogText(0), static_cast<uint16_t>(27),
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(44, 74),
                                "defeat warp is the caller's to apply");
@@ -616,15 +616,15 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 3) {
-                // trainer_win: if trainer 24 set flag_beta_complete;
-                // if trainer 24 say {16}; The loop ran it with default
+                // trainer_win: if trainer 92 set flag_beta_complete;
+                // if trainer 92 say {16}; The loop ran it with default
                 // facts (trainer row 0): both guards skip, nothing
                 // queues. Rerun with the boss row fact: flag sets and
                 // the ending say queues.
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::IfTrainer),
                                "shipped trainer_win starts with trainer guard");
-                globals.assert(slot[1], static_cast<uint8_t>(24),
+                globals.assert(slot[1], static_cast<uint8_t>(92),
                                "shipped trainer_win guards the boss row");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped trainer_win ungated returns none");
@@ -634,7 +634,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                static_cast<uint8_t>(0),
                                "other trainer: guarded say skipped");
                 EventFacts bossFacts;
-                bossFacts.trainer = 24;
+                bossFacts.trainer = 92;
                 const EventRequest bossRequest = vm.runGlobal(slot, bossFacts);
                 assertRequest(globals, bossRequest, EventRequestKind::None, 0,
                               0, 0, "shipped trainer_win returns no request");
@@ -648,7 +648,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                     0, "boss trainer_win ending text");
                 dialogMenu.clear();
                 EventFacts bayFacts;
-                bayFacts.trainer = 25;
+                bayFacts.trainer = 88;
                 EventRequest bayRequest = vm.runGlobal(slot, bayFacts);
                 assertRequest(globals, bayRequest, EventRequestKind::None, 0,
                               0, 0, "Bay trainer_win returns none");
@@ -661,7 +661,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                true, "Bay trainer_win directions text");
                 dialogMenu.clear();
                 EventFacts huskFacts;
-                huskFacts.trainer = 26;
+                huskFacts.trainer = 38;
                 EventRequest huskRequest = vm.runGlobal(slot, huskFacts);
                 assertRequest(globals, huskRequest, EventRequestKind::None, 0,
                               0, 0, "Huskfield trainer_win returns none");
@@ -674,7 +674,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                     true, "Huskfield trainer_win directions text");
                 dialogMenu.clear();
                 EventFacts dewFacts;
-                dewFacts.trainer = 27;
+                dewFacts.trainer = 15;
                 EventRequest dewRequest = vm.runGlobal(slot, dewFacts);
                 assertRequest(globals, dewRequest, EventRequestKind::None, 0,
                               0, 0, "Dewcap trainer_win returns none");
@@ -685,12 +685,12 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(
                     textString(dialogText(0)).compare(0, 18, "East to High Woods") == 0,
                     true, "Dewcap trainer_win directions text");
-                // Market fixture: trainer 28 sets flag_market_complete and
+                // Market fixture: trainer 49 sets flag_market_complete and
                 // queues the Market directions page without touching
-                // the earlier 24..27 outcomes.
+                // the earlier captain outcomes.
                 dialogMenu.clear();
                 EventFacts marketFacts;
-                marketFacts.trainer = 28;
+                marketFacts.trainer = 49;
                 const EventRequest marketRequest =
                     vm.runGlobal(slot, marketFacts);
                 assertRequest(globals, marketRequest, EventRequestKind::None,
@@ -702,17 +702,17 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "market trainer_win queues Market directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(35),
+                globals.assert(dialogText(0), static_cast<uint16_t>(234),
                                "market trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 18, "East to the hollow"),
                     0, "market trainer_win text resolves");
-                // Crystal: trainer 29 sets flag_crystal_complete and
+                // Crystal: trainer 10 sets flag_crystal_complete and
                 // queues the Cavern directions page without touching
-                // the earlier 24..28 outcomes.
+                // the earlier captain outcomes.
                 dialogMenu.clear();
                 EventFacts crystalFacts;
-                crystalFacts.trainer = 29;
+                crystalFacts.trainer = 10;
                 const EventRequest crystalRequest =
                     vm.runGlobal(slot, crystalFacts);
                 assertRequest(globals, crystalRequest, EventRequestKind::None,
@@ -726,16 +726,16 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "crystal trainer_win queues Cavern directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(36),
+                globals.assert(dialogText(0), static_cast<uint16_t>(235),
                                "crystal trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "South to the sea"),
                     0, "crystal trainer_win text resolves");
-                // Fossil: trainer 30 sets flag_fossil_complete and queues the
+                // Fossil: trainer 31 sets flag_fossil_complete and queues the
                 // Grotto ending page without touching earlier flags.
                 dialogMenu.clear();
                 EventFacts fossilFacts;
-                fossilFacts.trainer = 30;
+                fossilFacts.trainer = 31;
                 const EventRequest fossilRequest =
                     vm.runGlobal(slot, fossilFacts);
                 assertRequest(globals, fossilRequest, EventRequestKind::None,
@@ -753,7 +753,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "fossil trainer_win queues Grotto ending");
                 globals.assert(textString(dialogText(1)).find("Ships find home.") == 0,
                                true, "island lights guide ships home");
-                globals.assert(dialogText(0), static_cast<uint16_t>(37),
+                globals.assert(dialogText(0), static_cast<uint16_t>(236),
                                "fossil trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "Journey complete"),
@@ -776,9 +776,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(dialogText(0), static_cast<uint16_t>(25),
+                globals.assert(dialogText(0), static_cast<uint16_t>(22),
                                "shipped chosen first prompt text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(26),
+                globals.assert(dialogText(1), static_cast<uint16_t>(23),
                                "shipped chosen second prompt text");
                 dialogMenu.clear();
                 const EventRequest later = vm.runGlobal(slot, EventFacts());
@@ -787,7 +787,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "later chosen queues one page");
-                globals.assert(dialogText(0), static_cast<uint16_t>(24),
+                globals.assert(dialogText(0), static_cast<uint16_t>(21),
                                "later chosen text");
                 continue;
             }
@@ -802,9 +802,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(27),
+                globals.assert(dialogText(0), static_cast<uint16_t>(24),
                                "shipped refused text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(28),
+                globals.assert(dialogText(1), static_cast<uint16_t>(25),
                                "shipped refused second text");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
@@ -827,7 +827,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                               0, "shipped battle_open returns no request");
                 globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                                "shipped battle_open queues its lesson pages");
-                globals.assert(dialogText(0), static_cast<uint16_t>(21),
+                globals.assert(dialogText(0), static_cast<uint16_t>(18),
                                "shipped battle_open first lesson text");
                 globals.assert(getFlagById(gameState, kFlagLesson), true,
                                "shipped battle_open records the lesson");
@@ -838,7 +838,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                const uint16_t head = index == 7 ? 39 : index == 8 ? 29 : 42;
+                const uint16_t head = index == 7 ? 28 : index == 8 ? 26 : 31;
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -850,11 +850,11 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogText(0), head,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(40),
+                    globals.assert(dialogText(1), static_cast<uint16_t>(29),
                                    "shipped draw_hit walk text");
                     globals.assert(textString(dialogText(1)).find("Walk 12 tiles") == 0,
                                    true, "draw hint gives the ready threshold");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(41),
+                    globals.assert(dialogText(2), static_cast<uint16_t>(30),
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

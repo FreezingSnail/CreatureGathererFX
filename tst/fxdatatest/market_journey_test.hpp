@@ -342,8 +342,8 @@ inline void test_market_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && gameState.playerLocation == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(24, 10, 4);
-    winTrainer(24, 8);
+    ok &= enterTrainer(92, 10, 4);
+    winTrainer(92, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
@@ -363,8 +363,8 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_BAY_NEAR)) && gameState.playerLocation == at(36, 79);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(25, 43, 8);
-    winTrainer(25, 10);
+    ok &= enterTrainer(88, 43, 8);
+    winTrainer(88, 10);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
@@ -386,8 +386,8 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_HUSK_BOSS)) &&
          gameState.playerLocation == at(33, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(26, 14, 10);
-    winTrainer(26, 12);
+    ok &= enterTrainer(38, 14, 10);
+    winTrainer(38, 12);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -419,8 +419,8 @@ inline void test_market_journey(FxTest &test) {
          gameState.playerLocation == at(69, 30);
     JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(27, 13, 12);
-    winTrainer(27, 14);
+    ok &= enterTrainer(15, 13, 12);
+    winTrainer(15, 14);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -604,7 +604,7 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_TO_COURIER)) &&
          gameState.playerLocation == at(131, 34);
     face(Direction::RIGHT);
-    ok &= enterTrainer(34, 13, 11);
+    ok &= enterTrainer(8, 13, 11);
     exitBattle();
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(131, 34) && !dialogMenu.peek();
@@ -625,8 +625,8 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_MOSS_BOSS)) &&
          gameState.playerLocation == at(117, 30);
     face(Direction::RIGHT);
-    ok &= enterTrainer(28, 54, 12);
-    winTrainer(28, 16);
+    ok &= enterTrainer(49, 54, 12);
+    winTrainer(49, 16);
     ok &= getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&

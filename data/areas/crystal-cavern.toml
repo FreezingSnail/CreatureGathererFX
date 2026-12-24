@@ -118,7 +118,7 @@ percent = 50
 [boss]
 species = 30
 level = 18
-trainer_row = 29
+trainer_row = 10
 trainer = true
 gather_allowed = false
 escape_allowed = false

@@ -18,7 +18,7 @@ const Preset opening BATTLE_PRESET_STORAGE = {
         { 3, 24, 4 },
         { 6, 24, 2 },
     },
-    0
+    102
 };
 const Preset switch_drill BATTLE_PRESET_STORAGE = {
     {
@@ -26,7 +26,7 @@ const Preset switch_drill BATTLE_PRESET_STORAGE = {
         { 4, 24, 4 },
         { 7, 24, 2 },
     },
-    1
+    103
 };
 const Preset utility BATTLE_PRESET_STORAGE = {
     {
@@ -34,7 +34,7 @@ const Preset utility BATTLE_PRESET_STORAGE = {
         { 14, 24, 5 },
         { 12, 24, 16 },
     },
-    1
+    103
 };
 const Preset beta BATTLE_PRESET_STORAGE = {
     {
@@ -42,7 +42,7 @@ const Preset beta BATTLE_PRESET_STORAGE = {
         { 3, 3, 4 },
         { 6, 3, 2 },
     },
-    0
+    102
 };
 inline Preset copyPreset(const Preset &source) {
 Preset value;

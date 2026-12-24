@@ -11,15 +11,15 @@ const zones = new Map(rows('zoneDefs').map(([lo,hi,base,,,,,,,offset])=>{
 }))
 const zone = (x,y) => zones.get((y>>2)*32+(x>>3))
 const bands = rows('tables').map(row=>row.slice(-2))
-const trainers = read('data/opponents.csv').trim().split('\n').slice(1).map(line=>{
-  const [,,,a,b,c,name] = line.split(',')
-  const team = [a,b,c].flatMap((lv,j)=>+lv ? [{name:line.split(',')[j],level:+lv}] : [])
-  return {name,team,peak:Math.max(a,b,c)}
+// biug.8 cutover: fights resolve from the map-native trainer records
+// (dense row = sorted-key index, the packed save-bit row).
+const denseRow = new Map([...map.trainers.map(t=>t.key)].sort().map((key,i)=>[key,i]))
+const fights = map.trainers.map(t=>{
+  assert.ok(bands[zone(t.x,t.y)])
+  const battle = t.stages.find(s=>s.battle).battle
+  const team = battle.team.map(m=>({name:m.creature,level:m.level}))
+  return {id:denseRow.get(t.key),key:t.key,x:t.x,y:t.y,base:zone(t.x,t.y),name:t.name,team,peak:Math.max(...team.map(m=>m.level))}
 })
-const fights = map.scripts.flatMap(({x,y,script})=>Array.from(script.matchAll(/\btrain (\d+)/g), ([,id])=>{
-  assert.ok(bands[zone(x,y)])
-  return {id:+id,x,y,base:zone(x,y),...trainers[id]}
-}))
 const tiles = new Set(Array.from(read('maps/tiles.tsx').matchAll(/<tile id="(\d+)">([^]*?)<\/tile>/g))
   .filter(([,id,s])=>s.includes('name="encounter" type="bool" value="true"')).map(([,id])=>+id+1))
 const routes = read('tst/fxdatatest/fossil_journey_test.hpp')+read('tst/fxdatatest/journey_routes.hpp')
@@ -51,7 +51,7 @@ function trace(leg,i){
       }
     }
   }
-  const boss=fights.find(f=>f.id===24+i)
+  const boss=fights.find(f=>f.key===['trail','shellstone','huskfield','dewcap','market','crystal','grotto'][i])
   assert.equal(Math.abs(x-boss.x)+Math.abs(y-boss.y),1,JSON.stringify({i,x,y}))
   return {boss,steps,rolls,paths}
 }

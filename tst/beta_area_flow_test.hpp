@@ -937,7 +937,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // fake stands in for its Train 24 request (real bytes on device).
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
-    worldInteractionFake::requestA = 24;
+    worldInteractionFake::requestA = 92; // trail dense row (biug.8)
     pressA(BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::None);
@@ -1028,7 +1028,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
-    worldInteractionFake::requestA = 24;
+    worldInteractionFake::requestA = 92; // trail dense row (biug.8)
     pressA(BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::None);
@@ -1043,10 +1043,11 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     }
     drainFrames(4096);
     flow.assert(gameState.state, GameState_t::WORLD, "the boss win returns to the world");
-    // Packet .16: the win only queues trainer_win (row 24 identity);
+    // Packet .16: the win only queues trainer_win (row 92 identity,
+    // trail's dense row after the biug.8 cutover);
     // flag_beta_complete is set by the authored body on the NEXT world
     // frame, with no further A. The host fake returns None for that
-    // dispatch, so mirroring its VM leg (set flag under `if trainer 24`)
+    // dispatch, so mirroring its VM leg (set flag under `if trainer 92`)
     // is the named seam; the real flag/say run on device.
     flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "the boss win flag waits for trainer_win dispatch");
@@ -1055,9 +1056,9 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(pendingWin != nullptr &&
                     pendingWin->globalSlot ==
                         static_cast<uint8_t>(GLOBAL_TRAINER_WIN) &&
-                    pendingWin->identity == 24,
-                true, "the boss win queues trainer_win for row 24");
-    if (pendingWin != nullptr && pendingWin->identity == 24)
+                    pendingWin->identity == 92,
+                true, "the boss win queues trainer_win for row 92");
+    if (pendingWin != nullptr && pendingWin->identity == 92)
         setFlagById(gameState, flag_beta_complete);
     const uint16_t winReadsBefore = worldInteractionFake::readCount;
     worldFrame();
@@ -1290,7 +1291,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
-    worldInteractionFake::requestA = 24;
+    worldInteractionFake::requestA = 92; // trail dense row (biug.8)
     pressA(BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::None);
@@ -1604,14 +1605,14 @@ inline void P11RouteSuite(TestRunner &runner) {
         // The authored chosen body sets the stage flag; mirror it here.
         setFlagById(gameState, flag_started);
         // Boss face: the real record gates gift->starter and returns Train
-        // 24 (testvm proves the bytes; the fake supplies the request).
+        // 92 (testvm proves the bytes; the fake supplies the request).
         gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
         WorldEngine::init(worldState());
         WorldEngine::loadMap(worldState(), 0, 0);
         face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
         worldInteractionFake::requestKind =
             static_cast<uint8_t>(EventRequestKind::Train);
-        worldInteractionFake::requestA = 24;
+        worldInteractionFake::requestA = 92; // trail dense row (biug.8)
         pressA(BOSS_X, BOSS_Y, 0);
         worldInteractionFake::requestKind =
             static_cast<uint8_t>(EventRequestKind::None);
@@ -1621,7 +1622,7 @@ inline void P11RouteSuite(TestRunner &runner) {
         starters.assert(battleSession().state().trainer, true,
                         "the boss entry is a trainer battle");
         starters.assert(battleSession().state().trainerId,
-                        static_cast<uint8_t>(24), "boss row 24");
+                        static_cast<uint8_t>(92), "boss row 92");
         gameState.state = GameState_t::WORLD;
         enterBattle();
         exitBattle();

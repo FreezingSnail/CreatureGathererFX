@@ -105,7 +105,8 @@ bool anyPixel() {
 
 void test_market_arena(FxTest &test) {
     static const uint8_t expectedRows[12] PROGMEM = {
-        26, 20, 1, 16, 27, 30, 1, 32, 28, 60, 1, 64,
+        // biug.8 dense rows: huskfield=38, dewcap=15, market=49.
+        38, 20, 1, 16, 15, 30, 1, 32, 49, 60, 1, 64,
     };
     bool ok = true;
     freshBoot();
@@ -167,7 +168,7 @@ void test_market_arena(FxTest &test) {
     ok = gameState.state == GameState_t::BATTLE &&
          arena::shipping::battleActive() &&
          battleSession().state().trainer == 1 &&
-         battleSession().state().trainerId == 26 &&
+         battleSession().state().trainerId == 38 &&
          battleSession().state().partyCount[0] > 0 &&
          battleSession().state().active[0].id == player.party[0].id;
     test.expectEq(ok, true, F("arena bout 0 starts trainer 26"));
@@ -190,7 +191,7 @@ void test_market_arena(FxTest &test) {
          !arena::shipping::worldOverlayOpen();
     arena::shipping::update(MENU_EDGE_A);
     ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 27;
+          battleSession().state().trainerId == 15;
     arena::shipping::finishBattle(battle::Outcome::Win);
     ok &= gameState.flags[0] == 0 && gameState.flags[1] == 0x30 &&
           player.coins == 35;
@@ -204,7 +205,7 @@ void test_market_arena(FxTest &test) {
     ok = gameState.state == GameState_t::ARENA;
     arena::shipping::update(MENU_EDGE_A);
     ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 28;
+          battleSession().state().trainerId == 49;
     arena::shipping::finishBattle(battle::Outcome::Win);
     ok &= gameState.flags[0] == 0 && gameState.flags[1] == 0x70 &&
           player.coins == 70;
@@ -220,7 +221,7 @@ void test_market_arena(FxTest &test) {
     pressA();
     ok = gameState.state == GameState_t::ARENA;
     arena::shipping::update(MENU_EDGE_A);
-    ok &= battleSession().state().trainerId == 28;
+    ok &= battleSession().state().trainerId == 49;
     arena::shipping::finishBattle(battle::Outcome::Win);
     ok &= gameState.flags[1] == 0x70 && player.coins == 70;
     test.expectEq(ok, true, F("arena rematch fallback pays 0"));
@@ -253,7 +254,7 @@ void test_market_arena(FxTest &test) {
     ok = gameState.state == GameState_t::ARENA && player.coins == 70;
     arena::shipping::update(MENU_EDGE_A);
     ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 28;
+          battleSession().state().trainerId == 49;
     arena::shipping::finishBattle(battle::Outcome::Lose);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(ARENA_X, ARENA_Y) &&

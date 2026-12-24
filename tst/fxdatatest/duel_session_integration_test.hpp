@@ -44,7 +44,7 @@ namespace duel_boss_test_detail {
 // The Trail Captain row, addressed through generated
 // symbols rather than a literal packed row.
 uint8_t bossId() {
-    return static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
+    return static_cast<uint8_t>((opponent_seed_92 - opponent_seeds) / 9);
 }
 
 void beginTrainerAtTrail(uint8_t id) {
@@ -149,8 +149,8 @@ inline void test_duel_session(FxTest &test) {
     using namespace duel_boss_test_detail;
     const uint8_t id = bossId();
 
-    checkAuthoredTrainer(test, opponent_seed_52, 81, 5, 1);
-    checkAuthoredTrainer(test, opponent_seed_118, 63, 24, 3);
+    checkAuthoredTrainer(test, opponent_seed_24, 81, 5, 1); // fitter-ada dense row 24
+    checkAuthoredTrainer(test, opponent_seed_57, 63, 24, 3); // oracle-fay dense row 57
 
     beginTrainerAtTrail(id);
     battle::BattleState &boss =

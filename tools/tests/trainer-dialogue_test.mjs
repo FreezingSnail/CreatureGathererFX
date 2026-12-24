@@ -3,10 +3,6 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 
 const map = JSON.parse(readFileSync(new URL('../../maps/world_map.json', import.meta.url), 'utf8'))
-const trainers = map.scripts
-  .map(({id, script}) => ({id, script, match: script.match(/\btrain\s+(\d+)\s*;/)}))
-  .filter(entry => entry.match)
-  .map(entry => ({...entry, trainerId: Number(entry.match[1]), pages: [...entry.script.matchAll(/\bsay\s+\{([^}]*)\}/g)].map(match => match[1])}))
 
 function authoredPages(body) {
   const lines = body.split('|')
@@ -15,16 +11,28 @@ function authoredPages(body) {
   return pages
 }
 
+// biug.8 cutover: greetings live on the map-native trainer records;
+// dense row = sorted-key index (the packed save-bit row).
+const sortedKeys = map.trainers.map(t => t.key).sort()
+const trainers = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s => ({
+  key: t.key,
+  trainerId: sortedKeys.indexOf(t.key),
+  captain: t.role === 'captain',
+  name: t.name,
+  pages: authoredPages(s.battle.before ?? ''),
+  before: s.battle.before ?? '',
+})))
+
 test('trainer greetings preserve all fights and provide distinct challenge pages', () => {
   assert.equal(trainers.length, 97)
   assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 97)
 
-  const captains = trainers.filter(({trainerId}) => trainerId >= 24 && trainerId <= 30)
-  const regulars = trainers.filter(({trainerId}) => trainerId < 24 || trainerId > 30)
+  const captains = trainers.filter(({captain}) => captain)
+  const regulars = trainers.filter(({captain}) => !captain)
   assert.equal(captains.length, 7)
   assert.equal(regulars.length, 90)
 
-  const greetings = trainers.map(({trainerId, pages}) => trainerId >= 24 && trainerId <= 30 ? pages.at(-1) : pages[0])
+  const greetings = trainers.map(({captain, pages}) => captain ? pages.at(-1) : pages[0])
   assert.ok(greetings.every(Boolean), 'every fight has a greeting before train')
   assert.equal(new Set(greetings).size, trainers.length, 'each trainer has a distinct greeting')
 
@@ -39,17 +47,28 @@ test('trainer greetings preserve all fights and provide distinct challenge pages
     assert.ok(pages[1].length > 0, 'repeat interaction has a post-win response')
   }
 
-  for (const {trainerId, pages} of captains) {
-    assert.ok(pages.at(-1).startsWith(`${['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Grotto'][trainerId - 24]} Captain|`))
-    assert.ok(pages.length >= 2, 'captain story and challenge pages remain authored')
+  const captainOrder = ['Trail', 'Shellstone', 'Huskfield', 'Dewcap', 'Market', 'Crystal', 'Grotto']
+  for (const {name, pages} of captains) {
+    assert.ok(pages.at(-1).startsWith(`${name.split(' ')[0]} Captain|`), name)
+    assert.ok(captainOrder.includes(name.split(' ')[0]), name)
+    assert.ok(pages.length >= 1, 'captain challenge pages remain authored')
   }
 })
 
 test('deduplicated dialogue pages stay within the 256-page text bank', () => {
   const allPages = new Set()
+  const addBody = body => { for (const page of authoredPages(body)) allPages.add(page) }
   for (const {script} of map.scripts) {
-    for (const [, body] of script.matchAll(/\bsay\s+\{([^}]*)\}/g)) {
-      for (const page of authoredPages(body)) allPages.add(page)
+    for (const [, body] of script.matchAll(/\bsay\s+\{([^}]*)\}/g)) addBody(body)
+  }
+  for (const trainer of map.trainers) {
+    for (const stage of trainer.stages) {
+      if (stage.say) addBody(stage.say)
+      if (stage.battle) {
+        if (stage.battle.before) addBody(stage.battle.before)
+        if (stage.battle.win?.say) addBody(stage.battle.win.say)
+        if (stage.battle.revisit) addBody(stage.battle.revisit)
+      }
     }
   }
   assert.ok(allPages.size <= 256, `${allPages.size} unique pages exceed the text bank`)

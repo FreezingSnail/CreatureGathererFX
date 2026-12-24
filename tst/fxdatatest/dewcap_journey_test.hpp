@@ -324,8 +324,8 @@ inline void test_dewcap_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && gameState.playerLocation == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(test, 24, 10, 4, F("t24"));
-    winTrainer(24, 8);
+    ok &= enterTrainer(test, 92, 10, 4, F("t24"));
+    winTrainer(92, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
@@ -352,8 +352,8 @@ inline void test_dewcap_journey(FxTest &test) {
           walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 79);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(test, 25, 43, 8, F("t25"));
-    winTrainer(25, 10);
+    ok &= enterTrainer(test, 88, 43, 8, F("t25"));
+    winTrainer(88, 10);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
@@ -378,8 +378,8 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
           gameState.playerLocation == at(33, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 26, 14, 10, F("t26"));
-    winTrainer(26, 12);
+    ok &= enterTrainer(test, 38, 14, 10, F("t26"));
+    winTrainer(38, 12);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -490,12 +490,15 @@ inline void test_dewcap_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_STATION_RANGER)) &&
          gameState.playerLocation == at(80, 28);
     face(Direction::UP);
-    ok &= enterTrainer(test, 32, 6, 9, F("Ranger Fern"));
-    winTrainer(32, 9);
+    ok &= enterTrainer(test, 65, 6, 9, F("Ranger Fern"));
+    winTrainer(65, 9);
     ok &= gameState.playerLocation == at(80, 28) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // fern return
     face(Direction::UP);
-    JOURNEY_CHECK(pressA() && dialogMenu.dialogCount == 1 &&
+    // Defeated revisit replays the two greeting pages then stops
+    // (Lowering B); no battle restarts.
+    JOURNEY_CHECK(pressA() && dialogMenu.dialogCount == 2 &&
+                  pressA() && dialogMenu.dialogCount == 1 &&
                   pressA() && !dialogMenu.peek()); // reply only, no rematch
 
     // --- High Woods exit (110,28) locked before captain 27 -----------------
@@ -510,8 +513,8 @@ inline void test_dewcap_journey(FxTest &test) {
          gameState.playerLocation == at(69, 30);
     JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 27, 13, 12, F("t27"));
-    winTrainer(27, 14);
+    ok &= enterTrainer(test, 15, 13, 12, F("t27"));
+    winTrainer(15, 14);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&

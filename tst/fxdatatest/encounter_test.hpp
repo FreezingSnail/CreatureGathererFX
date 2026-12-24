@@ -163,14 +163,14 @@ inline void test_encounter(FxTest &test) {
                   draws[3] == 50 && draws[10] == 11 && draws[11] == 50 &&
                   draws[12] == 11 && draws[13] == 50,
                   true, F("Crystal draw pairs"));
-    const OpponentSeed row29 = readOpponentSeed(29);
+    const OpponentSeed row29 = readOpponentSeed(10); // crystal dense row
     test.expectEq(row29.firstCreature.id == 50 &&
                   row29.firstCreature.lvl == 16 &&
                   row29.secondCreature.id == 48 &&
                   row29.secondCreature.lvl == 18 &&
                   row29.thirdCreature.id == 30 &&
                   row29.thirdCreature.lvl == 18, true,
-                  F("Crystal boss row29"));
+                  F("Crystal boss row10"));
 
     // Fossil chunk 262: shipping base table row 30 (levels 6..8,
     // species [32,3,39,...]); party level 14 clamps to 8 and selects 32.
@@ -188,12 +188,12 @@ inline void test_encounter(FxTest &test) {
     FX::readDataBytes(Rewards::drawPair + 6, draw3, sizeof(draw3));
     test.expectEq(draw3[0] == 11 && draw3[1] == 75, true,
                   F("Fossil shared draw pair species 3"));
-    const OpponentSeed row30 = readOpponentSeed(30);
+    const OpponentSeed row30 = readOpponentSeed(31); // grotto dense row
     test.expectEq(row30.firstCreature.id == 58 &&
                   row30.firstCreature.lvl == 16 &&
                   row30.secondCreature.id == 62 &&
                   row30.secondCreature.lvl == 18 &&
                   row30.thirdCreature.id == 5 &&
                   row30.thirdCreature.lvl == 20, true,
-                  F("Fossil boss row30"));
+                  F("Fossil boss row31"));
 }

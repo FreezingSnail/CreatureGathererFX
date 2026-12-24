@@ -1,6 +1,6 @@
 [[preset]]
 name = "opening"
-trainer_species = ["SquibbleSnail", "SkitterCrab", "squid"]
+trainer_key = "library/opening-trio"
 
 [[preset.player]]
 species = "SquibbleSnail"
@@ -19,7 +19,7 @@ moves = ["water"]
 
 [[preset]]
 name = "switch_drill"
-trainer_species = ["SquableSnail", "ScatterCrab", "bigsquid"]
+trainer_key = "library/switch-trio"
 
 [[preset.player]]
 species = "SquableSnail"
@@ -38,7 +38,7 @@ moves = ["water"]
 
 [[preset]]
 name = "utility"
-trainer_species = ["SquableSnail", "ScatterCrab", "bigsquid"]
+trainer_key = "library/switch-trio"
 
 [[preset.player]]
 species = "bell"
@@ -59,10 +59,10 @@ moves = ["plant"]
 # four authored moves each drawn from their data/movelists.csv masks and
 # already used by these species in creatures.json. Consumed by ordinary new
 # games (jp8.11.24); the trainer triple mirrors the player roster so the
-# preset resolves against the canonical opponent rows.
+# preset resolves against the keyed opponent registry (library/opening-trio).
 [[preset]]
 name = "beta"
-trainer_species = ["SquibbleSnail", "SkitterCrab", "squid"]
+trainer_key = "library/opening-trio"
 
 [[preset.player]]
 species = "SquibbleSnail"

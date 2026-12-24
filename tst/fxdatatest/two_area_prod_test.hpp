@@ -468,7 +468,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // Bay boss starts trainer 25
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 25, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 0});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
@@ -490,7 +490,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // Huskfield boss starts trainer 26
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 26, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 0});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_huskfield_complete) &&
          getFlagById(gameState, flag_shellstone_complete) &&
@@ -520,7 +520,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // Dewcap boss starts trainer 27
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 27, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 15, 0});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_dewcap_complete) &&
          getFlagById(gameState, flag_huskfield_complete) &&
@@ -566,7 +566,7 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // Market boss starts trainer 28
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 28, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 49, 0});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_market_complete) &&
          getFlagById(gameState, flag_dewcap_complete) &&
