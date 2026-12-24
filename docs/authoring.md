@@ -11,7 +11,7 @@ Paths in the manifest resolve relative to its directory. Run the commands below 
 | Collision and encounter properties | [Tile properties](../maps/tiles.tsx) | GID 0 is void. GID N displays frame N−1 on device and frame N in the editor. The largest GID is 1023. |
 | Tile artwork | [Base](../images/tiles.png), [editor](../images/tiles-editor.png), [packed](../images/tiles_16x16.png), [NPCs](../images/npc_16x16.png) | Keep the editor's extra blank frame. The [habitat atlas](assets/habitat-tiles/atlas.png) is a validation input. |
 | World rules and travel | [Starter area](../data/beta-area.toml), [other areas and rooms](../data/areas/), [encounters](../fxdata/data/encounters.txt) | Check [world authoring](../data/world-authoring.json), [asset catalog](../data/world-assets.json) and [Open Bay contracts](../open-bay-contracts.json). |
-| Species, evolution and trainers | [Roster](../data/json/creatures.json), [growth](../data/growth.toml), [opponents](../data/opponents.csv) | Preserve species IDs. Use lowercase roster names for trainer slots. |
+| Species, evolution and trainers | [Roster](../data/json/creatures.json), [growth](../data/growth.toml), [world map trainers](../maps/world_map.json) (Map editor **Trainers** tab) | Preserve species IDs. Use lowercase roster names for trainer/team-library slots. |
 | Battles and items | [Duel](../data/duel.toml), [presets](../data/battle-presets.toml), [arena](../data/arena.csv), [consumables](../data/consumables.csv) | The arena generation script also reads the [team template](../fxdata/data/teams.txt). |
 | Sprites, strings and layout | [Sprite inputs](../fxsprites.toml), [strings](../data/text/strings.txt), [pack layout](../fxlayout.toml) | Keep declaration order and case-sensitive filenames. Check the layout for raw binary inputs such as duelchart.bin. |
 | Sound | [Music catalog and conversion](../data/music/README.md), [editable scores](../examples/music_authoring/README.md) | Keep immutable streams under data/music/source. FX requires sound. |
@@ -73,6 +73,64 @@ study produces new files in source directories, check whether the gallery
 needs them before staging. [Overworld exports](overworld-fresh.md) use a
 shared Tiled layout and provide a local command for all nine variants.
 
+
+## Trainers, flags and saves
+
+Trainers are map-native (no CSV opponents file). In the Tools Map editor's
+**Trainers** tab, author `GameMap.trainers` and the reusable
+`GameMap.team_library` in `maps/world_map.json`: each trainer anchors to a
+face tile and has ordered stages (first match wins). A stage carries a guard
+(`when`: flags set/clear, captain-complete, defeated-row, location), face
+text, an optional `before` page, a battle body (team key or slots with
+species/level/custom move masks) or dialogue-only body, persona/rate, and
+win text plus win flags; `revisit` text is shown once that stage's row is
+defeated. Validation (editor diagnostics and compile) rejects dangling
+flag/creature/team keys, duplicate keys, contradictory or unreachable stages,
+missing fallback, self-locked guards, captain teams that are not exactly 3
+slots, levels outside 1..=31, empty/duplicate custom masks, and persona/rate
+out of bounds. `make gen` resolves every trainer and team-library entry into
+one packed catalog: world trainers take dense save rows in sorted-key order
+(rows 0..96 initial battles), captain rematches are appended (rows 97..103),
+and team-library entries follow as packed-only rows that own no save bit.
+Presets, the arena demo, duels and market bouts bind by battle/trainer key.
+Selector/playtest saves and checkpoints are rebuilt against this catalog on
+generation, so a new save is required after the cutover (see Save below).
+
+### Flag budget (fixed shipping allocation, no lexical renumbering)
+
+Generated flag bits are pinned; new trainer flags allocate lexically from
+bit 22 and are never renumbered into the pinned range:
+
+| Bits | Meaning |
+| --- | --- |
+| 0 | `flag_beta_complete` |
+| 1 | `flag_gift` |
+| 2 | `flag_lesson` |
+| 3 | `flag_started` |
+| 4..10 | captain-complete flags (Shellstone, Huskfield, Dewcap, Market, Crystal, Fossil, Reliquary) |
+| 11 | hook flag (reserved in the fixed allocation) |
+| 12..14 | `flag_arena_market_0/1/2` |
+| 20, 21 | `flag_signal_bell`, `flag_heartseed` (objectives) |
+| 22..47 | new trainer-authored flags (lexical allocation) |
+
+That is 22 flags currently defined (bits 0..=21 as generated). The captain
+bits 4..10 double as the BattleFlow XP masks (bits 4..9 in the XP-mask
+table); an independent guard fails generation if any allocation would move
+them. Exhaustion past bit 47 fails naming the flag.
+
+### Save layout (SAVE_VERSION 9)
+
+`SAVE_VERSION` is 9 (`src/save/SaveFile.hpp`). Trainer defeat bits live in
+the 16 `defeated[...]` bytes: rows 0..96 are the 97 initial battles and
+rows 97..103 are the seven captain rematches (crystal 97, dewcap 98,
+grotto 99, huskfield 100, market 101, shellstone 102, trail 103). Chest
+bits start at 128 (`CHEST_BIT_BASE`); row 255 is the absent-trainer
+sentinel and is never a save bit. Selector saves/checkpoints are rebuilt by
+generation; saves from earlier versions are incompatible by design (the
+row-97 meaning changed) and a fresh save is required — interrupted-save
+recovery is preserved within version 9. See
+[trainer-rematch balance research](trainer-rematch-balance.md) for the
+rematch teams and measured win rates.
 
 ## Illustrated bag
 

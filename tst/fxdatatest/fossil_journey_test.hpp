@@ -676,6 +676,14 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     ok &= dialogTextHasPrefix("Ships find home.");
     pressA();
+    // All seven captain flags are now set (reliquary from the Orrery plus
+    // this win), so the revisit enters the grotto rematch (row 99) instead
+    // of the cleared reply; win it, then the cleared reply shows.
+    face(Direction::UP);
+    ok &= enterTrainer(99, 100, 17);
+    winTrainer(99, 17);
+    ok &= WorldEngine::location() == at(117, 73) &&
+          getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);
     ok &= pressA() && WorldEngine::location() == at(117, 73) &&
           dialogMenu.peek() && dialogTextHasPrefix("Grotto cleared") &&

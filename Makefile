@@ -168,7 +168,7 @@ help:
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
 		'  test-playtest-saves verify host-only playtest save generation, determinism, catalog, and error paths' \
 		'  test-playtest-picker verify the local playtest picker/launcher in isolated fixtures' \
-		'  playtest-saves generate labeled 32KiB current-v7 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
+		'  playtest-saves generate labeled 32KiB current-v9 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
 		'  test-open-bay regenerate FX data and run native Open Bay content validation (no Node)' \
 		'  test-beta-area alias for test-open-bay' \
 		'  lure-world-preview optional Node lure-art/gallery export (not part of gen/check)' \
@@ -201,7 +201,7 @@ help:
 		'  test-fxtest-ram exercise the fail-closed device ELF static-RAM guard' \
 		'  test-contracts run the fast Make/runner contract tests used by push CI' \
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
-		'  fxtest-headless  run the 52 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
+		'  fxtest-headless  run the 57 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
 		'  fxtest-demo  run the 3 opt-in arena demo FX sketches through Ardens serial capture' \
 		'  audio-smoke  run the required AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
 		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
@@ -820,7 +820,7 @@ testvm:
 testvm-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
 
-# The default silent selection is the 52 ordinary sketches. The three arena
+# The default silent selection is the 57 ordinary sketches. The three arena
 # demos are optional. The gate runs audio-smoke separately. Use
 # fxtest-demo/audio-smoke or an explicit FXTEST_INOS selection.
 FXTEST_DEMO_INOS = tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino
@@ -873,7 +873,7 @@ fxtest-spike:
 	@test -n "$(ARDENS)" || { echo "fxtest-spike: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
 
-# Separate selections outside the 52 silent harnesses.
+# Separate selections outside the 57 silent harnesses.
 fxtest-demo:
 	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"

@@ -20,18 +20,18 @@ agent. `AGENTS.md` carries the short list.
 - Use the shipping profile for acceptance checks.
 - One device suite while iterating:
   `make fxtest-headless FXTEST_INOS=tst/fxdatatest/test_save.ino` (`FXTEST_INOS` is a `?=` override;
-  the default selection is the 52 default silent sketches; demos and audio smoke run separately).
+  the default selection is the 57 default silent sketches (61 available in total); demos and audio smoke run separately).
 - First device spike for work that can affect call depth or stack use:
   `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino`; this runs the selected suite
   with `test_stack`. Set `ARDENS=/path/to/Ardens`; the target errors instead of silently skipping.
-- Full device gate: `make fxtest-headless` compiles the 52 default silent device suites and
+- Full device gate: `make fxtest-headless` compiles the 57 default silent device suites and
   requires each to print an exact `P` or `F` marker with a matched, non-empty executed check count.
   Direct device targets are required: unset or unusable `ARDENS`, an empty selection, a nonexistent
   suite, or an unexecuted check fails. Only `make check` takes the optional device skip
   (`FXTEST_OPTIONAL=1`); an Ardens without `captureserial` is BLOCKED, never a pass. `make
   fxtest-demo` runs the 3 demo sketches and `make audio-smoke` runs the required audio smoke sketch;
-  the full set is 56 sketches (52 default + 3 demos + 1 audio). `make fxtest-compile-all` compiles
-  the 55 non-audio sketches without Ardens.
+  the full available set is 61 sketches (57 default + 3 demos + 1 audio; the final gate selects 58: 57 default + audio smoke). `make fxtest-compile-all` compiles
+  all 61 sketches without Ardens.
 - Device compilation (`fxtest-build`) uses one persistent stage per flag profile
   (`build/fxtest/profiles/<profile>/suite`) with a stable `suite.ino` whose content is swapped per
   suite. Only the sketch TU recompiles and relinks per later suite (~1.4-2.3 s); the first suite

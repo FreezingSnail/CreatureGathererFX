@@ -58,7 +58,7 @@ Useful environment overrides: `ARDENS=/path/to/Ardens` selects the emulator exec
 ## Generated catalog and saves
 
 The single shared catalog is `build/playtest-saves/catalog.json`; its seeds are the sibling
-`build/playtest-saves/<id>.bin` raw 32,768-byte version 7 saves. The picker reads that catalog
+`build/playtest-saves/<id>.bin` raw 32,768-byte version 9 saves. The picker reads that catalog
 with `/usr/bin/python3` and never creates a second catalog. Do not hand-edit it.
 
 Regenerate the saves and catalog after generation:
@@ -105,8 +105,8 @@ cache. The picker therefore uses unique per-launch scratch copies under the igno
 `build/playtest-runs/<run-id>/` directory:
 
 - **Tagged FX data (`<scratch>/data.bin`):** a copy of `dist/fxdata-data.bin` with a unique ASCII
-  tag `cgplay-<run-id>` appended after byte `FX_DATA_BYTES`. The current 878,777-byte data image
-  rounds to 878,848 bytes (3,433 pages), leaving 71 bytes of trailing padding; the tag must fit in
+  tag `cgplay-<run-id>` appended after byte `FX_DATA_BYTES`. The current 2,101,723-byte data image
+  rounds to 2,101,760 bytes (8,210 pages), leaving 37 bytes of trailing padding; the tag must fit in
   that padding. Bytes `0..FX_DATA_BYTES-1` stay byte-identical to `dist/fxdata-data.bin`, the
   rounded page count is unchanged, and the computed `data_offset`/`save_offset` stay unchanged.
   The tag changes Ardens' `game_hash` for each launch, so a stale `<game_hash>` auto-save cannot
@@ -147,6 +147,6 @@ scratch copies.
   they do not prove emulator rendering, audio or hardware behavior, and no real Ardens instance or
   user save is touched by the test suite.
 - The picker does not rebuild firmware or regenerate FX data; it reports stale/missing artifacts
-  instead. Only the 16 catalog checkpoints are supported. The tag length is fixed by the run id
-  (currently shorter than the 71-byte padding); if a future data image leaves insufficient padding
+  instead. Only the 19 catalog checkpoints are supported. The tag length is fixed by the run id
+  (currently 35 bytes, shorter than the 37-byte padding); if a future data image leaves insufficient padding
   the preflight fails rather than truncating the tag or modifying firmware-visible data bytes.

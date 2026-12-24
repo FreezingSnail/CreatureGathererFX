@@ -115,9 +115,12 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 7 saves. If neither checkpoint matches the
-current format, a new game starts in Starter Town. Saving can overwrite
-older checkpoints.
+The game loads only version 9 saves (`SAVE_VERSION` 9 in
+`src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
+97 initial battles plus rows 97–103 for the seven captain rematches, chest
+bits start at 128, and row 255 is the absent-trainer sentinel. If neither
+checkpoint matches the current format, a new game starts in Starter Town.
+Saving can overwrite older checkpoints.
 
 ## Generate and validate
 
@@ -130,7 +133,7 @@ tooling, and generated-header mirrors still match; explicit `make gen` remains f
 Use CreatureGathererTools commit `4b582ea` or newer for the field previews,
 release screen and lure book. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-uses save version 7 and starts fresh with earlier saves. To use a matching sibling checkout locally,
+uses save version 9 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
@@ -153,8 +156,9 @@ are historical.
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected
 concrete `tst/fxdatatest/*.ino` suite must emit an exact `P` or `F` serial marker with a matched,
-non-empty executed check count. The default selection is 52 silent sketches; `make fxtest-demo`
-runs the 3 demo sketches and `make audio-smoke` runs the required audio sketch (56 total). Set
+non-empty executed check count. The default selection is 57 silent sketches; `make fxtest-demo`
+runs the 3 demo sketches and `make audio-smoke` runs the required audio sketch (61 available
+in total; the final gate selects 58: the 57 default suites plus audio smoke). Set
 `ARDENS=/path/to/Ardens` to run the device stage. `make check` can skip that stage
 when Ardens is unavailable. An Ardens binary without `captureserial` is blocked (the
 installed 0.24.4 bundle is incompatible). CI builds the pinned headless Ardens source with
@@ -221,9 +225,10 @@ unchanged. Music data reads use the separate audio read category and never consu
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,342 of 29,696 bytes of flash** and
-**1,846 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, 2026-12-20). That leaves 354 bytes of flash. Use `make ram` to check
+The shipping build with music uses **29,536 of 29,696 bytes of flash** and
+**1,904 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
+LTO, measured 2026-12-24). That leaves 160 bytes of flash and 656 bytes of
+static SRAM. Use `make ram` to check
 the current budget. The image uses `FX_DATA_PAGE` at `0xf217`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio
@@ -273,12 +278,16 @@ packs it as the append-only `worldPlayerSprites` FX field.
 
 ## Authoring trainer teams
 
-In `data/opponents.csv`, use the lowercase names from `data/json/creatures.json`
-for any of the 128 species in slots `c1` through `c3`. For example, `nibweevil`
-and `orbitrelic` select IDs 32 and 63. Keep active members together at the
-start of the row. Use `none` with level 0 for trailing empty slots. The four
-attack columns per member define that trainer's moves. Run `make gen` with
-the expanded Open Bay compiler to rebuild the packed teams.
+Trainers are map-native: author them in the Tools Map editor
+(`GameMap.trainers` plus the reusable `team_library`) in
+`maps/world_map.json`. Each trainer/stage owns its face tile, guard
+flags, greeting/dialogue pages, team slots (species names from
+`data/json/creatures.json`, levels, natural or custom move masks),
+persona and optional AI rate, and win/revisit behaviour. There is no
+CSV opponents file; presets, the arena demo, duels and market bouts
+bind to teams by battle/trainer key. Run `make gen` to rebuild the
+packed catalog. See [docs/authoring.md](docs/authoring.md#trainers-flags-and-saves)
+and [docs/trainer-rematch-balance.md](docs/trainer-rematch-balance.md).
 
 ## Trainer battle demo (opt-in)
 
@@ -589,8 +598,8 @@ make fxtest-demo         # run the 3 demo device sketches
 make check               # gen, host tests, VM tests, manifest, generated libs, optional fxtest
 ```
 
-The default device selection runs 52 silent sketches; the full set is 56, including three demo
-sketches (`make fxtest-demo`) and one required audio smoke sketch (`make audio-smoke`). The
+The default device selection runs 57 silent sketches; the full available set is 61, including three demo
+sketches (`make fxtest-demo`) and one required audio smoke sketch (`make audio-smoke`); the final gate selects 58 (57 default + audio smoke). The
 `make test-music` target is retired while music is in active development.
 
 `make gen` and `make pack` invoke `cgfx-tools` from `PATH`. To use a specific installation,
@@ -605,12 +614,12 @@ PATH=/absolute/path/to/bin:$PATH make gen
 `make fxtest` is an alias for `make fxtest-headless`. It requires an Ardens executable with
 `captureserial` and a generated FX image. The installed 0.24.4 bundle lacks this capability.
 
-The harness compiles the 52 default silent `tst/fxdatatest/*.ino` suites, runs each through
+The harness compiles the 57 default silent `tst/fxdatatest/*.ino` suites, runs each through
 `ARDENS captureserial=... fxport=d1 display=ssd1306`, and accepts only an exact normalized serial
 `P` or `F` marker with a matched, non-empty executed assertion count. Empty output, a failing
 marker, a non-zero Ardens exit, or any other output is failure. The three demo sketches and the
-required audio smoke sketch are selected separately (`make fxtest-demo`, `make audio-smoke`), 56
-sketches in total.
+required audio smoke sketch are selected separately (`make fxtest-demo`, `make audio-smoke`), 61
+sketches available in total.
 
 The CI workflow builds the pinned Ardens source with SDL/player/flashcart disabled, verifies the
 resulting headless binary, runs `make gen` with `cgfx-tools` built from the CreatureGathererTools

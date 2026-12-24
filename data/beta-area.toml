@@ -130,10 +130,10 @@ species = [3, 14, 3, 14, 9, 3, 14, 6, 3, 14]
 
 # One trainer creature 31 at a fixed level, faced from (boss_x, boss_y). No
 # gathering or escape; a single victory flag gates the ending and no reward is
-# repeated. The authored boss face handler starts trainer row 24 (species 31,
-# level 8) with `train 24` once flag_beta_complete is clear, and the
-# trainer_win global sets that flag and shows the ending only under
-# `if trainer 24` (packet mmgg.16; generated flags are never hand-edited).
+# repeated. The map-native trainer owning this face lowers to a generated
+# face dispatch (defeated-revisit, then battle) and a lowered win branch
+# that sets flag_beta_complete and shows the ending only on the win path
+# (packet mmgg.16; generated flags are never hand-edited).
 [boss]
 species = 31
 level = 8
