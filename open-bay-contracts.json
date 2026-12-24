@@ -125,6 +125,7 @@
       "count": 80,
       "explicit_properties": ["walkable", "water", "plantable", "lureBox", "encounter", "spare"],
       "false_properties": ["plantable", "lureBox", "spare"],
+      "collection_door": {"key": "habitat.husk-house-1-1", "gid": 783},
       "shore_tag": "shore"
     }
   },

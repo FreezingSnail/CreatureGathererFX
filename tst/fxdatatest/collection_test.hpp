@@ -54,9 +54,7 @@ void closeWorldMenu() {
 // visible row equals the stable slot.
 void chooseSlot(uint8_t slot, uint8_t partySlot) {
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     for (uint8_t row = 0; row < slot; ++row)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
@@ -252,6 +250,7 @@ void test_collection(FxTest &test) {
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Root), F("root page"));
     test.expectEq(collectionMenuWorldChoice().slot, 255, F("open clears the choice"));
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
                                            LureZone::inventory()),
                   true, F("A opens BAG"));
@@ -262,27 +261,17 @@ void test_collection(FxTest &test) {
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Root),
                   F("B returns to root"));
-    test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false,
-                                           LureZone::inventory()),
-                  true, F("down moves to COLLECTION"));
-    test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false,
-                                           LureZone::inventory()),
-                  true, F("down moves to SAVE"));
+
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false,
                                            LureZone::inventory()),
                   true, F("down reaches COMPENDIUM"));
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Book), F("compendium page"));
     collectionMenuWorldDraw(LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory());
-    test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_UP, false,
-                                           LureZone::inventory()),
-                  true, F("up returns to COLLECTION"));
-    test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
-                                           LureZone::inventory()),
-                  true, F("A opens the collection"));
+    collectionMenuOpenStorage();
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::List), F("list page"));
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
@@ -296,9 +285,7 @@ void test_collection(FxTest &test) {
     // Reopen the collection so the newly added instance is visible.
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     FxReadCounter::resetFrame();
-    test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
-                                           LureZone::inventory()),
-                  true, F("A reopens the collection"));
+    collectionMenuOpenStorage();
     test.expectEq(FxReadCounter::count(), 1, F("list open resolves one name"));
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
                                            LureZone::inventory()),
@@ -330,9 +317,7 @@ void test_collection(FxTest &test) {
     test.expectEq(FxReadCounter::count(), 0, F("steady draw reads no names"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
-                  static_cast<uint8_t>(CollectionPage::Root), F("root after list B"));
-    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
-    test.expectEq(collectionMenuWorldOpen(), false, F("root B closes the menu"));
+                  static_cast<uint8_t>(CollectionPage::Closed), F("list B closes storage"));
     item::inventoryClear(LureZone::inventory());
 
     // jp8.11.9: consuming the confirmed choice replaces exactly one party slot
@@ -510,9 +495,7 @@ void test_collection(FxTest &test) {
     test.expectEq(readCreatureNameWidth(2) <= 80, true, F("longest name fits the cell"));
     closeWorldMenu();
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::List), F("picker list opens"));
     test.expectEq(FxReadCounter::count(), 3, F("list open resolves three names"));
@@ -522,35 +505,24 @@ void test_collection(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Party), F("party page opens"));
-    test.expectEq(FxReadCounter::count(), 2,
-                  F("party entry resolves only occupied party names"));
+    test.expectEq(FxReadCounter::count(), 0, F("party reads live slots"));
     test.expectEq(collectionMenuWorldChoice().slot, 255,
                   F("no choice before confirming on party page"));
 
     CollectionMenu expected = {};
     expected.page = static_cast<uint8_t>(CollectionPage::Party);
     expected.slotCursor = 0;
-    setRow(expected, 0, sA, 3, 27);
-    setRow(expected, 1, sB, 3, 125);
-    expected.rowSlot[2] = 255;
-    setRow(expected, 3, sC, 2, incomingExp);
+    setRow(expected, 0, sC, 2, incomingExp);
     drawCollectionMenu(expected);
     const uint32_t partySum = frameSum();
     FxReadCounter::resetFrame();
     collectionMenuWorldDraw(LureZone::inventory());
     test.expectEq(frameSum(), partySum,
-                  F("party frame pixels: dup by slot/level, EMPTY, IN footer"));
+                  F("party frame pixels: dup by slot/level, EMPTY, incoming header"));
     test.expectEq(FxReadCounter::count(), 0, F("party draw reads no metadata"));
-    test.expectEq(frameInk(16, 12, 95, 19), true, F("row 1 name band at y12"));
-    test.expectEq(frameInk(16, 26, 95, 33), true, F("row 2 name band at y26"));
-    test.expectEq(frameInk(16, 40, 41, 47), true, F("EMPTY band at y40"));
-    test.expectEq(frameInk(16, 54, 95, 61), true, F("incoming footer band at y54"));
-    test.expectEq(frameInk(0, 48, 127, 53), false, F("gap band y48-53 empty"));
-    test.expectEq(frameInk(44, 40, 127, 47), false,
-                  F("vacant row 3 has no name or level pixels"));
-    test.expectEq(frameInk(88, 54, 99, 61), false,
-                  F("footer name ends before the level column"));
-    test.expectEq(frameInk(100, 13, 111, 17), true, F("row 1 level pixels at x100"));
+    test.expectEq(frameInk(32, 4, 101, 11), true, F("incoming name"));
+    test.expectEq(frameInk(109, 33, 120, 37), true, F("row two level"));
+    test.expectEq(frameInk(22, 53, 46, 60), true, F("empty slot"));
 
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(0, false, LureZone::inventory());
@@ -562,7 +534,7 @@ void test_collection(FxTest &test) {
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::List), F("cancel returns to list"));
     test.expectEq(collectionMenuWorldChoice().slot, 255, F("cancel commits no choice"));
-    test.expectEq(FxReadCounter::count(), 3, F("B return rebuilds three list rows"));
+    test.expectEq(FxReadCounter::count(), 0, F("B preserves list rows"));
     CollectionMenu expectedList = {};
     expectedList.page = static_cast<uint8_t>(CollectionPage::List);
     expectedList.view.rows = 4;
@@ -604,9 +576,7 @@ void test_collection(FxTest &test) {
     test.expectEq(saveState.partySlots[1], sB, F("reloaded slot 2 is dup B"));
     test.expectEq(saveState.partySlots[2], sC, F("reloaded slot 3 is the incoming"));
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Party),

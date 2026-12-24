@@ -196,3 +196,32 @@ test('all seven former plots are readable, non-walkable regional clues',()=>{
   for(const event of [...map.scripts,...map.npcs])
     assert.doesNotMatch(event.script,/\b(?:plant|harvest|if stage) \d/);
 });
+
+test('each mainland station can reach its marked collection door on foot', () => {
+  const doors = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
+    const word = tile(x, y);
+    if (!(word & 0x2000)) continue; // legacy lureBox bit now marks storage
+    assert.equal(word, 783 | 0x2000, 'only a blocked collection door carries bit 3');
+    assert.deepEqual(map.tiles[y - 1].slice(x - 1, x + 2), [779, 780, 781]);
+    assert.deepEqual(map.tiles[y].slice(x - 1, x + 3), [782, 783, 784, 776]);
+    assert.equal(tile(x, y + 1) & 0x4400, 0x0400, 'safe doorstep');
+    doors.push([x, y + 1]);
+  }
+  assert.equal(doors.length, regional.length);
+  for (const site of regional.keys()) {
+    const start = [cart[addr.siteX + site], cart[addr.siteY + site] + 1];
+    const queue = [start];
+    const seen = new Set([String(start)]);
+    for (const [x, y] of queue) {
+      for (const cell of [[x-1,y], [x+1,y], [x,y-1], [x,y+1]]) {
+        if (seen.has(String(cell)) || !(tile(...cell) & 0x0400)) continue;
+        seen.add(String(cell));
+        queue.push(cell);
+      }
+    }
+    const nearby = doors.filter(cell => seen.has(String(cell)));
+    assert.equal(nearby.length, 1, 'accessible house at site ' + site);
+    doors.splice(doors.indexOf(nearby[0]), 1);
+  }
+});

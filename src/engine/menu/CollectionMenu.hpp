@@ -12,15 +12,11 @@ class Player;
 // window plus the cached facts for exactly those rows. Occupied slots are
 // discovered by one bounded store scan on open/scroll; draw and steady update
 // read only this cache. The world menu instance lives in file statics.
-// Book reuses slotCursor for the owned total, rowLevel for catalog numbers,
-// rowSlot for history and rowParty for living marks. It cannot enter Party.
-// On the Party page the same arrays cache the three live party slots in
-// rows 0..2 (255 = EMPTY vacancy) and the selected incoming instance in
-// row 3; entering Party rebuilds them, and B/confirm back to List rebuilds
-// the list rows. No extra cache storage is needed.
+// Guide pages reuse view for scrolling and slotCursor for detail depth.
+// Swap draws the live party and keeps the incoming list row cached.
 struct CollectionMenu {
     // AVR address bytes first so the byte fields pack without padding.
-    union { uint24_t rowName[4]; uint8_t links[8]; };
+    uint24_t rowName[4];
     ListView view;
     uint8_t rowSlot[4];
     uint8_t rowId[4];
@@ -30,16 +26,15 @@ struct CollectionMenu {
     uint8_t page;
     uint8_t rootCursor;
     uint8_t slotCursor;
-    uint8_t pendingSlot;
     uint8_t choiceSlot;
     uint8_t choiceParty;
     uint8_t feedback;
 };
 
-// Root: BAG, COLLECTION, SAVE, COMPENDIUM, LURE BOOK. A on SAVE closes the menu and starts the
+// Root: PARTY, BAG, COMPENDIUM, SAVE. A on SAVE closes the menu and starts the
 // explicit WORLD checkpoint; a failure stays on the save screen for a fresh
 // A retry or B return.
-enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Book, Lures };
+enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Sections, Book, Lures, Status };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
 // stable store slot (255 when nothing was confirmed); partySlot is 1..3 for a swap or 4 to release.
@@ -55,9 +50,10 @@ struct CollectionChoice {
 enum class CollectionFeedback : uint8_t { None, InParty, SaveNeeded };
 
 #ifdef __AVR__
-static_assert(sizeof(CollectionMenu) == 40, "collection menu cache must remain 40 bytes");
+static_assert(sizeof(CollectionMenu) == 39, "collection menu cache must remain 39 bytes");
 #endif
 
+void collectionMenuOpenStorage();
 void collectionMenuOpen(CollectionMenu &m);
 void collectionMenuMove(CollectionMenu &m, int8_t delta);
 // Stable store slot of the selected visible row, or 255 while the collection

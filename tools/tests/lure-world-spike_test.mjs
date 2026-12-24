@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {habitatProp} from '../habitat-terrain.mjs';
 import {decodePng} from '../creature-sprite-export.mjs';
 const root='docs/assets/world-environment-32-spike/lure-world';
 const atlas=decodePng(fs.readFileSync('images/LureWorld_16x16.png'));
@@ -19,10 +20,24 @@ test('playable lure artwork packs every16px render cell including the western ap
    assert.equal(packed[address+4+frame*32+page*16+x],expected,`frame${frame},page${page},column${x}`);
  }
 });
-test('pocket mechanics and docs presets retain box, plant, exit and native player position',()=>{
- const map=JSON.parse(fs.readFileSync('maps/world_map.json'));
- assert.equal(map.tiles[2][9],545);assert.equal(map.tiles[2][14],551);assert.equal(map.tiles[7][12],275);
+test('review clearing retains box, plant, exit and native player position',()=>{
+ // This opt-in clearing predates the mainland. Its coordinates are local to
+ // the archived artwork and no longer identify tiles in the campaign map.
  const manifest=JSON.parse(fs.readFileSync(`${root}/manifest.json`));
+ assert.equal(manifest.reviewOnly,true);
+ assert.deepEqual(manifest.container,[9,2]);
+ assert.deepEqual(manifest.plant,[14,2]);
+ const south=manifest.terrain.map.at(-1);
+ assert.equal(south.slice(4),'00001000','one southern exit at world x12');
+ const fixtures=decodePng(fs.readFileSync('docs/assets/world-environment-32-spike/'+manifest.fixtureSource));
+ for(const [id,[tx,ty]] of [[8,manifest.container],[9,manifest.plant]]){
+   const fixture=habitatProp(fixtures,id);
+   for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+     const src=((8+y)*32+8+x)*4;
+     const dst=(((ty-manifest.worldOrigin[1])*16+y)*atlas.width+(tx-manifest.worldOrigin[0])*16+x)*4;
+     if(fixture.pixels[src+3])assert.equal(atlas.pixels[dst],fixture.pixels[src]);
+   }
+ }
  assert.deepEqual(manifest.worldOrigin,[4,0]);assert.equal(manifest.frames,96);
  for(const v of manifest.views){const image=decodePng(fs.readFileSync(`${root}/${v.name}.png`));assert.deepEqual([image.width,image.height],[128,64]);assert.deepEqual(v.playerScreen,[56,24]);}
  const scene=decodePng(fs.readFileSync(`${root}/terrain.png`));assert.deepEqual(scene.pixels,atlas.pixels);

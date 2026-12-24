@@ -328,6 +328,7 @@ void menuRunWorld(FxTest &test) {
                   F("fresh B opens the root"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("root open reads nothing"));
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Bag),
@@ -355,6 +356,7 @@ void menuRunWorld(FxTest &test) {
     item::inventoryAdd(bag, item::ItemKind::Consumable, 4, 1);
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag open caches illustration IDs"));
@@ -394,10 +396,8 @@ void menuRunWorld(FxTest &test) {
     // Empty collection list, then a populated one: open/scroll/page/back.
     eraseStore();
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuOpenStorage();
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::List),
                   F("A opens the empty collection"));
@@ -417,10 +417,8 @@ void menuRunWorld(FxTest &test) {
                                 static_cast<uint16_t>(10 + i)), slot);
     }
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuOpenStorage();
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
                   F("two live rows resolve two names"));
     test.expectEq(FxReadCounter::markUpdate(), true,
@@ -437,8 +435,8 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // confirm slot 2
     test.expectEq(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(2),
                   F("confirmation carries party slot 2"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("party confirm rebuilds the two list rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("party confirm reuses cached list"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("party page navigation is steady"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag); // list
@@ -454,10 +452,8 @@ void menuRunWorld(FxTest &test) {
                                 static_cast<uint16_t>(20 + i)), slot);
     }
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuOpenStorage();
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
                   F("eight-row collection open resolves one window"));
     test.expectEq(FxReadCounter::markUpdate(), true,
@@ -493,9 +489,7 @@ void menuRunWorld(FxTest &test) {
     storeAssign(0, outgoing, 4);
     player.creatureHPs[0] = 4;
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // list
+    collectionMenuOpenStorage();
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // already in party
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // confirm slot 1
@@ -504,8 +498,8 @@ void menuRunWorld(FxTest &test) {
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                   static_cast<uint8_t>(CollectionFeedback::InParty),
                   F("already-assigned refusal is reported"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("party open plus confirm rebuild reads"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("party confirm reuses cached list"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("already-assigned refusal stays steady"));
 

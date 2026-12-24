@@ -152,6 +152,7 @@ __attribute__((noinline)) inline void runWorldMenuChain()
     // cache; the bag draw is the world overlay's own render call.
     collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
     collectionMenuWorldDraw(bag);
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldDraw(bag);
@@ -160,10 +161,8 @@ __attribute__((noinline)) inline void runWorldMenuChain()
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
 
-    // Root -> COLLECTION opens the four-row list (bounded store scan + the
-    // visible name lookups); scrolling refreshes the window.
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    // Open the storage list from the town interaction.
+    collectionMenuOpenStorage();
     collectionMenuWorldDraw(bag);
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_UP, false, bag);

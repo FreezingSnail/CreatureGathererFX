@@ -99,8 +99,8 @@ void InventoryMenuTest(TestSuite &suite) {
     test.assert(menu.view.cursor, uint8_t(29), "down at the last row does not wrap");
     test.assert(FxReadCounter::count(), uint8_t(0), "bag open and scroll need no metadata");
 
-    // World overlay through the BAG/COLLECTION root menu: fresh B opens the
-    // root, A opens the bag, B closes it back to the root, and world motion
+    // World overlay through the field menu: fresh B opens the
+    // root, Down then A opens the bag, B closes it back to the root, and world motion
     // stays frozen for every frame a page is up.
     LureZone::dismissIntro();
     LureZone::closePicker();
@@ -118,6 +118,8 @@ void InventoryMenuTest(TestSuite &suite) {
     WorldEngine::runMap(worldState());
     test.assert(collectionMenuWorldOpen(), true, "fresh B opens the world root menu");
     test.assert(inventoryMenuWorldOpen(), false, "the root menu does not open the bag directly");
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_DOWN;
+    WorldEngine::runMap(worldState());
     worldInteractionFake::pickerButtons = INVENTORY_MENU_A;
     WorldEngine::runMap(worldState());
     test.assert(inventoryMenuWorldOpen(), true, "A on BAG opens the bag page");
@@ -187,6 +189,8 @@ void InventoryMenuTest(TestSuite &suite) {
     worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
     WorldEngine::runMap(worldState());
     test.assert(collectionMenuWorldOpen(), true, "a later fresh B reopens the root menu");
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_DOWN;
+    WorldEngine::runMap(worldState());
     worldInteractionFake::pickerButtons = INVENTORY_MENU_A;
     WorldEngine::runMap(worldState());
     test.assert(inventoryMenuWorldOpen(), true, "A on BAG reopens the bag page");

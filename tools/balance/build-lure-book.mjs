@@ -9,7 +9,6 @@ if(lures.length!==14)throw Error('Expected 14 named objects')
 const header=readFileSync('src/fxdata.h','utf8')
 const cart=readFileSync('dist/fxdata-data.bin')
 const address=key=>Number(header.match(new RegExp(key+' = (0x[0-9A-Fa-f]+)'))[1])
-const font=[...cart.subarray(address('fontTrimmed')+4,address('fontTrimmed')+379)]
 const routes=planned.map(({lure,region,ids,draw})=>{
   const i=keys.indexOf(lure)
   const index=i<4?region*4+i:24+i
@@ -23,10 +22,19 @@ const sources=lures.map((name,i)=>i<4
   ? wild.flatMap((rows,region)=>rows.filter(row=>row.type===i).map(row=>({...row,region})))
   : routes.filter(r=>r.draw?.lure===name).map(r=>({region:r.region,id:r.draw.id,input:r.lure})))
 if(sources.some(rows=>!rows.length)) throw Error('Missing lure source')
-const count=(address('lurePages')-address('lureNav'))/8
-const nav=[...cart.subarray(address('lureNav'),address('lurePages'))]
-const frames=cart.subarray(address('lurePages'),address('lurePages')+count*1024).toString('base64')
-const data={regions,lures,names,routes,sources,nav,frames,font}
+// CollectionMenu::drawGuide uses four detail banks, then portrait and row banks.
+// Embed only the lure slices so the offline review does not ship the whole cart.
+const journal=cart.subarray(address('lurePages'),address('lureItemLabels'))
+const species=128, entries=species+lures.length
+const rows=(9+4*entries+species+1)*1024
+if(journal.length!==rows+4*entries*256+3072)throw Error('Rebuild the illustrated journal before exporting the lure book')
+const slice=(start,length)=>journal.subarray(start,start+length)
+const frames=Buffer.concat([
+  slice(7*1024,256),
+  ...[0,2].map(bank=>slice(rows+(bank*entries+species)*256,lures.length*256)),
+  ...[0,1,2,3].map(bank=>slice((9+bank*entries+species)*1024,lures.length*1024)),
+]).toString('base64')
+const data={regions,lures,names,routes,sources,frames}
 const file='docs/lure-book.html'
 const original=readFileSync(file,'utf8')
 const block=/<script id="cart" type="application\/json">.*?<\/script>/

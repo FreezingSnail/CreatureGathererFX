@@ -31,12 +31,29 @@ from the player. If they train a late recruit, record its starting level
 and how many wins it needs to catch up. Note when a player stays in an
 area after XP stops or reaches the level cap before Fossil.
 
+## Collection houses
+
+Look for a small house with a sign on its right. Stand one tile south of
+the center door, face north and press A. Check that B returns to the street,
+then check Party from the field menu. A swap should preserve both members’
+current HP. The table gives zero-based door coordinates on the world map.
+
+| Region | X | Y |
+| --- | ---: | ---: |
+| Starter Town | 71 | 73 |
+| Shellstone | 36 | 72 |
+| Huskfield | 26 | 25 |
+| Dewcap | 69 | 26 |
+| Market | 127 | 26 |
+| Crystal | 154 | 41 |
+| Fossil Grotto | 131 | 70 |
+
 ## Collection and captain checks
 
 - At the first box, observe whether the player distinguishes recruiting with KEEP from exchanging with DRAW. Record the first use of the Lure Book.
 - Note whether each recruitment sign helps the player find and train a useful partner. Record each captain’s opening creature, any switches and the final opponent.
 - At a fishing or fossil preview, observe one decline and one acceptance. Compare the bag before and after. Declining costs nothing. A successful fish costs one Sponge.
-- On a disposable save, cancel a release, try a party member, then release a duplicate. Save and reload. Check that the other copy remains and the historical O mark survives.
+- On a disposable save, cancel a release, try a party member, then release a duplicate. Save and reload. Check that the other copy remains and the ownership check survives.
 - After Grotto, return to the guide. Ask what the six lights mean and what remains to collect.
 
 ## What to observe
@@ -45,9 +62,9 @@ area after XP stops or reaches the level cap before Fossil.
   encounter and collects a creature from a gathering box. Can they explain
   what the box is waiting for?
 - Ask what the guide lost and how the player can help. After a duplicate
-  joins, can the player find the compendium, explain S, O and C, and tell
-  which marks count toward 64? Check that evolving the only specimen keeps
-  O and moves C. Repeat the check after reloading a save.
+  joins, can the player find the compendium, explain the eye and check marks, and tell
+  which count toward 128? Check that evolving the only specimen keeps
+  both entries unlocked. Repeat the check after reloading a save.
 - Record missed exits, collisions, accidental travel, unreadable dialogue
   and unexpected music changes. At the bell, Heartseed and Orrery, note
   which clue led to the objective and how the player found the way out.

@@ -28,6 +28,6 @@ There are 28 common visits, seven regional objects and three secret objects. Fol
 
 ## Lure book
 
-Open LURE BOOK under COMPENDIUM in the world menu. F records first acquisition. H indicates a copy in the bag, including a reserved one. A opens the illustrated source guide for any object. Up and Down browse alternate sources. First acquisition unlocks field notes and visitors permanently. Press A to advance and B to return to the list. On the visitor page, Up and Down browse applicable stations. USED marks successful visits separately from owning a creature.
+Open COMPENDIUM and choose LURES. Each of the 14 designs stays blank until it first enters the bag. Spending the last copy preserves discovery. A opens the illustrated field note and advances through the habitat map, visitors and sources. Related entries use catalog numbers. An asterisk marks a DRAW visitor. B goes back one page.
 
-Edit [lure flavor text](../../data/text/lure-flavor.md) under the numbered headings. The native compiler wraps each note into three lines of up to 24 characters and reports overflow. Explore the [lure book](../lure-book.html), [interactive atlas](../lure-atlas.html) or [route table](../lure-routes.md).
+Edit [lure flavor text](../../data/text/lure-flavor.md) under the numbered headings. The native compiler wraps each note into five lines of up to 15 characters and reports overflow. Explore the [lure book](../lure-book.html), [interactive atlas](../lure-atlas.html) or [route table](../lure-routes.md).

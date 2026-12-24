@@ -169,7 +169,7 @@ test('habitat library catalog covers all 80 appended frames with explicit role p
       assert.equal(typeof props[name], 'boolean', `${asset.key} states ${name} explicitly`);
     }
     assert.equal(props.plantable, false, `${asset.key} is not a plot`);
-    assert.equal(props.lureBox, false, `${asset.key} carries no lure-box behavior`);
+    assert.equal(props.lureBox, asset.source.gid === 783, `${asset.key} reserves bit 3 for the collection door`);
     assert.equal(props.spare, false, `${asset.key} carries no spare prop`);
     if (asset.tags.includes('shore')) {
       assert.equal(props.walkable, false, `${asset.key} solid shore is blocked`);

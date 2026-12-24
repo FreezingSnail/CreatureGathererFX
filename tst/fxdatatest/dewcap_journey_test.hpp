@@ -211,7 +211,9 @@ bool menuSave() {
     menuEdge(B_BUTTON);
     menuEdge(DOWN_BUTTON);
     menuEdge(DOWN_BUTTON);
+    menuEdge(DOWN_BUTTON); // Party, Bag, Compendium, Save
     menuEdge(A_BUTTON);
+    menuEdge(A_BUTTON); // Confirm the checkpoint.
     if (gameState.state != GameState_t::SAVING) return false;
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::SAVING; ++frame) {

@@ -11,7 +11,8 @@ constexpr uint8_t TILE_PROP_SHIFT = 10;
 constexpr uint8_t PROP_WALKABLE = 1u << 0;
 constexpr uint8_t PROP_WATER = 1u << 1;
 constexpr uint8_t PROP_PLANTABLE = 1u << 2;
-constexpr uint8_t PROP_LURE_BOX = 1u << 3;
+// TSX retains the legacy lureBox key. Lure stations use scripts.
+constexpr uint8_t PROP_COLLECTION_DOOR = 1u << 3;
 constexpr uint8_t PROP_ENCOUNTER = 1u << 4;
 constexpr uint8_t PROP_SPARE = 1u << 5;
 constexpr uint8_t TILE_PROP_BITS = 0x3F;

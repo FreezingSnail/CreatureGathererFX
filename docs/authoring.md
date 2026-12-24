@@ -87,12 +87,21 @@ Use opaque 48×48 monochrome PNGs in `images/consumables/00.png` through
 art. In the world bag, press A to inspect, left or right to browse, and B to
 return without spending an item. Battle healing uses its own picker.
 
-## Lure book
+## Compendium
+
+Edit [creature notes](../data/text/compendium-flavor.md) in roster order. Keep
+one numbered heading per species. Creature and lure notes must wrap into
+five lines of 15 characters beside the portrait. The map comes from the
+packed world, with regions calculated from encounter, station, field and
+evolution data. Run `node tools/balance/build-compendium-mock.mjs` after
+`make gen` to refresh the browser mock.
+
+### Lure book
 
 Edit [lure-flavor.md](../data/text/lure-flavor.md) like the creature notes.
 Keep each number and name aligned with LureTypeNames in data/text/strings.txt.
 The 48×48 opaque portraits in images/lures are numbered 00 to 13 in book order.
-The compiler rejects a note that exceeds three lines of 24 characters.
+The compiler checks the note lengths during generation.
 
 [Wild sources](../data/lure-sources.toml) list region, species, chance and tier.
 [Station rules](../data/lure-routes.toml) specify ordinary replacements, special

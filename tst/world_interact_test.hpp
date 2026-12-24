@@ -506,7 +506,7 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "fireStart with no Heal request heals nothing");
 
     // --- jp8.11.23: button-driven explicit SAVE from the ordinary world menu --
-    // A fresh B opens the root on an idle world, two downs reach SAVE, and A
+    // A fresh B opens the root on an idle world, three downs reach SAVE, and A
     // closes the menu and enters SAVING once. The controller then owns the
     // frame until Done returns to WORLD with the menu closed; held A cannot
     // repeat the save and a later fresh B reopens the root.
@@ -526,6 +526,11 @@ void WorldInteractionSuite(TestRunner &runner) {
     WorldEngine::runMap(worldState());
     worldInteractionFake::pickerButtons = INVENTORY_MENU_DOWN;
     WorldEngine::runMap(worldState());
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_DOWN;
+    WorldEngine::runMap(worldState());
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_A;
+    WorldEngine::runMap(worldState());
+    test.assert(saveInProgress(), false, "save prompt waits for confirmation");
     worldInteractionFake::pickerButtons = INVENTORY_MENU_A;
     WorldEngine::runMap(worldState());
     test.assert(gameState.state, GameState_t::SAVING, "menu A enters SAVING");

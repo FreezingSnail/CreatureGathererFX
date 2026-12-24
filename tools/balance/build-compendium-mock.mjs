@@ -69,7 +69,7 @@ for(let stage=0;stage<2;stage++)for(const c of creatures)if(!c.areas.length){
 }
 if(creatures.some(c=>!c.areas.length))throw Error('Missing region')
 lures.forEach((l,i)=>{
-  const page=cart[at('lureNav')+(5+i)*8+2], start=at('lurePages')+page*1024
+  const page=9+128+i, start=at('lurePages')+page*1024
   l.pic=picture((x,y)=>cart[start+((y+14)>>3)*128+x+1]&(1<<((y+14)%8)))
   l.routes=routes.filter(r=>r.lure===keys[i]).map(r=>({region:regions[r.region],ids:r.ids}))
   l.sources=i<4?wild.flatMap((rows,r)=>rows.filter(v=>v.type===i).map(v=>({region:regions[r],id:v.id}))):

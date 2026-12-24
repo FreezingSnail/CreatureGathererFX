@@ -2,7 +2,6 @@
 #include <string.h>
 #include <stddef.h>
 #include "test.hpp"
-#include "../src/engine/menu/CollectionMenu.hpp"
 #include "../src/engine/world/FieldSource.hpp"
 #include "../src/engine/world/LureStation.hpp"
 #include "../src/save/Compaction.hpp"
@@ -972,16 +971,15 @@ inline void BoxedEvolutionTest(TestSuite &suite) {
     test.assert(storeEvolve(edgeSlot),true,"the qualifying boxed instance evolves");
     StoreRecord evolved={};test.assert(storeRead(edgeSlot,evolved),true,"the evolved instance is readable");
     test.assert(evolved.id,1,"species 0 becomes its explicit target 1");
-    CollectionMenu book = {};
-    book.page = static_cast<uint8_t>(CollectionPage::Book);
     recordSeen(0);
     recordSeen(3);
-    collectionMenuOpen(book);
-    test.assert(book.rowSlot[0], uint8_t('O'), "original stays owned even when seen again");
-    test.assert(book.rowSlot[1], uint8_t('O'), "evolved form is owned");
-    test.assert(book.rowSlot[3], uint8_t('S'), "encounter alone counts as seen");
-    test.assert(book.slotCursor, uint8_t(3), "owned total excludes seen-only");
-    test.assert(book.rowParty, uint8_t(6), "only evolved and plain forms still held");
+    test.assert(speciesStatus(0), uint8_t('O'), "original stays owned even when seen again");
+    test.assert(speciesStatus(1), uint8_t('O'), "evolved form is owned");
+    test.assert(speciesStatus(3), uint8_t('S'), "encounter alone counts as seen");
+    uint8_t owned = 0;
+    for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i)
+        owned += speciesStatus(i) == 'O';
+    test.assert(owned, uint8_t(3), "owned total excludes seen-only");
     test.assert(evolved.exp,levelExpThreshold(8),"exp is preserved");
     test.assert(evolved.attackMask,18,"the target species adopts water and plant");
     test.assert(evolved.hpEncoded,0,"a full instance stays full after evolution");

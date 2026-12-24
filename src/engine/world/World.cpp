@@ -392,7 +392,7 @@ uint8_t pickerButtons() {
         arduboy.currentButtonState & ~arduboy.previousButtonState);
     uint8_t buttons = 0;
 #ifndef WORLD_TEST
-    if (inventoryMenuWorldOpen()) {
+    if (collectionMenuWorldOpen()) {
         if (edges & LEFT_BUTTON) buttons |= INVENTORY_MENU_LEFT;
         if (edges & RIGHT_BUTTON) buttons |= INVENTORY_MENU_RIGHT;
     }
@@ -644,7 +644,7 @@ void WorldEngine::runMap(WorldTransient &world) {
         const bool modal = interactionDialogActive() || LureZone::pickerOpen() ||
                            LureStation::openOverlay() || FieldSource::dialogOpen()
 #ifndef WORLD_TEST
-                           || shopMenuWorldOpen()
+                           || shopMenuWorldOpen() || collectionMenuWorldOpen()
 #endif
 #if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
                            || arena::shipping::worldOverlayOpen()
@@ -762,6 +762,19 @@ void WorldEngine::interact() {
     const uint16_t playerTile = gameState.playerLocation;
     uint16_t targetTile;
     if (!facedTile(playerTile, direction(world.motion), targetTile)) return;
+
+#ifndef WORLD_TEST
+    // The collection house is a blocked, faced door. Its bit comes from the
+    // same resident window as collision, independent of script chunk edges.
+    uint8_t properties;
+    bool occupied;
+    if (TilePropertyWindow(world.propertyWindow).lookup(
+            static_cast<uint8_t>(targetTile), targetTile >> 8, properties, occupied) &&
+        (properties & TileProps::PROP_COLLECTION_DOOR)) {
+        collectionMenuOpenStorage();
+        return;
+    }
+#endif
 
     if (FieldSource::tryChest(targetTile)) {
 #ifndef WORLD_TEST

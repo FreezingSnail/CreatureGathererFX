@@ -65,9 +65,7 @@ inline void saveFlagsDrainBattle()
 inline void saveFlagsSwapNewRecord()
 {
     const item::Inventory &inv = LureZone::inventory();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, inv);
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, inv);
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, inv);
+    collectionMenuOpenStorage();
     for (uint8_t i = 0; i < 4; ++i)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, inv);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, inv);

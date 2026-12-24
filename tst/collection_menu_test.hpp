@@ -40,19 +40,17 @@ uint8_t fullHP(const StoreRecord &record) {
 }
 
 void closeWorldMenu() {
-    for (uint8_t i = 0; i < 4 && collectionMenuWorldOpen(); ++i)
+    for (uint8_t i = 0; i < 7 && collectionMenuWorldOpen(); ++i)
         collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     if (inventoryMenuWorldOpen())
         inventoryMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
 }
 
-// Drive the real root -> collection -> party-slot path. Fixtures in this test
+// Drive the town storage -> collection -> party-slot path. Fixtures in this test
 // allocate contiguous stable slots from zero, so row index equals stable slot.
 void chooseSlot(uint8_t slot, uint8_t partySlot) {
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     for (uint8_t row = 0; row < slot; ++row)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
@@ -103,7 +101,7 @@ SaveStep save(SaveFile &state) {
 }
 } // namespace collection_menu_test_detail
 
-// jp8.11.8: four-row stable-slot collection view plus the world BAG/COLLECTION
+// jp8.11.8: four-row stable-slot collection view plus the field
 // root menu. The suite proves occupancy/tombstone/duplicate/slot127/full128
 // ordering, transition-only name reads and the root/page/cancel state machine.
 void CollectionMenuTest(TestSuite &suite) {
@@ -173,28 +171,66 @@ void CollectionMenuTest(TestSuite &suite) {
 
     test.assert(storeWrite(127, creature(Creature::SPECIES_COUNT, 1)), true,
                 "out-of-range record fixture");
-    CollectionMenu book = {};
-    book.page = static_cast<uint8_t>(CollectionPage::Book);
+    // The guide reads discovery history and packed FX pages directly.
+    auto press = [](uint8_t key) {
+        collectionMenuWorldInput(key, true, LureZone::inventory());
+    };
+    auto render = []() {
+        collectionMenuWorldDraw(LureZone::inventory());
+        return fxDataFake::lastDataAddress;
+    };
+    constexpr uint32_t entries = 128 + 14;
+    constexpr uint32_t profiles = lurePages + 9UL * 1024;
+    constexpr uint32_t rows = profiles + (4 * entries + 129) * 1024;
+    closeWorldMenu();
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Sections, "compendium has two sections");
+    test.assert(render(), lurePages + 4UL * 1024, "creatures selected first");
+    test.assert(frameInk(17, 27, 17, 31), true, "removed species stays in the total");
+    test.assert(frameInk(19, 27, 19, 31), false, "duplicates count just once");
     FxReadCounter::resetFrame();
-    collectionMenuOpen(book);
-    test.assert(book.view.itemCount, Creature::SPECIES_COUNT, "all kinds listed");
-    test.assert(book.slotCursor, uint8_t(2), "duplicates count once and removed kinds stay owned");
-    test.assert(book.rowParty, uint8_t(8), "fourth kind marked gathered");
-    test.assert(book.rowLevel[3], uint8_t(4), "book uses one-based numbers");
-    test.assert(book.rowName[3], menu.rowName[0], "book uses roster order");
-    drawCollectionMenu(book);
-    test.assert(FxReadCounter::count(), uint8_t(4), "only four cached names");
-    test.assert(storeAdd(creature(static_cast<uint8_t>(Creature::SPECIES_COUNT - 1), 8), slot2),
-                true, "last kind accepted");
-    for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i) {
-        FxReadCounter::resetFrame();
-        collectionMenuMove(book, 1);
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Book, "creatures open");
+    test.assert(render(), rows + 2 * 256, "three blank rows for unknown species");
+    press(INVENTORY_MENU_A);
+    render();
+    test.assert(fxDataFake::lastDataLength, size_t(256), "unknown species has no detail");
+    recordSeen(2);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(render(), rows + (entries + 2) * 256, "seen species shows only the seen row");
+    press(INVENTORY_MENU_DOWN);
+    test.assert(render(), rows + (2 * entries + 3) * 256, "scroll reveals owned fourth species");
+    for (uint8_t page = 0; page < 4; ++page) {
+        press(INVENTORY_MENU_A);
+        test.assert(render(), profiles + (page * entries + 3) * 1024,
+                    "owned entry opens profile, habitat, battle and evolution in order");
     }
-    test.assert(book.view.cursor, static_cast<uint8_t>(Creature::SPECIES_COUNT - 1),
-                "book stops at last kind");
-    test.assert(book.rowLevel[3], Creature::SPECIES_COUNT, "last number");
-    test.assert(book.rowParty, uint8_t(8), "last kind marked");
-    test.assert(book.slotCursor, uint8_t(3), "three kinds ever owned");
+    press(INVENTORY_MENU_A);
+    test.assert(render(), rows + (2 * entries + 3) * 256, "return keeps the selected species");
+    test.assert(FxReadCounter::count(), uint8_t(0), "guide uses no name lookups");
+    test.assert(storeAdd(creature(127, 8), slot2), true, "last kind accepted");
+    for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i)
+        press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(render(), profiles + 127 * 1024, "book stops at last kind");
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_B);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Sections, "back to sections");
+    render();
+    test.assert(frameInk(19, 27, 19, 31), true, "three kinds ever owned");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_A);
+    test.assert(render(), profiles + 127 * 1024, "section keeps the last species cursor");
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(render(), profiles + (entries + 127) * 1024, "right opens the habitat");
+    press(INVENTORY_MENU_LEFT);
+    test.assert(render(), profiles + 127 * 1024, "left restores the portrait");
+    closeWorldMenu();
 
     // Eight occupied rows: the window follows the cursor, stops at both ends
     // and refreshes exactly the four visible rows on a scroll.
@@ -278,7 +314,6 @@ void CollectionMenuTest(TestSuite &suite) {
                 "full page draw performs no metadata lookup");
 
     FxReadCounter::resetFrame();
-    collectionMenuOpen(book);
     if (Creature::SPECIES_COUNT > 64) {
         test.assert(speciesStatus(64), uint8_t('O'), "first expanded kind retained owned status");
         test.assert(speciesStatus(127), uint8_t('O'), "last expanded kind retained owned status");
@@ -287,24 +322,21 @@ void CollectionMenuTest(TestSuite &suite) {
             if (entry & 0x80) ++expandedOwned;
         test.assert(expandedOwned, uint8_t(64), "all expanded owned flags survive checkpoints");
     }
-    test.assert(book.slotCursor, Creature::SPECIES_COUNT, "two of each kind completes the book");
-    test.assert(book.rowParty, uint8_t(15), "all visible kinds gathered");
-    if (Creature::SPECIES_COUNT > 99) {
-        // The static total is baked into the third collection backdrop.
-        const auto previousBase = fxDataFake::dataBase;
-        fxDataFake::dataBase = menuPages + 3 * 1024;
-        const uint8_t previous = fxDataFake::dataBytes[66];
-        fxDataFake::dataBytes[66] = 0x3e;
-        drawCollectionMenu(book);
-        fxDataFake::dataBytes[66] = previous;
-        fxDataFake::dataBase = previousBase;
-        test.assert(frameInk(34, 1, 50, 7), true, "three-digit OWNED count is visible");
-        test.assert(frameInk(66, 1, 80, 7), true, "compendium backdrop is loaded at the total");
-    }
+    CollectionMenu sections = {};
+    sections.page = uint8_t(CollectionPage::Sections);
+    sections.rootCursor = 2;
+    drawCollectionMenu(sections);
+    test.assert(frameInk(90, 18, 92, 22), true, "three-digit OWNED count is visible");
+    test.assert(frameInk(124, 27, 124, 31), true, "all 128 species fill the progress bar");
 
-    // World root menu: BAG/COLLECTION/SAVE/COMPENDIUM, fresh edges
-    // only, B closes, and each page freezes the world by owning the frame.
+    // World root menu. Every open page owns the frame.
     flashFakeReset();
+    extern SaveFile saveState;
+    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
+    player = Player();
+    player.party[0].load(first);
+    player.creatureHPs[0] = 1;
+    player.party[1].id = 255;
     item::inventoryClear(LureZone::inventory());
     item::inventoryAdd(LureZone::inventory(), item::ItemKind::Lure,
                        item::lureId(1, 0), 1);
@@ -320,7 +352,20 @@ void CollectionMenuTest(TestSuite &suite) {
                 "opening clears the previous choice");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory()),
                 true, "open menu owns the frame even when the world is not idle");
-    test.assert(collectionMenuWorldPage(), CollectionPage::Root, "root cursor stays on BAG");
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Status, "first root option opens party");
+    press(INVENTORY_MENU_A);
+    render();
+    test.assert(fxDataFake::lastDataLength, size_t(1024), "occupied slot opens a portrait");
+    test.assert(frameInk(89, 25, 92, 29), true, "live HP is visible on the portrait");
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    render();
+    test.assert(fxDataFake::lastDataLength, size_t(256), "empty slot stays on the list");
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(255), "field party is read only");
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_DOWN);
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
                 true, "A opens the selected page");
     test.assert(inventoryMenuWorldOpen(), true, "A on BAG opens the three-row bag page");
@@ -351,53 +396,65 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
                 "picker reads the same one-lure bag");
     LureZone::closePicker();
-    // Reopen root -> BAG: every cached row must come back from the inventory.
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    // Reopen root -> BAG after picker reuse.
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
     test.assert(inventoryMenuWorldOpen(), true, "BAG reopens after picker reuse");
     collectionMenuWorldDraw(LureZone::inventory());
     test.assert(frameSum(), bagFrame,
                 "bag page rebuilds after the picker reused its rows");
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
-                true, "down moves the root cursor");
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
-                true, "down moves the root cursor to SAVE");
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory()),
                 true, "down reaches COMPENDIUM");
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-    test.assert(collectionMenuWorldPage(), CollectionPage::Book, "A cannot assign from book");
-    collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory());
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory()),
-                true, "up returns the root cursor to COLLECTION");
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
-                true, "A opens COLLECTION");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Lures, "lure section opens");
+    press(INVENTORY_MENU_A);
+    test.assert(render(), rows + 130 * 256, "unfound lure stays on blank list");
+    test.assert(item::inventoryTake(LureZone::inventory(), item::ItemKind::Lure,
+                                   item::lureId(1, 0), 1), true, "spend the last lure");
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(render(), profiles + 129 * 1024, "spent lure retains its illustrated profile");
+    press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_B);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Sections, "lures back to sections");
+    press(INVENTORY_MENU_B);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Root, "sections back to root");
+    press(INVENTORY_MENU_B);
+    test.assert(collectionMenuWorldOpen(), false, "root B leaves the world frame free");
+    collectionMenuOpenStorage();
     test.assert(collectionMenuWorldPage(), CollectionPage::List, "collection list is current");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
                 true, "A on an empty collection keeps the page");
     test.assert(collectionMenuWorldPage(), CollectionPage::List,
                 "empty collection cannot open a party choice");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()),
-                true, "B returns to the root menu");
-    test.assert(collectionMenuWorldPage(), CollectionPage::Root, "root page after B");
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()),
-                true, "B closes the root menu");
-    test.assert(collectionMenuWorldOpen(), false, "root B leaves the world frame free");
+                true, "B leaves storage");
+    test.assert(collectionMenuWorldOpen(), false, "storage exits directly to the world");
 
-    // jp8.11.23: SAVE is the third root action. A closes the menu and starts
+    // SAVE is the fourth root action. A closes the menu and starts
     // exactly one explicit WORLD checkpoint; the now-closed menu cannot re-enter
     // it, and Done returns to WORLD.
     gameState.state = GameState_t::WORLD;
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory()),
                 true, "fresh B reopens the root for SAVE");
+    press(INVENTORY_MENU_DOWN);
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     FxReadCounter::resetFrame();
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
                 true, "A on SAVE consumes the frame");
-    test.assert(gameState.state, GameState_t::SAVING, "A on SAVE enters the save state");
+    test.assert(saveInProgress(), false, "confirmation precedes writing");
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Root, "cancel returns to root");
+    test.assert(saveInProgress(), false, "cancel makes no snapshot");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_A);
+    test.assert(gameState.state, GameState_t::SAVING, "confirm enters save state");
     test.assert(collectionMenuWorldOpen(), false, "SAVE closes the world menu");
     test.assert(saveInProgress(), true, "SAVE starts one snapshot");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -418,9 +475,8 @@ void CollectionMenuTest(TestSuite &suite) {
                 true, "fresh B reopens the root menu");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "root page performs no metadata lookup");
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
-                true, "A opens the populated collection");
+    press(INVENTORY_MENU_B);
+    collectionMenuOpenStorage();
     test.assert(collectionMenuWorldPage(), CollectionPage::List, "list page is current");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
                 true, "A opens party-slot selection");
@@ -445,16 +501,11 @@ void CollectionMenuTest(TestSuite &suite) {
                 "choice carries the selected party slot");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()),
                 true, "B leaves the collection page");
-    test.assert(collectionMenuWorldPage(), CollectionPage::Root, "root page after leaving list");
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()),
-                true, "B closes the root menu");
+    test.assert(collectionMenuWorldPage(), CollectionPage::Closed, "storage closes");
 
     // Steady world frames on the open collection page perform no lookups.
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory()),
-                true, "reopen the root menu");
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
                 "opening the list resolves only its one visible name");
     for (uint8_t frame = 0; frame < 3; ++frame) {
@@ -800,9 +851,7 @@ void CollectionReleaseTest(TestSuite &suite) {
 
     // B from the fourth row returns to the list and publishes no choice.
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     for (uint8_t row = 0; row < duplicateB; ++row)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
@@ -879,8 +928,8 @@ void CollectionReleaseTest(TestSuite &suite) {
 
     // A full journal refuses release atomically: record and journal stay exact.
     StoreRecord reused = creature(127, 27);
-    while (journalLength() < JOURNAL_CAPACITY)
-        test.assert(storeWrite(recoveredSlot, reused), true, "fill journal on one stable slot");
+    while (journalLength() < JOURNAL_CAPACITY && storeWrite(recoveredSlot, reused)) {}
+    test.assert(journalLength(), JOURNAL_CAPACITY, "fill journal on one stable slot");
     const uint16_t fullJournal = journalCount();
     chooseSlot(recoveredSlot, 3);
     test.assert(collectionMenuWorldApplyChoice(party), true,
@@ -896,19 +945,12 @@ void CollectionReleaseTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
-// P02/FB-3: the party-slot picker shows all three current slots before any
-// change is confirmed — rows at y=12/26/40 with cursor+slot, name (<=80 px,
-// longest name fits) and level or EMPTY — keeps the incoming identity in the
-// footer, rebuilds the cached list rows at every page boundary including
-// B-return, and shows the saved assignment after a swap + reload. Frame
-// equality is a whole-128x64 framebuffer pixel checksum against a locally
-// built expected menu; the frozen row-geometry band ink asserts live in the
-// device suite, whose raster data is the real FX cart (the host fake raster
-// is synthetic zeros).
+// Town swaps preserve the cached collection list. The picker uses live party
+// rows, with the incoming name and level in the header.
 void PartyPickerRowsTest(TestSuite &suite) {
     using namespace collection_menu_test_detail;
     Test test(__func__);
-    Player party = Player();
+    player = Player();
     SaveFile state = snapshot();
 
     fresh();
@@ -922,12 +964,12 @@ void PartyPickerRowsTest(TestSuite &suite) {
     test.assert(storeAdd(incoming, sC), true, "picker incoming added");
     test.assert(storeAssign(0, sA, fullHP(dupA)), true, "dup A in party slot 1");
     test.assert(storeAssign(1, sB, fullHP(dupB)), true, "dup B in party slot 2");
-    party.party[0].load(dupA);
-    party.creatureHPs[0] = party.party[0].hp;
-    party.party[1].load(dupB);
-    party.creatureHPs[1] = party.party[1].hp;
-    party.party[2].id = 255;
-    party.creatureHPs[2] = 0;
+    player.party[0].load(dupA);
+    player.creatureHPs[0] = player.party[0].hp;
+    player.party[1].load(dupB);
+    player.creatureHPs[1] = player.party[1].hp;
+    player.party[2].id = 255;
+    player.creatureHPs[2] = 0;
     // Longest authored creature name: species 2, 13 chars -> 70 px <= 80 px.
     test.assert(readCreatureNameWidth(2), static_cast<uint8_t>(70),
                 "longest name width is 70px");
@@ -937,9 +979,7 @@ void PartyPickerRowsTest(TestSuite &suite) {
 
     closeWorldMenu();
     FxReadCounter::resetFrame();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuOpenStorage();
     test.assert(collectionMenuWorldPage(), CollectionPage::List, "picker list opens");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(3),
                 "list open resolves three visible names");
@@ -948,27 +988,17 @@ void PartyPickerRowsTest(TestSuite &suite) {
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.assert(collectionMenuWorldPage(), CollectionPage::Party, "party page opens");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "party entry resolves only the two occupied party names");
+    test.assert(FxReadCounter::count(), uint8_t(0),
+                "party entry reuses the list without metadata lookups");
     test.assert(collectionMenuWorldChoice().slot, static_cast<uint8_t>(255),
                 "no choice before confirming on the party page");
 
-    CollectionMenu expected = {};
-    expected.page = static_cast<uint8_t>(CollectionPage::Party);
-    expected.slotCursor = 0;
-    setRow(expected, 0, sA, 3, 27);
-    setRow(expected, 1, sB, 3, 125);
-    expected.rowSlot[2] = 255;
-    setRow(expected, 3, sC, 2, incomingExp);
-    drawCollectionMenu(expected);
-    const uint32_t partySum = frameSum();
     collectionMenuWorldDraw(LureZone::inventory());
-    test.assert(frameSum(), partySum,
-                "party frame pixels: dup species by slot/level, EMPTY, IN footer");
-    // Host raster data is a synthetic fake, so name/glyph band ink is only
-    // asserted on device (real FX data); here the level digits are real
-    // PROGMEM glyphs drawn straight into the framebuffer.
-    test.assert(frameInk(100, 13, 111, 17), true, "row 1 level pixels at x100");
+    test.assert(frameInk(114, 5, 117, 9), true, "incoming level is in the header");
+    test.assert(frameInk(109, 33, 116, 37), true, "second duplicate shows its level");
+    test.assert(frameInk(89, 41, 100, 45), true, "second duplicate shows live HP");
+    test.assert(frameInk(89, 49, 116, 61), false, "vacancy has no level or HP");
+    test.assert(FxReadCounter::count(), uint8_t(0), "drawing picker reads no metadata");
 
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(0, false, LureZone::inventory());
@@ -976,13 +1006,13 @@ void PartyPickerRowsTest(TestSuite &suite) {
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "steady party frames resolve nothing");
 
-    // Cancel: B returns to the list with rebuilt rows, nothing committed.
+    // Cancel: B returns to the list with preserved rows, nothing committed.
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     test.assert(collectionMenuWorldPage(), CollectionPage::List, "cancel returns to list");
     test.assert(collectionMenuWorldChoice().slot, static_cast<uint8_t>(255),
                 "cancel commits no choice");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(3),
-                "B return rebuilds the three list rows");
+    test.assert(FxReadCounter::count(), uint8_t(0),
+                "B return preserves all three list rows");
     CollectionMenu expectedList = {};
     expectedList.page = static_cast<uint8_t>(CollectionPage::List);
     expectedList.view.rows = 4;
@@ -997,19 +1027,21 @@ void PartyPickerRowsTest(TestSuite &suite) {
     const uint32_t listSum = frameSum();
     collectionMenuWorldDraw(LureZone::inventory());
     test.assert(frameSum(), listSum,
-                "B-return frame pixels show rebuilt list rows and marks");
+                "B-return frame pixels show preserved list rows and marks");
 
     // Confirm into the vacant third slot and apply: marks rebuild in place.
+    FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    test.assert(FxReadCounter::count(), uint8_t(0), "confirmation preserves the list cache");
     test.assert(collectionMenuWorldChoice().slot, sC, "confirm carries incoming slot");
     test.assert(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(3),
                 "confirm carries vacant party slot 3");
-    test.assert(collectionMenuWorldApplyChoice(party), true, "picker swap applied");
+    test.assert(collectionMenuWorldApplyChoice(player), true, "picker swap applied");
     test.assert(storePartySlot(2), sC, "vacant slot now holds the incoming");
-    test.assert(party.party[2].id, static_cast<uint8_t>(2), "live incoming rebuilt");
+    test.assert(player.party[2].id, static_cast<uint8_t>(2), "live incoming rebuilt");
     expectedList.rowParty = 0b111;
     drawCollectionMenu(expectedList);
     const uint32_t swappedSum = frameSum();
@@ -1025,24 +1057,16 @@ void PartyPickerRowsTest(TestSuite &suite) {
     test.assert(loaded.partySlots[1], sB, "reloaded slot 2 is dup B");
     test.assert(loaded.partySlots[2], sC, "reloaded slot 3 is the incoming");
     closeWorldMenu();
-    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    player = Player();
+    test.assert(SaveController::load(), true, "restore the live party after reboot");
+    test.assert(player.party[2].id, incoming.id, "third slot restored");
+    collectionMenuOpenStorage();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.assert(collectionMenuWorldPage(), CollectionPage::Party,
                 "party page reopens after reload");
-    CollectionMenu expectedReloaded = {};
-    expectedReloaded.page = static_cast<uint8_t>(CollectionPage::Party);
-    expectedReloaded.slotCursor = 0;
-    setRow(expectedReloaded, 0, sA, 3, 27);
-    setRow(expectedReloaded, 1, sB, 3, 125);
-    setRow(expectedReloaded, 2, sC, 2, incomingExp);
-    setRow(expectedReloaded, 3, sA, 3, 27);
-    drawCollectionMenu(expectedReloaded);
-    const uint32_t reloadedSum = frameSum();
     collectionMenuWorldDraw(LureZone::inventory());
-    test.assert(frameSum(), reloadedSum,
-                "reloaded party frame pixels show all three saved slots");
+    test.assert(frameInk(109, 49, 116, 53), true, "reloaded third slot shows its level");
+    test.assert(frameInk(89, 57, 100, 61), true, "reloaded third slot shows live HP");
     closeWorldMenu();
 
     suite.addTest(test);

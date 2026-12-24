@@ -889,11 +889,13 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     installZoneFixture(); // restore the packed encounter mirror for the walk
 
     // --- collection refusal and boxed replacement ---------------------------
-    menuFrame(INVENTORY_MENU_B);
-    flow.assert(collectionMenuWorldOpen(), true, "B opens the world root menu");
-    menuFrame(INVENTORY_MENU_DOWN);
-    menuFrame(INVENTORY_MENU_A);
-    flow.assert(collectionMenuWorldOpen(), true, "A opens the collection page");
+    // This synthetic walk seeds the same faced property as a town doorway.
+    const int16_t doorX = static_cast<uint8_t>(gameState.playerLocation);
+    const int16_t doorY = (gameState.playerLocation >> 8) - 1;
+    face(Direction::UP, doorX, doorY, TileProps::PROP_COLLECTION_DOOR);
+    pressA(doorX, doorY, TileProps::PROP_COLLECTION_DOOR);
+    flow.assert(collectionMenuWorldPage(), CollectionPage::List,
+                "A at a marked door opens the collection page");
     menuFrame(INVENTORY_MENU_A);                 // select visible row 0 (party slot 0)
     menuFrame(INVENTORY_MENU_A);                 // assign to party slot 1
     flow.assert(collectionMenuWorldFeedback(), CollectionFeedback::InParty,
@@ -920,7 +922,6 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the outgoing species remains in its own box slot");
     flow.assert(storeInstanceHP(outgoing), static_cast<uint8_t>(64),
                 "the outgoing member's HP is mirrored, not healed");
-    menuFrame(INVENTORY_MENU_B);
     menuFrame(INVENTORY_MENU_B);
     flow.assert(collectionMenuWorldOpen(), false, "B closes the world menu");
 

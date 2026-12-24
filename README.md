@@ -60,27 +60,30 @@ generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtes
 
 ### Collecting all 128 creatures
 
-The guide lost their field notes in a shipwreck. To help rebuild them, press
-B in the overworld, choose COMPENDIUM below SAVE and press A. Scroll with
-Up and Down. Each row shows a name, number and up to two marks.
+Press **B** in the overworld for **Party**, **Bag**, **Compendium** and
+**Save**. Party shows the three active slots, levels and remaining HP.
+Press **A** for a larger portrait and type information. To change the party,
+find the small house with a sign on its right in any mainland town. Face the
+center door and press **A** to open Collection. Select a stored creature,
+then choose the party slot it should take. **B** cancels.
 
-| Mark | Meaning |
-| --- | --- |
-| S | **Seen** in battle or among the gathering box choices. |
-| O | **Owned** at least once, including through evolution. Replaces S. |
-| C | **Collected** right now. Appears beside O while at least one is in your party or storage. |
+The Compendium tracks 128 creatures and 14 lures. Pick a section and use
+Up and Down to scroll one entry or Left and Right to jump ten. Unknown
+entries show only their number. An eye marks a seen creature and reveals
+its name and region. Collecting it adds a check and unlocks its portrait,
+field note, habitat map, battle information and growth path. Each species
+counts once, even after evolution or release. A lure unlocks when it enters
+your inventory and stays known after you spend it.
 
-The goal is **128 owned**. If your only SquibbleSnail evolves, its O stays
-and its C moves to SquableSnail, which also gets an O. For the optional
-living collection, keep an extra of each form so every row shows C.
-Duplicates never increase the total. Press B to return and use SAVE to
-keep your progress. You can keep filling the book after the last captain.
+Press **A** to inspect an unlocked entry. Use **A** or Right to advance,
+and **B** or Left to go back. Related entries use catalog numbers to keep
+undiscovered names hidden. Choose Save and confirm with A to keep discoveries between sessions.
 
 At fishing spots and fossil sites, look at the name and portrait before
 choosing **A KEEP** or **B DECLINE**. Only a successful fishing KEEP costs
 a Sponge. Fossils are free. Declining leaves your collection unchanged.
 
-To free space, open COLLECTION, select a creature with A and press Down
+To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
 A releases that individual and B cancels. Party members are protected.
 The Compendium remembers ownership. SAVE records the change. See the
@@ -95,8 +98,8 @@ creature. Search by name, region, lure or move. Use GATHER during wild battles
 to earn lures, deposit one at a gathering box, then walk 12 steps and return.
 Each visit offers three choices. A confirms KEEP. If the footer shows DRAW,
 press B to preview the reward and A to exchange that visitor for the next lure.
-Press B again to cancel. Open LURE BOOK below COMPENDIUM to browse all 14
-objects and view completed visits. See the [lure book](docs/lure-book.html)
+Press B again to cancel. Choose Compendium → Lures for field notes, maps,
+visitors and sources. See the [lure book](docs/lure-book.html)
 and [38 station routes](docs/lure-routes.md).
 
 Each wild victory trains all surviving party members, including those

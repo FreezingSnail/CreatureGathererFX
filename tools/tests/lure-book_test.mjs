@@ -10,7 +10,6 @@ const at=name=>Number(header.match(new RegExp(name+' = (0x[0-9a-f]+)','i'))[1])
 const nav=cart.subarray(at('lureNav'),at('lurePages'))
 const frames=cart.subarray(at('lurePages'),at('lureItemLabels'))
 const page=i=>frames.subarray(i*1024,i*1024+1024)
-const links=i=>nav.subarray(8*i,8*i+8)
 const plan=lurePlan()
 
 test('packed station visitors and DRAW rewards exactly match the reachability model',()=>{
@@ -28,38 +27,17 @@ test('packed station visitors and DRAW rewards exactly match the reachability mo
   assert.equal(seen.size,38)
 })
 
-test('every packed source, note, and visitor page is reachable and bounded',()=>{
-  const seen=new Set([0,1,2,3,4])
-  assert.equal(nav.length*128,frames.length)
-  for(let i=0;i<14;i++){
-    const list=5+i
-    const first=links(list)[2]
-    const count=i<4?plan.wild.flat().filter(s=>s.type===i).length:
-      plan.routes.filter(r=>r.draw?.lure===plan.lures[i]).length
-    seen.add(list)
-    assert.equal(links(list)[3],0)
-    for(let j=0;j<count;j++){
-      const id=first+j
-      seen.add(id)
-      const [up,down,note,back,gate]=links(id)
-      assert.deepEqual([up,down,note,back,gate],[id-(j>0),id+(j+1<count),19+i,list,i])
-      assert.ok(page(id).some((b,k)=>k>=256&&k%128<49&&b),'portrait ink')
-    }
-    const note=19+i
-    seen.add(note)
-    assert.equal(links(note)[3],list)
-    let visit=links(note)[2]
-    for(let k=0;k<(i<4?7:1);k++){
-      const route=i<4?k*4+i:24+i
-      assert.equal(visit,33+route)
-      seen.add(visit)
-      assert.equal(links(visit)[5],route)
-      assert.equal(links(visit)[3],list)
-      visit=links(visit)[1]
-    }
+test('packed guide rows conceal undiscovered entries and every detail fits',()=>{
+  assert.equal(nav.length,142)
+  assert.equal(frames.length,851*1024)
+  for(let i=0;i<142;i++){
+    assert.ok(nav[i]>0 && nav[i]<128)
+    const row=bank=>frames.subarray(706*1024+(bank*142+i)*256,706*1024+(bank*142+i+1)*256)
+    assert.ok(row(0).every((b,x)=>x%128<22||!b))
+    assert.notDeepEqual(row(0),row(2))
+    if(i<128)assert.notDeepEqual(row(1),row(2))
+    for(let bank=0;bank<4;bank++)assert.ok(page(9+bank*142+i).some(Boolean))
   }
-  assert.equal(seen.size,frames.length/1024)
-  for(const id of seen)assert.ok(page(id).some(Boolean))
 })
 
 test('wild guide agrees with campaign encounters, tiers and chances',()=>{
