@@ -592,15 +592,16 @@ struct PathState {
     uint64_t stationValue = 0;
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
+    bool multiPage = false;
     uint8_t grants = 0; // heals|xp
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
                         stationKnown, stationValue,
-                        ok, queue, grants) <
+                        ok, queue, multiPage, grants) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
                         other.trainerValue,
                         other.stationKnown, other.stationValue, other.ok,
-                        other.queue, other.grants);
+                        other.queue, other.multiPage, other.grants);
     }
 };
 
@@ -716,7 +717,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
 
     // Path-sensitive pass (design SS4.3): correlated guards, ok
     // availability, the six-message queue, repeated grants and
-    // picker/train after a queued message.
+    // picker after text and invalid trainer greetings.
     std::vector<uint8_t> trainerRows;
     std::vector<std::pair<uint8_t, uint8_t>> stationPairs;
     for (const Statement& statement : statements) {
@@ -885,6 +886,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 bool terminal = false;
                 switch (op.kind) {
                 case EventOpcode::Say:
+                    advanced.multiPage |= op.pages > 1;
                     advanced.queue += op.pages;
                     if (advanced.queue > kTextQueueCapacity) {
                         return failAt(error, slot, op.offset,
@@ -899,10 +901,15 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     advanced.flagKnown |= 1ULL << op.a;
                     advanced.flagValue &= ~(1ULL << op.a);
                     break;
+                case EventOpcode::Train:
+                    if (advanced.multiPage || advanced.queue > 2)
+                        return failAt(error, slot, op.offset,
+                                      "train requires single-page greeting and optional reply");
+                    terminal = true;
+                    break;
                 case EventOpcode::Picker:
                 case EventOpcode::PickerStarter:
                 case EventOpcode::PickerRegular:
-                case EventOpcode::Train:
                 case EventOpcode::Field:
                 case EventOpcode::Shop:
                 case EventOpcode::Arena:

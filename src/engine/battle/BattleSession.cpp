@@ -96,9 +96,9 @@ uint8_t duelTrainerReadRate(uint8_t trainerId)
 }
 #endif // CGFX_DUEL_BATTLE
 
-// At the shipping 52 FPS: 29 ticks = 557.7 ms for the concealed interval, 68
-// ticks = 1307.7 ms for the result dwell (the mock's 550 ms / 1300 ms).
-constexpr uint8_t DUEL_CONCEAL_TICKS = 29;
+// The pick menu stays visible until reveal. At 52 FPS leave one steady
+// update between commit and reveal (~38 ms total), then 1.31 s for feedback.
+constexpr uint8_t DUEL_CONCEAL_TICKS = 2;
 constexpr uint8_t DUEL_RESULT_TICKS = 68;
 
 // Options are the active member's set mask bits in ascending type order.
@@ -359,7 +359,7 @@ bool BattleSession::submitPlayerAction(BattleAction action)
         cursor_.next = 0;
         duelResolveRound();
     } else {
-        // Accept the pick, then hold the 29-frame concealed interval before
+        // Accept the pick, then hold the brief concealed interval before
         // revealing and resolving.
         cursor_.next = DUEL_CONCEAL_TICKS;
         cursor_.phase = SessionPhase::Concealed;

@@ -206,9 +206,8 @@ void setup() {
         dialogMenu.clear();
     }
 
-    // jp8.11.13 device path: the faced (21,9) coordinate from (20,9) starts the
-    // one-member boss; once complete the same interaction shows the ending and
-    // never restarts the fight. Host world/duel suites own the full flow.
+    // The Trail Captain greets the player before the fight. Once complete
+    // the same interaction shows the ending without a rematch.
     {
         auto faceBoss = []() {
             gameState.playerLocation = static_cast<uint16_t>((74u << 8) | 44u);
@@ -230,6 +229,15 @@ void setup() {
         gameState.state = GameState_t::WORLD;
         faceBoss();
         pressA();
+        test.expectEq(gameState.state == GameState_t::WORLD && dialogMenu.dialogCount == 1,
+                      true, F("captain greeting"));
+        arduboy.currentButtonState = arduboy.previousButtonState = A_BUTTON;
+        WorldEngine::runMap(worldState());
+        test.expectEq(gameState.state == GameState_t::WORLD && dialogMenu.peek(),
+                      true, F("held A keeps greeting"));
+        arduboy.previousButtonState = 0;
+        WorldEngine::runMap(worldState());
+        arduboy.currentButtonState = 0;
         test.expectEq(gameState.state, GameState_t::BATTLE,
                       F("device boss trigger starts the fight"));
         test.expectEq(battleSession().state().partyCount[1], 3,

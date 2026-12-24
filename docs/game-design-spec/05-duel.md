@@ -60,7 +60,9 @@ On a reading turn: pick a countering attack if the active kit has one; otherwise
 ## Session flow and timing <span class="tag live">LIVE</span>
 
 - Choice: the pick row (attack cells, SWAP, WAIT) plus an action page (GATHER / ESCAPE) when legal. The opponent's hidden pick is committed on Choice entry from the shared RNG.
-- Conceal phase: **29 frames** (~558 ms at 52 fps) between commitment and reveal.
+- Facing a trainer opens a challenge. Press A again to fight. After victory, talking to the trainer shows a reply without starting another battle.
+- Alternating strips reveal the battle from opposite edges over 16 frames (~308 ms). Button presses during the reveal are consumed.
+- Committed actions stay hidden for **2 frames** (~38 ms at 52 fps) before the reveal.
 - Reveal + resolution: one atomic round; result dwell runs **68 frames** (~1308 ms); A accelerates feedback.
 - HP ownership: the session writes damage back to `player.creatureHPs` by original party slot at the terminal edge; the world battle syncs HP both ways.
 - Terminals: WIN / LOSE / DRAW / ESCAPED. A GATHER attempt resolves as hit/miss/full inside the round; it is not a battle outcome. LOSE and DRAW run defeat recovery (party healed, player returned to the authored start). ESCAPE is immediate on selection for wild battles.

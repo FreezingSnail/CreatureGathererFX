@@ -11,7 +11,7 @@ namespace battle {
 
 enum class SessionPhase : uint8_t {
     Choice,
-    Concealed,   // duel: hidden commitment, 29 accepted frame updates
+    Concealed,   // duel: hidden commitment, 2 accepted frame updates
     Result,      // duel: fixed 68-frame result dwell
     Ready,
     Presenting,

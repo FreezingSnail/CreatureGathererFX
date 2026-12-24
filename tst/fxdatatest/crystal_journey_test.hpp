@@ -29,6 +29,7 @@
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
+#include "trainer_greeting.hpp"
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 
@@ -229,8 +230,7 @@ bool walkRoute(const uint8_t *route, uint8_t count) {
 #define ROUTE(a) a, static_cast<uint8_t>(sizeof(a))
 
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
-    pressA();
-    return gameState.state == GameState_t::BATTLE &&
+    return greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
            battleSession().state().trainerId == id &&

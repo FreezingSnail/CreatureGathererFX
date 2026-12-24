@@ -3,7 +3,7 @@
 // (CreatureGathererFX-d73i.5, spike step 1).
 //
 // These suites drive the ACTUAL battle::BattleSession shipped by the duel build:
-// the Choice-entry concealed commitment, the 29 Concealed frame updates, the 68
+// the Choice-entry concealed commitment, the 2 Concealed frame updates, the 68
 // Result dwell frames, the one atomic simultaneous round, original-slot HP
 // ownership, WAIT and the gather/escape ordering. The pure kernel relations and
 // personas stay in tst/duel_kernel_test.hpp; this file proves the session/flow
@@ -55,7 +55,7 @@ extern uint8_t pendingButtons;
 namespace duel_session_test_detail {
 
 // Frozen duel timing owned by BattleSession (see its DUEL_*_TICKS).
-constexpr uint16_t kConcealTicks = 29;
+constexpr uint16_t kConcealTicks = 2;
 constexpr uint16_t kResultTicks = 68;
 
 uint8_t rngDraws = 0;
@@ -191,7 +191,7 @@ void duelCommitBeforeSubmission(Test &test) {
                 "accepting a pick opens the concealed interval");
 }
 
-// End-to-end flow timing: exactly 29 concealed frame updates before the reveal,
+// End-to-end flow timing: exactly 2 concealed frame updates before the reveal,
 // a held edge cannot skip them, no HP changes before the reveal, and exactly 68
 // result dwell updates before a fresh choice.
 void duelConcealAndDwellFlow(Test &test) {
@@ -227,7 +227,7 @@ void duelConcealAndDwellFlow(Test &test) {
         BattleFlow::update(MENU_EDGE_A); // a held edge must not skip the interval
         ++conceal;
     }
-    test.assert(conceal, kConcealTicks, "exactly 29 concealed frame updates");
+    test.assert(conceal, kConcealTicks, "exactly 2 concealed frame updates");
     test.assert(battleSession().isResultDwell(), true, "reveal begins the result dwell");
     test.assert(battleSession().result().kind, battle::ResultKind::Attack,
                 "the reveal publishes the round");
@@ -287,7 +287,7 @@ void duelEntryFlagsConsumedSameFrame(Test &test) {
         BattleFlow::update(0);
         ++conceal;
     }
-    test.assert(conceal, kConcealTicks, "the reveal is 29 updates later");
+    test.assert(conceal, kConcealTicks, "the reveal is 2 updates later");
     test.assert(battleSession().consumeResultEntry(), false,
                 "result entry is consumed on the reveal frame");
 
@@ -351,7 +351,7 @@ void duelAtomicAttackRound(Test &test) {
 
     uint16_t revealTicks = 0;
     test.assert(runToResult(session, revealTicks), true, "the concealed round reveals");
-    test.assert(revealTicks, kConcealTicks, "the reveal is 29 updates later");
+    test.assert(revealTicks, kConcealTicks, "the reveal is 2 updates later");
     test.assert(session.result().kind, battle::ResultKind::Attack,
                 "the revealed result is the shared attack");
     test.assert(session.state().active[0].hp, static_cast<uint8_t>(98),
@@ -2529,7 +2529,7 @@ void duelItemHealBeforeOpponent(Test &test) {
     test.assert(state.active[0].hp, static_cast<uint8_t>(20),
                 "the heal never lands during the concealed interval");
     test.assert(battleSession().isResultDwell(), false,
-                "the use starts the 29-frame concealed interval");
+                "the use starts the 2-frame concealed interval");
     // A second submission in the same turn neither resolves nor spends again.
     test.assert(battleSession().submitIntent({MenuIntentKind::SelectItem, 0}),
                 false, "a repeated frame cannot re-submit the item");
@@ -2546,7 +2546,7 @@ void duelItemHealBeforeOpponent(Test &test) {
         if (!battleSession().isResultDwell() && FxReadCounter::count() != 0)
             cleanConceal = false;
     }
-    test.assert(ticks, kConcealTicks, "the item round reveals after 29 frames");
+    test.assert(ticks, kConcealTicks, "the item round reveals after 2 frames");
     test.assert(cleanConceal, true,
                 "concealed item frames leak neither HP nor metadata");
 

@@ -66096,7 +66096,7 @@
       "id": 17,
       "x": 44,
       "y": 73,
-      "script": "on face; if flag_beta_complete say {Bridge west|to Shellstone}; if flag_beta_complete stop; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|first}; if !flag_started stop; train 24;"
+      "script": "on face; if flag_beta_complete say {Bridge west|to Shellstone}; if flag_beta_complete stop; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|first}; if !flag_started stop; say {Trail Captain|Race me to a win!}; train 24;"
     },
     {
       "id": 20,
@@ -66192,7 +66192,7 @@
       "id": 37,
       "x": 36,
       "y": 80,
-      "script": "on face; if flag_shellstone_complete say {All three crews|made it home.}; if flag_shellstone_complete stop; if !flag_signal_bell say {Three boats lost|in the fog!|Lighthouse cellar!|Ring the bell!}; if !flag_signal_bell stop; train 25;"
+      "script": "on face; if flag_shellstone_complete say {All three crews|made it home.}; if flag_shellstone_complete stop; if !flag_signal_bell say {Three boats lost|in the fog!|Lighthouse cellar!|Ring the bell!}; if !flag_signal_bell stop; say {Shellstone Captain|Show your skill!}; train 25;"
     },
     {
       "id": 42,
@@ -66216,7 +66216,7 @@
       "id": 45,
       "x": 32,
       "y": 26,
-      "script": "on face; if flag_huskfield_complete say {Village cleared}; if flag_huskfield_complete stop; train 26;"
+      "script": "on face; if flag_huskfield_complete say {Village cleared}; if flag_huskfield_complete stop; say {Huskfield Captain|I will not yield!}; train 26;"
     },
     {
       "id": 48,
@@ -66240,7 +66240,7 @@
       "id": 51,
       "x": 68,
       "y": 30,
-      "script": "on face; if flag_dewcap_complete say {Look up! The oaks|have leaves again.}; if flag_dewcap_complete stop; if !flag_heartseed say {Spring came, but|no leaves grew.|Wake the Heartseed|inside the stump.}; if !flag_heartseed stop; train 27;"
+      "script": "on face; if flag_dewcap_complete say {Look up! The oaks|have leaves again.}; if flag_dewcap_complete stop; if !flag_heartseed say {Spring came, but|no leaves grew.|Wake the Heartseed|inside the stump.}; if !flag_heartseed stop; say {Dewcap Captain|Guard the Grove!}; train 27;"
     },
     {
       "id": 54,
@@ -66264,7 +66264,7 @@
       "id": 57,
       "x": 118,
       "y": 30,
-      "script": "on face; if flag_market_complete say {Stalls full again!|East to Crystal.}; if flag_market_complete stop; train 28;"
+      "script": "on face; if flag_market_complete say {Stalls full again!|East to Crystal.}; if flag_market_complete stop; say {Market Captain|My team is ready!}; train 28;"
     },
     {
       "id": 62,
@@ -66288,7 +66288,7 @@
       "id": 65,
       "x": 140,
       "y": 50,
-      "script": "on face; if flag_crystal_complete say {Quartz lights the|way to Grotto.}; if flag_crystal_complete stop; train 29;"
+      "script": "on face; if flag_crystal_complete say {Quartz lights the|way to Grotto.}; if flag_crystal_complete stop; say {Crystal Captain|Face my team!}; train 29;"
     },
     {
       "id": 68,
@@ -66312,7 +66312,7 @@
       "id": 71,
       "x": 117,
       "y": 72,
-      "script": "on face; if flag_fossil_complete say {Grotto cleared|Island boats sail!}; if flag_fossil_complete stop; if !flag_reliquary_complete say {Our star chart|has gone dark.|Align the Orrery|past the skull.}; if !flag_reliquary_complete stop; train 30;"
+      "script": "on face; if flag_fossil_complete say {Grotto cleared|Island boats sail!}; if flag_fossil_complete stop; if !flag_reliquary_complete say {Our star chart|has gone dark.|Align the Orrery|past the skull.}; if !flag_reliquary_complete stop; say {Grotto Captain|Stand your ground!}; train 30;"
     },
     {
       "id": 38,
@@ -66354,67 +66354,67 @@
       "id": 80,
       "x": 61,
       "y": 73,
-      "script": "on face; train 35;"
+      "script": "on face; say {Scout Wren|Beat me to camp!}; say {I blinked first!}; train 35;"
     },
     {
       "id": 81,
       "x": 29,
       "y": 81,
-      "script": "on face; train 41;"
+      "script": "on face; say {Angler Kit|Took the bait!}; say {Off the hook!}; train 41;"
     },
     {
       "id": 82,
       "x": 34,
       "y": 30,
-      "script": "on face; train 31;"
+      "script": "on face; say {Farmhand Pip|Mind the sprouts!}; say {Sprouts are safe!}; train 31;"
     },
     {
       "id": 83,
       "x": 80,
       "y": 27,
-      "script": "on face; train 32;"
+      "script": "on face; say {Ranger Fern|Off the path, eh?}; say {You got me!}; train 32;"
     },
     {
       "id": 84,
       "x": 132,
       "y": 34,
-      "script": "on face; train 34;"
+      "script": "on face; say {Courier Gale|One quick round?}; say {Back to my route!}; train 34;"
     },
     {
       "id": 85,
       "x": 20,
       "y": 56,
-      "script": "on face; train 36;"
+      "script": "on face; say {Orchardist Bea|Shake my tree!}; say {Apples all over!}; train 36;"
     },
     {
       "id": 86,
       "x": 55,
       "y": 32,
-      "script": "on face; train 37;"
+      "script": "on face; say {Fisher Sol|Got a bite!}; say {You caught me!}; train 37;"
     },
     {
       "id": 87,
       "x": 95,
       "y": 23,
-      "script": "on face; train 38;"
+      "script": "on face; say {Forester Ash|Hear that rustle?}; say {You had the edge!}; train 38;"
     },
     {
       "id": 88,
       "x": 154,
       "y": 30,
-      "script": "on face; train 39;"
+      "script": "on face; say {Forager Rue|Hands off my haul!}; say {A close shave!}; train 39;"
     },
     {
       "id": 89,
       "x": 155,
       "y": 74,
-      "script": "on face; train 40;"
+      "script": "on face; say {Climber Nell|Race to the top?}; say {You surprised me!}; train 40;"
     },
     {
       "id": 90,
       "x": 116,
       "y": 97,
-      "script": "on face; train 33;"
+      "script": "on face; say {Coach Moss|Show me your form!}; say {Top marks!}; train 33;"
     },
     {
       "id": 91,
@@ -66810,7 +66810,7 @@
       "id": 167,
       "x": 20,
       "y": 117,
-      "script": "on face; train 119;"
+      "script": "on face; say {Intake Kit|Feel the current!}; say {A close shave!}; train 119;"
     },
     {
       "id": 168,
@@ -66834,7 +66834,7 @@
       "id": 171,
       "x": 30,
       "y": 160,
-      "script": "on face; train 120;"
+      "script": "on face; say {Pumpkeeper Sol|Full pressure!}; say {Pressure is off!}; train 120;"
     },
     {
       "id": 172,
@@ -66864,25 +66864,25 @@
       "id": 176,
       "x": 11,
       "y": 114,
-      "script": "on face; train 42;"
+      "script": "on face; say {Diver Nia|Hold your breath!}; say {Well played!}; train 42;"
     },
     {
       "id": 177,
       "x": 46,
       "y": 162,
-      "script": "on face; train 43;"
+      "script": "on face; say {Rigger Oren|Tied up? Too bad!}; say {That held up!}; train 43;"
     },
     {
       "id": 178,
       "x": 27,
       "y": 205,
-      "script": "on face; train 44;"
+      "script": "on face; say {Keeper Mae|No slipping past!}; say {Go on through.}; train 44;"
     },
     {
       "id": 179,
       "x": 13,
       "y": 219,
-      "script": "on face; train 45;"
+      "script": "on face; say {Salvager Dex|Finders keepers!}; say {I learned a lot!}; train 45;"
     },
     {
       "id": 180,
@@ -66894,13 +66894,13 @@
       "id": 181,
       "x": 67,
       "y": 117,
-      "script": "on face; train 46;"
+      "script": "on face; say {Scout Ivy|I saw you first!}; say {I fell for that!}; train 46;"
     },
     {
       "id": 182,
       "x": 81,
       "y": 125,
-      "script": "on face; train 47;"
+      "script": "on face; say {Picker Moss|Pick a good one!}; say {I owe you one!}; train 47;"
     },
     {
       "id": 183,
@@ -66918,13 +66918,13 @@
       "id": 185,
       "x": 76,
       "y": 151,
-      "script": "on face; train 48;"
+      "script": "on face; say {Warden Ash|On your guard!}; say {Safe travels!}; train 48;"
     },
     {
       "id": 186,
       "x": 74,
       "y": 173,
-      "script": "on face; train 49;"
+      "script": "on face; say {Guide Rue|Lost? Fight me!}; say {I need a new plan!}; train 49;"
     },
     {
       "id": 187,
@@ -66942,13 +66942,13 @@
       "id": 189,
       "x": 71,
       "y": 205,
-      "script": "on face; train 50;"
+      "script": "on face; say {Keeper Elm|Watch the gate!}; say {That was clever!}; train 50;"
     },
     {
       "id": 190,
       "x": 79,
       "y": 214,
-      "script": "on face; train 51;"
+      "script": "on face; say {Forager Pip|Baskets down!}; say {I blinked first!}; train 51;"
     },
     {
       "id": 191,
@@ -66966,109 +66966,109 @@
       "id": 193,
       "x": 21,
       "y": 123,
-      "script": "on face; train 52;"
+      "script": "on face; say {Fitter Ada|A little tune-up?}; say {A perfect fit!}; train 52;"
     },
     {
       "id": 194,
       "x": 14,
       "y": 111,
-      "script": "on face; train 53;"
+      "script": "on face; say {Sailor Bo|Wind at my back!}; say {Outsailed me!}; train 53;"
     },
     {
       "id": 195,
       "x": 37,
       "y": 113,
-      "script": "on face; train 54;"
+      "script": "on face; say {Diver Jem|Dive right in!}; say {I need air!}; train 54;"
     },
     {
       "id": 196,
       "x": 11,
       "y": 161,
-      "script": "on face; train 55;"
+      "script": "on face; say {Plumber Cal|Mind the spray!}; say {Sprung a leak!}; train 55;"
     },
     {
       "id": 197,
       "x": 18,
       "y": 165,
-      "script": "on face; train 56;"
+      "script": "on face; say {Mate Lin|All hands on deck!}; say {You surprised me!}; train 56;"
     },
     {
       "id": 198,
       "x": 36,
       "y": 166,
-      "script": "on face; train 57;"
+      "script": "on face; say {Rigger Wes|Hold on tight!}; say {Knots came loose!}; train 57;"
     },
     {
       "id": 199,
       "x": 37,
       "y": 209,
-      "script": "on face; train 58;"
+      "script": "on face; say {Deckhand Ari|Steady your feet!}; say {Well played!}; train 58;"
     },
     {
       "id": 200,
       "x": 18,
       "y": 213,
-      "script": "on face; train 59;"
+      "script": "on face; say {Welder Jo|Sparks will fly!}; say {Bright sparks!}; train 59;"
     },
     {
       "id": 201,
       "x": 11,
       "y": 212,
-      "script": "on face; train 60;"
+      "script": "on face; say {Keeper Len|Got a light?}; say {Good timing!}; train 60;"
     },
     {
       "id": 202,
       "x": 63,
       "y": 120,
-      "script": "on face; train 61;"
+      "script": "on face; say {Scout Fen|I know a shortcut!}; say {I learned a lot!}; train 61;"
     },
     {
       "id": 203,
       "x": 70,
       "y": 114,
-      "script": "on face; train 62;"
+      "script": "on face; say {Guide Bea|Follow my lead!}; say {Lead the way!}; train 62;"
     },
     {
       "id": 204,
       "x": 82,
       "y": 119,
-      "script": "on face; train 63;"
+      "script": "on face; say {Picker Liv|Take your pick!}; say {I owe you one!}; train 63;"
     },
     {
       "id": 205,
       "x": 72,
       "y": 145,
-      "script": "on face; train 64;"
+      "script": "on face; say {Ranger Gil|Stay on the trail!}; say {You got me!}; train 64;"
     },
     {
       "id": 206,
       "x": 68,
       "y": 157,
-      "script": "on face; train 65;"
+      "script": "on face; say {Forager Nel|A rare find!}; say {I need a new plan!}; train 65;"
     },
     {
       "id": 207,
       "x": 70,
       "y": 169,
-      "script": "on face; train 66;"
+      "script": "on face; say {Scout Asa|You move quietly!}; say {That was clever!}; train 66;"
     },
     {
       "id": 208,
       "x": 61,
       "y": 210,
-      "script": "on face; train 67;"
+      "script": "on face; say {Guide Oak|Keep up with me!}; say {I blinked first!}; train 67;"
     },
     {
       "id": 209,
       "x": 81,
       "y": 209,
-      "script": "on face; train 68;"
+      "script": "on face; say {Ranger Eda|No hiding now!}; say {What a finish!}; train 68;"
     },
     {
       "id": 210,
       "x": 80,
       "y": 220,
-      "script": "on face; train 69;"
+      "script": "on face; say {Forager Soli|Look what I found!}; say {You read my play!}; train 69;"
     },
     {
       "id": 211,
@@ -67104,31 +67104,31 @@
       "id": 216,
       "x": 108,
       "y": 122,
-      "script": "on face; train 70;"
+      "script": "on face; say {Scout Flint|I see a glint!}; say {You had the edge!}; train 70;"
     },
     {
       "id": 217,
       "x": 99,
       "y": 122,
-      "script": "on face; train 71;"
+      "script": "on face; say {Keeper Ivo|Watch your step!}; say {A close shave!}; train 71;"
     },
     {
       "id": 218,
       "x": 102,
       "y": 117,
-      "script": "on face; train 72;"
+      "script": "on face; say {Digger Tess|Dig deep!}; say {I hit bedrock!}; train 72;"
     },
     {
       "id": 219,
       "x": 120,
       "y": 115,
-      "script": "on face; train 73;"
+      "script": "on face; say {Scribe Ren|Make history!}; say {Worth writing up!}; train 73;"
     },
     {
       "id": 220,
       "x": 130,
       "y": 121,
-      "script": "on face; train 74;"
+      "script": "on face; say {Warden Paz|Stand your ground!}; say {Well played!}; train 74;"
     },
     {
       "id": 221,
@@ -67146,31 +67146,31 @@
       "id": 223,
       "x": 160,
       "y": 123,
-      "script": "on face; train 75;"
+      "script": "on face; say {Miner Gil|Hard as quartz!}; say {A gem of a duel!}; train 75;"
     },
     {
       "id": 224,
       "x": 165,
       "y": 111,
-      "script": "on face; train 76;"
+      "script": "on face; say {Diver Sia|Into the deep!}; say {Good timing!}; train 76;"
     },
     {
       "id": 225,
       "x": 154,
       "y": 118,
-      "script": "on face; train 77;"
+      "script": "on face; say {Reader Ori|I read your move!}; say {I skipped a page!}; train 77;"
     },
     {
       "id": 226,
       "x": 143,
       "y": 112,
-      "script": "on face; train 78;"
+      "script": "on face; say {Surveyor Bo|I know this turf!}; say {I fell for that!}; train 78;"
     },
     {
       "id": 227,
       "x": 142,
       "y": 122,
-      "script": "on face; train 79;"
+      "script": "on face; say {Guard Rae|Halt! A duel!}; say {I owe you one!}; train 79;"
     },
     {
       "id": 228,
@@ -67188,31 +67188,31 @@
       "id": 230,
       "x": 102,
       "y": 162,
-      "script": "on face; train 80;"
+      "script": "on face; say {Carver Val|Cut to the chase!}; say {You got me!}; train 80;"
     },
     {
       "id": 231,
       "x": 111,
       "y": 155,
-      "script": "on face; train 81;"
+      "script": "on face; say {Monk Teo|Steady your mind!}; say {I need a new plan!}; train 81;"
     },
     {
       "id": 232,
       "x": 121,
       "y": 162,
-      "script": "on face; train 82;"
+      "script": "on face; say {Seeker Uma|Show me a secret!}; say {That was clever!}; train 82;"
     },
     {
       "id": 233,
       "x": 118,
       "y": 167,
-      "script": "on face; train 83;"
+      "script": "on face; say {Curator Lux|A living exhibit!}; say {A fine specimen!}; train 83;"
     },
     {
       "id": 234,
       "x": 113,
       "y": 171,
-      "script": "on face; train 84;"
+      "script": "on face; say {Keeper Noa|Prove your worth!}; say {What a finish!}; train 84;"
     },
     {
       "id": 235,
@@ -67242,13 +67242,13 @@
       "id": 239,
       "x": 93,
       "y": 73,
-      "script": "on face; train 85;"
+      "script": "on face; say {Bosun Lee|Batten down!}; say {You read my play!}; train 85;"
     },
     {
       "id": 240,
       "x": 113,
       "y": 73,
-      "script": "on face; train 86;"
+      "script": "on face; say {Pilot Kai|Steer clear!}; say {You had the edge!}; train 86;"
     },
     {
       "id": 241,
@@ -67290,61 +67290,61 @@
       "id": 247,
       "x": 92,
       "y": 56,
-      "script": "on face; train 87;"
+      "script": "on face; say {Scout Nori|Land in sight!}; say {Lost your trail!}; train 87;"
     },
     {
       "id": 248,
       "x": 103,
       "y": 57,
-      "script": "on face; train 88;"
+      "script": "on face; say {Birder Jo|Quiet! A rare one!}; say {It flew away!}; train 88;"
     },
     {
       "id": 249,
       "x": 103,
       "y": 193,
-      "script": "on face; train 89;"
+      "script": "on face; say {Diver Ty|Below the waves!}; say {You made my day!}; train 89;"
     },
     {
       "id": 250,
       "x": 107,
       "y": 187,
-      "script": "on face; train 90;"
+      "script": "on face; say {Rigger May|Test these knots!}; say {Well played!}; train 90;"
     },
     {
       "id": 251,
       "x": 119,
       "y": 192,
-      "script": "on face; train 91;"
+      "script": "on face; say {Keeper Ian|Storm coming!}; say {You kept your cool}; train 91;"
     },
     {
       "id": 252,
       "x": 128,
       "y": 187,
-      "script": "on face; train 92;"
+      "script": "on face; say {Sailor Rue|Ride the swell!}; say {Good timing!}; train 92;"
     },
     {
       "id": 253,
       "x": 151,
       "y": 184,
-      "script": "on face; train 93;"
+      "script": "on face; say {Miner Ava|Strike it rich!}; say {I learned a lot!}; train 93;"
     },
     {
       "id": 254,
       "x": 150,
       "y": 193,
-      "script": "on face; train 94;"
+      "script": "on face; say {Fossil Len|Old bones stir!}; say {Still got it!}; train 94;"
     },
     {
       "id": 255,
       "x": 159,
       "y": 189,
-      "script": "on face; train 95;"
+      "script": "on face; say {Delver Kit|Down we go!}; say {I owe you one!}; train 95;"
     },
     {
       "id": 256,
       "x": 169,
       "y": 184,
-      "script": "on face; train 96;"
+      "script": "on face; say {Scout Paz|I found tracks!}; say {You got me!}; train 96;"
     },
     {
       "id": 257,
@@ -67398,133 +67398,133 @@
       "id": 265,
       "x": 70,
       "y": 51,
-      "script": "on face; train 97;"
+      "script": "on face; say {Captain Finn|Stand by to duel!}; say {Aye, Captain!}; train 97;"
     },
     {
       "id": 266,
       "x": 74,
       "y": 52,
-      "script": "on face; train 98;"
+      "script": "on face; say {Sailor Ada|Catch the breeze!}; say {That was clever!}; train 98;"
     },
     {
       "id": 267,
       "x": 71,
       "y": 60,
-      "script": "on face; train 99;"
+      "script": "on face; say {Tamer Nell|Meet my best!}; say {I blinked first!}; train 99;"
     },
     {
       "id": 268,
       "x": 76,
       "y": 59,
-      "script": "on face; train 100;"
+      "script": "on face; say {Diver Cam|Ready to plunge?}; say {What a finish!}; train 100;"
     },
     {
       "id": 269,
       "x": 72,
       "y": 42,
-      "script": "on face; train 101;"
+      "script": "on face; say {Warden Bri|You shall see!}; say {You read my play!}; train 101;"
     },
     {
       "id": 270,
       "x": 76,
       "y": 44,
-      "script": "on face; train 102;"
+      "script": "on face; say {Scout Moss|Try to sneak by!}; say {You had the edge!}; train 102;"
     },
     {
       "id": 271,
       "x": 79,
       "y": 46,
-      "script": "on face; train 103;"
+      "script": "on face; say {Keeper Fern|Time for a test!}; say {A close shave!}; train 103;"
     },
     {
       "id": 272,
       "x": 83,
       "y": 44,
-      "script": "on face; train 104;"
+      "script": "on face; say {Ranger Nia|Who goes there?}; say {You surprised me!}; train 104;"
     },
     {
       "id": 273,
       "x": 93,
       "y": 41,
-      "script": "on face; train 105;"
+      "script": "on face; say {Crown Sage|Earn your crown!}; say {Wear it proudly!}; train 105;"
     },
     {
       "id": 274,
       "x": 90,
       "y": 42,
-      "script": "on face; train 106;"
+      "script": "on face; say {Carver Lux|A sharp contest!}; say {Well played!}; train 106;"
     },
     {
       "id": 275,
       "x": 95,
       "y": 41,
-      "script": "on face; train 107;"
+      "script": "on face; say {Monk Hal|Breathe in slowly.}; say {You kept your cool}; train 107;"
     },
     {
       "id": 276,
       "x": 100,
       "y": 46,
-      "script": "on face; train 108;"
+      "script": "on face; say {Guard Una|Defend yourself!}; say {Good timing!}; train 108;"
     },
     {
       "id": 277,
       "x": 105,
       "y": 47,
-      "script": "on face; train 109;"
+      "script": "on face; say {Seeker Liv|What do you seek?}; say {I learned a lot!}; train 109;"
     },
     {
       "id": 278,
       "x": 60,
       "y": 53,
-      "script": "on face; train 110;"
+      "script": "on face; say {Salvager Mai|I found treasure!}; say {I fell for that!}; train 110;"
     },
     {
       "id": 279,
       "x": 49,
       "y": 55,
-      "script": "on face; train 111;"
+      "script": "on face; say {Skipper Baz|Take the helm!}; say {The helm is yours!}; train 111;"
     },
     {
       "id": 280,
       "x": 51,
       "y": 48,
-      "script": "on face; train 112;"
+      "script": "on face; say {Deckhand Liv|Swab the deck!}; say {You got me!}; train 112;"
     },
     {
       "id": 281,
       "x": 59,
       "y": 45,
-      "script": "on face; train 113;"
+      "script": "on face; say {Keeper Maeve|One last trial!}; say {I need a new plan!}; train 113;"
     },
     {
       "id": 282,
       "x": 116,
       "y": 57,
-      "script": "on face; train 114;"
+      "script": "on face; say {Keeper Tess|Can you pass me?}; say {That was clever!}; train 114;"
     },
     {
       "id": 283,
       "x": 128,
       "y": 58,
-      "script": "on face; train 115;"
+      "script": "on face; say {Guide Zen|Know the way?}; say {I blinked first!}; train 115;"
     },
     {
       "id": 284,
       "x": 118,
       "y": 46,
-      "script": "on face; train 116;"
+      "script": "on face; say {Miner Lee|Hit bedrock yet?}; say {What a finish!}; train 116;"
     },
     {
       "id": 285,
       "x": 129,
       "y": 46,
-      "script": "on face; train 117;"
+      "script": "on face; say {Monk Oren|Find your balance!}; say {You read my play!}; train 117;"
     },
     {
       "id": 286,
       "x": 123,
       "y": 44,
-      "script": "on face; train 118;"
+      "script": "on face; say {Oracle Fay|I saw this coming.}; say {That part was new.}; train 118;"
     },
     {
       "id": 287,

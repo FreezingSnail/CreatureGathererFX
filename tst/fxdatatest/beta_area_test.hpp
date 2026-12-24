@@ -110,6 +110,7 @@ inline void test_beta_area(FxTest &test) {
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
     face(Direction::UP);
+    test.expectEq(pressA() && dialogMenu.dialogCount == 1, true, F("greet"));
     test.expectEq(pressA(), false, F("boss"));
     {
         battle::BattleState &state =

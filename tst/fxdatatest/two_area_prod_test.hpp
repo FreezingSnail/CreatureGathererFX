@@ -26,6 +26,7 @@
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
 #include "src/vm/ScriptVM.hpp"
+#include "trainer_greeting.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -461,8 +462,7 @@ void test_two_area_prod(FxTest &test) {
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
-    pressA();
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 43 &&
          battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // Bay boss starts trainer 25
@@ -484,8 +484,7 @@ void test_two_area_prod(FxTest &test) {
 
     // --- trainer 26 row (ScatterCrab species 4 level 12) victory flag --------
     placeAt(32, 25, Direction::DOWN);
-    pressA();
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 14 &&
          battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // Huskfield boss starts trainer 26
@@ -515,8 +514,7 @@ void test_two_area_prod(FxTest &test) {
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
     placeAt(68, 29, Direction::DOWN);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().active[1].id == 13 &&
           battleSession().state().active[1].level == 12;
     JOURNEY_CHECK(ok); // Dewcap boss starts trainer 27
@@ -562,8 +560,7 @@ void test_two_area_prod(FxTest &test) {
     // --- trainer 28 shipping row (zap species 24 level 16) victory flag -----
     ok = !getFlagById(gameState, flag_market_complete);
     placeAt(118, 29, Direction::DOWN);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().active[1].id == 54 &&
           battleSession().state().active[1].level == 12;
     JOURNEY_CHECK(ok); // Market boss starts trainer 28

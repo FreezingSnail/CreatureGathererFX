@@ -160,7 +160,11 @@ inline void test_scripts(FxTest &test) {
     setFlagById(gameState, flag_started);
     facePlayer(44, 74, Direction::UP);
     pressInteract();
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = gameState.state == GameState_t::WORLD && dialogMenu.dialogCount == 1;
+    releaseButtons();
+    arduboy.currentButtonState = A_BUTTON;
+    WorldEngine::runMap(worldState());
+    ok &= gameState.state == GameState_t::BATTLE && !dialogMenu.peek() &&
          battleSession().state().active[1].id == 10 &&
          battleSession().state().active[1].level == 4;
     releaseButtons();

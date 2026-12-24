@@ -34,6 +34,7 @@
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
+#include "trainer_greeting.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -260,8 +261,7 @@ bool rebootLoad() {
 }
 
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
-    pressA();
-    return gameState.state == GameState_t::BATTLE &&
+    return greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
            battleSession().state().trainerId == id &&

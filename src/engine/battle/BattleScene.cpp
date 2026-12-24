@@ -299,7 +299,7 @@ void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
 
 } // namespace
 
-void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
+__attribute__((noinline)) void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
           uint8_t resultFlags) {
     // Index only the two active slots. This renderer does not construct a
     // BattleView or scan the party and move tables.

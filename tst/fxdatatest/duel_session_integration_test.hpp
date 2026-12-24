@@ -66,8 +66,10 @@ void checkAuthoredTrainer(FxTest &test, uint24_t seed, uint8_t species,
     test.expectEq(state.active[1].level, level, F("trainer level"));
     BattleFlow::update(0);
     BattleFlow::update(MENU_EDGE_A);
-    for (uint8_t frame = 0; frame < 29; ++frame) BattleFlow::update(0);
-    test.expectEq(battleSession().isResultDwell() &&
+    BattleFlow::update(0);
+    const bool concealed = !battleSession().isResultDwell() && !state.damage[1];
+    BattleFlow::update(0);
+    test.expectEq(concealed && battleSession().isResultDwell() &&
                   battleSession().result().kind == battle::ResultKind::Attack &&
                   state.damage[1] > 0, true, F("trainer attack revealed"));
     exitBattle();

@@ -27,6 +27,7 @@
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
+#include "trainer_greeting.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -253,8 +254,7 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= !dialogMenu.peek() && walk(Direction::RIGHT, 3);
     JOURNEY_CHECK(ok); // bridge locked before win
     face(Direction::UP);
-    pressA(); // enters trainer battle (state leaves WORLD)
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 24 &&
          battleSession().state().active[1].id == 10 &&
@@ -471,8 +471,7 @@ inline void test_shellstone_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // Bay grass to captain 25
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    pressA(); // enters trainer battle (state leaves WORLD)
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 25 &&
          battleSession().state().active[1].id == 43 &&

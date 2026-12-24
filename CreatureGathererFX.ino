@@ -326,7 +326,10 @@ void loop() {
     FxReadCounter::resetFrame();
 #endif
     arduboy.pollButtons();
-    run();
+    // Reveal alternating strips from opposite edges over sixteen frames.
+    // Keep polling so presses during the wipe never reach the action menu.
+    extern uint8_t battleCover;
+    if (!battleCover) run();
 #if defined(FX_READ_COUNTER) || defined(DEBUG)
     FxReadCounter::markUpdate();
 #endif
@@ -337,6 +340,12 @@ void loop() {
         for (;;) {}
     }
 #endif
+    if (battleCover) {
+        for (uint8_t *row = arduboy.sBuffer; row < arduboy.sBuffer + 1024; row += 256) {
+            memset(row + (128 - battleCover), 0, 2u * battleCover);
+        }
+        battleCover -= 8;
+    }
     FX::display(CLEAR_BUFFER);
 #if CGFX_AUDIO
     // Music refill runs after the OLED transaction so its FX fetch never shares

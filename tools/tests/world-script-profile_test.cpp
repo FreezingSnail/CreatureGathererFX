@@ -349,7 +349,13 @@ int main() {
                  {makeRecord(2, 41, 1,
                              {oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::Train), 24, oc(EventOpcode::End)})});
-        rejectsAt(image, oneText, 5, 8, "after a queued message");
+        require(accepts(image, oneText), "trainer greeting rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::Say), 2, 0, 0, 0, 0,
+                              oc(EventOpcode::Train), 24, oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 10, "single-page greeting");
         image = templateImage();
         putLocal(image, 5,
                  {makeRecord(2, 41, 1,

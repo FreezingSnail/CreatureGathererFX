@@ -31,6 +31,7 @@
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
+#include "trainer_greeting.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -329,8 +330,7 @@ inline void test_huskfield_journey(FxTest &test) {
           !getFlagById(gameState, flag_beta_complete);
     JOURNEY_CHECK(ok); // bridge
     face(Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::BATTLE &&
+    ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 24 &&
          battleSession().state().active[1].id == 10 &&
@@ -381,8 +381,7 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::DOWN);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK));
     face(Direction::DOWN);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 25 &&
           battleSession().state().active[1].id == 43 &&
@@ -503,8 +502,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= !dialogMenu.peek() && walk(Direction::LEFT, 2) &&
           gameState.playerLocation == at(116, 98);
     face(Direction::UP);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 33 &&
           battleSession().state().active[1].id == 14 &&
@@ -520,8 +518,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_ROOM_PIP)) &&
          gameState.playerLocation == at(34, 31);
     face(Direction::UP);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 31 &&
           battleSession().state().active[1].id == 12 &&
@@ -612,8 +609,7 @@ inline void test_huskfield_journey(FxTest &test) {
     StoreRecord beforeWin = {};
     storeRead(storePartySlot(0), beforeWin);
     face(Direction::LEFT);
-    pressA();
-    ok &= gameState.state == GameState_t::BATTLE &&
+    ok &= greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 26 &&
           battleSession().state().active[1].id == 14 &&

@@ -30,6 +30,7 @@
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
+#include "trainer_greeting.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -241,8 +242,7 @@ bool rebootLoad() {
 
 bool enterTrainer(FxTest &test, uint8_t id, uint8_t species, uint8_t level,
                   const __FlashStringHelper *label) {
-    pressA();
-    const bool ok = gameState.state == GameState_t::BATTLE &&
+    const bool ok = greetTrainer<pressA>() &&
                     battleSession().isActive() &&
                     battleSession().state().trainer &&
                     battleSession().state().trainerId == id &&
@@ -489,10 +489,12 @@ inline void test_dewcap_journey(FxTest &test) {
          gameState.playerLocation == at(80, 28);
     face(Direction::UP);
     ok &= enterTrainer(test, 32, 6, 9, F("Ranger Fern"));
-    exitBattle();
-    gameState.state = GameState_t::WORLD;
+    winTrainer(32, 9);
     ok &= gameState.playerLocation == at(80, 28) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // fern return
+    face(Direction::UP);
+    JOURNEY_CHECK(pressA() && dialogMenu.dialogCount == 1 &&
+                  pressA() && !dialogMenu.peek()); // reply only, no rematch
 
     // --- High Woods exit (110,28) locked before captain 27 -----------------
     ok = walkRoute(ROUTE(R_RANGER_WOODS)) &&

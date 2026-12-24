@@ -42,7 +42,7 @@ XP = L³. Section 7 gives the HP formula and the reduced growth after level 8.
 | Party size / team pips | 3 per side |
 | Pick options cap | 5 attack types (+ SWAP/WAIT cells) |
 | AI history cap | 8 revealed player types |
-| Conceal / result dwell | 29 / 68 frames at 52 fps |
+| Conceal / result dwell | 2 / 68 frames at 52 fps |
 | Encounter step chance | 10% on encounter tiles |
 | Gather need | clamp(8 + level/2, 8, 24) |
 | Gather flee window | 6 rounds (paused on KO rounds) |

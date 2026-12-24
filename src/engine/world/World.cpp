@@ -27,6 +27,8 @@
 #include "../../GameState.hpp"
 extern GameState gameState;
 extern Player player;
+#include "../menu/DialogMenu.hpp"
+extern DialogMenu dialogMenu;
 extern bool worldInteractionJustPressedA();
 extern bool worldInteractionDialogActive();
 extern void worldInteractionPopDialog();
@@ -61,6 +63,16 @@ BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 // can overwrite it and no copy is needed. Cleared by WorldEngine::init() so
 // a fresh world never inherits a stale walk.
 uint8_t scriptSteps = 0;
+#ifndef WORLD_TEST
+// Trainer rows start at 24. Zero means no challenge behind the popup.
+uint8_t pendingTrainer;
+
+void startChallenge(uint8_t row) {
+    enterBattle();
+    battleSession().beginTrainer(row);
+    gameState.state = GameState_t::BATTLE;
+}
+#endif
 
 // Default dispatch facts (no guard operand set): one shared object so the
 // opening and scripted-move result dispatches need no per-call construction.
@@ -407,6 +419,7 @@ void WorldEngine::setInteractionRequestForTest(const EventRequest &request) {
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
+    pendingTrainer = 0;
 #endif
 #if defined(TEST) || defined(FX_READ_COUNTER)
     FieldSource::reset();
@@ -604,6 +617,12 @@ void WorldEngine::runMap(WorldTransient &world) {
         } else if (interactionJustPressedA()) {
             FieldSource::dismiss();
             popInteractionDialog();
+#ifndef WORLD_TEST
+            if (pendingTrainer) {
+                startChallenge(pendingTrainer);
+                return;
+            }
+#endif
         }
     } else if (scriptSteps != 0) {
         stepScriptMove(world);
@@ -802,12 +821,18 @@ void WorldEngine::interact() {
 #ifndef WORLD_TEST
         // Scripted battle entry guard: a trainer/boss fight never starts
         // with no member able to fight (rest/heal above still applies).
-        if (request.a < 128 && progressBit(request.a)) return;
-        if (player.canFight()) {
-            enterBattle();
-            battleSession().beginTrainer(request.a);
-            gameState.state = GameState_t::BATTLE;
+        // Regular trainers queue two standalone lines. Keep the greeting
+        // or drop it to expose the reply. Captains script their own replies.
+        if (request.a < 128 && progressBit(request.a)) {
+            dialogMenu.popMenu();
+            return;
         }
+        if (!dialogMenu.peek()) {
+            if (player.canFight()) startChallenge(request.a);
+            return;
+        }
+        dialogMenu.dialogCount = 1;
+        if (player.canFight()) pendingTrainer = request.a;
 #endif
 #if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Arena)) {

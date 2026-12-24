@@ -20,7 +20,10 @@ uint8_t battleRandomRoll(uint8_t bound)
 } // namespace
 #endif
 
+uint8_t battleCover;
+
 void ModeState::enterBattle() {
+    battleCover = 128;
     // BattleSession is trivially destructible; placement construction starts a
     // fresh active member without reading or clearing inactive world data.
     ::new (static_cast<void *>(&battle)) battle::BattleMode();
