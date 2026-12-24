@@ -32,7 +32,7 @@ footer{margin-top:27px;border-top:1px solid #bbc5b8;padding:16px 0;color:#587264
 @media(max-width:800px){.grid{grid-template-columns:1fr;gap:18px}.device{padding:14px}.keys span{display:none}main{padding:16px 4%}nav button{padding:8px;font-size:13px}.brand{font-size:16px}h1{margin-top:20px}.tag{font-size:9px}.keys button{padding:5px;min-width:30px}}
 </style>
 <main>
-<header><div class="brand"><canvas id="logo" width="48" height="48"></canvas>Creature Gatherer</div><div class="tag">Menu study &nbsp; 01</div></header>
+<header><div class="brand"><canvas id="logo" width="48" height="48"></canvas>Creature Gatherer</div><div class="tag">Menu study &nbsp; 02</div></header>
 <h1>Field menu &amp; compendium</h1>
 <nav id="jump" aria-label="Preview screens"></nav>
 <div class="grid">
@@ -56,7 +56,9 @@ const ctx=$('screen').getContext('2d'),ink='#d5eda3',paper='#142d26'
 const labels=['Menu','Bag','Collection','Compendium','Creatures','Lures','Save']
 const root=[1,2,3,6],bag=['Tonic','Salve','Remedy'],pad=n=>String(n).padStart(3,'0')
 let view,sel,id,log,known,party,page,slot,saved
+let reading
 function reset(){
+ reading=false
  view=4;sel=2;id=[0,0];page=slot=0;saved=false
  log=C.map((_,i)=>[0,3,6,9,12,13,14,32,40,72].includes(i)?2:[1,4,10,21,33,41,73].includes(i)?1:0)
  known=L.map((_,i)=>[2,2,2,1,0,2][i]||0);party=[0,3,6]
@@ -118,14 +120,69 @@ function info(){
  if(item.note)data.push(['Field note',...wrap(item.note)])
  return paginate(data)
 }
+// Hand-drawn 1-bit marks. Only unlocked rows get a picture.
+const marks={
+ bug:[0x42,0x24,0x3c,0x7e,0xdb,0x7e,0x5a,0x24],
+ bell:[0x18,0x3c,0x42,0x52,0x42,0x81,0xff,0x18],
+ eye:[0,0x3c,0x42,0x99,0x99,0x42,0x3c,0],
+ tick:[0,1,3,0x86,0xcc,0x78,0x30,0],
+ star:[0x10,0x10,0x38,0xfe,0x38,0x10,0x10],
+ book:[0,0x66,0x99,0x99,0x99,0x99,0x66,0x18],
+ leaf:[1,7,0x1f,0x3b,0x37,0x2e,0x40,0x80]
+}
+function mark(name,x,y,c=ink){
+ marks[name].forEach((bits,j)=>{for(let k=0;k<8;k++)if(bits&(128>>k))rect(x+k,y+j,1,1,c)})
+}
+function ribbon(label,total,symbol){
+ rect(2,0,124,11);rect(0,2,128,7)
+ mark(symbol,4,1,paper);text(16,2,label,paper)
+ text(125-total.length*5,2,total,paper)
+ mark('star',68,2,paper)
+}
+function miniature(item,x,y,c){
+ const bytes=atob(item.pic)
+ for(let py=0;py<16;py++)for(let px=0;px<16;px++){
+  let hits=0
+  for(let v=3*py;v<3*py+3;v++)for(let u=3*px;u<3*px+3;u++)
+   hits+=(bytes.charCodeAt((v>>3)*48+u)>>(v%8))&1
+  if(hits>=4)rect(x+px,y+py,1,1,c)
+ }
+}
+function listTop(){return Math.min(items().length-3,Math.max(0,index()-1))}
+function browse(){
+ const l=isL(),n=items().length,i=index(),top=listTop()
+ ribbon(l?'LURES':'CREATURES',count(flags(),l?1:2)+'/'+n,l?'bell':'bug')
+ for(let r=0;r<3;r++){
+  const j=top+r,y=12+17*r,on=j===i,c=on?paper:ink,item=items()[j],stage=flags()[j]
+  if(on){
+   rect(2,y,117,16);rect(0,y+2,121,12)
+   for(let k=0;k<4;k++)rect(2+k,y+5+k,1,7-2*k,c)
+  }
+  text(8,y+5,pad(j+1),c)
+  if(!stage)continue
+  const open=l||stage===2
+  if(open)miniature(item,25,y,c)
+  else mark('eye',29,y+4,c)
+  text(44,y+1,item.name,c)
+  text(44,y+9,l?(stage===2?'In bag':'Spent'):item.areas[0],c)
+  if(open)mark('tick',110,y+4,c)
+ }
+ for(let j=14;j<63;j+=2)rect(125,j,1,1)
+ rect(124,13+Math.round(top*40/(n-3)),3,10)
+}
+function frame(x,y){
+ for(const dx of [0,47])for(const dy of [0,47]){
+  rect(x+dx-(dx?4:0),y+dy,5,1)
+  rect(x+dx,y+dy-(dy?4:0),1,5)
+ }
+}
 function entry(){
  const i=index(),l=isL(),v=flags()[i],item=items()[i],pages=info()
- header('#'+pad(i+1),v?(l?v===2?'HELD':'FOUND':v===2?'COLLECTED':'SEEN'):'')
+ ribbon('#'+pad(i+1),l?v===2?'HELD':'FOUND':'COLLECTED',l?'bell':'bug')
  if(!v)return
- if(!l&&v===1){text(4,21,item.name);text(4,36,item.areas[0]);return}
  const [title,...lines]=pages[page]
  if(!page){
-  portrait(item)
+  frame(1,13);portrait(item)
   for(let y=13;y<62;y+=2)rect(51,y,1,1)
   text(55,15,item.name)
   rect(55,24,70,1)
@@ -145,7 +202,7 @@ function button(parent,label,act,on){
 }
 const owned=()=>C.filter(c=>log[c.id]===2)
 function go(v){
- view=v;page=slot=0
+ view=v;reading=false;page=slot=0
  if(root.includes(v))sel=root.indexOf(v)
  if(v===4||v===5)sel=2
  render()
@@ -155,24 +212,27 @@ function render(){
  const l=isL(),book=view===4||l
  let hint='',desc=''
  if(view===0){
-  header('FIELD MENU','TRAIL')
+  ribbon('FIELD MENU','TRAIL','leaf');frame(76,13)
   root.forEach((v,j)=>line(15+j*12,labels[v].toUpperCase(),'>',sel===j,0,72))
   if(party.length)portrait(C[party[0]],76,13)
   desc='Four choices put the two logs in one place. The party leader appears beside the menu.'
   hint='Up and down move the highlight. A opens the selected menu.'
  }else if(view===3){
-  header('COMPENDIUM')
+  ribbon('COMPENDIUM','','book');mark('star',113,2,paper)
   ;['CREATURES','LURES'].forEach((t,i)=>{
    const a=i?known:log,n=count(a,i?1:2)
-   line(16+i*24,t,n+'/'+a.length,slot===i)
-   rect(3,25+i*24,122,1);rect(3,24+i*24,Math.floor(122*n/a.length),3)
+   mark(i?'bell':'bug',4,16+i*24)
+   line(17+i*24,t,n+'/'+a.length,slot===i,16,110)
+   rect(17,27+i*24,108,5);rect(18,28+i*24,106,3,paper)
+   rect(18,28+i*24,Math.floor(106*n/a.length),3)
+   for(let x=28;x<124;x+=11)rect(x,28+i*24,1,3,paper)
   })
   desc='Each section keeps its own place. Progress counts collected creatures and lures that have entered the bag.'
   hint='Choose a section with up or down, then press A. B returns to the field menu.'
  }else if(book){
-  entry()
+  if(reading)entry();else browse()
   desc=l?'Finding a lure once adds it to the book permanently. A spent lure keeps its picture, notes and routes.':'Unseen entries stay blank. A sighting reveals the name and region. Collecting unlocks the portrait and details.'
-  hint=page?'Left and right turn pages. B returns to the portrait. Unidentified creatures and lures stay blank in related entries.':'Up and down browse entries. Left and right jump ten. A opens unlocked details. B returns to the two books.'
+  hint=reading?(page?'Left and right turn pages. B returns to the portrait.':'A opens details. B returns to the same row.'):'Scroll with up and down or the mouse wheel. Left and right jump ten. Press A or tap a checked row to open it.'
  }else if(view===2){
   if(page){
    header('CHOOSE PARTY SLOT')
@@ -192,6 +252,7 @@ function render(){
   desc='A separate confirmation keeps saving out of the collection screens.'
   hint='This is a simulated confirmation only. No game save is read or written.'
  }
+ $('screen').style.cursor=book&&!reading?'pointer':''
  $('path').textContent=book?'Compendium / '+labels[view]:labels[view]
  $('title').textContent=labels[view];$('desc').textContent=desc;$('hint').textContent=hint
  $('jump').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.view===view))
@@ -202,7 +263,7 @@ function render(){
   $('choose').value=i
   $('states').replaceChildren()
   ;(l?['Unknown','Spent','In bag']:['Unseen','Seen','Collected']).forEach((t,j)=>button('states',t,()=>{
-   flags()[i]=j;page=0;party=party.filter(k=>log[k]===2)
+   flags()[i]=j;reading=false;page=0;party=party.filter(k=>log[k]===2)
    for(const c of owned())if(party.length<3&&!party.includes(c.id))party.push(c.id)
    render()
   },v===j))
@@ -212,9 +273,10 @@ let reserve
 function input(k){
  const a=k==='a',b=k==='b',dir=k==='up'||k==='left'?-1:1
  if(view===4||view===5){
-  if(b){if(page)page=0;else{const section=group();go(3);slot=section}}
+  if(b){if(page)page=0;else if(reading)reading=false;else{const section=group();go(3);slot=section}}
   else if(page){const n=info().length-1;page=1+(page-1+dir+n)%n}
-  else if(a){if(info().length>1)page=1}
+  else if(reading){if(a||k==='right')page=1}
+  else if(a){reading=info().length>1}
   else{const n=items().length;id[group()]=(index()+dir*(['left','right'].includes(k)?10:1)+n)%n}
  }else if(view===0){
   if(a)return go(root[sel])
@@ -238,7 +300,20 @@ for(const [key,s] of Object.entries({left:'←',up:'↑',down:'↓',right:'→'}
  const b=button('pad',s,()=>input(key));b.dataset.key=key;b.setAttribute('aria-label',key)
 }
 document.querySelectorAll('.action').forEach(b=>b.onclick=()=>input(b.dataset.key))
-$('choose').onchange=e=>{id[group()]=+e.target.value;page=0;render();e.target.blur()}
+$('screen').onclick=e=>{
+ if((view!==4&&view!==5)||reading)return
+ const box=e.currentTarget.getBoundingClientRect()
+ const row=Math.floor(((e.clientY-box.top)*64/box.height-12)/17)
+ if(row<0||row>2)return
+ id[group()]=listTop()+row
+ input('a')
+}
+$('screen').onwheel=e=>{
+ if((view!==4&&view!==5)||reading||!e.deltaY||e.ctrlKey)return
+ e.preventDefault()
+ input(e.deltaY>0?'down':'up')
+}
+$('choose').onchange=e=>{id[group()]=+e.target.value;reading=false;page=0;render();e.target.blur()}
 $('reset').onclick=()=>{reset();render()}
 window.addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT'||e.altKey||e.ctrlKey||e.metaKey)return

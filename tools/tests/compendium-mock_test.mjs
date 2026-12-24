@@ -21,8 +21,8 @@ function demo(){
  const document={getElementById:id=>elements[id]??=element(),querySelectorAll:()=>[],createElement:element}
  const env={document,window:{addEventListener(){}},Option:function(){},atob,pixels,assert}
  runInNewContext(html.split('<script>')[1].split('</script>')[0]+
-  '\nthis.api={input,go,log,known,id,info,render,screen:()=>[view,page,slot],party:()=>party}',env)
- return {...env.api,pixels}
+  '\nthis.api={input,go,log,known,id,info,render,screen:()=>[view,page,slot,reading],party:()=>party}',env)
+ return {...env.api,pixels,canvas:elements.screen}
 }
 test('every entry and details page fits the screen, blank slots hide pictures and names',()=>{
  const d=demo()
@@ -33,14 +33,25 @@ test('every entry and details page fits the screen, blank slots hide pictures an
    for(const stage of [0,1,2]){
     flags[i]=stage;d.render()
     const pages=d.info()
-    if(!stage){assert.equal(pages.length,0);assert.equal(d.pixels.slice(1280).some(Boolean),false)}
-    else if(view===4&&stage===1){assert.equal(pages.length,1);assert.equal(d.pixels.slice(128*43).some(Boolean),false)}
-    else {
+    const before=d.pixels.slice()
+    d.input('a')
+    if(!stage||view===4&&stage===1){
+     assert.equal(pages.length,stage)
+     assert.equal(d.screen()[3],false)
+     assert.deepEqual(d.pixels,before)
+     if(!stage){
+      const row=i===0?0:i===flags.length-1?2:1
+      for(let y=12+row*17;y<28+row*17;y++)
+       assert.ok(before.subarray(y*128+24,y*128+119).every(Boolean),'blank row after number')
+     }
+    }else{
+     assert.equal(d.screen()[3],true)
      assert.ok(pages.length>1)
      for(let j=1;j<pages.length;j++){
       d.input('a');assert.equal(d.screen()[1],j);assert.ok(pages[j].length<=4)
      }
-     d.input('b')
+     d.input('b');d.input('b')
+     assert.deepEqual(d.pixels,before)
     }
    }
   }
@@ -57,4 +68,44 @@ test('book navigation remembers cursor, spent lures stay known, swaps and back w
  m.go(2);for(const key of ['down','down','down','a','a'])m.input(key)
  assert.equal(m.party()[0],9)
  for(const v of [0,1,2,3,6]){m.go(v);m.input('down');m.input('a');m.input('b')}
+})
+
+test('three slots scroll together and each book remembers its own selection',()=>{
+ const d=demo()
+ for(const [view,flags] of [[4,d.log],[5,d.known]]){
+  d.go(view)
+  flags.fill(0)
+  const blank=d.pixels.slice()
+  d.render()
+  assert.notDeepEqual(d.pixels,blank)
+  function rows(){
+   return [0,1,2].map(r=>d.pixels.slice((12+17*r)*128,(28+17*r)*128))
+  }
+  const initial=rows()
+  flags[3]=2;d.render()
+  assert.deepEqual(rows(),initial,'fourth row stays off screen')
+  d.input('down');d.input('down')
+  assert.notDeepEqual(rows()[2],initial[2])
+  d.input('down');d.input('a')
+  assert.equal(d.screen()[3],true)
+  d.input('b');d.input('b');d.input('a')
+  assert.equal(d.screen()[0],view)
+  assert.equal(d.id[view-4],3)
+  d.input('right')
+ }
+ assert.equal(d.id[0],13)
+ assert.equal(d.id[1],13)
+})
+test('wheel and scaled screen taps select visible slots without opening blanks',()=>{
+ const d=demo()
+ const tap=y=>d.canvas.onclick({clientY:100+y*4,currentTarget:{getBoundingClientRect:()=>({top:100,height:256})}})
+ tap(54)
+ assert.equal(d.id[0],2)
+ assert.equal(d.screen()[3],false)
+ d.canvas.onwheel({deltaY:1,preventDefault(){}})
+ assert.equal(d.id[0],3)
+ tap(34)
+ assert.equal(d.screen()[3],true)
+ d.input('b')
+ assert.equal(d.id[0],3)
 })
