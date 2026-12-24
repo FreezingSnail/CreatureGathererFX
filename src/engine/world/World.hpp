@@ -56,7 +56,9 @@ class WorldEngine {
     static void input(WorldTransient &world);
     static void inputFromButtons(WorldTransient &world, uint8_t buttons);
     static void runMap(WorldTransient &world);
+#ifdef CGFX_DUNGEON_DEMO
     static void setGliding(WorldTransient &world, bool enabled);
+#endif
     static void moveChar(WorldTransient &world);
     // P13 authored walk: queue one cardinal direction and 1..8 tiles from the
     // VM's copied `move` request, then advance it from runMap. The queued walk

@@ -5,8 +5,9 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
+    { 2051, { 0x12, 0x5C, 0x03, 0x02 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 0;
+constexpr uint16_t scriptSlotFixtureCount = 1;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -43,6 +44,9 @@ constexpr uint8_t flag_gift = 1;
 constexpr uint8_t flag_heartseed = 21;
 constexpr uint8_t flag_huskfield_complete = 5;
 constexpr uint8_t flag_lesson = 2;
+constexpr uint8_t flag_lighthouse_cache_open = 22;
+constexpr uint8_t flag_lighthouse_code_1 = 23;
+constexpr uint8_t flag_lighthouse_code_2 = 24;
 constexpr uint8_t flag_market_complete = 7;
 constexpr uint8_t flag_reliquary_complete = 10;
 constexpr uint8_t flag_shellstone_complete = 4;

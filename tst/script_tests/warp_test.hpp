@@ -523,7 +523,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "complete boss queues its text");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(76),
+            terminals.assert(dialogText(0), static_cast<uint16_t>(80),
                              "complete boss text");
         }
     }
@@ -702,7 +702,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "market trainer_win queues Market directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(248),
+                globals.assert(dialogText(0), static_cast<uint16_t>(252),
                                "market trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 18, "East to the hollow"),
@@ -726,7 +726,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "crystal trainer_win queues Cavern directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(249),
+                globals.assert(dialogText(0), static_cast<uint16_t>(253),
                                "crystal trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "South to the sea"),
@@ -753,7 +753,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "fossil trainer_win queues Grotto ending");
                 globals.assert(textString(dialogText(1)).find("Ships find home.") == 0,
                                true, "island lights guide ships home");
-                globals.assert(dialogText(0), static_cast<uint16_t>(250),
+                globals.assert(dialogText(0), static_cast<uint16_t>(254),
                                "fossil trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "Journey complete"),

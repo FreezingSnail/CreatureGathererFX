@@ -420,11 +420,30 @@ Tap left to glide back and stop on stone. The collector keeps a fixed pose
 and direction while sliding, covering one tile in eight frames. A brief
 spark marks the wall on impact. B resets the room.
 
-The campaign engine recognizes the exact packed property combination
-`TileProps::ICE` (walkable plus spare, 0x21). Solid tiles with the spare bit
-remain solid. Scripted walks retain their authored length and pace.
-The current campaign map contains no ice. The striped floor and impact
-effect are specific to the demo.
+Ice is limited to the optional demo. The campaign uses its movement budget for
+automatic pressure plates.
+
+## Lighthouse pressure plates (campaign)
+
+Run `./playtest.sh dungeon_bell` to start at the Shellstone Sunken Works.
+In the bell cellar, read the sign west of the entrance. Follow the normal
+route around the north wall, then head south into the alcove two rows below
+the bell path. Step on the numbered plates in the hinted order. A click
+confirms a correct step. A wrong note clears progress and plate 3 starts
+a new attempt. The unlocked shortcut stays open. Press A on the square
+at (29,218) to travel from the entrance side to (15,218).
+
+The three plates use map IDs 500–502. Their exact property combination is
+walkable, plantable and spare (0x25). Give each one an `on stand` script
+using flags, guards, stop and dialogue. The game runs it on manual arrival,
+ignores A on that square and leaves scripted walks alone. Keep other actions
+on separate tiles, since a plate does not consume returned VM requests.
+Ordinary stand scripts still require A.
+
+Both cellar entrances initialize the two prefix bits to 11. The sequence
+3, 1 changes them to 01, then 10. Plate 2 accepts 10 and sets the permanent
+unlock. A failed or completed sequence leaves 00. These bits use the existing
+story save area, so saving mid-room preserves progress until the next entry.
 
 ## Overworld wild-battle demo (opt-in)
 

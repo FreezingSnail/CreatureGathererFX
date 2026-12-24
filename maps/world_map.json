@@ -56276,7 +56276,7 @@
    368,
    369,
    369,
-   356,
+   565,
    369,
    369,
    369,
@@ -56775,11 +56775,11 @@
    226,
    380,
    355,
+   500,
    355,
+   501,
    355,
-   355,
-   355,
-   355,
+   502,
    355,
    381,
    226,
@@ -66684,7 +66684,7 @@
    "id": 165,
    "x": 31,
    "y": 124,
-   "script": "on stand; warp 31 220;"
+   "script": "on stand; set flag_lighthouse_code_1; set flag_lighthouse_code_2; warp 31 220;"
   },
   {
    "id": 166,
@@ -66714,13 +66714,13 @@
    "id": 172,
    "x": 31,
    "y": 219,
-   "script": "on stand; warp 31 125;"
+   "script": "on stand; clear flag_lighthouse_code_1; clear flag_lighthouse_code_2; warp 31 125;"
   },
   {
    "id": 173,
    "x": 28,
    "y": 219,
-   "script": "on face; say {Last watch|Three boats out|No lights left};"
+   "script": "on face; say {Last watch|Three boats out|No lights left}; say {West plates|High low middle};"
   },
   {
    "id": 174,
@@ -66732,7 +66732,7 @@
    "id": 175,
    "x": 23,
    "y": 216,
-   "script": "on stand; say {Ding ding DONG|Three horns reply}; say {All home safe!|Ride the lift.}; heal; set flag_signal_bell; warp 68 98;"
+   "script": "on stand; say {Ding ding DONG|Three horns reply}; say {All home safe!|Ride the lift.}; heal; set flag_signal_bell; clear flag_lighthouse_code_1; clear flag_lighthouse_code_2; warp 68 98;"
   },
   {
    "id": 180,
@@ -66792,7 +66792,7 @@
    "id": 213,
    "x": 111,
    "y": 214,
-   "script": "on stand; warp 17 215;"
+   "script": "on stand; set flag_lighthouse_code_1; set flag_lighthouse_code_2; warp 17 215;"
   },
   {
    "id": 214,
@@ -67009,6 +67009,30 @@
    "x": 114,
    "y": 74,
    "script": "on stand; warp 116 74;"
+  },
+  {
+   "id": 300,
+   "x": 16,
+   "y": 220,
+   "script": "on stand; if flag_lighthouse_cache_open stop; clear flag_lighthouse_code_1; set flag_lighthouse_code_2; say {Click!};"
+  },
+  {
+   "id": 301,
+   "x": 12,
+   "y": 220,
+   "script": "on stand; if flag_lighthouse_cache_open stop; if flag_lighthouse_code_1 clear flag_lighthouse_code_2; if !flag_lighthouse_code_2 clear flag_lighthouse_code_1; if !flag_lighthouse_code_2 say {Wrong order|Tones reset}; if !flag_lighthouse_code_2 stop; clear flag_lighthouse_code_2; set flag_lighthouse_code_1; say {Click!};"
+  },
+  {
+   "id": 302,
+   "x": 14,
+   "y": 220,
+   "script": "on stand; if flag_lighthouse_cache_open stop; if flag_lighthouse_code_2 clear flag_lighthouse_code_1; if flag_lighthouse_code_1 set flag_lighthouse_cache_open; clear flag_lighthouse_code_1; clear flag_lighthouse_code_2; if flag_lighthouse_cache_open say {Shortcut opens}; if !flag_lighthouse_cache_open say {Wrong order|Tones reset};"
+  },
+  {
+   "id": 303,
+   "x": 29,
+   "y": 218,
+   "script": "on stand; if !flag_lighthouse_cache_open say {West plates|High low middle}; if flag_lighthouse_cache_open warp 15 218;"
   }
  ],
  "trainers": [

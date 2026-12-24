@@ -61,31 +61,6 @@ void WorldTest(TestSuite &suite) {
     test.assert(view.y, static_cast<int8_t>(0), "teleport sync clears y offset");
     test.assert(view.mask, static_cast<uint8_t>(0), "teleport sync clears walk mask");
 
-    // Real packed properties and the regular WorldEngine movement path.
-    uint16_t lane[TilePropertyWindow::WINDOW_HEIGHT][TilePropertyWindow::WINDOW_WIDTH] = {};
-    lane[2][4] = lane[2][5] = TileProps::packTile(392, TileProps::ICE);
-    lane[2][6] = TileProps::packTile(1, TileProps::PROP_WALKABLE);
-    for (bool wall : {false, true}) {
-        if (wall) lane[2][6] = TileProps::packTile(9, TileProps::PROP_SPARE);
-        WorldEngine::setPos(world, 3, 2);
-        fillWorldWindow(world, 0, 0, lane);
-        WorldEngine::inputFromButtons(world, RIGHT_BUTTON);
-        for (int i = 0; i < 16; ++i) WorldEngine::moveChar(world);
-        test.assert(WorldEngine::location(), uint16_t(0x0204), "walk onto ice at ordinary speed");
-        fillWorldWindow(world, 0, 0, lane);
-        for (int i = 1; i <= 8; ++i) {
-            WorldEngine::moveChar(world);
-            test.assert(WorldEngine::playerFrame(world), uint8_t(3), "glide faces right without walking");
-        }
-        test.assert(WorldEngine::location(), uint16_t(0x0205), "ice carries player in eight frames");
-        if (!wall) {
-            fillWorldWindow(world, 0, 0, lane);
-            for (int i = 0; i < 8; ++i) WorldEngine::moveChar(world);
-        }
-        test.assert(WorldEngine::location(), uint16_t(wall ? 0x0205 : 0x0206), "stop before wall or on stone");
-        test.assert(WorldEngine::view(world).mask, uint8_t(0), "stopped glide releases movement");
-    }
-
     suite.addTest(test);
 }
 
@@ -268,6 +243,42 @@ inline void frames(WorldTransient &world, uint16_t count,
 }
 
 } // namespace world_move_detail
+
+void PressurePlateTest(TestSuite &suite) {
+    using namespace world_move_detail;
+    Test test("Campaign floor plates");
+    auto &world = worldState();
+    uint16_t cells[TilePropertyWindow::WINDOW_HEIGHT][TilePropertyWindow::WINDOW_WIDTH];
+    resetWorld(world, cells);
+    cells[2][4] = TileProps::packTile(500, TileProps::PRESSURE_PLATE);
+    place(world, cells, 3, 2);
+    movementButtons = RIGHT_BUTTON;
+    frames(world, 15, cells);
+    test.assert(scriptReads, uint8_t(0), "no activation before arrival");
+    movementButtons = 0;
+    frames(world, 1, cells);
+    test.assert(scriptReads, uint8_t(1), "step reads plate once without A");
+    test.assert(WorldEngine::location(), uint16_t(0x0204), "plate preserves position");
+    justPressedA = true;
+    frames(world, 1, cells);
+    justPressedA = false;
+    frames(world, 5, cells);
+    test.assert(scriptReads, uint8_t(1), "A and idle do not repeat the plate");
+    movementButtons = LEFT_BUTTON;
+    frames(world, 16, cells);
+    test.assert(scriptReads, uint8_t(1), "ordinary steps do not read scripts");
+    movementButtons = RIGHT_BUTTON;
+    frames(world, 16, cells);
+    test.assert(scriptReads, uint8_t(2), "reentry triggers a second time");
+    resetWorld(world, cells);
+    cells[2][4] = TileProps::packTile(500, TileProps::PRESSURE_PLATE);
+    place(world, cells, 3, 2);
+    WorldEngine::queueScriptMove(world, Direction::RIGHT, 1);
+    frames(world, 16, cells);
+    test.assert(scriptReads, uint8_t(1), "scripted movement only dispatches completion");
+    test.assert(lastSlot(), kMovedSlot, "plate does not interrupt scripted walk");
+    suite.addTest(test);
+}
 
 void WorldScriptMoveTest(TestSuite &suite) {
     // P13 host matrix: the real runMap frame loop, the real walk state
@@ -522,6 +533,7 @@ void WorldSuite(TestRunner &runner) {
     TilePropertyWindowTest(suite);
     TileCollisionHelperTest(suite);
     WorldTest(suite);
+    PressurePlateTest(suite);
     WorldCollisionTest(suite);
     WorldPlayerFrameTest(suite);
     WorldScriptMoveTest(suite);

@@ -15,8 +15,8 @@ constexpr uint8_t PROP_PLANTABLE = 1u << 2;
 constexpr uint8_t PROP_COLLECTION_DOOR = 1u << 3;
 constexpr uint8_t PROP_ENCOUNTER = 1u << 4;
 constexpr uint8_t PROP_SPARE = 1u << 5;
-// Only walkable cells with this bit are ice. Solid station tiles retain their old meaning.
-constexpr uint8_t ICE = PROP_WALKABLE | PROP_SPARE;
+// Exact combination for step-triggered scripts. Solid stations also use spare.
+constexpr uint8_t PRESSURE_PLATE = PROP_WALKABLE | PROP_PLANTABLE | PROP_SPARE;
 constexpr uint8_t TILE_PROP_BITS = 0x3F;
 
 // Callers that accept external IDs must validate them against TILE_ID_MASK

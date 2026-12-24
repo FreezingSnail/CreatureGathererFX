@@ -24,6 +24,9 @@
 #include "src/flags/flag_bit_array.hpp"
 #include "src/vm/ScriptVM.hpp"
 
+extern uint16_t flag_lighthouse_cache_open;
+extern uint16_t flag_lighthouse_code_1;
+extern uint16_t flag_lighthouse_code_2;
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
@@ -94,6 +97,35 @@ inline void expectReturn(FxTest &test, uint8_t x, uint8_t y,
                     !dialogMenu.peek();
     releaseButtons();
     test.expectEq(ok, true, label);
+}
+
+// Walk a real packed floor cell, retaining its property row until arrival.
+inline void walkPlate(FxTest &test, uint8_t from, uint8_t to) {
+    dialogMenu.clear();
+    releaseButtons();
+    facePlayer(from, 220, Direction::RIGHT);
+    uint16_t row[TilePropertyWindow::WINDOW_WIDTH];
+    FX::readDataBytes(raw_map_data + (220UL * 256 + 9) * 2,
+                      reinterpret_cast<uint8_t *>(row), sizeof(row));
+    TilePropertyWindow window(worldState().propertyWindow);
+    window.begin(9, 220);
+    window.writeRow(0, row);
+    test.expectEq(TileProps::tileProps(row[to - 9]), TileProps::PRESSURE_PLATE,
+                  F("packed plate terrain"));
+    WorldEngine::inputFromButtons(worldState(), to > from ? RIGHT_BUTTON : LEFT_BUTTON);
+    FxReadCounter::resetFrame();
+    for (uint8_t i = 0; i < 16; ++i) WorldEngine::moveChar(worldState());
+    test.expectEq(WorldEngine::location(), static_cast<uint16_t>(220U * 256U + to), F("plate reached"));
+    // Crossing x=15 to x=16 also loads the next chunk's encounter row.
+    const uint8_t reads = (from / 8 == to / 8) ? 1 : 2;
+    test.expectEq(FxReadCounter::count(), reads, F("one plate slot plus chunk if crossed"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("plate transition budget"));
+    dialogMenu.clear();
+    window.begin(9, 220);
+    window.writeRow(0, row);
+    pressInteract();
+    test.expectEq(FxReadCounter::count(), 0, F("A cannot replay a plate"));
+    releaseButtons();
 }
 
 } // namespace scripts_test_detail
@@ -259,6 +291,38 @@ inline void test_scripts(FxTest &test) {
     dialogMenu.clear();
     test.expectEq(popupBlocked, true, F("popup blocks world script"));
 
+    // Re-entry resets the prefix. Only 3,1,2 opens the shortcut.
+    gameState.state = GameState_t::WORLD;
+    clearFlagById(gameState, flag_lighthouse_cache_open);
+    expectReturn(test, 31, 124, 31, 220, F("enter cellar"));
+    walkPlate(test, 15, 16);
+    walkPlate(test, 13, 12);
+    walkPlate(test, 13, 12);
+    walkPlate(test, 13, 14);
+    test.expectEq(getFlagById(gameState, flag_lighthouse_cache_open), false, F("repeat resets"));
+    facePlayer(29, 218, Direction::UP);
+    pressInteract();
+    test.expectEq(WorldEngine::location(), uint16_t(218U * 256U + 29), F("shortcut locked"));
+    releaseButtons();
+    walkPlate(test, 15, 16);
+    expectReturn(test, 111, 214, 17, 215, F("return via side room"));
+    walkPlate(test, 13, 12);
+    walkPlate(test, 13, 14);
+    test.expectEq(getFlagById(gameState, flag_lighthouse_cache_open), false, F("reentry resets"));
+    walkPlate(test, 15, 16);
+    walkPlate(test, 13, 12);
+    walkPlate(test, 13, 14);
+    test.expectEq(getFlagById(gameState, flag_lighthouse_cache_open), true, F("312 unlocks"));
+    expectReturn(test, 31, 124, 31, 220, F("revisit cellar"));
+    walkPlate(test, 13, 14);
+    expectReturn(test, 29, 218, 15, 218, F("shortcut remains open"));
+    expectReturn(test, 31, 219, 31, 125, F("leave cellar"));
+    test.expectEq(getFlagById(gameState, flag_lighthouse_code_1), false, F("clear first prefix"));
+    test.expectEq(getFlagById(gameState, flag_lighthouse_code_2), false, F("clear second prefix"));
+    test.expectEq(getFlagById(gameState, flag_lighthouse_cache_open), true, F("keep shortcut"));
+    clearFlagById(gameState, flag_lighthouse_cache_open);
+    clearFlagById(gameState, flag_lighthouse_code_1);
+    clearFlagById(gameState, flag_lighthouse_code_2);
     clearFlags();
     dialogMenu.clear();
 }

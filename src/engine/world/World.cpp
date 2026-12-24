@@ -160,7 +160,9 @@ void setOrigin(WorldMotion &motion, uint16_t value) {
 
 __attribute__((noinline)) void clearStep(WorldMotion &motion, uint16_t newOrigin) {
     motion.step = 0;
+#ifdef CGFX_DUNGEON_DEMO
     motion.directionAndFlags &= ~GLIDE;
+#endif
     setMoving(motion, false);
     setWalkMask(motion, WALK_NONE);
     setOrigin(motion, newOrigin);
@@ -490,7 +492,9 @@ ViewOffset WorldEngine::view(const WorldTransient &world) {
 uint8_t WorldEngine::playerFrame(const WorldTransient &world) {
     const WorldMotion &motion = world.motion;
     const uint8_t base = static_cast<uint8_t>(direction(motion)) * 3;
+#ifdef CGFX_DUNGEON_DEMO
     if (motion.directionAndFlags & GLIDE) return base;
+#endif
     return static_cast<uint8_t>(
         base + (motion.step != 0) + (motion.step >= 8));
 }
@@ -512,13 +516,13 @@ void WorldEngine::input(WorldTransient &world) {
 #ifndef CGFX_DUNGEON_DEMO
 // Read from the rendered window before it is invalidated at the tile boundary.
 // Scripted walks retain their authored step count and speed.
-static bool standingOnIce(const WorldTransient &world) {
+static bool onPlate(const WorldTransient &world) {
     uint8_t properties;
     bool occupied;
     const uint16_t pos = gameState.playerLocation;
     return TilePropertyWindow(world.propertyWindow).lookup(
                static_cast<uint8_t>(pos), pos >> 8, properties, occupied) &&
-           occupied && properties == TileProps::ICE;
+           occupied && properties == TileProps::PRESSURE_PLATE;
 }
 #endif
 
@@ -544,9 +548,6 @@ void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
     }
     setDirection(motion, requested);
     if (moveable(world)) {
-#ifndef CGFX_DUNGEON_DEMO
-        if (standingOnIce(world)) setGliding(world, true);
-#endif
         setMoving(motion, true);
         setWalkMask(motion, walkMaskFor(requested));
     }
@@ -687,16 +688,36 @@ void WorldEngine::queueScriptMove(WorldTransient &world, Direction direction,
     setDirection(world.motion, direction);
 }
 
+#ifdef CGFX_DUNGEON_DEMO
 void WorldEngine::setGliding(WorldTransient &world, bool enabled) {
     if (enabled) world.motion.directionAndFlags |= GLIDE;
     else world.motion.directionAndFlags &= ~GLIDE;
+}
+#endif
+
+// Local scripts borrow the movement cursor. Restore it before the caller
+// processes any returned action. On a plate, the stand record takes priority.
+static EventRequest localEvent(WorldTransient &world, uint16_t playerTile, uint16_t targetTile) {
+    const WorldMotion savedMotion = world.motion;
+    const uint24_t slot = Chunk::scriptSlotAddr(interactionScriptsBase(), Chunk::chunkOfLocation(playerTile));
+    readInteractionScript(slot, world.script, Chunk::SCRIPT_SLOT_BYTES);
+    const EventRequest request =
+        runInteractionScript(world.script, playerTile, targetTile);
+    // Restore motion before any reposition, picker or mode change. Say and
+    // flag effects were already applied by the VM during dispatch.
+    world.motion = savedMotion;
+    return request;
 }
 
 void WorldEngine::moveChar(WorldTransient &world) {
     WorldMotion &motion = world.motion;
     if (!moving(motion)) return;
     const Direction moveDirection = direction(motion);
+#ifdef CGFX_DUNGEON_DEMO
     motion.step += (motion.directionAndFlags & GLIDE) ? Ice::STEP_PIXELS : 1;
+#else
+    ++motion.step;
+#endif
     if (motion.step != TILE_SIZE) return;
 
     const uint16_t oldLocation = gameState.playerLocation;
@@ -705,9 +726,6 @@ void WorldEngine::moveChar(WorldTransient &world) {
     const uint16_t newLocation = static_cast<uint16_t>(x) |
                                  (static_cast<uint16_t>(y) << 8);
     gameState.playerLocation = newLocation;
-#ifndef CGFX_DUNGEON_DEMO
-    const uint8_t glideFlags = motion.directionAndFlags | GLIDE;
-#endif
     clearStep(motion, newLocation);
 
     const uint16_t oldChunk = Chunk::chunkOfLocation(oldLocation);
@@ -720,8 +738,9 @@ void WorldEngine::moveChar(WorldTransient &world) {
     // encounter or fires a step effect; manual steps keep the ordinary path.
 #ifndef CGFX_DUNGEON_DEMO
     if (scriptSteps == 0) {
-        if (standingOnIce(world) && moveable(world)) {
-            motion.directionAndFlags = glideFlags;
+        if (onPlate(world)) {
+            // Plates use stand scripts for flag changes and dialogue only.
+            localEvent(world, newLocation, newLocation);
         }
         onStep(newLocation);
     }
@@ -803,6 +822,9 @@ void WorldEngine::interact() {
         FieldSource::dialogOpen()) return;
 
     WorldTransient &world = worldState();
+#ifndef CGFX_DUNGEON_DEMO
+    if (onPlate(world)) return;
+#endif
     const uint16_t playerTile = gameState.playerLocation;
     uint16_t targetTile;
     if (!facedTile(playerTile, direction(world.motion), targetTile)) return;
@@ -829,9 +851,6 @@ void WorldEngine::interact() {
         return;
     }
 
-    const uint16_t playerChunk = Chunk::chunkOfLocation(playerTile);
-    if (!Chunk::validChunkId(playerChunk)) return;
-
     // The faced box tile falls through to the script dispatch below once
     // per fresh A; ordinary movement never reaches here.
 
@@ -853,18 +872,7 @@ void WorldEngine::interact() {
     // since packet .12 (the native grant calls at the battle terminal
     // are deleted). Defeat recovery is script-owned since packet .11:
     // the native heal/start sequencing is deleted.
-    //
-    // The 128-byte script slot overlays WorldMotion. Preserve the movement
-    // cursor and facing across execution; message dialogs can pause the world
-    // after this call returns.
-    const WorldMotion savedMotion = world.motion;
-    const uint24_t slot = Chunk::scriptSlotAddr(interactionScriptsBase(), playerChunk);
-    readInteractionScript(slot, world.script, Chunk::SCRIPT_SLOT_BYTES);
-    const EventRequest request =
-        runInteractionScript(world.script, playerTile, targetTile);
-    // Restore motion before any reposition, picker or mode change. Say and
-    // flag effects were already applied by the VM during dispatch.
-    world.motion = savedMotion;
+    const EventRequest request = localEvent(world, playerTile, targetTile);
     if (request.kind == static_cast<uint8_t>(EventRequestKind::Picker) ||
                request.kind ==
                    static_cast<uint8_t>(EventRequestKind::PickerRegular)) {

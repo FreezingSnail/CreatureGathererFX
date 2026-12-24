@@ -192,3 +192,7 @@ Evidence under `build/studies/dkx1/`: `make test-manifest` PASS 24.3s, `make tes
 ## CreatureGathererFX-okw2 · Ice fit check
 
 Campaign glide costs 140 B flash and no extra static RAM versus c617f6f (29,676 B program, 1,904 B static, 20 B program headroom). Demo including ice marks and wall sparks uses 15,830 B program and 1,797 B static. Host, VM, dungeon smoke (110 assertions) and final-gate 20261224T224929Z-9292 passed (214 s check, 1 s RAM). No campaign placement. Assess clarity in Glacier run before further puzzle work.
+
+## CreatureGathererFX-02n6 · Lighthouse plates
+
+Luna authored the initial map. Integrated an optional 3-1-2 switch puzzle, with automatic step dispatch, normal room entry reset and permanent shortcut. Ice plus plates exceeded flash by 46 B. Final campaign uses 29,674 B flash (22 free), 1,905 B static RAM. No new VM opcodes. The sibling Tools snapshot now consumes the builder flag table (uncommitted there). Initial checks caught stale page IDs and uncleared prefix bits on the bell exit. Updated the four shifted page expectations and cleared the bits on the stairs and lift. Astra Low approved. Final gate 20261224T231346Z-40437 passed (193 s check, 1 s RAM, 59 suites). Packed scripts 103/103, Tools world CLI and validation 22/22, 19/19 playtest saves and dungeon_bell preflight passed.

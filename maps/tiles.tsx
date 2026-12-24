@@ -615,11 +615,12 @@
 <tile id="496"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="497"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="498"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
-<tile id="499"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
-<tile id="500"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
-<tile id="501"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="499"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="500"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="501"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="502"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="503"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="504"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="505"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+ <tile id="564"><properties><property name="walkable" type="bool" value="true"/></properties></tile>
 </tileset>
