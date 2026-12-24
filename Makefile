@@ -1,4 +1,4 @@
-.PHONY: help setup doctor test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area playtest-saves test-playtest-saves test-playtest-picker
+.PHONY: help setup doctor test test-debug testvm testvm-debug sim-test gen gen-if-needed gen-data gen-sprites gen-fixtures music-convert pack full build mini ram ram-report run dev arena-demo arena-test arena-package lure-demo dungeon-build dungeon-demo dungeon-smoke lure-world-preview check final-gate verify-generated test-manifest music-catalog-check test-generated-libs test-doctor test-fxtest-ram test-avr-build-budget test-world-script-profile world-script-profile-check test-encounter-profile encounter-profile-check encounter-packed-profile-check fxtest fxtest-headless fxtest-demo audio-smoke fxtest-spike fxtest-preflight fxtest-headless-preflight fxtest-selection fxtest-build fxtest-compile-all fxtest-run new-fxtest suite-report clean-build-artifacts test-clean-build-artifacts spec test-spec test-contracts test-open-bay test-beta-area playtest-saves test-playtest-saves test-playtest-picker
 
 # Public command API. Override tool, board, and output variables per workspace/CI.
 CXX ?= g++
@@ -50,6 +50,9 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # World.cpp links the same consumers as shipping.
 AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_PROD_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
+	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
+AVR_FXTEST_DUNGEON_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_DUNGEON_DEMO $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Music runtime toggle. AUDIO=0 is diagnostic only: no engine flags, and
@@ -183,6 +186,9 @@ help:
 		'  arena-test alias for arena-demo' \
 		'  arena-package build the arena demo and write dist/CreatureGathererFX-ArenaDemo.arduboy (no Ardens)' \
 		'  lure-demo  generate FX data, build the opt-in lure-wedge firmware, then launch Ardens' \
+		'  dungeon-build  build the opt-in seven-room dungeon demo firmware (no Ardens)' \
+		'  dungeon-demo  launch the dungeon demo in Ardens with an isolated save' \
+		'  dungeon-smoke  run test_dungeon through Ardens serial capture (requires ARDENS)' \
 		'  test-avr-build-budget exercise the fail-closed shipping flash/RAM parser' \
 		'  final-gate  run the full check then the shipping RAM report; requires ARDENS' \
 		'  suite-report  summarize authoritative suite count and latest gate margins' \
@@ -201,7 +207,7 @@ help:
 		'  test-fxtest-ram exercise the fail-closed device ELF static-RAM guard' \
 		'  test-contracts run the fast Make/runner contract tests used by push CI' \
 		'  fxtest   alias for fxtest-headless; optional checks skip only when ARDENS is unset' \
-		'  fxtest-headless  run the 57 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
+		'  fxtest-headless  run the 58 default silent FX device sketches through Ardens serial capture; fails without ARDENS' \
 		'  fxtest-demo  run the 3 opt-in arena demo FX sketches through Ardens serial capture' \
 		'  audio-smoke  run the required AUDIO=1 audio smoke FX sketch through Ardens serial capture' \
 		'  fxtest-spike  run one selected FX suite plus stack/readcounter companions; set FXTEST_SPIKE_INO and ARDENS' \
@@ -209,7 +215,7 @@ help:
 		'                (suite.ino swap); set FXTEST_CLEAN=1 to rebuild from scratch' \
 		'  fxtest-compile-all  compile every applicable tst/fxdatatest/*.ino without Ardens' \
 		'' \
-		'Overrides: CXX, ARDUINO_CLI, FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, WORLD_SCRIPT_PROFILE_FIELD_SOURCES, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO.'
+		'Overrides: CXX, ARDUINO_CLI, FQBN, BUILD_DIR, ARDUINO_BUILD_PATH, ARDUINO_BUILD_CACHE_PATH, DIST_DIR, FXDATA_BIN, ARDENS, FXTEST_MS, FXTEST_RAM_BUDGET, FXTEST_CLEAN, AUDIO, AVR_FLASH_BUDGET, AVR_STATIC_RAM_BUDGET, RUN_ELF, RAM_ELF, AVR_SIZE, AVR_NM, AVR_RELAX_FLAGS, AVR_FXTEST_BUILD_PROPERTIES, AVR_FXTEST_AUDIO_DUEL_BUILD_PROPERTIES, AVR_FXTEST_CPP_FLAGS, AVR_SHIPPING_BUILD_PROPERTIES, AVR_SHIPPING_CPP_FLAGS, DEV_CPP_FLAGS, WORLD_SCRIPT_PROFILE_INPUT, WORLD_SCRIPT_PROFILE_TEXT, WORLD_SCRIPT_PROFILE_FIELD_SOURCES, ARENA_DEMO_BUILD_DIR, ARENA_DEMO_CART_DIR, ARENA_DEMO_CPP_FLAGS, ARENA_DEMO_FLASH_BUDGET, ARENA_PACKAGE, ARENA_PACKAGE_INFO, DUNGEON_DEMO_BUILD_DIR, DUNGEON_DEMO_CART_DIR, DUNGEON_DEMO_CPP_FLAGS, DUNGEON_DEMO_FLASH_BUDGET.'
 
 setup:
 	@printf '%s\n' \
@@ -505,6 +511,41 @@ lure-demo:
 	    file="$(LURE_DEMO_BUILD_DIR)/CreatureGathererFX.ino.elf" \
 	    file="$(LURE_DEMO_CART_DIR)/fxdata-data.bin" \
 	    save="$(LURE_DEMO_CART_DIR)/fxdata-save.bin"
+
+
+# Opt-in seven-room dungeon demo. Isolated build dir; demo code is gated behind
+# CGFX_DUNGEON_DEMO and never touches the campaign save (setup returns before
+# SaveController::load). dungeon-build is non-interactive; dungeon-demo mirrors
+# arena-demo/lure-demo with an isolated save copy.
+DUNGEON_DEMO_BUILD_DIR ?= build/dungeon-demo
+DUNGEON_DEMO_CART_DIR ?= $(DUNGEON_DEMO_BUILD_DIR)/isolated
+DUNGEON_DEMO_CPP_FLAGS ?= $(AVR_SHIPPING_CPP_FLAGS) -DCGFX_DUNGEON_DEMO
+DUNGEON_DEMO_FLASH_BUDGET ?= 29696
+
+dungeon-build:
+	@$(MAKE) --no-print-directory ram BUILD_DIR="$(DUNGEON_DEMO_BUILD_DIR)" AVR_SHIPPING_CPP_FLAGS="$(DUNGEON_DEMO_CPP_FLAGS)" AVR_FLASH_BUDGET="$(DUNGEON_DEMO_FLASH_BUDGET)"
+
+dungeon-demo:
+	@test -n "$(ARDENS)" || { echo "dungeon-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
+	@test -x "$(ARDENS)" || { echo "dungeon-demo: Ardens executable not found at $(ARDENS)" >&2; exit 1; }
+	@$(MAKE) --no-print-directory -j1 gen-if-needed
+	@$(MAKE) --no-print-directory ram BUILD_DIR="$(DUNGEON_DEMO_BUILD_DIR)" AVR_SHIPPING_CPP_FLAGS="$(DUNGEON_DEMO_CPP_FLAGS)" AVR_FLASH_BUDGET="$(DUNGEON_DEMO_FLASH_BUDGET)"
+	@test -f "$(DUNGEON_DEMO_BUILD_DIR)/CreatureGathererFX.ino.elf" || { echo "dungeon-demo: sketch ELF missing from $(DUNGEON_DEMO_BUILD_DIR)" >&2; exit 1; }
+	@test -f "$(FXDATA_DATA_BIN)" || { echo "dungeon-demo: FX data image missing at $(FXDATA_DATA_BIN); run make gen" >&2; exit 1; }
+	@test -f "$(FXDATA_SAVE_BIN)" || { echo "dungeon-demo: FX save image missing at $(FXDATA_SAVE_BIN); run make gen" >&2; exit 1; }
+	@mkdir -p "$(DUNGEON_DEMO_CART_DIR)"
+	@cp -f "$(FXDATA_DATA_BIN)" "$(DUNGEON_DEMO_CART_DIR)/fxdata-data.bin"
+	@cp -f "$(FXDATA_SAVE_BIN)" "$(DUNGEON_DEMO_CART_DIR)/fxdata-save.bin"
+	"$(ARDENS)" \
+	    fxport=$(RUN_FXPORT) display=$(RUN_DISPLAY) \
+	    file="$(DUNGEON_DEMO_BUILD_DIR)/CreatureGathererFX.ino.elf" \
+	    file="$(DUNGEON_DEMO_CART_DIR)/fxdata-data.bin" \
+	    save="$(DUNGEON_DEMO_CART_DIR)/fxdata-save.bin"
+
+dungeon-smoke:
+	@test -n "$(ARDENS)" || { echo "dungeon-smoke: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
+	@test -x "$(ARDENS)" || { echo "dungeon-smoke: Ardens executable not found at $(ARDENS)" >&2; exit 1; }
+	@$(MAKE) --no-print-directory -j1 fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_dungeon.ino ARDENS="$(ARDENS)"
 
 gen: music-convert gen-data gen-sprites gen-fixtures pack
 	@$(MAKE) --no-print-directory -j1 world-script-profile-check
@@ -820,7 +861,7 @@ testvm:
 testvm-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TESTVM_SOURCES),$(VM_TEST_BIN))
 
-# The default silent selection is the 57 ordinary sketches. The three arena
+# The default silent selection is the 58 ordinary sketches. The three arena
 # demos are optional. The gate runs audio-smoke separately. Use
 # fxtest-demo/audio-smoke or an explicit FXTEST_INOS selection.
 FXTEST_DEMO_INOS = tst/fxdatatest/test_arenacatalog.ino tst/fxdatatest/test_arenademo.ino tst/fxdatatest/test_arenaview.ino
@@ -873,7 +914,7 @@ fxtest-spike:
 	@test -n "$(ARDENS)" || { echo "fxtest-spike: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_SPIKE_INOS)"
 
-# Separate selections outside the 57 silent harnesses.
+# Separate selections outside the 58 silent harnesses.
 fxtest-demo:
 	@test -n "$(ARDENS)" || { echo "fxtest-demo: ARDENS is unset; set ARDENS=/path/to/Ardens" >&2; exit 1; }
 	@$(MAKE) --no-print-directory -j1 fxtest-headless FXTEST_INOS="$(FXTEST_DEMO_INOS)"
@@ -920,6 +961,7 @@ fxtest-build: fxtest-selection
 	for ino in $(FXTEST_NAMES); do \
 		case "$$ino" in \
 			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_stack|test_stack_arena|test_stack_shop|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
+			test_dungeon) profile=dungeon ;; \
 			test_two_area_prod|test_two_area_stack|test_shellstone_journey|test_shellstone_rematch|test_captain_rematches|test_huskfield_journey|test_dewcap_journey|test_crystal_journey|test_market_journey|test_fossil_journey|test_market_shop|test_market_arena|test_field_prod|test_lure_chain) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \
@@ -949,6 +991,10 @@ fxtest-build: fxtest-selection
 		if [ "$$profile" = "duel" ]; then \
 		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
 		        $(AVR_FXTEST_DUEL_BUILD_PROPERTIES) \
+		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
+		elif [ "$$profile" = "dungeon" ]; then \
+		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \
+		        $(AVR_FXTEST_DUNGEON_BUILD_PROPERTIES) \
 		        --build-path "$$stage/build" --output-dir "$$stage/output" "$$stage/suite.ino"; \
 		elif [ "$$profile" = "prod" ]; then \
 		    ARDUINO_BUILD_CACHE_PATH="$(ARDUINO_BUILD_CACHE_PATH)" $(ARDUINO_CLI) compile --fqbn "$(FQBN)" \

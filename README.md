@@ -392,6 +392,23 @@ progression.
 Measured arena firmware: 23,382 B flash against the 29,184 B arena ceiling and 1,765 B static RAM
 against the 2,160 B limit.
 
+## Dungeon demo (opt-in)
+
+`make dungeon-demo ARDENS=/path/to/Ardens` builds the seven-room dungeon puzzle
+demo (Warps, Ice, Blocks, Buttons, Facing, Doors, Tiles) into `build/dungeon-demo`
+with `-DCGFX_DUNGEON_DEMO` and launches Ardens with an isolated save; it never
+reads or writes the campaign save. `make dungeon-build` builds without launching,
+and `make dungeon-smoke ARDENS=/path/to/Ardens` runs the `test_dungeon` device
+suite headlessly.
+
+Controls: D-pad moves and sets facing; A interacts (face a statue/tablet first,
+advance after a cleared room); B resets the current room, holding B for about 30
+frames opens Room Select. New messages appear as a transient paged overlay
+(the next D-pad/A/B input advances or dismisses it; the playfield is otherwise
+fully visible). In Room Select, D-pad picks a room (wrap-around), A enters it
+fresh, and B pages through the full goal/hint/clue text, then cycles to the
+next. Cleared rooms stay marked for the session only (RAM, never saved).
+
 ## Overworld wild-battle demo (opt-in)
 
 Build with `CGFX_WILD_DEMO` instead of `CGFX_TRAINER_DEMO`. It applies the named `opening`

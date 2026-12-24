@@ -22,6 +22,7 @@
 #include "battle_presentation_test.hpp"
 #include "renderer_test.hpp"
 #include "blit_test.hpp"
+#include "dungeon_test.hpp"
 
 #include "../src/globals.hpp"
 #include "../src/engine/menu/MenuV2.hpp"
@@ -230,6 +231,8 @@ int main() {
         tests.addTestSuite(duelMenuSuite);
     }
 #endif
+    DungeonSuite(tests);
+    std::cout << "DungeonSuite finished" << std::endl;
     BlitSuite(tests);
     NativeRendererSuite(tests);
     std::cout << "NativeRendererSuite finished" << std::endl;
