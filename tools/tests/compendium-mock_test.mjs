@@ -21,7 +21,7 @@ function demo(){
  const document={getElementById:id=>elements[id]??=element(),querySelectorAll:()=>[],createElement:element}
  const env={document,window:{addEventListener(){}},Option:function(){},atob,pixels,assert}
  runInNewContext(html.split('<script>')[1].split('</script>')[0]+
-  '\nthis.api={input,go,log,known,id,info,render,screen:()=>[view,page,slot,reading],party:()=>party}',env)
+  '\nthis.api={input,go,stock,log,known,id,info,render,screen:()=>[view,page,slot,reading],party:()=>party}',env)
  return {...env.api,pixels,canvas:elements.screen}
 }
 test('every entry and details page fits the screen, blank slots hide pictures and names',()=>{
@@ -128,6 +128,7 @@ test('only the full habitat page maps the seven regions after the field note',()
 
 test('party is read-only and a swap requires entering a marked town building',()=>{
  const d=demo(),keys=(...steps)=>steps.forEach(d.input)
+ d.go(2)
  assert.equal(d.screen()[0],2)
  keys('a','down','a','right','b','b')
  assert.equal(d.screen()[0],0)
@@ -150,4 +151,36 @@ test('party is read-only and a swap requires entering a marked town building',()
  keys('a','down','a','b','b','a')
  assert.equal(d.screen()[0],2)
  assert.equal(d.party()[1],9)
+})
+
+test('bag shows supply art and held lures, and inspection preserves stock and cursor',()=>{
+ const d=demo()
+ d.go(1)
+ d.known.fill(0)
+ assert.equal(d.stock().length,8)
+ d.known.fill(1)
+ assert.equal(d.stock().length,8)
+ d.known.fill(2)
+ const rows=d.stock()
+ assert.equal(rows.length,22)
+ assert.equal(new Set(rows.map(item=>item.pic)).size,22)
+ assert.equal(rows[0].effect,'Heal 16 HP')
+ d.render()
+ for(const [i,item] of rows.entries()){
+  assert.equal(atob(item.pic).length,288)
+  const before=d.pixels.slice()
+  d.input('a')
+  assert.equal(d.screen()[1],1)
+  d.input('right');d.input('left');d.input('b')
+  assert.equal(d.screen()[2],i)
+  assert.deepEqual(d.pixels,before)
+  d.input('down')
+ }
+ assert.deepEqual(d.stock(),rows)
+ d.canvas.onwheel({deltaY:1,preventDefault(){}})
+ d.canvas.onclick({clientY:54,currentTarget:{getBoundingClientRect:()=>({top:0,height:64})}})
+ assert.equal(d.screen()[2],2)
+ assert.equal(d.screen()[1],1)
+ d.input('b');d.input('b')
+ assert.equal(d.screen()[0],0)
 })

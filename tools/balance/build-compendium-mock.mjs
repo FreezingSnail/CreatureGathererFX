@@ -75,7 +75,36 @@ lures.forEach((l,i)=>{
   l.sources=i<4?wild.flatMap((rows,r)=>rows.filter(v=>v.type===i).map(v=>({region:regions[r],id:v.id}))):
     routes.filter(r=>r.draw?.lure===keys[i]).map(r=>({region:regions[r.region],id:r.draw.id,input:keys.indexOf(r.lure)}))
 })
+// One row per consumable. Icons are 16x16, MSB at the left edge.
+const art={
+ tonic:[0,0x07e0,0x05a0,0x0ff0,0x0810,0x0420,0x0810,0x13c8,0x27e4,0x6ff6,0x4e72,0x5c3a,0x2e74,0x17e8,0x0810,0x07e0],
+ salve:[0,0,0,0x1ff8,0x6006,0x5ffa,0x7ffe,0x5556,0x7ffe,0x2004,0x2184,0x27e4,0x2184,0x2004,0x1ff8,0],
+ elixir:[0,0x03c0,0x0240,0x07e0,0x0240,0x0240,0x1240,0x2424,0x0810,0x13c8,0x2424,0x4fb2,0x5dfa,0x7ffe,0x4002,0x3ffc],
+ remedy:[0,0x07e0,0x05a0,0x07e0,0x0240,0x0ff0,0x1008,0x17e8,0x17e8,0x1188,0x17e8,0x1188,0x1008,0x17e8,0x1008,0x0ff0],
+ herb:[0,0x000c,0x003e,0x007e,0x08ee,0x1cda,0x1cb4,0x1d68,0x0dc0,0x0b3c,0x0678,0x05f0,0x0bc0,0x1c00,0x3000,0],
+ nectar:[0,0x0080,0x01c0,0x0240,0x0420,0x0420,0x0810,0x0910,0x1288,0x1508,0x2bf4,0x2ff4,0x27f4,0x13e8,0x0810,0x07e0],
+ essence:[0,0x0180,0x43c0,0x27e4,0x0180,0x03c0,0x07e0,0x0810,0x13c8,0x26e4,0x2db4,0x2ff4,0x2424,0x13c8,0x0810,0x07e0],
+ crystal:[0,0x0180,0x03c0,0x07e0,0x0db0,0x1998,0x37ec,0x366c,0x366c,0x366c,0x366c,0x1db8,0x0bd0,0x05a0,0x0240,0x0180]
+}
+const strings=read('data/text/strings.txt','utf8')
+const supplies=read('data/consumables.csv','utf8').trim().split(/\r?\n/).slice(2).map(row=>{
+ const [id,kind,arg]=row.split(',')
+ const key=strings.match(new RegExp('consumable'+id+'\\s*=\\s*"([^"]+)"'))[1]
+ const icon=art[key]
+ if(icon?.length!==16)throw Error('Missing bag art for '+key)
+ // Round outside corners on the large portrait, retaining the exact 16px thumbnail.
+ const dot=(x,y)=>x>=0&&x<16&&!!(icon[y]&(0x8000>>x))
+ const pic=picture((x,y)=>{
+  const u=Math.floor(x/3),v=Math.floor(y/3),dx=x%3-1,dy=y%3-1
+  if(dx&&dy){
+   const a=dot(u+dx,v),b=dot(u,v+dy)
+   if(a===b&&a!==dot(u-dx,v)&&b!==dot(u,v-dy))return a
+  }
+  return dot(u,v)
+ })
+ return {name:key[0].toUpperCase()+key.slice(1),kind,arg:Number(arg),pic}
+})
 const out='docs/compendium-mock.html', base=read(out,'utf8')
-const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas,townArt})+'</script>')
+const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas,townArt,supplies})+'</script>')
 if(process.argv.includes('--check')){if(base!==html)throw Error('Refresh '+out)}
 else writeFileSync(out,html)
