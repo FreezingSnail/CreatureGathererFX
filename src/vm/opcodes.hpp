@@ -34,4 +34,5 @@ enum class EventOpcode : uint8_t {
     IfStation = 28,
     IfAllCaptains = 29,
     IfDefeated = 30,
+    IfAllCaptainsNotDefeated = 31,
 };

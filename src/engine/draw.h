@@ -334,6 +334,11 @@ static uint8_t drawMapFast(WorldTransient &world) {
         const int16_t endMapX = readStartX + TilePropertyWindow::WINDOW_WIDTH > 256
                                     ? 256
                                     : readStartX + TilePropertyWindow::WINDOW_WIDTH;
+#ifdef CGFX_DUNGEON_DEMO
+        extern uint16_t dungeonTile(int16_t, int16_t);
+        for (uint8_t j = 0; j < TilePropertyWindow::WINDOW_WIDTH; ++j)
+            rowbuf[j] = dungeonTile(readStartX + j, mapY);
+#else
         if (mapY >= 0 && mapY < 256 && firstMapX < endMapX) {
             const uint8_t firstColumn = static_cast<uint8_t>(firstMapX - readStartX);
             const uint8_t cellCount = static_cast<uint8_t>(endMapX - firstMapX);
@@ -344,6 +349,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
                           static_cast<size_t>(cellCount) * sizeof(uint16_t));
             ++rowReads;
         }
+#endif
         propertyWindow.writeRow(i, rowbuf);
 
         const int16_t y = static_cast<int16_t>(i * 16) + yOffset;
@@ -374,6 +380,10 @@ static uint8_t drawMapFast(WorldTransient &world) {
             if (tileId == 419 && FieldSource::chestOpened((mapY << 8) | mapX))
                 frame = 507 - 1;
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
+#ifdef CGFX_DUNGEON_DEMO
+            extern void dungeonMark(int16_t, int16_t, int16_t, int16_t);
+            dungeonMark(mapX, mapY, x, y);
+#endif
         }
     }
     return rowReads;

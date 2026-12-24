@@ -34,7 +34,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // cleared reply closed
 
     // Postgame: with all seven captain flags set the rematch stage wins
-    // precedence over the cleared reply and battles with its own row (97)
+    // precedence over the cleared reply and battles with its own row (102)
     // and harder trio (ShatterCrab 18 first).
     setFlagById(gameState, flag_huskfield_complete);
     setFlagById(gameState, flag_dewcap_complete);
@@ -45,15 +45,15 @@ inline void test_shellstone_rematch(FxTest &test) {
     face(Direction::DOWN);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 97 &&
+         battleSession().state().trainerId == 102 &&
          battleSession().state().active[1].id == 5 &&
          battleSession().state().active[1].level == 18;
-    JOURNEY_CHECK(ok); // rematch entry precedence row97
+    JOURNEY_CHECK(ok); // rematch entry precedence row102
     // Rematch loss is independent of the original battle: recovery home,
     // flags unchanged, and the rematch can be retried.
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 97, 18});
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 102, 18});
     worldFrame(0, 0);
     ok = gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
@@ -79,7 +79,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     face(Direction::DOWN);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 97 &&
+         battleSession().state().trainerId == 102 &&
          battleSession().state().active[1].id == 5 &&
          battleSession().state().active[1].level == 18;
     JOURNEY_CHECK(ok); // rematch retry entry
@@ -87,7 +87,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     const uint8_t coinsRematch = player.coins;
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 97, 18});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 102, 18});
     worldFrame(0, 0);
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_huskfield_complete) &&

@@ -67020,6 +67020,58 @@
    "y": 73,
    "stages": [
     {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "reader",
+      "team": [
+       {
+        "creature": "Snuffer",
+        "level": 24,
+        "custom": [
+         "water",
+         "earth",
+         "fire"
+        ]
+       },
+       {
+        "creature": "Carillon",
+        "level": 24,
+        "custom": [
+         "spirit",
+         "water",
+         "earth"
+        ]
+       },
+       {
+        "creature": "ardu",
+        "level": 24,
+        "custom": [
+         "spirit",
+         "earth",
+         "fire"
+        ]
+       }
+      ],
+      "before": "Trail Captain|Race me again!",
+      "win": {
+       "set": []
+      },
+      "revisit": "The bridge|stands open."
+     }
+    },
+    {
      "key": "cleared",
      "when": {
       "set": [
@@ -67211,6 +67263,59 @@
    "y": 26,
    "stages": [
     {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "GranaryWeevil",
+        "level": 24,
+        "custom": [
+         "earth",
+         "fire",
+         "plant"
+        ]
+       },
+       {
+        "creature": "GroveKeeper",
+        "level": 24,
+        "custom": [
+         "spirit",
+         "water",
+         "earth",
+         "plant"
+        ]
+       },
+       {
+        "creature": "SuiteClaw",
+        "level": 24,
+        "custom": [
+         "water",
+         "earth",
+         "fire"
+        ]
+       }
+      ],
+      "before": "Huskfield Captain|Once more!",
+      "win": {
+       "set": []
+      },
+      "revisit": "The village|blooms again."
+     }
+    },
+    {
      "key": "cleared",
      "when": {
       "set": [
@@ -67266,6 +67371,57 @@
    "x": 68,
    "y": 30,
    "stages": [
+    {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "ReefReaper",
+        "level": 23,
+        "custom": [
+         "spirit",
+         "water"
+        ]
+       },
+       {
+        "creature": "dragon",
+        "level": 24,
+        "custom": [
+         "spirit",
+         "water",
+         "plant"
+        ]
+       },
+       {
+        "creature": "SaplingSage",
+        "level": 24,
+        "custom": [
+         "water",
+         "earth",
+         "plant"
+        ]
+       }
+      ],
+      "before": "Dewcap Captain|Once more!",
+      "win": {
+       "set": []
+      },
+      "revisit": "Leaves fall|and return."
+     }
+    },
     {
      "key": "cleared",
      "when": {
@@ -67333,6 +67489,57 @@
    "y": 30,
    "stages": [
     {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "SugarGlass",
+        "level": 22,
+        "custom": [
+         "earth",
+         "fire",
+         "plant"
+        ]
+       },
+       {
+        "creature": "HoneyPot",
+        "level": 22,
+        "custom": [
+         "spirit",
+         "plant"
+        ]
+       },
+       {
+        "creature": "zap",
+        "level": 22,
+        "custom": [
+         "spirit",
+         "water",
+         "fire"
+        ]
+       }
+      ],
+      "before": "Market Captain|Once more!",
+      "win": {
+       "set": []
+      },
+      "revisit": "Stalls open|every morning."
+     }
+    },
+    {
      "key": "cleared",
      "when": {
       "set": [
@@ -67391,6 +67598,59 @@
    "y": 50,
    "stages": [
     {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "FurnaceBeetle",
+        "level": 24,
+        "custom": [
+         "earth",
+         "fire",
+         "plant"
+        ]
+       },
+       {
+        "creature": "CinderCocoon",
+        "level": 24,
+        "custom": [
+         "water",
+         "earth",
+         "fire"
+        ]
+       },
+       {
+        "creature": "skull",
+        "level": 24,
+        "custom": [
+         "spirit",
+         "earth",
+         "fire",
+         "plant"
+        ]
+       }
+      ],
+      "before": "Crystal Captain|Once more!",
+      "win": {
+       "set": []
+      },
+      "revisit": "Quartz glows|for travelers."
+     }
+    },
+    {
      "key": "cleared",
      "when": {
       "set": [
@@ -67447,6 +67707,57 @@
    "x": 117,
    "y": 72,
    "stages": [
+    {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "Amethistle",
+        "level": 17,
+        "custom": [
+         "spirit",
+         "earth",
+         "plant"
+        ]
+       },
+       {
+        "creature": "FossilBloom",
+        "level": 18,
+        "custom": [
+         "spirit",
+         "plant"
+        ]
+       },
+       {
+        "creature": "ShatterCrab",
+        "level": 18,
+        "custom": [
+         "water",
+         "earth",
+         "fire"
+        ]
+       }
+      ],
+      "before": "Grotto Captain|Once more!",
+      "win": {
+       "set": []
+      },
+      "revisit": "Grotto cleared|Island boats sail!"
+     }
+    },
     {
      "key": "cleared",
      "when": {

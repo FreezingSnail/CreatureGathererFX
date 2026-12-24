@@ -169,9 +169,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 31, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 32, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 31");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 32");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -718,6 +718,87 @@ int main() {
                              {oc(EventOpcode::IfAllCaptains), 2,
                               oc(EventOpcode::Stop), oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 4, "guard skip 2");
+    }
+
+    // biug.10 guard: IfAllCaptainsNotDefeated=31 (opcode+row+skip, 3 bytes),
+    // face-only, rows below the chest base.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 4,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 2,
+                              oc(EventOpcode::Train), 1, oc(EventOpcode::End)})});
+        require(accepts(image, oneText),
+                "biug10 face-only opcode31 record rejected");
+        // Highest legal row (127) is accepted.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 127, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        require(accepts(image), "opcode31 row 127 rejected");
+        // Wrong skip (width/skip mismatch) is rejected.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 2,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, oneText, 5, 4, "guard skip 2");
+        // Truncated operands (row present, skip missing).
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1})});
+        rejectsAt(image, {0, 0}, 5, 4,
+                  "truncated operands for if all_captains_not_defeated");
+        // Row at/above the chest base is rejected.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 128, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "chest base 128");
+        // Not face context: stand record, global hook, and battle hook.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(1, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "only legal in on face");
+        image = templateImage();
+        putBody(image, 2049,
+                {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 1,
+                 oc(EventOpcode::Stop), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2049, 0, "only legal in on face");
+        image = templateImage();
+        putBody(image, 2054,
+                {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 1,
+                 oc(EventOpcode::Stop), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2054, 0, "only legal in on face");
+        // Guard-before-guard (in both directions) and guard-before-End.
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfFlag), 0, 1, 3,
+                              oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard before another guard");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 4,
+                              oc(EventOpcode::IfFlag), 0, 1, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard before another guard");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptainsNotDefeated), 1, 1,
+                              oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard before End");
     }
 
     // SS-1 shops: 2-byte Shop=25 (25, shop id), local face or stand only.

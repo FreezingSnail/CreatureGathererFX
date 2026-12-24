@@ -71,6 +71,15 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             passes = row < 128 && progressBit(row);
             break;
         }
+        case EventOpcode::IfAllCaptainsNotDefeated: {
+            // biug.10 compaction guard: all captain bits 4..=10 set and
+            // this row not yet defeated (rematch train/before). RAM only.
+            const uint8_t row = *p++;
+            passes = (gameState.flags[0] & 0xF0) == 0xF0 &&
+                     (gameState.flags[1] & 0x07) == 0x07 &&
+                     !(row < 128 && progressBit(row));
+            break;
+        }
         case EventOpcode::Say: {
             uint8_t pages = *p++;
             while (pages--) {

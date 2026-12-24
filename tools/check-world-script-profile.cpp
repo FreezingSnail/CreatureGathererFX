@@ -149,6 +149,7 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::IfStation: return "if station";
     case EventOpcode::IfAllCaptains: return "if all_captains";
     case EventOpcode::IfDefeated: return "if defeated";
+    case EventOpcode::IfAllCaptainsNotDefeated: return "if all_captains_not_defeated";
     }
     return "unknown";
 }
@@ -205,6 +206,7 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         width = 1; // skip
         return true;
     case EventOpcode::IfDefeated:
+    case EventOpcode::IfAllCaptainsNotDefeated:
         width = 2; // row, skip
         return true;
     case EventOpcode::SetFlag:
@@ -263,7 +265,8 @@ bool isSupportedOpcode(uint8_t raw) {
            raw == static_cast<uint8_t>(EventOpcode::Station) ||
            raw == static_cast<uint8_t>(EventOpcode::IfStation) ||
            raw == static_cast<uint8_t>(EventOpcode::IfAllCaptains) ||
-           raw == static_cast<uint8_t>(EventOpcode::IfDefeated);
+           raw == static_cast<uint8_t>(EventOpcode::IfDefeated) ||
+           raw == static_cast<uint8_t>(EventOpcode::IfAllCaptainsNotDefeated);
 }
 
 bool isGuard(EventOpcode opcode) {
@@ -275,7 +278,8 @@ bool isGuard(EventOpcode opcode) {
             code <= static_cast<unsigned>(EventOpcode::IfTrainer)) ||
            opcode == EventOpcode::IfStation ||
            opcode == EventOpcode::IfAllCaptains ||
-           opcode == EventOpcode::IfDefeated;
+           opcode == EventOpcode::IfDefeated ||
+           opcode == EventOpcode::IfAllCaptainsNotDefeated;
 }
 
 bool isTerminal(EventOpcode opcode) {
@@ -412,11 +416,13 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 }
             } else if (opcode == EventOpcode::IfTrainer) {
                 guard.a = image[base + pos];
-            } else if (opcode == EventOpcode::IfDefeated) {
+            } else if (opcode == EventOpcode::IfDefeated ||
+                       opcode == EventOpcode::IfAllCaptainsNotDefeated) {
                 guard.a = image[base + pos];
                 if (guard.a >= 128) {
                     return failAt(error, slot, commandOffset,
-                                  "if defeated row " + std::to_string(guard.a) +
+                                  std::string(opcodeName(opcode)) + " row " +
+                                      std::to_string(guard.a) +
                                       " is at or beyond the chest base 128");
                 }
             } else if (opcode == EventOpcode::IfStation) {
@@ -665,7 +671,8 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                   triggerName(trigger));
             }
             if ((guard.kind == EventOpcode::IfAllCaptains ||
-                 guard.kind == EventOpcode::IfDefeated) &&
+                 guard.kind == EventOpcode::IfDefeated ||
+                 guard.kind == EventOpcode::IfAllCaptainsNotDefeated) &&
                 trigger != Trigger::Face) {
                 return failAt(error, slot, guard.offset,
                               std::string(opcodeName(guard.kind)) +
@@ -680,6 +687,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             }
             if (battleHook && (guard.kind == EventOpcode::IfTrainer ||
                                guard.kind == EventOpcode::IfAllCaptains ||
+                               guard.kind == EventOpcode::IfAllCaptainsNotDefeated ||
                                guard.kind == EventOpcode::IfDefeated ||
                                guard.kind == EventOpcode::IfOk ||
                                guard.kind == EventOpcode::IfNotOk)) {
@@ -860,6 +868,37 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                         whenFalse.allCaptainsValue = false;
                         outcomes.push_back({whenTrue, true});
                         outcomes.push_back({whenFalse, false});
+                    }
+                    break;
+                }
+                case EventOpcode::IfAllCaptainsNotDefeated: {
+                    // all-captains AND NOT defeated(row): definite false
+                    // when the row is known defeated; true branch pins
+                    // row-known-not-defeated. Anything else branches.
+                    const uint64_t rowBit = 1ULL << (guard.a % 64);
+                    const uint64_t knownWord =
+                        guard.a < 64 ? state.defeatedKnownLo : state.defeatedKnownHi;
+                    const uint64_t valueWord =
+                        guard.a < 64 ? state.defeatedValueLo : state.defeatedValueHi;
+                    const bool known = (knownWord & rowBit) != 0;
+                    const bool defeated = known && (valueWord & rowBit) != 0;
+                    if (defeated) {
+                        outcomes.push_back({state, false});
+                    } else if (known && state.allCaptainsKnown) {
+                        outcomes.push_back({state, state.allCaptainsValue});
+                    } else {
+                        PathState whenTrue = state;
+                        if (guard.a < 64) {
+                            whenTrue.defeatedKnownLo |= rowBit;
+                            whenTrue.defeatedValueLo &= ~rowBit;
+                        } else {
+                            whenTrue.defeatedKnownHi |= rowBit;
+                            whenTrue.defeatedValueHi &= ~rowBit;
+                        }
+                        whenTrue.allCaptainsKnown = true;
+                        whenTrue.allCaptainsValue = true;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({state, false});
                     }
                     break;
                 }

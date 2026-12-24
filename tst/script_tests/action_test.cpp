@@ -1166,6 +1166,49 @@ void trainerLoweringGoldenTest(TestSuite &t) {
     test.assert(getFlagById(gameState, 22), true,
                 "winning row sets its declared flag exactly once");
 
+    // biug.10 IfAllCaptainsNotDefeated(row): the deduped-rematch face
+    // (grotto chunk compaction). Guarded before+train skip together when
+    // the row is defeated (fallthrough shows the cleared reply) or when
+    // any captain bit is missing.
+    const uint8_t face10[] = {
+        op(EventOpcode::IfAllCaptainsNotDefeated), 1, 4, op(EventOpcode::Say), 1, 0, 8,
+        op(EventOpcode::IfAllCaptainsNotDefeated), 1, 2, op(EventOpcode::Train), 1,
+        op(EventOpcode::IfFlag), 0, 0x10, 4, op(EventOpcode::Say), 1, 0, 9,
+        op(EventOpcode::IfFlag), 0, 0x10, 1, op(EventOpcode::Stop),
+        op(EventOpcode::Say), 1, 0, 12,
+        op(EventOpcode::Train), 0,
+    };
+    loadBody(slot, face10, sizeof(face10));
+    auto runFace10 = [&]() { return vm.runBody(slot, sizeof(face10) + 1, EventFacts()); };
+    // All seven, rematch not defeated -> rematch train with greeting.
+    resetState(); resetProgress();
+    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    request = runFace10();
+    assertRequest(test, request, EventRequestKind::Train, 1, 0, 0,
+                  "biug.10 guard: all-captains-not-defeated selects Train 1");
+    test.assert(dialogText(0), static_cast<uint16_t>(8), "biug.10 guard: rematch greeting");
+    // All seven, rematch defeated -> cleared reply, never re-trains.
+    resetState(); resetProgress();
+    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    progressBit(1, true);
+    request = runFace10();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "biug.10 guard: defeated rematch falls through without Train");
+    test.assert(dialogText(0), static_cast<uint16_t>(9), "biug.10 guard: cleared reply page");
+    // Six of seven -> no rematch; cleared reply (bit 4 set).
+    resetState(); resetProgress();
+    for (uint16_t id = 4; id <= 9; ++id) setFlagById(gameState, id);
+    request = runFace10();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "biug.10 guard: six captains cannot start rematch");
+    test.assert(dialogText(0), static_cast<uint16_t>(9), "biug.10 guard: six-of-seven cleared page");
+    // No captains -> fallback first fight, guard never fires.
+    resetState(); resetProgress();
+    request = runFace10();
+    assertRequest(test, request, EventRequestKind::Train, 0, 0, 0,
+                  "biug.10 guard: no rematch without all captains");
+    test.assert(dialogText(0), static_cast<uint16_t>(12), "biug.10 guard: fallback greeting");
+
     t.addTest(test);
 }
 

@@ -730,7 +730,7 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(8), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(9), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(sizeof(SaveFile), static_cast<size_t>(152), "SaveFile is 152 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
@@ -856,7 +856,7 @@ inline void LureBookLedgerTest(TestSuite &suite) {
 
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(8), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(9), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");

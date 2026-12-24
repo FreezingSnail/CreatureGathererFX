@@ -54,6 +54,9 @@ DialogMenu dialogMenu;
 #endif
 ScriptVm vm;
 uint8_t *buffer;
+#ifdef CGFX_DUNGEON_DEMO
+#include "src/engine/world/DungeonPlay.hpp"
+#endif
 
 // Arduboy2's ARDUBOY_NO_USB entry point removes USB attach and serialEventRun,
 // but this installed mainNoUSB() omits initVariant(). This shipping entry point
@@ -112,6 +115,10 @@ void setup() {
 
     FX::begin(FX_DATA_PAGE, FX_SAVE_PAGE);
     FX::setCursorRange(0, 32767);
+#ifdef CGFX_DUNGEON_DEMO
+    DungeonDemo::boot();
+    return;
+#endif
 #ifdef CGFX_BATTLE_PRESENTATION_SPIKE
     battle_presentation_fixture::shippingSpike();
 #endif
@@ -326,6 +333,11 @@ void loop() {
     FxReadCounter::resetFrame();
 #endif
     arduboy.pollButtons();
+#ifdef CGFX_DUNGEON_DEMO
+    DungeonDemo::frame();
+    FX::display(CLEAR_BUFFER);
+    return;
+#endif
     // Reveal alternating strips from opposite edges over sixteen frames.
     // Keep polling so presses during the wipe never reach the action menu.
     extern uint8_t battleCover;

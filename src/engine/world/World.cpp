@@ -690,7 +690,9 @@ void WorldEngine::moveChar(WorldTransient &world) {
     // invalidated only after the hook because encounter gating is RAM-only.
     // P13: scripted walking reuses this step path but never rolls an
     // encounter or fires a step effect; manual steps keep the ordinary path.
+#ifndef CGFX_DUNGEON_DEMO
     if (scriptSteps == 0) onStep(newLocation);
+#endif
     if (gameState.state == GameState_t::WORLD) {
         TilePropertyWindow::invalidate(world.propertyWindow);
     }
@@ -752,10 +754,15 @@ void WorldEngine::fireStart() {
 }
 
 bool WorldEngine::moveable(const WorldTransient &world) {
+#ifdef CGFX_DUNGEON_DEMO
+    extern bool dungeonCanStep(Direction);
+    return dungeonCanStep(direction(world.motion));
+#else
     int16_t x, y;
     stepXY(gameState.playerLocation, direction(world.motion), x, y);
     return WorldCollision::canEnter(x, y, Chunk::MAP_WIDTH_TILES,
                                     Chunk::MAP_HEIGHT_TILES, world.propertyWindow);
+#endif
 }
 
 void WorldEngine::interact() {

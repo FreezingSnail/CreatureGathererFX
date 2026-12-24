@@ -388,7 +388,7 @@ launch_checkpoint() {
     save_offset_hex=$(printf '0x%06x' "$save_offset")
 
     local run_id tag tag_len tagged_bytes tagged_rounded
-    run_id="$(date -u +%Y%m%dT%H%M%SZ)-$$-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
+    run_id="$(date -u +%y%m%dT%H%M%S)-$$-$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
     tag="cgplay-${run_id}"
     tag_len=${#tag}
     if [ "$tag_len" -le 0 ]; then

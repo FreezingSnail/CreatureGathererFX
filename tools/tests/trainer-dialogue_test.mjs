@@ -27,12 +27,12 @@ const trainers = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s 
 })))
 
 test('trainer greetings preserve all fights and provide distinct challenge pages', () => {
-  assert.equal(trainers.length, 98)
-  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 98)
+  assert.equal(trainers.length, 104)
+  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 104)
 
   const captains = trainers.filter(({captain}) => captain)
   const regulars = trainers.filter(({captain}) => !captain)
-  assert.equal(captains.length, 8) // 7 first fights + Shellstone rematch (biug.9)
+  assert.equal(captains.length, 14) // 7 first fights + 7 rematches (biug.9/.10)
   assert.equal(regulars.length, 90)
 
   const greetings = trainers.map(({captain, pages}) => captain ? pages.at(-1) : pages[0])
