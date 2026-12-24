@@ -11,7 +11,8 @@
 
 - The bag is one Player-owned inventory (24 lure counts + 8 consumable counts, saturating at 99) and is the same instance used by the lure box, battles and the world.
 - First-beta heal rewards: item 0/1, count 1 each, awarded on ordinary wild wins in the area.
-- The bag UI contract is a non-wrapping 4-row list; the world root menu exposes BAG / COLLECTION / SAVE / COMPENDIUM / LURE BOOK, with SAVE publishing an explicit checkpoint (`docs/save-system.md`); the battle item page remains planned under `jp8.5.19`.
+- BAG shows three illustrated stacks at a time. Up and down scroll without wrapping. Press A to inspect an item, left or right to browse its neighbors, and B to return to the list. Inspection never spends stock. The battle healing picker and shops retain four rows.
+- Each zoom page pairs a 48×48 portrait with the item effect or lure tier and up to five lines of flavor text. The game draws the current spendable quantity over the packed artwork.
 
 ## Renewable lures
 

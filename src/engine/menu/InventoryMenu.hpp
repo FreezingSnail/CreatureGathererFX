@@ -8,15 +8,19 @@
 #include "../../lib/uint24.h"
 #include "MenuIntent.hpp"
 
-// A four-row bag page: the ListView window plus the cached name addresses for
-// exactly those rows. Names are resolved on open and scroll only; draw reads
-// the cache. The world overlay instance lives in file statics, not ModeState.
+// Shop, treasure and battle healing cache four labels. The world bag
+// instead caches every spendable packed item index for its frozen lifetime.
 struct InventoryMenu {
     ListView view;
-    uint8_t rowId[4];
-    uint8_t rowKind[4];
-    uint24_t rowName[4][2];
-    // Bag/heal pages store each row's name-part count; the shop page overlays
+    union {
+        struct {
+            uint8_t rowId[4];
+            uint8_t rowKind[4];
+            uint24_t rowName[4][2];
+        };
+        uint8_t bagIds[30];
+    };
+    // Heal pages store each row's name-part count; the shop page overlays
     // the same 4 bytes with its cached row prices (1..255). The byte at offset
     // 40 is the bag page's healMask; the shop never reads it.
     union {
@@ -35,7 +39,7 @@ static_assert(sizeof(InventoryMenu) == 52, "host uint24_t padding must remain un
 #endif
 
 // The box lure picker's five-row name cache (35 B on AVR). It is declared
-// here, beside the four-row bag page, so both owners share one row page.
+// here, beside the inventory cache, so both owners share one row page.
 struct LurePickerRowCache {
     uint8_t id[5];
     uint24_t name[5][2];
@@ -77,8 +81,8 @@ uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part);
 void cacheTreasureRow(uint8_t reward);
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
-// Visible-row intent: index is the row inside the window, so the caller reads
-// rowKind[index]/rowId[index] and mixed lure/consumable rows never alias.
+// The bag selection is a visible row. Its packed item index lives at
+// bagIds[view.windowStart + index].
 // Returns {None, 0} while the bag is empty.
 MenuIntent inventoryMenuSelect(const InventoryMenu &m);
 void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv);
@@ -98,8 +102,11 @@ constexpr uint8_t INVENTORY_MENU_DOWN = 1u << 1;
 constexpr uint8_t INVENTORY_MENU_A = 1u << 2;
 constexpr uint8_t INVENTORY_MENU_B = 1u << 3;
 
+constexpr uint8_t INVENTORY_MENU_LEFT = 1u << 4;
+constexpr uint8_t INVENTORY_MENU_RIGHT = 1u << 5;
+
 // Frozen-world bag page. A fresh B opens only while the world is idle; A
-// selects without ever taking an item; B closes. Returns true while the overlay
+// inspects without taking an item; B backs out one level. Returns true while the overlay
 // owns the world frame so the caller must not step or interact.
 bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventory &inv);
 bool inventoryMenuWorldOpen();

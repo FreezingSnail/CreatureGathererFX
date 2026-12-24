@@ -323,7 +323,7 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(collectionMenuWorldPage(), CollectionPage::Root, "root cursor stays on BAG");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory()),
                 true, "A opens the selected page");
-    test.assert(inventoryMenuWorldOpen(), true, "A on BAG opens the four-row bag page");
+    test.assert(inventoryMenuWorldOpen(), true, "A on BAG opens the three-row bag page");
     test.assert(collectionMenuWorldPage(), CollectionPage::Bag, "bag page is current");
     test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()),
                 true, "B closes the bag page");

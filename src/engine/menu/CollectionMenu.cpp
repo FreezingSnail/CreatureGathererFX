@@ -334,7 +334,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         openRoot();
         return true;
     case CollectionPage::Bag:
-        // The bag owns its four-row page and edges; B returns to this root.
+        // The bag owns its list and detail pages. B backs out one level.
         inventoryMenuWorldInput(edges, true, inv);
         if (!inventoryMenuWorldOpen())
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);

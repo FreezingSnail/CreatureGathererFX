@@ -13,9 +13,7 @@
 #include "../../player/Player.hpp"
 #include "../PpGlyph.hpp"
 #include "../battle/DuelView.hpp"
-#if !defined(TEST) && !defined(FX_READ_COUNTER)
-#include "../../fxdata.h"
-#endif
+#include "../../common.hpp"
 
 extern Player player;
 
@@ -52,41 +50,37 @@ uint8_t cacheItemRow(InventoryMenu &m, uint8_t row, item::ItemKind kind,
     return 0; // raw label addresses need no FX string-table reads
 }
 
-// Resolve the visible bag/heal rows into the shared cache; returns the name
-// table lookups so the caller can declare the transition. Lures keep two
-// parts, consumables one.
-uint8_t healNthId(uint8_t mask, uint8_t nth) {
-    for (uint8_t id = 0; id < item::CONSUMABLE_COUNT; ++id) {
-        if ((mask & (1u << id)) == 0) continue;
-        if (nth == 0) return id;
-        --nth;
+// Walk the heal mask once, skipping matches above the visible window.
+uint8_t refreshHealRows(InventoryMenu &m) {
+    uint8_t skip = m.view.windowStart;
+    uint8_t row = 0;
+    memset(m.rowParts, 0, sizeof(m.rowParts));
+    uint8_t mask = m.healMask;
+    for (uint8_t id = 0; mask; mask >>= 1, ++id) {
+        if (!(mask & 1)) continue;
+        if (skip) { --skip; continue; }
+        cacheItemRow(m, row++, item::ItemKind::Consumable, id);
+        if (row == kVisibleRows) break;
     }
-    return 0xFF;
-}
-uint8_t refreshRows(InventoryMenu &m, const item::Inventory &inv, bool heal) {
-    uint8_t reads = 0;
-    for (uint8_t row = 0; row < kVisibleRows; ++row) {
-        // rowParts 0 marks an unused row; visible rows overwrite every field.
-        m.rowParts[row] = 0;
-        const uint8_t nth = static_cast<uint8_t>(m.view.windowStart + row);
-        if (nth >= m.view.itemCount) continue;
-        item::ItemKind kind = item::ItemKind::Consumable;
-        uint8_t id;
-        if (heal) {
-            id = healNthId(m.healMask, nth);
-            if (id == 0xFF) continue;
-        } else {
-            if (!item::inventoryNthNonZero(inv, nth, kind, id)) continue;
-        }
-        reads = static_cast<uint8_t>(reads + cacheItemRow(m, row, kind, id));
-    }
-    return reads;
+    return 0;
 }
 
 // The world bag page lives outside the 193-byte ModeState union but shares
 // its 41 bytes with the mutually exclusive box lure picker rows (A16). The
 // open flag stays outside the reused rows.
-bool bagOpen = false;
+enum : uint8_t { Closed, BagList, BagZoom };
+uint8_t bagPage;
+constexpr uint8_t kLureLabels = 22;
+constexpr uint24_t kBagArt = lureItemLabels + 30 * 160;
+static_assert(kLureLabels + item::CONSUMABLE_COUNT == sizeof(InventoryMenu::bagIds),
+              "Bag cache must hold every packed item");
+static_assert(menuPages - kBagArt == 46UL * 1024,
+              "Regenerate with cgfx-tools supporting illustrated bag pages");
+__attribute__((noinline)) uint8_t quantity(const item::Inventory &inv, uint8_t index) {
+    return index < kLureLabels
+        ? item::inventorySpendableCount(inv, item::ItemKind::Lure, index)
+        : inv.consumables[index - kLureLabels];
+}
 
 uint8_t buildHealMask(const item::Inventory &inv, uint8_t &reads,
                       uint8_t &count) {
@@ -116,12 +110,10 @@ void cacheTreasureRow(uint8_t reward) {
 }
 
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv) {
-    m.view.itemCount = item::inventoryNonZeroCount(inv);
-    m.view.rows = kVisibleRows;
-    m.view.windowStart = 0;
-    m.view.cursor = 0;
+    m.view = {0, 3, 0, 0};
     m.healMask = 0;
-    FxReadCounter::transitionExact(refreshRows(m, inv, false));
+    for (uint8_t i = 0; i < sizeof(m.bagIds); ++i)
+        if (quantity(inv, i)) m.bagIds[m.view.itemCount++] = i;
 }
 
 void inventoryMenuOpenHeal(InventoryMenu &m, const item::Inventory &inv) {
@@ -132,16 +124,16 @@ void inventoryMenuOpenHeal(InventoryMenu &m, const item::Inventory &inv) {
     m.view.rows = kVisibleRows;
     m.view.windowStart = 0;
     m.view.cursor = 0;
-    reads = static_cast<uint8_t>(reads + refreshRows(m, inv, true));
+    reads = static_cast<uint8_t>(reads + refreshHealRows(m));
     FxReadCounter::transitionExact(reads);
 }
 
-void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &inv, int8_t delta) {
+void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t delta) {
     const uint8_t before = m.view.windowStart;
     listViewMove(m.view, delta);
     // Only a scrolled window changes which names are visible.
     const uint8_t reads =
-        before != m.view.windowStart ? refreshRows(m, inv, true) : 0;
+        before != m.view.windowStart ? refreshHealRows(m) : 0;
     FxReadCounter::transitionExact(reads);
 }
 
@@ -154,12 +146,8 @@ MenuIntent inventoryMenuSelectHeal(const InventoryMenu &m) {
 }
 
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta) {
-    const uint8_t before = m.view.windowStart;
+    (void)inv;
     listViewMove(m.view, delta);
-    // Cursor moves inside the window keep every cached name; only a scroll
-    // changes which items the four rows show.
-    if (before != m.view.windowStart)
-        FxReadCounter::transitionExact(refreshRows(m, inv, false));
 }
 
 MenuIntent inventoryMenuSelect(const InventoryMenu &m) {
@@ -194,7 +182,7 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
         const bool selected =
             static_cast<uint8_t>(m.view.windowStart + row) == m.view.cursor;
         if (selected) Blit::fillRectInBounds(12, y, 116, 8, WHITE);
-        drawText(17, y, m.rowName[row][0], itemPartWidth(kind, id, 0),
+        drawText(17, y, m.rowName[row][0], 80,
                  selected ? 1 : 0);
     }
 }
@@ -204,30 +192,44 @@ void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv) {
 }
 
 bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventory &inv) {
-    if (!bagOpen) {
-        if ((edges & INVENTORY_MENU_B) == 0 || !worldIdle) return false;
-        inventoryMenuOpen(worldOverlayRows.bag, inv);
-        bagOpen = true;
-        return true;
+    InventoryMenu &m = worldOverlayRows.bag;
+    if (!bagPage) {
+        if (!(edges & INVENTORY_MENU_B) || !worldIdle) return false;
+        inventoryMenuOpen(m, inv);
+        bagPage = BagList;
+    } else if (edges & INVENTORY_MENU_B) {
+        --bagPage;
+    } else if (edges & INVENTORY_MENU_A) {
+        if (m.view.itemCount) bagPage = BagZoom;
+    } else {
+        if (bagPage == BagZoom) edges |= edges >> 4;
+        if (edges & INVENTORY_MENU_UP) listViewMove(m.view, -1);
+        else if (edges & INVENTORY_MENU_DOWN) listViewMove(m.view, 1);
     }
-    if (edges & INVENTORY_MENU_B) {
-        bagOpen = false;
-        return true;
-    }
-    if (edges & INVENTORY_MENU_UP) {
-        inventoryMenuMove(worldOverlayRows.bag, inv, -1);
-    } else if (edges & INVENTORY_MENU_DOWN) {
-        inventoryMenuMove(worldOverlayRows.bag, inv, 1);
-    }
-    // A only marks a selection through inventoryMenuSelect(); the overlay
-    // never takes an item.
     return true;
 }
 
-bool inventoryMenuWorldOpen() { return bagOpen; }
+bool inventoryMenuWorldOpen() { return bagPage != Closed; }
 
 void inventoryMenuWorldDraw(const item::Inventory &inv) {
-    if (bagOpen) drawInventoryMenu(worldOverlayRows.bag, inv);
+    if (!bagPage) return;
+    const InventoryMenu &m = worldOverlayRows.bag;
+    const bool zoom = bagPage == BagZoom;
+    // The final page is the empty list backdrop. Its message is covered
+    // by the first populated row. Zoom pages begin after 60 row strips.
+    uint8_t i = zoom ? m.view.cursor : m.view.windowStart;
+    if (!zoom)
+        FX::readDataBytes(kBagArt + 180u * 256u, Arduboy2Base::sBuffer, 1024);
+    for (uint8_t y = zoom ? 0 : 1; y < 4 && i < m.view.itemCount; ++y, ++i) {
+        const uint8_t index = m.bagIds[i];
+        const uint8_t strip = zoom ? 60 + 4 * index
+                                   : index + (i == m.view.cursor ? 30 : 0);
+        FX::readDataBytes(kBagArt + (uint16_t(strip) << 8),
+                          Arduboy2Base::sBuffer + (uint16_t(y) << 8),
+                          zoom ? 1024 : 256);
+        PpGlyph::number(113, zoom ? 2 : y * 16 + 5, quantity(inv, index));
+        if (zoom) break;
+    }
 }
 
 namespace {

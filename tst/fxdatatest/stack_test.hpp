@@ -112,7 +112,7 @@ inline StoreRecord menuCreature(uint8_t id, uint16_t exp, uint8_t hpEncoded)
 // rhs7: the world BAG/COLLECTION root, list and party-slot pages plus the
 // confirmed swap run through the same entry points WorldEngine::update calls:
 // collectionMenuWorldInput()/collectionMenuWorldApplyChoice() with the real
-// four-row caches, the real v3 store and the real FX name lookups. The store is
+// bag and collection caches, the real v3 store and FX lookups. The store is
 // provisioned the same way the collection device suite does it (erase both
 // checkpoint sectors, start fresh, add two instances) because the painted suite
 // otherwise starts from an uninitialised store. Rows are ascending stable
@@ -155,6 +155,9 @@ __attribute__((noinline)) inline void runWorldMenuChain()
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldDraw(bag);
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuWorldDraw(bag); // zoom
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
 
     // Root -> COLLECTION opens the four-row list (bounded store scan + the

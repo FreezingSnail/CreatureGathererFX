@@ -391,6 +391,12 @@ uint8_t pickerButtons() {
     const uint8_t edges = static_cast<uint8_t>(
         arduboy.currentButtonState & ~arduboy.previousButtonState);
     uint8_t buttons = 0;
+#ifndef WORLD_TEST
+    if (inventoryMenuWorldOpen()) {
+        if (edges & LEFT_BUTTON) buttons |= INVENTORY_MENU_LEFT;
+        if (edges & RIGHT_BUTTON) buttons |= INVENTORY_MENU_RIGHT;
+    }
+#endif
     if (edges & UP_BUTTON) buttons |= LureZone::PICKER_BTN_UP;
     if (edges & DOWN_BUTTON) buttons |= LureZone::PICKER_BTN_DOWN;
     if (edges & A_BUTTON) buttons |= LureZone::PICKER_BTN_A;

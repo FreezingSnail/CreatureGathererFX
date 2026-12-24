@@ -237,11 +237,11 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(inventory, /id < item::CONSUMABLE_COUNT &&\s*part == 0\s*\? 80\s*: 0/);
   const inventoryRows = inventory.match(
     /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \([^\n]*>= m\.view\.itemCount\)\s*continue;/);
-  assert.ok(inventoryRows, 'bag rows step y and skip absent rows without resetting');
+  assert.ok(inventoryRows, 'compact labels step y and skip absent rows without resetting');
   assert.deepEqual([0, 1, 2, 3].map((row) =>
     Number(inventoryRows[1]) + row * Number(inventoryRows[2])), [8, 21, 34, 47],
-    'bag row positions from the stepped loop');
-  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], itemPartWidth\(kind, id, 0\),\s*selected \? 1 : 0\);/);
+    'compact label positions from the stepped loop');
+  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], 80,\s*selected \? 1 : 0\);/);
   assert.doesNotMatch(inventory, /drawText\(66, y,/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
   assert.match(inventory, /if \(selected\) Blit::fillRectInBounds\(12, y, 116, 8, WHITE\);/);
@@ -596,5 +596,37 @@ test('field previews match every front sprite, name and choice in the packed car
     drawLabel(expected, 55, 49, 'B DECLINE');
     blit(expected, 2, 16, 48, 48, addressOf('battleSprites48') + 4, id * 2, true);
     assert.deepEqual(menuFrame('fieldPages', 5 + id), expected, name);
+  }
+});
+
+test('illustrated bag has 30 zoom cards with the corresponding file-backed notes', () => {
+  const art = addressOf('lureItemLabels') + 30 * 160;
+  assert.equal(addressOf('menuPages') - art, 47104);
+  const notes = (type) => read('data/text/' + type + '-flavor.md')
+    .split(/^## [^\n]+$/m).slice(1).map(body => body.trim().split(/\s+/));
+  const lures = notes('lure'), supplies = notes('consumable');
+  assert.equal(lures.length, 14);
+  assert.equal(supplies.length, 8);
+  for (let i = 0; i < 30; i++) {
+    const words = i < 22 ? lures[i < 12 ? Math.floor(i / 3) : i - 8] : supplies[i - 22];
+    const frame = frame0();
+    blit(frame, 0, 0, 128, 64, art + 60 * 256, i);
+    assert.ok(lit(frame, 1, 14, 48, 48) > 0, itemLabels[i]);
+    assert.equal(lit(frame, 113, 2, 8, 5), 0, 'room for the live count');
+    const expected = frame0();
+    let x = 52, y = 25;
+    for (const word of words) {
+      if (x + word.length * GLYPH > WIDTH) { x = 52; y += 8; }
+      for (const ch of word) {
+        // Letters and numbers use the same glyph cells as the device font.
+        if (ch >= '0' && ch <= 'z') drawGlyph(expected, x, y, ch);
+        else { x += GLYPH; continue; }
+        for (let r = y; r < y + 6; r++)
+          assert.deepEqual(frame.slice(r*128+x,r*128+x+5), expected.slice(r*128+x,r*128+x+5),
+            itemLabels[i] + ' at ' + x + ',' + y);
+        x += GLYPH;
+      }
+      x += GLYPH;
+    }
   }
 });

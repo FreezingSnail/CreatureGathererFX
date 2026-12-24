@@ -13,62 +13,118 @@
 // minimal-globals sketch defines only what the linked code references.
 ModeState modeState;
 
-// jp8.4.10: the four-row bag page (world and duel Heal filter) resolves item
-// names and the authored Heal kinds only on open/scroll. Drawing, in-window
-// moves, an empty bag and an all-refused Heal page are steady: zero lookups.
+// World list and zoom art are raw strips after the 30 two-frame labels.
+// The separate four-row Heal filter still resolves its effects on open.
 namespace items_read_test_detail {
+
+// Compare the illustration and name to the packed cart. The right gutter
+// contains the live quantity, so exclude it from the static-art comparison.
+bool bagPixels(uint8_t strip, uint8_t screenPage, uint8_t pages) {
+    uint24_t src = lureItemLabels + 30u * 160u + uint24_t(strip) * 256u;
+    for (uint8_t page = 0; page < pages; ++page) {
+        uint8_t bytes[16];
+        for (uint8_t x = 0; x < 112; x += sizeof(bytes)) {
+            FX::readDataBytes(src + x, bytes, sizeof(bytes));
+            if (memcmp(bytes, Arduboy2Base::sBuffer +
+                       (screenPage + page) * 128u + x, sizeof(bytes))) return false;
+        }
+        src += 128;
+    }
+    return true;
+}
+
+// Read the 3x5 live digit from the quantity strip (including page crossings).
+uint16_t bagDigit(uint8_t y) {
+    uint16_t bits = 0;
+    for (uint8_t row = 0; row < 5; ++row, ++y)
+        for (uint8_t col = 0; col < 3; ++col)
+            if (Arduboy2Base::sBuffer[(y >> 3) * 128u + 113 + col] & (1 << (y & 7)))
+                bits |= 1u << (row * 3 + col);
+    return bits;
+}
 
 void bagPage(FxTest &test) {
     item::Inventory inv;
     item::inventoryClear(inv);
-    InventoryMenu menu = {};
+    InventoryMenu &menu = worldOverlayRows.bag;
 
     FxReadCounter::resetFrame();
-    inventoryMenuOpen(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("empty bag open reads nothing"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("empty bag open is steady"));
-    drawInventoryMenu(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("empty bag draw reads nothing"));
-    test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("empty bag render reads no metadata"));
+    inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
+    test.expectEq(FxReadCounter::count(), 0, F("empty bag open reads nothing"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("empty bag open is steady"));
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(FxReadCounter::count(), 0, F("empty bag draw reads nothing"));
+    test.expectEq(FxReadCounter::renderExact(0), true, F("empty bag render reads no metadata"));
+    test.expectEq(bagPixels(180, 0, 2) && bagPixels(181, 2, 2), true, F("empty bag art"));
     test.expectEq(static_cast<uint8_t>(inventoryMenuSelect(menu).kind),
-                  static_cast<uint8_t>(MenuIntentKind::None),
-                  F("empty bag selects nothing"));
+                  static_cast<uint8_t>(MenuIntentKind::None), F("empty bag selects nothing"));
+    inventoryMenuWorldInput(INVENTORY_MENU_A, false, inv);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
+    test.expectEq(inventoryMenuWorldOpen(), false, F("empty bag skips zoom"));
 
-    // Each item uses one direct label.
+    item::inventoryAdd(inv, item::ItemKind::Lure, 11, 1);
+    item::setHeldLure(11);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(menu.view.itemCount == 0 && bagPixels(181, 2, 2), true, F("held only"));
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
+    item::setHeldLure(255);
+    item::inventoryClear(inv);
     for (uint8_t id = 0; id < 4; ++id)
         item::inventoryAdd(inv, item::ItemKind::Lure, id, 1);
-    item::inventoryAdd(inv, item::ItemKind::Consumable, 4, 1);
+    item::inventoryAdd(inv, item::ItemKind::Consumable, 4, 9);
+    item::inventoryAdd(inv, item::ItemKind::Lure, 3, 1);
+    item::setHeldLure(3); // two owned, one spendable
 
     FxReadCounter::resetFrame();
-    inventoryMenuOpen(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("bag open resolves four lure rows"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("bag open is a transition"));
+    inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
+    test.expectEq(menu.view.rows == 3 && menu.view.itemCount == 5 &&
+                  menu.bagIds[4] == 26, true, F("three rows, five items"));
+    test.expectEq(FxReadCounter::count(), 0, F("bag open reads nothing"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("bag open is steady"));
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(30, 2, 2) && bagPixels(1, 4, 2) &&
+                  bagPixels(2, 6, 2), true, F("first visible items"));
     FxReadCounter::resetFrame();
-    for (uint8_t step = 0; step < 3; ++step)
-        inventoryMenuMove(menu, inv, 1);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("in-window bag moves read nothing"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("in-window bag move is steady"));
+    for (uint8_t step = 0; step < 2; ++step)
+        inventoryMenuWorldInput(INVENTORY_MENU_DOWN, false, inv);
+    test.expectEq(menu.view.windowStart, 0, F("two moves stay visible"));
+    test.expectEq(FxReadCounter::count(), 0, F("in-window bag moves read nothing"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("in-window bag move is steady"));
     FxReadCounter::resetFrame();
-    inventoryMenuMove(menu, inv, 1);
-    test.expectEq(menu.view.windowStart, static_cast<uint8_t>(1),
-                  F("fourth step scrolls the window"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("bag scroll resolves the shifted window"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("bag scroll is a transition"));
-    drawInventoryMenu(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("bag draw reads only the cache"));
-    test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("bag render reads no metadata"));
+    inventoryMenuWorldInput(INVENTORY_MENU_DOWN, false, inv);
+    test.expectEq(menu.view.windowStart, 1, F("third step scrolls"));
+    test.expectEq(FxReadCounter::count(), 0, F("bag scroll reads nothing"));
+    test.expectEq(FxReadCounter::markUpdate(), true, F("bag scroll is steady"));
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(FxReadCounter::count(), 0, F("bag draw reads only the cache"));
+    test.expectEq(FxReadCounter::renderExact(0), true, F("bag render reads no metadata"));
+
+    FxReadCounter::resetFrame();
+    inventoryMenuWorldInput(INVENTORY_MENU_A, false, inv);
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(60 + 4 * 3, 0, 8) && bagDigit(2) == 0x749a,
+                  true, F("zoom lure shows spendable one"));
+    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(60 + 4 * 26, 0, 8) && bagDigit(2) == 0x79ef,
+                  true, F("zoom consumable shows nine"));
+    inventoryMenuWorldInput(INVENTORY_MENU_LEFT, false, inv);
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(60 + 4 * 3, 0, 8), true, F("left restores lure"));
+    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(inventoryMenuWorldOpen() && menu.view.windowStart == 2 &&
+                  menu.view.cursor == 4 && bagPixels(30 + 26, 6, 2) &&
+                  bagDigit(37) == 0x749a && bagDigit(53) == 0x79ef, true, F("B to list"));
+    test.expectEq(inv.lures[3] == 2 && inv.consumables[4] == 9 &&
+                  item::heldLure() == 3, true, F("zoom spends nothing"));
+    test.expectEq(FxReadCounter::markUpdate() && FxReadCounter::renderExact(0) &&
+                  FxReadCounter::count() == 0, true, F("zoom metadata free"));
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
+    test.expectEq(inventoryMenuWorldOpen(), false, F("B closes list"));
+    item::setHeldLure(255);
 }
 
 void healPage(FxTest &test) {

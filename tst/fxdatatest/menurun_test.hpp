@@ -314,7 +314,7 @@ void menuRunPicker(FxTest &test) {
 }
 
 // --- World BAG/COLLECTION root --------------------------------------------
-// Root navigation is RAM-only. The bag page uses the shared four-row cache;
+// Root navigation is RAM-only. The bag page uses three rows of packed art;
 // the collection list resolves one name per occupied visible row on open and on
 // a window scroll, and a swap checks max HP and loads the incoming member.
 void menuRunWorld(FxTest &test) {
@@ -349,7 +349,7 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     test.expectEq(collectionMenuWorldOpen(), false, F("root B closes the menu"));
 
-    // Mixed bag: four lures (two parts) then one consumable (one part).
+    // Mixed bag: four lures then one consumable.
     for (uint8_t id = 0; id < 4; ++id)
         item::inventoryAdd(bag, item::ItemKind::Lure, id, 1);
     item::inventoryAdd(bag, item::ItemKind::Consumable, 4, 1);
@@ -357,11 +357,11 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("bag open uses raw lure labels"));
+                  F("bag open caches illustration IDs"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag open is a transition"));
     FxReadCounter::resetFrame();
-    for (uint8_t step = 0; step < 3; ++step)
+    for (uint8_t step = 0; step < 2; ++step)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("in-window bag moves read nothing"));
@@ -378,7 +378,17 @@ void menuRunWorld(FxTest &test) {
                   F("bag draw reads only the cache"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("bag render reads no metadata"));
+    FxReadCounter::resetFrame();
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
+    collectionMenuWorldDraw(bag);
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Bag &&
+                  worldOverlayRows.bag.view.cursor == 4 && bag.consumables[4] == 1 &&
+                  FxReadCounter::count() == 0 && FxReadCounter::markUpdate() &&
+                  FxReadCounter::renderExact(0), true, F("zoom back to BAG"));
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Root, true, F("bag to root"));
     item::inventoryClear(bag);
 
     // Empty collection list, then a populated one: open/scroll/page/back.

@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xeb40;
-constexpr uint24_t FX_DATA_BYTES = 1326897;
+constexpr uint16_t FX_DATA_PAGE  = 0xea88;
+constexpr uint24_t FX_DATA_BYTES = 1374001;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -902,5 +902,5 @@ constexpr uint24_t lureDrawLabels = 0x0FADB7;
 constexpr uint24_t lureNav = 0x0FB7B7;
 constexpr uint24_t lurePages = 0x0FBC3F;
 constexpr uint24_t lureItemLabels = 0x12003F;
-constexpr uint24_t menuPages = 0x1212FF;
-constexpr uint24_t fieldPages = 0x122B31;
+constexpr uint24_t menuPages = 0x12CAFF;
+constexpr uint24_t fieldPages = 0x12E331;

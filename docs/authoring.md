@@ -74,6 +74,19 @@ needs them before staging. [Overworld exports](overworld-fresh.md) use a
 shared Tiled layout and provide a local command for all nine variants.
 
 
+## Illustrated bag
+
+Edit the eight [consumable notes](../data/text/consumable-flavor.md) and the
+fourteen [lure notes](../data/text/lure-flavor.md). Keep numbered headings in
+order. The zoom view wraps notes to five lines of 15 characters. Lure notes
+also have to fit the book layout below. The compiler reads names and tiers from
+`data/text/strings.txt` and effects from `data/consumables.csv`.
+
+Use opaque 48×48 monochrome PNGs in `images/consumables/00.png` through
+`07.png`. Run `make gen` after edits. The cart contains both list and detail
+art. In the world bag, press A to inspect, left or right to browse, and B to
+return without spending an item. Battle healing uses its own picker.
+
 ## Lure book
 
 Edit [lure-flavor.md](../data/text/lure-flavor.md) like the creature notes.

@@ -752,16 +752,16 @@ inline void LureStationHeldDisplayTest(TestSuite &suite) {
     InventoryMenu menu = {};
     inventoryMenuOpen(menu, bag);
     test.assert(menu.view.itemCount, static_cast<uint8_t>(2), "bag page count excludes held stack");
-    test.assert(menu.rowId[0], static_cast<uint8_t>(2), "bag page skips held-only row");
-    test.assert(menu.rowKind[1], static_cast<uint8_t>(item::ItemKind::Consumable), "second cached row");
+    test.assert(menu.bagIds[0], static_cast<uint8_t>(2), "bag page skips held-only row");
+    test.assert(menu.bagIds[1], static_cast<uint8_t>(25), "second cached row is consumable 3");
     bag.lures[1] = 0; // keep only the held raw-2 stack + consumable
     item::setHeldLure(2); // raw 2 -> spendable 1 count draw
-    InventoryMenu held = {};
-    inventoryMenuOpen(held, bag);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, true, bag);
     test.assert(item::inventorySpendableCount(bag, item::ItemKind::Lure, 2),
                 static_cast<uint8_t>(1), "held stack spendable count 1");
     memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    drawInventoryMenu(held, bag);
+    inventoryMenuWorldDraw(bag);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, bag);
     uint8_t heldPixels[Arduboy2Base::BUFFER_BYTES];
     memcpy(heldPixels, Arduboy2Base::sBuffer, sizeof(heldPixels));
     // Reference bag with the same visible items and raw count 1 (no hold).
@@ -770,10 +770,10 @@ inline void LureStationHeldDisplayTest(TestSuite &suite) {
     item::inventoryAdd(ref, item::ItemKind::Lure, 2, 1);
     item::inventoryAdd(ref, item::ItemKind::Consumable, 3, 1);
     item::setHeldLure(item::LURE_COUNT + 1);
-    InventoryMenu refMenu = {};
-    inventoryMenuOpen(refMenu, ref);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, true, ref);
     memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    drawInventoryMenu(refMenu, ref);
+    inventoryMenuWorldDraw(ref);
+    inventoryMenuWorldInput(INVENTORY_MENU_B, false, ref);
     test.assert(memcmp(heldPixels, Arduboy2Base::sBuffer, sizeof(heldPixels)) == 0,
                 true, "bag draw shows spendable held count");
 
