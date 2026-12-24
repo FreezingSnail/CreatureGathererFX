@@ -87,6 +87,7 @@ const art={
  crystal:[0,0x0180,0x03c0,0x07e0,0x0db0,0x1998,0x37ec,0x366c,0x366c,0x366c,0x366c,0x1db8,0x0bd0,0x05a0,0x0240,0x0180]
 }
 const strings=read('data/text/strings.txt','utf8')
+const supplyNotes=notes('consumable')
 const supplies=read('data/consumables.csv','utf8').trim().split(/\r?\n/).slice(2).map(row=>{
  const [id,kind,arg]=row.split(',')
  const key=strings.match(new RegExp('consumable'+id+'\\s*=\\s*"([^"]+)"'))[1]
@@ -102,7 +103,9 @@ const supplies=read('data/consumables.csv','utf8').trim().split(/\r?\n/).slice(2
   }
   return dot(u,v)
  })
- return {name:key[0].toUpperCase()+key.slice(1),kind,arg:Number(arg),pic}
+ const entry=supplyNotes[id]
+ if(entry?.name.toLowerCase()!==key||!entry.note)throw Error('Missing bag note for '+key)
+ return {name:entry.name,note:entry.note,kind,arg:Number(arg),pic}
 })
 const out='docs/compendium-mock.html', base=read(out,'utf8')
 const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas,townArt,supplies})+'</script>')

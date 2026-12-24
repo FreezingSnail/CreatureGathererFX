@@ -168,9 +168,11 @@ test('bag shows supply art and held lures, and inspection preserves stock and cu
  d.render()
  for(const [i,item] of rows.entries()){
   assert.equal(atob(item.pic).length,288)
+  assert.ok(item.note.trim().length>0)
   const before=d.pixels.slice()
   d.input('a')
   assert.equal(d.screen()[1],1)
+  assert.ok(d.pixels.slice(25*128).some((bit,k)=>bit&&k%128>=52),'visible bag note')
   d.input('right');d.input('left');d.input('b')
   assert.equal(d.screen()[2],i)
   assert.deepEqual(d.pixels,before)
