@@ -35,6 +35,12 @@ extern uint16_t flag_started;
 extern uint16_t flag_shellstone_complete;
 
 extern uint16_t flag_signal_bell;
+extern uint16_t flag_huskfield_complete;
+extern uint16_t flag_dewcap_complete;
+extern uint16_t flag_market_complete;
+extern uint16_t flag_crystal_complete;
+extern uint16_t flag_fossil_complete;
+extern uint16_t flag_reliquary_complete;
 
 namespace shellstone_journey_detail {
 
@@ -169,7 +175,7 @@ void wireBytes(const SaveFile &snap, uint8_t *wire) {
 
 #include "journey_routes.hpp"
 
-inline void test_shellstone_journey(FxTest &test) {
+inline uint8_t setup_through_bay_reboot(FxTest &test) {
     bool ok = true;
 
     // --- clean boot, start cue, guide gift --------------------------------
@@ -471,6 +477,21 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(36, 79) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Bay grass to captain 25
+    // Locked hint: facing the captain before the Signal Bell rings shows
+    // the lighthouse hint and starts no battle (biug.9 regression leg).
+    face(Direction::DOWN);
+    ok = pressA();
+    JOURNEY_CHECK(ok); // locked hint press stays world
+    JOURNEY_CHECK(gameState.state == GameState_t::WORLD); // locked hint world state
+    JOURNEY_CHECK(dialogMenu.dialogCount == 2); // locked hint queued
+    JOURNEY_CHECK(dialogMenu.peek()); // locked hint before bell
+    ok = !getFlagById(gameState, flag_shellstone_complete) &&
+         !getFlagById(gameState, flag_signal_bell);
+    JOURNEY_CHECK(ok); // locked hint flags unset
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek()); // locked hint page2
+    pressA();
+    JOURNEY_CHECK(!dialogMenu.peek()); // locked hint closed
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok = greetTrainer<pressA>() &&
@@ -479,6 +500,38 @@ inline void test_shellstone_journey(FxTest &test) {
          battleSession().state().active[1].id == 43 &&
          battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // trainer25 entry
+    // Original-fight loss: defeat recovery returns home and commits
+    // nothing; walking back and facing the captain retries the same fight.
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 88, 10});
+    worldFrame(0, 0);
+    ok = gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
+         !getFlagById(gameState, flag_shellstone_complete) &&
+         getFlagById(gameState, flag_beta_complete);
+    JOURNEY_CHECK(ok); // trainer25 loss commits nothing
+    pressA();
+    JOURNEY_CHECK(!dialogMenu.peek()); // trainer25 loss say closed
+    ok = walk(Direction::UP, 2) && walkTrail() && walk(Direction::LEFT, 3);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(41, 74);
+    JOURNEY_CHECK(ok); // trainer25 loss return board
+    ok = pressA() && gameState.state == GameState_t::WORLD &&
+         gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
+    JOURNEY_CHECK(ok); // trainer25 loss return crossing
+    rngSeed(MISS_SEED);
+    ok = walk(Direction::LEFT, 2) && walk(Direction::DOWN, 5);
+    ok &= gameState.state == GameState_t::WORLD &&
+          gameState.playerLocation == at(36, 79) && !dialogMenu.peek();
+    JOURNEY_CHECK(ok); // trainer25 loss return captain
+    face(Direction::DOWN);
+    ok = greetTrainer<pressA>() &&
+         battleSession().isActive() && battleSession().state().trainer &&
+         battleSession().state().trainerId == 88 &&
+         battleSession().state().active[1].id == 43 &&
+         battleSession().state().active[1].level == 8;
+    JOURNEY_CHECK(ok); // trainer25 retry entry
     const uint8_t records25 = occupiedRecords();
     StoreRecord exp25Before = {};
     storeRead(storePartySlot(0), exp25Before);
@@ -547,7 +600,14 @@ inline void test_shellstone_journey(FxTest &test) {
                                         LURE_ITEM) == 0 &&
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
     JOURNEY_CHECK(ok); // Bay reboot restores v7
+    return bayHP;
+}
 
+inline void test_shellstone_journey(FxTest &test) {
+    bool ok = true;
+    const uint8_t bayHP = setup_through_bay_reboot(test);
+    (void)ok;
+    player.creatureHPs[0] = bayHP; // undo defeat-recovery heal for Bay tail checks
     // Inspect the actual packed ground on both approaches to the Bay.
     auto packedWord = [](uint8_t x, uint8_t y) -> uint16_t {
         const uint32_t offset =

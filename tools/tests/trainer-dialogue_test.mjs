@@ -12,11 +12,14 @@ function authoredPages(body) {
 }
 
 // biug.8 cutover: greetings live on the map-native trainer records;
-// dense row = sorted-key index (the packed save-bit row).
-const sortedKeys = map.trainers.map(t => t.key).sort()
+// dense row = packed save-bit row. Initial battles pack in sorted-key
+// order (trainer, stage); `rematch` stages append after them (biug.9).
+const battleKeys = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s => [t.key, s.key]))
+  .sort((a, b) => (a[1] === 'rematch') - (b[1] === 'rematch') || a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))
+const rowOf = new Map(battleKeys.map(([tk, sk], i) => [`${tk}/${sk}`, i]))
 const trainers = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s => ({
   key: t.key,
-  trainerId: sortedKeys.indexOf(t.key),
+  trainerId: rowOf.get(`${t.key}/${s.key}`),
   captain: t.role === 'captain',
   name: t.name,
   pages: authoredPages(s.battle.before ?? ''),
@@ -24,12 +27,12 @@ const trainers = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s 
 })))
 
 test('trainer greetings preserve all fights and provide distinct challenge pages', () => {
-  assert.equal(trainers.length, 97)
-  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 97)
+  assert.equal(trainers.length, 98)
+  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 98)
 
   const captains = trainers.filter(({captain}) => captain)
   const regulars = trainers.filter(({captain}) => !captain)
-  assert.equal(captains.length, 7)
+  assert.equal(captains.length, 8) // 7 first fights + Shellstone rematch (biug.9)
   assert.equal(regulars.length, 90)
 
   const greetings = trainers.map(({captain, pages}) => captain ? pages.at(-1) : pages[0])

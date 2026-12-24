@@ -490,6 +490,11 @@ const OpponentSeed opponentSeeds[] PROGMEM = {
         { 0, 0, 0 },
     },
     {
+        { 5, 18, 12 },
+        { 8, 18, 26 },
+        { 41, 17, 6 },
+    },
+    {
         { 31, 24, 29 },
         { 29, 24, 3 },
         { 30, 24, 13 },
@@ -525,4 +530,4 @@ const OpponentSeed opponentSeeds[] PROGMEM = {
         { 7, 24, 1 },
     },
 };
-constexpr uint8_t opponentSeedCount = 104;
+constexpr uint8_t opponentSeedCount = 105;

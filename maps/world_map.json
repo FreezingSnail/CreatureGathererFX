@@ -67094,6 +67094,57 @@
    "y": 80,
    "stages": [
     {
+     "key": "rematch",
+     "when": {
+      "set": [
+       "flag_crystal_complete",
+       "flag_dewcap_complete",
+       "flag_fossil_complete",
+       "flag_huskfield_complete",
+       "flag_market_complete",
+       "flag_reliquary_complete",
+       "flag_shellstone_complete"
+      ],
+      "unset": []
+     },
+     "battle": {
+      "persona": "random",
+      "team": [
+       {
+        "creature": "ShatterCrab",
+        "level": 18,
+        "custom": [
+         "earth",
+         "fire"
+        ]
+       },
+       {
+        "creature": "BiggestSquid",
+        "level": 18,
+        "custom": [
+         "water",
+         "fire",
+         "plant"
+        ]
+       },
+       {
+        "creature": "SpireSquid",
+        "level": 17,
+        "custom": [
+         "water",
+         "earth"
+        ]
+       }
+      ],
+      "before": "Shellstone Captain|Once more!",
+      "win": {
+       "set": [],
+       "say": "The crews sail|under fair skies"
+      },
+      "revisit": "Fair winds|and fair seas."
+     }
+    },
+    {
      "key": "cleared",
      "when": {
       "set": [

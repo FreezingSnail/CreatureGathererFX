@@ -8,8 +8,8 @@
 
 void OpponentTest(TestSuite &t) {
     Test test = Test(__func__);
-    // biug.8: packed row 102 is library/opening-trio (the old CSV row 0 team).
-    OpponentSeed seed = readOpponentSeed(102);
+    // biug.8: packed row 103 is library/opening-trio (the old CSV row 0 team).
+    OpponentSeed seed = readOpponentSeed(103);
     test.addToLog("creature 1 id: " + std::to_string(seed.firstCreature.id) + " lvl " + std::to_string(seed.firstCreature.lvl) + " mask " +
                   std::to_string(seed.firstCreature.attackMask));
     test.addToLog("creature 2 id: " + std::to_string(seed.secondCreature.id) + " lvl " + std::to_string(seed.secondCreature.lvl) +
