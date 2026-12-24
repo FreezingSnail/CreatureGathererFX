@@ -7,6 +7,7 @@
 #include "../lib/FxReadCounter.hpp"
 #include "../globals.hpp"
 #include "../item/Inventory.hpp"
+#include "../save/SaveFile.hpp"
 #include <stdint.h>
 
 
@@ -58,6 +59,18 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             FxReadCounter::transitionCurrent();
             p += 2;
             break;
+        case EventOpcode::IfAllCaptains:
+            // Derived all-cleared predicate (biug.4 Lowering B): shipping
+            // captain bits 4..=10 — byte0 0xF0 (bits 4..7) and byte1 0x07
+            // (bits 8..10). No FX metadata read: flags live in saveState.
+            passes = (gameState.flags[0] & 0xF0) == 0xF0 &&
+                     (gameState.flags[1] & 0x07) == 0x07;
+            break;
+        case EventOpcode::IfDefeated: {
+            const uint8_t row = *p++;
+            passes = row < 128 && progressBit(row);
+            break;
+        }
         case EventOpcode::Say: {
             uint8_t pages = *p++;
             while (pages--) {

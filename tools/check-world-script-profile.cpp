@@ -147,6 +147,8 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::Arena: return "arena";
     case EventOpcode::Station: return "station";
     case EventOpcode::IfStation: return "if station";
+    case EventOpcode::IfAllCaptains: return "if all_captains";
+    case EventOpcode::IfDefeated: return "if defeated";
     }
     return "unknown";
 }
@@ -199,6 +201,12 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::IfStation:
         width = 3; // site, phase, skip
         return true;
+    case EventOpcode::IfAllCaptains:
+        width = 1; // skip
+        return true;
+    case EventOpcode::IfDefeated:
+        width = 2; // row, skip
+        return true;
     case EventOpcode::SetFlag:
     case EventOpcode::ClearFlag:
         width = 2; // saved byte, bit mask
@@ -247,13 +255,15 @@ bool isSupportedOpcode(uint8_t raw) {
         raw == static_cast<uint8_t>(EventOpcode::Harvest) ||
         raw == static_cast<uint8_t>(EventOpcode::IfStage)) return false;
     // Frozen 0..23 plus FF-1 Field=24, SS-1 Shop=25, AR-1 Arena=26 and the
-    // sparse LS1/LS2 assignments 27/28.
+    // sparse LS1/LS2 assignments 27/28, plus biug.4 guards 29/30.
     return raw <= static_cast<uint8_t>(EventOpcode::Move) ||
            raw == static_cast<uint8_t>(EventOpcode::Field) ||
            raw == static_cast<uint8_t>(EventOpcode::Shop) ||
            raw == static_cast<uint8_t>(EventOpcode::Arena) ||
            raw == static_cast<uint8_t>(EventOpcode::Station) ||
-           raw == static_cast<uint8_t>(EventOpcode::IfStation);
+           raw == static_cast<uint8_t>(EventOpcode::IfStation) ||
+           raw == static_cast<uint8_t>(EventOpcode::IfAllCaptains) ||
+           raw == static_cast<uint8_t>(EventOpcode::IfDefeated);
 }
 
 bool isGuard(EventOpcode opcode) {
@@ -263,7 +273,9 @@ bool isGuard(EventOpcode opcode) {
     const unsigned code = static_cast<unsigned>(opcode);
     return (code >= static_cast<unsigned>(EventOpcode::IfFlag) &&
             code <= static_cast<unsigned>(EventOpcode::IfTrainer)) ||
-           opcode == EventOpcode::IfStation;
+           opcode == EventOpcode::IfStation ||
+           opcode == EventOpcode::IfAllCaptains ||
+           opcode == EventOpcode::IfDefeated;
 }
 
 bool isTerminal(EventOpcode opcode) {
@@ -400,6 +412,13 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 }
             } else if (opcode == EventOpcode::IfTrainer) {
                 guard.a = image[base + pos];
+            } else if (opcode == EventOpcode::IfDefeated) {
+                guard.a = image[base + pos];
+                if (guard.a >= 128) {
+                    return failAt(error, slot, commandOffset,
+                                  "if defeated row " + std::to_string(guard.a) +
+                                      " is at or beyond the chest base 128");
+                }
             } else if (opcode == EventOpcode::IfStation) {
                 guard.a = image[base + pos];
                 guard.b = image[base + pos + 1];
@@ -590,6 +609,12 @@ struct PathState {
     uint64_t trainerValue = 0;
     uint64_t stationKnown = 0;
     uint64_t stationValue = 0;
+    // biug.4 atoms: defeated rows 0..127 as two words, plus the derived
+    // all-captains predicate as a single atom.
+    uint64_t defeatedKnownLo = 0, defeatedKnownHi = 0;
+    uint64_t defeatedValueLo = 0, defeatedValueHi = 0;
+    bool allCaptainsKnown = false;
+    bool allCaptainsValue = false;
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
     bool multiPage = false;
@@ -597,11 +622,17 @@ struct PathState {
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
                         stationKnown, stationValue,
+                        defeatedKnownLo, defeatedKnownHi,
+                        defeatedValueLo, defeatedValueHi,
+                        allCaptainsKnown, allCaptainsValue,
                         ok, queue, multiPage, grants) <
                std::tie(other.flagKnown, other.flagValue, other.trainerKnown,
                         other.trainerValue,
-                        other.stationKnown, other.stationValue, other.ok,
-                        other.queue, other.multiPage, other.grants);
+                        other.stationKnown, other.stationValue,
+                        other.defeatedKnownLo, other.defeatedKnownHi,
+                        other.defeatedValueLo, other.defeatedValueHi,
+                        other.allCaptainsKnown, other.allCaptainsValue,
+                        other.ok, other.queue, other.multiPage, other.grants);
     }
 };
 
@@ -633,6 +664,14 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                               std::string("if station is only legal in on face, not on ") +
                                   triggerName(trigger));
             }
+            if ((guard.kind == EventOpcode::IfAllCaptains ||
+                 guard.kind == EventOpcode::IfDefeated) &&
+                trigger != Trigger::Face) {
+                return failAt(error, slot, guard.offset,
+                              std::string(opcodeName(guard.kind)) +
+                                  " is only legal in on face, not on " +
+                                  triggerName(trigger));
+            }
             if (guard.kind == EventOpcode::IfTrainer &&
                 trigger != Trigger::TrainerWin) {
                 return failAt(error, slot, guard.offset,
@@ -640,6 +679,8 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                                   triggerName(trigger));
             }
             if (battleHook && (guard.kind == EventOpcode::IfTrainer ||
+                               guard.kind == EventOpcode::IfAllCaptains ||
+                               guard.kind == EventOpcode::IfDefeated ||
                                guard.kind == EventOpcode::IfOk ||
                                guard.kind == EventOpcode::IfNotOk)) {
                 return failAt(error, slot, guard.offset,
@@ -804,6 +845,52 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                             outcomes.push_back({whenTrue, false});
                             outcomes.push_back({whenFalse, true});
                         }
+                    }
+                    break;
+                }
+                case EventOpcode::IfAllCaptains: {
+                    if (state.allCaptainsKnown) {
+                        outcomes.push_back({state, state.allCaptainsValue});
+                    } else {
+                        PathState whenTrue = state;
+                        whenTrue.allCaptainsKnown = true;
+                        whenTrue.allCaptainsValue = true;
+                        PathState whenFalse = state;
+                        whenFalse.allCaptainsKnown = true;
+                        whenFalse.allCaptainsValue = false;
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
+                    }
+                    break;
+                }
+                case EventOpcode::IfDefeated: {
+                    const uint64_t rowBit = 1ULL << (guard.a % 64);
+                    const uint64_t knownWord =
+                        guard.a < 64 ? state.defeatedKnownLo : state.defeatedKnownHi;
+                    const bool known = (knownWord & rowBit) != 0;
+                    const uint64_t valueWord =
+                        guard.a < 64 ? state.defeatedValueLo : state.defeatedValueHi;
+                    if (known) {
+                        outcomes.push_back({state, (valueWord & rowBit) != 0});
+                    } else {
+                        PathState whenTrue = state;
+                        if (guard.a < 64) {
+                            whenTrue.defeatedKnownLo |= rowBit;
+                            whenTrue.defeatedValueLo |= rowBit;
+                        } else {
+                            whenTrue.defeatedKnownHi |= rowBit;
+                            whenTrue.defeatedValueHi |= rowBit;
+                        }
+                        PathState whenFalse = state;
+                        if (guard.a < 64) {
+                            whenFalse.defeatedKnownLo |= rowBit;
+                            whenFalse.defeatedValueLo &= ~rowBit;
+                        } else {
+                            whenFalse.defeatedKnownHi |= rowBit;
+                            whenFalse.defeatedValueHi &= ~rowBit;
+                        }
+                        outcomes.push_back({whenTrue, true});
+                        outcomes.push_back({whenFalse, false});
                     }
                     break;
                 }

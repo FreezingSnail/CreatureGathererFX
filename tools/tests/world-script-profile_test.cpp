@@ -169,9 +169,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 29, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 31, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 29");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 31");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -684,6 +684,40 @@ int main() {
                              {oc(EventOpcode::Station), 0,
                               oc(EventOpcode::Heal), oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 6, "follows an unconditional station");
+    }
+
+    // biug.4 Lowering B guards: IfAllCaptains=29 (opcode+skip) and
+    // IfDefeated=30 (opcode+row+skip), face-only, rows below the chest base.
+    {
+        Bytes image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfDefeated), 1, 4,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::IfDefeated), 1, 1,
+                              oc(EventOpcode::Stop),
+                              oc(EventOpcode::IfAllCaptains), 4,
+                              oc(EventOpcode::Say), 1, 0, 0,
+                              oc(EventOpcode::IfAllCaptains), 2,
+                              oc(EventOpcode::Train), 1, oc(EventOpcode::End)})});
+        require(accepts(image, oneText), "biug4 lowered face record rejected");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfDefeated), 128, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "chest base 128");
+        image = templateImage();
+        putBody(image, 2049,
+                {oc(EventOpcode::IfAllCaptains), 1, oc(EventOpcode::Stop),
+                 oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2049, 0, "only legal in on face");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfAllCaptains), 2,
+                              oc(EventOpcode::Stop), oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "guard skip 2");
     }
 
     // SS-1 shops: 2-byte Shop=25 (25, shop id), local face or stand only.

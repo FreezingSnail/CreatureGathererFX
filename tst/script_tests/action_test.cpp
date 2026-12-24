@@ -9,6 +9,8 @@
 #include "../../src/engine/world/LureStation.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
+#include "../../src/save/SaveFile.hpp"
+extern SaveFile saveState; // defined in script_tests/main.cpp (fixture)
 #define TEST
 #include "../../src/globals.hpp"
 
@@ -1046,6 +1048,127 @@ void arenaCommandsGoldenTest(TestSuite &t) {
     t.addTest(test);
 }
 
+// biug.4 Lowering B face body (hand-encoded with real encoder widths):
+// rematch row 1 defeated-revisit pair, all-captains before+train, cleared
+// say+stop, locked (!bell) say+stop, first row 0 defeated-revisit pair,
+// unguarded before-text and train 0. Text indices are fixture page ids.
+void trainerLoweringGoldenTest(TestSuite &t) {
+    Test test = Test(__func__);
+    ScriptVm vm = {};
+    uint8_t slot[128];
+    const uint8_t face[] = {
+        op(EventOpcode::IfDefeated), 1, 4, op(EventOpcode::Say), 1, 0, 7,
+        op(EventOpcode::IfDefeated), 1, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfAllCaptains), 4, op(EventOpcode::Say), 1, 0, 8,
+        op(EventOpcode::IfAllCaptains), 2, op(EventOpcode::Train), 1,
+        op(EventOpcode::IfFlag), 0, 0x10, 4, op(EventOpcode::Say), 1, 0, 9,
+        op(EventOpcode::IfFlag), 0, 0x10, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfNotFlag), 2, 0x10, 4, op(EventOpcode::Say), 1, 0, 10,
+        op(EventOpcode::IfNotFlag), 2, 0x10, 1, op(EventOpcode::Stop),
+        op(EventOpcode::IfDefeated), 0, 4, op(EventOpcode::Say), 1, 0, 11,
+        op(EventOpcode::IfDefeated), 0, 1, op(EventOpcode::Stop),
+        op(EventOpcode::Say), 1, 0, 12,
+        op(EventOpcode::Train), 0,
+    };
+    loadBody(slot, face, sizeof(face));
+    auto runFace = [&]() {
+        return vm.runBody(slot, sizeof(face) + 1, EventFacts());
+    };
+    auto resetProgress = [&]() {
+        std::memset(&saveState.progress, 0, sizeof(saveState.progress));
+    };
+
+    // Locked: no bell -> only the locked hint queues, no encounter.
+    resetState();
+    resetProgress();
+    EventRequest request = runFace();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "locked hint stops without a request");
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1), "locked: one page");
+    test.assert(dialogText(0), static_cast<uint16_t>(10), "locked: hint page");
+
+    // First fight (and loss/retry: defeat bit still clear): bell rung.
+    resetState();
+    resetProgress();
+    setFlagById(gameState, 20); // flag_signal_bell
+    request = runFace();
+    assertRequest(test, request, EventRequestKind::Train, 0, 0, 0,
+                  "first fight selects row 0 exactly once");
+    test.assert(dialogText(0), static_cast<uint16_t>(12), "first fight: greeting page");
+
+    // Initial win committed row 0: revisit shows and no second fight starts.
+    resetState();
+    resetProgress();
+    setFlagById(gameState, 20);
+    setFlagById(gameState, 4); // shellstone complete -> cleared stage fires first
+    progressBit(0, true);
+    request = runFace();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "cleared revisit stops without Train");
+    test.assert(dialogText(0), static_cast<uint16_t>(9), "cleared: reply page");
+
+    // Rematch: all captain bits 4..10 set, row 1 not defeated.
+    resetState();
+    resetProgress();
+    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    setFlagById(gameState, 20);
+    request = runFace();
+    assertRequest(test, request, EventRequestKind::Train, 1, 0, 0,
+                  "all captains cleared selects rematch row 1, not first fight");
+    test.assert(dialogText(0), static_cast<uint16_t>(8), "rematch: greeting page");
+
+    // Rematch defeated: its own revisit text, never the first fight.
+    resetState();
+    resetProgress();
+    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    setFlagById(gameState, 20);
+    progressBit(1, true);
+    request = runFace();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "defeated rematch stops without Train");
+    test.assert(dialogText(0), static_cast<uint16_t>(7), "rematch revisit page");
+
+    // Missing one captain bit: no rematch; cleared reply instead.
+    resetState();
+    resetProgress();
+    for (uint16_t id = 4; id <= 9; ++id) setFlagById(gameState, id);
+    setFlagById(gameState, 20);
+    request = runFace();
+    assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
+                  "six of seven captains: no rematch Train");
+    test.assert(dialogText(0), static_cast<uint16_t>(9), "six of seven: cleared page");
+
+    // Rows at/after the chest base can never pass IfDefeated.
+    const uint8_t chest[] = {op(EventOpcode::IfDefeated), 200, 1,
+                             op(EventOpcode::Stop), op(EventOpcode::Train), 0};
+    loadBody(slot, chest, sizeof(chest));
+    resetState();
+    resetProgress();
+    request = vm.runBody(slot, sizeof(chest) + 1, EventFacts());
+    assertRequest(test, request, EventRequestKind::Train, 0, 0, 0,
+                  "defeated row 200 (chest base) never passes");
+
+    // trainer_win branches fire only for the copied winning row: an
+    // unrelated win (trainer 99) sets nothing; the row-1 win sets its flag.
+    const uint8_t win[] = {op(EventOpcode::IfTrainer), 1, 3,
+                           op(EventOpcode::SetFlag), 2, 0x40};
+    loadBody(slot, win, sizeof(win));
+    resetState();
+    resetProgress();
+    EventFacts unrelated = {};
+    unrelated.trainer = 99;
+    vm.runBody(slot, sizeof(win) + 1, unrelated);
+    test.assert(getFlagById(gameState, 22), false,
+                "unrelated win cannot set the trainer outcome flag");
+    EventFacts winner = {};
+    winner.trainer = 1;
+    vm.runBody(slot, sizeof(win) + 1, winner);
+    test.assert(getFlagById(gameState, 22), true,
+                "winning row sets its declared flag exactly once");
+
+    t.addTest(test);
+}
+
 void ScriptVmTest(TestRunner &r) {
     TestSuite t = TestSuite("Compact event VM golden cases");
     guardPathsGoldenTest(t);
@@ -1066,5 +1189,6 @@ void ScriptVmTest(TestRunner &r) {
     fieldCommandsGoldenTest(t);
     shopCommandsGoldenTest(t);
     arenaCommandsGoldenTest(t);
+    trainerLoweringGoldenTest(t);
     r.addTestSuite(t);
 }

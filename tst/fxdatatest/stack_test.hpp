@@ -245,6 +245,18 @@ __attribute__((noinline)) inline void runStationChain()
     ScriptVm vm;
     vm.runBody(stationGuard, static_cast<uint8_t>(sizeof(stationGuard)),
                EventFacts());
+    // biug.4: paint runBody -> IfDefeated -> progressBit (noinline) so the
+    // station-chain headroom below covers the new guard's call frame.
+    // Body: IfDefeated row0 skip1 Stop; Train 0; End. Row 0 marked so the
+    // guard passes through progressBit either way.
+    progressBit(0, true);
+    static const uint8_t defeatedBody[] = {
+        static_cast<uint8_t>(EventOpcode::IfDefeated), 0, 1,
+        static_cast<uint8_t>(EventOpcode::Stop),
+        static_cast<uint8_t>(EventOpcode::Train), 0,
+        static_cast<uint8_t>(EventOpcode::End)};
+    vm.runBody(defeatedBody, static_cast<uint8_t>(sizeof(defeatedBody)),
+               EventFacts());
     LureStation::open(0);
     LureStation::drawOverlay();
     // LS7 watched reveal: paint each front, then idle-tick into Choice.

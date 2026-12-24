@@ -64,8 +64,10 @@ BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 // a fresh world never inherits a stale walk.
 uint8_t scriptSteps = 0;
 #ifndef WORLD_TEST
-// Trainer rows start at 24. Zero means no challenge behind the popup.
-uint8_t pendingTrainer;
+// 0xFF means no challenge behind the popup; dense trainer rows start at
+// 0, so row 0 must remain a valid pending challenge (biug.4). Trainer
+// rows are < 128 (IfDefeated bound), so 0xFF can never name a real row.
+uint8_t pendingTrainer = 0xFF;
 
 void startChallenge(uint8_t row) {
     enterBattle();
@@ -425,7 +427,7 @@ void WorldEngine::setInteractionRequestForTest(const EventRequest &request) {
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
-    pendingTrainer = 0;
+    pendingTrainer = 0xFF;
 #endif
 #if defined(TEST) || defined(FX_READ_COUNTER)
     FieldSource::reset();
@@ -624,8 +626,10 @@ void WorldEngine::runMap(WorldTransient &world) {
             FieldSource::dismiss();
             popInteractionDialog();
 #ifndef WORLD_TEST
-            if (pendingTrainer) {
-                startChallenge(pendingTrainer);
+            if (pendingTrainer != 0xFF) {
+                const uint8_t row = pendingTrainer;
+                pendingTrainer = 0xFF;
+                startChallenge(row);
                 return;
             }
 #endif
