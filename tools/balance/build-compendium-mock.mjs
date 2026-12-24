@@ -4,6 +4,30 @@ import {lurePlan} from './lure-plan.mjs'
 import {effortData} from './collection-effort.mjs'
 const {fields,edges}=effortData()
 const {regions,routes,wild,lures:keys}=lurePlan()
+// The seven mainland contracts share one coordinate system. Exclude interior maps.
+const boxes=['beta-area','areas/shellstone-bay','areas/huskfield-village','areas/dewcap-grove',
+ 'areas/market-city','areas/crystal-cavern','areas/fossil-grotto'].map((slug,i)=>{
+ const src=read('data/'+slug+'.toml','utf8')
+ const [x,y,right,bottom]=['min_x','min_y','max_x','max_y'].map(k=>Number(src.match(new RegExp('^'+k+' *= *(\\d+)','m'))[1]))
+ return {name:regions[i],x,y,right,bottom}
+})
+const raw=read('fxdata/generated/raw_map.bin')
+const tile=(x,y)=>raw.readUInt16LE(2*(256*y+x))
+const left=Math.min(...boxes.map(b=>b.x)),top=Math.min(...boxes.map(b=>b.y))
+const width=Math.max(...boxes.map(b=>b.right))-left+1,height=Math.max(...boxes.map(b=>b.bottom))-top+1
+function terrain(w,h){
+ return Array.from({length:h},(_,j)=>Array.from({length:w},(_,i)=>{
+  const x=left+Math.floor((i+.5)*width/w),y=top+Math.floor((j+.5)*height/h)
+  const region=boxes.findIndex(b=>x>=b.x&&x<=b.right&&y>=b.y&&y<=b.bottom)
+  if(region<0)return 0
+  // Broaden narrow paths slightly so they survive the 26-pixel overview.
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+   if(dx*dx+dy*dy<=5&&(tile(x+dx,y+dy)&1024))return region+1
+  }
+  return 0
+ }))
+}
+const atlas={regions,small:terrain(26,12),large:terrain(90,40)}
 const header=read('src/fxdata.h','utf8'), cart=read('dist/fxdata-data.bin')
 const at=k=>Number(header.match(new RegExp(k+' = (0x[0-9A-Fa-f]+)'))[1])
 const font=[...cart.subarray(at('fontTrimmed')+4,at('fontTrimmed')+379)]
@@ -45,6 +69,6 @@ lures.forEach((l,i)=>{
     routes.filter(r=>r.draw?.lure===keys[i]).map(r=>({region:regions[r.region],id:r.draw.id,input:keys.indexOf(r.lure)}))
 })
 const out='docs/compendium-mock.html', base=read(out,'utf8')
-const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures})+'</script>')
+const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas})+'</script>')
 if(process.argv.includes('--check')){if(base!==html)throw Error('Refresh '+out)}
 else writeFileSync(out,html)

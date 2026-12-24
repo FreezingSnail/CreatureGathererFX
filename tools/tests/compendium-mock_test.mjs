@@ -42,7 +42,7 @@ test('every entry and details page fits the screen, blank slots hide pictures an
      if(!stage){
       const row=i===0?0:i===flags.length-1?2:1
       for(let y=12+row*17;y<28+row*17;y++)
-       assert.ok(before.subarray(y*128+24,y*128+119).every(Boolean),'blank row after number')
+       assert.ok(before.subarray(y*128+(view===4?41:24),y*128+119).every(Boolean),'blank row after number')
      }
     }else{
      assert.equal(d.screen()[3],true)
@@ -108,4 +108,21 @@ test('wheel and scaled screen taps select visible slots without opening blanks',
  assert.equal(d.screen()[3],true)
  d.input('b')
  assert.equal(d.id[0],3)
+})
+test('both atlas scales cover all seven regions and the note follows the portrait',()=>{
+ const {atlas}=JSON.parse(data)
+ for(const grid of [atlas.small,atlas.large]){
+  assert.deepEqual([...new Set(grid.flat())].sort(),[0,1,2,3,4,5,6,7])
+ }
+ const d=demo()
+ d.log[0]=1
+ assert.equal(d.info().length,1)
+ assert.equal(d.info()[0][0],'Habitat')
+ d.log[0]=2
+ assert.equal(d.info()[1][0],'Field note')
+ assert.equal(d.info()[2][0],'Habitat')
+ d.input('a');d.input('a')
+ assert.equal(d.screen()[1],1)
+ d.input('right')
+ assert.equal(d.screen()[1],2)
 })
