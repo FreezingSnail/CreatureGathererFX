@@ -66,7 +66,10 @@ AVR_FXTEST_DUNGEON_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flag
 # 29,532 -> 29,408 B program flash, SRAM unchanged 1,905 B; link flag below
 # retained so device-test links keep their matched profile.
 AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
-AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
+# Measured on the full FX campaign with AVR GCC 7.3. Keep the Mini and
+# diagnostic profiles independent of the FX C++ size experiment.
+AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp
+AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(if $(filter 1,$(AUDIO)),$(AVR_FX_SIZE_FLAGS) $(AVR_AUDIO_FLAGS))" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
 # Mini keeps its original link flags (no FX-only link flag).

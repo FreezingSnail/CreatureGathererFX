@@ -196,3 +196,9 @@ Campaign glide costs 140 B flash and no extra static RAM versus c617f6f (29,676 
 ## CreatureGathererFX-02n6 · Lighthouse plates
 
 Luna authored the initial map. Integrated an optional 3-1-2 switch puzzle, with automatic step dispatch, normal room entry reset and permanent shortcut. Ice plus plates exceeded flash by 46 B. Final campaign uses 29,674 B flash (22 free), 1,905 B static RAM. No new VM opcodes. The sibling Tools snapshot now consumes the builder flag table (uncommitted there). Initial checks caught stale page IDs and uncleared prefix bits on the bell exit. Updated the four shifted page expectations and cleared the bits on the stairs and lift. Astra Low approved. Final gate 20261224T231346Z-40437 passed (193 s check, 1 s RAM, 59 suites). Packed scripts 103/103, Tools world CLI and validation 22/22, 19/19 playtest saves and dungeon_bell preflight passed.
+
+## CreatureGathererFX-5tvx · Campaign flash optimization
+
+The full audio-enabled FX build went from 29,674 to 29,398 of 29,696 bytes. Free flash rose from 22 to 298 bytes. Static RAM stayed at 1,905 bytes. Reusing packed terrain reads saved 182 bytes. Row packing and shared coordinate handling saved another 72. Disabling early inlining, tree reassociation and tree bit CCP for the shipping FX C++ build saved 22 more. Link-only experiments and removal of already discarded paths offered no gain. Recheck the compiler choices as the campaign grows.
+
+Added round-trip coverage for all 128 values at each of 45 window positions and cache misses. Full `make -j1 final-gate` passed in `build/final-gate/20261224T232613Z-3842` with 59 selected device suites, the audio read counter and the shipping RAM report.

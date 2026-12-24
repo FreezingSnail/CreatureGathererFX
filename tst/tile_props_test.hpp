@@ -89,6 +89,24 @@ void TilePropertyWindowTest(TestSuite &suite) {
     test.assert(properties, static_cast<uint8_t>(44 & TileProps::TILE_PROP_BITS),
                 "six-bit stream preserves the final cell property mask");
     test.assert(occupied, true, "final cell retains tile presence");
+
+    // Rewrite all rows with distinct neighbors. Every column, including the
+    // ninth, sees all 128 combinations of property bits and tile presence.
+    for (uint8_t seed = 0; seed < 128; ++seed) {
+        for (uint8_t r = 0; r < TilePropertyWindow::WINDOW_HEIGHT; ++r) {
+            for (uint8_t c = 0; c < TilePropertyWindow::WINDOW_WIDTH; ++c) {
+                const uint8_t bits = (seed + r * 9 + c) & 127;
+                row[c] = TileProps::packTile(bits & 64 ? 1023 : 0, bits & 63);
+            }
+            window.writeRow(r, row);
+        }
+        for (uint8_t r = 0; r < TilePropertyWindow::WINDOW_HEIGHT; ++r)
+            for (uint8_t c = 0; c < TilePropertyWindow::WINDOW_WIDTH; ++c)
+                test.assert(window.cell(c - 3, r - 2), uint8_t((seed + r * 9 + c) & 127),
+                            "packed row round trip");
+    }
+    TilePropertyWindow::invalidate(storage);
+    test.assert(window.cell(0, 0), TilePropertyWindow::MISSING, "miss is distinct from an empty tile");
     suite.addTest(test);
 }
 

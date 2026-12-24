@@ -99,13 +99,22 @@ Direction direction(const WorldMotion &motion) {
     return static_cast<Direction>(motion.directionAndFlags & DIRECTION_MASK);
 }
 
-void stepXY(uint16_t location, Direction facing, int16_t &x, int16_t &y) {
-    x = static_cast<uint8_t>(location);
-    y = static_cast<uint8_t>(location >> 8);
-    if (facing == Direction::LEFT) --x;
-    else if (facing == Direction::RIGHT) ++x;
-    else if (facing == Direction::UP) --y;
-    else ++y;
+// The map is exactly 256 by 256. Change only the selected coordinate,
+// and report whether it wrapped before collision or facing can use it.
+bool adjacentTile(uint16_t location, Direction facing, uint16_t &target) {
+    static_assert(Chunk::MAP_WIDTH_TILES == 256 && Chunk::MAP_HEIGHT_TILES == 256,
+                  "coordinate wrap must coincide with the map edge");
+    uint8_t x = static_cast<uint8_t>(location);
+    uint8_t y = location >> 8;
+    bool valid;
+    switch (facing) {
+    case Direction::LEFT: valid = x-- != 0; break;
+    case Direction::RIGHT: valid = ++x != 0; break;
+    case Direction::UP: valid = y-- != 0; break;
+    default: valid = ++y != 0; break;
+    }
+    target = static_cast<uint16_t>(y) << 8 | x;
+    return valid;
 }
 
 bool moving(const WorldMotion &motion) {
@@ -369,18 +378,6 @@ void stepScriptMove(WorldTransient &world) {
     if (result != 0) runGlobalSlot(world, result, kNoFacts);
 }
 
-bool facedTile(uint16_t playerLocation, Direction facing, uint16_t &target) {
-    int16_t x, y;
-    stepXY(playerLocation, facing, x, y);
-    if (static_cast<uint16_t>(x) >= Chunk::MAP_WIDTH_TILES ||
-        static_cast<uint16_t>(y) >= Chunk::MAP_HEIGHT_TILES) {
-        return false;
-    }
-    target = static_cast<uint16_t>((static_cast<uint16_t>(y) << 8) |
-                                   static_cast<uint16_t>(x));
-    return true;
-}
-
 uint8_t movementButtons() {
 #ifdef TEST
     return worldMovementButtons();
@@ -516,13 +513,10 @@ void WorldEngine::input(WorldTransient &world) {
 #ifndef CGFX_DUNGEON_DEMO
 // Read from the rendered window before it is invalidated at the tile boundary.
 // Scripted walks retain their authored step count and speed.
-static bool onPlate(const WorldTransient &world) {
-    uint8_t properties;
-    bool occupied;
+constexpr uint8_t PLATE_CELL = TilePropertyWindow::OCCUPIED_BIT | TileProps::PRESSURE_PLATE;
+static uint8_t currentCell(const WorldTransient &world) {
     const uint16_t pos = gameState.playerLocation;
-    return TilePropertyWindow(world.propertyWindow).lookup(
-               static_cast<uint8_t>(pos), pos >> 8, properties, occupied) &&
-           occupied && properties == TileProps::PRESSURE_PLATE;
+    return TilePropertyWindow(world.propertyWindow).cell(static_cast<uint8_t>(pos), pos >> 8);
 }
 #endif
 
@@ -721,10 +715,8 @@ void WorldEngine::moveChar(WorldTransient &world) {
     if (motion.step != TILE_SIZE) return;
 
     const uint16_t oldLocation = gameState.playerLocation;
-    int16_t x, y;
-    stepXY(oldLocation, moveDirection, x, y);
-    const uint16_t newLocation = static_cast<uint16_t>(x) |
-                                 (static_cast<uint16_t>(y) << 8);
+    uint16_t newLocation;
+    adjacentTile(oldLocation, moveDirection, newLocation);
     gameState.playerLocation = newLocation;
     clearStep(motion, newLocation);
 
@@ -738,11 +730,12 @@ void WorldEngine::moveChar(WorldTransient &world) {
     // encounter or fires a step effect; manual steps keep the ordinary path.
 #ifndef CGFX_DUNGEON_DEMO
     if (scriptSteps == 0) {
-        if (onPlate(world)) {
+        const uint8_t cell = currentCell(world);
+        if (cell == PLATE_CELL) {
             // Plates use stand scripts for flag changes and dialogue only.
             localEvent(world, newLocation, newLocation);
         }
-        onStep(newLocation);
+        onStepCell(cell);
     }
 #endif
     if (gameState.state == GameState_t::WORLD) {
@@ -772,7 +765,7 @@ void WorldEngine::onChunkChange(WorldTransient &world, uint16_t newChunk) {
 }
 
 void WorldEngine::encounter() {
-    // Wild rolls belong to onStep(), which receives the committed destination.
+    // Wild rolls belong to onStepCell(), which receives the destination properties.
     // Keep this legacy symbol inert so callers cannot create a second roll path.
 }
 
@@ -810,10 +803,11 @@ bool WorldEngine::moveable(const WorldTransient &world) {
     extern bool dungeonCanStep(Direction);
     return dungeonCanStep(direction(world.motion));
 #else
-    int16_t x, y;
-    stepXY(gameState.playerLocation, direction(world.motion), x, y);
-    return WorldCollision::canEnter(x, y, Chunk::MAP_WIDTH_TILES,
-                                    Chunk::MAP_HEIGHT_TILES, world.propertyWindow);
+    uint16_t target;
+    return adjacentTile(gameState.playerLocation, direction(world.motion), target) &&
+           WorldCollision::canEnter(static_cast<uint8_t>(target), target >> 8,
+                                    Chunk::MAP_WIDTH_TILES, Chunk::MAP_HEIGHT_TILES,
+                                    world.propertyWindow);
 #endif
 }
 
@@ -823,20 +817,17 @@ void WorldEngine::interact() {
 
     WorldTransient &world = worldState();
 #ifndef CGFX_DUNGEON_DEMO
-    if (onPlate(world)) return;
+    if (currentCell(world) == PLATE_CELL) return;
 #endif
     const uint16_t playerTile = gameState.playerLocation;
     uint16_t targetTile;
-    if (!facedTile(playerTile, direction(world.motion), targetTile)) return;
+    if (!adjacentTile(playerTile, direction(world.motion), targetTile)) return;
 
 #ifndef WORLD_TEST
     // The collection house is a blocked, faced door. Its bit comes from the
     // same resident window as collision, independent of script chunk edges.
-    uint8_t properties;
-    bool occupied;
-    if (TilePropertyWindow(world.propertyWindow).lookup(
-            static_cast<uint8_t>(targetTile), targetTile >> 8, properties, occupied) &&
-        (properties & TileProps::PROP_COLLECTION_DOOR)) {
+    if (TilePropertyWindow(world.propertyWindow).cell(
+            static_cast<uint8_t>(targetTile), targetTile >> 8) & TileProps::PROP_COLLECTION_DOOR) {
         collectionMenuOpenStorage();
         return;
     }

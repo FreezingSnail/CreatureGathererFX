@@ -40,9 +40,9 @@ Encounter::Rng encounterRng() {
 #endif
 }
 
-void rollEncounterOnStep(uint16_t tile) {
+void rollEncounterOnStep(uint8_t cell) {
 #ifdef WORLD_TEST
-    (void)tile;
+    (void)cell;
     return;
 #else
     if (gameState.state != GameState_t::WORLD) return;
@@ -61,15 +61,8 @@ void rollEncounterOnStep(uint16_t tile) {
         return;
     }
 #else
-    TilePropertyWindow properties(world.propertyWindow);
-    uint8_t tileProperties = 0;
-    bool occupied = false;
-    const int16_t x = static_cast<uint8_t>(tile);
-    const int16_t y = static_cast<uint8_t>(tile >> 8);
-    if (!properties.lookup(x, y, tileProperties, occupied) || !occupied ||
-        (tileProperties & TileProps::PROP_ENCOUNTER) == 0) {
-        return;
-    }
+    constexpr uint8_t required = TilePropertyWindow::OCCUPIED_BIT | TileProps::PROP_ENCOUNTER;
+    if ((cell & required) != required) return;
     // Gate the roll before any table selection so most encounter-prop steps
     // stay free of encounter work.
     if (rollRange(0, 99) >= ENCOUNTER_STEP_PERCENT) return;
@@ -98,13 +91,22 @@ void rollEncounterOnStep(uint16_t tile) {
 }
 }
 
+#ifdef TEST
 void onStep(uint16_t tile) {
+    const uint8_t cell = gameState.state == GameState_t::WORLD
+        ? TilePropertyWindow(worldState().propertyWindow).cell(static_cast<uint8_t>(tile), tile >> 8)
+        : TilePropertyWindow::MISSING;
+    onStepCell(cell);
+}
+#endif
+
+void onStepCell(uint8_t cell) {
     // Completed manual steps advance the active station before any battle
     // entry from this same step, so the battle-starting step counts.
     LureStation::onManualStep();
     // P05: no lure-zone decay on steps in ordinary play (a resident charge
     // no longer gates availability, gathers or table selection).
-    rollEncounterOnStep(tile);
+    rollEncounterOnStep(cell);
 }
 
 #if defined(TEST) || defined(FX_READ_COUNTER)

@@ -13,8 +13,12 @@ class TilePropertyWindow {
     static constexpr uint8_t WINDOW_HEIGHT = 5;
     static constexpr uint8_t PROPERTY_BITS = 6;
     static constexpr uint8_t CELL_BITS = PROPERTY_BITS + 1;
-    static constexpr uint8_t CELL_COUNT = WINDOW_WIDTH * WINDOW_HEIGHT;
-    static constexpr uint8_t DATA_BYTES = (CELL_COUNT * CELL_BITS + 7) / 8;
+    // Each row uses eight bytes. Columns 0..7 occupy the low seven bits;
+    // the seven bits of column 8 ride in the high bits of bytes 0..6.
+    static constexpr uint8_t ROW_BYTES = 8;
+    static_assert(WINDOW_WIDTH == ROW_BYTES + 1 && CELL_BITS == 7,
+                  "row packing uses one spare bit per byte");
+    static constexpr uint8_t DATA_BYTES = WINDOW_HEIGHT * ROW_BYTES;
     static constexpr uint8_t ORIGIN_X_OFFSET = DATA_BYTES;
     static constexpr uint8_t ORIGIN_Y_OFFSET = DATA_BYTES + 1;
     static constexpr uint8_t VALID_ROWS_OFFSET = DATA_BYTES + 2;
@@ -42,59 +46,52 @@ class TilePropertyWindow {
         if (row >= WINDOW_HEIGHT ||
             (storage_[VALID_ROWS_OFFSET] & ORIGIN_VALID_BIT) == 0)
             return;
-        for (uint8_t col = 0; col < WINDOW_WIDTH; ++col) {
-            const uint16_t word = words[col];
-            const uint8_t value = static_cast<uint8_t>(
-                TileProps::tileProps(word) |
-                (TileProps::tileId(word) != 0 ? OCCUPIED_BIT : 0));
-            writeCell(static_cast<uint8_t>(row * WINDOW_WIDTH + col), value);
+        uint8_t *out = storage_ + row * ROW_BYTES;
+        uint8_t last = pack(words[8]);
+        for (uint8_t col = 0; col < ROW_BYTES; ++col) {
+            out[col] = pack(words[col]) | static_cast<uint8_t>(last << 7);
+            last >>= 1;
         }
         storage_[VALID_ROWS_OFFSET] |= static_cast<uint8_t>(1u << row);
     }
 
     bool lookup(int16_t worldX, int16_t worldY, uint8_t &properties,
                 bool &occupied) const {
+        const uint8_t value = cell(worldX, worldY);
+        if (value == MISSING) return false;
+        properties = value & TileProps::TILE_PROP_BITS;
+        occupied = (value & OCCUPIED_BIT) != 0;
+        return true;
+    }
+
+    // The seven-bit packed cell leaves bit 7 free for an uncached location.
+    // Missing cells therefore fail all terrain and occupancy masks.
+    static constexpr uint8_t MISSING = 0x80;
+    uint8_t cell(uint8_t worldX, uint8_t worldY) const {
         const uint8_t valid = storage_[VALID_ROWS_OFFSET];
-        if ((valid & ORIGIN_VALID_BIT) == 0) return false;
+        if ((valid & ORIGIN_VALID_BIT) == 0) return MISSING;
         const uint8_t col = static_cast<uint8_t>(worldX + 3) -
                             storage_[ORIGIN_X_OFFSET];
         const uint8_t row = static_cast<uint8_t>(worldY + 2) -
                             storage_[ORIGIN_Y_OFFSET];
         if (col >= WINDOW_WIDTH || row >= WINDOW_HEIGHT ||
             (valid & static_cast<uint8_t>(1u << row)) == 0) {
-            return false;
+            return MISSING;
         }
 
-        const uint8_t value =
-            readCell(static_cast<uint8_t>(row * WINDOW_WIDTH + col));
-        properties = value & TileProps::TILE_PROP_BITS;
-        occupied = (value & OCCUPIED_BIT) != 0;
-        return true;
+        const uint8_t *cells = storage_ + row * ROW_BYTES;
+        if (col < ROW_BYTES) return cells[col] & 0x7f;
+        uint8_t last = 0;
+        for (uint8_t i = CELL_BITS; i; --i)
+            last = static_cast<uint8_t>((last << 1) | (cells[i - 1] >> 7));
+        return last;
     }
 
   private:
     uint8_t *storage_;
 
-    void writeCell(uint8_t cell, uint8_t value) const {
-        const uint16_t bitOffset = static_cast<uint16_t>(cell) * CELL_BITS;
-        const uint8_t byteOffset = static_cast<uint8_t>(bitOffset >> 3);
-        const uint8_t shift = static_cast<uint8_t>(bitOffset & 7);
-        uint16_t pair = static_cast<uint16_t>(storage_[byteOffset]) |
-                        (static_cast<uint16_t>(storage_[byteOffset + 1]) << 8);
-        const uint16_t mask = static_cast<uint16_t>((1u << CELL_BITS) - 1u) << shift;
-        pair = static_cast<uint16_t>((pair & ~mask) |
-                                     ((static_cast<uint16_t>(value) << shift) & mask));
-        storage_[byteOffset] = static_cast<uint8_t>(pair & 0xFF);
-        storage_[byteOffset + 1] = static_cast<uint8_t>(pair >> 8);
-    }
-
-    uint8_t readCell(uint8_t cell) const {
-        const uint16_t bitOffset = static_cast<uint16_t>(cell) * CELL_BITS;
-        const uint8_t byteOffset = static_cast<uint8_t>(bitOffset >> 3);
-        const uint8_t shift = static_cast<uint8_t>(bitOffset & 7);
-        const uint16_t pair = static_cast<uint16_t>(storage_[byteOffset]) |
-                              (static_cast<uint16_t>(storage_[byteOffset + 1]) << 8);
-        return static_cast<uint8_t>((pair >> shift) & ((1u << CELL_BITS) - 1u));
+    static uint8_t pack(uint16_t word) {
+        return TileProps::tileProps(word) | (TileProps::tileId(word) ? OCCUPIED_BIT : 0);
     }
 };
 
