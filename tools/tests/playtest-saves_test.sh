@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verify the host-only playtest-save generator: deterministic regeneration,
-# required 16 checkpoint IDs, 32 KiB save sizes, shared catalog parse/fields,
+# required 19 checkpoint IDs, 32 KiB save sizes, shared catalog parse/fields,
 # and missing/bad data-bin failures.
 set -euo pipefail
 
@@ -28,8 +28,8 @@ run2="$test_root/run2"
 
 "$gen" --out "$run1" --data-bin "$data_bin" >"$test_root/run1.log"
 "$gen" --out "$run2" --data-bin "$data_bin" >"$test_root/run2.log"
-grep -Fq 'verified 16/16 checkpoints (32768 bytes each)' "$test_root/run1.log"
-grep -Fq 'verified 16/16 checkpoints (32768 bytes each)' "$test_root/run2.log"
+grep -Fq 'verified 19/19 checkpoints (32768 bytes each)' "$test_root/run1.log"
+grep -Fq 'verified 19/19 checkpoints (32768 bytes each)' "$test_root/run2.log"
 
 catalog="$run1/catalog.json"
 test -f "$catalog" || {
@@ -60,7 +60,7 @@ grep -Fq '"version":1' "$catalog"
 grep -Fq '"save_bytes":32768' "$catalog"
 grep -Fq "\"fxdata_bytes\":$data_size" "$catalog"
 grep -Fq "\"fxdata_sha256\":\"$data_sha\"" "$catalog"
-grep -Fq '"checkpoint_count":16' "$catalog"
+grep -Fq '"checkpoint_count":19' "$catalog"
 grep -Fq '"checkpoints":[' "$catalog"
 
 # id x y flags_hex
@@ -81,7 +81,26 @@ pre_final_captain 117 73 fb0530000000
 postgame_bridge 12 138 fb0730000000
 postgame_west 74 64 fb0730000000
 postgame_east 99 50 fb0730000000
+field_fishing 17 74 0b0000000000
+field_fossil 26 82 0b0000000000
+collection_release 38 74 0b0000000000
 '
+
+# Check the actual discovery ledger, including all four quality groups.
+python3 - "$catalog" <<'PYTHON'
+import json, pathlib, sys
+catalog = pathlib.Path(sys.argv[1])
+for row in json.loads(catalog.read_text())["checkpoints"]:
+    items = {item["id"] for item in row["inventory"]["lures"] if item["count"]}
+    designs = {i // 3 if i < 12 else i - 8 for i in items}
+    if row["id"] == "postgame_east":
+        assert designs == set(range(14))
+    if row["id"] == "field_fishing":
+        assert 5 in items
+    raw = (catalog.parent / row["save"]).read_bytes()
+    ledger = raw[0x2000 + 16 + 16:0x2000 + 16 + 27]
+    assert int.from_bytes(ledger, "little") == sum(1 << d for d in designs), row["id"]
+PYTHON
 
 seen=0
 while read -r id x y flags_hex; do
@@ -136,19 +155,19 @@ done <<EOF
 $checkpoints
 EOF
 
-test "$seen" -eq 16 || {
-    echo "playtest-saves test: expected 16 required checkpoints, saw $seen" >&2
+test "$seen" -eq 19 || {
+    echo "playtest-saves test: expected 19 required checkpoints, saw $seen" >&2
     exit 1
 }
 
 bin_count=$(find "$run1" -maxdepth 1 -type f -name '*.bin' | wc -l | tr -d ' ')
-test "$bin_count" -eq 16 || {
-    echo "playtest-saves test: expected 16 .bin files, found $bin_count" >&2
+test "$bin_count" -eq 19 || {
+    echo "playtest-saves test: expected 19 .bin files, found $bin_count" >&2
     exit 1
 }
 id_count=$(grep -c '^{"id":"' "$catalog")
-test "$id_count" -eq 16 || {
-    echo "playtest-saves test: expected 16 catalog checkpoint lines, found $id_count" >&2
+test "$id_count" -eq 19 || {
+    echo "playtest-saves test: expected 19 catalog checkpoint lines, found $id_count" >&2
     exit 1
 }
 
@@ -173,4 +192,4 @@ expect_failure bad-size "$gen" --out "$test_root/bad-size" --data-bin "$bad_data
 grep -Fq 'data bin size mismatch' "$test_root/bad-size.log"
 grep -Fq 'FX_DATA_BYTES=' "$test_root/bad-size.log"
 
-echo 'playtest-saves: determinism, 16 checkpoints, catalog fields, and error paths PASS'
+echo 'playtest-saves: determinism, 19 checkpoints, catalog fields, and error paths PASS'

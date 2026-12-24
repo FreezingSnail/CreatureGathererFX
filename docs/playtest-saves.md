@@ -9,7 +9,21 @@ to launch Ardens with an isolated save. Press Enter or q to cancel.
 ./playtest.sh pre_final_captain --dry-run
 ```
 
-Both interfaces use the same 16 generated saves and launch checks.
+Both interfaces use the same 19 generated saves and launch checks.
+
+## Testing collection choices
+
+The original sixteen positions keep their IDs. The seven region saves
+include two trained starters and, after Trail, the recruit suggested by
+the previous region. Each recruit has its own level. The final captain
+save still offers a level 20 starter team for comparison. Postgame East
+starts with all 14 lure designs in the bag.
+
+| Number | Checkpoint ID | What to try |
+|---|---|---|
+| 17 | `field_fishing` | Face north at (17,74) and press A. Decline with B, then keep a fish with A. Only the successful KEEP should cost a Pure Sponge. |
+| 18 | `field_fossil` | Face north at (26,82) and press A. Check the portrait, then decline or keep. Neither choice spends a lure. |
+| 19 | `collection_release` | Open COLLECTION and select the spare outside the party. Scroll past party slot three. Cancel with B, then try A to release. Confirm the party copy and the Compendium mark remain. |
 
 ## Optional Finder picker
 
@@ -52,7 +66,7 @@ make playtest-saves   # build/tools/playtest-saves --out build/playtest-saves --
 ```
 
 The catalog format is `cgfx-playtest-saves` version 1, `save_bytes: 32768`, `fxdata_bytes`,
-`fxdata_sha256` and `checkpoint_count: 16`, with each checkpoint carrying its id, label, goal,
+`fxdata_sha256` and `checkpoint_count: 19`, with each checkpoint carrying its id, label, goal,
 region, category, x/y, party summary, save filename/hash, flags, defeated rows and inventory.
 
 ## Prerequisites and fail-closed checks
@@ -66,7 +80,7 @@ Before launching anything the picker verifies:
 - `dist/fxdata-data.bin`, `dist/fxdata-save.bin` and `src/fxdata.h` exist; `FX_DATA_BYTES` and
   `FX_DATA_PAGE` parse from `src/fxdata.h`; the packed data file size equals `FX_DATA_BYTES` and
   equals the catalog's `fxdata_bytes`/SHA-256; the save image is 32,768 bytes. Computed layout is
-  `data_offset = FX_DATA_PAGE << 8` (currently `0xf21700`) and `save_offset = 16 MiB - 32768`
+  `data_offset = FX_DATA_PAGE << 8` and `save_offset = 16 MiB - 32768`
   (`0xff8000`), and the rounded data region must fit before the save region.
 - No key source input (`src/`, `fxdata/`, `data/` excluding generated top-level
   `data/music/*.bin`, `maps/`, `images/`, root `CreatureGathererFX.ino`,

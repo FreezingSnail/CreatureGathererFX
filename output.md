@@ -81,3 +81,25 @@ reports, patch, screen samples and control/final ELFs in build/studies/trios.
 Shared build 2 GiB, 55 GiB free. No pack stages remained. Previewed
 `make clean-build-artifacts` and applied with CLEAN_APPLY=1, 116 files
 and 3 MB of compiler intermediates.
+
+## 2026-12-23 · CreatureGathererFX-aoft · Playtest selector
+
+Refreshed the seven regional parties and their lure inventory, unlocked all
+14 designs in Postgame East and appended fishing, fossil and release saves.
+Astra and Luna prepared the picker tests and new fixtures in the first
+three minutes. Verification initially caught the wrong high-species
+ownership mask and a party-only record check. Fixed both and verified
+the storage-only duplicate through the raw snapshot and boot checks.
+
+`make playtest-saves test-playtest-saves test-playtest-picker` verified
+19/19, deterministic generation and isolated launch tests. `make test-contracts`
+passed. Preflight rejected the previous HEX during regeneration. After
+rebuild all 19 IDs passed `./playtest.command launch <id> --dry-run`,
+as did numeric selections 17–19 in `./playtest.sh --dry-run`. No interactive
+emulator session or physical hardware validation.
+
+`make final-gate ARDENS="$ARDENS"` passed in 171 seconds, run
+20261224T023406Z-59204, 54/54 via `make suite-report`. About seven minutes
+overall. Shared build 2.1 GiB, 55 GiB free. Retained logs and patch in
+build/studies/selector. Previewed and cleaned 116 compiler cache files
+(3 MB) with `make clean-build-artifacts` then CLEAN_APPLY=1.

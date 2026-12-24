@@ -179,6 +179,12 @@ for index, cp in enumerate(checkpoints):
                 fail("%s: inventory.%s entries need integer id and count" % (cid, list_key))
 
 
+if count != 19 or [cp["id"] for cp in checkpoints[16:]] != [
+    "field_fishing", "field_fossil", "collection_release"
+]:
+    fail("stale checkpoint list: expected fishing, fossil and release at 17–19")
+
+
 def find_checkpoint(cid):
     for cp in checkpoints:
         if cp["id"] == cid:

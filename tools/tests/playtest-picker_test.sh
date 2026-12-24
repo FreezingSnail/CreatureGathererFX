@@ -93,7 +93,7 @@ if ! "$gen" --out "$fixture/build/playtest-saves" \
     fail "real generator failed while building fixture catalog"
 fi
 assert_contains "$test_root/generator.log" \
-    'verified 16/16 checkpoints (32768 bytes each)' 'fixture generator'
+    'verified 19/19 checkpoints (32768 bytes each)' 'fixture generator'
 test -f "$fixture/build/playtest-saves/catalog.json" || fail "fixture catalog missing"
 
 for marker in \
@@ -235,7 +235,7 @@ snapshot_state() {
 
 snapshot_state "$test_root/state-before.txt" "$fixture"
 
-checkpoint_ids='fresh_start starter_gather region_starter region_shellstone region_huskfield region_dewcap region_market region_crystal region_fossil dungeon_bell dungeon_heartseed dungeon_orrery pre_final_captain postgame_bridge postgame_west postgame_east'
+checkpoint_ids='fresh_start starter_gather region_starter region_shellstone region_huskfield region_dewcap region_market region_crystal region_fossil dungeon_bell dungeon_heartseed dungeon_orrery pre_final_captain postgame_bridge postgame_west postgame_east field_fishing field_fossil collection_release'
 
 # --- list / show from a cwd with spaces (fixture root also has spaces) ---
 if ! (cd "$cwd_spaces" && "$fixture/playtest.command" list) \
@@ -244,7 +244,8 @@ if ! (cd "$cwd_spaces" && "$fixture/playtest.command" list) \
     fail "list failed from cwd with spaces"
 fi
 list_count=$(wc -l <"$test_root/list.out" | tr -d ' \t\r\n')
-assert_eq "$list_count" "16" "list line count"
+assert_eq "$list_count" "19" "list line count"
+assert_eq "$(awk '{print $1}' "$test_root/list.out" | paste -sd ' ' -)" "$checkpoint_ids" "checkpoint order"
 for id in $checkpoint_ids; do
     assert_contains "$test_root/list.out" "$id | " "list missing id $id"
 done
@@ -255,7 +256,7 @@ assert_contains "$test_root/list.out" \
     'At (117,73) before the Reliquary Steps final captain with Lv20 party' \
     'list pre_final_captain goal'
 assert_contains "$test_root/list.out" \
-    'region_dewcap | dewcap/region | Dewcap Grove | party: SquableSnail Lv13, ScatterCrab Lv13, bigsquid Lv13 | coords: (66,30) | goal: ' \
+    'region_dewcap | dewcap/region | Dewcap Grove | party: SquableSnail Lv15, ScatterCrab Lv15, Syrupip Lv12 | coords: (66,30) | goal: ' \
     'list region_dewcap fields'
 
 if ! (cd "$cwd_spaces" && "$fixture/playtest.command" show pre_final_captain) \
@@ -365,9 +366,12 @@ assert_absent "$dry_capture" 'dry-run must not invoke Ardens'
     assert_contains "$test_root/terminal-dry.out" 'selected id: dungeon_bell' 'direct terminal launch'
     assert_absent "$FAKE_ARDENS_LOG" 'cancel and dry run'
     printf '0\n99\n13\n' | "$fixture/playtest.sh" >"$test_root/terminal.out"
-    assert_contains "$test_root/terminal.out" 'Choose 1 to 16' 'invalid selection retry'
+    assert_contains "$test_root/terminal.out" 'Choose 1 to 19' 'invalid selection retry'
     cmp -s "$FAKE_ARDENS_CAPTURE/seed.bin" "$fixture/build/playtest-saves/pre_final_captain.bin" ||
         fail 'wrong terminal checkpoint'
+    printf '19\n' | "$fixture/playtest.sh" >"$test_root/release.out"
+    cmp -s "$FAKE_ARDENS_CAPTURE/seed.bin" "$fixture/build/playtest-saves/collection_release.bin" ||
+        fail 'wrong release checkpoint'
 )
 
 # --- actual launch success (twice: distinct run ids/tags/data, same seed) ---
@@ -640,6 +644,24 @@ assert_contains "$test_root/cases/missing-catalog/list.err" 'playtest catalog no
     'missing-catalog list error'
 assert_contains "$test_root/cases/missing-catalog/list.err" 'make playtest-saves' \
     'missing-catalog list hint'
+
+dir=$(make_case old-catalog)
+catalog="$dir/build/playtest-saves/catalog.json"
+/usr/bin/python3 - "$catalog" <<'PYTHON'
+import json, sys
+with open(sys.argv[1]) as f:
+    catalog = json.load(f)
+catalog["checkpoint_count"] = 16
+catalog["checkpoints"] = catalog["checkpoints"][:16]
+with open(sys.argv[1], "w") as f:
+    json.dump(catalog, f)
+PYTHON
+case_run old-catalog "$dir" "$fake_ardens" list
+expect_case_preflight_fail old-catalog "$dir" 'old-catalog' 'stale checkpoint list' 'make playtest-saves'
+"$gen" --out "$dir/build/playtest-saves" --data-bin "$dir/dist/fxdata-data.bin" >"$test_root/regen.log"
+case_run regenerated "$dir" "$fake_ardens" list
+assert_eq "$case_status" 0 "regenerated catalog"
+cmp -s "$case_out" "$test_root/list.out" || fail "regenerated checkpoint list differs"
 
 dir=$(make_case invalid-catalog)
 printf '{invalid json\n' >"$dir/build/playtest-saves/catalog.json"

@@ -98,6 +98,7 @@ struct CheckpointSpec {
     uint64_t flagBits = 0;
     uint8_t lastDefeatedRow = 0;
     std::vector<PartyMember> party;
+    std::vector<PartyMember> extraCollection;
     std::array<uint8_t, item::LURE_COUNT> lures{};
     std::array<uint8_t, item::CONSUMABLE_COUNT> consumables{};
     uint8_t coins = 0;
@@ -404,62 +405,62 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_starter", "Starter Town Captain",
-            "At (44,74) outside Starter Town with the starter trio at Lv6; challenge the Starter Town captain (trainer row 24) to earn beta completion.",
+            "At (44,74). Face the Trail trio. Try a Dandelion at the town box for Cloud.",
             "starter", "region", 44, 74);
         setFlags(s, {flag_gift, flag_started});
-        setParty(s, {{0, 6}, {3, 6}, {6, 6}});
-        setLures(s, {{1, 2}, {4, 1}});
+        setParty(s, {{1, 9}, {4, 9}, {7, 9}});
+        setLures(s, {{1, 2}, {4, 1}, {7, 2}});
         setConsumables(s, {{0, 1}});
         s.coins = 15;
         specs.push_back(s);
     }
     {
         CheckpointSpec s = makeSpec("region_shellstone", "Shellstone Bay",
-            "At (38,74) in Shellstone Bay with the starters evolved at Lv8; challenge the Shellstone captain (row 25) and claim the bay's lure types.",
+            "At (38,74). Ring the signal bell, then try Cloud against the Bay trio. Set an Acorn for BorerBit.",
             "shellstone", "region", 38, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started});
-        setParty(s, {{1, 8}, {4, 8}, {7, 8}});
+        setParty(s, {{1, 11}, {4, 11}, {13, 10}});
         s.lastDefeatedRow = 24;
-        setLures(s, {{1, 3}, {4, 2}});
+        setLures(s, {{1, 3}, {4, 2}, {10, 2}, {5, 3}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
     }
     {
         CheckpointSpec s = makeSpec("region_huskfield", "Huskfield Village",
-            "At (28,34) in Huskfield Village with Lv11 party; challenge the Huskfield captain (row 26) and prepare the signal bell route.",
+            "At (28,34). Try BorerBit against the Huskfield trio. Use Bell or Sap for Syrupip.",
             "huskfield", "region", 28, 34);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_signal_bell});
-        setParty(s, {{1, 11}, {4, 11}, {7, 11}});
+        setParty(s, {{1, 13}, {4, 13}, {89, 12}});
         s.lastDefeatedRow = 25;
-        setLures(s, {{1, 3}, {4, 2}, {10, 1}});
+        setLures(s, {{1, 3}, {4, 2}, {10, 1}, {12, 1}});
         setConsumables(s, {{0, 2}, {1, 1}});
         s.coins = 45;
         specs.push_back(s);
     }
     {
         CheckpointSpec s = makeSpec("region_dewcap", "Dewcap Grove",
-            "At (66,30) in Dewcap Grove with Lv13 party; challenge the Dewcap captain (row 27) and explore the hollow stump route.",
+            "At (66,30). Wake the Heartseed. Train Syrupip for the Dewcap trio and try a Dandelion for Billow.",
             "dewcap", "region", 66, 30);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
-        setParty(s, {{1, 13}, {4, 13}, {7, 13}});
+        setParty(s, {{1, 15}, {4, 15}, {64, 12}});
         s.lastDefeatedRow = 26;
-        setLures(s, {{1, 4}, {4, 2}, {7, 1}, {10, 2}});
+        setLures(s, {{1, 4}, {4, 2}, {7, 1}, {10, 2}, {14, 1}});
         setConsumables(s, {{0, 3}, {1, 1}});
         s.coins = 60;
         specs.push_back(s);
     }
     {
         CheckpointSpec s = makeSpec("region_market", "Market City",
-            "At (114,28) in Market City with Lv15 party; challenge the Market captain (row 28) and shop for lures and consumables.",
+            "At (114,28). Train Billow for the Market trio. Use a Sponge for Cuircuit or DRAW a Battery.",
             "market", "region", 114, 28);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_signal_bell, flag_heartseed});
-        setParty(s, {{1, 15}, {4, 15}, {7, 15}});
+        setParty(s, {{2, 17}, {5, 17}, {19, 12}});
         s.lastDefeatedRow = 27;
         setLures(s, {{1, 4}, {4, 3}, {7, 2}, {10, 2}, {13, 1}});
         setConsumables(s, {{0, 3}, {1, 2}});
@@ -468,13 +469,13 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_crystal", "Crystal Cavern",
-            "At (150,41) in Crystal Cavern with Lv17 party; challenge the Crystal captain (row 29) and use the cavern's evolved forms.",
+            "At (150,41). Try Cuircuit against the Crystal trio. Set a Bell for Flickerfly or a Pearl for Quartz.",
             "crystal", "region", 150, 41);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_signal_bell, flag_heartseed});
-        setParty(s, {{2, 17}, {5, 17}, {8, 17}});
+        setParty(s, {{2, 19}, {5, 19}, {11, 18}});
         s.lastDefeatedRow = 28;
         setLures(s, {{1, 5}, {4, 3}, {7, 3}, {10, 2}, {13, 2}, {16, 1}});
         setConsumables(s, {{0, 4}, {1, 2}});
@@ -483,15 +484,15 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_fossil", "Fossil Grotto",
-            "At (134,80) in Fossil Grotto with Lv19 party; challenge the Fossil captain (row 30) and test the grotto's late-game encounters.",
+            "At (134,80). Align the Orrery and try Flickerfly against the Grotto trio. Try Scale at the box.",
             "fossil", "region", 134, 80);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_market_complete,
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
-        setParty(s, {{2, 19}, {5, 19}, {8, 19}});
+        setParty(s, {{2, 21}, {5, 21}, {27, 13}});
         s.lastDefeatedRow = 29;
-        setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {19, 1}});
+        setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {19, 1}, {21, 1}, {5, 4}});
         setConsumables(s, {{0, 4}, {1, 3}, {3, 1}});
         s.coins = 120;
         specs.push_back(s);
@@ -587,7 +588,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("postgame_east", "Postgame East",
-            "At the postgame east landing (99,50) with Lv24 party and all flags set; test the east island chain and late-game party power.",
+            "At the postgame east landing (99,50) with Lv24 party and all flags set; test the east islands and all 14 lure designs.",
             "postgame", "postgame", 99, 50);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -596,9 +597,47 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 24}, {5, 24}, {8, 24}});
         s.lastDefeatedRow = 30;
-        setLures(s, {{1, 8}, {4, 7}, {7, 6}, {10, 5}, {13, 4}, {16, 3}, {19, 2}});
+        setLures(s, {{1, 8}, {4, 7}, {7, 6}, {10, 5}, {13, 4}, {16, 3}, {19, 2},
+                     {5, 8}, {12, 3}, {14, 3}, {15, 3}, {17, 3}, {18, 3}, {20, 3}, {21, 3}});
         setConsumables(s, {{0, 6}, {1, 5}, {2, 3}, {3, 2}});
         s.coins = 200;
+        specs.push_back(s);
+    }
+    {
+        CheckpointSpec s = makeSpec("field_fishing", "Shellstone Fishing Preview",
+            "Face north and press A to fish. B declines for free. A keeps the fish for one Pure Sponge.",
+            "shellstone", "field", 17, 74);
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setParty(s, {{1, 8}, {4, 8}, {7, 8}});
+        s.lastDefeatedRow = 24;
+        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setConsumables(s, {{0, 2}});
+        s.coins = 30;
+        specs.push_back(s);
+    }
+    {
+        CheckpointSpec s = makeSpec("field_fossil", "Shellstone Fossil Preview",
+            "Face north and press A to inspect a fossil. A keeps it and B declines. No lure needed.",
+            "shellstone", "field", 26, 82);
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setParty(s, {{1, 8}, {4, 8}, {7, 8}});
+        s.lastDefeatedRow = 24;
+        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setConsumables(s, {{0, 2}});
+        s.coins = 30;
+        specs.push_back(s);
+    }
+    {
+        CheckpointSpec s = makeSpec("collection_release", "Shellstone Collection Release",
+            "In COLLECTION select the fourth creature, a spare SquableSnail. Scroll past slot three and press A to release or B to cancel.",
+            "shellstone", "collection", 38, 74);
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started});
+        setParty(s, {{1, 8}, {4, 8}, {7, 8}});
+        s.extraCollection.push_back({1, 8});
+        s.lastDefeatedRow = 24;
+        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setConsumables(s, {{0, 2}});
+        s.coins = 30;
         specs.push_back(s);
     }
     return specs;
@@ -661,6 +700,13 @@ bool validateCheckpointCell(const CheckpointSpec &spec,
     return true;
 }
 
+std::vector<PartyMember> collectionRecords(const CheckpointSpec &spec)
+{
+    auto records = spec.party;
+    records.insert(records.end(), spec.extraCollection.begin(), spec.extraCollection.end());
+    return records;
+}
+
 bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES> &raw,
                      std::string &err)
 {
@@ -700,8 +746,13 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
     const std::array<uint8_t, 16> defeated = defeatedFromLastRow(spec.lastDefeatedRow);
     std::memcpy(state.progress.defeated, defeated.data(), defeated.size());
 
-    for (size_t i = 0; i < spec.party.size(); ++i) {
-        const PartyMember &member = spec.party[i];
+    const auto records = collectionRecords(spec);
+    if (records.size() > STORE_CAPACITY) {
+        err = spec.id + ": too many collection records";
+        return false;
+    }
+    for (size_t i = 0; i < records.size(); ++i) {
+        const PartyMember &member = records[i];
         if (member.species >= Creature::SPECIES_COUNT) {
             err = spec.id + ": species out of packed range";
             return false;
@@ -728,15 +779,14 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
             return false;
         }
         if (slot != static_cast<uint8_t>(i)) {
-            err = spec.id + ": party record did not land in stable slot";
+            err = spec.id + ": collection record did not land in stable slot";
             return false;
         }
-        if (!storeAssign(static_cast<uint8_t>(i), slot, maxHP)) {
+        if (i < spec.party.size() && !storeAssign(static_cast<uint8_t>(i), slot, maxHP)) {
             err = spec.id + ": storeAssign failed";
             return false;
         }
     }
-
     std::memcpy(state.progress.species, worldProgress().species, sizeof(state.progress.species));
     saveBegin();
     SaveStep step = SaveStep::Idle;
@@ -843,11 +893,12 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
                         spec.id + ": snapshot opened chest bits nonzero")) return false;
     }
 
+    const auto records = collectionRecords(spec);
     for (uint8_t id = 0; id < 64; ++id) {
         uint8_t history = 0;
-        for (const PartyMember &member : spec.party) {
+        for (const PartyMember &member : records) {
             if (member.species == id) history |= 'O';
-            if (member.species == static_cast<uint8_t>(id + 64)) history |= 0xA0;
+            if (member.species == static_cast<uint8_t>(id + 64)) history |= 0x80;
         }
         if (!checkField(err, raw[snapshot + 88 + id] == history,
                         spec.id + ": compendium mismatch")) return false;
@@ -857,8 +908,8 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     // reserved zero, tombstones zeroed, rest of sector erased.
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         const size_t at = static_cast<size_t>(sector) + 192u + static_cast<size_t>(slot) * STORE_RECORD_BYTES;
-        if (slot < spec.party.size()) {
-            const PartyMember &member = spec.party[slot];
+        if (slot < records.size()) {
+            const PartyMember &member = records[slot];
             const uint16_t exp = levelExpThreshold(member.level);
             const uint8_t mask = readCreatureMask(member.species);
             const uint8_t maxHP = maxHPFor(member.species, member.level);
@@ -939,8 +990,8 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record = {};
         if (!checkField(err, storeRead(slot, record), spec.id + ": storeRead failed")) return false;
-        if (slot < spec.party.size()) {
-            const PartyMember &member = spec.party[slot];
+        if (slot < records.size()) {
+            const PartyMember &member = records[slot];
             const uint16_t exp = levelExpThreshold(member.level);
             const uint8_t mask = readCreatureMask(member.species);
             const uint8_t maxHP = maxHPFor(member.species, member.level);

@@ -162,7 +162,7 @@ help:
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
 		'  test-playtest-saves verify host-only playtest save generation, determinism, catalog, and error paths' \
 		'  test-playtest-picker verify the local playtest picker/launcher in isolated fixtures' \
-		'  playtest-saves generate labeled 32KiB current-v5 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
+		'  playtest-saves generate labeled 32KiB current-v7 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
 		'  test-open-bay regenerate FX data and run native Open Bay content validation (no Node)' \
 		'  test-beta-area alias for test-open-bay' \
 		'  lure-world-preview optional Node lure-art/gallery export (not part of gen/check)' \
