@@ -42,7 +42,7 @@ struct CollectionMenu {
 enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Book, Lures };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
-// stable store slot (255 when nothing was confirmed); partySlot is 1..3.
+// stable store slot (255 when nothing was confirmed); partySlot is 1..3 for a swap or 4 to release.
 // Reassignment and HP policy belong to jp8.11.9.
 struct CollectionChoice {
     uint8_t slot;

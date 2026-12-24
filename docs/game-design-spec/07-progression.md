@@ -8,7 +8,17 @@ Aim for a regular player's three strongest creatures to reach each captain **one
 
 **Every mainland captain fields three creatures, including Trail.** This rule applies to all seven captain battles. The captain level in the pacing table is the highest level on the team. Tune the opening challenge through partner levels, move choices and the opportunity to recruit and heal before Trail.
 
-The current game data still gives each captain one creature. The three-creature lineups are under evaluation in the campaign simulator. Compare rested parties with parties that carry injuries into the battle, and check each starter separately before adopting a lineup.
+Two local partners precede each captain’s original ace. Trail keeps the 25% reader behavior. The other six captains use their existing preferences. The [team study](../reports-archive/2026-12-23-captain-trios.md) compares the lineups against the previous single opponents.
+
+| Captain | First | Second | Ace | Optional recruit for next region |
+|---|---|---|---|---|
+| Trail | Ember 4 | Bell 6 | Ardu 8 | Dandelion → Cloud |
+| Shellstone | Shieldshoe 8 | SpireSquid 10 | BiggestSquid 10 | Acorn → BorerBit |
+| Huskfield | Rock 10 | Hedge 12 | ScatterCrab 12 | Bell → Syrupip |
+| Dewcap | Cloud 12 | Squid 14 | Dragon 14 | Dandelion → Billow |
+| Market | GustTuft 12 | Tuftling 14 | Zap 16 | Sponge → Cuircuit |
+| Crystal | FurnaceBeetle 16 | CoalGrub 18 | Skull 18 | Bell → Flickerfly |
+| Grotto | ShardWisp 16 | FossilBloom 18 | ShatterCrab 20 | End of mainland campaign |
 
 ## Recruiting for the next captain
 

@@ -16,8 +16,8 @@ The collection is **128 eight-byte stable records** (`StoreRecord`): species id,
 
 A species first receives S when it appears as an active opponent or a gathering
 box choice. Recruiting it or evolving into it replaces S with O permanently
-for that save. The target is 64 species owned. A separate C appears while at
-least one matching record exists, including party members. Evolving the last
+for that save. The target is 128 species owned. A separate C appears while at
+least one matching record exists, including party members. Releasing or evolving the last
 copy clears C for the earlier form. Keeping every C is an optional goal.
 
 ## Persistence architecture

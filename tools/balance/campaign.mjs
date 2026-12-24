@@ -194,11 +194,12 @@ export function simulate(data,runs,scenario){
       const sample=stream(50000001+key)
       const pool=leg.wild.filter(o=>!leg.captain.some(c=>c.id===o.id))
       const extraFoes=[]
+      const originalAce=captain.at(-1)
       for(const field of ['two','three']){
         const choice=choose(pool,sample)
         pool.splice(pool.indexOf(choice),1)
         extraFoes.push({...roster[choice.id],level:peak})
-        row[field]+=win(check(campaignDuel(team,[...extraFoes,...captain],rule,{...options,bag:beforeFight})))
+        row[field]+=win(check(campaignDuel(team,[...extraFoes,originalAce],rule,{...options,bag:beforeFight})))
       }
       if(!probe)continue
       // Only HP changes. Keep identity, kits, order and initial random seed.

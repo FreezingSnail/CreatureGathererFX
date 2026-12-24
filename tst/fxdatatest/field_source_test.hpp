@@ -2,6 +2,7 @@
 
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
+#include "journey_check.hpp"
 #include "stack_test.hpp"
 #include "src/engine/world/FieldSource.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
@@ -53,10 +54,15 @@ void prepareWorld() {
     face(Direction::UP);
 }
 
-void triggerField(uint8_t *slot, uint8_t source = 0) {
+void previewField(uint8_t *slot, uint8_t source) {
     slot[5] = source;
     WorldEngine::setInteractionScriptForTest(slot);
     pressA();
+}
+
+void triggerField(uint8_t *slot, uint8_t source = 0) {
+    previewField(slot, source);
+    pressA(); // fresh A accepts the pending roll
 }
 
 void triggerFish(uint8_t *slot) { triggerField(slot, 1); }
@@ -77,70 +83,68 @@ void test_field_source(FxTest &test) {
     FieldSource::reset();
     FieldSource::setRngForTest(fixedRng);
     rngSlot = 2;
+    rngCalls = 0;
     pressT(test); // dismiss start cue
     prepareWorld();
-    triggerField(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("field fossil stores"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("field transition reads exact"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("field transition update zero"));
-    test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("field transition render zero"));
-    test.expectEq(storeRead(0, scratch), true, F("field record readable"));
-    test.expectEq(scratch.id, static_cast<uint8_t>(15), F("field species roll"));
-    test.expectEq(scratch.exp, levelExpThreshold(4), F("field level min clamp"));
-    test.expectEq(scratch.attackMask, readCreatureMask(15), F("field attack mask"));
-    test.expectEq(scratch.hpEncoded, static_cast<uint8_t>(0), F("field full hp"));
-    test.expectEq(scratch.reserved[0] | scratch.reserved[1] | scratch.reserved[2],
-                  static_cast<uint8_t>(0), F("field reserved zero"));
-    test.expectEq(player.party[0].occupied(), false, F("field party untouched"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1), F("field one record"));
+    previewField(fieldSlot, 0);
+    JOURNEY_CHECK(FieldSource::outcome() == FieldSource::Preview &&
+                  occupiedRecords() == 0 && FxReadCounter::count() == 3 &&
+                  FxReadCounter::markUpdate()); // fossil preview
+    memset(Arduboy2Base::sBuffer, 0, 1024);
+    FxReadCounter::resetFrame();
+    FieldSource::drawOverlay();
+    JOURNEY_CHECK(FieldSource::previewSpecies() == 15 &&
+                  regionLit(0, 0, 128, 8) && regionLit(2, 16, 50, 64) &&
+                  regionLit(55, 48, 100, 56) && FxReadCounter::count() == 0); // preview pixels
+    worldFrame(A_BUTTON, 0); // held input is not confirmation
+    JOURNEY_CHECK(FieldSource::outcome() == FieldSource::Preview &&
+                  occupiedRecords() == 0); // hold preview
+    pressA();
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // field fossil stores
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(1)); // field transition reads exact
+    JOURNEY_CHECK(FxReadCounter::markUpdate()); // field transition update zero
+    JOURNEY_CHECK(FxReadCounter::renderExact(0)); // field transition render zero
+    JOURNEY_CHECK(storeRead(0, scratch)); // field record readable
+    JOURNEY_CHECK((rngCalls) == static_cast<uint8_t>(1)); // no reroll
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(15)); // field species roll
+    JOURNEY_CHECK((scratch.exp) == levelExpThreshold(4)); // field level min clamp
+    JOURNEY_CHECK((scratch.attackMask) == readCreatureMask(15)); // field attack mask
+    JOURNEY_CHECK((scratch.hpEncoded) == static_cast<uint8_t>(0)); // field full hp
+    JOURNEY_CHECK((scratch.reserved[0] | scratch.reserved[1] | scratch.reserved[2]) == static_cast<uint8_t>(0)); // field reserved zero
+    JOURNEY_CHECK(!(player.party[0].occupied())); // field party untouched
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // field one record
 
     // Fresh B while the outcome page is open cannot open the root menu or
     // dismiss/re-trigger the field source.
     FxReadCounter::resetFrame();
     worldFrame(0, B_BUTTON);
-    test.expectEq(collectionMenuWorldOpen(), false,
-                  F("field B cannot open root menu"));
-    test.expectEq(FieldSource::dialogOpen(), true,
-                  F("field B keeps outcome page"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1),
-                  F("field B stores nothing"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("field B blocked frame zero reads"));
+    JOURNEY_CHECK(!(collectionMenuWorldOpen())); // field B cannot open root menu
+    JOURNEY_CHECK(FieldSource::dialogOpen()); // field B keeps outcome page
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // field B stores nothing
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // field B blocked frame zero reads
 
     // Outcome page render draws its fixed two-line bitmap page without FX
     // metadata reads.
     memset(Arduboy2Base::sBuffer, 0, 1024);
     FxReadCounter::resetFrame();
     FieldSource::drawOverlay();
-    test.expectEq(regionLit(0, 22, 72, 42), true, F("field outcome page pixels"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("field page draw zero reads"));
-    test.expectEq(FxReadCounter::markUpdate(), true, F("field page draw update zero"));
-    test.expectEq(FxReadCounter::renderExact(0), true, F("field page draw render zero"));
+    JOURNEY_CHECK(regionLit(0, 22, 72, 42)); // field outcome page pixels
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // field page draw zero reads
+    JOURNEY_CHECK(FxReadCounter::markUpdate()); // field page draw update zero
+    JOURNEY_CHECK(FxReadCounter::renderExact(0)); // field page draw render zero
 
     // Frozen page: held input/no fresh A reads nothing and never stores again.
     const uint16_t location = WorldEngine::location();
     FxReadCounter::resetFrame();
     worldFrame(RIGHT_BUTTON, 0);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("field frozen frame zero reads"));
-    test.expectEq(WorldEngine::location(), location, F("field frozen no walk"));
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("field page stays open"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1),
-                  F("field frozen stores nothing"));
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // field frozen frame zero reads
+    JOURNEY_CHECK((WorldEngine::location()) == location); // field frozen no walk
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // field page stays open
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // field frozen stores nothing
     pressT(test); // fresh A dismisses only
-    test.expectEq(FieldSource::dialogOpen(), false, F("field fresh A dismisses"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("field dismiss frame zero reads"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1),
-                  F("field dismiss stores nothing"));
+    JOURNEY_CHECK(!(FieldSource::dialogOpen())); // field fresh A dismisses
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // field dismiss frame zero reads
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // field dismiss stores nothing
 
     // Next fresh A repeats the source into stable slot 1; paint the free
     // stack around the real action/dispatch path and keep the 219 B reserve.
@@ -151,17 +155,13 @@ void test_field_source(FxTest &test) {
     triggerField(fieldSlot);
     const uint16_t headroom =
         stack_fx_test_detail::lowWater(stackBase, stackTop) - stackBase;
-    test.expectEq(headroom >= stack_fx_test_detail::MIN_HEADROOM, true,
-                  F("field action stack reserve"));
+    JOURNEY_CHECK(headroom >= stack_fx_test_detail::MIN_HEADROOM); // field action stack reserve
     Serial.print(F("field action headroom="));
     Serial.println(headroom);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("field repeat stores"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(2),
-                  F("field repeat adds slot"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // field repeat stores
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(2)); // field repeat adds slot
     storeRead(1, scratch);
-    test.expectEq(scratch.id, static_cast<uint8_t>(15), F("field repeat species"));
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(15)); // field repeat species
     FieldSource::dismiss();
 
     // JournalBlocked: 16 pending writes refuse with the save/retry page and
@@ -177,26 +177,20 @@ void test_field_source(FxTest &test) {
     scratch.exp = 27;
     scratch.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i)
-        test.expectEq(storeWrite(i, scratch), true, F("field pending filler"));
+        JOURNEY_CHECK(storeWrite(i, scratch)); // field pending filler
     triggerField(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::JournalBlocked),
-                  F("field journal refusal page"));
-    test.expectEq(journalCount(), static_cast<uint16_t>(16),
-                  F("field journal refusal writes nothing"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::JournalBlocked)); // field journal refusal page
+    JOURNEY_CHECK((journalCount()) == static_cast<uint16_t>(16)); // field journal refusal writes nothing
     storeRead(16, scratch);
-    test.expectEq(scratch.id, static_cast<uint8_t>(255),
-                  F("field journal refusal no record"));
-    test.expectEq(beta_area_fx_test_detail::runSave(), true, F("field save drains journal"));
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(255)); // field journal refusal no record
+    JOURNEY_CHECK(beta_area_fx_test_detail::runSave()); // field save drains journal
     pressT(test);
     prepareWorld();
     triggerField(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("field retry stores after save"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // field retry stores after save
     storeRead(16, scratch);
-    test.expectEq(scratch.id, static_cast<uint8_t>(3), F("field retry species"));
-    test.expectEq(scratch.exp, levelExpThreshold(4), F("field retry level min"));
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(3)); // field retry species
+    JOURNEY_CHECK((scratch.exp) == levelExpThreshold(4)); // field retry level min
 
     // FF-3 fishing: tiers 0..2, highest-tier water lure selection, exact
     // consume, bounded roll, frozen/dismissed zero reads, and stack paint.
@@ -211,6 +205,18 @@ void test_field_source(FxTest &test) {
     addLure(item::lureId(1, 1), 1);
     addLure(item::lureId(1, 2), 1);
     addLure(item::lureId(0, 2), 5); // non-water stack ignored
+    previewField(fieldSlot, 1);
+    JOURNEY_CHECK(FieldSource::outcome() == FieldSource::Preview &&
+                  FieldSource::previewSpecies() == 18 && rngCalls == 1 &&
+                  FxReadCounter::count() == 3 &&
+                  FxReadCounter::markUpdate()); // fish preview
+    FxReadCounter::resetFrame();
+    worldFrame(0, B_BUTTON);
+    JOURNEY_CHECK(!FieldSource::dialogOpen() && !collectionMenuWorldOpen() &&
+                  occupiedRecords() == 0 && journalCount() == 0 && rngCalls == 1 &&
+                  lureCount(item::lureId(1, 2)) == 1 && FxReadCounter::count() == 0); // fish decline
+    rngCalls = 0;
+    prepareWorld();
     const uint16_t fishStackBase =
         reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
     const uint16_t fishStackTop = stack_fx_test_detail::paintStack();
@@ -218,62 +224,41 @@ void test_field_source(FxTest &test) {
     const uint16_t fishHeadroom =
         stack_fx_test_detail::lowWater(fishStackBase, fishStackTop) -
         fishStackBase;
-    test.expectEq(fishHeadroom >= stack_fx_test_detail::MIN_HEADROOM, true,
-                  F("fish stack"));
+    JOURNEY_CHECK(fishHeadroom >= stack_fx_test_detail::MIN_HEADROOM); // fish stack
     Serial.print(F("fish headroom="));
     Serial.println(fishHeadroom);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("f t2 st"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("f reads"));
-    test.expectEq(FxReadCounter::markUpdate(), true,
-                  F("f up0"));
-    test.expectEq(FxReadCounter::renderExact(0), true,
-                  F("f draw0"));
-    test.expectEq(rngCalls, static_cast<uint8_t>(1), F("f rng1"));
-    test.expectEq(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                  F("f t2 use"));
-    test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
-                  F("f keep t1"));
-    test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
-                  F("f keep t0"));
-    test.expectEq(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(5),
-                  F("f oth ign"));
-    test.expectEq(storeRead(0, scratch), true, F("f rec rd"));
-    test.expectEq(scratch.id, static_cast<uint8_t>(18),
-                  F("f t2 sp"));
-    test.expectEq(scratch.exp, levelExpThreshold(4),
-                  F("f min4"));
-    test.expectEq(scratch.attackMask, readCreatureMask(18),
-                  F("f mask"));
-    test.expectEq(scratch.hpEncoded, static_cast<uint8_t>(0),
-                  F("f hp0"));
-    test.expectEq(player.party[0].occupied(), false,
-                  F("f party"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // f t2 st
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(1)); // f reads
+    JOURNEY_CHECK(FxReadCounter::markUpdate()); // f up0
+    JOURNEY_CHECK(FxReadCounter::renderExact(0)); // f draw0
+    JOURNEY_CHECK((rngCalls) == static_cast<uint8_t>(1)); // f rng1
+    JOURNEY_CHECK((lureCount(item::lureId(1, 2))) == static_cast<uint8_t>(0)); // f t2 use
+    JOURNEY_CHECK((lureCount(item::lureId(1, 1))) == static_cast<uint8_t>(1)); // f keep t1
+    JOURNEY_CHECK((lureCount(item::lureId(1, 0))) == static_cast<uint8_t>(1)); // f keep t0
+    JOURNEY_CHECK((lureCount(item::lureId(0, 2))) == static_cast<uint8_t>(5)); // f oth ign
+    JOURNEY_CHECK(storeRead(0, scratch)); // f rec rd
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(18)); // f t2 sp
+    JOURNEY_CHECK((scratch.exp) == levelExpThreshold(4)); // f min4
+    JOURNEY_CHECK((scratch.attackMask) == readCreatureMask(18)); // f mask
+    JOURNEY_CHECK((scratch.hpEncoded) == static_cast<uint8_t>(0)); // f hp0
+    JOURNEY_CHECK(!(player.party[0].occupied())); // f party
 
     // Outcome page draws fixed pixels with zero reads; frozen frame zero
     // reads/no walk; fresh A dismisses only.
     memset(Arduboy2Base::sBuffer, 0, 1024);
     FxReadCounter::resetFrame();
     FieldSource::drawOverlay();
-    test.expectEq(regionLit(0, 22, 72, 42), true, F("f page px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f page rd0"));
+    JOURNEY_CHECK(regionLit(0, 22, 72, 42)); // f page px
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f page rd0
     const uint16_t fishLoc = WorldEngine::location();
     FxReadCounter::resetFrame();
     worldFrame(RIGHT_BUTTON, 0);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f frz rd0"));
-    test.expectEq(WorldEngine::location(), fishLoc,
-                  F("f frz walk"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1),
-                  F("f frz st0"));
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f frz rd0
+    JOURNEY_CHECK((WorldEngine::location()) == fishLoc); // f frz walk
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // f frz st0
     pressT(test);
-    test.expectEq(FieldSource::dialogOpen(), false,
-                  F("f A dis"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(1),
-                  F("f dis st0"));
+    JOURNEY_CHECK(!(FieldSource::dialogOpen())); // f A dis
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(1)); // f dis st0
 
     // Next tier (tier1 row, clamps to max with high party), then tier0.
     player.party[0].id = 0;
@@ -281,63 +266,43 @@ void test_field_source(FxTest &test) {
     rngCalls = 0;
     prepareWorld();
     triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("f t1 st"));
-    test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(0),
-                  F("f t1 use"));
-    test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
-                  F("f keep t0"));
-    test.expectEq(storeRead(1, scratch), true, F("f t1 rd"));
-    test.expectEq(scratch.id, static_cast<uint8_t>(17),
-                  F("f t1 sp"));
-    test.expectEq(scratch.exp, levelExpThreshold(6),
-                  F("f max6"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // f t1 st
+    JOURNEY_CHECK((lureCount(item::lureId(1, 1))) == static_cast<uint8_t>(0)); // f t1 use
+    JOURNEY_CHECK((lureCount(item::lureId(1, 0))) == static_cast<uint8_t>(1)); // f keep t0
+    JOURNEY_CHECK(storeRead(1, scratch)); // f t1 rd
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(17)); // f t1 sp
+    JOURNEY_CHECK((scratch.exp) == levelExpThreshold(6)); // f max6
     FieldSource::dismiss();
     rngSlot = 9;
     rngCalls = 0;
     prepareWorld();
     triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("f t0 st"));
-    test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(0),
-                  F("f t0 use"));
-    test.expectEq(storeRead(2, scratch), true, F("f t0 rd"));
-    test.expectEq(scratch.id, static_cast<uint8_t>(18),
-                  F("f t0 sp9"));
-    test.expectEq(rngCalls, static_cast<uint8_t>(1),
-                  F("f t0 rng1"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // f t0 st
+    JOURNEY_CHECK((lureCount(item::lureId(1, 0))) == static_cast<uint8_t>(0)); // f t0 use
+    JOURNEY_CHECK(storeRead(2, scratch)); // f t0 rd
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(18)); // f t0 sp9
+    JOURNEY_CHECK((rngCalls) == static_cast<uint8_t>(1)); // f t0 rng1
     FieldSource::dismiss();
 
     // Missing water lure: need-lure page, no RNG/store, distinct fixed page
     // region and frozen/dismissed zero reads.
     rngCalls = 0;
     prepareWorld();
-    triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::NeedLure),
-                  F("f need pg"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("f need rd"));
-    test.expectEq(rngCalls, static_cast<uint8_t>(0),
-                  F("f need rng0"));
-    test.expectEq(occupiedRecords(), static_cast<uint8_t>(3),
-                  F("f need st0"));
+    previewField(fieldSlot, 1);
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::NeedLure)); // f need pg
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(2)); // f need rd
+    JOURNEY_CHECK((rngCalls) == static_cast<uint8_t>(0)); // f need rng0
+    JOURNEY_CHECK((occupiedRecords()) == static_cast<uint8_t>(3)); // f need st0
     memset(Arduboy2Base::sBuffer, 0, 1024);
     FxReadCounter::resetFrame();
     FieldSource::drawOverlay();
-    test.expectEq(regionLit(0, 22, 96, 42), true,
-                  F("f need px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f need dr0"));
+    JOURNEY_CHECK(regionLit(0, 22, 96, 42)); // f need px
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f need dr0
     FxReadCounter::resetFrame();
     worldFrame(0, 0);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f need frz0"));
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f need frz0
     pressT(test);
-    test.expectEq(FieldSource::dialogOpen(), false,
-                  F("f need dis"));
+    JOURNEY_CHECK(!(FieldSource::dialogOpen())); // f need dis
 
     // JournalBlocked fish refusal: exact lure restored, page draws, SAVE
     // drains journal then retry stores and consumes exactly one lure.
@@ -356,46 +321,29 @@ void test_field_source(FxTest &test) {
     fill2.exp = 27;
     fill2.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i)
-        test.expectEq(storeWrite(i, fill2), true, F("f pend wr"));
+        JOURNEY_CHECK(storeWrite(i, fill2)); // f pend wr
     triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::JournalBlocked),
-                  F("f jrnl pg"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("f jrnl rd"));
-    test.expectEq(journalCount(), static_cast<uint16_t>(16),
-                  F("f jrnl wr0"));
-    test.expectEq(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                  F("f jrnl t2"));
-    test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
-                  F("f jrnl t1"));
-    test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
-                  F("f jrnl t0"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::JournalBlocked)); // f jrnl pg
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(1)); // f jrnl rd
+    JOURNEY_CHECK((journalCount()) == static_cast<uint16_t>(16)); // f jrnl wr0
+    JOURNEY_CHECK((lureCount(item::lureId(1, 2))) == static_cast<uint8_t>(1)); // f jrnl t2
+    JOURNEY_CHECK((lureCount(item::lureId(1, 1))) == static_cast<uint8_t>(2)); // f jrnl t1
+    JOURNEY_CHECK((lureCount(item::lureId(1, 0))) == static_cast<uint8_t>(1)); // f jrnl t0
     memset(Arduboy2Base::sBuffer, 0, 1024);
     FxReadCounter::resetFrame();
     FieldSource::drawOverlay();
-    test.expectEq(regionLit(0, 22, 96, 42), true,
-                  F("f retry px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f retry rd0"));
-    test.expectEq(beta_area_fx_test_detail::runSave(), true,
-                  F("f save jrnl"));
+    JOURNEY_CHECK(regionLit(0, 22, 96, 42)); // f retry px
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f retry rd0
+    JOURNEY_CHECK(beta_area_fx_test_detail::runSave()); // f save jrnl
     pressT(test); // dismisses refusal page
     prepareWorld();
     triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::Stored),
-                  F("f retry st"));
-    test.expectEq(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                  F("f retry use"));
-    test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
-                  F("f retry t1"));
-    test.expectEq(storeRead(16, scratch), true,
-                  F("f retry rd"));
-    test.expectEq(scratch.id, static_cast<uint8_t>(18),
-                  F("f retry sp"));
-    test.expectEq(scratch.exp, levelExpThreshold(4),
-                  F("f retry min"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::Stored)); // f retry st
+    JOURNEY_CHECK((lureCount(item::lureId(1, 2))) == static_cast<uint8_t>(0)); // f retry use
+    JOURNEY_CHECK((lureCount(item::lureId(1, 1))) == static_cast<uint8_t>(2)); // f retry t1
+    JOURNEY_CHECK(storeRead(16, scratch)); // f retry rd
+    JOURNEY_CHECK((scratch.id) == static_cast<uint8_t>(18)); // f retry sp
+    JOURNEY_CHECK((scratch.exp) == levelExpThreshold(4)); // f retry min
     FieldSource::dismiss();
 
     // CollectionFull fish refusal: 128 occupied slots, exact lure restored,
@@ -419,31 +367,20 @@ void test_field_source(FxTest &test) {
         if ((i & 15) == 15) beta_area_fx_test_detail::runSave();
     }
     uint8_t overflowSlot = 255;
-    test.expectEq(storeAdd(fullFill, overflowSlot), false,
-                  F("f full cap"));
+    JOURNEY_CHECK(!(storeAdd(fullFill, overflowSlot))); // f full cap
     triggerFish(fieldSlot);
-    test.expectEq(FieldSource::outcome(),
-                  static_cast<uint8_t>(FieldSource::CollectionFull),
-                  F("f full pg"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("f full rd"));
-    test.expectEq(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(2),
-                  F("f full t2"));
-    test.expectEq(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
-                  F("f full t1"));
-    test.expectEq(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
-                  F("f full t0"));
-    test.expectEq(journalCount(), static_cast<uint16_t>(0),
-                  F("f full wr0"));
+    JOURNEY_CHECK((FieldSource::outcome()) == static_cast<uint8_t>(FieldSource::CollectionFull)); // f full pg
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(1)); // f full rd
+    JOURNEY_CHECK((lureCount(item::lureId(1, 2))) == static_cast<uint8_t>(2)); // f full t2
+    JOURNEY_CHECK((lureCount(item::lureId(1, 1))) == static_cast<uint8_t>(1)); // f full t1
+    JOURNEY_CHECK((lureCount(item::lureId(1, 0))) == static_cast<uint8_t>(2)); // f full t0
+    JOURNEY_CHECK((journalCount()) == static_cast<uint16_t>(0)); // f full wr0
     memset(Arduboy2Base::sBuffer, 0, 1024);
     FxReadCounter::resetFrame();
     FieldSource::drawOverlay();
-    test.expectEq(regionLit(0, 22, 96, 42), true,
-                  F("f full px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("f full dr0"));
-    test.expectEq(FieldSource::dialogOpen(), true,
-                  F("f full open"));
+    JOURNEY_CHECK(regionLit(0, 22, 96, 42)); // f full px
+    JOURNEY_CHECK((FxReadCounter::count()) == static_cast<uint8_t>(0)); // f full dr0
+    JOURNEY_CHECK(FieldSource::dialogOpen()); // f full open
 }
 
 } // namespace field_source_fx_test_detail

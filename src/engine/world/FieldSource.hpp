@@ -2,11 +2,8 @@
 
 #include <stdint.h>
 
-// FF-2/FF-3 field source consumer: one terminal `field <source>` request
-// resolves a fossil or fishing direct result at the interaction transition,
-// stores one box-compatible record through storeAddDetailed and exposes one
-// fixed outcome page. Fishing picks the highest-tier water lure, spends and
-// restores it around the store transaction.
+// Roll once per field interaction. Only a confirmed KEEP writes a record
+// and spends the selected fishing lure. Declining closes the preview.
 namespace FieldSource {
 
 enum Outcome : uint8_t {
@@ -16,7 +13,8 @@ enum Outcome : uint8_t {
     CollectionFull = 3,
     JournalBlocked = 4,
     BagFull = 5,
-    Treasure = 6, // add packed reward ID (high bit selects consumables)
+    Preview = 6,
+    Treasure = 7, // add packed reward ID (high bit selects consumables)
 };
 
 bool chestOpened(uint16_t tile);
@@ -26,6 +24,8 @@ void action(uint8_t sourceId);
 uint8_t outcome();
 bool dialogOpen();
 void dismiss();
+void accept();
+uint8_t previewSpecies();
 void drawOverlay();
 
 #if defined(TEST) || defined(FX_READ_COUNTER)

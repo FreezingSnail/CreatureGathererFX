@@ -262,9 +262,9 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(collection, /kRootItems = 5;/);
   assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor\)/);
   assert.match(collection, /drawMenuFrame\(menuPages, isBook\(m\) \? 3 : m.feedback\)/);
-  assert.match(collection, /drawMenuFrame\(menuPages, 4\)/);
-  assert.match(collection, /menuPages \+ 5 \* 1024, 25, 0/);
-  assert.match(collection, /menuPages \+ 5 \* 1024 \+ 25, 20, 0/);
+  assert.match(collection, /drawMenuFrame\(menuPages, release \? 5 : 4\)/);
+  assert.match(collection, /menuPages \+ 6 \* 1024, 25, 0/);
+  assert.match(collection, /menuPages \+ 6 \* 1024 \+ 25, 20, 0/);
 
   // Feedback captions: every hard-coded character count equals the authored
   // string, so a rename cannot silently strip the tail of a message.
@@ -526,14 +526,20 @@ test('packed root cursor, collection feedback, compendium and party backdrops', 
   drawLabel(book, 0, 56, 'S SEEN O OWNED C HELD');
   assert.deepEqual(menuFrame('menuPages', 3), book, 'compendium');
   const party = frame0();
-  drawLabel(party, 0, 0, 'PARTY');
+  drawLabel(party, 0, 0, 'PARTY    DOWN TO RELEASE');
   for (let slot = 0; slot < 3; slot++)
     drawGlyph(party, 8, 12 + slot * 14, String(slot + 1));
   drawLabel(party, 0, 54, 'IN');
   assert.deepEqual(menuFrame('menuPages', 4), party, 'party');
+  const release = frame0();
+  drawLabel(release, 0, 0, 'RELEASE THIS CREATURE?');
+  drawLabel(release, 0, 14, 'LEAVES YOUR COLLECTION');
+  drawLabel(release, 0, 24, 'STAYS IN THE COMPENDIUM');
+  drawLabel(release, 0, 38, 'A RELEASE    B CANCEL');
+  assert.deepEqual(menuFrame('menuPages', 5), release, 'release confirmation');
   for (const [i, label] of ['EMPTY', 'USED'].entries()) {
     const actual = frame0(), expected = frame0();
-    blit(actual, 0, 0, 25, 8, addressOf('menuPages') + 5 * 1024 + i * 25);
+    blit(actual, 0, 0, 25, 8, addressOf('menuPages') + 6 * 1024 + i * 25);
     drawLabel(expected, 0, 0, label);
     assert.deepEqual(actual, expected, label);
   }
@@ -578,4 +584,17 @@ test('save status removed and duel caption geometry', () => {
   assert.equal(bounds.x1, 93, 'glyph run ends before the right edge');
   assert.equal(bounds.y0, 27, 'glyph run starts at the pinned y27');
   assert.equal(bounds.y1, 36, 'glyph run ends above the message baseline');
+});
+
+test('field previews match every front sprite, name and choice in the packed cart', () => {
+  const roster = JSON.parse(read('data/json/creatures.json'));
+  for (const [id, {name}] of roster.entries()) {
+    const expected = frame0();
+    drawLabel(expected, 64 - Math.floor(5 * name.length / 2), 1, name);
+    drawLabel(expected, 55, 21, 'KEEP THIS ONE?');
+    drawLabel(expected, 55, 37, 'A KEEP');
+    drawLabel(expected, 55, 49, 'B DECLINE');
+    blit(expected, 2, 16, 48, 48, addressOf('battleSprites48') + 4, id * 2, true);
+    assert.deepEqual(menuFrame('fieldPages', 5 + id), expected, name);
+  }
 });

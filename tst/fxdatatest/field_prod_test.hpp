@@ -3,7 +3,7 @@
 // REAL authored Shellstone/Fossil field sources 0..3 on the packed cart:
 // actual FieldSources defs/rows, authored face scripts at all four reserved
 // approaches, fish tier selection/missing-lure refusal/exact lure consume and
-// refund on refusal, fossil direct store, level clamps, CollectionFull/
+// refund on refusal, fossil preview and store, level clamps, CollectionFull/
 // JournalBlocked with SAVE/retry, and explicit reload persistence. Fixture
 // suites cover deterministic RNG slots and the wider refusal/UI matrix;
 // production RNG is observed only by authored-row membership and level bands.
@@ -202,6 +202,10 @@ bool recordBelongsTo(uint8_t slot, uint8_t row, uint8_t level) {
 }
 
 uint8_t outcome() { return FieldSource::outcome(); }
+bool previewField() {
+    return pressA() && outcome() == static_cast<uint8_t>(FieldSource::Preview);
+}
+bool keepField() { return previewField() && pressA(); }
 bool stored() { return outcome() == static_cast<uint8_t>(FieldSource::Stored); }
 bool needLure() { return outcome() == static_cast<uint8_t>(FieldSource::NeedLure); }
 bool collectionFull() {
@@ -588,8 +592,13 @@ void test_field_prod(FxTest &test) {
     addLure(item::lureId(1, 1), 1);
     addLure(item::lureId(1, 2), 1);
     placeAt(17, 74, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(0, 2, 4) &&
+    ok = previewField() && occupiedRecords() == 0 &&
+         lureCount(item::lureId(1, 2)) == 1;
+    menuEdge(B_BUTTON);
+    ok &= !FieldSource::dialogOpen() && occupiedRecords() == 0 &&
+          lureCount(item::lureId(1, 2)) == 1 && journalCount() == 0;
+    test.expectEq(ok, true, F("A2 decline"));
+    ok = keepField() && stored() && recordBelongsTo(0, 2, 4) &&
          lureCount(item::lureId(1, 2)) == 0 &&
          lureCount(item::lureId(1, 1)) == 1 &&
          lureCount(item::lureId(1, 0)) == 1 &&
@@ -598,8 +607,7 @@ void test_field_prod(FxTest &test) {
     pressA();
     ok = !FieldSource::dialogOpen();
     placeAt(26, 82, Direction::UP);
-    pressA();
-    ok &= stored() && recordBelongsTo(1, 3, 4) &&
+    ok &= keepField() && stored() && recordBelongsTo(1, 3, 4) &&
           lureCount(item::lureId(1, 1)) == 1 &&
           !player.party[0].occupied();
     test.expectEq(ok, true, F("A2 field1 fossil"));
@@ -617,8 +625,7 @@ void test_field_prod(FxTest &test) {
 
     addLure(item::lureId(1, 0), 1);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(0, 4, 14) &&
+    ok = keepField() && stored() && recordBelongsTo(0, 4, 14) &&
          lureCount(item::lureId(1, 0)) == 0 &&
          lureCount(item::lureId(0, 2)) == 2;
     test.expectEq(ok, true, F("A7 field2 tier0"));
@@ -627,8 +634,7 @@ void test_field_prod(FxTest &test) {
     addLure(item::lureId(1, 0), 1);
     addLure(item::lureId(1, 1), 1);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(1, 5, 14) &&
+    ok = keepField() && stored() && recordBelongsTo(1, 5, 14) &&
          lureCount(item::lureId(1, 1)) == 0 &&
          lureCount(item::lureId(1, 0)) == 1 &&
          lureCount(item::lureId(0, 2)) == 2;
@@ -638,8 +644,7 @@ void test_field_prod(FxTest &test) {
     addLure(item::lureId(1, 0), 1);
     addLure(item::lureId(1, 2), 1);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(2, 6, 14) &&
+    ok = keepField() && stored() && recordBelongsTo(2, 6, 14) &&
          lureCount(item::lureId(1, 2)) == 0 &&
          lureCount(item::lureId(1, 0)) == 2 &&
          lureCount(item::lureId(0, 2)) == 2;
@@ -647,8 +652,7 @@ void test_field_prod(FxTest &test) {
     pressA();
 
     placeAt(118, 77, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(3, 7, 14) &&
+    ok = keepField() && stored() && recordBelongsTo(3, 7, 14) &&
          !player.party[0].occupied() &&
          occupiedRecords() == 4 &&
          lureCount(item::lureId(1, 0)) == 2;
@@ -658,8 +662,7 @@ void test_field_prod(FxTest &test) {
     player.party[0].id = 0;
     player.party[0].level = 20;
     placeAt(118, 77, Direction::UP);
-    pressA();
-    ok = stored() && recordBelongsTo(4, 7, 16) &&
+    ok = keepField() && stored() && recordBelongsTo(4, 7, 16) &&
          player.party[0].id == 0 && player.party[0].level == 20;
     test.expectEq(ok, true, F("A7 field3 max clamp"));
     pressA();
@@ -679,8 +682,7 @@ void test_field_prod(FxTest &test) {
     addLure(item::lureId(1, 0), 2);
     addLure(item::lureId(1, 2), 1);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = filled && collectionFull() && occupiedRecords() == STORE_CAPACITY &&
+    ok = keepField() && filled && collectionFull() && occupiedRecords() == STORE_CAPACITY &&
          lureCount(item::lureId(1, 2)) == 1 &&
          lureCount(item::lureId(1, 0)) == 2 && journalCount() == 0;
     test.expectEq(ok, true, F("A7 fish full refund"));
@@ -697,8 +699,7 @@ void test_field_prod(FxTest &test) {
     pending.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i) storeWrite(i, pending);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = journalBlocked() && journalCount() == 16 && occupiedRecords() == 16 &&
+    ok = keepField() && journalBlocked() && journalCount() == 16 && occupiedRecords() == 16 &&
          lureCount(item::lureId(1, 2)) == 1 &&
          lureCount(item::lureId(1, 0)) == 2;
     test.expectEq(ok, true, F("A7 fish journal refund"));
@@ -706,8 +707,7 @@ void test_field_prod(FxTest &test) {
     pressA();
     ok &= !FieldSource::dialogOpen();
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok &= stored() && recordBelongsTo(16, 6, 14) &&
+    ok &= keepField() && stored() && recordBelongsTo(16, 6, 14) &&
           lureCount(item::lureId(1, 2)) == 0 &&
           lureCount(item::lureId(1, 0)) == 2;
     test.expectEq(ok, true, F("A7 fish retry after save"));

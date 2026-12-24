@@ -1,21 +1,15 @@
-# 8. Creatures and content roster
+# 8. Creatures and collection
 
-- **64 authored species** (ids 0–63): 32 shipping catalog + 32 expansion. Shipping encounters and the save format use the 32-catalog; expansion ids appear only in opt-in test builds.
-- Each species record: id, up to two types (authored 8-type), evolution level, six stat seeds (retiring to hp), default attack mask.
-- Art: 48×48 front/back masked sprites per species plus world scenery and fonts.
-- Battle labels use the shipped 5×6 font with authored width metrics.
+The game has 128 species and 128 storage slots. A creature keeps its slot when it evolves. The [roster](../battle-roster-balance.html) lists the species. The [game data](../../data/json/creatures.json) gives their types, HP seeds, attacks and evolution targets. Each species has 48×48 front and back sprites.
 
-| Id | Species | Types | Default kit (folded) | Evolution |
-|---|---|---|---|---|
-| 0 | SquibbleSnail | wind (→water) | water | → 1 @ 8 |
-| 1 | SquableSnail | wind | water | <span class="tag plan">PLANNED</span> → 2 @ 16 |
-| 2 | ScrambleSnail | wind / plant | water + plant | terminal |
-| 3 | SkitterCrab | earth | earth | → 4 @ 8 |
-| 4 | ScatterCrab | earth | earth + fire | <span class="tag plan">PLANNED</span> → 5 @ 16 |
-| 5 | ShatterCrab | earth / lightning (→fire) | earth + fire | terminal |
-| 6 | squid | water | water | → 7 @ 8 |
-| 7 | bigsquid | water | water | <span class="tag plan">PLANNED</span> → 8 @ 16 |
-| 8 | BiggestSquid | water / fire | water + fire | terminal |
-| 31 | ardu | — | boss kit | first-beta boss (planned) |
+The Compendium goal counts every species owned at least once. There are 78 starting forms and 50 evolutions. Keeping every form simultaneously takes all 128 slots. For a three-stage family, keep one copy unevolved, stop another at the middle stage and raise the third to the final form.
 
-Other first-beta wild species: 9 bell, 10 ember, 12 hedge, 13 cloud, 14 rock. Full roster data lives in `data/json/creatures.json` and generated headers; see the pipeline section.
+## Fishing and fossils
+
+Each interaction rolls one find and shows its name and portrait. A keeps it. B declines and ends this attempt. Fishing selects the highest available unreserved Sponge. Only a successful KEEP spends it. Fossils require no lure. A declined find adds no ownership mark.
+
+## Releasing creatures
+
+Choose an individual in COLLECTION and scroll down past party slot three. Check the name and level. Press A to release or B to cancel. A party member must be swapped out first. A release frees one slot and keeps the historical ownership mark. Save to persist the change. If a write is refused, the creature stays in storage.
+
+See the [collection study](../collection-effort.md) for the required field species, chain costs and repeated visits.

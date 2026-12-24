@@ -161,8 +161,8 @@ inline void test_scripts(FxTest &test) {
     facePlayer(44, 74, Direction::UP);
     pressInteract();
     ok = gameState.state == GameState_t::BATTLE &&
-         battleSession().state().active[1].id == 31 &&
-         battleSession().state().active[1].level == 8;
+         battleSession().state().active[1].id == 10 &&
+         battleSession().state().active[1].level == 4;
     releaseButtons();
     exitBattle();
     gameState.state = GameState_t::WORLD;

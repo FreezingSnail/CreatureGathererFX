@@ -96,10 +96,17 @@ void fieldRequest(uint8_t source) {
     worldInteractionFake::requestA = source;
 }
 
-void freshFrame() {
+void worldAFrame() {
     worldInteractionFake::pressedA = true;
     WorldEngine::runMap(worldState());
     worldInteractionFake::pressedA = false;
+}
+
+// Existing transaction cases press A through both the new preview and its
+// confirmation. Preview-specific cases use worldAFrame() directly.
+void freshFrame() {
+    worldAFrame();
+    if (FieldSource::outcome() == FieldSource::Preview) worldAFrame();
 }
 
 } // namespace field_source_test_detail
@@ -109,9 +116,79 @@ inline void FieldSourceSuite(TestRunner &runner) {
     TestSuite suite("Field source fossil direct result");
     Test test("FF-2 field source fossil consumer");
 
-    // Success: one fresh-A Field request reads 4B def + 12B row (fixture),
-    // rolls the species, builds a box-compatible record at the clamped level,
-    // stores through storeAddDetailed and opens one frozen outcome page.
+    // Preview is read-only. B declines a sampled fossil without storing it;
+    // the same preview can instead be accepted with a fresh A.
+    resetAll();
+    faceField();
+    fieldRequest(0);
+    hostSlot = 2;
+    FieldSource::setRngForTest(hostRng);
+    FxReadCounter::resetFrame();
+    worldAFrame();
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
+                "fossil action opens a preview");
+    test.assert(FieldSource::previewSpecies(), static_cast<uint8_t>(15),
+                "preview identifies the sampled fossil");
+    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "preview stores no fossil");
+    test.assert(journalCount(), static_cast<uint16_t>(0),
+                "preview writes no journal");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
+                "preview reads only source definition and offer row");
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
+    FxReadCounter::resetFrame();
+    WorldEngine::runMap(worldState());
+    worldInteractionFake::pickerButtons = 0;
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Closed),
+                "fresh B declines the fossil preview");
+    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "declined fossil is not stored");
+    test.assert(journalCount(), static_cast<uint16_t>(0),
+                "decline writes no journal");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "decline frame performs no data reads");
+
+    resetAll();
+    addLure(item::lureId(1, 2), 1);
+    faceField();
+    fieldRequest(1);
+    hostSlot = 1;
+    FieldSource::setRngForTest(hostRng);
+    worldAFrame();
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
+                "fishing action opens a preview");
+    test.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
+                "fishing preview spends no lure");
+    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "fishing preview stores no creature");
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
+    WorldEngine::runMap(worldState());
+    worldInteractionFake::pickerButtons = 0;
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Closed),
+                "fresh B declines the fishing preview");
+    test.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
+                "declining fishing preserves the selected lure");
+    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
+                "declining fishing stores nothing");
+
+    resetAll();
+    faceField();
+    fieldRequest(0);
+    hostSlot = 2;
+    FieldSource::setRngForTest(hostRng);
+    worldAFrame();
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
+                "accepted sample begins on a preview");
+    worldAFrame();
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                "fresh A accepts the preview");
+    test.assert(occupiedRecords(), static_cast<uint8_t>(1),
+                "accept stores exactly one fossil");
+    test.assert(journalCount(), static_cast<uint16_t>(1),
+                "accept publishes one store record");
+
+    // Success: the first fresh A samples a preview; the helper's next fresh A
+    // accepts it, builds a box-compatible record and opens the result page.
     resetAll();
     faceField();
     fieldRequest(0);
@@ -124,7 +201,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
                 "fossil success outcome");
     test.assert(FieldSource::dialogOpen(), true, "outcome page open");
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "def and row reads counted");
+                "fixture reads the definition and table row, local mask is free");
     test.assert(FxReadCounter::markUpdate(), true,
                 "field transition leaves zero update reads");
     StoreRecord stored = {};
@@ -353,7 +430,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
                 static_cast<uint8_t>(FieldSource::Stored),
                 "tier2 cast stores");
     fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "fish cast reads def and tier row");
+                "fixture reads the definition and table row, local mask is free");
     fish.assert(FxReadCounter::markUpdate(), true,
                 "fish cast leaves zero update reads");
     fish.assert(hostRngCalls, static_cast<uint8_t>(1),
@@ -512,7 +589,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
                 static_cast<uint8_t>(FieldSource::CollectionFull),
                 "fish full collection reports full page");
     fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "fish full refusal still reads def and row");
+                "fixture reads the definition and table row, local mask is free");
     fish.assert(occupiedRecords(), static_cast<uint8_t>(STORE_CAPACITY),
                 "fish full refusal keeps collection size");
     fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(2),

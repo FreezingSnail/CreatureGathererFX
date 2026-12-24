@@ -322,7 +322,7 @@ inline void test_dewcap_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && gameState.playerLocation == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(test, 24, 31, 8, F("t24"));
+    ok &= enterTrainer(test, 24, 10, 4, F("t24"));
     winTrainer(24, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
@@ -350,7 +350,7 @@ inline void test_dewcap_journey(FxTest &test) {
           walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 79);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(test, 25, 8, 10, F("t25"));
+    ok &= enterTrainer(test, 25, 43, 8, F("t25"));
     winTrainer(25, 10);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -376,7 +376,7 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
           gameState.playerLocation == at(33, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 26, 4, 12, F("t26"));
+    ok &= enterTrainer(test, 26, 14, 10, F("t26"));
     winTrainer(26, 12);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -405,6 +405,8 @@ inline void test_dewcap_journey(FxTest &test) {
     face(Direction::RIGHT);
     ok &= pressA() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // rest+clue sign
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
     pressA();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM2, 1);
 
@@ -504,7 +506,7 @@ inline void test_dewcap_journey(FxTest &test) {
          gameState.playerLocation == at(69, 30);
     JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 27, 29, 14, F("t27"));
+    ok &= enterTrainer(test, 27, 13, 12, F("t27"));
     winTrainer(27, 14);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&

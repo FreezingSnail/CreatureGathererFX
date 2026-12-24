@@ -66063,7 +66063,7 @@
       "x": 81,
       "y": 77,
       "sprite_id": 0,
-      "script": "on face; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|Own all 128 kinds!|Keep one of each?}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
+      "script": "on face; if flag_fossil_complete say {I watched six|lights come on.|No more wrecks.|You did it!|Bring island tales|for our new book.}; if flag_fossil_complete stop; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|B for LURE BOOK|Own all 128 kinds!}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
     },
     {
       "id": 12,
@@ -66090,7 +66090,7 @@
       "id": 16,
       "x": 81,
       "y": 73,
-      "script": "on face; say {GATHER in grass|to find lures.};"
+      "script": "on face; say {GATHER in grass.|Try a Dandelion|at this box.|Cloud helps at Bay};"
     },
     {
       "id": 17,
@@ -66186,7 +66186,7 @@
       "id": 36,
       "x": 32,
       "y": 75,
-      "script": "on face; say {Conelet gives|Fine Sponge.};"
+      "script": "on face; say {Conelet gives|Fine Sponge.|Try an Acorn here.|Take BorerBit to|Huskfield.};"
     },
     {
       "id": 37,
@@ -66210,7 +66210,7 @@
       "id": 44,
       "x": 21,
       "y": 28,
-      "script": "on face; say {Dandelions grow|in Dewcap.};"
+      "script": "on face; say {Ring a Bell here.|Take Syrupip to|Dewcap.};"
     },
     {
       "id": 45,
@@ -66234,7 +66234,7 @@
       "id": 50,
       "x": 72,
       "y": 28,
-      "script": "on face; say {GATHER here|for Dandelions.};"
+      "script": "on face; say {GATHER here for|a Dandelion.|Billow can help|at Market.};"
     },
     {
       "id": 51,
@@ -66258,13 +66258,13 @@
       "id": 56,
       "x": 127,
       "y": 28,
-      "script": "on face; say {Try Grotto|for Acorns.};"
+      "script": "on face; say {Set a Sponge here.|Keep Cuircuit for|Crystal Cavern.};"
     },
     {
       "id": 57,
       "x": 118,
       "y": 30,
-      "script": "on face; if flag_market_complete say {Market cleared}; if flag_market_complete stop; train 28;"
+      "script": "on face; if flag_market_complete say {Stalls full again!|East to Crystal.}; if flag_market_complete stop; train 28;"
     },
     {
       "id": 62,
@@ -66282,13 +66282,13 @@
       "id": 64,
       "x": 152,
       "y": 42,
-      "script": "on face; say {GATHER here|for Bells.};"
+      "script": "on face; say {GATHER a Bell here|for Flickerfly.|Take it to Grotto.};"
     },
     {
       "id": 65,
       "x": 140,
       "y": 50,
-      "script": "on face; if flag_crystal_complete say {Cavern cleared}; if flag_crystal_complete stop; train 29;"
+      "script": "on face; if flag_crystal_complete say {Quartz lights the|way to Grotto.}; if flag_crystal_complete stop; train 29;"
     },
     {
       "id": 68,
@@ -66462,7 +66462,7 @@
       "id": 98,
       "x": 22,
       "y": 97,
-      "script": "on face; say {Grow more lures|by the seed house};"
+      "script": "on face; say {At a ready box|A keeps a visitor.|B previews DRAW.|A trades it away.};"
     },
     {
       "id": 99,

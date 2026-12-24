@@ -102,8 +102,8 @@ inline void test_beta_area(FxTest &test) {
     // the boss leg below is established explicitly.
 
     // --- fixed boss: the persistent ending ----------------------------------
-    // WEAKENED FIXTURE (separate from the full-HP demonstrations): the foe
-    // is rigged to 1 HP below so the terminal edge is deterministic. The
+    // WEAKENED FIXTURE (separate from the full-HP demonstrations): all three foes
+    // are rigged to 1 HP below so the terminal edge is deterministic. The
     // scripted walk, battle entry and post-win dispatch are the real paths.
     gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     WorldEngine::init(worldState());
@@ -115,9 +115,12 @@ inline void test_beta_area(FxTest &test) {
         battle::BattleState &state =
             const_cast<battle::BattleState &>(battleSession().state());
         state.active[1].hp = 1;
+        state.bench[1][0].hp = state.bench[1][1].hp = 1;
+        for (uint8_t round = 0; round < 3; ++round) {
+            state.active[0].hp = state.active[0].maxHp;
+            attackRound();
+        }
     }
-    attackRound();
-    drainBattle();
     // Packet .16 immediate ending: the terminal win queues trainer_win;
     // ONE world frame with NO further interaction (this frame even carries
     // a poisoned fresh A edge, which must neither dismiss the ending nor

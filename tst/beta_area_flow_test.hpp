@@ -944,10 +944,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(gameState.state, GameState_t::BATTLE, "A on the boss starts the fight");
     ++hud.bossAttempts;
     flow.assert(battleSession().state().trainer, true, "the boss is a trainer");
-    flow.assert(battleSession().state().active[1].id, static_cast<uint8_t>(31),
-                "the fixed boss is species 31");
-    flow.assert(battleSession().state().active[1].level, static_cast<uint8_t>(8),
-                "the fixed boss is level 8");
+    flow.assert(battleSession().state().active[1].id, static_cast<uint8_t>(10),
+                "Ember leads the Trail trio");
+    flow.assert(battleSession().state().active[1].level, static_cast<uint8_t>(4),
+                "Ember is level 4");
     flow.assert(getFlagById(gameState, flag_beta_complete), false,
                 "entering the boss does not complete the area");
 
@@ -958,8 +958,14 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         state.partyCount[0] = 1;
         state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
         state.active[0].hp = state.active[0].maxHp = 1;
+        for (auto &reserve : state.bench[1]) reserve.hp = 0; // force the lead to attack
+        battleSession().setRng({betaGatherHitRng});
+        state.active[1].hp = state.active[1].maxHp = 100;
+        state.active[0].attackMask = 1u << duel::foldType(static_cast<uint8_t>(Type::PLANT));
     }
-    attackRound();
+    // The opening action may already be a switch before fixture setup.
+    for (uint8_t n = 0; n < 3 && gameState.state == GameState_t::BATTLE; ++n)
+        attackRound();
     drainFrames(4096);
     flow.assert(gameState.state, GameState_t::WORLD, "a boss loss returns to the world");
     flow.assert(getFlagById(gameState, flag_beta_complete), false,
@@ -1030,8 +1036,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     ++hud.bossAttempts;
     // WEAKENED FIXTURE (separate from the full-HP device demonstration):
     // the foe is rigged to 1 HP so the retry terminal is deterministic.
-    battleSession().stateForTest().active[1].hp = 1;
-    attackRound();
+    for (uint8_t foe = 0; foe < 3 && gameState.state == GameState_t::BATTLE; ++foe) {
+        battleSession().stateForTest().active[1].hp = 1;
+        attackRound();
+    }
     drainFrames(4096);
     flow.assert(gameState.state, GameState_t::WORLD, "the boss win returns to the world");
     // Packet .16: the win only queues trainer_win (row 24 identity);
@@ -1293,8 +1301,14 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
         state.partyCount[0] = 1;
         state.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(static_cast<uint8_t>(Type::PLANT)));
         state.active[0].hp = state.active[0].maxHp = 1;
+        for (auto &reserve : state.bench[1]) reserve.hp = 0; // force the lead to attack
+        battleSession().setRng({betaGatherHitRng});
+        state.active[1].hp = state.active[1].maxHp = 100;
+        state.active[0].attackMask = 1u << duel::foldType(static_cast<uint8_t>(Type::PLANT));
     }
-    attackRound();
+    // The opening action may already be a switch before fixture setup.
+    for (uint8_t n = 0; n < 3 && gameState.state == GameState_t::BATTLE; ++n)
+        attackRound();
     drainFrames(4096);
     defeatReload.assert(gameState.state, GameState_t::WORLD,
                         "the boss loss returns to the world");

@@ -1,6 +1,6 @@
-// Recruit pool reachable by spending successful local wild-draw lures at each
-// area's packed station. Station inventory is deliberately distinct from
-// creatures fought locally and from direct field-source catches.
+// Recruit pool from the live packed lure routes. Common route access begins
+// with local successful wild GATHER draws. Special routes enter the campaign
+// pool only after an earlier reachable route can draw their special lure.
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {campaignData} from './campaign-data.mjs';
@@ -8,49 +8,60 @@ import {readRecruits} from './recruits.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 
-function packedStations() {
+export function packedLureRoutes() {
   const header = read('src/fxdata.h').toString();
-  const namespace = name => {
-    const body = header.match(new RegExp(`namespace ${name}\\s*\\{([^}]*)\\}`))?.[1];
-    if (!body) throw new Error(`Missing packed ${name} namespace`);
-    return Object.fromEntries([...body.matchAll(/constexpr uint24_t (\w+)\s*= (0x[\da-f]+);/gi)]
-      .map(([, key, value]) => [key, Number(value)]));
+  const match = key => header.match(new RegExp(`constexpr uint24_t ${key}\\s*=\\s*(0x[\\da-f]+);`, 'i'));
+  const address = key => {
+    const row = match(key);
+    if (!row) throw new Error(`Missing packed ${key} address`);
+    return Number(row[1]);
   };
-  const stations = namespace('Stations');
-  const rewards = namespace('Rewards');
+  const stationNamespace = header.match(/namespace Stations\s*\{([^}]*)\}/)?.[1];
+  if (!stationNamespace) throw new Error('Missing packed Stations namespace');
+  const stationAddress = key => {
+    const row = stationNamespace.match(new RegExp(`constexpr uint24_t ${key}\\s*=\\s*(0x[\\da-f]+);`, 'i'));
+    if (!row) throw new Error(`Missing packed Stations::${key} address`);
+    return Number(row[1]);
+  };
   const cart = read('dist/fxdata-data.bin');
-  const addr = {
-    count: stations.count,
-    siteId: stations.siteId,
-    groupMask: stations.groupMask,
-    groupSpecies: stations.groupSpecies,
-    drawPair: rewards.drawPair,
-    offerLevel: rewards.offerLevel,
-  };
-  const count = cart[addr.count];
-  const rows = new Map();
-  for (let row = 0; row < count; row++) {
-    const siteId = cart[addr.siteId + row];
-    rows.set(siteId, {
-      row,
-      mask: cart[addr.groupMask + row],
-      groups: Array.from({length: 4}, (_, lureType) =>
-        [...cart.subarray(addr.groupSpecies + row * 12 + lureType * 3,
-                          addr.groupSpecies + row * 12 + lureType * 3 + 3)]),
-    });
-  }
-  return {addr, cart, rows};
+  const base = address('lureRoutes');
+  const siteBase = address('lureSites');
+  const stationCount = cart[stationAddress('count')];
+  const siteIds = cart.subarray(stationAddress('siteId'),
+    stationAddress('siteId') + stationCount);
+  const masks = cart.subarray(stationAddress('groupMask'),
+    stationAddress('groupMask') + stationCount);
+  const maskBySite = new Map([...siteIds].map((site, i) => [site, masks[i]]));
+  const routes = Array.from({length: 38}, (_, route) => {
+    const offset = base + route * 5;
+    const special = route >= 28;
+    const lureId = special ? route - 16 : (route % 4) * 3;
+    return {
+      route,
+      site: special ? cart[siteBase + lureId - 12] : Math.floor(route / 4),
+      lureId: special ? lureId : null,
+      lureType: special ? null : route % 4,
+      tier: null,
+      accepted: special || Boolean(maskBySite.get(Math.floor(route / 4)) & (1 << (route % 4))),
+      ids: [...cart.subarray(offset, offset + 3)],
+      drawCursor: cart[offset + 3],
+      drawReward: cart[offset + 4],
+      special,
+    };
+  });
+  return routes;
 }
 
 /**
- * Return seven arrays of unique recruits available at the local station before
- * its area's captain. An entry is included only if a local wild species has a
- * nonzero packed draw chance for a lure group accepted by that station.
- * `stationOnly` marks species absent from that area's ordinary wild table.
- * Direct fishing/fossil sources are reported separately by the CLI report.
+ * Seven unique recruit pools, indexed by region. Each object contains packed
+ * route provenance. A common route is reachable when any local foe can drop
+ * that lure type. Special routes require that the corresponding lure has been
+ * drawn from a previously reachable route (including an earlier route in the
+ * current region). Draw and KEEP are alternatives, so the pool describes
+ * possible recruits across choices, not a guaranteed full roster.
  */
-export function regionalOffers(data) {
-  const {addr, cart, rows} = packedStations();
+export function regionalOffers(data = campaignData()) {
+  const routes = packedLureRoutes();
   const field = readRecruits().offers.map(items => {
     const byId = new Map();
     for (const item of items) {
@@ -61,78 +72,122 @@ export function regionalOffers(data) {
     }
     return byId;
   });
+  const availableSpecial = new Set();
   return data.legs.map((leg, region) => {
-    const station = rows.get(region);
-    if (!station) throw new Error(`Missing packed station for region ${region}`);
     const local = new Map(leg.wild.map(row => [row.id, row.weight]));
-    const bySpecies = new Map();
-    for (const foe of leg.wild) {
-      const itemId = cart[addr.drawPair + foe.id * 2];
-      const drawChance = cart[addr.drawPair + foe.id * 2 + 1];
-      if (itemId === 255 || drawChance === 0) continue;
-      const lureType = Math.floor(itemId / 3);
-      const tier = itemId % 3;
-      if (lureType > 3 || !(station.mask & (1 << lureType))) continue;
+    const reachable = new Map();
+    for (const route of routes) {
+      if (route.special || route.site !== region || !route.accepted) continue;
+      const foes = leg.wild.flatMap(foe => {
+        const draw = data.draw(foe.id, region);
+        if (draw.route !== route.route || draw.chance === 0) return [];
+        return [{id: foe.id, weight: foe.weight, drawChance: draw.chance,
+          lureId: draw.item, route: draw.route}];
+      });
+      if (foes.length) reachable.set(route.route, {route, foes});
+    }
 
-      const triple = station.groups[lureType];
-      const packedDraw = data.draw(foe.id, region);
-      if (packedDraw.chance !== drawChance ||
-          packedDraw.offers.map(row => row.id).some((id, i) => id !== triple[i])) {
-        throw new Error(`Packed draw and station triple disagree for region ${region}, species ${foe.id}`);
+    // Reach special lure routes in this region. A prior common or special
+    // route can award the lure. Keep a separate source record for this chain.
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const route of routes) {
+        if (!route.special || route.site !== region ||
+            !availableSpecial.has(route.lureId) || reachable.has(route.route)) continue;
+        reachable.set(route.route, {route, foes: [], prerequisiteLure: route.lureId});
+        changed = true;
       }
-      for (const id of triple) {
-        if (!bySpecies.has(id)) {
-          bySpecies.set(id, {
+      for (const {route} of reachable.values()) {
+        if (route.drawReward >= 12 && route.drawReward < 22 &&
+            !availableSpecial.has(route.drawReward)) {
+          availableSpecial.add(route.drawReward);
+          changed = true;
+        }
+      }
+    }
+
+    const bySpecies = new Map();
+    for (const {route, foes, prerequisiteLure} of reachable.values()) {
+      for (const id of route.ids) {
+        if (id === 255) continue;
+        let offer = bySpecies.get(id);
+        if (!offer) {
+          offer = {
             id,
-            level: cart[addr.offerLevel],
+            level: data.legs[region].offers[0]?.level ?? 3,
             stationOnly: !local.has(id),
             localWild: local.has(id) ? [{id, weight: local.get(id)}] : [],
             fieldSources: field[region].get(id) ?? [],
             localStationOnly: !local.has(id) && !field[region].has(id),
             stationSources: [],
-          });
+          };
+          bySpecies.set(id, offer);
         }
-        const offer = bySpecies.get(id);
-        let source = offer.stationSources.find(row => row.lureType === lureType);
-        if (!source) {
-          source = {lureType, lureId: itemId, tier, foes: []};
-          offer.stationSources.push(source);
-        }
-        if (!source.foes.some(row => row.id === foe.id))
-          source.foes.push({id: foe.id, weight: foe.weight, drawChance});
+        const lureIds = [...new Set(foes.map(foe => foe.lureId))];
+        offer.stationSources.push({
+          route: route.route,
+          lureId: route.special ? route.lureId : lureIds[0],
+          lureIds,
+          lureType: route.lureType,
+          tier: route.special ? null : lureIds[0] % 3,
+          special: route.special,
+          prerequisiteLure,
+          drawCursor: route.drawCursor,
+          drawReward: route.drawReward,
+          foes,
+        });
       }
     }
     return [...bySpecies.values()].sort((a, b) => a.id - b.id);
   });
 }
 
+// Chance of a successful *lure acquisition* over N ordinary table fights,
+// conditional on winning each fight and spending a turn on GATHER every time.
+// It excludes station travel, selection among the three visitors, and any
+// battle loss. Special routes have no direct wild source and return null.
+export function baseFightOdds(data, region, source, fights) {
+  if (source.special || fights < 0) return null;
+  const totalWeight = data.legs[region].wild.reduce((sum, foe) => sum + foe.weight, 0);
+  const p = source.foes.reduce((sum, foe) =>
+    sum + foe.weight * foe.drawChance / (totalWeight * 100), 0);
+  return 1 - (1 - p) ** fights;
+}
+
 function report(data = campaignData()) {
   const pools = regionalOffers(data);
-  const names = read('data/json/creatures.json').toString();
-  const creatureNames = JSON.parse(names).map(row => row.name);
+  const creatureNames = JSON.parse(read('data/json/creatures.json').toString())
+    .map(row => row.name);
+  const format = ids => ids.map(id => `${creatureNames[id]} (${id})`).join(', ') || '—';
   console.log('# Regional station recruit offers\n');
-  console.log('Each pool contains unique species reachable by winning a local wild GATHER attempt, then spending the resulting tier-2 lure at that region’s packed station. Each accepted GATHER attempt takes one battle turn and rolls the foe’s authored chance; listed percentages are per attempt, not per encounter. A GATHER draw grants a lure and does not capture the foe. Stations are authored at their regional site IDs and have no separate campaign-flag unlock in the station table; reaching the map site is required. One active station visit is supported at a time. A visit needs six manual steps to reach tracks and twelve to become ready, then a return to the site and available collection storage to commit the choice. Station-only means absent from the local ordinary encounter table. Local station-only means also absent from that region’s direct fishing/fossil alternatives; it makes no claim about other regions. Levels are the packed station offer level.\n');
-  console.log('| Region | Station recruits | Station-only | Local station-only | Local wild | Field-source alternatives |');
-  console.log('| --- | --- | --- | --- | --- | --- |');
+  console.log('Pools follow the packed 38-route table. Common routes are available after a local ordinary wild GATHER draw yields their lure type; the percentages below are per successful battle GATHER attempt, before the authored draw chance. Special routes require a special lure drawn from an earlier reachable route. Using DRAW and keeping a visitor are mutually exclusive. These are possible species across choices, not guaranteed acquisitions. GATHER uses one turn; route access also requires storage space, a station visit, six manual steps to tracks and twelve to readiness, then returning to the station. Collection levels are the packed station offer level. Direct fishing/fossil sources are listed separately and do not enter station pools.\n');
+  console.log('| Region | Route recruits | Local station-only | Local wild | Field-source alternatives |');
+  console.log('| --- | --- | --- | --- | --- |');
   pools.forEach((pool, region) => {
     const leg = data.legs[region];
     const local = new Set(leg.wild.map(row => row.id));
-    const station = new Set(pool.map(row => row.id));
-    const fieldRows = readRecruits().offers[region].filter(row => row.source === 'Fishing' || row.source === 'Fossil');
-    const format = ids => ids.map(id => `${creatureNames[id]} (${id})`).join(', ') || '—';
-    console.log(`| ${leg.name.replace(' Captain', '')} | ${format([...station])} | ${format(pool.filter(row => row.stationOnly).map(row => row.id))} | ${format(pool.filter(row => row.localStationOnly).map(row => row.id))} | ${format([...local])} | ${format([...new Set(fieldRows.map(row => row.id))])} |`);
+    const fieldRows = readRecruits().offers[region]
+      .filter(row => row.source === 'Fishing' || row.source === 'Fossil');
+    console.log(`| ${leg.name.replace(' Captain', '')} | ${format(pool.map(row => row.id))} | ${format(pool.filter(row => row.localStationOnly).map(row => row.id))} | ${format([...local])} | ${format([...new Set(fieldRows.map(row => row.id))])} |`);
   });
-  console.log('\nLure-source coverage by region:\n');
+  console.log('\nReachable route sources:\n');
   pools.forEach((pool, region) => {
-    const sources = new Map();
+    const rows = [];
     for (const offer of pool) for (const source of offer.stationSources) {
-      if (!sources.has(source.lureType)) sources.set(source.lureType, source);
+      const key = `${source.route}/${source.lureId}`;
+      if (rows.some(row => row.key === key)) continue;
+      rows.push({key, source});
     }
-    const details = [...sources.values()].sort((a, b) => a.lureType - b.lureType)
-      .map(source => `type ${source.lureType}, item ${source.lureId} (tier ${source.tier}), foes ${source.foes.map(foe => `${foe.id} at ${foe.drawChance}%`).join('/')}`);
-    console.log(`- ${data.legs[region].name}: ${details.join('; ') || 'no local station-compatible draw'}.`);
+    console.log(`- ${data.legs[region].name}: ` + rows.map(({source}) => {
+      const input = source.special ? `special lure ${source.lureId}` :
+        `lure ids ${source.lureIds.join('/')}, foes ${source.foes.map(f => `${f.id} ${f.drawChance}%`).join('/')}`;
+      const reward = source.drawReward < 22 && source.drawReward >= 12
+        ? `; DRAW visitor ${source.drawCursor} yields lure ${source.drawReward}` : '';
+      return `route ${source.route} [${source.lureId}] ${input}${reward}`;
+    }).join('; ') || 'none');
   });
-  console.log('\nField-source alternatives do not enter station pools. Fishing takes the highest available tier of its required lure type (the source searches tier 2 down to 0), then rolls from its authored table; fossil sources use their authored table without spending a lure. These sources can overlap local wild or station species. Region 6 is the final Grotto captain area; no later captain is modeled.\n');
+  console.log('\nA route offer is one turn to reach through local encounters only if the party wins and chooses GATHER. The probability over N base-table fights is computed from each local foe’s table weight and packed lure draw chance; it excludes battle win rate and choice to GATHER. Special-lure routes have additional prerequisite and travel cost.\n');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

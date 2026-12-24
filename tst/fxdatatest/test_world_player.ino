@@ -232,12 +232,12 @@ void setup() {
         pressA();
         test.expectEq(gameState.state, GameState_t::BATTLE,
                       F("device boss trigger starts the fight"));
-        test.expectEq(battleSession().state().partyCount[1], 1,
-                      F("device boss is one member"));
-        test.expectEq(battleSession().state().active[1].id, 31,
-                      F("device boss is ardu"));
-        test.expectEq(battleSession().state().active[1].level, 8,
-                      F("device boss is level 8"));
+        test.expectEq(battleSession().state().partyCount[1], 3,
+                      F("device boss is trio"));
+        test.expectEq(battleSession().state().active[1].id, 10,
+                      F("device boss is ember"));
+        test.expectEq(battleSession().state().active[1].level, 4,
+                      F("device boss is level 4"));
         exitBattle();
         gameState.state = GameState_t::WORLD;
 

@@ -208,9 +208,9 @@ evolution stage, team order and initial random seed fixed.
 
 ## Three-creature captains
 
-All seven captains should field a full team. The study below compares
-candidate trios with the single-creature teams in the current cart. Each
-candidate uses two local partners followed by the original ace. A captain
+All seven mainland captains field a full team. The study compares the
+shipped trios with a saved baseline of the earlier single opponents. Each
+team uses two local partners followed by the original ace. A captain
 can use a subset of the species' attacks. Every species keeps its usual
 defensive types.
 
@@ -258,7 +258,7 @@ attempts, rest timing and automated choices follow the captain study.
 
 ## Testing regional balance suggestions
 
-These offline studies use the [candidate captain trios](../../docs/reports-archive/2026-12-23-captain-trios.md)
+These offline studies use the [captain trios](../../docs/reports-archive/2026-12-23-captain-trios.md)
 and the generated cart. Run from the FX root.
 
 ```sh

@@ -82,6 +82,20 @@ export function proposed(plan=picks){
   })}
 }
 
+// Keep the original one-creature fights as an explicit paired baseline. Once
+// opponents.csv ships the trios, reading the old captain from packed data would
+// accidentally compare the new teams against themselves.
+const originalCaptains=[
+  [31,8,[0,2,3,4]],[8,10,[1,3]],[4,12,[2,3]],[29,14,[0,1]],
+  [24,16,[0,1,3]],[30,18,[0,2,3]],[5,20,[2,3]],
+]
+export function originalSingleTeams(source=data){
+  return {...source,legs:source.legs.map((leg,i)=>{
+    const [id,level,moves]=originalCaptains[i]
+    return {...leg,captain:[{...source.roster[id],id,level,moves:moves.slice()}]}
+  })}
+}
+
 const scenario=(carry,offset)=>({gather:true,interval:carry?3:1,items:carry,oneItem:true,offset})
 export function evaluate(runs,offset,source=proposed()){
   return [false,true].map(carry=>simulate(source,runs,scenario(carry,offset)))
@@ -141,7 +155,7 @@ function dewcap(){
 function report(){
   const runs=5000,offset=50000
   const [rested,carry]=evaluate(runs,offset)
-  const [oldRest,oldCarry]=evaluate(runs,offset,data)
+  const [oldRest,oldCarry]=evaluate(runs,offset,originalSingleTeams())
   const {legs}=proposed()
   const types=['Spirit','Water','Earth','Fire','Plant']
   const describe=m=>data.roster[m.id].name+' (#'+m.id+') L'+m.level+' '+m.moves.map(t=>types[t]).join('/')

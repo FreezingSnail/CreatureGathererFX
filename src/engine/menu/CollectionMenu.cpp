@@ -156,7 +156,7 @@ void drawLures(const CollectionMenu &m) {
         }
         PpGlyph::number(34, 1, total);
     } else if (item::lureRouteUsed(m.links[5])) {
-        drawText(104, 12, menuPages + 5 * 1024 + 25, 20, 0);
+        drawText(104, 12, menuPages + 6 * 1024 + 25, 20, 0);
     }
 }
 
@@ -189,15 +189,16 @@ void drawList(const CollectionMenu &m) {
 }
 
 void drawParty(const CollectionMenu &m) {
-    drawMenuFrame(menuPages, 4);
-    for (uint8_t slot = 0; slot < kPartySlots; ++slot) {
+    const bool release = m.slotCursor == kPartySlots;
+    drawMenuFrame(menuPages, release ? 5 : 4);
+    for (uint8_t slot = 0; !release && slot < kPartySlots; ++slot) {
         const uint8_t y = static_cast<uint8_t>(12 + slot * 14);
         const bool selected = slot == m.slotCursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
         if (m.rowSlot[slot] != kNoSlot && m.rowWidth[slot] != 0)
             drawCachedIdentity(m, slot, kPartyNameX, kPartyLevelX, y, selected);
         else
-            drawText(kPartyNameX, y, menuPages + 5 * 1024, 25, 0);
+            drawText(kPartyNameX, y, menuPages + 6 * 1024, 25, 0);
     }
     // The selected incoming instance (row-3 cache) stays named below the
     // three party rows so its identity is visible before confirming.
@@ -276,11 +277,15 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     // Consume the choice before publication so a refusal cannot retry behind
     // the player's back; a new selection is required.
     worldMenu.choiceSlot = kNoSlot;
-    for (uint8_t i = 0; i < PARTY_MAX; ++i) {
-        if (storePartySlot(i) == slot) {
-            worldMenu.feedback = kFeedbackInParty;
-            return true;
-        }
+    if (partyHasSlot(slot)) {
+        worldMenu.feedback = kFeedbackInParty;
+        return true;
+    }
+    if (index == kPartySlots) {
+        // Rebuild from the start so deleting the last row cannot strand the cursor.
+        if (storeRemove(slot)) collectionMenuOpen(worldMenu);
+        else worldMenu.feedback = kFeedbackSaveNeeded;
+        return true;
     }
     // First publish the outgoing member's current HP to its own record. Only
     // the HP byte changes, so exp and moves stay exact. A refusal here leaves
@@ -413,7 +418,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.slotCursor > 0) --worldMenu.slotCursor;
         } else if (edges & INVENTORY_MENU_DOWN) {
-            if (worldMenu.slotCursor + 1 < kPartySlots) ++worldMenu.slotCursor;
+            if (worldMenu.slotCursor < kPartySlots) ++worldMenu.slotCursor;
         } else if (edges & INVENTORY_MENU_A) {
             worldMenu.choiceSlot = worldMenu.pendingSlot;
             worldMenu.choiceParty = static_cast<uint8_t>(worldMenu.slotCursor + 1);

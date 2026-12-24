@@ -316,3 +316,7 @@ source = { raw = "fxdata/generated/lureItemLabels.bin" }
 [[entry]]
 name = "menuPages"
 source = { raw = "fxdata/generated/menuPages.bin" }
+
+[[entry]]
+name = "fieldPages"
+source = { raw = "fxdata/generated/fieldPages.bin" }

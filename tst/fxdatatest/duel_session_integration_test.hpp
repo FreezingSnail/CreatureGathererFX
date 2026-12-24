@@ -4,7 +4,7 @@
 // The host suite (tst/duel_session_integration_test.hpp) owns the full duel
 // timing/round/gather/item/exp/evolution matrix. This sketch keeps only the
 // device proof the boss bead requires while restoring comfortable flash margin:
-// one-member ardu, the authored boss persona/rate, Win records the flag via
+// Trail Captain trio, the authored boss persona/rate, Win records the flag via
 // the trainer_win dispatch (packet .16), Lose never records it, and steady
 // frames perform no FX metadata reads.
 
@@ -41,7 +41,7 @@ extern uint16_t flag_beta_complete;
 
 namespace duel_boss_test_detail {
 
-// The appended one-member ardu opponent row, addressed through generated
+// The Trail Captain row, addressed through generated
 // symbols rather than a literal packed row.
 uint8_t bossId() {
     return static_cast<uint8_t>((opponent_seed_24 - opponent_seeds) / 9);
@@ -125,6 +125,8 @@ void rigWin() {
         1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
     state.active[0].hp = state.active[0].maxHp = 100;
     state.active[1].hp = 1;
+    for (uint8_t i = 1; i < state.partyCount[1]; ++i)
+        state.bench[1][i - 1].hp = 1;
 }
 
 void rigLose() {
@@ -152,9 +154,13 @@ inline void test_duel_session(FxTest &test) {
     battle::BattleState &boss =
         const_cast<battle::BattleState &>(battleSession().state());
     test.expectEq(boss.trainer, 1, F("boss is a trainer"));
-    test.expectEq(boss.partyCount[1], 1, F("boss party is one member"));
-    test.expectEq(boss.active[1].id, 31, F("boss is ardu"));
-    test.expectEq(boss.active[1].level, 8, F("boss is level 8"));
+    test.expectEq(boss.partyCount[1], 3, F("boss trio"));
+    test.expectEq(boss.active[1].id, 10, F("Ember"));
+    test.expectEq(boss.active[1].level, 4, F("Ember lv"));
+    test.expectEq(boss.bench[1][0].id, 9, F("Bell"));
+    test.expectEq(boss.bench[1][0].level, 6, F("Bell lv"));
+    test.expectEq(boss.bench[1][1].id, 31, F("Ardu"));
+    test.expectEq(boss.bench[1][1].level, 8, F("Ardu lv"));
     test.expectEq(static_cast<uint8_t>(battleSession().duelPersona()), 1,
                   F("boss authored persona"));
     test.expectEq(battleSession().duelReadRate(), 25,
@@ -177,9 +183,13 @@ inline void test_duel_session(FxTest &test) {
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         FxReadCounter::resetFrame();
-        BattleFlow::update(0);
+        const uint8_t before = boss.activeSlot[1];
+        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
         if (gameState.state == GameState_t::BATTLE) {
-            if (FxReadCounter::count() != 0) cleanFrames = false;
+            // Only a change of opponent may load its packed combatant.
+            if (boss.activeSlot[1] == before ? FxReadCounter::count() != 0
+                                            : !FxReadCounter::markUpdate())
+                cleanFrames = false;
             if (getFlagById(gameState, flag_beta_complete)) earlyFlag = true;
         }
     }
@@ -279,6 +289,8 @@ inline void test_duel_session(FxTest &test) {
         state.active[0].hp = 1;
         state.partyCount[0] = 1;
         state.active[1].hp = 1;
+        // A simultaneous KO is terminal only with both reserves already down.
+        state.bench[1][0].hp = state.bench[1][1].hp = 0;
     }
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {

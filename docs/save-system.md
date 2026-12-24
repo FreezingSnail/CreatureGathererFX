@@ -86,11 +86,11 @@ AVR checkpoints use the little-endian layout below. Compile-time checks pin the 
 | 63 | 1 | coins |
 | 64 | 16 | defeated trainer bits, indexed by opponent row |
 | 80 | 8 | opened chest bits, indexed by TreasureData row |
-| 88 | 64 | compendium history, one byte per species ID |
+| 88 | 64 | compendium history, two species per byte |
 
-An empty entry is zero. Wild opponents, active trainer opponents and visible
+IDs 0–63 use the low status bits in each byte. IDs 64–127 use bits 5 and 7 for seen and owned. An empty entry is zero. Wild opponents, active trainer opponents and visible
 box offers change empty entries to S. A successful store write sets O, which
-survives evolution and later encounters. The menu derives C from occupied
+survives evolution, release and later encounters. The menu derives C from occupied
 slots. History and the store publish together at the same checkpoint.
 
 The inventory block is deliberately contiguous: `lures[24] + consumables[8]`

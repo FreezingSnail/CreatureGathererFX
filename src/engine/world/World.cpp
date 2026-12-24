@@ -598,7 +598,10 @@ void WorldEngine::runMap(WorldTransient &world) {
     if (dialogOpen || fieldOpen) {
         // P13: a walk queued behind text starts only after the last page is
         // dismissed; the dismissing A also never feeds a step or a menu.
-        if (interactionJustPressedA()) {
+        if (FieldSource::outcome() == FieldSource::Preview) {
+            if (edges & LureZone::PICKER_BTN_B) FieldSource::dismiss();
+            else if (interactionJustPressedA()) FieldSource::accept();
+        } else if (interactionJustPressedA()) {
             FieldSource::dismiss();
             popInteractionDialog();
         }

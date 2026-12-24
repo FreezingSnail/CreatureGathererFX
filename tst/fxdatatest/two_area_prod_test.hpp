@@ -236,6 +236,8 @@ void test_two_area_prod(FxTest &test) {
     pressA();
     JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
     pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
+    pressA();
 
     // --- fresh-A board gated before beta victory, unlocked crossing --------
     placeAt(41, 74, Direction::DOWN);
@@ -257,6 +259,10 @@ void test_two_area_prod(FxTest &test) {
     placeAt(BAY_SIGN_X, BAY_SIGN_Y + 1, Direction::UP);
     pressA();
     JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
     pressA();
 
     // --- station site 1: cancellation, reservation, per-site box draw -------
@@ -457,8 +463,8 @@ void test_two_area_prod(FxTest &test) {
     placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
-         battleSession().state().active[1].id == 8 &&
-         battleSession().state().active[1].level == 10;
+         battleSession().state().active[1].id == 43 &&
+         battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // Bay boss starts trainer 25
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -480,8 +486,8 @@ void test_two_area_prod(FxTest &test) {
     placeAt(32, 25, Direction::DOWN);
     pressA();
     ok = gameState.state == GameState_t::BATTLE &&
-         battleSession().state().active[1].id == 4 &&
-         battleSession().state().active[1].level == 12;
+         battleSession().state().active[1].id == 14 &&
+         battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // Huskfield boss starts trainer 26
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -511,8 +517,8 @@ void test_two_area_prod(FxTest &test) {
     placeAt(68, 29, Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().active[1].id == 29 &&
-          battleSession().state().active[1].level == 14;
+          battleSession().state().active[1].id == 13 &&
+          battleSession().state().active[1].level == 12;
     JOURNEY_CHECK(ok); // Dewcap boss starts trainer 27
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -558,8 +564,8 @@ void test_two_area_prod(FxTest &test) {
     placeAt(118, 29, Direction::DOWN);
     pressA();
     ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().active[1].id == 24 &&
-          battleSession().state().active[1].level == 16;
+          battleSession().state().active[1].id == 54 &&
+          battleSession().state().active[1].level == 12;
     JOURNEY_CHECK(ok); // Market boss starts trainer 28
     exitBattle();
     gameState.state = GameState_t::WORLD;

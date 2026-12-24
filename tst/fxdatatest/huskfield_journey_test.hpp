@@ -333,8 +333,8 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 24 &&
-         battleSession().state().active[1].id == 31 &&
-         battleSession().state().active[1].level == 8;
+         battleSession().state().active[1].id == 10 &&
+         battleSession().state().active[1].level == 4;
     JOURNEY_CHECK(ok); // t24
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -385,8 +385,8 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 25 &&
-          battleSession().state().active[1].id == 8 &&
-          battleSession().state().active[1].level == 10;
+          battleSession().state().active[1].id == 43 &&
+          battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // t25
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -440,6 +440,8 @@ inline void test_huskfield_journey(FxTest &test) {
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // clue sign
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
     pressA();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM10, 1);
 
@@ -614,8 +616,8 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 26 &&
-          battleSession().state().active[1].id == 4 &&
-          battleSession().state().active[1].level == 12;
+          battleSession().state().active[1].id == 14 &&
+          battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // t26
     exitBattle();
     gameState.state = GameState_t::WORLD;

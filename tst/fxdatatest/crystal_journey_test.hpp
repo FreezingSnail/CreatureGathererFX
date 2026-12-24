@@ -339,7 +339,7 @@ inline void test_crystal_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && WorldEngine::location() == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(24, 31, 8);
+    ok &= enterTrainer(24, 10, 4);
     winTrainer(24, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
@@ -367,7 +367,7 @@ inline void test_crystal_journey(FxTest &test) {
          WorldEngine::location() == at(36, 79);
     JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(25, 8, 10);
+    ok &= enterTrainer(25, 43, 8);
     winTrainer(25, 10);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -390,7 +390,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
           WorldEngine::location() == at(33, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(26, 4, 12);
+    ok &= enterTrainer(26, 14, 10);
     winTrainer(26, 12);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -418,7 +418,7 @@ inline void test_crystal_journey(FxTest &test) {
           WorldEngine::location() == at(69, 30);
     JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(27, 29, 14);
+    ok &= enterTrainer(27, 13, 12);
     winTrainer(27, 14);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
@@ -446,7 +446,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
           WorldEngine::location() == at(117, 30);
     face(Direction::RIGHT);
-    ok &= enterTrainer(28, 24, 16);
+    ok &= enterTrainer(28, 54, 12);
     winTrainer(28, 16);
     ok &= getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_dewcap_complete) &&
@@ -483,6 +483,8 @@ inline void test_crystal_journey(FxTest &test) {
           WorldEngine::location() == at(152, 43);
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
     pressA();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
     ok &= walk(Direction::LEFT, 1) &&
@@ -571,7 +573,7 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- captain 29 (140,50) row 29 victory once and cleared repeat --------
     face(Direction::RIGHT);
-    ok = enterTrainer(29, 30, 18);
+    ok = enterTrainer(29, 50, 16);
     winTrainer(29, 18);
     ok &= getFlagById(gameState, flag_crystal_complete) &&
           getFlagById(gameState, flag_market_complete) &&

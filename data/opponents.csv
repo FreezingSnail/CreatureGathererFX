@@ -23,13 +23,13 @@ skimray,waggleworm,flitfly,24,24,24,jimbo,water,plant,none,none,earth,fire,water
 rock,shattercrab,biggestsquid,24,24,24,jimbo,earth,spirit,none,none,earth,fire,none,none,water,fire,none,none
 bell,hedge,cloud,24,24,24,jimbo,spirit,none,none,none,plant,none,none,none,water,fire,none,none
 ardu,dragon,skull,24,24,24,jimbo,spirit,fire,earth,plant,spirit,water,none,none,spirit,fire,earth,none
-ardu,ardu,ardu,8,0,0,Trail Captain,spirit,fire,earth,plant,none,none,none,none,none,none,none,none
-biggestsquid,none,none,10,0,0,Shellstone Captain,water,fire,none,none,none,none,none,none,none,none,none,none
-scattercrab,none,none,12,0,0,Huskfield Captain,earth,fire,none,none,none,none,none,none,none,none,none,none
-dragon,none,none,14,0,0,Dewcap Captain,spirit,water,none,none,none,none,none,none,none,none,none,none
-zap,none,none,16,0,0,Market Captain,fire,spirit,water,none,none,none,none,none,none,none,none,none
-skull,none,none,18,0,0,Crystal Captain,spirit,fire,earth,none,none,none,none,none,none,none,none,none
-shattercrab,none,none,20,0,0,Grotto Captain,earth,fire,none,none,none,none,none,none,none,none,none,none
+ember,bell,ardu,4,6,8,Trail Captain,fire,none,none,none,spirit,none,none,none,spirit,earth,none,none
+shieldshoe,spiresquid,biggestsquid,8,10,10,Shellstone Captain,spirit,earth,none,none,earth,none,none,none,water,fire,none,none
+rock,hedge,scattercrab,10,12,12,Huskfield Captain,earth,none,none,none,earth,none,none,none,earth,fire,none,none
+cloud,squid,dragon,12,14,14,Dewcap Captain,water,fire,none,none,water,none,none,none,spirit,water,none,none
+gusttuft,tuftling,zap,12,14,16,Market Captain,earth,plant,none,none,plant,none,none,none,spirit,water,fire,none
+furnacebeetle,coalgrub,skull,16,18,18,Crystal Captain,plant,none,none,none,fire,none,none,none,spirit,earth,fire,none
+shardwisp,fossilbloom,shattercrab,16,18,20,Grotto Captain,spirit,earth,none,none,plant,none,none,none,earth,fire,none,none
 hedge,nibweevil,none,7,8,0,Farmhand Pip,plant,none,none,none,plant,none,none,none,none,none,none,none
 squid,sporeling,none,9,10,0,Ranger Fern,water,none,none,none,plant,spirit,none,none,none,none,none,none
 rock,none,none,8,0,0,Coach Moss,earth,none,none,none,none,none,none,none,none,none,none,none

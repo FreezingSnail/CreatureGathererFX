@@ -257,8 +257,8 @@ inline void test_shellstone_journey(FxTest &test) {
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 24 &&
-         battleSession().state().active[1].id == 31 &&
-         battleSession().state().active[1].level == 8;
+         battleSession().state().active[1].id == 10 &&
+         battleSession().state().active[1].level == 4;
     JOURNEY_CHECK(ok); // trainer24 entry
     const uint8_t records24 = occupiedRecords();
     StoreRecord exp24Before = {};
@@ -342,6 +342,10 @@ inline void test_shellstone_journey(FxTest &test) {
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // clue sign
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
+    pressA();
+    JOURNEY_CHECK(dialogMenu.peek());
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek());
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_ITEM, 1);
@@ -471,8 +475,8 @@ inline void test_shellstone_journey(FxTest &test) {
     ok = gameState.state == GameState_t::BATTLE &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 25 &&
-         battleSession().state().active[1].id == 8 &&
-         battleSession().state().active[1].level == 10;
+         battleSession().state().active[1].id == 43 &&
+         battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // trainer25 entry
     const uint8_t records25 = occupiedRecords();
     StoreRecord exp25Before = {};

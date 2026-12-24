@@ -25,8 +25,9 @@ function packedBattleData() {
   function draw(id,region){
     const item=cart[addr.drawPair+2*id], chance=cart[addr.drawPair+2*id+1];
     if(!chance || item===255)return {chance:0};
-    const start=addr.groupSpecies+region*12+Math.floor(item/3)*3;
-    return {chance,offers:[...cart.subarray(start,start+3)].map(id=>({id,level:cart[addr.offerLevel]}))};
+    const route=region*4+Math.floor(item/3),start=addr.lureRoutes+route*5;
+    return {chance,item,route,offers:[...cart.subarray(start,start+3)]
+      .map(id=>({id,level:cart[addr.offerLevel]})),drawCursor:cart[start+3],drawReward:cart[start+4]};
   }
   return {trainer,learn,draw};
 }

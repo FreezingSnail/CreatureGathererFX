@@ -16,7 +16,7 @@ test('campaign data joins authored roster, firmware rules, route and recruit tab
   assert.equal(data.legs.length, 7);
   assert.deepEqual(data.legs.map(leg => leg.mainland), [5, 6, 8, 10, 12, 14, 16]);
   for (const leg of data.legs) {
-    assert.ok(leg.captain.length > 0);
+    assert.equal(leg.captain.length, 3);
     assert.ok(leg.captain.every(m => Number.isInteger(m.id) && m.level > 0));
     assert.ok(leg.wild.length > 0 && leg.wild.every(w => w.weight > 0));
     assert.ok(leg.offers.length > 0 && leg.offers.every(o => Number.isInteger(o.id) && o.level > 0));
@@ -35,8 +35,8 @@ test('campaign data joins authored roster, firmware rules, route and recruit tab
 
 test('use the authored trainer kit even when the species default differs', () => {
   const data=campaignData();
-  assert.deepEqual(data.legs.map(l=>l.captain.length),Array(7).fill(1));
-  const [boss]=data.legs[1].captain;
+  assert.deepEqual(data.legs.map(l=>l.captain.length),Array(7).fill(3));
+  const boss=data.legs[1].captain[2];
   assert.deepEqual(boss.moves,[1,3]);
   assert.notDeepEqual(boss.moves,data.roster[boss.id].moves);
   assert.equal(data.legs.reduce((n,l)=>n+Math.round(l.natural*10),0),123);

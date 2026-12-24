@@ -594,13 +594,14 @@ void WorldInteractionSuite(TestRunner &runner) {
         test.assert(boss.trainer, true, "boss is a trainer");
         test.assert(boss.gatherable, false, "boss gather is unavailable");
         test.assert(static_cast<uint8_t>(boss.trainerId), bossTrainerId,
-                    "boss uses the generated ardu trainer row");
-        test.assert(boss.partyCount[1], static_cast<uint8_t>(1),
-                    "boss party is exactly one member");
-        test.assert(boss.active[1].id, static_cast<uint8_t>(31),
-                    "boss species is authored ardu");
-        test.assert(boss.active[1].level, static_cast<uint8_t>(8),
-                    "boss level is authored level 8");
+                    "boss uses the generated Trail trainer row");
+        test.assert(boss.partyCount[1], uint8_t(3), "Trail fields three members");
+        test.assert(boss.active[1].id, uint8_t(10), "Ember leads");
+        test.assert(boss.active[1].level, uint8_t(4), "lead level");
+        test.assert(boss.bench[1][0].id, uint8_t(9), "Bell follows");
+        test.assert(boss.bench[1][0].level, uint8_t(6), "second level");
+        test.assert(boss.bench[1][1].id, uint8_t(31), "Ardu is the ace");
+        test.assert(boss.bench[1][1].level, uint8_t(8), "ace level");
         test.assert(boss.active[0].hp, player.creatureHPs[0],
                     "boss fight uses the current party HP");
         test.assert(DuelFixture::duelTrainerPersona[bossTrainerId],
@@ -617,6 +618,7 @@ void WorldInteractionSuite(TestRunner &runner) {
             1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
         boss.active[0].hp = boss.active[0].maxHp = 100;
         boss.active[1].hp = 1;
+        for (auto &ally : boss.bench[1]) ally.hp = 1;
         BattleFlow::update(0); // choice entry owns the pick row
         test.assert(modeState.battle.ui.menu.duelCursor() >= 0, true,
                     "boss pick row is shown");
@@ -649,7 +651,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         bool flagBeforeTerminal = false;
         for (uint16_t frame = 0;
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
-            BattleFlow::update(0);
+            BattleFlow::update(battleSession().awaitingPlayer() && frame % 2 ? MENU_EDGE_A : 0);
             if (gameState.state == GameState_t::BATTLE &&
                 getFlagById(gameState, flag_beta_complete))
                 flagBeforeTerminal = true;

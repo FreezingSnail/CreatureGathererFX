@@ -24,6 +24,7 @@ namespace FieldSource {
 namespace {
 
 uint8_t sOutcome = Closed;
+LureZone::BoxOffer pending;
 constexpr uint8_t chestCount = sizeof(treasureData) / sizeof(treasureData[0]);
 static_assert(chestCount <= 64, "Too many saved chests");
 
@@ -138,11 +139,17 @@ void action(uint8_t sourceId) {
     uint8_t level = Encounter::partyAverageLevel(player.party);
     if (level < row[10]) level = row[10];
     else if (level > row[11]) level = row[11];
-    const LureZone::BoxResult result = LureZone::boxCommit(
-        LureZone::BoxOffer{LureZone::BOX_FIELD_LURE, species, level,
-                           fieldLure},
-        row[0]);
-    sOutcome = static_cast<uint8_t>(result) + 1;
+    pending = {LureZone::BOX_FIELD_LURE, species, level, fieldLure};
+    sOutcome = Preview;
+    FxReadCounter::transitionCurrent();
+}
+
+uint8_t previewSpecies() { return pending.group; }
+
+void accept() {
+    if (sOutcome != Preview) return;
+    uint8_t slot;
+    sOutcome = static_cast<uint8_t>(LureZone::boxCommit(pending, slot)) + 1;
     FxReadCounter::transitionCurrent();
 }
 

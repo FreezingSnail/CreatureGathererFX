@@ -52,6 +52,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(dialogMenu.peek(), true, F("clue0 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue0 empty bag"));
+    pressT(test); // recruitment hint
     pressT(test); // dismiss
     Serial.print(F("clue0=")); Serial.println(readsClue0);
 
@@ -73,6 +74,8 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(dialogMenu.peek(), true, F("clue1 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue1 empty bag"));
+    pressT(test); // local lure
+    pressT(test); // recruit
     pressT(test); // dismiss
     Serial.print(F("clue1=")); Serial.println(readsClue1);
 
@@ -224,8 +227,10 @@ void test_two_area_reads(FxTest &test) {
     player.inventory.lures[water] = 2; // one more spendable unit
     placeAt(17, 74, Direction::UP);
     WorldEngine::setInteractionScriptForTest(kFishSlot);
-    pressA();
-    ok = FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&
+    ok = pressA() && FieldSource::outcome() == FieldSource::Preview &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 2 &&
+         item::heldLure() == water && LureStation::activeSite() == 0;
+    ok &= pressA() && FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 1 &&
          item::heldLure() == water && LureStation::activeSite() == 0 &&
          LureStation::activeSteps() == 0;

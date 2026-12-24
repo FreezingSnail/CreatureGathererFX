@@ -31,6 +31,14 @@ from the player. If they train a late recruit, record its starting level
 and how many wins it needs to catch up. Note when a player stays in an
 area after XP stops or reaches the level cap before Fossil.
 
+## Collection and captain checks
+
+- At the first box, observe whether the player distinguishes recruiting with KEEP from exchanging with DRAW. Record the first use of the Lure Book.
+- Note whether each recruitment sign helps the player find and train a useful partner. Record each captain’s opening creature, any switches and the final opponent.
+- At a fishing or fossil preview, observe one decline and one acceptance. Compare the bag before and after. Declining costs nothing. A successful fish costs one Sponge.
+- On a disposable save, cancel a release, try a party member, then release a duplicate. Save and reload. Check that the other copy remains and the historical O mark survives.
+- After Grotto, return to the guide. Ask what the six lights mean and what remains to collect.
+
 ## What to observe
 
 - Note when the player finds the guide, chooses a starter, gets a wild

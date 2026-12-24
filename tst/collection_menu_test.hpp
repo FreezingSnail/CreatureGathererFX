@@ -763,6 +763,139 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+// Fourth party-page row releases a non-party stable slot. Release is journaled,
+// leaves the species' owned history intact and makes the exact slot reusable.
+void CollectionReleaseTest(TestSuite &suite) {
+    using namespace collection_menu_test_detail;
+    Test test(__func__);
+    Player party = Player();
+    SaveFile state = snapshot();
+
+    fresh();
+    uint8_t partySlot = 255, duplicateA = 255, duplicateB = 255;
+    StoreRecord protectedMember = creature(0, 27);
+    StoreRecord duplicate = creature(3, 27);
+    test.assert(storeAdd(protectedMember, partySlot), true, "party member added");
+    test.assert(storeAdd(duplicate, duplicateA), true, "first duplicate added");
+    duplicate.exp = 125;
+    test.assert(storeAdd(duplicate, duplicateB), true, "second duplicate added");
+    test.assert(storeAssign(0, partySlot, fullHP(protectedMember)), true,
+                "first instance assigned to party");
+    party.party[0].load(protectedMember);
+    party.creatureHPs[0] = fullHP(protectedMember);
+
+    // The release row cannot remove any currently assigned party instance.
+    chooseSlot(partySlot, 3);
+    test.assert(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(4),
+                "fourth row carries the release choice");
+    test.assert(collectionMenuWorldApplyChoice(party), true,
+                "protected release choice is consumed");
+    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
+                static_cast<uint8_t>(CollectionFeedback::InParty),
+                "party member release is refused");
+    test.assert(storePartySlot(0), partySlot, "refusal keeps party assignment");
+    StoreRecord record = {};
+    test.assert(storeRead(partySlot, record), true, "protected record remains readable");
+    test.assert(record.id, protectedMember.id, "refusal keeps protected record");
+
+    // B from the fourth row returns to the list and publishes no choice.
+    closeWorldMenu();
+    collectionMenuWorldInput(INVENTORY_MENU_B, true, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    for (uint8_t row = 0; row < duplicateB; ++row)
+        collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    for (uint8_t row = 0; row < 3; ++row)
+        collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()), true,
+                "B cancels release confirmation");
+    test.assert(collectionMenuWorldPage(), CollectionPage::List,
+                "cancel returns to collection list");
+    test.assert(collectionMenuWorldChoice().slot, static_cast<uint8_t>(255),
+                "cancel publishes no release choice");
+    test.assert(storeRead(duplicateB, record), true, "cancelled duplicate remains readable");
+    test.assert(record.id, duplicate.id, "cancel leaves duplicate intact");
+
+    // Fill the store to capacity, then release the duplicate at slot 127.
+    // The other copy remains and species history is still OWNED after save/load.
+    closeWorldMenu();
+    state = snapshot();
+    for (uint8_t i = 3; i < STORE_CAPACITY - 1; ++i) {
+        StoreRecord fill = creature(i, 27);
+        uint8_t slot = 255;
+        test.assert(storeAdd(fill, slot), true, "full fixture add");
+        test.assert(slot, i, "full fixture stable slot");
+        if ((i & 15) == 15) {
+            state.progress = worldProgress();
+            test.assert(save(state), SaveStep::Done, "full fixture checkpoint");
+        }
+    }
+    duplicate.exp = 125;
+    test.assert(storeAdd(duplicate, duplicateB), true, "last duplicate fills slot 127");
+    test.assert(duplicateB, static_cast<uint8_t>(127), "last duplicate stable slot");
+    test.assert(storeAdd(creature(127, 27), partySlot), false,
+                "full 128-slot collection refuses another record");
+    test.assert(storeAssign(0, 0, fullHP(protectedMember)), true,
+                "party remains assigned during full-store test");
+    state.progress = worldProgress();
+    state.partySlots[0] = 0;
+    state.partyHP[0] = fullHP(protectedMember);
+    test.assert(save(state), SaveStep::Done, "full collection checkpoint commits history");
+
+    test.assert(speciesStatus(3), static_cast<uint8_t>('O'),
+                "duplicate species is owned before release");
+    const uint16_t beforeRelease = journalCount();
+    chooseSlot(duplicateB, 3);
+    test.assert(collectionMenuWorldChoice().slot, duplicateB,
+                "release targets the duplicate's stable slot");
+    test.assert(collectionMenuWorldApplyChoice(party), true, "release choice consumed");
+    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
+                static_cast<uint8_t>(CollectionFeedback::None),
+                "non-party duplicate release succeeds");
+    test.assert(journalCount(), static_cast<uint16_t>(beforeRelease + 1),
+                "release publishes one tombstone record");
+    test.assert(storeRead(duplicateB, record), true, "released slot reads as empty");
+    test.assert(record.id, static_cast<uint8_t>(255), "released slot is tombstoned");
+    test.assert(storeRead(duplicateA, record), true, "other duplicate remains readable");
+    test.assert(record.id, duplicate.id, "release keeps the other duplicate");
+    test.assert(speciesStatus(3), static_cast<uint8_t>('O'),
+                "release preserves owned history");
+
+    state.progress = worldProgress();
+    SaveFile loaded = snapshot();
+    test.assert(save(state), SaveStep::Done, "save commits released slot and history");
+    test.assert(storeBoot(loaded), true, "saved release reboots");
+    test.assert(storeRead(duplicateB, record), true, "released slot stays empty after boot");
+    test.assert(record.id, static_cast<uint8_t>(255), "boot preserves the tombstone");
+    test.assert(speciesStatus(3), static_cast<uint8_t>('O'),
+                "boot preserves owned history after release");
+    test.assert(storeRead(duplicateA, record), true, "duplicate remains after boot");
+    test.assert(record.id, duplicate.id, "boot keeps the remaining duplicate");
+    uint8_t recoveredSlot = 255;
+    test.assert(storeAdd(creature(127, 27), recoveredSlot), true,
+                "released stable slot can be reused");
+    test.assert(recoveredSlot, duplicateB, "allocation recovers slot 127");
+
+    // A full journal refuses release atomically: record and journal stay exact.
+    StoreRecord reused = creature(127, 27);
+    while (journalLength() < JOURNAL_CAPACITY)
+        test.assert(storeWrite(recoveredSlot, reused), true, "fill journal on one stable slot");
+    const uint16_t fullJournal = journalCount();
+    chooseSlot(recoveredSlot, 3);
+    test.assert(collectionMenuWorldApplyChoice(party), true,
+                "full-journal release choice consumed");
+    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
+                static_cast<uint8_t>(CollectionFeedback::SaveNeeded),
+                "full journal refuses release");
+    test.assert(journalCount(), fullJournal, "refused release publishes no tombstone");
+    test.assert(storeRead(recoveredSlot, record), true, "refused slot remains readable");
+    test.assert(record.id, static_cast<uint8_t>(127), "refusal keeps the record");
+
+    closeWorldMenu();
+    suite.addTest(test);
+}
+
 // P02/FB-3: the party-slot picker shows all three current slots before any
 // change is confirmed — rows at y=12/26/40 with cursor+slot, name (<=80 px,
 // longest name fits) and level or EMPTY — keeps the incoming identity in the
@@ -919,6 +1052,7 @@ void CollectionMenuSuite(TestRunner &runner) {
     TestSuite suite("Collection Menu");
     CollectionMenuTest(suite);
     BoxToPartyReplacementTest(suite);
+    CollectionReleaseTest(suite);
     PartyPickerRowsTest(suite);
     runner.addTestSuite(suite);
 }

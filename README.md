@@ -76,6 +76,20 @@ living collection, keep an extra of each form so every row shows C.
 Duplicates never increase the total. Press B to return and use SAVE to
 keep your progress. You can keep filling the book after the last captain.
 
+At fishing spots and fossil sites, look at the name and portrait before
+choosing **A KEEP** or **B DECLINE**. Only a successful fishing KEEP costs
+a Sponge. Fossils are free. Declining leaves your collection unchanged.
+
+To free space, open COLLECTION, select a creature with A and press Down
+past the third party slot. Check the name and level on the release screen.
+A releases that individual and B cancels. Party members are protected.
+The Compendium remembers ownership. SAVE records the change. See the
+[collection effort study](docs/collection-effort.md) for a route to all 128.
+
+Each mainland captain has three creatures. Read the sign near each gathering
+box for a local recruit that can help in the next region. Train a new recruit
+in the party before asking it to lead.
+
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
 to earn lures, deposit one at a gathering box, then walk 12 steps and return.
@@ -110,8 +124,8 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `67b4c60` or newer for the native lure book
-and route compiler. Edit [lure notes](data/text/lure-flavor.md), then run
+Use CreatureGathererTools commit `4b582ea` or newer for the field previews,
+release screen and lure book. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 7 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.

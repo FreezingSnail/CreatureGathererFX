@@ -40,3 +40,44 @@ passed. The local smoke scripts and control/final ELFs are under
 about 3 MB). No pack stages remained. Shared build 2 GiB, 55 GiB free.
 About 32 minutes overall including concurrent worker time in the first
 25 minutes, both gate runs and the final compile check.
+
+## 2026-12-23 · CreatureGathererFX-p0p2 · Captains, collection and pacing
+
+Based on 4739b6f. Compiler 4b582ea adds the field previews and release
+screen. Rebuilt the sibling cgfx-tools with `cargo build --offline -p
+cgfx-core --bin cgfx-tools` on PATH and ran `cargo test --offline -p
+cgfx-core --quiet -- --test-threads=1` (395 unit tests and enabled
+integration suites passed). Astra and Luna covered collection effort,
+captain teams, campaign simulations and fixture updates. Main integration
+covered confirmations, guide and sign dialogue, compiler and build lane.
+
+`make test-open-bay` validated the packed world. `make test` passed
+30151 + 346 assertions and `make testvm` passed 1483. The host binary also
+passed 30 consecutive runs. `node --test` passed 128 checks in the 23
+campaign, roster, collection, battle screen, spec and routing suites.
+See docs/collection-effort.md and docs/reports-archive/2026-12-23-trio-pacing.md
+for exact study commands. No observed player or physical hardware test.
+
+First generation found an obsolete trainer persona key. Updated Trail to
+match the roster. The field test exceeded flash by 366 bytes, so it now uses
+journey line diagnostics. The first gate found a one-round defeat assumption
+when the captain could switch. Isolated the attack and allowed a queued
+switch to resolve. The next found stale VM dialogue indices. Updated those
+and checked the guide's postgame response. The third reached device tests
+and found legacy single captains and Market reminder length. A single
+Market page restored the three affected route tests (24, 32, 45 passes).
+
+The other four focused suites passed 39, 64, 40 and 104 checks, including
+the Trail trio and the two late teams. `make final-gate ARDENS="$ARDENS"`
+passed on 20261224T020937Z-60376 (177s). `make suite-report` gave 54/54.
+Shipping flash 29402 → 29518 of 29696 bytes, 178 free. Static RAM 1888 →
+1892, 668 free. `make doctor` reported READY. `make playtest-saves` verified
+16/16 checkpoints and `./playtest.command launch starter_gather --dry-run`
+passed. `make test-spec` and the lure atlas and book --check commands passed.
+
+`make fxtest-compile-all` passed for 56 sketches in 81s. About 23 minutes
+overall, with parallel worker tasks over the first 18 minutes. Retained
+reports, patch, screen samples and control/final ELFs in build/studies/trios.
+Shared build 2 GiB, 55 GiB free. No pack stages remained. Previewed
+`make clean-build-artifacts` and applied with CLEAN_APPLY=1, 116 files
+and 3 MB of compiler intermediates.
