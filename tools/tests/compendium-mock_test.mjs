@@ -58,14 +58,14 @@ test('every entry and details page fits the screen, blank slots hide pictures an
  }
 })
 test('book navigation remembers cursor, spent lures stay known, swaps and back work',()=>{
- const d=demo()
+ const d=demo();d.go(4)
  d.input('down');d.input('b');assert.equal(d.screen()[0],3)
  d.input('down');d.input('a');assert.equal(d.screen()[0],5)
  d.known[0]=1;assert.ok(d.info().length>1)
  d.log.fill(0);assert.equal(d.info().flat().includes('SquibbleSnail'),false)
  d.input('b');d.input('up');d.input('a');assert.equal(d.id[0],1)
  const m=demo()
- m.go(2);for(const key of ['down','down','down','a','a'])m.input(key)
+ m.go(7);m.input('a');for(const key of ['down','down','down','a','a'])m.input(key)
  assert.equal(m.party()[0],9)
  for(const v of [0,1,2,3,6]){m.go(v);m.input('down');m.input('a');m.input('b')}
 })
@@ -97,7 +97,7 @@ test('three slots scroll together and each book remembers its own selection',()=
  assert.equal(d.id[1],13)
 })
 test('wheel and scaled screen taps select visible slots without opening blanks',()=>{
- const d=demo()
+ const d=demo();d.go(4)
  const tap=y=>d.canvas.onclick({clientY:100+y*4,currentTarget:{getBoundingClientRect:()=>({top:100,height:256})}})
  tap(54)
  assert.equal(d.id[0],2)
@@ -114,7 +114,7 @@ test('both atlas scales cover all seven regions and the note follows the portrai
  for(const grid of [atlas.small,atlas.large]){
   assert.deepEqual([...new Set(grid.flat())].sort(),[0,1,2,3,4,5,6,7])
  }
- const d=demo()
+ const d=demo();d.go(4)
  d.log[0]=1
  assert.equal(d.info().length,1)
  assert.equal(d.info()[0][0],'Habitat')
@@ -125,4 +125,30 @@ test('both atlas scales cover all seven regions and the note follows the portrai
  assert.equal(d.screen()[1],1)
  d.input('right')
  assert.equal(d.screen()[1],2)
+})
+
+test('party is read-only and a swap requires entering a marked town building',()=>{
+ const d=demo(),keys=(...steps)=>steps.forEach(d.input)
+ assert.equal(d.screen()[0],2)
+ keys('a','down','a','right','b','b')
+ assert.equal(d.screen()[0],0)
+ assert.equal(d.party()[0],0)
+ for(const expected of [2,1,3,6]){
+  keys('a');assert.equal(d.screen()[0],expected)
+  keys('b','down')
+ }
+ d.go(7)
+ const scenes=new Set()
+ for(let i=0;i<7;i++){
+  scenes.add(d.pixels.join(''))
+  keys('a');assert.equal(d.screen()[0],8)
+  keys('b');assert.equal(d.screen()[0],7)
+  keys('right')
+ }
+ assert.equal(scenes.size,7)
+ keys('a','down','down','down','a','down','b')
+ assert.equal(d.party()[1],3)
+ keys('a','down','a','b','b','a')
+ assert.equal(d.screen()[0],2)
+ assert.equal(d.party()[1],9)
 })

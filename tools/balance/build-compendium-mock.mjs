@@ -30,6 +30,13 @@ function terrain(w,h){
 const atlas={regions,small:terrain(26,12),large:terrain(90,40)}
 const header=read('src/fxdata.h','utf8'), cart=read('dist/fxdata-data.bin')
 const at=k=>Number(header.match(new RegExp(k+' = (0x[0-9A-Fa-f]+)'))[1])
+// Building study uses existing world art without changing any terrain or door scripts.
+const townArt={}
+for(const gid of [779,780,781,782,783,784,785,786,787,793,799,805,807,825,826,830,832,838,839,845]){
+ const offset=at('tiles')+32*(gid-1)
+ townArt[gid]=cart.subarray(offset,offset+32).toString('base64')
+}
+townArt.player=cart.subarray(at('worldPlayerSprites')+4,at('worldPlayerSprites')+68).toString('base64')
 const font=[...cart.subarray(at('fontTrimmed')+4,at('fontTrimmed')+379)]
 const creatures=JSON.parse(read('data/json/creatures.json'))
 const names=[...read("data/text/strings.txt","utf8").matchAll(/creature(\d+)\s*= "([^"]+)"/g)]
@@ -69,6 +76,6 @@ lures.forEach((l,i)=>{
     routes.filter(r=>r.draw?.lure===keys[i]).map(r=>({region:regions[r.region],id:r.draw.id,input:keys.indexOf(r.lure)}))
 })
 const out='docs/compendium-mock.html', base=read(out,'utf8')
-const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas})+'</script>')
+const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas,townArt})+'</script>')
 if(process.argv.includes('--check')){if(base!==html)throw Error('Refresh '+out)}
 else writeFileSync(out,html)
