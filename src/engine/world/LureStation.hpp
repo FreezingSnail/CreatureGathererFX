@@ -12,9 +12,10 @@ namespace LureStation {
 
 constexpr uint8_t OP_STATION = 27;      // [27, site_id]
 constexpr uint8_t OP_IF_STATION = 28;   // [28, site_id, phase, skip]
-constexpr uint8_t SITE_COUNT = 2;
+constexpr uint8_t SITE_COUNT = 7;
 constexpr uint8_t NO_SITE = 0xFF;
 constexpr uint8_t LURE_NONE = 0xFF;
+constexpr uint8_t NO_ROUTE = 0xFF;
 constexpr uint8_t TRACKS_STEPS = 6;
 constexpr uint8_t READY_STEPS = 12;
 
@@ -32,6 +33,7 @@ enum class Page : uint8_t {
     Reveal, // active: staged arrival; active cleared: brief joining cue
     Choice,
     Confirm,
+    DrawConfirm,
     Status,
     WithdrawConfirm,
     Busy,
@@ -61,6 +63,11 @@ uint8_t cursor();
 // LS7 reveal staging: offer row currently shown on the Reveal page
 // (0..2, one at a time from the cached offers; no FX metadata read).
 uint8_t revealStep();
+uint8_t routeForLure(uint8_t siteId, uint8_t lureId);
+void routeData(uint8_t route, uint8_t out[5]);
+bool drawAvailable();
+uint8_t drawReward();
+bool drawFull();
 void drawOverlay();
 
 // Generated Stations row helpers shared with the box offer transaction. The
@@ -69,7 +76,6 @@ void drawOverlay();
 // index or 0xFF when the site has no authored row.
 constexpr uint8_t NO_ROW = 0xFF;
 uint8_t rowForSite(uint8_t siteId);
-void groupTriple(uint8_t row, uint8_t lureType, uint8_t *species);
 uint8_t groupMask(uint8_t row);
 
 } // namespace LureStation

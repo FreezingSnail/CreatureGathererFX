@@ -38,14 +38,14 @@ void bagPage(FxTest &test) {
                   static_cast<uint8_t>(MenuIntentKind::None),
                   F("empty bag selects nothing"));
 
-    // Four lures keep two name parts, the consumable one.
+    // Each item uses one direct label.
     for (uint8_t id = 0; id < 4; ++id)
         item::inventoryAdd(inv, item::ItemKind::Lure, id, 1);
     item::inventoryAdd(inv, item::ItemKind::Consumable, 4, 1);
 
     FxReadCounter::resetFrame();
     inventoryMenuOpen(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(8),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag open resolves four lure rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag open is a transition"));
@@ -60,12 +60,12 @@ void bagPage(FxTest &test) {
     inventoryMenuMove(menu, inv, 1);
     test.expectEq(menu.view.windowStart, static_cast<uint8_t>(1),
                   F("fourth step scrolls the window"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(7),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag scroll resolves the shifted window"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag scroll is a transition"));
     drawInventoryMenu(menu, inv);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(7),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag draw reads only the cache"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("bag render reads no metadata"));
@@ -81,8 +81,8 @@ void healPage(FxTest &test) {
 
     FxReadCounter::resetFrame();
     inventoryMenuOpenHeal(menu, inv);
-    // Two authored kind records (ids 0 and 3) + the one visible Heal name.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(3),
+    // Two authored kind records. Labels need no lookup.
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
                   F("Heal open resolves its filter and rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("Heal open is a transition"));
@@ -121,10 +121,10 @@ void healPage(FxTest &test) {
 void nameTable(FxTest &test) {
     FxReadCounter::resetFrame();
     const item::ItemName lure = item::itemNameAddr(item::ItemKind::Lure, 0);
-    test.expectEq(lure.parts, static_cast<uint8_t>(2), F("lure name has two parts"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("lure name resolves two table entries"));
-    test.expectEq(FxReadCounter::transitionExact(2), true,
+    test.expectEq(lure.parts, static_cast<uint8_t>(1), F("one lure label"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("lure name needs no lookup"));
+    test.expectEq(FxReadCounter::transitionExact(0), true,
                   F("lure name transition is exact"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("name lookup leaves the steady budget empty"));
@@ -134,8 +134,9 @@ void nameTable(FxTest &test) {
         item::itemNameAddr(item::ItemKind::Consumable, 0);
     test.expectEq(consumable.parts, static_cast<uint8_t>(1),
                   F("consumable name has one part"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("consumable name resolves one entry"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("consumable needs no lookup"));
+    FxReadCounter::record(); // deliberately inject a stray metadata lookup
     test.expectEq(FxReadCounter::markUpdate(), false,
                   F("an undeclared lookup fails the steady budget"));
 
@@ -198,8 +199,8 @@ void pages(FxTest &test) {
     item::setBattleInventory(&bag);
     FxReadCounter::resetFrame();
     menu.update(kEdgeA); // the ITEMS row opens the Heal page
-    // Two authored kind records (ids 0 and 3) plus the one visible Heal name.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(3),
+    // Two authored kind records. Labels need no lookup.
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
                   F("Heal page open resolves its filter and rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("Heal page open is a transition"));

@@ -1,4 +1,4 @@
-// Frozen first-beta label/width/position table for the native 128x64 UI.
+// Packed label/width/position table for the native 128x64 UI.
 //
 // Run: node --test tools/tests/battle48-screen_test.mjs   (after `make gen`)
 //
@@ -38,19 +38,12 @@ const authored = (key) => {
   assert.ok(strings.has(key), `missing authored string ${key}`);
   return strings.get(key);
 };
-const authoredNamespaceWidths = (namespace) => {
-  const keys = [...strings.keys()]
-    .filter((key) => key.startsWith(`${namespace}.`))
-    .sort((a, b) => {
-      const ia = Number(a.match(/(\d+)$/)[1]);
-      const ib = Number(b.match(/(\d+)$/)[1]);
-      return ia - ib;
-    });
-  assert.ok(keys.length > 0, `authored ${namespace} names present`);
-  return keys.map((key) => textWidth(strings.get(key)));
-};
-const parseByteTable = (text) =>
-  text.split(',').map((value) => Number(value.trim()));
+const itemLabels = Array.from({ length: 30 }, (_, id) => {
+  if (id >= 22) return authored(`ConsumableNames.consumable${id - 22}`);
+  if (id >= 12) return authored(`LureTypeNames.lureType${id - 8}`);
+  return authored(`LureTierNames.lureTier${id % 3}`) + ' ' +
+    authored(`LureTypeNames.lureType${Math.floor(id / 3)}`);
+});
 const symbolOf = (key) => key.split('.').pop();
 const entryOf = (symbol) => {
   const key = [...strings.keys()].find((candidate) => symbolOf(candidate) === symbol);
@@ -203,10 +196,8 @@ const LABELS = [
   { key: 'BattleFeedbackStrings.battleCannotAct', x: 2, y: 56, right: 126 },
   { key: 'BattleFeedbackStrings.battleHurtItself', x: 2, y: 56, right: 126 },
   { key: 'BattleFeedbackStrings.battlePass', x: 2, y: 56, right: 126 },
-  // Bag rows (name 0 at x17, name 1 at x66) and the world lure picker.
-  { key: 'LureTierNames.lureTier0', x: 17, y: 8, right: 66 },
-  { key: 'LureTypeNames.lureType5', x: 66, y: 8, right: 128 },
-  { key: 'ConsumableNames.consumable6', x: 17, y: 47, right: 128 },
+  // World lure picker and station offers.
+  { key: 'LureText.lureTextFull', x: 4, y: 28, right: 128 },
   { key: 'LureText.lureTextPrompt', x: 0, y: 0, right: 128 },
   { key: 'LureText.lureTextEmpty', x: 0, y: 24, right: 128 },
   { key: 'LureText.lureTextFooter', x: 0, y: 56, right: 128 },
@@ -235,42 +226,15 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
-  // DuelView's lurePartWidth and InventoryMenu carry the authored width tables.
-  // Every current tier/type/consumable name must match its generated pixel
-  // width including the retained leading blank formatting cell.
-  const tierWidths = authoredNamespaceWidths('LureTierNames');
-  const typeWidths = authoredNamespaceWidths('LureTypeNames');
-  const consumableWidths = authoredNamespaceWidths('ConsumableNames');
-  const lureView = read('src/engine/battle/DuelView.hpp');
-  const lureTierTables = [...lureView.matchAll(
-    /static const uint8_t tierWidths\[\](?: PROGMEM)? = \{([^}]*)\};/g)];
-  const lureTypeTables = [...lureView.matchAll(
-    /static const uint8_t typeWidths\[\](?: PROGMEM)? = \{([^}]*)\};/g)];
-  assert.equal(lureTierTables.length, 2, 'tierWidths tables present for AVR and host');
-  assert.equal(lureTypeTables.length, 2, 'typeWidths tables present for AVR and host');
-  for (const [, table] of lureTierTables)
-    assert.deepEqual(parseByteTable(table), tierWidths,
-      'tierWidths match authored tier name pixels');
-  for (const [, table] of lureTypeTables)
-    assert.deepEqual(parseByteTable(table), typeWidths,
-      'typeWidths match authored type name pixels');
-
+  // Raw item labels use two adjacent 80-byte frames per inventory ID.
+  const itemNames = read('src/item/ItemNames.cpp');
+  assert.match(itemNames, /row = id;/);
+  assert.match(itemNames, /row = static_cast<uint8_t>\(22 \+ id\);/);
+  assert.match(itemNames, /lureItemLabels \+ static_cast<uint16_t>\(row\) \* 160/);
+  assert.match(read('src/engine/battle/DuelView.hpp'), /id < 22 && part == 0 \? 80 : 0/);
   const inventory = read('src/engine/menu/InventoryMenu.cpp');
-  const consumableTables = [...inventory.matchAll(
-    /const uint8_t consumableWidths\[\] PROGMEM = \{([^}]*)\};/g)];
-  assert.equal(consumableTables.length, 1, 'consumableWidths table present');
-  assert.deepEqual(parseByteTable(consumableTables[0][1]), consumableWidths,
-    'consumableWidths match authored consumable name pixels');
-  for (const key of strings.keys()) {
-    const width = textWidth(authored(key));
-    if (key.startsWith('LureTierNames.'))
-      assert.ok(17 + width <= 66, `${key} (${width}px) fits the tier column`);
-    else if (key.startsWith('LureTypeNames.'))
-      assert.ok(66 + width <= WIDTH, `${key} (${width}px) fits the type column`);
-    else if (key.startsWith('ConsumableNames.'))
-      assert.ok(17 + width <= WIDTH, `${key} (${width}px) fits the bag row`);
-  }
   assert.match(inventory, /return duel::lurePartWidth\(id, part\);/);
+  assert.match(inventory, /id < item::CONSUMABLE_COUNT &&\s*part == 0\s*\? 80\s*: 0/);
   const inventoryRows = inventory.match(
     /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \([^\n]*>= m\.view\.itemCount\)\s*continue;/);
   assert.ok(inventoryRows, 'bag rows step y and skip absent rows without resetting');
@@ -278,7 +242,7 @@ test('pinned label widths match authored text and source constants', () => {
     Number(inventoryRows[1]) + row * Number(inventoryRows[2])), [8, 21, 34, 47],
     'bag row positions from the stepped loop');
   assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], itemPartWidth\(kind, id, 0\),\s*selected \? 1 : 0\);/);
-  assert.match(inventory, /drawText\(66, y, m\.rowName\[row\]\[1\], itemPartWidth\(kind, id, 1\),\s*selected \? 1 : 0\);/);
+  assert.doesNotMatch(inventory, /drawText\(66, y,/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
   assert.match(inventory, /if \(selected\) Blit::fillRectInBounds\(12, y, 116, 8, WHITE\);/);
 
@@ -295,15 +259,12 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(collection, /FRAME\(invert \? 1 : 0\)/);
   assert.match(collection, /PpGlyph::number\(levelX, static_cast<uint8_t>\(y \+ 1\), m\.rowLevel\[row\]\);/);
   assert.match(collection, /drawGlyph\(122, y, isBook\(m\) \? 'C' : 'P', Blit::OVERWRITE\);/);
-  const pstr = new Map([...collection.matchAll(/const char (\w+)\[\] PROGMEM = "([^"]*)";/g)]
-    .map((m) => [m[1], m[2]]));
-  assert.equal(pstr.get('collectionLabel'), 'COLLECTION');
-  assert.equal(pstr.get('alreadyInPartyLabel'), 'ALREADY IN PARTY');
-  assert.equal(pstr.get('saveNeededLabel'), 'SAVE NEEDED');
-  for (const name of ['collectionLabel', 'alreadyInPartyLabel', 'saveNeededLabel']) {
-    assert.ok(pstr.get(name).length * GLYPH <= WIDTH, `${name} fits 128px`);
-  }
-  assert.match(collection, /drawLabel\(0, 56, alreadyInPartyLabel\)/);
+  assert.match(collection, /kRootItems = 5;/);
+  assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor\)/);
+  assert.match(collection, /drawMenuFrame\(menuPages, isBook\(m\) \? 3 : m.feedback\)/);
+  assert.match(collection, /drawMenuFrame\(menuPages, 4\)/);
+  assert.match(collection, /menuPages \+ 5 \* 1024, 25, 0/);
+  assert.match(collection, /menuPages \+ 5 \* 1024 \+ 25, 20, 0/);
 
   // Feedback captions: every hard-coded character count equals the authored
   // string, so a rename cannot silently strip the tail of a message.
@@ -457,88 +418,54 @@ test('battle feedback rows and terminal messages', () => {
   assert.equal(lit(frame, 0, 56, 2, 8), 0, 'caption starts at the pinned x2');
 });
 
-test('bag rows, longest names and empty bag', () => {
-  const rowY = [8, 21, 34, 47];
-  const rows = [
-    { first: 'LureTierNames.lureTier0', second: 'LureTypeNames.lureType5' }, // crude lightning
-    { first: 'LureTierNames.lureTier2', second: 'LureTypeNames.lureType3' }, // pure earth
-    { first: 'LureTierNames.lureTier1', second: 'LureTypeNames.lureType5' }, // fine lightning
-    { first: 'ConsumableNames.consumable6' }, // essence
-  ];
-  for (let cursor = 0; cursor < rows.length; cursor++) {
-    const frame = frame0();
-    for (let row = 0; row < rows.length; row++) {
-      const y = rowY[row];
-      const selected = row === cursor;
-      // Count glyph stays in the black left gutter, outside the white cell.
-      drawGlyph(frame, 1, y + 1, '3');
-      if (selected) fillRect(frame, 12, y, 116, 8, 1);
-      drawText(frame, rows[row].first, 17, y, selected ? 1 : 0);
-      if (rows[row].second) drawText(frame, rows[row].second, 66, y, selected ? 1 : 0);
-      assert.ok(17 + textWidth(authored(rows[row].first)) <= 66,
-        'tier name ends before the type column');
-      assert.ok(66 + textWidth(authored(rows[row].second ?? rows[row].first)) <= 128,
-        'bag row fits 128px');
-      assert.equal(lit(frame, 9, y, 3, 8), 0, 'count stays left of the name cell');
+function itemRow(frame, id, y, selected) {
+  blit(frame, 17, y, 80, 8, addressOf('lureItemLabels') + 160 * id, Number(selected));
+}
+
+test('all 30 packed bag labels, inverted cells and empty bag', () => {
+  for (const [id, label] of itemLabels.entries()) {
+    const y = 8 + (id % 4) * 13;
+    assert.ok(label.length * GLYPH <= 80, `${label} fits the item cell`);
+    for (const selected of [false, true]) {
+      const actual = frame0();
+      if (selected) fillRect(actual, 12, y, 116, 8, 1);
+      itemRow(actual, id, y, selected);
+      const expected = frame0();
+      drawLabel(expected, 17, y + 1, label);
       if (selected) {
-        // Every pixel of the cell is white except the inverted glyph runs.
-        for (let column = 12; column < 128; column++) {
-          const inName0 = column >= 17 && column < 17 + textWidth(authored(rows[row].first));
-          const inName1 = Boolean(rows[row].second) && column >= 66 &&
-            column < 66 + textWidth(authored(rows[row].second));
-          if (inName0 || inName1) continue;
-          for (let line = 0; line < 8; line++)
-            assert.equal(frame[(y + line) * 128 + column], 1,
-              `selected bag cell ${column},${y + line} is white`);
-        }
-      } else {
-        // Unselected rows stay on the black page: no white bar behind the
-        // glyphs (an inverted frame here would paint the whole row white).
-        for (let column = 12; column < 128; column++) {
-          const inName0 = column >= 17 && column < 17 + textWidth(authored(rows[row].first));
-          const inName1 = Boolean(rows[row].second) && column >= 66 &&
-            column < 66 + textWidth(authored(rows[row].second));
-          if (inName0 || inName1) continue;
-          for (let line = 0; line < 8; line++)
-            assert.equal(frame[(y + line) * 128 + column], 0,
-              `unselected bag cell ${column},${y + line} stays black`);
-        }
+        for (let line = y; line < y + 8; line++)
+          for (let x = 12; x < WIDTH; x++) expected[line * WIDTH + x] ^= 1;
       }
+      assert.deepEqual(actual, expected, `${id} ${label} selected=${selected}`);
+      assert.equal(lit(actual, 0, y, 12, 8), 0, 'count gutter stays clear');
     }
   }
 
-  // Empty bag: the page is a real empty state with no rows and no stray pixels.
+  // Empty bag has no rows and no stray pixels.
   const empty = frame0();
   assert.equal(litBounds(empty).count, 0, 'empty bag paints no rows');
 });
 
 test('lure picker, deposit messages and beta ending', () => {
-  // Five-row picker: prompt, per-row tier/type, footer on the last row.
+  // Five fixed-width rows. The footer belongs to the subsequent offers screen.
   const frame = frame0();
   drawText(frame, 'LureText.lureTextPrompt', 0, 0);
-  const rows = [
-    ['LureTierNames.lureTier0', 'LureTypeNames.lureType3'], // crude earth: regression
-    ['LureTierNames.lureTier1', 'LureTypeNames.lureType5'],
-    ['LureTierNames.lureTier2', 'LureTypeNames.lureType1'],
-    ['LureTierNames.lureTier0', 'LureTypeNames.lureType5'],
-    ['LureTierNames.lureTier2', 'LureTypeNames.lureType7'],
-  ];
-  for (let row = 0; row < rows.length; row++) {
+  for (const [row, id] of [6, 9, 14, 19, 21].entries()) {
     const y = 12 + row * 9;
-    drawText(frame, rows[row][0], 17, y, row === 0 ? 0 : 1);
-    drawText(frame, rows[row][1], 66, y, row === 0 ? 0 : 1);
-    assert.ok(17 + textWidth(authored(rows[row][0])) <= 66, 'tier column ends before type');
-    assert.ok(66 + textWidth(authored(rows[row][1])) <= 128, 'type column fits');
+    itemRow(frame, id, y, row === 0);
+    assert.ok(lit(frame, 17, y, 80, 8) > 0, `${itemLabels[id]} paints`);
+    assert.equal(lit(frame, 97, y, 31, 8), 0, 'no second name column');
   }
-  drawText(frame, 'LureText.lureTextFooter', 0, 56);
   assert.ok(lit(frame, 0, 0, 128, 8) > 0, 'picker prompt paints');
-  assert.ok(lit(frame, 0, 56, 128, 8) > 0, 'footer paints on the last row');
-  assert.ok(lit(frame, 14, 12, 128 - 14, 6) > 0, 'crude earth row paints');
-  assert.ok(lit(frame, 66, 12, 30, 6) > 0, 'earth keeps all five glyphs (no clip)');
+  assert.equal(lit(frame, 0, 56, 128, 8), 0, 'picker leaves footer clear');
+  drawText(frame, 'LureText.lureTextFooter', 0, 56);
+  assert.ok(lit(frame, 0, 56, 128, 8) > 0, 'offer footer paints');
 
   // Empty picker: "No Lures" replaces the rows.
   const empty = frame0();
   drawText(empty, 'LureText.lureTextEmpty', 0, 24);
+  drawText(empty, 'LureText.lureTextIntroGather', 0, 36);
+  assert.ok(lit(empty, 0, 36, 95, 8) > 0, 'GATHER hint paints');
   assert.ok(lit(empty, 0, 24, 45, 8) > 0, 'No Lures message paints');
   assert.equal(lit(empty, 0, 12, 128, 8), 0, 'empty picker draws no row');
 
@@ -551,27 +478,69 @@ test('lure picker, deposit messages and beta ending', () => {
   assert.ok(endingBounds.y1 <= 63, 'ending message stays on the last row');
 });
 
-test('collection root, list, party and feedback labels', () => {
-  // Root: MENU header, BAG/COLLECTION/SAVE at x12, y12/28/44, marker at x2.
+test('station DRAW and confirmation labels start at the raw cart address', () => {
+  const view = read('src/engine/world/LureZoneView.cpp');
+  assert.match(view, /drawText\(17, y, name0, duel::lurePartWidth\(id, 0\), frame\)/);
+  assert.match(view, /drawText\(0, 56, lureTextFull, 45, 0\)/);
+  assert.match(view, /drawReward\(\) - 12 \+ \(draw \? 10 : 0\)/);
+  const full = frame0();
+  assert.equal(drawText(full, 'LureText.lureTextFull', 0, 56), 45);
+  assert.ok(lit(full, 0, 56, 45, 8) > 0, 'refusal replaces the station footer');
+  assert.equal(lit(full, 0, 36, 128, 8), 0, 'refusal leaves the third row clear');
+  for (let i = 0; i < 20; i++) {
+    const name = itemLabels[12 + i % 10];
+    const label = i < 10 ? `A KEEP   B DRAW ${name}` : `A DRAW ${name}   B BACK`;
+    const actual = frame0(), expected = frame0();
+    blit(actual, 0, 56, 128, 8, addressOf('lureDrawLabels'), i);
+    drawLabel(expected, 0, 57, label);
+    assert.deepEqual(actual, expected, `station footer ${i} ${label}`);
+  }
+  assert.match(view, /Blit::draw\(0, 56, 128, 8, lureDrawLabels,\s*FRAME\(frame\)/,
+    'raw station footers have no image header');
+});
+
+function menuFrame(symbol, index) {
   const frame = frame0();
-  drawLabel(frame, 0, 0, 'MENU');
-  const rootRows = [
-    { y: 12, label: 'BAG' },
-    { y: 28, label: 'COLLECTION' },
-    { y: 44, label: 'SAVE' },
-  ];
-  rootRows.forEach((row, index) => {
-    if (index === 1) drawGlyph(frame, 2, row.y, '>');
-    drawLabel(frame, 12, row.y, row.label);
-    assert.ok(12 + row.label.length * GLYPH <= 128, `${row.label} fits the root row`);
-    assert.ok(row.y + 6 <= (rootRows[index + 1]?.y ?? 64), `${row.label} row pitch`);
-  });
-  assert.ok(lit(frame, 0, 0, 20, 6) > 0, 'MENU header paints');
+  blit(frame, 0, 0, 128, 64, addressOf(symbol), index);
+  return frame;
+}
+
+test('packed root cursor, collection feedback, compendium and party backdrops', () => {
+  const root = ['BAG', 'COLLECTION', 'SAVE', 'COMPENDIUM', 'LURE BOOK'];
+  for (let cursor = 0; cursor < root.length; cursor++) {
+    const expected = frame0();
+    drawLabel(expected, 0, 0, 'MENU');
+    root.forEach((name, row) => drawLabel(expected, 12, 11 + row * 11, name));
+    drawGlyph(expected, 2, 11 + cursor * 11, '>');
+    assert.deepEqual(menuFrame('lurePages', cursor), expected, root[cursor]);
+  }
+  for (const [i, message] of ['', 'ALREADY IN PARTY', 'SAVE NEEDED'].entries()) {
+    const expected = frame0();
+    drawLabel(expected, 0, 0, 'COLLECTION');
+    drawLabel(expected, 0, 56, message);
+    assert.deepEqual(menuFrame('menuPages', i), expected, message || 'empty list');
+  }
+  const book = frame0();
+  drawLabel(book, 0, 0, 'OWNED');
+  drawLabel(book, 52, 0, `OF ${JSON.parse(read('data/json/creatures.json')).length}`);
+  drawLabel(book, 0, 56, 'S SEEN O OWNED C HELD');
+  assert.deepEqual(menuFrame('menuPages', 3), book, 'compendium');
+  const party = frame0();
+  drawLabel(party, 0, 0, 'PARTY');
+  for (let slot = 0; slot < 3; slot++)
+    drawGlyph(party, 8, 12 + slot * 14, String(slot + 1));
+  drawLabel(party, 0, 54, 'IN');
+  assert.deepEqual(menuFrame('menuPages', 4), party, 'party');
+  for (const [i, label] of ['EMPTY', 'USED'].entries()) {
+    const actual = frame0(), expected = frame0();
+    blit(actual, 0, 0, 25, 8, addressOf('menuPages') + 5 * 1024 + i * 25);
+    drawLabel(expected, 0, 0, label);
+    assert.deepEqual(actual, expected, label);
+  }
 
   // List: longest name in the 80-px inverted cell, level and P outside it.
   const [longestKey, longestName] = longestCreature();
-  const list = frame0();
-  drawLabel(list, 0, 0, 'COLLECTION');
+  const list = menuFrame('menuPages', 0);
   drawGlyph(list, 0, 12, '>');
   fillRect(list, 8, 12, 80, 8, 1);
   drawText(list, longestKey, 8, 12, 1);
@@ -582,30 +551,6 @@ test('collection root, list, party and feedback labels', () => {
       assert.equal(list[(12 + line) * 128 + column], 1, 'selected name cell is white');
   assert.equal(lit(list, 88, 12, 4, 8), 0, 'name cell ends before the level gutter');
   assert.ok(8 + textWidth(longestName) <= 88, 'longest name fits the 80-px cell');
-
-  // Party: PARTY header and 1..3 slot digits.
-  const party = frame0();
-  drawLabel(party, 0, 0, 'PARTY');
-  for (let slot = 0; slot < 3; slot++) {
-    if (slot === 1) drawGlyph(party, 0, 12 + slot * 12, '>');
-    drawGlyph(party, 8, 12 + slot * 12, String(slot + 1));
-  }
-  assert.ok(lit(party, 0, 0, 25, 6) > 0, 'PARTY header paints');
-  assert.ok(lit(party, 8, 36, 5, 6) > 0, 'third party row paints');
-
-  // Feedback line under the four rows: fits 128 px and never touches row 4.
-  for (const message of ['ALREADY IN PARTY', 'SAVE NEEDED']) {
-    const feedback = frame0();
-    drawLabel(feedback, 0, 56, message);
-    assert.ok(message.length * GLYPH <= 128, `${message} fits 128px`);
-    assert.equal(lit(feedback, 0, 48, 128, 8), 0, `${message} stays below the rows`);
-    assert.ok(litBounds(feedback).y0 >= 56, `${message} owns the feedback row`);
-  }
-
-  // Empty list: header only, no name rows.
-  const empty = frame0();
-  drawLabel(empty, 0, 0, 'COLLECTION');
-  assert.equal(lit(empty, 0, 12, 128, 52), 0, 'empty collection paints no rows');
 });
 
 test('save status removed and duel caption geometry', () => {

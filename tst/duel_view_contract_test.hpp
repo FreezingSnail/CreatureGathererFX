@@ -226,8 +226,9 @@ inline void DuelViewContractSuite(TestSuite &suite)
     duel::clearDrawLure();
     test.assert(duel::drawLureCache().itemId, 255,
                 "the lure cache starts empty");
-    test.assert(duel::lurePartWidth(2, 0), 25, "tier-2 part is 4 glyphs wide");
-    test.assert(duel::lurePartWidth(2, 1), 35, "type-0 part is 6 glyphs wide");
+    test.assert(duel::lurePartWidth(2, 0), 80, "lure label is fixed at 80 pixels");
+    test.assert(duel::lurePartWidth(2, 1), 0, "lure label has no second part");
+    test.assert(duel::lurePartWidth(12, 0), 80, "special lure uses same fixed width");
     test.assert(duel::lurePartWidth(255, 0), 0, "an invalid lure id has no width");
 
     // --- caption classification ----------------------------------------------

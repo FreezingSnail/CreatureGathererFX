@@ -300,7 +300,7 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= townWire[0] == 44 && townWire[1] == 74 &&
           townWire[2] == 0x0B && townWire[8] == 0 &&
           townWire[9] == 0 && townWire[10] != 255 &&
-          townWire[13] == townHP && townWire[16] == 0 &&
+          townWire[13] == townHP && townWire[16] == 1 &&
           townWire[63] == 17;
     JOURNEY_CHECK(ok); // town save v7 offsets
     ok = rebootLoad();

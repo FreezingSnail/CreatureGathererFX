@@ -288,3 +288,31 @@ source = { raw = "data/music/feint_and_pounce.bin" }
 [[entry]]
 name = "music_reliquary_steps"
 source = { raw = "data/music/reliquary_steps.bin" }
+
+[[entry]]
+name = "lureRoutes"
+source = { raw = "fxdata/generated/lureRoutes.bin" }
+
+[[entry]]
+name = "lureSites"
+source = { raw = "fxdata/generated/lureSites.bin" }
+
+[[entry]]
+name = "lureDrawLabels"
+source = { raw = "fxdata/generated/lureDrawLabels.bin" }
+
+[[entry]]
+name = "lureNav"
+source = { raw = "fxdata/generated/lureNav.bin" }
+
+[[entry]]
+name = "lurePages"
+source = { raw = "fxdata/generated/lurePages.bin" }
+
+[[entry]]
+name = "lureItemLabels"
+source = { raw = "fxdata/generated/lureItemLabels.bin" }
+
+[[entry]]
+name = "menuPages"
+source = { raw = "fxdata/generated/menuPages.bin" }

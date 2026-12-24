@@ -170,7 +170,7 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("steady frame after lesson dispatches reads nothing"));
 
-    // P10 box preview reads: lure names on open, offer options+names on
+    // P10 box preview reads: raw lure labels need no lookup; offer options+names on
     // entry, commit lookups on confirm; moves, B edges, steady frames
     // read nothing (draw-side zero is proven in test_world_bag).
     {
@@ -180,8 +180,8 @@ inline void test_readcounter(FxTest &test) {
                            item::lureId(1, 0), 2);
         FxReadCounter::resetFrame();
         LureZone::openPicker();
-        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                      F("box open row reads"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                      F("box open uses raw label addresses"));
         FxReadCounter::resetFrame();
         LureZone::pickerInput(LureZone::PICKER_BTN_A);
         test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),

@@ -2,20 +2,31 @@
 import {readFileSync, writeFileSync} from 'node:fs'
 import {lurePlan} from './lure-plan.mjs'
 
-const {regions,lures,names,wild,routes}=lurePlan()
+const {regions,lures:keys,names,wild,routes:planned}=lurePlan()
+const lures=[...readFileSync('data/text/strings.txt','utf8').matchAll(/lureType(\d+) = "([^"]+)"/g)]
+  .sort((a,b)=>Number(a[1])-Number(b[1])).map(m=>m[2])
+if(lures.length!==14)throw Error('Expected 14 named objects')
+const header=readFileSync('src/fxdata.h','utf8')
+const cart=readFileSync('dist/fxdata-data.bin')
+const address=key=>Number(header.match(new RegExp(key+' = (0x[0-9A-Fa-f]+)'))[1])
+const font=[...cart.subarray(address('fontTrimmed')+4,address('fontTrimmed')+379)]
+const routes=planned.map(({lure,region,ids,draw})=>{
+  const i=keys.indexOf(lure)
+  const index=i<4?region*4+i:24+i
+  const start=address('lureRoutes')+index*5
+  const expected=[...ids,draw?ids.indexOf(draw.id):255,draw?keys.indexOf(draw.lure)+8:255]
+  if(expected.some((v,k)=>v!==cart[start+k])||(i>=4&&cart[address('lureSites')+i-4]!==region))
+    throw Error('Packed lure route differs from plan: '+lure)
+  return {lure:lures[i],region,ids,index,draw:draw?{id:draw.id,lure:lures[keys.indexOf(draw.lure)]}:null}
+}).sort((a,b)=>a.index-b.index)
 const sources=lures.map((name,i)=>i<4
   ? wild.flatMap((rows,region)=>rows.filter(row=>row.type===i).map(row=>({...row,region})))
   : routes.filter(r=>r.draw?.lure===name).map(r=>({region:r.region,id:r.draw.id,input:r.lure})))
 if(sources.some(rows=>!rows.length)) throw Error('Missing lure source')
-const portraits=Object.fromEntries(lures.map(name=>{
-  const png=readFileSync(`docs/planning/2026-12-23-lure-book/lures/${name}.png`)
-  if(png.readUInt32BE(16)!==48||png.readUInt32BE(20)!==48) throw Error('Invalid portrait size: '+name)
-  return [name,'data:image/png;base64,'+png.toString('base64')]
-}))
-const header=readFileSync('src/fxdata.h','utf8')
-const address=Number(header.match(/fontTrimmed = (0x[0-9A-Fa-f]+)/)[1])+4
-const font=[...readFileSync('dist/fxdata-data.bin').subarray(address,address+75*5)]
-const data={regions,lures,names,routes,sources,portraits,font}
+const count=(address('lurePages')-address('lureNav'))/8
+const nav=[...cart.subarray(address('lureNav'),address('lurePages'))]
+const frames=cart.subarray(address('lurePages'),address('lurePages')+count*1024).toString('base64')
+const data={regions,lures,names,routes,sources,nav,frames,font}
 const file='docs/lure-book.html'
 const original=readFileSync(file,'utf8')
 const block=/<script id="cart" type="application\/json">.*?<\/script>/

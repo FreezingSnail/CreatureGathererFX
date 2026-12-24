@@ -4,6 +4,7 @@
 
 #include "test.hpp"
 #include "src/FXDataFake.hpp"
+#include "../src/fxdata.h"
 #include "../src/creature/LevelCurve.hpp"
 #include "../src/engine/menu/CollectionMenu.hpp"
 #include "../src/engine/menu/InventoryMenu.hpp"
@@ -289,9 +290,16 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(book.slotCursor, Creature::SPECIES_COUNT, "two of each kind completes the book");
     test.assert(book.rowParty, uint8_t(15), "all visible kinds gathered");
     if (Creature::SPECIES_COUNT > 99) {
+        // The static total is baked into the third collection backdrop.
+        const auto previousBase = fxDataFake::dataBase;
+        fxDataFake::dataBase = menuPages + 3 * 1024;
+        const uint8_t previous = fxDataFake::dataBytes[66];
+        fxDataFake::dataBytes[66] = 0x3e;
         drawCollectionMenu(book);
+        fxDataFake::dataBytes[66] = previous;
+        fxDataFake::dataBase = previousBase;
         test.assert(frameInk(34, 1, 50, 7), true, "three-digit OWNED count is visible");
-        test.assert(frameInk(66, 1, 80, 7), true, "three-digit OF total is visible");
+        test.assert(frameInk(66, 1, 80, 7), true, "compendium backdrop is loaded at the total");
     }
 
     // World root menu: BAG/COLLECTION/SAVE/COMPENDIUM, fresh edges

@@ -10,9 +10,8 @@ struct ItemName {
     uint8_t parts;
 };
 
-// Resolves FX index tables on menu open and scroll, never in a draw loop.
-// Lures have tier then type; consumables have one part. Invalid/unsupported
-// kinds and ids return zero parts.
+// Returns the fixed-width image-label address for lure or consumable ids.
+// The normal/inverted frames are adjacent; invalid ids return zero parts.
 ItemName itemNameAddr(ItemKind kind, uint8_t id);
 
 } // namespace item

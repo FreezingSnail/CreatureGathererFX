@@ -68,7 +68,7 @@ void test_shop(FxTest &test) {
                   F("row1 lure kind"));
     test.expectEq(worldOverlayRows.bag.rowPrice[1], static_cast<uint8_t>(20),
                   F("row1 price"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(18),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(12),
                   F("shop open reads exact"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("shop open update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("shop open render zero"));
@@ -127,7 +127,7 @@ void test_shop(FxTest &test) {
                   F("full zero reads"));
 
     // Navigation: in-window move reads zero; fourth down scrolls and
-    // refreshes the visible rows (4 row reads + 6 name parts = 10).
+    // refreshes four visible shop rows. Name labels need no lookup.
     player.coins = 50;
     player.inventory.consumables[0] = 0;
     FxReadCounter::resetFrame();
@@ -146,7 +146,7 @@ void test_shop(FxTest &test) {
                   F("cursor fourth move"));
     test.expectEq(worldOverlayRows.bag.view.windowStart,
                   static_cast<uint8_t>(1), F("window scrolls"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
                   F("scroll reads exact"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("scroll update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("scroll render zero"));

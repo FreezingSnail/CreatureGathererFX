@@ -6,19 +6,20 @@
 #include <ArduboyFX.h>
 #endif
 #include "../fxdata.h"
-#include "../lib/FxRead.hpp"
 
 namespace item {
 
 ItemName itemNameAddr(ItemKind kind, uint8_t id)
 {
     ItemName name = {};
-    if (kind == ItemKind::Lure && id < LURE_COUNT) {
-        name.part[0] = FxRead::indexed24(LureTierNames::LureTierNames, lureTierOf(id));
-        name.part[1] = FxRead::indexed24(LureTypeNames::LureTypeNames, lureTypeOf(id));
-        name.parts = 2;
+    uint8_t row = 0xFF;
+    if (kind == ItemKind::Lure && id < 22) {
+        row = id;
     } else if (kind == ItemKind::Consumable && id < CONSUMABLE_COUNT) {
-        name.part[0] = FxRead::indexed24(ConsumableNames::ConsumableNames, id);
+        row = static_cast<uint8_t>(22 + id);
+    }
+    if (row != 0xFF) {
+        name.part[0] = lureItemLabels + static_cast<uint16_t>(row) * 160;
         name.parts = 1;
     }
     return name;

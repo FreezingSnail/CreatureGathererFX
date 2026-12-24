@@ -61,7 +61,7 @@ void InventoryMenuTest(TestSuite &suite) {
     test.assert(FxReadCounter::count(), singleReads,
                 "draw uses cached consumable address without table reads");
 
-    // Five mixed rows; a lure shows both name parts.
+    // Five mixed rows; every item resolves to one fixed raw label.
     item::inventoryClear(inv);
     for (uint8_t id = 0; id < 4; ++id)
         item::inventoryAdd(inv, item::ItemKind::Lure, id, 1);
@@ -73,20 +73,20 @@ void InventoryMenuTest(TestSuite &suite) {
     test.assert(menu.rowId[0], static_cast<uint8_t>(0), "first row follows inventory order");
     test.assert(menu.rowKind[0], static_cast<uint8_t>(item::ItemKind::Lure),
                 "lures precede consumables");
-    test.assert(menu.rowParts[0], static_cast<uint8_t>(2), "lure name has two parts");
-    test.assert(menu.rowName[0][0] != 0, true, "lure tier name is cached");
-    test.assert(menu.rowName[0][1] != 0, true, "lure type name is cached");
+    test.assert(menu.rowParts[0], static_cast<uint8_t>(1), "lure name has one label");
+    test.assert(menu.rowName[0][0] != 0, true, "lure label is cached");
+    test.assert(menu.rowName[0][1], static_cast<uint24_t>(0), "lure has no second label");
     test.assert(menu.rowId[3], static_cast<uint8_t>(3), "fourth row is the fourth lure");
     test.assert(menu.rowKind[3], static_cast<uint8_t>(item::ItemKind::Lure),
                 "the consumable sits beyond the first window");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
-                "open resolves four lure rows once");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "open resolves raw label addresses without FX reads");
 
     // In-window cursor motion must not reload names; scrolling must.
     inventoryMenuMove(menu, inv, 1);
     test.assert(menu.view.cursor, static_cast<uint8_t>(1), "move advances selection");
     test.assert(menu.view.windowStart, static_cast<uint8_t>(0), "cursor stays in the window");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "in-window move performs no name lookup");
     inventoryMenuMove(menu, inv, 100);
     test.assert(menu.view.cursor, static_cast<uint8_t>(4), "move clamps at end");
@@ -95,7 +95,7 @@ void InventoryMenuTest(TestSuite &suite) {
     test.assert(menu.rowKind[3], static_cast<uint8_t>(item::ItemKind::Consumable),
                 "scroll refreshes final cached row kind");
     test.assert(menu.rowParts[3], static_cast<uint8_t>(1), "consumable row has one part");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(15),
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "scroll resolves the shifted window once");
     const MenuIntent scrolled = inventoryMenuSelect(menu);
     test.assert(scrolled.kind, MenuIntentKind::SelectItem, "scrolled selection is item intent");

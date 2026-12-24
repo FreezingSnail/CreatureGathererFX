@@ -1,0 +1,39 @@
+# All species IDs are zero based. Each secret visitor vacates its ordinary slot.
+replace = [
+  { secret = 66,  with = 32 }, { secret = 67,  with = 33 },
+  { secret = 117, with = 55 }, { secret = 95,  with = 52 },
+  { secret = 112, with = 48 }, { secret = 103, with = 58 },
+  { secret = 107, with = 59 }, { secret = 104, with = 47 },
+  { secret = 29,  with = 35 },
+]
+
+# Routes 0..27 are station ID * 4 + Bell/Sponge/Dandelion/Acorn group (0..3).
+# Routes 28..37 are indexed by special inventory item ID minus 12.
+# Sites: Trail 0, Shellstone 1, Huskfield 2, Dewcap 3, Market 4, Crystal 5, Grotto 6.
+special = [
+  { item = 12, site = 2, visitors = [64, 32, 39] },   # Sap
+  { item = 13, site = 5, visitors = [52, 49, 51] },   # Pearl
+  { item = 14, site = 3, visitors = [36, 35, 75] },   # Honeycomb
+  { item = 15, site = 2, visitors = [34, 33, 25] },   # Mushroom
+  { item = 16, site = 6, visitors = [63, 58, 59] },   # Battery
+  { item = 17, site = 3, visitors = [61, 36, 38] },   # Quartz
+  { item = 18, site = 1, visitors = [45, 42, 43] },   # Tooth
+  { item = 19, site = 3, visitors = [29, 107, 104] }, # Old Seed
+  { item = 20, site = 2, visitors = [66, 67, 117] },  # Moonbloom
+  { item = 21, site = 6, visitors = [95, 112, 103] }, # Scale
+]
+
+# Only this visitor on this route can be released for the specified item.
+draw = [
+  { route = 2,  visitor = 13, reward = 12 }, # Dandelion -> Sap
+  { route = 4,  visitor = 86, reward = 13 }, # Bell -> Pearl
+  { route = 15, visitor = 60, reward = 15 }, # Acorn -> Mushroom
+  { route = 17, visitor = 11, reward = 16 }, # Sponge -> Battery
+  { route = 28, visitor = 64, reward = 14 }, # Sap -> Honeycomb
+  { route = 29, visitor = 52, reward = 17 }, # Pearl -> Quartz
+  { route = 30, visitor = 36, reward = 20 }, # Honeycomb -> Moonbloom
+  { route = 31, visitor = 34, reward = 14 }, # Mushroom -> Honeycomb
+  { route = 32, visitor = 63, reward = 18 }, # Battery -> Tooth
+  { route = 33, visitor = 61, reward = 19 }, # Quartz -> Old Seed
+  { route = 34, visitor = 45, reward = 21 }, # Tooth -> Scale
+]

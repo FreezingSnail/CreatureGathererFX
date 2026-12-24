@@ -51,7 +51,6 @@ void captureLiveSaveState()
     }
     // The capture overwrites every prefix field except unused flag bytes.
     memset(saveState.flags, 0, sizeof(saveState.flags));
-    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     LureStation::capture(saveState.stationIdentity, saveState.stationProgress);
@@ -132,6 +131,7 @@ void drawStatus()
 
 void seedEmptyParty()
 {
+    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
     storeFresh();
     for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
 }
@@ -157,7 +157,12 @@ void seedParty()
 }
 void applyWorldStart(bool restored)
 {
-    if (!restored) gameState.playerLocation = 78u | (76u << 8);
+    if (!restored) {
+        memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
+        memset(&saveState.progress, 0, sizeof(saveState.progress));
+        LureStation::reset();
+        gameState.playerLocation = 78u | (76u << 8);
+    }
 }
 
 bool load()

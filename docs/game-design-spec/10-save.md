@@ -24,7 +24,7 @@ copy clears C for the earlier form. Keeping every C is an optional goal.
 
 | Layer | Design |
 |---|---|
-| Snapshot | The 152-byte v7 `SaveFile` holds location, 6 flag bytes, 2 lure station bytes, party slots and HP, 11 bytes reserved for the lure book, 24 lure counts, 8 consumable counts, 4 key-item bytes and 1 coin balance byte, followed by 24 bytes for trainer and chest flags and 64 bytes of species history. Collection records begin at offset 192. |
+| Snapshot | The 152-byte v7 `SaveFile` holds location, 6 flag bytes, 2 lure station bytes, party slots and HP, 11 lure book bytes (14 discoveries and 38 route marks), 24 lure counts, 8 consumable counts, 4 key-item bytes and 1 coin balance byte, followed by 24 bytes for trainer and chest flags and 64 bytes of species history. Collection records begin at offset 192. |
 | Journal | 16-byte append records (StoreAdd / StoreRemove); 256 records per 4 KB sector; 16-entry RAM pending index (16 distinct slots maximum). Appends are write-through with no read-back. The final pad byte (`0xA5`) is the only gate in the full-record decoder; the pending-slot read path reads the record directly and decodes its payload. |
 | Compaction | Alternating A/B checkpoint sectors. Boot checks the header magic (`0x43 0x47`), version, snapshot size and commit bytes (`0xA5 0x5A`). Boot chooses the newer generation with a signed 16-bit wrap-safe comparison. No checksums, blank verification, record scan or body validation. |
 | Sectors | 8 sectors × 4,096 B: `save_main` 0 (reserved layout name; no firmware reader/writer), journal 4096, store A 8192, store B 12288, four reserved sectors |

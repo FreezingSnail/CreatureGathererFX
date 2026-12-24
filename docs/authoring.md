@@ -72,3 +72,21 @@ block library and a script. Keep Tiled session files local. If work on a
 study produces new files in source directories, check whether the gallery
 needs them before staging. [Overworld exports](overworld-fresh.md) use a
 shared Tiled layout and provide a local command for all nine variants.
+
+
+## Lure book
+
+Edit [lure-flavor.md](../data/text/lure-flavor.md) like the creature notes.
+Keep each number and name aligned with LureTypeNames in data/text/strings.txt.
+The 48×48 opaque portraits in images/lures are numbered 00 to 13 in book order.
+The compiler rejects a note that exceeds three lines of 24 characters.
+
+[Wild sources](../data/lure-sources.toml) list region, species, chance and tier.
+[Station rules](../data/lure-routes.toml) specify ordinary replacements, special
+destinations and DRAW visitors. The original four station columns still use
+Spirit, Water, Wind and Earth internally. In the game these are Bell, Sponge,
+Dandelion and Acorn. Specials occupy inventory slots 12–21.
+
+Run `make gen` to rebuild the game and `node tools/balance/build-lure-book.mjs`
+to refresh the offline preview. Its pages come from the packed cart. Verify
+sources and navigation with `node --test tools/tests/lure-book_test.mjs`.

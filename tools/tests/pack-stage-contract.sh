@@ -32,9 +32,15 @@ mkdir -p "$fixture/data/music/source"
 for theme in $(cut -f1 "$ROOT/data/music/catalog.tsv" | tail -n +2); do
     : >"$fixture/data/music/source/$theme.bin"
 done
-mkdir -p "$fixture/src/engine/world"
-: >"$fixture/src/engine/world/Encounter.hpp"
-: >"$fixture/src/engine/world/Chunk.hpp"
+# Both pack attempts need the Make prerequisites of the stub profile checker.
+seed_profile_headers() {
+    mkdir -p "$fixture/src/engine/world" "$fixture/src/creature"
+    : >"$fixture/src/engine/world/Encounter.hpp"
+    : >"$fixture/src/engine/world/Chunk.hpp"
+    : >"$fixture/src/creature/Creature.hpp"
+    : >"$fixture/src/creature/LevelCurve.hpp"
+}
+seed_profile_headers
 for path in .git/.private .beads/.private .codex/.private \
     .battle-carve-spike/.private build/cache/.private dist/.private \
     .cache/.private harness/workspaces/.private; do
@@ -82,9 +88,8 @@ stage=$(cat "$tmp/stage-success")
 [ -f src/fxdata.h ] && [ -f dist/fxdata.bin ]
 
 rm -rf build dist src
-mkdir -p build dist src/engine/world
-: >src/engine/world/Encounter.hpp
-: >src/engine/world/Chunk.hpp
+mkdir -p build dist
+seed_profile_headers
 if PACK_FIXTURE_FAIL=1 PACK_FIXTURE_STAGE_LOG="$tmp/stage-failure" PATH="$fixture/bin:$PATH" \
     make --no-print-directory -f "$ROOT/Makefile" pack \
         BUILD_DIR=build DIST_DIR=dist FX_LAYOUT=fxlayout.toml FXDATA_MANIFEST=manifest.json \

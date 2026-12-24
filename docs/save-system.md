@@ -79,7 +79,7 @@ AVR checkpoints use the little-endian layout below. Compile-time checks pin the 
 | 8 | 2 | active lure station identity and progress |
 | 10 | 3 | party slots |
 | 13 | 3 | party HP |
-| 16 | 11 | reserved for the lure book |
+| 16 | 11 | lure book bits 0–13 for discoveries, 14–51 for completed routes, 52–87 unused (low bit first) |
 | 27 | 24 | lure inventory |
 | 51 | 8 | consumables |
 | 59 | 4 | key items |

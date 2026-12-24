@@ -101,8 +101,8 @@ inline void ShopSuite(TestRunner &runner) {
                 "entry frame never buys");
     test.assert(worldOverlayRows.bag.view.itemCount, static_cast<uint8_t>(5),
                 "shop 0 caches its five rows");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(17),
-                "open reads count, scan rows, visible rows and names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(11),
+                "open reads shop rows but resolves labels without FX reads");
     test.assert(FxReadCounter::markUpdate(), true,
                 "open transition leaves zero steady reads");
     test.assert(FxReadCounter::renderExact(0), true,
@@ -127,8 +127,10 @@ inline void ShopSuite(TestRunner &runner) {
                 "row 3 price");
     test.assert(worldOverlayRows.bag.rowName[0][0] != 0, true,
                 "row 0 name cached");
-    test.assert(worldOverlayRows.bag.rowName[1][1] != 0, true,
-                "lure row caches second name part");
+    test.assert(worldOverlayRows.bag.rowName[1][0] != 0, true,
+                "lure row caches its fixed label");
+    test.assert(worldOverlayRows.bag.rowName[1][1], static_cast<uint24_t>(0),
+                "lure row has no second name part");
 
     // The open frame must not also buy from the fresh A edge: next frame
     // with no edge stays put and reads no metadata (draw is not called).
@@ -186,8 +188,7 @@ inline void ShopSuite(TestRunner &runner) {
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "full-stack refusal reads no metadata");
 
-    // Navigation: in-window moves read nothing; scrolling refreshes the four
-    // visible rows and their names (4 row reads + 6 name parts = 10).
+    // Navigation: in-window moves read nothing; scrolling refreshes four rows.
     player.coins = 50;
     player.inventory.consumables[0] = 0;
     FxReadCounter::resetFrame();
@@ -206,8 +207,8 @@ inline void ShopSuite(TestRunner &runner) {
                 "cursor advances to fifth row");
     test.assert(worldOverlayRows.bag.view.windowStart,
                 static_cast<uint8_t>(1), "window scrolls by one");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(10),
-                "scroll reads shifted visible rows and names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4),
+                "scroll reads shifted shop rows without name lookups");
     test.assert(FxReadCounter::markUpdate(), true,
                 "scroll transition leaves zero steady reads");
     test.assert(FxReadCounter::renderExact(0), true,

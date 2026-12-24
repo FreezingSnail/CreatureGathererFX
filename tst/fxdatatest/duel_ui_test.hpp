@@ -1116,20 +1116,16 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     test.expectEq(lure.itemId, static_cast<uint8_t>(2), F("cache names item 2"));
     test.expectEq(lure.count, static_cast<uint8_t>(1),
                   F("cache holds the post-grant count"));
-    test.expectEq(lure.addr[0] != 0 && lure.addr[1] != 0 && lure.width[1] != 0,
-                  true, F("cache holds both name parts"));
+    test.expectEq(lure.addr[0] != 0 && lure.addr[1] == 0 &&
+                      lure.width[0] == 80 && lure.width[1] == 0,
+                  true, F("cache holds one fixed-width lure label"));
 
     duelClearBuffer();
     renderBattle();
-    const uint8_t w0 = lure.width[0];
-    const uint8_t w1 = lure.width[1];
-    test.expectEq(duelAnyPixel(42, static_cast<uint8_t>(41 + w0), 48, 55), 1,
-                  F("tier name part drawn in the caption row"));
-    test.expectEq(duelAnyPixel(static_cast<uint8_t>(42 + w0),
-                                static_cast<uint8_t>(41 + w0 + w1), 48, 55),
-                  1, F("type name part drawn in the caption row"));
-    test.expectEq(duelAnyPixel(static_cast<uint8_t>(42 + w0 + w1), 127, 48, 55),
-                  1, F("lure count drawn after the name"));
+    test.expectEq(duelAnyPixel(39, 119, 48, 55), 1,
+                  F("fixed lure label drawn in the caption row"));
+    test.expectEq(duelAnyPixel(119, 127, 48, 55), 1,
+                  F("lure count drawn after the label"));
     test.expectEq(duelAnyPixel(42, 65, 56, 63), 0,
                   F("no zero damage figure on a gather round"));
     test.expectEq(battleSession().state().damage[0] > 0, true,

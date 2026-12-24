@@ -147,25 +147,30 @@ void ItemSuite(TestRunner &runner) {
 
     fxDataFake::readCount = 0;
     item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, 0);
-    test.assert(name.parts, static_cast<uint8_t>(2), "first lure has two parts");
-    test.assert(name.part[0], LureTierNames::LureTierNames, "first lure tier uses tier table index zero");
-    test.assert(name.part[1], LureTypeNames::LureTypeNames, "first lure type follows tier");
-    test.assert(fxDataFake::readCount, static_cast<uint32_t>(2), "lure resolves exactly two FX entries");
+    test.assert(name.parts, static_cast<uint8_t>(1), "lure uses one fixed label");
+    test.assert(name.part[0], lureItemLabels, "first lure label starts at row zero");
+    test.assert(name.part[1], static_cast<uint24_t>(0), "one-part lure has no second address");
+    test.assert(fxDataFake::readCount, static_cast<uint32_t>(0), "label lookup performs no FX read");
 
-    name = item::itemNameAddr(item::ItemKind::Lure, 23);
-    test.assert(name.parts, static_cast<uint8_t>(2), "last lure has two parts");
-    test.assert(name.part[0], LureTierNames::LureTierNames + 2 * 3, "last lure uses tier two with three-byte stride");
-    test.assert(name.part[1], LureTypeNames::LureTypeNames + 7 * 3, "last lure uses type seven with three-byte stride");
-
-    fxDataFake::readCount = 0;
+    name = item::itemNameAddr(item::ItemKind::Lure, 11);
+    test.assert(name.parts, static_cast<uint8_t>(1), "last common lure has one label");
+    test.assert(name.part[0], lureItemLabels + 11 * 160, "last common lure uses row eleven");
+    name = item::itemNameAddr(item::ItemKind::Lure, 12);
+    test.assert(name.parts, static_cast<uint8_t>(1), "first special lure has one label");
+    test.assert(name.part[0], lureItemLabels + 12 * 160, "first special lure uses row twelve");
+    name = item::itemNameAddr(item::ItemKind::Lure, 21);
+    test.assert(name.parts, static_cast<uint8_t>(1), "last special lure has one label");
+    test.assert(name.part[0], lureItemLabels + 21 * 160, "last special lure uses row twenty-one");
     name = item::itemNameAddr(item::ItemKind::Consumable, 0);
-    test.assert(name.parts, static_cast<uint8_t>(1), "first consumable has one part");
-    test.assert(name.part[0], ConsumableNames::ConsumableNames, "consumable zero is a real name");
-    test.assert(name.part[1], static_cast<uint24_t>(0), "unused consumable part is zero");
-    test.assert(fxDataFake::readCount, static_cast<uint32_t>(1), "consumable resolves one FX entry");
+    test.assert(name.part[0], lureItemLabels + 22 * 160, "first consumable follows the lure labels");
     name = item::itemNameAddr(item::ItemKind::Consumable, 7);
-    test.assert(name.part[0], ConsumableNames::ConsumableNames + 7 * 3, "last consumable uses three-byte stride");
+    test.assert(name.part[0], lureItemLabels + 29 * 160, "last consumable uses row twenty-nine");
+    test.assert(item::itemNameAddr(item::ItemKind::Lure, 22).parts,
+                static_cast<uint8_t>(0), "spare lure id has no name");
 
+    test.assert(name.parts, static_cast<uint8_t>(1), "single consumable label");
+    test.assert(name.part[1], static_cast<uint24_t>(0), "unused consumable part is zero");
+    test.assert(fxDataFake::readCount, static_cast<uint32_t>(0), "label addresses are direct");
     fxDataFake::readCount = 0;
     test.assert(item::itemNameAddr(item::ItemKind::Lure, item::LURE_COUNT).parts,
                 static_cast<uint8_t>(0), "invalid lure has no name");

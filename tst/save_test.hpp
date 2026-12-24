@@ -4,6 +4,7 @@
 #include "test.hpp"
 #include "../src/engine/menu/CollectionMenu.hpp"
 #include "../src/engine/world/FieldSource.hpp"
+#include "../src/engine/world/LureStation.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/fxdata.h"
 #include "../src/save/FlashBackend.hpp"
@@ -450,8 +451,8 @@ inline void ShippingSaveRestoreTest(TestSuite &suite) {
     test.assert(player.creatureHPs[0],17,"shipping HP restored");
     test.assert(player.party[0].level,LEVEL_MAX,"party level reconstructed at cap");
     for (uint8_t i = 0; i < sizeof(saveState.lureBookReserved); ++i)
-        test.assert(saveState.lureBookReserved[i], static_cast<uint8_t>(0),
-                    "reserved lure book bytes stay zero");
+        test.assert(saveState.lureBookReserved[i], static_cast<uint8_t>(0x40 + i),
+                    "lure book ledger restores from snapshot");
     suite.addTest(test);
 }
 inline void SaveFlagExtentTest(TestSuite &suite) {
@@ -621,6 +622,7 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
 inline void OldLevelRecordClampsOnLoadTest(TestSuite &suite) {
     using namespace save_test_detail;
     Test test(__func__);
+    extern SaveFile saveState;
     fresh();
     StoreRecord record = creature(levelExpThreshold(LEVEL_MAX));
     record.hpEncoded = 0;
@@ -796,6 +798,63 @@ inline void PlayerBagPersistenceTest(TestSuite &suite) {
     suite.addTest(test);
 }
 // Check the one-byte wallet through encoding and checkpoint publication.
+inline void LureBookLedgerTest(TestSuite &suite) {
+    using namespace save_test_detail;
+    Test test(__func__);
+    extern SaveFile saveState;
+    fresh();
+    player = Player();
+    gameState.state = GameState_t::WORLD;
+    SaveController::applyWorldStart(false);
+    SaveController::seedEmptyParty();
+    test.assert(item::lureFound(0), false, "new profile clears common discovery");
+    test.assert(item::lureRouteUsed(0), false, "new profile clears route ledger");
+    test.assert(worldProgress().defeated[0], static_cast<uint8_t>(0),
+                "new profile clears live world progress");
+
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 0, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 12, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 22, 1);
+    item::markLureRoute(0);
+    item::markLureRoute(37);
+    item::markLureRoute(38);
+    worldProgress().defeated[0] = 0xA5;
+    test.assert(item::lureFound(0), true, "positive common lure acquisition marks design");
+    test.assert(item::lureFound(4), true, "positive special lure acquisition marks design");
+    test.assert(item::lureFound(14), false, "unknown design is out of range");
+    test.assert(item::lureRouteUsed(0), true, "first route is marked used");
+    test.assert(item::lureRouteUsed(37), true, "last route is marked used");
+    test.assert(item::lureRouteUsed(38), false, "route past range stays unused");
+
+    LureStation::restore(1, 0); // site 0 holds common lure id 0
+    test.assert(item::heldLure(), static_cast<uint8_t>(0), "station holds the lure");
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) SaveController::advance();
+    memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
+    worldProgress() = {};
+    LureStation::reset();
+    test.assert(SaveController::load(), true, "lure book checkpoint reloads");
+    test.assert(item::lureFound(0), true, "common discovery survives save");
+    test.assert(item::lureFound(4), true, "special discovery survives save");
+    test.assert(item::lureRouteUsed(0), true, "first route survives save");
+    test.assert(item::lureRouteUsed(37), true, "last route survives save");
+    test.assert(worldProgress().defeated[0], static_cast<uint8_t>(0xA5),
+                "world progress restores from save");
+    test.assert(item::heldLure(), static_cast<uint8_t>(0),
+                "active station restores its held lure");
+
+    worldProgress().defeated[0] = 0xFF;
+    SaveController::applyWorldStart(false);
+    test.assert(item::lureFound(0), false, "fresh start clears saved discoveries");
+    test.assert(item::lureFound(4), false, "fresh start clears special discoveries");
+    test.assert(item::lureRouteUsed(37), false, "fresh start clears used routes");
+    test.assert(worldProgress().defeated[0], static_cast<uint8_t>(0),
+                "fresh start clears world progress");
+    test.assert(item::heldLure(), LureStation::LURE_NONE,
+                "fresh start clears station reservation");
+    suite.addTest(test);
+}
+
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(7), "current save version");
@@ -1273,7 +1332,7 @@ inline void SaveSuite(TestRunner &runner) {
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
     SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LiveReadBoundedTest(suite);
-    PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
+    PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);LureBookLedgerTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
     OldLevelRecordClampsOnLoadTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);

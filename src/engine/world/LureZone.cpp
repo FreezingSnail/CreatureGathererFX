@@ -53,6 +53,9 @@ uint8_t gOfferLure = 0;
 uint8_t gOfferCursor = 0;
 uint8_t gOfferSpecies[LureZone::BOX_OFFER_CHOICES];
 uint24_t gOfferName[LureZone::BOX_OFFER_CHOICES];
+uint8_t gOfferRoute = LureStation::NO_ROUTE;
+uint8_t gOfferDrawCursor = 0xFF;
+uint8_t gOfferDrawReward = 0xFF;
 uint8_t gBoxResult = static_cast<uint8_t>(LureZone::BoxResult::Stored);
 #if defined(TEST) || defined(FX_READ_COUNTER)
 // LS6 retired the picker result word; the typed result stays in gBoxResult/
@@ -80,35 +83,33 @@ __attribute__((noinline)) void readBytes(uint24_t address, uint8_t *destination,
     FxRead::bytes(address, destination, length);
 }
 
-// Scans the filtered, spendable lure stacks by ascending id once; updates
-// gPickerCount, fills the visible window rows and returns the two name-table
-// lookups resolved per visible row so the caller can declare its transition.
+// Scans the allowed spendable lure ids in order and caches the visible names.
 uint8_t refreshPickerRows() {
 #if defined(TEST) || defined(FX_READ_COUNTER)
     uint8_t reads = 0;
 #endif
     uint8_t count = 0;
     uint8_t row = 0;
-    uint8_t mask = gPickerMask;
-    for (uint8_t type = 0, base = 0; type < 8; ++type, base += 3, mask >>= 1) {
-        if ((mask & 1) == 0) continue;
-        for (uint8_t id = base; id < static_cast<uint8_t>(base + 3); ++id) {
-            if (item::inventorySpendableCount(player.inventory,
-                                              item::ItemKind::Lure, id) == 0)
-                continue;
-            if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
-                const item::ItemName name =
-                    item::itemNameAddr(item::ItemKind::Lure, id);
-                worldOverlayRows.lure.id[row] = id;
-                worldOverlayRows.lure.name[row][0] = name.part[0];
-                worldOverlayRows.lure.name[row][1] = name.part[1];
+    const uint8_t limit = gStationSite == STATION_NONE ? 12 : 22;
+    for (uint8_t id = 0; id < limit; ++id) {
 #if defined(TEST) || defined(FX_READ_COUNTER)
-                reads = static_cast<uint8_t>(reads + 2);
+        // The two-site fixture has a partial group mask. Shipped stations
+        // have every common group, validated when compiling the route table.
+        if (id < 12 && !(gPickerMask & (1u << (id / 3u)))) continue;
 #endif
-                ++row;
-            }
-            ++count;
+        if (item::inventorySpendableCount(player.inventory,
+                                          item::ItemKind::Lure, id) == 0)
+            continue;
+        if (id >= 12 && LureStation::routeForLure(gStationSite, id) ==
+                            LureStation::NO_ROUTE)
+            continue;
+        if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
+            worldOverlayRows.lure.id[row] = id;
+            worldOverlayRows.lure.name[row][0] =
+                item::itemNameAddr(item::ItemKind::Lure, id).part[0];
+            ++row;
         }
+        ++count;
     }
     gPickerCount = count;
 #if defined(TEST) || defined(FX_READ_COUNTER)
@@ -175,6 +176,7 @@ uint24_t stationGatherHint() { return lureTextIntroGather; }
 void boxReset() {
     gBoxDone = false;
     gStationSite = STATION_NONE;
+    gOfferRoute = LureStation::NO_ROUTE;
 }
 
 BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
@@ -184,6 +186,7 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     uint8_t species;
     uint8_t offerLevel;
     const bool direct = lure == BOX_FIELD_LURE;
+    const bool station = gStationSite != STATION_NONE;
     slotOut = 255;
     if (direct) {
         species = group;
@@ -191,17 +194,17 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
         lure = offer.species; // optional real lure for field fishing
     } else {
         if (lure >= item::LURE_COUNT || choice >= BOX_OFFER_CHOICES ||
-            group >= BOX_OFFER_GROUPS)
+            (!station && group >= BOX_OFFER_GROUPS))
             return BoxResult::InvalidOffer;
         if (gBoxDone) return BoxResult::AlreadyStored;
-        if (group == BOX_GROUP_STARTER && storePartySlot(0) != 255)
+        if (!station && group == BOX_GROUP_STARTER && storePartySlot(0) != 255)
             return BoxResult::NoPartyVacancy;
-        if (gStationSite != STATION_NONE) {
-            if (group == BOX_GROUP_STARTER) return BoxResult::InvalidOffer;
-            uint8_t triple[BOX_OFFER_CHOICES];
-            LureStation::groupTriple(gStationRow,
-                                     static_cast<uint8_t>(group - 1), triple);
-            species = triple[choice];
+        if (station) {
+            if (gOfferRoute == LureStation::NO_ROUTE) return BoxResult::InvalidOffer;
+            uint8_t route[5];
+            LureStation::routeData(gOfferRoute, route);
+            species = route[choice];
+            if (species == 0xFF) return BoxResult::InvalidOffer;
             readBytes(Rewards::offerLevel, &offerLevel, 1);
         } else {
             uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
@@ -242,7 +245,9 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
 }
 
 namespace {
-__attribute__((noinline)) void openPickerCommon(bool starter, uint8_t mask) {
+__attribute__((noinline)) void openPickerCommon(bool starter, uint8_t mask,
+                                               uint8_t site = STATION_NONE,
+                                               uint8_t row = 0) {
     boxReset();
     gPickerStarter = starter;
     gPendingResult = BOX_RESULT_NONE;
@@ -251,6 +256,8 @@ __attribute__((noinline)) void openPickerCommon(bool starter, uint8_t mask) {
 #endif
     gPickerOpen = true;
     gPickerMask = mask;
+    gStationSite = site;
+    gStationRow = row;
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
     gPickerCursor = 0;
     gPickerWindow = 0;
@@ -264,9 +271,7 @@ void openPicker() { openPickerCommon(false, 0xFF); }
 void openPickerStarter() { openPickerCommon(true, 0xFF); }
 
 void openStationPicker(uint8_t site, uint8_t row, uint8_t typeMask) {
-    openPickerCommon(false, typeMask);
-    gStationSite = site;
-    gStationRow = row;
+    openPickerCommon(false, typeMask, site, row);
 }
 
 void setBoxOfferCursor(uint8_t cursor) { gOfferCursor = cursor; }
@@ -352,11 +357,13 @@ void confirmBox() {
 } // namespace
 
 bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
-    if (lureId >= item::LURE_COUNT) return false;
-    const uint8_t type = lureTypeOf(lureId);
-    if (type >= 4) return false;
+    const uint8_t routeIndex = LureStation::routeForLure(site, lureId);
+    if (lureId >= item::LURE_COUNT || routeIndex == LureStation::NO_ROUTE)
+        return false;
     beginOfferPreview(lureId, false);
-    LureStation::groupTriple(row, type, gOfferSpecies);
+    uint8_t route[5];
+    LureStation::routeData(routeIndex, route);
+    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i) gOfferSpecies[i] = route[i];
     if (gOfferSpecies[0] == 0xFF) {
         FxReadCounter::transitionCurrent();
         return false;
@@ -364,9 +371,35 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
     cacheOfferNames();
     gStationSite = site;
     gStationRow = row;
+    gOfferRoute = routeIndex;
+    gOfferDrawCursor = route[3];
+    gOfferDrawReward = route[4];
     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
     FxReadCounter::transitionCurrent();
     return true;
+}
+
+uint8_t boxOfferRoute() { return gOfferRoute; }
+uint8_t boxOfferDrawCursor() { return gOfferDrawCursor; }
+uint8_t boxOfferDrawReward() { return gOfferDrawReward; }
+
+BoxResult drawStationReward(uint8_t route, uint8_t lureId, uint8_t choice) {
+    if (gStationSite == STATION_NONE || route != gOfferRoute ||
+        lureId != gOfferLure || choice >= BOX_OFFER_CHOICES ||
+        choice != gOfferDrawCursor || item::heldLure() != lureId || gBoxDone)
+        return BoxResult::StaleOffer;
+    const uint8_t reward = gOfferDrawReward;
+    if (reward >= item::LURE_COUNT)
+        return BoxResult::InvalidOffer;
+    // This transaction consumes the held copy itself.
+    if (!player.inventory.lures[lureId]) return BoxResult::NoLure;
+    if (item::inventoryAdd(player.inventory, item::ItemKind::Lure, reward, 1) != 1)
+        return BoxResult::CollectionFull;
+    --player.inventory.lures[lureId];
+    item::markLureRoute(route);
+    item::setHeldLure(LureStation::LURE_NONE);
+    gBoxDone = true;
+    return BoxResult::Stored;
 }
 
 bool pickerInput(uint8_t buttons) {
@@ -469,9 +502,9 @@ bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
         static_cast<uint8_t>(gPickerWindow + row) >= gPickerCount)
         return false;
     id = worldOverlayRows.lure.id[row];
-    parts = 2;
+    parts = 1;
     name0 = worldOverlayRows.lure.name[row][0];
-    name1 = worldOverlayRows.lure.name[row][1];
+    name1 = 0;
     return true;
 }
 

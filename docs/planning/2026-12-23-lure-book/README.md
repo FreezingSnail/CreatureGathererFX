@@ -1,4 +1,6 @@
-# Lure book
+# Lure book prototype
+
+The screenshots and controls below document the original mock. The [current guide](../../lure-book.html) uses the game’s packed pages. See the [current rules](../../game-design-spec/04-lures.md) and [editable field notes](../../../data/text/lure-flavor.md).
 
 [Open the interactive mock](../../lure-book.html) or compare the
 [SpireSquid creature log](../2026-12-21-compendium/README.md).

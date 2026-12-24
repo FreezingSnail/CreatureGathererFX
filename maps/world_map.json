@@ -66186,7 +66186,7 @@
       "id": 36,
       "x": 32,
       "y": 75,
-      "script": "on face; say {Conelet gives|Fine Water.};"
+      "script": "on face; say {Conelet gives|Fine Sponge.};"
     },
     {
       "id": 37,
@@ -66210,7 +66210,7 @@
       "id": 44,
       "x": 21,
       "y": 28,
-      "script": "on face; say {Find Wind lures|in Dewcap.};"
+      "script": "on face; say {Dandelions grow|in Dewcap.};"
     },
     {
       "id": 45,
@@ -66234,7 +66234,7 @@
       "id": 50,
       "x": 72,
       "y": 28,
-      "script": "on face; say {GATHER here|for Wind lures.};"
+      "script": "on face; say {GATHER here|for Dandelions.};"
     },
     {
       "id": 51,
@@ -66258,7 +66258,7 @@
       "id": 56,
       "x": 127,
       "y": 28,
-      "script": "on face; say {Try Grotto|for Earth lures.};"
+      "script": "on face; say {Try Grotto|for Acorns.};"
     },
     {
       "id": 57,
@@ -66282,7 +66282,7 @@
       "id": 64,
       "x": 152,
       "y": 42,
-      "script": "on face; say {GATHER here|for Spirit lures.};"
+      "script": "on face; say {GATHER here|for Bells.};"
     },
     {
       "id": 65,
@@ -66306,7 +66306,7 @@
       "id": 70,
       "x": 131,
       "y": 74,
-      "script": "on face; say {Fish with Water.|Fossils are free.};"
+      "script": "on face; say {Fish with Sponge.|Fossils are free.};"
     },
     {
       "id": 71,
@@ -66444,7 +66444,7 @@
       "id": 95,
       "x": 81,
       "y": 97,
-      "script": "on face; say {Use a water lure|at the west jetty};"
+      "script": "on face; say {Use a Sponge|at the west jetty};"
     },
     {
       "id": 96,

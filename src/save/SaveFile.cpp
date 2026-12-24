@@ -71,9 +71,13 @@ bool saveFileLoad(SaveFile &out) { return storeBoot(out); }
 
 #ifdef TEST
 namespace {
-// LS2 two-site fixture station rows: group masks and ready thresholds.
-constexpr uint8_t kStationGroupMask[STATION_MAX_SITES] = {0x0F, 0x01};
-constexpr uint8_t kStationReady[STATION_MAX_SITES] = {12, 14};
+// All seven authored stations offer the four common families. The second
+// threshold retains the old shore fixture value for wire validation.
+constexpr uint8_t kStationGroupMask[STATION_MAX_SITES] = {
+    0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F,
+};
+constexpr uint8_t kStationReady[STATION_MAX_SITES] = {12, 14, 12, 12, 12, 12, 12};
+constexpr uint8_t kSpecialLureSite[10] = {2, 5, 3, 2, 6, 3, 1, 3, 2, 6};
 }
 bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
 {
@@ -85,7 +89,9 @@ bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
         if (site >= STATION_MAX_SITES || lurePlusOne < 1 ||
             lurePlusOne > STATION_LURE_MAX)
             return false;
-        const uint8_t type = static_cast<uint8_t>((lurePlusOne - 1) / 3);
+        const uint8_t lure = static_cast<uint8_t>(lurePlusOne - 1);
+        if (lure >= 12) return kSpecialLureSite[lure - 12] == site;
+        const uint8_t type = static_cast<uint8_t>(lure / 3);
         return (kStationGroupMask[site] & (1u << type)) != 0;
     }
     if (offset == 9) return byte <= STATION_MAX_READY_STEPS;
@@ -109,6 +115,7 @@ bool saveFileValid(const SaveFile &in)
         if (!saveSnapshotByteValid(i, bytes[i])) return false;
     if (in.stationIdentity == 0) return in.stationProgress == 0;
     const uint8_t site = in.stationIdentity >> 5;
+    if (site >= STATION_MAX_SITES) return false;
     return in.stationProgress <= kStationReady[site];
 }
 bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv)
@@ -120,8 +127,12 @@ bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv)
         lurePlusOne > STATION_LURE_MAX)
         return false;
     const uint8_t lure = static_cast<uint8_t>(lurePlusOne - 1);
-    const uint8_t type = static_cast<uint8_t>(lure / 3);
-    if ((kStationGroupMask[site] & (1u << type)) == 0) return false;
+    if (lure >= 12) {
+        if (kSpecialLureSite[lure - 12] != site) return false;
+    } else {
+        const uint8_t type = static_cast<uint8_t>(lure / 3);
+        if ((kStationGroupMask[site] & (1u << type)) == 0) return false;
+    }
     return item::inventoryCount(inv, item::ItemKind::Lure, lure) != 0;
 }
 #endif

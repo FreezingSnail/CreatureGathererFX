@@ -123,8 +123,8 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
                 "first row resolves a lure name");
     test.assert(id, item::lureId(1, 1), "rows follow ascending lure id");
-    test.assert(parts, static_cast<uint8_t>(2), "lure name has tier then type");
-    test.assert(name0 != name1, true, "tier and type addresses differ");
+    test.assert(parts, static_cast<uint8_t>(1), "one item label");
+    test.assert(name0 != 0 && name1 == 0, true, "lure label address only");
 
     // P10: A sets the cursor lure for preview only - no quantity changes,
     // no zone deposit, and B steps back one screen at a time.
@@ -199,18 +199,19 @@ void LurePickerTest(TestSuite &suite) {
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i)
         item::inventoryAdd(inv, item::ItemKind::Lure, i, 1);
     LureZone::openPicker();
-    test.assert(LureZone::pickerCount(), item::LURE_COUNT,
-                "full lure inventory lists every id");
-    for (uint8_t i = 0; i < item::LURE_COUNT; ++i)
+    constexpr uint8_t commonStacks = 12;
+    test.assert(LureZone::pickerCount(), commonStacks,
+                "ordinary picker shows only common lures");
+    for (uint8_t i = 0; i < commonStacks; ++i)
         LureZone::pickerInput(LureZone::PICKER_BTN_DOWN);
-    test.assert(LureZone::pickerCursor(), static_cast<uint8_t>(item::LURE_COUNT - 1),
+    test.assert(LureZone::pickerCursor(), static_cast<uint8_t>(commonStacks - 1),
                 "cursor stops at the list end");
     test.assert(LureZone::pickerWindow(),
-                static_cast<uint8_t>(item::LURE_COUNT - LureZone::PICKER_ROWS),
+                static_cast<uint8_t>(commonStacks - LureZone::PICKER_ROWS),
                 "window follows the end cursor");
     test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
                 "scrolled window resolves its first row");
-    test.assert(id, static_cast<uint8_t>(item::LURE_COUNT - LureZone::PICKER_ROWS),
+    test.assert(id, static_cast<uint8_t>(commonStacks - LureZone::PICKER_ROWS),
                 "scrolled window starts at the expected id");
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     item::inventoryClear(inv);
@@ -572,8 +573,8 @@ void BoxPreviewTest(TestSuite &suite) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        item::lureId(4, 0), 1);
     LureZone::openPicker();
-    test.assert(LureZone::pickerCount(), static_cast<uint8_t>(3),
-                "preview lists every stack");
+    test.assert(LureZone::pickerCount(), static_cast<uint8_t>(2),
+                "ordinary preview filters regional stacks");
     LureZone::pickerInput(D);
     LureZone::pickerInput(A); // wind -> group 3 {0,13,9}
     test.assert(page(), offersPage, "wind preview opens offers");
@@ -620,17 +621,12 @@ void BoxPreviewTest(TestSuite &suite) {
     test.assert(lureCount(water), static_cast<uint8_t>(3), "B edges keep water");
     test.assert(lureCount(wind), static_cast<uint8_t>(2), "B edges keep wind");
 
-    // A lure type with no offer group refuses as a result, back to picker.
-    LureZone::pickerInput(D); // cursor 1 -> 2 (type-4 stack)
-    LureZone::pickerInput(A);
-    test.assert(page(), pickerPage, "groupless lure flashes on the picker");
-    test.assert(LureZone::resultFlash(), true, "groupless result flash shown");
-    test.assert(asU8(LureZone::boxResult()),
-                asU8(LureZone::BoxResult::InvalidOffer), "groupless lure result");
-    test.assert(lureCount(item::lureId(4, 0)), static_cast<uint8_t>(1),
-                "groupless lure unspent");
+    // Regional items appear only at the matching station.
+    LureZone::pickerInput(D);
+    test.assert(LureZone::pickerCursor(), static_cast<uint8_t>(1), "special stack excluded");
+    test.assert(lureCount(12), static_cast<uint8_t>(1), "Sap unspent");
     LureZone::pickerInput(B);
-    test.assert(LureZone::pickerOpen(), false, "picker B closes after invalid");
+    test.assert(LureZone::pickerOpen(), false, "picker B closes");
 
     // Success: exactly one spend + store, one result; a new session can
     // commit the second unit as a distinct instance.

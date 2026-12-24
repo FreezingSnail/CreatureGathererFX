@@ -233,14 +233,20 @@ namespace LureTierNames {
 }
 
 namespace LureTypeNames {
-    lureType0 = "spirit"
-    lureType1 = "water"
-    lureType2 = "wind"
-    lureType3 = "earth"
-    lureType4 = "fire"
-    lureType5 = "lightning"
-    lureType6 = "plant"
-    lureType7 = "elder"
+    lureType0 = "Bell"
+    lureType1 = "Sponge"
+    lureType2 = "Dandelion"
+    lureType3 = "Acorn"
+    lureType4 = "Sap"
+    lureType5 = "Pearl"
+    lureType6 = "Honeycomb"
+    lureType7 = "Mushroom"
+    lureType8 = "Battery"
+    lureType9 = "Quartz"
+    lureType10 = "Tooth"
+    lureType11 = "Old Seed"
+    lureType12 = "Moonbloom"
+    lureType13 = "Scale"
 }
 
 namespace ConsumableNames {
@@ -311,5 +317,5 @@ namespace FieldText {
     fieldStored = "Fossil gathered"
     fieldFull = "Collection full"
     fieldRetry = "Save then retry"
-    fieldNeedLure = "Need water lure"
+    fieldNeedLure = "Need a Sponge"
 }

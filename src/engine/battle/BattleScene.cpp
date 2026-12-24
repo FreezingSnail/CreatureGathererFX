@@ -250,7 +250,7 @@ void drawDuelFeedback(const BattleState &state) {
     uint8_t width = 0;
     duelCaption(state.feedback, caption, width);
     // Packet P12: a non-terminal draw hit names the actual lure and its new
-    // stack count in the caption row (tier part, type part, count), cached
+    // stack count in the caption row (fixed lure label, count), cached
     // by value at the result-entry transition -- the footer itself reads no
     // metadata. A terminal hit keeps its outcome caption here; the draw_hit
     // text pages that follow the dwell still report the retained lure.
@@ -259,13 +259,8 @@ void drawDuelFeedback(const BattleState &state) {
         state.feedback == static_cast<uint8_t>(duel::Feedback::Gathered) &&
         lure.itemId != 255;
     if (namedHit) {
-        const uint8_t w0 = lure.width[0];
-        const uint8_t w1 = lure.width[1];
-        drawText(42, 48, lure.addr[0], w0, 0);
-        if (lure.addr[1] != 0)
-            drawText(static_cast<uint8_t>(42 + w0), 48, lure.addr[1], w1, 0);
-        const uint8_t countX = static_cast<uint8_t>(42 + w0 + w1);
-        if (countX < 118) PpGlyph::number(countX, 48, lure.count);
+        drawText(39, 48, lure.addr[0], 80, 0);
+        PpGlyph::number(119, 48, lure.count);
     } else if (caption != 0) {
         drawText(42, 48, caption, width, 0);
     }

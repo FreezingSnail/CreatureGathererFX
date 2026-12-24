@@ -22,6 +22,10 @@ uint8_t heldLure();
 uint8_t inventorySpendableCount(const Inventory &inv, ItemKind kind, uint8_t id);
 uint8_t inventoryAdd(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
 bool inventoryTake(Inventory &inv, ItemKind kind, uint8_t id, uint8_t n);
+// Persistent lure book ledger: design IDs 0..13 and route IDs 0..37.
+void markLureRoute(uint8_t route);
+bool lureRouteUsed(uint8_t route);
+bool lureFound(uint8_t design);
 // Battle resolution consumes the currently wired inventory. Player inventory
 // migration owns installing this pointer; null means the action is refused.
 void setBattleInventory(Inventory *inventory);

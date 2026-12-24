@@ -1,4 +1,6 @@
 #include "../test.hpp"
+#include "../../src/save/SaveFile.hpp"
+SaveFile saveState = {};
 #include "../../src/GameState.hpp"
 #include "../../src/globals.hpp"
 

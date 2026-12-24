@@ -6,7 +6,7 @@
 #include "../../lib/FxReadCounter.hpp"
 #include "../../player/Player.hpp"
 #include "../../save/SaveFile.hpp"
-#if !defined(TEST) && !defined(FX_READ_COUNTER)
+#if !defined(TEST)
 #include "../../fxdata.h"
 #endif
 
@@ -18,8 +18,14 @@ namespace {
 uint8_t sSite = NO_SITE;
 uint8_t sLure = LURE_NONE;
 uint8_t sSteps = 0;
+#if defined(TEST) || defined(FX_READ_COUNTER)
 uint8_t sTracks = 0;
 uint8_t sReady = 0;
+#else
+// The native route compiler verifies the shared 6/12 cadence at every site.
+constexpr uint8_t sTracks = TRACKS_STEPS;
+constexpr uint8_t sReady = READY_STEPS;
+#endif
 uint8_t sOpenRow = 0;
 Page sPage = Page::Closed;
 uint8_t sOpenSite = 0;
@@ -30,9 +36,7 @@ uint8_t sPendingResult = LureZone::BOX_RESULT_NONE;
 // so a skip or dismiss edge cannot also advance/confirm on the same call.
 constexpr uint8_t REVEAL_TICKS = 48;
 uint8_t sTick = 0;
-#if !defined(TEST) && !defined(FX_READ_COUNTER)
-uint8_t sRowBuf[9];
-#endif
+
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
 // LS2 two-site fixture rows (site 0 town 6/12 groups 0..3; site 1 shore
@@ -44,6 +48,14 @@ const uint8_t kFixtureSpecies[24] = {
     9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9,
     10, 13, 12, 255, 255, 255, 255, 255, 255, 255, 255, 255,
 };
+const uint8_t kFixtureSpecialSites[10] = {2, 5, 3, 2, 6, 3, 1, 3, 2, 6};
+#ifdef TEST
+const uint8_t kFixtureSpecialRoutes[50] = {
+    64, 32, 39, 0, 14, 52, 49, 51, 0, 17, 36, 35, 75, 0, 20,
+    34, 33, 25, 0, 14, 63, 58, 59, 0, 18, 61, 36, 38, 0, 19,
+    45, 42, 43, 0, 21, 29, 107, 104, 255, 255, 66, 67, 117, 255, 255,
+    95, 112, 103, 255, 255};
+#endif
 #else
 __attribute__((noinline)) void readBytes(uint24_t address, uint8_t *dst,
                                          uint8_t length) {
@@ -65,12 +77,7 @@ void cacheSite(uint8_t row) {
     sTracks = kFixtureTracks[row];
     sReady = kFixtureReady[row];
 #else
-    constexpr uint8_t kReadyGap =
-        static_cast<uint8_t>(Stations::ready - Stations::tracks);
-    readBytes(Stations::tracks + row, sRowBuf,
-              static_cast<uint8_t>(kReadyGap + 1));
-    sTracks = sRowBuf[0];
-    sReady = sRowBuf[kReadyGap];
+    (void)row;
 #endif
 }
 
@@ -82,7 +89,7 @@ void applySnapshot(uint8_t identity, uint8_t steps) {
     const uint8_t site = static_cast<uint8_t>(identity >> 5);
     const uint8_t lure = static_cast<uint8_t>((identity & 0x1F) - 1);
     const uint8_t row = rowForSite(site);
-    if (row == NO_ROW) {
+    if (row == NO_ROW || routeForLure(site, lure) == NO_ROUTE) {
         clearActive();
         return;
     }
@@ -124,6 +131,7 @@ void commitChoice() {
     }
     FxReadCounter::transitionCurrent();
     if (result == static_cast<uint8_t>(LureZone::BoxResult::Stored)) {
+        item::markLureRoute(LureZone::boxOfferRoute());
         // LS7: hold the Stored outcome behind the brief joining cue (Reveal
         // page with the visit cleared); input() publishes it when the cue
         // closes. Refusals close at once (visit/hold intact, retry reopens
@@ -137,31 +145,73 @@ void commitChoice() {
     }
 }
 
+void commitDraw() {
+    const uint8_t cursor = LureZone::boxOfferCursor();
+    const LureZone::BoxResult result = static_cast<LureZone::BoxResult>(
+        LureZone::drawStationReward(LureZone::boxOfferRoute(), sLure, cursor));
+    FxReadCounter::transitionCurrent();
+    if (result == LureZone::BoxResult::Stored) {
+        clearActive();
+        sPage = Page::Closed;
+    }
+}
+
 } // namespace
 
 uint8_t rowForSite(uint8_t siteId) {
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    return siteId < SITE_COUNT ? siteId : NO_ROW;
+    return siteId < 2 ? siteId : NO_ROW;
 #else
-    // The descriptor row layout keeps count followed by the siteId array.
-    readBytes(Stations::count, sRowBuf, 9);
-    const uint8_t count = sRowBuf[0];
-    for (uint8_t r = 0; r < count; ++r)
-        if (sRowBuf[1 + r] == siteId) return r;
-    return NO_ROW;
+    // The compiler requires every station 0..6 in ascending order.
+    return siteId < SITE_COUNT ? siteId : NO_ROW;
 #endif
 }
 
-__attribute__((noinline)) void groupTriple(uint8_t row, uint8_t lureType,
-                                           uint8_t *species) {
+uint8_t routeForLure(uint8_t siteId, uint8_t lureId) {
+    if (siteId >= SITE_COUNT) return NO_ROUTE;
+    if (lureId < 12)
+        return static_cast<uint8_t>(siteId * 4u + lureId / 3u);
+    if (lureId >= 22) return NO_ROUTE;
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    const uint8_t allowedSite = kFixtureSpecialSites[lureId - 12];
+#else
+    uint8_t allowedSite = NO_SITE;
+    readBytes(lureSites + static_cast<uint8_t>(lureId - 12), &allowedSite, 1);
+#endif
+    return allowedSite == siteId
+               ? static_cast<uint8_t>(28 + lureId - 12)
+               : NO_ROUTE;
+}
+
+void routeData(uint8_t route, uint8_t out[5]) {
+    if (route >= 38) {
+        for (uint8_t i = 0; i < 5; ++i) out[i] = 0xFF;
+        return;
+    }
 #if defined(TEST) || defined(FX_READ_COUNTER)
     FxReadCounter::record();
-    for (uint8_t i = 0; i < 3; ++i)
-        species[i] = kFixtureSpecies[row * 12u + lureType * 3u + i];
+    if (route >= 28) {
+#ifdef TEST
+        const uint8_t base = static_cast<uint8_t>((route - 28) * 5);
+        for (uint8_t i = 0; i < 5; ++i) out[i] = kFixtureSpecialRoutes[base + i];
 #else
-    readBytes(Stations::groupSpecies +
-                  static_cast<uint8_t>(row * 12u + lureType * 3u),
-              species, 3);
+        FX::readDataBytes(lureRoutes + route * 5u, out, 5);
+#endif
+        return;
+    }
+    const uint8_t site = static_cast<uint8_t>(route >> 2);
+    const uint8_t group = static_cast<uint8_t>(route & 3u);
+    if (site >= 2) {
+        for (uint8_t i = 0; i < 5; ++i) out[i] = 0xFF;
+        return;
+    }
+    const uint8_t base = static_cast<uint8_t>(site * 12u + group * 3u);
+    for (uint8_t i = 0; i < 3; ++i) out[i] = kFixtureSpecies[base + i];
+    out[3] = out[4] = 0xFF;
+    // Trail Wind: Cloud is the one visitor that can draw Amber.
+    if (route == 2) { out[3] = 1; out[4] = 12; }
+#else
+    readBytes(lureRoutes + static_cast<uint8_t>(route * 5u), out, 5);
 #endif
 }
 
@@ -170,9 +220,8 @@ uint8_t groupMask(uint8_t row) {
     FxReadCounter::record();
     return kFixtureMask[row];
 #else
-    uint8_t mask = 0;
-    readBytes(Stations::groupMask + row, &mask, 1);
-    return mask;
+    // All four common groups are required by lure_routes::load.
+    return 0x0f;
 #endif
 }
 
@@ -284,7 +333,11 @@ void input(uint8_t buttons) {
     const uint8_t a = LureZone::PICKER_BTN_A;
     const uint8_t b = LureZone::PICKER_BTN_B;
     if (buttons & b) {
-        if (sPage == Page::WithdrawConfirm)
+        if (sPage == Page::DrawConfirm) {
+            sPage = Page::Choice;
+        } else if (sPage == Page::Choice && drawAvailable()) {
+            sPage = Page::DrawConfirm;
+        } else if (sPage == Page::WithdrawConfirm)
             sPage = sSteps >= sReady ? Page::Reveal : Page::Status;
         else if (sPage == Page::Confirm)
             sPage = Page::Choice;
@@ -298,6 +351,8 @@ void input(uint8_t buttons) {
         const uint8_t next = static_cast<uint8_t>(page + 1);
         if (page == static_cast<uint8_t>(Page::Confirm))
             commitChoice();
+        else if (page == static_cast<uint8_t>(Page::DrawConfirm))
+            commitDraw();
         else if (page == static_cast<uint8_t>(Page::WithdrawConfirm))
             withdraw();
         else if (next <= static_cast<uint8_t>(Page::WithdrawConfirm))
@@ -331,5 +386,16 @@ uint8_t takePendingResult() {
 Page page() { return sPage; }
 uint8_t cursor() { return LureZone::boxOfferCursor(); }
 uint8_t revealStep() { return static_cast<uint8_t>(sTick >> 4); }
+
+bool drawAvailable() {
+    // No-draw rows use 255. The cursor can only be 0..2.
+    return LureZone::boxOfferCursor() == LureZone::boxOfferDrawCursor();
+}
+
+uint8_t drawReward() { return LureZone::boxOfferDrawReward(); }
+bool drawFull() {
+    const uint8_t reward = drawReward();
+    return reward < item::LURE_COUNT && player.inventory.lures[reward] >= 99;
+}
 
 } // namespace LureStation

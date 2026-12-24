@@ -4,17 +4,17 @@
 
 | Item class | Ids / capacity | Behavior |
 |---|---|---|
-| Lures | 24 ids (`type×3 + tier`) | Drawn by GATHER in wild battles (species draw pair); spent one at a time at the lure box |
+| Lures | 14 designs, 22 stacks | GATHER supplies the four common designs. DRAW supplies the other ten. |
 | Consumables | 8 ids | tonic/salve/elixir (heal 16/32/64), remedy/herb/nectar (cure), essence/crystal (charge) — battle item UI planned |
 | Materials | derived per species | No battle drops: ordinary wins grant heals/XP only; lures come from GATHER draws (saturating bag at 99) |
 | Key items | 8 bits, byte-packed | Unlocked by full-VM `GiveItem`; separate namespace from world flags |
 
 - The bag is one Player-owned inventory (24 lure counts + 8 consumable counts, saturating at 99) and is the same instance used by the lure box, battles and the world.
 - First-beta heal rewards: item 0/1, count 1 each, awarded on ordinary wild wins in the area.
-- The bag UI contract is a non-wrapping 4-row list; the world root menu exposes BAG / COLLECTION / SAVE, with SAVE publishing an explicit checkpoint (`docs/save-system.md`); the battle item page remains planned under `jp8.5.19`.
+- The bag UI contract is a non-wrapping 4-row list; the world root menu exposes BAG / COLLECTION / SAVE / COMPENDIUM / LURE BOOK, with SAVE publishing an explicit checkpoint (`docs/save-system.md`); the battle item page remains planned under `jp8.5.19`.
 
 ## Renewable lures
 
 The four common lure families come from GATHER. Signs near stations give regional clues. The seven former planting sites have no timer, harvest or save state. The Plant creature type is unchanged.
 
-Conelet supplies renewable Fine Water. The other Water sources in its wild tables still supply Pure Water. This preserves 22 repeatable fishing species across Shellstone and Grotto. Fossil sites use no lure.
+Conelet supplies renewable Fine Sponge. The other Water sources in its wild tables still supply Pure Sponge. This preserves 22 repeatable fishing species across Shellstone and Grotto. Fossil sites use no lure.

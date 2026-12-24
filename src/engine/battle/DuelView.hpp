@@ -168,28 +168,10 @@ inline void clearDrawLure()
     cache.itemId = 255;
 }
 
-// Width in pixels of one lure name part (tier part 0, type part 1) for a
-// lure id, from the authored glyph counts: retained leading blank cell
-// included, matching drawText widths everywhere else. Transition-side only
-// (the footer reads the cached widths); tables stay in flash on AVR.
+// Fixed-width raw name labels are one screen row wide for lure IDs 0..21.
 inline uint8_t lurePartWidth(uint8_t id, uint8_t part)
 {
-#ifdef __AVR__
-    static const uint8_t tierWidths[] PROGMEM = {30, 25, 25};
-    static const uint8_t typeWidths[] PROGMEM = {35, 30, 25, 30, 25, 50, 30, 30};
-    if (id >= 24) return 0;
-    const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
-    const uint8_t tier = static_cast<uint8_t>(id - type * 3);
-    return part == 0 ? pgm_read_byte(tierWidths + tier)
-                      : pgm_read_byte(typeWidths + type);
-#else
-    static const uint8_t tierWidths[] = {30, 25, 25};
-    static const uint8_t typeWidths[] = {35, 30, 25, 30, 25, 50, 30, 30};
-    if (id >= 24) return 0;
-    const uint8_t type = static_cast<uint8_t>((id * 86u) >> 8);
-    const uint8_t tier = static_cast<uint8_t>(id - type * 3);
-    return part == 0 ? tierWidths[tier] : typeWidths[type];
-#endif
+    return id < 22 && part == 0 ? 80 : 0;
 }
 
 // Caption for an attacking trade/win/lose round: the player's move relation

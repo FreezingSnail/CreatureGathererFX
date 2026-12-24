@@ -22,11 +22,6 @@ extern Player player;
 namespace {
 constexpr uint8_t kVisibleRows = 4;
 
-// Character counts from data/text/strings.txt. The string parser keeps one
-// leading space, so every generated name bitmap is (characters + 1) * 5 wide.
-// Kept in program memory: draw never resolves item metadata. Lure part widths
-// share the battle footer's authored count tables via duel::lurePartWidth.
-const uint8_t consumableWidths[] PROGMEM = {30, 30, 35, 35, 25, 35, 40, 40};
 } // namespace
 
 #ifdef __AVR__
@@ -35,7 +30,10 @@ __attribute__((noinline))
 uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part) {
     if (kind == item::ItemKind::Lure)
         return duel::lurePartWidth(id, part);
-    return pgm_read_byte(consumableWidths + id);
+    return kind == item::ItemKind::Consumable && id < item::CONSUMABLE_COUNT &&
+                   part == 0
+               ? 80
+               : 0;
 }
 
 namespace {
@@ -50,7 +48,8 @@ uint8_t cacheItemRow(InventoryMenu &m, uint8_t row, item::ItemKind kind,
     m.rowKind[row] = static_cast<uint8_t>(kind);
     m.rowName[row][0] = name.part[0];
     m.rowName[row][1] = name.part[1];
-    return name.parts;
+    m.rowParts[row] = name.parts;
+    return 0; // raw label addresses need no FX string-table reads
 }
 
 // Resolve the visible bag/heal rows into the shared cache; returns the name
@@ -79,9 +78,7 @@ uint8_t refreshRows(InventoryMenu &m, const item::Inventory &inv, bool heal) {
         } else {
             if (!item::inventoryNthNonZero(inv, nth, kind, id)) continue;
         }
-        const uint8_t parts = cacheItemRow(m, row, kind, id);
-        reads = static_cast<uint8_t>(reads + parts);
-        m.rowParts[row] = parts;
+        reads = static_cast<uint8_t>(reads + cacheItemRow(m, row, kind, id));
     }
     return reads;
 }
@@ -199,9 +196,6 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
         if (selected) Blit::fillRectInBounds(12, y, 116, 8, WHITE);
         drawText(17, y, m.rowName[row][0], itemPartWidth(kind, id, 0),
                  selected ? 1 : 0);
-        if (kind == item::ItemKind::Lure)
-            drawText(66, y, m.rowName[row][1], itemPartWidth(kind, id, 1),
-                     selected ? 1 : 0);
     }
 }
 

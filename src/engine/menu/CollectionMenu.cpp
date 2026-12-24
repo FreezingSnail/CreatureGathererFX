@@ -6,6 +6,7 @@
 #include "../../creature/LevelCurve.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/FxReadCounter.hpp"
+#include "../../lib/FxRead.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../lib/Text.hpp"
 #include "../../player/Player.hpp"
@@ -14,10 +15,12 @@
 #include "../PpGlyph.hpp"
 #include "InventoryMenu.hpp"
 
+extern Player player;
 namespace {
 constexpr uint8_t kVisibleRows = 4;
 // BAG=0, COLLECTION=1, SAVE=2, COMPENDIUM=3.
-constexpr uint8_t kRootItems = 4;
+constexpr uint8_t kRootItems = 5;
+constexpr uint8_t kRootLures = 4;
 constexpr uint8_t kRootBook = 3;
 constexpr uint8_t kRootBag = 0;
 constexpr uint8_t kRootCollection = 1;
@@ -34,27 +37,10 @@ constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::In
 constexpr uint8_t kFeedbackSaveNeeded =
     static_cast<uint8_t>(CollectionFeedback::SaveNeeded);
 
-const char legend[] PROGMEM = "S SEEN O OWNED C HELD";
-const char ownedLabel[] PROGMEM = "OWNED";
-const char totalLabel[] PROGMEM = "OF 64";
-const char ofLabel[] PROGMEM = "OF";
-const char bookLabel[] PROGMEM = "COMPENDIUM";
-const char menuLabel[] PROGMEM = "MENU";
-const char bagLabel[] PROGMEM = "BAG";
-const char collectionLabel[] PROGMEM = "COLLECTION";
-const char saveLabel[] PROGMEM = "SAVE";
-const char partyLabel[] PROGMEM = "PARTY";
-const char alreadyInPartyLabel[] PROGMEM = "ALREADY IN PARTY";
-const char saveNeededLabel[] PROGMEM = "SAVE NEEDED";
-const char emptyLabel[] PROGMEM = "EMPTY";
-const char inLabel[] PROGMEM = "IN";
-
-void drawLabel(uint8_t x, uint8_t y, const char *text) {
-    char character;
-    while ((character = static_cast<char>(pgm_read_byte(text++))) != '\0') {
-        drawGlyph(x, y, static_cast<uint8_t>(character), Blit::OVERWRITE);
-        x += 5;
-    }
+// The generated 1bpp pages use the same layout as the AVR framebuffer.
+void drawMenuFrame(uint24_t base, uint8_t index) {
+    FX::readDataBytes(base + (static_cast<uint24_t>(index) << 10),
+                      Arduboy2Base::sBuffer, 1024);
 }
 
 bool partyHasSlot(uint8_t slot) {
@@ -145,15 +131,32 @@ uint8_t refreshPartyRows(CollectionMenu &m) {
     return reads;
 }
 
-void drawRoot(const CollectionMenu &m) {
-    drawLabel(0, 0, menuLabel);
-    for (uint8_t item = 0; item < kRootItems; ++item) {
-        const uint8_t y = 12 + item * 13;
-        if (item == m.rootCursor) drawGlyph(2, y, '>', Blit::OVERWRITE);
-        drawLabel(12, y,
-                  item == kRootBag ? bagLabel
-                  : item == kRootCollection ? collectionLabel
-                  : item == kRootBook ? bookLabel : saveLabel);
+// Five root frames, then the list, notes, visitors and sources. The packer
+// emits an eight-byte navigation record per frame so no route scan is needed.
+void loadLurePage(CollectionMenu &m, uint8_t frame) {
+    m.slotCursor = frame;
+    FxRead::bytes(lureNav + static_cast<uint16_t>(frame) * 8, m.links, 8);
+    FxReadCounter::transitionExact(1);
+}
+
+void drawLures(const CollectionMenu &m) {
+    drawMenuFrame(lurePages, m.slotCursor);
+    const uint8_t first = m.links[6];
+    if (first != 255) {
+        uint8_t total = 0;
+        for (uint8_t i = 0; i < 14; ++i) {
+            const bool found = item::lureFound(i);
+            total += found;
+            if (i < first || i >= first + 4) continue;
+            const uint8_t y = 13 + (i - first) * 12;
+            if (found) drawGlyph(110, y, 'F', Blit::OVERWRITE);
+            const uint8_t *counts = player.inventory.lures;
+            if (i < 4 ? counts[i*3] || counts[i*3+1] || counts[i*3+2] : counts[i+8])
+                drawGlyph(122, y, 'H', Blit::OVERWRITE);
+        }
+        PpGlyph::number(34, 1, total);
+    } else if (item::lureRouteUsed(m.links[5])) {
+        drawText(104, 12, menuPages + 5 * 1024 + 25, 20, 0);
     }
 }
 
@@ -170,19 +173,8 @@ void drawCachedIdentity(const CollectionMenu &m, uint8_t row, uint8_t nameX,
 }
 
 void drawList(const CollectionMenu &m) {
-    if (isBook(m)) {
-        drawLabel(0, 0, ownedLabel);
-        if (Creature::SPECIES_COUNT > 99) {
-            PpGlyph::number(34, 1, m.slotCursor);
-            drawLabel(52, 0, ofLabel);
-            PpGlyph::number(66, 1, Creature::SPECIES_COUNT);
-        } else {
-            PpGlyph::number(64, 1, m.slotCursor);
-            drawLabel(74, 0, totalLabel);
-        }
-    } else {
-        drawLabel(0, 0, collectionLabel);
-    }
+    drawMenuFrame(menuPages, isBook(m) ? 3 : m.feedback);
+    if (isBook(m)) PpGlyph::number(34, 1, m.slotCursor);
     uint8_t y = 12;
     for (uint8_t row = 0; row < kVisibleRows; ++row, y += 12) {
         if (m.rowSlot[row] == kNoSlot) continue;
@@ -194,30 +186,22 @@ void drawList(const CollectionMenu &m) {
         if (m.rowParty & (1u << row))
             drawGlyph(122, y, isBook(m) ? 'C' : 'P', Blit::OVERWRITE);
     }
-    // Feedback sits below the four instance rows so the cache stays unchanged.
-    if (isBook(m)) drawLabel(0, 56, legend);
-    else if (m.feedback == kFeedbackInParty)
-        drawLabel(0, 56, alreadyInPartyLabel);
-    else if (m.feedback == kFeedbackSaveNeeded)
-        drawLabel(0, 56, saveNeededLabel);
 }
 
 void drawParty(const CollectionMenu &m) {
-    drawLabel(0, 0, partyLabel);
+    drawMenuFrame(menuPages, 4);
     for (uint8_t slot = 0; slot < kPartySlots; ++slot) {
         const uint8_t y = static_cast<uint8_t>(12 + slot * 14);
         const bool selected = slot == m.slotCursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
-        drawGlyph(8, y, static_cast<uint8_t>('1' + slot), Blit::OVERWRITE);
         if (m.rowSlot[slot] != kNoSlot && m.rowWidth[slot] != 0)
             drawCachedIdentity(m, slot, kPartyNameX, kPartyLevelX, y, selected);
         else
-            drawLabel(kPartyNameX, y, emptyLabel);
+            drawText(kPartyNameX, y, menuPages + 5 * 1024, 25, 0);
     }
     // The selected incoming instance (row-3 cache) stays named below the
     // three party rows so its identity is visible before confirming.
     if (m.rowWidth[3] != 0) {
-        drawLabel(0, kPartyFooterY, inLabel);
         drawCachedIdentity(m, 3, kPartyNameX, kPartyLevelX, kPartyFooterY, false);
     }
 }
@@ -259,9 +243,9 @@ uint8_t collectionMenuSelect(const CollectionMenu &m) {
 }
 
 void drawCollectionMenu(const CollectionMenu &m) {
-    Blit::fillScreen();
     switch (static_cast<CollectionPage>(m.page)) {
-    case CollectionPage::Root: drawRoot(m); break;
+    case CollectionPage::Root: drawMenuFrame(lurePages,m.rootCursor); break;
+    case CollectionPage::Lures: drawLures(m); break;
     case CollectionPage::Book:
     case CollectionPage::List: drawList(m); break;
     case CollectionPage::Party: drawParty(m); break;
@@ -350,6 +334,17 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         if (!inventoryMenuWorldOpen())
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
         return true;
+    case CollectionPage::Lures: {
+        if (!edges) return true;
+        const uint8_t key = edges & INVENTORY_MENU_B ? 3 :
+            edges & INVENTORY_MENU_A ? 2 : edges & INVENTORY_MENU_DOWN ? 1 : 0;
+        uint8_t next = worldMenu.links[key];
+        if (key == 2 && worldMenu.links[4] != 255 && !item::lureFound(worldMenu.links[4]))
+            next = worldMenu.links[3];
+        if (next) loadLurePage(worldMenu, next);
+        else worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
+        return true;
+    }
     case CollectionPage::Root:
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Closed);
@@ -362,6 +357,9 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                 // Fresh composite open: the bag's own static tracks its page.
                 inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
                 worldMenu.page = static_cast<uint8_t>(CollectionPage::Bag);
+            } else if (worldMenu.rootCursor == kRootLures) {
+                worldMenu.page = static_cast<uint8_t>(CollectionPage::Lures);
+                loadLurePage(worldMenu, kRootItems);
             } else if (worldMenu.rootCursor == kRootCollection ||
                        worldMenu.rootCursor == kRootBook) {
                 worldMenu.feedback = kFeedbackNone;

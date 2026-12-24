@@ -14,6 +14,8 @@
 // table selection.
 namespace LureZone {
 
+enum class BoxResult : uint8_t;
+
 constexpr uint8_t LURE_NONE = 0xFF;
 // Encounter::select() sentinel: no active lure, use the zone's base table.
 constexpr uint8_t INERT_OFFSET = 0xFF;
@@ -84,6 +86,10 @@ void openStationPicker(uint8_t site, uint8_t row, uint8_t typeMask);
 // Reuses the picker's cache and boxCommit path (which revalidates the station
 // row mapping when the session was opened by a station).
 bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId);
+uint8_t boxOfferRoute();
+uint8_t boxOfferDrawCursor();
+uint8_t boxOfferDrawReward();
+BoxResult drawStationReward(uint8_t route, uint8_t lureId, uint8_t choice);
 void setBoxOfferCursor(uint8_t cursor);
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
@@ -99,7 +105,6 @@ bool pickerInput(uint8_t buttons);
 bool pickerFeedback();
 
 // --- Modal box preview pages (P10) ----------------------------------------
-enum class BoxResult : uint8_t;
 enum class BoxPage : uint8_t { Picker, Offers, Confirm };
 BoxPage boxPage();
 // The lure chosen for preview, its derived offer group (lure type + 1),

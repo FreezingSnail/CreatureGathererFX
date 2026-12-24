@@ -268,10 +268,10 @@ void test_station_roster(FxTest &test) {
 void test_crystal_site5_roster(FxTest &test) {
     constexpr uint8_t SITE5 = 5;
     static const uint8_t picks[20] PROGMEM = {
-        0, 1, 48, 1, // spirit group [9,48,27] -> species 48
-        1, 0, 49, 1, // water group [49,23,10] -> species 49
-        2, 0, 50, 1, // wind group [50,28,15] -> species 50
-        3, 0, 51, 2, // earth group [51,52,14] -> species 51 (2 lures)
+        0, 1, 48, 1, // spirit group [92,48,27] -> species 48
+        1, 0, 49, 1, // water group [49,23,52] -> species 49
+        2, 0, 50, 1, // wind group [50,28,108] -> species 50
+        3, 0, 51, 2, // earth group [51,52,48] -> species 51 (2 lures)
         3, 1, 52, 0, // earth group remaining lure -> species 52
     };
     const uint8_t offerLevel = readByte(Rewards::offerLevel);
@@ -292,8 +292,11 @@ void test_crystal_site5_roster(FxTest &test) {
         const uint8_t spendableBefore =
             item::inventorySpendableCount(player.inventory,
                                           item::ItemKind::Lure, lure);
-        uint8_t triple[3] = {};
-        LureStation::groupTriple(row, type, triple);
+        static const uint8_t visitors[4][3] PROGMEM = {
+            {92, 48, 27}, {49, 23, 52}, {50, 28, 108}, {51, 52, 48}
+        };
+        uint8_t triple[3];
+        memcpy_P(triple, visitors[type], sizeof triple);
         bool ok = row == SITE5 && item::lureTypeOf(lure) == type &&
                   triple[choice] == species &&
                   countBefore >= 1 && spendableBefore == countBefore;
@@ -303,7 +306,7 @@ void test_crystal_site5_roster(FxTest &test) {
         uint24_t n0 = 0, n1 = 0;
         ok &= LureZone::pickerCount() == 1 &&
               LureZone::pickerRow(0, picked, parts, n0, n1) &&
-              picked == lure && n0 != 0 && n1 != 0;
+              picked == lure && parts == 1 && n0 != 0 && n1 == 0;
         menuEdge(A_BUTTON);
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE5 &&
@@ -421,8 +424,8 @@ void test_fossil_site6_roster(FxTest &test) {
         1, 0, 45, 3, // water group [45,46,47] -> species 45
         1, 1, 46, 0, // water group -> species 46
         1, 2, 47, 0, // water group -> species 47
-        2, 0, 31, 1, // wind group [31,9,15] -> species 31
-        3, 0, 62, 1, // earth group [62,14,3] -> species 62
+        2, 0, 31, 1, // wind group [31,105,59] -> species 31
+        3, 0, 62, 1, // earth group [62,58,47] -> species 62
     };
     const uint8_t offerLevel = readByte(Rewards::offerLevel);
     freshBoot();
@@ -442,8 +445,11 @@ void test_fossil_site6_roster(FxTest &test) {
         const uint8_t spendableBefore =
             item::inventorySpendableCount(player.inventory,
                                           item::ItemKind::Lure, lure);
-        uint8_t triple[3] = {};
-        LureStation::groupTriple(row, type, triple);
+        static const uint8_t visitors[4][3] PROGMEM = {
+            {58, 59, 63}, {45, 46, 47}, {31, 105, 59}, {62, 58, 47}
+        };
+        uint8_t triple[3];
+        memcpy_P(triple, visitors[type], sizeof triple);
         bool ok = row == SITE6 && item::lureTypeOf(lure) == type &&
                   triple[choice] == species &&
                   countBefore >= 1 && spendableBefore == countBefore;
@@ -453,7 +459,7 @@ void test_fossil_site6_roster(FxTest &test) {
         uint24_t n0 = 0, n1 = 0;
         ok &= LureZone::pickerCount() == 1 &&
               LureZone::pickerRow(0, picked, parts, n0, n1) &&
-              picked == lure && n0 != 0 && n1 != 0;
+              picked == lure && parts == 1 && n0 != 0 && n1 == 0;
         menuEdge(A_BUTTON);
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE6 &&

@@ -107,12 +107,12 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
                 cache.addr[0] = name.part[0];
                 cache.addr[1] = name.part[1];
                 cache.width[0] = duel::lurePartWidth(result.index, 0);
-                cache.width[1] = duel::lurePartWidth(result.index, 1);
+                cache.width[1] = 0;
                 // The id was bounded above; the held lure stays reserved.
                 cache.count = item::inventorySpendableCount(
                     *bag, item::ItemKind::Lure, result.index);
                 cache.itemId = result.index;
-                FxReadCounter::transitionExact(2);
+                FxReadCounter::transitionExact(0);
             }
         }
         // The result footer is drawn by BattleScene directly from the resident

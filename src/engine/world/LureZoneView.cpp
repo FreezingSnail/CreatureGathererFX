@@ -25,16 +25,14 @@ namespace {
 // packet P12: the battle result footer and these picker rows resolve the
 // same two-part lure names, so one shared copy serves both.
 
-// One picker lure row: stack count at x1, tier name at x17, type name at
-// x66 (the frozen picker geometry). Every cached visible row is a full
-// two-part lure name and ids are 0..23.
+// One picker lure row: stack count at x1, fixed-width name label at x17.
 void drawLureRow(uint8_t id, uint24_t name0, uint24_t name1, uint8_t y,
                  uint8_t frame) {
     PpGlyph::number(1, static_cast<uint8_t>(y + 1),
                     item::inventorySpendableCount(
                         LureZone::inventory(), item::ItemKind::Lure, id));
     drawText(17, y, name0, duel::lurePartWidth(id, 0), frame);
-    drawText(66, y, name1, duel::lurePartWidth(id, 1), frame);
+    (void)name1;
 }
 
 void drawPicker() {
@@ -58,7 +56,7 @@ void drawPicker() {
             if (!LureZone::pickerRow(row, id, parts, name0, name1)) break;
             const uint8_t y = static_cast<uint8_t>(12 + row * 9);
             const uint8_t frame =
-                static_cast<uint8_t>(window + row) == cursor ? 0 : 1;
+                static_cast<uint8_t>(window + row) == cursor ? 1 : 0;
             drawLureRow(id, name0, name1, y, frame);
         }
     }
@@ -100,9 +98,8 @@ void drawCreatureCard(uint8_t row, uint8_t cue) {
 // one-lure cost, three offer rows follow, selection is the '>' marker,
 // and confirmation drops the marker as its armed state. A commits /
 // settles, B steps back one screen (lureTextFooter).
-void drawOffers(bool confirm) {
+void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Closed) {
     Blit::fillScreen();
-    // Cost header: the glyph and prompt name the one-lure cost.
     drawGlyph(0, 0, '1', Blit::OVERWRITE);
     drawText(8, 0, lureTextPrompt, 45, 0);
     const uint8_t cursor = LureZone::boxOfferCursor();
@@ -111,7 +108,16 @@ void drawOffers(bool confirm) {
         if (!confirm && row == cursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawOfferIdentity(row, y, 8);
     }
-    drawText(0, 56, lureTextFooter, 65, 0);
+    if (station != LureStation::Page::Closed && !confirm && LureStation::drawAvailable()) {
+        const bool draw = station == LureStation::Page::DrawConfirm;
+        const uint8_t frame = LureStation::drawReward() - 12 + (draw ? 10 : 0);
+        if (draw && LureStation::drawFull())
+            drawText(0, 56, lureTextFull, 45, 0);
+        else
+            Blit::draw(0, 56, 128, 8, lureDrawLabels, FRAME(frame), Blit::OVERWRITE);
+    } else {
+        drawText(0, 56, lureTextFooter, 65, 0);
+    }
 }
 
 } // namespace
@@ -134,13 +140,13 @@ namespace LureStation {
 void drawOverlay() {
     if (!openOverlay()) return;
     const Page p = page();
-    if (p > Page::Confirm) {
+    if (p > Page::Confirm && p != Page::DrawConfirm) {
         Blit::fillScreen();
         drawText(4, 24, lureTextSet, 45, 0);
         return;
     }
     if (p != Page::Reveal) {
-        drawOffers(p == Page::Confirm);
+        drawOffers(p == Page::Confirm, p);
         return;
     }
     const bool join = !active();

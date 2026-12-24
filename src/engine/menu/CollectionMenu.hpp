@@ -20,7 +20,7 @@ class Player;
 // the list rows. No extra cache storage is needed.
 struct CollectionMenu {
     // AVR address bytes first so the byte fields pack without padding.
-    uint24_t rowName[4];
+    union { uint24_t rowName[4]; uint8_t links[8]; };
     ListView view;
     uint8_t rowSlot[4];
     uint8_t rowId[4];
@@ -36,10 +36,10 @@ struct CollectionMenu {
     uint8_t feedback;
 };
 
-// Root: BAG, COLLECTION, SAVE, COMPENDIUM. A on SAVE closes the menu and starts the
+// Root: BAG, COLLECTION, SAVE, COMPENDIUM, LURE BOOK. A on SAVE closes the menu and starts the
 // explicit WORLD checkpoint; a failure stays on the save screen for a fresh
 // A retry or B return.
-enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Book };
+enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Book, Lures };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
 // stable store slot (255 when nothing was confirmed); partySlot is 1..3.

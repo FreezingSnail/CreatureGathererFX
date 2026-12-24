@@ -26,8 +26,8 @@ bool progressBit(uint8_t index, bool mark = false);
 // coin wallet.
 constexpr uint8_t STORY_FLAG_BYTES = 6;
 constexpr uint8_t COIN_MAX = 255;
-constexpr uint8_t STATION_MAX_SITES = 2;    // LS1/LS2 fixture sites 0..1
-constexpr uint8_t STATION_LURE_MAX = 12;    // supported lure types 0..3
+constexpr uint8_t STATION_MAX_SITES = 7;    // Trail through Grotto
+constexpr uint8_t STATION_LURE_MAX = 22;    // item IDs 0..21
 constexpr uint8_t STATION_READY_STEPS = 12; // LS1/LS2 site 0 default ready
 constexpr uint8_t STATION_MAX_READY_STEPS = 14; // LS2 fixture site 1 ready
 

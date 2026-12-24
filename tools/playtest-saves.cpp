@@ -688,7 +688,13 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
     const std::array<uint8_t, STORY_FLAG_BYTES> flags = flagsFromBits(spec.flagBits);
     std::memcpy(state.flags, flags.data(), flags.size());
     // stationIdentity/stationProgress stay zero (no active station).
-    for (uint8_t i = 0; i < item::LURE_COUNT; ++i) state.lures[i] = spec.lures[i];
+    for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
+        state.lures[i] = spec.lures[i];
+        if (spec.lures[i]) {
+            const uint8_t design = i < 12 ? i / 3 : i - 8;
+            state.lureBookReserved[design >> 3] |= 1u << (design & 7);
+        }
+    }
     for (uint8_t i = 0; i < item::CONSUMABLE_COUNT; ++i) state.consumables[i] = spec.consumables[i];
     state.coins = spec.coins;
     const std::array<uint8_t, 16> defeated = defeatedFromLastRow(spec.lastDefeatedRow);

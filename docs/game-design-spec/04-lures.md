@@ -1,40 +1,33 @@
 # 4. Lures, drawing and the box
 
-## Lure items
+## Four common objects
 
-Lures are the primary resource. A successful GATHER draw grants one lure whose item id is derived from the foe species' authored draw pair (`(type & 3) × 3 + tier`). The default tier is Pure (2). Conelet uses Fine (1) and yields Fine Water on a successful draw. Types: spirit, water, wind, earth, fire, lightning, plant, elder. Encounter tables distinguish only the four low groups (spirit / water / wind / earth); higher types are future area content.
+Use GATHER against a wild creature to collect a Bell, Sponge, Dandelion or Acorn. All seven stations accept these four objects. Each attempt uses one turn and rolls once against the species' draw chance. A hit grants one object if there is room, even if the enemy reply knocks out the gatherer. A miss can be retried. Trainer battles have no GATHER action.
 
-## Drawing lures in battle
+The bag keeps Crude, Fine and Pure stacks separate. Each object counts once in the book. Conelet supplies Fine Sponge at 75% per attempt. Fishing uses the highest available Sponge quality first. All 22 repeatable fish remain available. Fossils need no lure.
 
-- Ordinary wild battles expose a **GATHER** action (wild only; trainer/boss battles refuse it).
-- One accepted attempt rolls once against the foe species' draw chance (75% for low-group species, 50% for the folded higher types in the current tables); a hit grants exactly one lure at acceptance, even if the enemy reply KOs. A miss grants nothing and the attempt may be retried next turn.
-- Winning alone grants no lure and no creature. There is no capture in battle and no store write from a duel.
+## KEEP or DRAW
 
-## Choosing at the box
+The guide gives you a lure for your first starter. Subsequent visits use the following rules.
 
-- Face the lure box, press A, and preview the offers for the selected lure (starter offers the first time; repeat offers by lure group). Preview spends nothing; B cancels at any point.
-- Confirming spends exactly one lure and stores the chosen creature as a new instance in a stable slot. Refusals (full storage, journal pressure, stale preview) spend nothing and preserve the prior state.
-- The first choice installs the starter in the party; later recruits stay boxed until swapped in through COLLECTION.
+1. Set an accepted lure at a station. The station holds one copy. Tracks appear after six manual steps. Return after twelve to meet three visitors.
+2. Choose a visitor with Up or Down. A opens KEEP confirmation. Press A again to recruit that visitor. The first starter joins the party. Later recruits enter storage.
+3. If the footer offers DRAW, press B to preview the named object. A confirms the exchange and releases that visitor. B cancels the preview. Only the indicated visitor at that station with that input lure can produce that object.
+4. A successful choice spends one copy and records the visit. Previewing, cancelling or failing to store the creature or award the object spends nothing.
 
-> **Fishing.** Shellstone’s Conelet grants Fine Water at 75% per attempt. Other Water draws yield Pure Water. Fishing spends the highest available Water tier first.
+## Discovery chains
 
-## Proposed collectible lure routes
+There are 28 common visits, seven regional objects and three secret objects. Follow each chain by releasing the visitor in parentheses. At the last station KEEP one of the three secret visitors. Repeat the chain to collect its siblings.
 
-Collect 14 lure designs. Spirit, Water, Wind and Earth are renewable and work at every station. Seven regional lures and three secret lures each have a destination. Quality still affects Water fishing and counts as one design in the lure book. Fossil sites remain lure-free.
-
-Each station and lure pair attracts three visitors. **KEEP** recruits one. Where a visitor can **DRAW**, the preview shows the guaranteed next lure. Release that visitor to take the lure away with you. The same creature found at another station or with another lure cannot unlock that step. Preview and cancellation are free. Either confirmed choice costs one input lure. Failed transactions spend nothing.
-
-Read across each row. At each of the first three stops, use the named lure and release the visitor in parentheses. At the last stop, keep one of the three secrets.
-
-| First draw | Second draw | Third draw | Final visit | Choose one |
+| First DRAW | Second DRAW | Third DRAW | Last visit | Choose one |
 |---|---|---|---|---|
-| Shellstone · Spirit (EchoPearl) | Crystal · Pearl (GeodeGuard) | Dewcap · Prism (GroveKeeper) | Dewcap · Elder | Dragon, FernPrint, LilyStar |
-| Trail · Wind (Cloud) | Huskfield · Amber (Syrupip) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonlight | Staglet, SugarGlass, Thimble |
-| Dewcap · Earth (SaplingSage) | Huskfield · Spore (GranaryWeevil) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonlight | Staglet, SugarGlass, Thimble |
-| Market · Water (Cuircuit) | Grotto · Static (OrbitRelic) | Shellstone · Ancient (ReefReaper) | Grotto · Abyss | TearDrop, Pyrite, TriloBit |
+| Shellstone · Bell (EchoPearl) | Crystal · Pearl (GeodeGuard) | Dewcap · Quartz (GroveKeeper) | Dewcap · Old Seed | Dragon, FernPrint, LilyStar |
+| Trail · Dandelion (Cloud) | Huskfield · Sap (Syrupip) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, SugarGlass, Thimble |
+| Dewcap · Acorn (SaplingSage) | Huskfield · Mushroom (GranaryWeevil) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, SugarGlass, Thimble |
+| Market · Sponge (Cuircuit) | Grotto · Battery (OrbitRelic) | Shellstone · Tooth (ReefReaper) | Grotto · Scale | TearDrop, Pyrite, TriloBit |
 
-Amber and Spore converge on Honeycomb. Dragon requires all three draws and a fresh Elder visit at Dewcap. Replace the nine ordinary offers that previously gave away secrets, including the Earth shortcut to Dragon. Keep all 28 ordinary trios available alongside ten new visits.
+## Lure book
 
-The lure book permanently records each discovery on acquisition and marks each station route used on a successful KEEP or DRAW. Spending the last copy preserves the entry. Track creature ownership separately. Repeat a chain to complete its trio. Routes require access to the station and the input lure, with no extra story flags. Keep the current pacing of six manual steps to tracks and twelve to ready.
+Open LURE BOOK under COMPENDIUM in the world menu. F records first acquisition. H indicates a copy in the bag, including a reserved one. A opens the illustrated source guide for any object. Up and Down browse alternate sources. First acquisition unlocks field notes and visitors permanently. Press A to advance and B to return to the list. On the visitor page, Up and Down browse applicable stations. USED marks successful visits separately from owning a creature.
 
-Explore the [interactive lure atlas](../lure-atlas.html) or compare all 38 visits in the [route table](../lure-routes.md).
+Edit [lure flavor text](../../data/text/lure-flavor.md) under the numbered headings. The native compiler wraps each note into three lines of up to 24 characters and reports overflow. Explore the [lure book](../lure-book.html), [interactive atlas](../lure-atlas.html) or [route table](../lure-routes.md).

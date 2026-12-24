@@ -113,11 +113,9 @@ void menuRunDialogs(FxTest &test) {
 }
 
 // --- Lure picker -----------------------------------------------------------
-// Five visible rows, two name parts each. Open and a window scroll resolve
-// the window; in-window cursor moves and steady frames do not. The P10
-// modal flow reads lure names on open/scroll, offer names+options on offer
-// entry, and the commit reads its two transition lookups on confirm; every
-// other frame reads nothing.
+// Five visible rows use direct raw lure labels, so opening and scrolling the
+// lure list resolve no name table entries. The P10 modal flow still reads
+// offer options/names on entry and commit data on confirm.
 void menuRunPicker(FxTest &test) {
     item::inventoryClear(LureZone::inventory());
     for (uint8_t id = 0; id < 6; ++id)
@@ -130,15 +128,15 @@ void menuRunPicker(FxTest &test) {
     LureZone::openPicker();
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(6),
                   F("picker lists only the six lures"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
-                  F("picker open resolves five lure rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("picker open uses raw lure labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("picker open is a transition"));
     for (uint8_t frame = 0; frame < 3; ++frame) {
         LureZone::pickerInput(0);
         LureZone::drawOverlay();
     }
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("steady picker frames read no names"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("picker render reads no metadata"));
@@ -157,8 +155,8 @@ void menuRunPicker(FxTest &test) {
     LureZone::pickerInput(LureZone::PICKER_BTN_DOWN);
     test.expectEq(LureZone::pickerWindow(), static_cast<uint8_t>(1),
                   F("the fifth cursor step scrolls the window"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
-                  F("picker scroll resolves one window"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("picker scroll uses cached raw labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("picker scroll is a transition"));
     FxReadCounter::resetFrame();
@@ -169,8 +167,8 @@ void menuRunPicker(FxTest &test) {
     LureZone::pickerInput(LureZone::PICKER_BTN_UP);
     test.expectEq(LureZone::pickerWindow(), static_cast<uint8_t>(0),
                   F("scroll-back reaches the first window"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(10),
-                  F("scroll back resolves one window"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("scroll back uses cached raw labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("picker scroll back is a transition"));
 
@@ -277,8 +275,8 @@ void menuRunPicker(FxTest &test) {
                        item::lureId(1, 0), 1);
     FxReadCounter::resetFrame();
     LureZone::openPicker();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("single-lure open resolves one row"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("single-lure open uses raw label"));
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
@@ -358,8 +356,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_B, true, bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(8),
-                  F("bag open resolves four lure rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("bag open uses raw lure labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag open is a transition"));
     FxReadCounter::resetFrame();
@@ -371,12 +369,12 @@ void menuRunWorld(FxTest &test) {
                   F("in-window bag move is steady"));
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(7),
-                  F("bag scroll resolves the shifted window"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("bag scroll uses cached raw labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag scroll is a transition"));
     for (uint8_t frame = 0; frame < 2; ++frame) collectionMenuWorldDraw(bag);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(7),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag draw reads only the cache"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("bag render reads no metadata"));

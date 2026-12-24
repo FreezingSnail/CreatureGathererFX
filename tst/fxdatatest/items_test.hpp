@@ -25,22 +25,6 @@ inline void expect_uint24_bytes(FxTest &test, const uint24_t &actual,
     }
 }
 
-inline void expect_name_table(FxTest &test, uint24_t table,
-                              const uint24_t *publishedAddresses,
-                              uint8_t count,
-                              const __FlashStringHelper *label) {
-    for (uint8_t index = 0; index < count; ++index) {
-        const uint24_t actual = FxRead::indexed24(table, index);
-        uint8_t actualBytes[3];
-        uint8_t publishedBytes[3];
-        memcpy(actualBytes, &actual, sizeof(actualBytes));
-        memcpy_P(publishedBytes, publishedAddresses + index, sizeof(publishedBytes));
-        for (uint8_t byte = 0; byte < sizeof(actualBytes); ++byte) {
-            test.expectEqIdx(actualBytes[byte], publishedBytes[byte], label, index);
-        }
-    }
-}
-
 inline void test_consumable_records(FxTest &test) {
     // Literal values from data/consumables.csv; ItemKind values are None=0,
     // Heal=1, Cure=2, and Charge=3.
@@ -65,34 +49,19 @@ inline void test_consumable_records(FxTest &test) {
 }
 
 inline void test_item_name_tables(FxTest &test) {
-    // These entries follow data/text/strings.txt declaration and table order.
-    static const uint24_t publishedLureTiers[] PROGMEM = {
-        lureTier0, lureTier1, lureTier2,
-    };
-    static const uint24_t publishedLureTypes[] PROGMEM = {
-        lureType0, lureType1, lureType2, lureType3,
-        lureType4, lureType5, lureType6, lureType7,
-    };
-    static const uint24_t publishedConsumables[] PROGMEM = {
-        consumable0, consumable1, consumable2, consumable3,
-        consumable4, consumable5, consumable6, consumable7,
-    };
-
-    expect_name_table(test, LureTierNames::LureTierNames, publishedLureTiers, 3,
-                      F("LureTierNames published address"));
-    expect_name_table(test, LureTypeNames::LureTypeNames, publishedLureTypes, 8,
-                      F("LureTypeNames published address"));
-    expect_name_table(test, ConsumableNames::ConsumableNames, publishedConsumables, 8,
-                      F("ConsumableNames published address"));
-}
-
-inline void expect_lure_name(FxTest &test, uint8_t id,
-                             const uint24_t &expectedTier,
-                             const uint24_t &expectedType) {
-    const item::ItemName actual = item::itemNameAddr(item::ItemKind::Lure, id);
-    test.expectEq(actual.parts, 2, F("lure name part count"));
-    expect_uint24_bytes(test, actual.part[0], expectedTier, F("lure tier name address"), id);
-    expect_uint24_bytes(test, actual.part[1], expectedType, F("lure type name address"), id);
+    for (uint8_t id = 0; id < 22; ++id) {
+        const item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, id);
+        test.expectEq(name.parts, 1, F("lure has one fixed-width label"));
+        expect_uint24_bytes(test, name.part[0], lureItemLabels + id * 160,
+                            F("lure label row"), id);
+        test.expectEq(name.part[1], 0, F("lure second part is empty"));
+    }
+    for (uint8_t id = 0; id < item::CONSUMABLE_COUNT; ++id) {
+        const item::ItemName name = item::itemNameAddr(item::ItemKind::Consumable, id);
+        test.expectEq(name.parts, 1, F("consumable has one fixed-width label"));
+        expect_uint24_bytes(test, name.part[0], lureItemLabels + (22 + id) * 160,
+                            F("consumable label row"), id);
+    }
 }
 
 inline void test_reward_mapping(FxTest &test) {
@@ -155,12 +124,7 @@ inline void test_items(FxTest &test) {
     test_item_name_tables(test);
     test_reward_mapping(test);
 
-    // Lure IDs are type * 3 + tier: 0 is tier/type 0/0, and 23 is 2/7.
-    const uint24_t tier0 = FxRead::indexed24(LureTierNames::LureTierNames, 0);
-    const uint24_t type0 = FxRead::indexed24(LureTypeNames::LureTypeNames, 0);
-    expect_lure_name(test, 0, tier0, type0);
-
-    const uint24_t tier2 = FxRead::indexed24(LureTierNames::LureTierNames, 2);
-    const uint24_t type7 = FxRead::indexed24(LureTypeNames::LureTypeNames, 7);
-    expect_lure_name(test, 23, tier2, type7);
+    // Common/special IDs and consumables each resolve one raw label address.
+    test.expectEq(item::itemNameAddr(item::ItemKind::Lure, 22).parts, 0,
+                  F("spare lure ID has no name"));
 }

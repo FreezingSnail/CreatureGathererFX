@@ -145,17 +145,17 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(idleWire[9], 0, "idle wire 9 zero");
 
     SaveFile bad = emptySnapshot();
-    bad.stationIdentity = static_cast<uint8_t>((2 << 5) | 1); // unknown site 2
+    bad.stationIdentity = static_cast<uint8_t>((7 << 5) | 1); // unknown site 7
     test.assert(saveFileValid(bad), false, "unknown site rejected");
     bad = emptySnapshot(); bad.stationIdentity = 0x20; // low 5 bits zero
     test.assert(saveFileValid(bad), false, "zero lure code rejected");
-    bad = emptySnapshot(); bad.stationIdentity = 13; // lure 12 beyond max supported 11
+    bad = emptySnapshot(); bad.stationIdentity = 23; // id 22 is reserved
     test.assert(saveFileValid(bad), false, "unsupported lure rejected");
     bad = emptySnapshot(); bad.stationIdentity = 1; // item 0 lure id 0
     test.assert(saveFileValid(bad), true, "item zero accepted");
-    bad = emptySnapshot(); bad.stationIdentity = 12; // max supported lure id 11
+    bad = emptySnapshot(); bad.stationIdentity = (6 << 5) | 22; // Scale in Grotto
     test.assert(saveFileValid(bad), true, "max supported lure id accepted");
-    bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(1, 0) + 1));
+    bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>((1 << 5) | 14);
     test.assert(saveFileValid(bad), false, "site 1 unsupported lure group rejected");
     bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
     test.assert(saveFileValid(bad), true, "site 1 supported group accepted");
@@ -181,9 +181,9 @@ inline void LureStationContractTest(TestSuite &suite) {
     item::Inventory wrong = {};
     item::inventoryAdd(wrong, item::ItemKind::Lure, 0, 1);
     test.assert(saveStationHoldValid(hold, wrong), false, "wrong lure hold rejected");
-    hold.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(1, 0) + 1));
+    hold.stationIdentity = static_cast<uint8_t>((1 << 5) | 14);
     item::Inventory badGroup = {};
-    item::inventoryAdd(badGroup, item::ItemKind::Lure, item::lureId(1, 0), 1);
+    item::inventoryAdd(badGroup, item::ItemKind::Lure, 13, 1);
     test.assert(saveStationHoldValid(hold, badGroup), false, "unsupported group hold rejected");
     hold.stationIdentity = 1; // item 0
     item::Inventory itemZero = {};
@@ -856,7 +856,7 @@ inline void LureStationPlacementTest(TestSuite &suite) {
     test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
                 "single lure row cached");
     test.assert(id, lureA, "single row lure id");
-    test.assert(name0 != 0 && parts == 2, true, "single row name resolved");
+    test.assert(name0 != 0 && parts == 1, true, "single row name resolved");
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     test.assert(LureStation::active(), false, "place B cancels");
     test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
@@ -1453,6 +1453,47 @@ inline void LureStationRevealTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+inline void LureStationDrawTest(TestSuite &suite) {
+    using namespace lure_station_test_detail;
+    Test test(__func__);
+    resetWorld();
+    const uint8_t lure = item::lureId(2, 1); // Trail Wind route 2
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
+    LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
+    LureStation::open(0);
+    test.assert(LureStation::drawAvailable(), false, "unmatched visitor cannot draw");
+    test.assert(LureZone::boxOfferDrawCursor(), static_cast<uint8_t>(1),
+                "draw visitor cursor");
+    test.assert(LureStation::drawReward(), static_cast<uint8_t>(12),
+                "draw reward lure");
+    test.assert(item::lureRouteUsed(2), false, "route unused before draw");
+    LureStation::input(LureZone::PICKER_BTN_A); // Reveal -> Choice
+    LureZone::setBoxOfferCursor(1);
+    test.assert(LureStation::drawAvailable(), true, "matched visitor can draw");
+    LureStation::input(LureZone::PICKER_BTN_B); // matched visitor -> DRAW
+    test.assert(LureStation::page(), LureStation::Page::DrawConfirm,
+                "B opens draw only on matched visitor");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 12),
+                static_cast<uint8_t>(0), "preview does not grant reward");
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::page(), LureStation::Page::Choice,
+                "B cancels draw preview");
+    test.assert(item::lureRouteUsed(2), false, "cancel does not mark route");
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::page(), LureStation::Page::DrawConfirm,
+                "draw preview can reopen");
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::active(), false, "draw consumes completed visit");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 12),
+                static_cast<uint8_t>(1), "draw grants reward lure");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
+                static_cast<uint8_t>(1), "draw consumes held bait");
+    test.assert(item::lureRouteUsed(2), true, "draw marks route used");
+    suite.addTest(test);
+}
+
 inline void LureStationSuite(TestRunner &runner) {
     TestSuite suite("Lure station contract");
     LureStationContractTest(suite);
@@ -1470,6 +1511,7 @@ inline void LureStationSuite(TestRunner &runner) {
     LureStationStationTriplesTest(suite);
     LureStationCommitTest(suite);
     LureStationRevealTest(suite);
+    LureStationDrawTest(suite);
     LureStationRevalidateRefusalTest(suite);
     lure_station_test_detail::resetWorld();
     runner.addTestSuite(suite);

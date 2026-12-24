@@ -79,8 +79,11 @@ keep your progress. You can keep filling the book after the last captain.
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
 to earn lures, deposit one at a gathering box, then walk 12 steps and return.
-Each visit offers three choices. Fishing, fossils and evolution also help
-complete the collection.
+Each visit offers three choices. A confirms KEEP. If the footer shows DRAW,
+press B to preview the reward and A to exchange that visitor for the next lure.
+Press B again to cancel. Open LURE BOOK below COMPENDIUM to browse all 14
+objects and view completed visits. See the [lure book](docs/lure-book.html)
+and [38 station routes](docs/lure-routes.md).
 
 Each wild victory trains all surviving party members, including those
 you never sent out. Bring new recruits along to catch up. If a creature
@@ -92,9 +95,9 @@ The level cap is 24 (13,824 XP). After level 8, each creature gains half
 its previous additional HP, rounded up. Older saves keep their creatures
 and collection progress, with XP and HP limited to the new maximums.
 
-Both capsule creatures appear in the wild in Market City. Try a Spirit lure
-at the city box for Item1 or a Water lure for Item2. Item1 evolves at level 14.
-Ardu is a Wind lure choice in Fossil Grotto. Existing species IDs are unchanged.
+Both capsule creatures appear in the wild in Market City. Try a Bell
+at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
+Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
 The game loads only version 7 saves. If neither checkpoint matches the
 current format, a new game starts in Starter Town. Saving can overwrite
 older checkpoints.
@@ -107,9 +110,9 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `7b85f6f` or a newer compiler supporting
-plot-free areas and per-species lure tiers. Earlier builds require plant
-coordinates and cannot generate Conelet’s Fine Water reward. This build
+Use CreatureGathererTools commit `67b4c60` or newer for the native lure book
+and route compiler. Edit [lure notes](data/text/lure-flavor.md), then run
+`make gen`. This build
 uses save version 7 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
