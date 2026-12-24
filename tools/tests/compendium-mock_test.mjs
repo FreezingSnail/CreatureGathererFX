@@ -12,12 +12,13 @@ test('packed art, recruitment data and field notes are current',()=>{
 function demo(){
  const pixels=new Uint8Array(8192)
  const canvas={fillRect(x,y,w,h){
+  assert.ok(['#ffffff','#000000'].includes(this.fillStyle))
   assert.ok(x>=0&&y>=0&&x+w<=128&&y+h<=64,[x,y,w,h].join(','))
-  for(let j=y;j<y+h;j++)pixels.fill(+(this.fillStyle==='#d5eda3'),j*128+x,j*128+x+w)
+  for(let j=y;j<y+h;j++)pixels.fill(+(this.fillStyle==='#ffffff'),j*128+x,j*128+x+w)
  }}
  function element(){return {style:{},dataset:{},children:[],getContext:()=>canvas,append(b){this.children.push(b)},
   setAttribute(){},replaceChildren(...els){this.children=els},querySelectorAll(){return this.children}}}
- const elements={cart:{textContent:data}}
+ const elements={cart:{textContent:data},logo:{getContext:()=>({fillRect(){}})}}
  const document={getElementById:id=>elements[id]??=element(),querySelectorAll:()=>[],createElement:element}
  const env={document,window:{addEventListener(){}},Option:function(){},atob,pixels,assert}
  runInNewContext(html.split('<script>')[1].split('</script>')[0]+
@@ -118,8 +119,7 @@ test('only the full habitat page maps the seven regions after the field note',()
  assert.equal(d.info().length,1)
  assert.equal(d.info()[0][0],'Habitat')
  d.log[0]=2
- assert.equal(d.info()[1][0],'Field note')
- assert.equal(d.info()[2][0],'Habitat')
+ assert.equal(d.info()[1][0],'Habitat')
  d.input('a');d.input('a')
  assert.equal(d.screen()[1],1)
  d.input('right')
@@ -185,4 +185,15 @@ test('bag shows supply art and held lures, and inspection preserves stock and cu
  assert.equal(d.screen()[1],1)
  d.input('b');d.input('b')
  assert.equal(d.screen()[0],0)
+})
+
+test('the initial zoom and first compendium zoom show flavor next to the portrait',()=>{
+ const d=demo()
+ assert.equal(d.screen()[0],1)
+ assert.equal(d.screen()[1],1)
+ for(const view of [1,4,5]){
+  d.go(view);d.input('a')
+  for(const y of [25,33,41])
+   assert.ok(d.pixels.slice(y*128,(y+6)*128).some((bit,i)=>bit&&i%128>=52))
+ }
 })
