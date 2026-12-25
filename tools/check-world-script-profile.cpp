@@ -49,7 +49,7 @@ constexpr std::size_t kMaxArenaBouts = 8;     // AR-1 arena bout ids 0..7
 constexpr std::size_t kMaxStationPhase = 4;   // empty, baited, tracks, ready, busy
 constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
-constexpr std::size_t kMaxTextPages = 256;    // uint8_t dialog page index
+constexpr std::size_t kMaxTextPages = 1024;   // matches the cgfx-tools text bank
 constexpr std::size_t kMaxBattleBodyBytes = 24; // battle slot text buffer
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
 

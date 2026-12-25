@@ -1034,22 +1034,19 @@ int main() {
                 "non-decimal packed fieldSources.txt count accepted");
     }
 
-    // Compact dialog queue page bound: 256 distinct u8 page IDs are
-    // addressable (index 255 accepted); a 257-page table is rejected so the
-    // u8 queue index can never truncate an authored page ID.
+    // The six-entry queue accepts two-byte page IDs through 0x03ff.
     {
         Bytes image = templateImage();
-        putBody(image, 2048, {oc(EventOpcode::Say), 1, 0, 255,
-                              oc(EventOpcode::End)});
-        const Bytes text256 = makeTextTable(256);
-        require(accepts(image, text256),
-                "256-page text table with index 255 rejected");
-        const Bytes text257 = makeTextTable(257);
+        const Bytes full = makeTextTable(1024);
+        putBody(image, 2048, sayBody(1023));
+        require(accepts(image, full), "page 1023 rejected");
         std::string diagnostic;
-        require(!accepts(image, text257, &diagnostic),
-                "257-page text table accepted");
-        require(diagnostic.find("maximum 256") != std::string::npos,
-                "257-page diagnostic lacks the 256 page bound");
+        require(!accepts(image, makeTextTable(1025), &diagnostic),
+                "1025-page text table accepted");
+        require(diagnostic.find("maximum 1024") != std::string::npos,
+                "missing 1024-page bound");
+        putBody(image, 2048, sayBody(1024));
+        rejectsAt(image, full, 2048, 0, "Say text index 1024");
     }
 
     // Battle text bodies fit the 24-byte reader buffer including End.

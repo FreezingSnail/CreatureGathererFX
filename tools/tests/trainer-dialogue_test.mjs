@@ -58,7 +58,7 @@ test('trainer greetings preserve all fights and provide distinct challenge pages
   }
 })
 
-test('deduplicated dialogue pages stay within the 256-page text bank', () => {
+test('deduplicated dialogue pages stay within the 1024-page text bank', () => {
   const allPages = new Set()
   const addBody = body => { for (const page of authoredPages(body)) allPages.add(page) }
   for (const {script} of map.scripts) {
@@ -74,5 +74,5 @@ test('deduplicated dialogue pages stay within the 256-page text bank', () => {
       }
     }
   }
-  assert.ok(allPages.size <= 256, `${allPages.size} unique pages exceed the text bank`)
+  assert.ok(allPages.size <= 1024, `${allPages.size} unique pages exceed the text bank`)
 })

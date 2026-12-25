@@ -138,8 +138,8 @@ inline void test_dialogs(FxTest &test) {
         dialogMenu.clear();
     }
 
-    // Queue edge: page ID 255 is a live u8 entry (the host profile bounds
-    // authored pages to 256), distinct from an actually empty queue. An
+    // Queue edge: page ID 1023 is a live u16 entry (the host profile bounds
+    // authored pages to 1024), distinct from an actually empty queue. An
     // empty queue streams no panel and leaves the framebuffer untouched;
     // out-of-range indices are rejected before packing, so no runtime bound.
     {
@@ -151,9 +151,9 @@ inline void test_dialogs(FxTest &test) {
         for (uint16_t i = 0; i < 3 * 128u; ++i)
             if (screen()[i] != 0xA5) untouched = false;
         test.expectEq(untouched, true, F("empty queue leaves panel untouched"));
-        test.expectEq(dialogMenu.pushScriptPage(255, false), true,
+        test.expectEq(dialogMenu.pushScriptPage(1023, false), true,
                       F("max page id queued"));
-        test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(255),
+        test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(1023),
                       F("max page id retained"));
         test.expectEq(dialogMenu.peek(), true,
                       F("max page id is not the empty queue"));

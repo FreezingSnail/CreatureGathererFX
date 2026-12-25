@@ -92,9 +92,9 @@ void menuRunDialogs(FxTest &test) {
 
     FxReadCounter::resetFrame();
     test.expectEq(dialogMenu.peek(), false, F("empty queue has no head"));
-    test.expectEq(dialogMenu.pushScriptPage(255, false), true,
+    test.expectEq(dialogMenu.pushScriptPage(1023, false), true,
                   F("max page dialog accepted"));
-    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(255),
+    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(1023),
                   F("max page id retained"));
     test.expectEq(dialogMenu.peek(), true,
                   F("max page id is not the empty queue"));

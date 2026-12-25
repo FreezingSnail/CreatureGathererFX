@@ -729,14 +729,18 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(5), "repeat page 1");
     test.assert(dialogText(1), static_cast<uint16_t>(5), "repeat page 2");
 
-    // Full 8-bit page ID: index 255 (high byte zero) stores exactly.
-    const uint8_t maxPage[] = {op(EventOpcode::Say), 1, 0, 255};
-    loadBody(slot, maxPage, sizeof(maxPage));
+    // A single span crosses the low-byte boundary and reaches the bank end.
+    const uint8_t wide[] = {op(EventOpcode::Say), 3, 0, 255, 1, 0, 3, 255};
+    loadBody(slot, wide, sizeof(wide));
     resetState();
-    vm.runBody(slot, sizeof(maxPage) + 1, EventFacts());
-    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                "page 255 queues");
-    test.assert(dialogText(0), static_cast<uint16_t>(255), "page 255 id");
+    vm.runBody(slot, sizeof(wide) + 1, EventFacts());
+    test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3), "wide span queues");
+    test.assert(dialogText(0), static_cast<uint16_t>(255), "legacy page 255");
+    dialogMenu.popMenu();
+    test.assert(dialogText(0), static_cast<uint16_t>(256), "page 256 after pop");
+    test.assert(dialogMenu.moreMask, static_cast<uint8_t>(1), "wide span continues");
+    dialogMenu.popMenu();
+    test.assert(dialogText(0), static_cast<uint16_t>(1023), "bank end after pop");
 
     // Six pages fill the queue exactly.
     const uint8_t sixPages[] = {op(EventOpcode::Say), 6, 0, 0, 0, 1, 0, 2,

@@ -202,3 +202,11 @@ Luna authored the initial map. Integrated an optional 3-1-2 switch puzzle, with 
 The full audio-enabled FX build went from 29,674 to 29,398 of 29,696 bytes. Free flash rose from 22 to 298 bytes. Static RAM stayed at 1,905 bytes. Reusing packed terrain reads saved 182 bytes. Row packing and shared coordinate handling saved another 72. Disabling early inlining, tree reassociation and tree bit CCP for the shipping FX C++ build saved 22 more. Link-only experiments and removal of already discarded paths offered no gain. Recheck the compiler choices as the campaign grows.
 
 Added round-trip coverage for all 128 values at each of 45 window positions and cache misses. Full `make -j1 final-gate` passed in `build/final-gate/20261224T232613Z-3842` with 59 selected device suites, the audio read counter and the shipping RAM report.
+
+## CreatureGathererFX-ikjd · 1,024 scripted dialogue pages
+
+The VM now reads both bytes of each existing big-endian Say reference. The six-entry dialog queue stores uint16_t IDs. The host profile and sibling CreatureGathererTools compiler cap the bank at 1,024 pages. The compiler edit is local to the sibling working tree in crates/core/src/builder.rs. Rebuild cgfx-tools when adopting this change. Old firmware truncates high IDs, so pair expanded content with the new firmware.
+
+The initial Rust test referenced a nonexistent MapArtifacts field. Updated it to check the emitted text and script bytes. All 59 builder tests then passed offline, including the 1,024-page bank and overflow case. Both trainer dialogue tests passed. Full make -j1 final-gate passed in build/final-gate/20261225T011953Z-64500 with 59 selected suites and audio smoke. FX program grew from 29,398 to 29,416 bytes (280 free) and static RAM from 1,905 to 1,911 bytes. The production bank still contains 256 pages. The isolated four-quest study compiled and passed the script profile and world validation with 261 pages and no dialogue cuts. No quest content was added to the production map.
+
+Follow-up CreatureGathererFX-mv5j tracks reducing FX data. Measure the cost of storing both text.bin and pre-rendered dialogPanels.bin. Evaluate omitting redundant shipping data or compacting panels while retaining reference checks and measuring runtime costs. A full bank would use 40,962 bytes of text plus 393,216 bytes of panels. Only authored pages are packed.

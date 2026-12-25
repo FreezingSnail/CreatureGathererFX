@@ -4,7 +4,7 @@ bool DialogMenu::peek() {
     return dialogCount != 0;
 }
 
-bool DialogMenu::pushScriptPage(uint8_t index, bool morePages) {
+bool DialogMenu::pushScriptPage(uint16_t index, bool morePages) {
     if (dialogCount >= 6) {
         return false;
     }

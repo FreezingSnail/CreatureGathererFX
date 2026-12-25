@@ -31,7 +31,7 @@
 // returns at most one four-byte request {kind, a, b, c} by value. No slot
 // pointer is stored or escapes, and the core never mutates
 // gameState.playerLocation — applying a Warp is the caller's job. Say queues
-// through dialogMenu (u8 page id + continuation) and Set/ClearFlag mutate
+// through dialogMenu (u16 page id + continuation) and Set/ClearFlag mutate
 // gameState flags immediately. Terminal effects (Warp/Picker/Train/Field/
 // Shop/Arena/Station/Move) are returned, not entered; the caller (World)
 // consumes the returned request directly. Heal executes immediately on the

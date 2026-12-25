@@ -59,7 +59,7 @@ void DialogTest(TestSuite &suite) {
     test.assert(dialog.pushScriptPage(8, false), false, "seventh script page rejected");
     test.assert(dialog.dialogCount, static_cast<uint8_t>(6), "refused page changes nothing");
 
-    // Full 8-bit page ID range and continuation survive a single push/pop.
+    // Legacy 8-bit boundary and continuation survive a single push/pop.
     dialog.clear();
     test.assert(dialog.pushScriptPage(255, true), true, "page 255 push accepted");
     test.assert(dialog.pageIndex[0], static_cast<uint16_t>(255), "page 255 retained");
