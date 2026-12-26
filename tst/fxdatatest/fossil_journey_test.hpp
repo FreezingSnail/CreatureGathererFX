@@ -59,6 +59,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
            (static_cast<uint16_t>(static_cast<uint16_t>(y) << 8));
 }
+constexpr uint8_t TOOTH = 18;
 constexpr uint8_t ITEM5 = 5;
 constexpr uint8_t ITEM2 = 2;
 constexpr uint16_t MISS_SEED = 1;
@@ -355,6 +356,16 @@ bool allRegions() {
            gameState.flags[2] == 0x30;
 }
 
+bool keepFieldOffer(uint8_t lure) {
+    return pressA() && LureZone::pickerOpen() && LureZone::pickerCount() == 1 &&
+           pressA() && LureStation::page() == LureStation::Page::Reveal &&
+           item::heldLure() == lure &&
+           pressA() && LureStation::page() == LureStation::Page::Choice &&
+           pressA() && LureStation::page() == LureStation::Page::Confirm &&
+           pressA() && !LureStation::active() && LureStation::openOverlay() &&
+           pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
+}
+
 // Production packed FieldSources row membership plus stored-record fields.
 bool recordBelongs(uint8_t slot, uint8_t row, uint8_t level) {
     StoreRecord record = {};
@@ -619,37 +630,26 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek();
     pressA();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM5, 2);
-    JOURNEY_CHECK(ok); // rest/sign; seeded Water lures for field coverage
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, TOOTH, 1);
+    JOURNEY_CHECK(ok); // rest/sign and both field baits
 
     // --- lake fishing (source 2 tier 2) and ammonite bed (source 3) --------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_FISH)) &&
          WorldEngine::location() == at(125, 80);
     face(Direction::UP);
-    ok &= pressA() && FieldSource::outcome() == FieldSource::Preview &&
-          occupiedRecords() == 1 && lureCount(ITEM5) == 2 &&
-          pressA() && FieldSource::dialogOpen() &&
-          FieldSource::outcome() ==
-              static_cast<uint8_t>(FieldSource::Stored) &&
-          lureCount(ITEM5) == 1 && lureCount(ITEM2) == 0 &&
+    ok &= keepFieldOffer(ITEM5) && lureCount(ITEM5) == 1 &&
+          lureCount(TOOTH) == 1 && lureCount(ITEM2) == 0 &&
           occupiedRecords() == 2 && recordBelongs(1, 6, 14);
-    pressA();
-    ok &= !FieldSource::dialogOpen();
     JOURNEY_CHECK(ok); // lake fish
 
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_FOSSIL)) &&
          WorldEngine::location() == at(118, 77);
     face(Direction::UP);
-    ok &= pressA() && FieldSource::outcome() == FieldSource::Preview &&
-          occupiedRecords() == 2 && lureCount(ITEM5) == 1 &&
-          pressA() && FieldSource::dialogOpen() &&
-          FieldSource::outcome() ==
-              static_cast<uint8_t>(FieldSource::Stored) &&
-          lureCount(ITEM5) == 1 && lureCount(ITEM2) == 0 &&
+    ok &= keepFieldOffer(TOOTH) && lureCount(ITEM5) == 1 &&
+          lureCount(TOOTH) == 0 && lureCount(ITEM2) == 0 &&
           occupiedRecords() == 3 && recordBelongs(2, 7, 14);
-    pressA();
-    ok &= !FieldSource::dialogOpen();
     JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------

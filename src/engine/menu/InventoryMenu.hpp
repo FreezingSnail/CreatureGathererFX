@@ -56,6 +56,8 @@ struct LurePickerRowCache {
 union WorldOverlayRows {
     InventoryMenu bag;
     LurePickerRowCache lure;
+    // A field visit replaces the closed lure picker with one packed catch row.
+    uint8_t field[12];
 };
 #ifdef __AVR__
 static_assert(sizeof(LurePickerRowCache) == 35,

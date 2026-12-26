@@ -6,7 +6,7 @@ The Compendium goal counts every species owned at least once. There are 78 start
 
 ## Fishing and fossils
 
-Each interaction rolls one find and shows its name and portrait. A keeps it. B declines and ends this attempt. Fishing selects the highest available unreserved Sponge. Only a successful KEEP spends it. Fossils require no lure. A declined find adds no ownership mark.
+Choose a lure and watch the reveal or skip it with A. Scroll with Up or Down to see all ten slots for that lure. Reopening the same list gives the same choices. Press A to select a creature and A again to confirm KEEP. Cancelling or failing to store a creature costs nothing. A successful KEEP costs one Sponge for fishing or Shellstone fossils, or one Tooth for Grotto fossils.
 
 ## Releasing creatures
 

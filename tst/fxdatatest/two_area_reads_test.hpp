@@ -158,7 +158,6 @@ void test_two_area_reads(FxTest &test) {
     LureStation::close();
     pressT(test);
     FieldSource::reset();
-    FieldSource::setRngForTest(+[](uint8_t, uint8_t) -> uint8_t { return 1; });
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
     const uint8_t water = item::lureId(1, 2);
@@ -180,13 +179,19 @@ void test_two_area_reads(FxTest &test) {
     };
     placeAt(17, 74, Direction::UP);
     WorldEngine::setInteractionScriptForTest(kFishSlot);
-    ok = pressA() && FieldSource::outcome() == FieldSource::Preview &&
+    ok = pressA() && LureZone::pickerOpen() && LureZone::pickerCount() == 1 &&
+         pressA() && LureStation::page() == LureStation::Page::Reveal &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 1 &&
-         item::heldLure() == LureStation::LURE_NONE && !LureStation::active();
-    ok &= pressA() && FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0;
+         item::heldLure() == water && LureStation::active();
+    FxReadCounter::resetFrame();
+    worldFrame(0, 0);
+    ok &= FxReadCounter::exact(0) && FxReadCounter::markUpdate();
+    ok &= pressA() && LureStation::page() == LureStation::Page::Choice &&
+          pressA() && LureStation::page() == LureStation::Page::Confirm &&
+          pressA() && !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0 &&
+          pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     test.expectEq(ok, true, F("fishing uses released bait"));
-    FieldSource::dismiss();
     test.report(F("test_two_area_reads"));
 }
 } // namespace two_area_reads_detail

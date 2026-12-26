@@ -95,8 +95,10 @@ for row in json.loads(catalog.read_text())["checkpoints"]:
     designs = {i // 3 if i < 12 else i - 8 for i in items}
     if row["id"] == "postgame_east":
         assert designs == set(range(14))
-    if row["id"] == "field_fishing":
-        assert 5 in items
+    if row["id"] in ("field_fishing", "field_fossil"):
+        assert {4, 5} <= items
+    if row["id"] == "region_fossil":
+        assert {5, 18} <= items
     raw = (catalog.parent / row["save"]).read_bytes()
     ledger = raw[0x2000 + 16 + 16:0x2000 + 16 + 27]
     assert int.from_bytes(ledger, "little") == sum(1 << d for d in designs), row["id"]

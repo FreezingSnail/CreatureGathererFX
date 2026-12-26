@@ -24,8 +24,8 @@ starts with all 14 lure designs in the bag.
 
 | Number | Checkpoint ID | What to try |
 |---|---|---|
-| 17 | `field_fishing` | Face north at (17,74) and press A. Decline with B, then keep a fish with A. Only the successful KEEP should cost a Pure Sponge. |
-| 18 | `field_fossil` | Face north at (26,82) and press A. Check the portrait, then decline or keep. Neither choice spends a lure. |
+| 17 | `field_fishing` | Face north at (17,74) and press A. Choose a Sponge and browse with Up or Down. Cancel with B and try again. KEEP spends one selected Sponge. |
+| 18 | `field_fossil` | Face north at (26,82) and press A. Choose a Sponge. Check that cancelling costs nothing and a successful KEEP spends one Sponge. |
 | 19 | `collection_release` | Open COLLECTION and select the spare outside the party. Scroll past party slot three. Cancel with B, then try A to release. Confirm the party copy and the Compendium mark remain. |
 
 ## Optional Finder picker

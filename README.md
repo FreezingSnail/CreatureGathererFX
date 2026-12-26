@@ -81,9 +81,10 @@ Press **A** to inspect an unlocked entry. Use **A** or Right to advance,
 and **B** or Left to go back. Related entries use catalog numbers to keep
 undiscovered names hidden. Choose Save and confirm with A to keep discoveries between sessions.
 
-At fishing spots and fossil sites, look at the name and portrait before
-choosing **A KEEP** or **B DECLINE**. Only a successful fishing KEEP costs
-a Sponge. Fossils are free. Declining leaves your collection unchanged.
+Choose a Sponge to fish or to dig at Shellstone. At the Grotto dig, use a
+Tooth. To get one, take a Battery to the Grotto box and DRAW from OrbitRelic.
+Use Up and Down to browse the full list. Only a successful KEEP spends a lure.
+Cancelling and reopening with the same lure shows the same choices.
 
 To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
@@ -233,9 +234,9 @@ unchanged. Music data reads use the separate audio read category and never consu
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,058 of 29,696 bytes of flash** and
-**1,908 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, measured 2026-12-26). That leaves 638 bytes of flash and 652 bytes of
+The shipping build with music uses **29,192 of 29,696 bytes of flash** and
+**1,904 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
+LTO, measured 2026-12-26). That leaves 504 bytes of flash and 656 bytes of
 static SRAM. Use `make ram` to check
 the current budget. The image uses `FX_DATA_PAGE` at `0xdf67`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`

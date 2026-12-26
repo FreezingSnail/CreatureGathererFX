@@ -25,21 +25,6 @@
 
 namespace field_source_test_detail {
 
-uint8_t hostSlot = 1;
-uint8_t hostRngCalls = 0;
-uint8_t hostRngLower = 0xFF;
-uint8_t hostRngUpper = 0xFF;
-uint8_t hostRng(uint8_t lower, uint8_t upper) {
-    ++hostRngCalls;
-    hostRngLower = lower;
-    hostRngUpper = upper;
-    return hostSlot;
-}
-void resetHostRng() {
-    hostRngCalls = 0;
-    hostRngLower = 0xFF;
-    hostRngUpper = 0xFF;
-}
 uint8_t lureCount(uint8_t id) {
     return item::inventoryCount(player.inventory, item::ItemKind::Lure, id);
 }
@@ -96,685 +81,208 @@ void fieldRequest(uint8_t source) {
     worldInteractionFake::requestA = source;
 }
 
-void worldAFrame() {
-    worldInteractionFake::pressedA = true;
+void edge(uint8_t buttons) {
+    FxReadCounter::resetFrame();
+    worldInteractionFake::pickerButtons = buttons;
+    worldInteractionFake::pressedA = buttons & LureZone::PICKER_BTN_A;
     WorldEngine::runMap(worldState());
     worldInteractionFake::pressedA = false;
+    worldInteractionFake::pickerButtons = 0;
 }
 
-// Existing transaction cases press A through both the new preview and its
-// confirmation. Preview-specific cases use worldAFrame() directly.
-void freshFrame() {
-    worldAFrame();
-    if (FieldSource::outcome() == FieldSource::Preview) worldAFrame();
+constexpr uint8_t accept = LureZone::PICKER_BTN_A;
+constexpr uint8_t cancel = LureZone::PICKER_BTN_B;
+constexpr uint8_t down = LureZone::PICKER_BTN_DOWN;
+constexpr uint8_t up = LureZone::PICKER_BTN_UP;
+
+void openSource(uint8_t source) {
+    faceField();
+    fieldRequest(source);
+    edge(accept);
+}
+
+uint8_t selected() {
+    uint8_t species = 255;
+    uint24_t name = 0;
+    LureZone::boxOfferName(LureStation::cursor(), species, name);
+    return species;
+}
+
+void preview(uint8_t source, uint8_t bait, uint8_t slot) {
+    openSource(source);
+    while (bait--) edge(down);
+    edge(accept);
+    edge(accept);
+    while (slot--) edge(down);
+    edge(accept);
+}
+
+// Stop at the station result so the host can verify the exact refusal code.
+// Device journeys exercise world dispatch and the subsequent VM dialogue.
+uint8_t commit() {
+    LureStation::input(accept);
+    if (LureStation::page() == LureStation::Page::Reveal) LureStation::input(accept);
+    return LureStation::takePendingResult();
 }
 
 } // namespace field_source_test_detail
 
 inline void FieldSourceSuite(TestRunner &runner) {
     using namespace field_source_test_detail;
-    TestSuite suite("Field source fossil direct result");
-    Test test("FF-2 field source fossil consumer");
-
-    // Preview is read-only. B declines a sampled fossil without storing it;
-    // the same preview can instead be accepted with a fresh A.
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2;
-    FieldSource::setRngForTest(hostRng);
-    FxReadCounter::resetFrame();
-    worldAFrame();
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
-                "fossil action opens a preview");
-    test.assert(FieldSource::previewSpecies(), static_cast<uint8_t>(15),
-                "preview identifies the sampled fossil");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "preview stores no fossil");
-    test.assert(journalCount(), static_cast<uint16_t>(0),
-                "preview writes no journal");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "preview reads only source definition and offer row");
-    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    worldInteractionFake::pickerButtons = 0;
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Closed),
-                "fresh B declines the fossil preview");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "declined fossil is not stored");
-    test.assert(journalCount(), static_cast<uint16_t>(0),
-                "decline writes no journal");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
-                "decline frame performs no data reads");
-
-    resetAll();
-    addLure(item::lureId(1, 2), 1);
-    faceField();
-    fieldRequest(1);
-    hostSlot = 1;
-    FieldSource::setRngForTest(hostRng);
-    worldAFrame();
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
-                "fishing action opens a preview");
-    test.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                "fishing preview spends no lure");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "fishing preview stores no creature");
-    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
-    WorldEngine::runMap(worldState());
-    worldInteractionFake::pickerButtons = 0;
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Closed),
-                "fresh B declines the fishing preview");
-    test.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                "declining fishing preserves the selected lure");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "declining fishing stores nothing");
-
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2;
-    FieldSource::setRngForTest(hostRng);
-    worldAFrame();
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Preview),
-                "accepted sample begins on a preview");
-    worldAFrame();
-    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                "fresh A accepts the preview");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "accept stores exactly one fossil");
-    test.assert(journalCount(), static_cast<uint16_t>(1),
-                "accept publishes one store record");
-
-    // Success: the first fresh A samples a preview; the helper's next fresh A
-    // accepts it, builds a box-compatible record and opens the result page.
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2; // fixture fossil row slot 2 -> species 15
-    FieldSource::setRngForTest(hostRng);
-    FxReadCounter::resetFrame();
-    freshFrame();
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "fossil success outcome");
-    test.assert(FieldSource::dialogOpen(), true, "outcome page open");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "fixture reads the definition and table row, local mask is free");
-    test.assert(FxReadCounter::markUpdate(), true,
-                "field transition leaves zero update reads");
-    StoreRecord stored = {};
-    test.assert(storeRead(0, stored), true, "stored record readable");
-    test.assert(stored.id, static_cast<uint8_t>(15), "selected species stored");
-    test.assert(stored.exp, levelExpThreshold(4), "empty party clamps to min level 4");
-    test.assert(stored.attackMask, readCreatureMask(15), "attack mask matches box encoding");
-    test.assert(stored.hpEncoded, static_cast<uint8_t>(0), "full HP encoding");
-    test.assert(stored.reserved[0] | stored.reserved[1] | stored.reserved[2],
-                static_cast<uint8_t>(0), "reserved bytes zero");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(1), "one record stored");
-    test.assert(player.party[0].occupied(), false, "field never installs a party member");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 0),
-                static_cast<uint8_t>(0), "fossil consumes no bag item");
-    test.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0), "no flag set");
-    test.assert(gameState.playerLocation, static_cast<uint16_t>((7U << 8) | 64U),
-                "field does not move the player");
-    test.assert(dialogMenu.peek(), false, "outcome is its own fixed page");
-
-    // Fresh B while the outcome page is open must neither open the root menu
-    // nor dismiss/re-trigger the field source.
-    const uint8_t runBeforeB = worldInteractionFake::readCount;
-    const uint16_t scriptsBeforeB = worldInteractionFake::runCount;
-    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
-    worldInteractionFake::pressedA = false;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    test.assert(collectionMenuWorldOpen(), false,
-                "fresh B cannot open root menu over outcome page");
-    test.assert(collectionMenuWorldPage(), CollectionPage::Closed,
-                "root menu stays closed over outcome page");
-    test.assert(FieldSource::dialogOpen(), true,
-                "fresh B does not dismiss outcome page");
-    test.assert(worldInteractionFake::readCount, runBeforeB,
-                "fresh B reads no script");
-    test.assert(worldInteractionFake::runCount, scriptsBeforeB,
-                "fresh B does not re-trigger source");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "fresh B stores nothing");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
-                "fresh B blocked frame reads no metadata");
-    worldInteractionFake::pickerButtons = 0;
-
-    // World freezes while the page is open: held direction/fresh A-off frame
-    // reads nothing and cannot trigger another source roll or step.
-    const uint8_t searchesBefore = worldInteractionFake::readCount;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
-                "frozen outcome frame reads no metadata");
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "outcome persists while no fresh A arrives");
-    test.assert(worldInteractionFake::readCount, searchesBefore,
-                "frozen page does not rerun the script");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "held frame stores nothing");
-
-    // Fresh A dismisses the page once; the dismissing edge never triggers a
-    // second field action on the same frame.
-    freshFrame();
-    test.assert(FieldSource::dialogOpen(), false, "fresh A dismisses the page");
-    test.assert(worldInteractionFake::readCount, searchesBefore,
-                "dismiss frame does not rerun the script");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "dismiss frame stores nothing");
-
-    // Repeatable on the next fresh A; party average clamps to level_max 6.
-    player.party[0].id = 0;
-    player.party[0].level = 10;
-    faceField();
-    fieldRequest(0);
-    FxReadCounter::resetFrame();
-    freshFrame();
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "repeat fossil scan stores again");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(2),
-                "repeat scan adds one stable slot");
-    StoreRecord second = {};
-    storeRead(1, second);
-    test.assert(second.id, static_cast<uint8_t>(15), "repeat species roll");
-    test.assert(second.exp, levelExpThreshold(6), "party average clamps to max level 6");
-    FieldSource::dismiss();
-    faceField();
-    fieldRequest(0);
-
-    // CollectionFull refusal: 128 occupied slots, no write, full page.
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 0;
-    FieldSource::setRngForTest(hostRng);
-    StoreRecord fill = {};
-    fill.id = 0;
-    fill.exp = 27;
-    fill.attackMask = 2;
-    uint8_t fillSlot = 255;
-    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
-        test.assert(storeAdd(fill, fillSlot), true, "fill collection");
-        if ((i & 15) == 15) bareSave();
+    using Page = LureStation::Page;
+    using Result = LureZone::BoxResult;
+    TestSuite suite("Fishing and fossil visits");
+    Test test("Field picker and deterministic browsing");
+    const uint8_t sponge = item::lureId(1, 0);
+    const uint8_t other = item::lureId(0, 2);
+    const uint8_t expected[4][10] = {
+        {3,14,15,3,14,15,9,3,14,15},
+        {6,6,17,6,17,18,6,24,17,18},
+        {6,17,18,24,7,17,18,24,17,18},
+        {7,18,24,17,18,7,24,18,7,24}
+    };
+    for (uint8_t source : {0, 1}) {
+        resetAll();
+        addLure(other, 2);
+        openSource(source);
+        test.assert(LureZone::pickerOpen(), true, "missing bait opens picker");
+        test.assert(LureZone::pickerCount(), 0, "non-Sponge unavailable");
+        edge(accept);
+        test.assert(LureStation::active(), false, "cannot start empty visit");
+        if (LureZone::pickerOpen()) edge(cancel);
+        test.assert(occupiedRecords(), 0, "missing bait stores nothing");
+        test.assert(lureCount(other), 2, "wrong lure left alone");
     }
-    FxReadCounter::resetFrame();
-    freshFrame();
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::CollectionFull),
-                "full collection reports full page");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(STORE_CAPACITY),
-                "full refusal keeps collection size");
-    test.assert(journalCount(), static_cast<uint16_t>(0),
-                "full refusal writes no journal");
-    test.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0), "full refusal sets no flag");
-
-    // JournalBlocked refusal: 16 pending writes, refusing page, no store
-    // change; after SAVE the same source retries and stores one record.
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 1; // fossil row slot 1 -> species 14
-    FieldSource::setRngForTest(hostRng);
-    StoreRecord filler = {};
-    filler.id = 0;
-    filler.exp = 27;
-    filler.attackMask = 2;
-    for (uint8_t i = 0; i < 16; ++i)
-        test.assert(storeWrite(i, filler), true, "pending filler write");
-    test.assert(journalCount(), static_cast<uint16_t>(16), "journal full at 16 pending");
-    FxReadCounter::resetFrame();
-    freshFrame();
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::JournalBlocked),
-                "journal blockade reports save-retry page");
-    test.assert(journalCount(), static_cast<uint16_t>(16),
-                "journal refusal writes nothing");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(16),
-                "journal refusal stores nothing");
-    SaveController::begin(GameState_t::WORLD);
-    for (uint16_t i = 0; i < 512 && saveInProgress(); ++i) SaveController::advance();
-    test.assert(journalCount(), static_cast<uint16_t>(0), "SAVE drains the journal");
-    FieldSource::dismiss();
-    faceField();
-    fieldRequest(0);
-    freshFrame();
-    test.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "retry after SAVE stores");
-    StoreRecord retried = {};
-    storeRead(16, retried);
-    test.assert(retried.id, static_cast<uint8_t>(14), "retry species slot 1");
-    test.assert(retried.exp, levelExpThreshold(4), "retry clamped level 4");
-    test.assert(occupiedRecords(), static_cast<uint8_t>(17), "retry adds one record");
-
+    for (uint8_t row = 0; row < 4; ++row) {
+        const uint8_t source = row ? 1 : 0;
+        const uint8_t cursor = row ? row - 1 : 0;
+        resetAll();
+        addLure(other, 2);
+        for (uint8_t i = 0; i < 3; ++i) addLure(sponge + i, 1);
+        openSource(source);
+        test.assert(LureZone::pickerCount(), 3, "choose among compatible baits");
+        for (uint8_t i = 0; i < cursor; ++i) edge(down);
+        edge(accept);
+        test.assert(LureStation::page(), Page::Reveal, "selection immediately reveals");
+        test.assert(item::heldLure(), sponge + cursor, "only selected bait held");
+        test.assert(LureZone::boxOfferRoute(), LureStation::NO_ROUTE, "field has no station mark");
+        test.assert(LureStation::drawAvailable(), false, "no field DRAW");
+        const uint16_t location = gameState.playerLocation;
+        edge(0);
+        test.assert(FxReadCounter::count(), 0, "steady reveal reads nothing");
+        test.assert(LureStation::page(), Page::Reveal, "held input does not confirm");
+        edge(accept);
+        test.assert(LureStation::page(), Page::Choice, "reveal skipped");
+        edge(up);
+        test.assert(selected(), expected[row][9], "UP wraps to last slot");
+        for (uint8_t i = 0; i <= 10; ++i) {
+            edge(down);
+            test.assert(selected(), expected[row][i % 10], "DOWN visits every authored slot and wraps");
+            test.assert(FxReadCounter::markUpdate(), true, "scroll uses transition reads only");
+        }
+        edge(accept);
+        test.assert(LureStation::page(), Page::Confirm, "confirm before spend");
+        edge(cancel);
+        test.assert(LureStation::page(), Page::Choice, "back from confirm");
+        edge(cancel);
+        test.assert(LureStation::openOverlay(), false, "cancel closes visit");
+        test.assert(collectionMenuWorldOpen(), false, "cancel does not leak to menu");
+        test.assert(item::heldLure(), LureStation::LURE_NONE, "cancel releases lure");
+        test.assert(gameState.playerLocation, location, "visit freezes movement");
+        test.assert(occupiedRecords(), 0, "cancel stores nothing");
+        test.assert(journalCount(), 0, "cancel writes nothing");
+        preview(source, cursor, 0);
+        test.assert(selected(), expected[row][0], "no reroll on reopen");
+        test.assert(commit(), static_cast<uint8_t>(Result::Stored), "one successful KEEP");
+        test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "one-shot result");
+        test.assert(occupiedRecords(), 1, "one record");
+        for (uint8_t i = 0; i < 3; ++i)
+            test.assert(lureCount(sponge + i), i == cursor ? 0 : 1, "exact selected bait spent");
+        test.assert(lureCount(other), 2, "other stack unchanged");
+        StoreRecord record = {};
+        test.assert(storeRead(0, record), true, "record readable");
+        test.assert(record.id, expected[row][0], "stores selected species");
+        test.assert(record.exp, levelExpThreshold(4), "level minimum");
+        test.assert(record.attackMask, readCreatureMask(record.id), "attack mask matches species");
+        test.assert(record.hpEncoded, 0, "full HP");
+        test.assert(record.reserved[0] | record.reserved[1] | record.reserved[2], 0, "reserved zero");
+        test.assert(player.party[0].occupied(), false, "field leaves party empty");
+    }
     suite.addTest(test);
 
-    Test fish("FF-3 fishing bait tier and refund");
-    // Missing water lure: one def read, need-lure page, no roll/store/bag
-    // change; non-water lures do not satisfy the check.
-    resetAll();
-    addLure(item::lureId(0, 2), 3); // spirit lures are ignored
-    addLure(item::lureId(2, 2), 2); // wind lures are ignored
-    addLure(item::lureId(3, 1), 4); // earth lures are ignored
-    faceField();
-    fieldRequest(1);
-    hostSlot = 1;
-    resetHostRng();
-    FieldSource::setRngForTest(hostRng);
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::NeedLure),
-                "missing water lure shows need-lure page");
-    fish.assert(FieldSource::dialogOpen(), true, "need-lure page is open");
-    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
-                "missing lure reads only the def");
-    fish.assert(FxReadCounter::markUpdate(), true,
-                "missing lure def read declared transition");
-    fish.assert(hostRngCalls, static_cast<uint8_t>(0),
-                "missing lure draws no RNG");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "missing lure stores nothing");
-    fish.assert(journalCount(), static_cast<uint16_t>(0),
-                "missing lure writes no journal");
-    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
-                "missing lure keeps spirit stack");
-    fish.assert(lureCount(item::lureId(2, 2)), static_cast<uint8_t>(2),
-                "missing lure keeps wind stack");
-    fish.assert(lureCount(item::lureId(3, 1)), static_cast<uint8_t>(4),
-                "missing lure keeps earth stack");
-    fish.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0),
-                "missing lure sets no flag");
-    // Fresh B cannot dismiss the missing-lure page or open the root menu.
-    worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    worldInteractionFake::pickerButtons = 0;
-    fish.assert(collectionMenuWorldOpen(), false,
-                "fresh B cannot open menu over need-lure page");
-    fish.assert(FieldSource::dialogOpen(), true,
-                "fresh B keeps need-lure page");
-    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
-                "blocked need-lure frame zero reads");
-    freshFrame(); // fresh A dismisses only
-    fish.assert(FieldSource::dialogOpen(), false,
-                "fresh A dismisses need-lure page");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(0),
-                "dismiss stores nothing");
-
-    // Tier selection: highest-tier water lure wins (5 -> 4 -> 3) while other
-    // lure types are ignored; each row resolves its own species at the
-    // clamped level, draws one bounded 0..9 roll, and consumes exactly one
-    // lure unit.
-    resetAll();
-    addLure(item::lureId(1, 0), 1); // water crude (id 3)
-    addLure(item::lureId(1, 1), 1); // water fine (id 4)
-    addLure(item::lureId(1, 2), 1); // water pure (id 5)
-    addLure(item::lureId(0, 2), 5); // higher non-water stack ignored
-    hostSlot = 1;
-    FieldSource::setRngForTest(hostRng);
-
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "tier2 cast stores");
-    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "fixture reads the definition and table row, local mask is free");
-    fish.assert(FxReadCounter::markUpdate(), true,
-                "fish cast leaves zero update reads");
-    fish.assert(hostRngCalls, static_cast<uint8_t>(1),
-                "fish cast draws once");
-    fish.assert(hostRngLower, static_cast<uint8_t>(0),
-                "fish roll lower bound 0");
-    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
-                "fish roll upper bound 9");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                "tier2 cast consumes water pure");
-    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
-                "tier2 cast keeps lower water tiers");
-    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(5),
-                "fish cast ignores other lure types");
-    StoreRecord rec = {};
-    storeRead(0, rec);
-    fish.assert(rec.id, static_cast<uint8_t>(18),
-                "tier2 row species from slot 1");
-    fish.assert(rec.exp, levelExpThreshold(4),
-                "empty party clamps to row min level 4");
-    fish.assert(rec.attackMask, readCreatureMask(18),
-                "fish record attack mask matches box");
-    fish.assert(rec.hpEncoded, static_cast<uint8_t>(0),
-                "fish record full HP encoding");
-    fish.assert(player.party[0].occupied(), false,
-                "fish never installs a party member");
-    fish.assert(gameState.playerLocation,
-                static_cast<uint16_t>((7U << 8) | 64U),
-                "fish does not move player");
-
-    // Modal freeze while the fishing outcome page is open.
-    const uint8_t readsBeforeModal = worldInteractionFake::readCount;
-    FxReadCounter::resetFrame();
-    WorldEngine::runMap(worldState());
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "fish outcome persists while frozen");
-    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
-                "frozen fish page zero reads");
-    fish.assert(worldInteractionFake::readCount, readsBeforeModal,
-                "frozen fish page reruns no script");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "frozen fish page stores nothing");
-    freshFrame(); // fresh A dismiss
-    fish.assert(FieldSource::dialogOpen(), false, "fresh A dismisses fish page");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(1),
-                "fish dismiss stores nothing");
-
-    // Tier1 selection at party average level 5 (in-range, no clamp).
-    player.party[0].id = 0;
-    player.party[0].level = 5;
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "tier1 cast stores");
-    fish.assert(hostRngCalls, static_cast<uint8_t>(1),
-                "tier1 cast draws once");
-    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(0),
-                "tier1 cast consumes water fine");
-    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
-                "tier1 cast keeps water crude");
-    storeRead(1, rec);
-    fish.assert(rec.id, static_cast<uint8_t>(17),
-                "tier1 row species from slot 1");
-    fish.assert(rec.exp, levelExpThreshold(5),
-                "party average level 5 resolves in row range");
-    FieldSource::dismiss();
-
-    // Tier0 selection with high-level party clamps to row max 6.
-    player.party[0].level = 10;
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "tier0 cast stores");
-    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(0),
-                "tier0 cast consumes water crude");
-    storeRead(2, rec);
-    fish.assert(rec.id, static_cast<uint8_t>(6),
-                "tier0 row species from slot 1");
-    fish.assert(rec.exp, levelExpThreshold(6),
-                "high party average clamps to row max level 6");
-    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
-                "every cast roll upper bound 9");
-    FieldSource::dismiss();
-
-    // No water lure left: missing page, no roll/store, repeatable source
-    // still refuses cleanly.
-    resetHostRng();
-    faceField();
-    fieldRequest(1);
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::NeedLure),
-                "exhausted water lures need-lure page");
-    fish.assert(hostRngCalls, static_cast<uint8_t>(0),
-                "exhausted lures draw no RNG");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(3),
-                "exhausted lures store nothing");
-    FieldSource::dismiss();
-
-    // RNG slot 9 is accepted from the 0..9 range.
-    addLure(item::lureId(1, 2), 1);
-    hostSlot = 9;
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "slot9 cast stores");
-    fish.assert(hostRngLower, static_cast<uint8_t>(0),
-                "slot9 roll lower bound 0");
-    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
-                "slot9 roll upper bound 9");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                "slot9 cast consumes its water lure");
-    storeRead(3, rec);
-    fish.assert(rec.id, static_cast<uint8_t>(24),
-                "slot9 selects final tier2 row slot");
-    fish.assert(rec.exp, levelExpThreshold(6),
-                "slot9 cast clamps high party to max level 6");
-    FieldSource::dismiss();
-
-    // CollectionFull refusal: exact highest-tier lure restored, collection
-    // and other bag stacks unchanged, full page.
-    resetAll();
-    addLure(item::lureId(1, 0), 2);
-    addLure(item::lureId(1, 1), 1);
-    addLure(item::lureId(1, 2), 2);
-    addLure(item::lureId(0, 2), 3);
-    StoreRecord fullFill = {};
-    fullFill.id = 0;
-    fullFill.exp = 27;
-    fullFill.attackMask = 2;
-    uint8_t fullSlot = 255;
-    for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
-        fish.assert(storeAdd(fullFill, fullSlot), true, "fill fish collection");
-        if ((i & 15) == 15) bareSave();
+    Test refusal("Full collection and journal pressure restore bait");
+    for (uint8_t source : {0, 1}) {
+        for (bool full : {false, true}) {
+            resetAll();
+            StoreRecord fill = {};
+            fill.id = 0;
+            fill.exp = 27;
+            fill.attackMask = 2;
+            uint8_t slot = 255;
+            const uint8_t records = full ? STORE_CAPACITY : 16;
+            for (uint8_t i = 0; i < records; ++i) {
+                refusal.assert(storeAdd(fill, slot), true, "fill collection");
+                if (full && (i & 15) == 15) bareSave();
+            }
+            addLure(sponge, 2);
+            addLure(sponge + 1, 1);
+            preview(source, 1, 6);
+            refusal.assert(commit(), static_cast<uint8_t>(full ? Result::CollectionFull : Result::JournalBlocked),
+                           "precise failure");
+            refusal.assert(item::heldLure(), LureStation::LURE_NONE, "failed visit closes");
+            refusal.assert(lureCount(sponge + 1), 1, "unspent bait");
+            refusal.assert(lureCount(sponge), 2, "other stack intact");
+            refusal.assert(occupiedRecords(), records, "no partial record");
+            refusal.assert(journalCount(), full ? 0 : 16, "no partial write");
+            if (full) continue;
+            bareSave();
+            player.party[0].id = 0;
+            player.party[0].level = 20;
+            preview(source, 1, 6);
+            refusal.assert(commit(), static_cast<uint8_t>(Result::Stored), "SAVE allows retry");
+            StoreRecord retried = {};
+            refusal.assert(storeRead(16, retried), true, "retry readable");
+            refusal.assert(retried.id, expected[source ? 2 : 0][6], "scrolled species stored");
+            refusal.assert(retried.exp, levelExpThreshold(6), "maximum level clamp");
+            refusal.assert(lureCount(sponge + 1), 0, "successful retry spends once");
+        }
     }
-    faceField();
-    fieldRequest(1);
-    hostSlot = 1;
-    FieldSource::setRngForTest(hostRng);
-    resetHostRng();
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::CollectionFull),
-                "fish full collection reports full page");
-    fish.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "fixture reads the definition and table row, local mask is free");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(STORE_CAPACITY),
-                "fish full refusal keeps collection size");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(2),
-                "fish full refusal restores exact tier2 lure");
-    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(1),
-                "fish full refusal keeps tier1 lure");
-    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
-                "fish full refusal keeps tier0 lure");
-    fish.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
-                "fish full refusal keeps other lure stack");
-    fish.assert(journalCount(), static_cast<uint16_t>(0),
-                "fish full refusal writes no journal");
-    fish.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0),
-                "fish full refusal sets no flag");
-    FieldSource::dismiss();
+    suite.addTest(refusal);
 
-    // JournalBlocked refusal: exact highest-tier lure restored, journal and
-    // collection unchanged; SAVE drains then retry stores and spends one.
+    Test regress("Cross-source inventory and record persistence");
     resetAll();
-    addLure(item::lureId(1, 0), 1);
-    addLure(item::lureId(1, 1), 2);
-    addLure(item::lureId(1, 2), 1);
-    StoreRecord pendingFiller = {};
-    pendingFiller.id = 0;
-    pendingFiller.exp = 27;
-    pendingFiller.attackMask = 2;
-    for (uint8_t i = 0; i < 16; ++i)
-        fish.assert(storeWrite(i, pendingFiller), true, "fish pending filler");
-    fish.assert(journalCount(), static_cast<uint16_t>(16),
-                "fish journal full at 16 pending");
-    faceField();
-    fieldRequest(1);
-    hostSlot = 1;
-    FieldSource::setRngForTest(hostRng);
-    resetHostRng();
-    FxReadCounter::resetFrame();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::JournalBlocked),
-                "fish journal refusal reports save-retry page");
-    fish.assert(journalCount(), static_cast<uint16_t>(16),
-                "fish journal refusal writes nothing");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(16),
-                "fish journal refusal stores nothing");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                "fish journal refusal restores exact tier2 lure");
-    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
-                "fish journal refusal keeps tier1 lure");
-    fish.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(1),
-                "fish journal refusal keeps tier0 lure");
-    SaveController::begin(GameState_t::WORLD);
-    for (uint16_t i = 0; i < 512 && saveInProgress(); ++i)
-        SaveController::advance();
-    fish.assert(journalCount(), static_cast<uint16_t>(0),
-                "fish SAVE drains journal");
-    FieldSource::dismiss();
-    player.party[0].id = 0;
-    player.party[0].level = 1; // average 1 clamps to min level 4
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "fish retry after SAVE stores");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                "fish retry consumes exact highest-tier lure");
-    fish.assert(lureCount(item::lureId(1, 1)), static_cast<uint8_t>(2),
-                "fish retry keeps lower tier lure");
-    storeRead(16, rec);
-    fish.assert(rec.id, static_cast<uint8_t>(18),
-                "fish retry stores tier2 row species");
-    fish.assert(rec.exp, levelExpThreshold(4),
-                "fish retry clamps to min level 4");
-    fish.assert(occupiedRecords(), static_cast<uint8_t>(17),
-                "fish retry adds one record");
-    fish.assert(hostRngLower, static_cast<uint8_t>(0),
-                "fish retry roll lower bound 0");
-    fish.assert(hostRngUpper, static_cast<uint8_t>(9),
-                "fish retry roll upper bound 9");
-
-    // A preview is modal. Cancelling it makes that same water lure
-    // immediately available to the independent fishing interaction.
-    resetAll();
-    addLure(item::lureId(1, 2), 1);
+    addLure(sponge, 3);
     LureStation::open(0);
-    LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    fish.assert(LureStation::active(), true, "bait preview opens");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    fish.assert(item::heldLure(), LureStation::LURE_NONE, "cancel releases water lure");
-    fish.assert(lureCount(item::lureId(1, 2)), uint8_t(1), "cancel preserves bait");
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    freshFrame();
-    fish.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                "fishing can use the released water lure");
-    fish.assert(lureCount(item::lureId(1, 2)), uint8_t(0), "one bait spent");
-    FieldSource::dismiss();
-
-    suite.addTest(fish);
-
-    Test regress("FF-7 field reload persistence and box/gather regression");
-    // Reload persistence: fossil + fish direct results and the post-fish bag
-    // survive an explicit WORLDS save and simulated RAM reboot through the real
-    // v3 checkpoint path; the field outcome does not persist as an open page.
-    resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2; // fixture fossil row slot 2 -> species 15
-    FieldSource::setRngForTest(hostRng);
-    freshFrame();
-    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                   "reload fixture fossil stores");
-    FieldSource::dismiss();
-    addLure(item::lureId(1, 0), 2);
-    addLure(item::lureId(1, 2), 1);
-    addLure(item::lureId(0, 2), 3);
-    hostSlot = 1; // fixture fish tier2 row slot 1 -> species 18
-    faceField();
-    fieldRequest(1);
-    FxReadCounter::resetFrame();
-    freshFrame();
-    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                   "reload fixture fish stores");
-    regress.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                   "reload fish consumes tier2");
-    regress.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
-                   "reload fish keeps lower tier");
-    regress.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
-                   "reload fish keeps other lure type");
-    FieldSource::dismiss();
+    LureZone::pickerInput(accept);
+    regress.assert(item::heldLure(), sponge, "box reserves bait");
+    LureStation::input(cancel);
+    LureZone::deposit(LureZone::lureId(1, 0));
+    const uint8_t charge = LureZone::charge();
+    for (uint8_t source : {0, 1}) {
+        preview(source, 0, 2);
+        regress.assert(commit(), static_cast<uint8_t>(Result::Stored), "field can spend released bait");
+    }
+    regress.assert(LureZone::active(), true, "deposit remains active");
+    regress.assert(LureZone::id(), LureZone::lureId(1, 0), "unchanged deposit");
+    regress.assert(LureZone::charge(), charge, "unchanged charge");
     SaveController::begin(GameState_t::WORLD);
-    for (uint16_t frame = 0; frame < 1024 &&
-                             gameState.state == GameState_t::SAVING; ++frame)
-        SaveController::advance();
-    regress.assert(gameState.state, GameState_t::WORLD,
-                   "reload checkpoint completes");
-    const uint16_t savedLocation = gameState.playerLocation;
+    for (uint16_t i = 0; i < 512 && saveInProgress(); ++i) SaveController::advance();
     player = Player();
-    item::inventoryClear(player.inventory);
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
-    FieldSource::reset();
-    dialogMenu.clear();
-    regress.assert(SaveController::load(), true, "reload checkpoint loads");
-    regress.assert(gameState.playerLocation, savedLocation,
-                   "reload restores location");
-    regress.assert(FieldSource::dialogOpen(), false,
-                   "reload leaves no open field outcome page");
-    regress.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(0),
-                   "reload restores spent water tier2 stack");
-    regress.assert(lureCount(item::lureId(1, 0)), static_cast<uint8_t>(2),
-                   "reload restores lower water stack");
-    regress.assert(lureCount(item::lureId(0, 2)), static_cast<uint8_t>(3),
-                   "reload restores other lure stack");
-    StoreRecord reloadedFossil = {};
-    StoreRecord reloadedFish = {};
-    regress.assert(storeRead(0, reloadedFossil), true, "reload restores fossil record");
-    regress.assert(reloadedFossil.id, static_cast<uint8_t>(15),
-                   "reload keeps fossil species");
-    regress.assert(reloadedFossil.exp, levelExpThreshold(4),
-                   "reload keeps fossil clamped level");
-    regress.assert(storeRead(1, reloadedFish), true, "reload restores fish record");
-    regress.assert(reloadedFish.id, static_cast<uint8_t>(18),
-                   "reload keeps fish species");
-    regress.assert(reloadedFish.exp, levelExpThreshold(4),
-                   "reload keeps fish clamped level");
-    regress.assert(player.party[0].occupied(), false,
-                   "reload keeps party empty (field never installs)");
-    regress.assert(occupiedRecords(), static_cast<uint8_t>(2),
-                   "reload restores both field records");
-
-    // Box regression: after a field direct result, a normal lure box exchange
-    // still spends exactly one selected lure and stores its generated offer,
-    // leaving the field record intact.
+    regress.assert(SaveController::load(), true, "reload field records");
+    regress.assert(lureCount(sponge), 1, "changed bag persists");
+    regress.assert(LureStation::active(), false, "no active visit on reload");
+    for (uint8_t source : {0, 1}) {
+        StoreRecord record = {};
+        regress.assert(storeRead(source, record), true, "record persists");
+        regress.assert(record.id, expected[source][2], "species persists");
+        regress.assert(record.exp, levelExpThreshold(4), "level persists");
+        regress.assert(record.attackMask, readCreatureMask(record.id), "mask persists");
+    }
     resetAll();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2;
-    FieldSource::setRngForTest(hostRng);
-    freshFrame();
-    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                   "box fixture fossil stores");
-    FieldSource::dismiss();
+    addLure(sponge, 1);
+    preview(0, 0, 2);
+    regress.assert(commit(), static_cast<uint8_t>(Result::Stored), "field before ordinary box");
     const uint24_t savedBase = fxDataFake::dataBase;
     uint8_t savedBytes[sizeof(fxDataFake::dataBytes)];
     memcpy(savedBytes, fxDataFake::dataBytes, sizeof(savedBytes));
@@ -808,29 +316,6 @@ inline void FieldSourceSuite(TestRunner &runner) {
                    "field plus box records coexist");
     fxDataFake::dataBase = savedBase;
     memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
-
-    // Gather regression: an active lure-zone deposit and its decay state
-    // survive a field action untouched.
-    resetAll();
-    LureZone::deposit(LureZone::lureId(1, 0));
-    const uint8_t gatherCharge = LureZone::charge();
-    faceField();
-    fieldRequest(0);
-    hostSlot = 2;
-    FieldSource::setRngForTest(hostRng);
-    freshFrame();
-    regress.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
-                   "gather fixture fossil stores");
-    FieldSource::dismiss();
-    regress.assert(LureZone::active(), true,
-                   "field leaves gather lure zone active");
-    regress.assert(LureZone::id(), LureZone::lureId(1, 0),
-                   "field leaves gather lure id unchanged");
-    regress.assert(LureZone::charge(), gatherCharge,
-                   "field leaves gather lure charge unchanged");
-    regress.assert(LureZone::tableOffset(), static_cast<uint8_t>(1),
-                   "field leaves gather lure type offset unchanged");
-    LureZone::clear();
 
     suite.addTest(regress);
     runner.addTestSuite(suite);

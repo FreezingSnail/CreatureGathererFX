@@ -1,17 +1,13 @@
 #include "FieldSource.hpp"
 
 #include "Encounter.hpp"
+#include "LureStation.hpp"
 #include "LureZone.hpp"
-#include "../../creature/LevelCurve.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/FxReadCounter.hpp"
-#include "../../lib/ReadData.hpp"
-#include "../../lib/random.hpp"
 #include "../../player/Player.hpp"
-#include "../../save/Compaction.hpp"
-#include "../../save/StoreRecord.hpp"
-#include <string.h>
+#include "../../save/SaveFile.hpp"
 #include <avr/pgmspace.h>
 #include "TreasureData.hpp"
 #if !defined(TEST) && !defined(FX_READ_COUNTER)
@@ -24,7 +20,6 @@ namespace FieldSource {
 namespace {
 
 uint8_t sOutcome = Closed;
-LureZone::BoxOffer pending;
 constexpr uint8_t chestCount = sizeof(treasureData) / sizeof(treasureData[0]);
 static_assert(chestCount <= 64, "Too many saved chests");
 
@@ -37,7 +32,6 @@ uint8_t chestAt(uint16_t tile) {
 }
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
-Rng sRng = nullptr;
 const uint8_t kFixtureDefs[8] PROGMEM = {
     1, 0, 1, 0, // source 0: fossil, row 0, one row
     0, 1, 3, 0, // source 1: fish, rows 1..3 (tiers 0..2)
@@ -63,9 +57,6 @@ void readRow(uint8_t row, uint8_t *dst) {
     copyFixture(dst, kFixtureTables + static_cast<uint16_t>(row) * 12u, 12);
 }
 
-uint8_t rollSlot() {
-    return sRng != nullptr ? sRng(0, 9) : randomRoll(0, 9);
-}
 #else
 __attribute__((noinline)) void readBytes(uint24_t address, uint8_t *dst,
                                          uint8_t length) {
@@ -82,7 +73,6 @@ void readRow(uint8_t row, uint8_t *dst) {
     readBytes(FieldSources::fieldSourceTables + offset, dst, 12);
 }
 
-uint8_t rollSlot() { return randomRoll(0, 9); }
 #endif
 
 } // namespace
@@ -115,46 +105,27 @@ bool dialogOpen() { return sOutcome != Closed; }
 void dismiss() { sOutcome = Closed; }
 
 void action(uint8_t sourceId) {
-    uint8_t row[12];
-    readDef(sourceId, row);
-    uint8_t fieldLure = LureZone::BOX_NO_SPECIES;
-    uint8_t tableRow = row[1];
-    if (row[0] == 0) {
-        fieldLure = item::lureId(1, item::LURE_TIER_COUNT - 1);
-        while (fieldLure >= item::lureId(1, 0) &&
-               item::inventorySpendableCount(player.inventory,
-                                             item::ItemKind::Lure,
-                                             fieldLure) == 0)
-            --fieldLure;
-        if (fieldLure < item::lureId(1, 0)) {
-            sOutcome = NeedLure;
-            FxReadCounter::transitionCurrent();
-            return;
-        }
-        tableRow = static_cast<uint8_t>(
-            tableRow + fieldLure - item::lureId(1, 0));
-    }
-    readRow(tableRow, row);
-    const uint8_t species = row[rollSlot()];
-    uint8_t level = Encounter::partyAverageLevel(player.party);
-    if (level < row[10]) level = row[10];
-    else if (level > row[11]) level = row[11];
-    pending = {LureZone::BOX_FIELD_LURE, species, level, fieldLure};
-    sOutcome = Preview;
-    FxReadCounter::transitionCurrent();
-}
-
-uint8_t previewSpecies() { return pending.group; }
-
-void accept() {
-    if (sOutcome != Preview) return;
-    uint8_t slot;
-    sOutcome = static_cast<uint8_t>(LureZone::boxCommit(pending, slot)) + 1;
-    FxReadCounter::transitionCurrent();
-}
-
+    reset();
+    LureStation::reset();
 #if defined(TEST) || defined(FX_READ_COUNTER)
-void setRngForTest(Rng rng) { sRng = rng; }
+    constexpr uint8_t count = sizeof(kFixtureDefs) / 4;
+#else
+    constexpr uint8_t count =
+        (FieldSources::fieldSourceTables - FieldSources::fieldSourceDefs) / 4;
 #endif
+    if (sourceId < count) LureZone::openStationPicker(SITE_TAG | sourceId, 0, 0xFF);
+}
+
+// Picker rows are no longer needed after selection. Cache all ten slots
+// there so every authored species can be browsed without rerolling.
+uint8_t loadOffers(uint8_t site, uint8_t lure, uint8_t *row) {
+    readDef(site & 0x0f, row);
+    const uint8_t table = row[0] == 0 ? row[1] + lure - FIRST_SPONGE : row[1];
+    readRow(table, row);
+    const uint8_t level = Encounter::partyAverageLevel(player.party);
+    if (level < row[10]) return row[10];
+    if (level > row[11]) return row[11];
+    return level;
+}
 
 } // namespace FieldSource

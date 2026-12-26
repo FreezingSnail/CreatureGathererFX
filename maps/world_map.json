@@ -66120,7 +66120,7 @@
    "id": 24,
    "x": 0,
    "y": 4,
-   "script": "on refused; say {Box did not store|No lure spent|Make room or SAVE};"
+   "script": "on refused; say {Could not store|No lure spent|Make room or SAVE};"
   },
   {
    "id": 25,
@@ -66264,7 +66264,7 @@
    "id": 70,
    "x": 131,
    "y": 74,
-   "script": "on face; say {Fish with Sponge.|Fossils are free.};"
+   "script": "on face; say {Fish with Sponge.|Dig with Tooth.};"
   },
   {
    "id": 38,
@@ -66324,13 +66324,13 @@
    "id": 94,
    "x": 67,
    "y": 97,
-   "script": "on face; say {Look south for|a spiral fossil};"
+   "script": "on face; say {Dig south with|a Sponge.};"
   },
   {
    "id": 95,
    "x": 81,
    "y": 97,
-   "script": "on face; say {Use a Sponge|at the west jetty};"
+   "script": "on face; say {West jetty: Sponge|Up/Down to scroll.};"
   },
   {
    "id": 96,

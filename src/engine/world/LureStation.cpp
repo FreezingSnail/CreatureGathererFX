@@ -249,10 +249,12 @@ void input(uint8_t buttons) {
             if (LureZone::boxOfferCursor() > 0)
                 LureZone::setBoxOfferCursor(
                     static_cast<uint8_t>(LureZone::boxOfferCursor() - 1));
+            else LureZone::scrollField(false);
         } else if (buttons & LureZone::PICKER_BTN_DOWN) {
             if (LureZone::boxOfferCursor() < 2)
                 LureZone::setBoxOfferCursor(
                     static_cast<uint8_t>(LureZone::boxOfferCursor() + 1));
+            else LureZone::scrollField(true);
         }
     }
 }

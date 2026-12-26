@@ -108,6 +108,10 @@ void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Clo
         if (!confirm && row == cursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawOfferIdentity(row, y, 8);
     }
+    if (!confirm && FieldSource::isField(LureStation::activeSite())) {
+        drawGlyph(120, 12, '^', Blit::OVERWRITE);
+        drawGlyph(120, 36, 'v', Blit::OVERWRITE);
+    }
     if (station != LureStation::Page::Closed && !confirm && LureStation::drawAvailable()) {
         const bool draw = station == LureStation::Page::DrawConfirm;
         const uint8_t frame = LureStation::drawReward() - 12 + (draw ? 10 : 0);
@@ -158,7 +162,7 @@ void drawOverlay() {
     const uint8_t o = outcome();
     if (o == Closed) return;
     if (o >= Treasure) return drawInventoryMenu(worldOverlayRows.bag, player.inventory);
-    const uint8_t frame = o == Preview ? 5 + previewSpecies() : o - 1;
+    const uint8_t frame = o - 1;
     FX::readDataBytes(fieldPages + (static_cast<uint24_t>(frame) << 10),
                       Arduboy2Base::sBuffer, 1024);
 }

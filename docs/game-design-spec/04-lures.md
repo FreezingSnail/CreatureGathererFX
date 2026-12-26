@@ -4,7 +4,7 @@
 
 Use GATHER against a wild creature to collect a Bell, Sponge, Dandelion or Acorn. All seven stations accept these four objects. Each attempt uses one turn and rolls once against the species' draw chance. A hit grants one object if there is room, even if the enemy reply knocks out the gatherer. A miss can be retried. Trainer battles have no GATHER action.
 
-The bag keeps Crude, Fine and Pure stacks separate. Each object counts once in the book. Conelet supplies Fine Sponge at 75% per attempt. Fishing uses the highest available Sponge quality first. All 22 repeatable fish remain available. Fossils need no lure.
+The bag keeps Crude, Fine and Pure stacks separate. Each object counts once in the book. Conelet supplies Fine Sponge at 75% per attempt. Choose a Sponge to fish or dig at Shellstone. Grotto fossils require Tooth. The Grotto box offers Tooth through DRAW with Battery.
 
 ## KEEP or DRAW
 

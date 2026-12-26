@@ -4,6 +4,7 @@
 
 #include "Chunk.hpp"
 #include "LureStation.hpp"
+#include "FieldSource.hpp"
 #include "../../GameState.hpp"
 #include "../../player/Player.hpp"
 #include "../../save/Compaction.hpp"
@@ -90,8 +91,12 @@ uint8_t refreshPickerRows() {
 #endif
     uint8_t count = 0;
     uint8_t row = 0;
-    const uint8_t limit = gStationSite == STATION_NONE ? 12 : 22;
-    for (uint8_t id = 0; id < limit; ++id) {
+    const bool field = FieldSource::isField(gStationSite);
+    const bool tooth = gStationSite == FieldSource::GROTTO_DIG;
+    const uint8_t first = !field ? 0 : tooth ? FieldSource::TOOTH : FieldSource::FIRST_SPONGE;
+    const uint8_t limit = field ? first + (tooth ? 1 : item::LURE_TIER_COUNT)
+                                : gStationSite == STATION_NONE ? 12 : 22;
+    for (uint8_t id = first; id < limit; ++id) {
 #if defined(TEST) || defined(FX_READ_COUNTER)
         // The two-site fixture has a partial group mask. Shipped stations
         // have every common group, validated when compiling the route table.
@@ -100,7 +105,7 @@ uint8_t refreshPickerRows() {
         if (item::inventorySpendableCount(player.inventory,
                                           item::ItemKind::Lure, id) == 0)
             continue;
-        if (id >= 12 && LureStation::routeForLure(gStationSite, id) ==
+        if (!field && id >= 12 && LureStation::routeForLure(gStationSite, id) ==
                             LureStation::NO_ROUTE)
             continue;
         if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
@@ -196,42 +201,37 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     const uint8_t choice = offer.choice;
     uint8_t species;
     uint8_t offerLevel;
-    const bool direct = lure == BOX_FIELD_LURE;
     const bool station = gStationSite != STATION_NONE;
     slotOut = 255;
-    if (direct) {
-        species = group;
-        offerLevel = choice;
-        lure = offer.species; // optional real lure for field fishing
-    } else {
-        if (lure >= item::LURE_COUNT || choice >= BOX_OFFER_CHOICES ||
-            (!station && group >= BOX_OFFER_GROUPS))
-            return BoxResult::InvalidOffer;
-        if (gBoxDone) return BoxResult::AlreadyStored;
-        if (!station && group == BOX_GROUP_STARTER && storePartySlot(0) != 255)
-            return BoxResult::NoPartyVacancy;
-        if (station) {
-            if (gOfferRoute == LureStation::NO_ROUTE) return BoxResult::InvalidOffer;
-            uint8_t route[5];
-            LureStation::routeData(gOfferRoute, route);
-            species = route[choice];
-            if (species == 0xFF) return BoxResult::InvalidOffer;
-            readBytes(Rewards::offerLevel, &offerLevel, 1);
-        } else {
-            uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
-            readBytes(Rewards::offerSpecies, offers, sizeof(offers));
-            species = offers[group * BOX_OFFER_CHOICES + choice];
-            offerLevel = offers[sizeof(offers) - 1];
-        }
-        if (offer.species != BOX_NO_SPECIES && offer.species != species)
+    if (lure >= item::LURE_COUNT || choice >= BOX_OFFER_CHOICES ||
+        (!station && group >= BOX_OFFER_GROUPS))
+        return BoxResult::InvalidOffer;
+    if (gBoxDone) return BoxResult::AlreadyStored;
+    if (!station && group == BOX_GROUP_STARTER && storePartySlot(0) != 255)
+        return BoxResult::NoPartyVacancy;
+    if (FieldSource::isField(gStationSite)) {
+        if (gPickerOpen || lure != gOfferLure || group != boxOfferGroup())
             return BoxResult::StaleOffer;
+        species = gOfferSpecies[choice];
+        offerLevel = worldOverlayRows.field[FieldSource::SLOT_COUNT];
+    } else if (station) {
+        if (gOfferRoute == LureStation::NO_ROUTE) return BoxResult::InvalidOffer;
+        uint8_t route[5];
+        LureStation::routeData(gOfferRoute, route);
+        species = route[choice];
+        if (species == 0xFF) return BoxResult::InvalidOffer;
+        readBytes(Rewards::offerLevel, &offerLevel, 1);
+    } else {
+        uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
+        readBytes(Rewards::offerSpecies, offers, sizeof(offers));
+        species = offers[group * BOX_OFFER_CHOICES + choice];
+        offerLevel = offers[sizeof(offers) - 1];
     }
-    if (lure != BOX_NO_SPECIES) {
-        if (item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                          lure) == 0)
-            return BoxResult::NoLure;
-        --player.inventory.lures[lure];
-    }
+    if (offer.species != BOX_NO_SPECIES && offer.species != species)
+        return BoxResult::StaleOffer;
+    if (item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure) == 0)
+        return BoxResult::NoLure;
+    --player.inventory.lures[lure];
     StoreRecord record;
     record.id = species;
     record.exp = levelExpThreshold(offerLevel);
@@ -239,18 +239,15 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     record.hpEncoded = 0; // full HP on record; reserved bytes encode as zero
     const StoreAddResult added = storeAddDetailed(record, slotOut);
     if (added != StoreAddResult::Stored) {
-        if (lure != BOX_NO_SPECIES) ++player.inventory.lures[lure];
+        ++player.inventory.lures[lure];
         return static_cast<BoxResult>(added);
     }
-    if (!direct) {
-        gBoxDone = true;
-        const uint8_t slot = slotOut;
-        if (offer.group == BOX_GROUP_STARTER) {
-            Creature &lead = player.party[0];
-            lead.load(record);
-            player.creatureHPs[0] = lead.hp;
-            storeAssign(0, slot, lead.hp);
-        }
+    gBoxDone = true;
+    if (offer.group == BOX_GROUP_STARTER) {
+        Creature &lead = player.party[0];
+        lead.load(record);
+        player.creatureHPs[0] = lead.hp;
+        storeAssign(0, slotOut, lead.hp);
     }
     return BoxResult::Stored;
 }
@@ -367,24 +364,59 @@ void confirmBox() {
 
 } // namespace
 
+// A field page uses gStationRow for the first visible slot. Station visits
+// retain their authored row and never scroll past their three visitors.
+static void fieldWindow() {
+    uint8_t slot = gStationRow;
+    for (uint8_t &id : gOfferSpecies) {
+        id = worldOverlayRows.field[slot++];
+        if (slot == FieldSource::SLOT_COUNT) slot = 0;
+    }
+}
+
+void scrollField(bool down) {
+    if (!FieldSource::isField(gStationSite)) return;
+    if (down) {
+        if (++gStationRow == FieldSource::SLOT_COUNT) gStationRow = 0;
+    } else {
+        if (!gStationRow) gStationRow = FieldSource::SLOT_COUNT;
+        --gStationRow;
+    }
+    fieldWindow();
+    cacheOfferNames();
+    FxReadCounter::transitionCurrent();
+}
+
 bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
-    const uint8_t routeIndex = LureStation::routeForLure(site, lureId);
-    if (lureId >= item::LURE_COUNT || routeIndex == LureStation::NO_ROUTE)
-        return false;
-    beginOfferPreview(lureId, false);
-    uint8_t route[5];
-    LureStation::routeData(routeIndex, route);
-    for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i) gOfferSpecies[i] = route[i];
-    if (gOfferSpecies[0] == 0xFF) {
-        FxReadCounter::transitionCurrent();
-        return false;
+    if (FieldSource::isField(site)) {
+        if (!gPickerOpen || !gPickerCount || site != gStationSite ||
+            lureId != selectedLureId()) return false;
+        // Sites and bait are constrained by the field picker. beginOfferPreview
+        // clears DRAW and the route mark before the picker cache is reused.
+        beginOfferPreview(lureId, false);
+        gStationRow = 0;
+        worldOverlayRows.field[FieldSource::SLOT_COUNT] =
+            FieldSource::loadOffers(site, lureId, worldOverlayRows.field);
+        fieldWindow();
+    } else {
+        const uint8_t routeIndex = LureStation::routeForLure(site, lureId);
+        if (lureId >= item::LURE_COUNT || routeIndex == LureStation::NO_ROUTE)
+            return false;
+        beginOfferPreview(lureId, false);
+        uint8_t route[5];
+        LureStation::routeData(routeIndex, route);
+        for (uint8_t i = 0; i < BOX_OFFER_CHOICES; ++i) gOfferSpecies[i] = route[i];
+        if (gOfferSpecies[0] == 0xFF) {
+            FxReadCounter::transitionCurrent();
+            return false;
+        }
+        gStationRow = row;
+        gOfferRoute = routeIndex;
+        gOfferDrawCursor = route[3];
+        gOfferDrawReward = route[4];
     }
     cacheOfferNames();
     gStationSite = site;
-    gStationRow = row;
-    gOfferRoute = routeIndex;
-    gOfferDrawCursor = route[3];
-    gOfferDrawReward = route[4];
     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
     FxReadCounter::transitionCurrent();
     return true;

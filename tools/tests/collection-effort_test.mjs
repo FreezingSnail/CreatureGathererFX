@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {effortData,training,study,sample,chains,crossings,releases,report,slotRng} from '../balance/collection-effort.mjs'
+import {effortData,training,study,chains,crossings,releases,report} from '../balance/collection-effort.mjs'
 
 const d=effortData()
 test('collection routes cover every starting form and all descendants',()=>{
@@ -29,31 +29,29 @@ test('release only when the next acquisition would exceed capacity',()=>{
   assert.deepEqual([0,127,128,129,160].map(releases),[0,0,0,1,32])
 })
 
-test('declining a field preview takes neither a lure nor a slot',()=>{
-  for(const seed of [1,42,100,65535]){
-    const r=sample(d,seed)
-    assert.equal(r.sponges,8)
-    assert.equal(r.selective,78)
-    assert.equal(r.declined,r.attempts.reduce((a,b)=>a+b)-23)
-    assert.equal(r.records-r.selective,r.declined)
+test('deterministic field lists preserve all three fishing tiers without extra visits for repeats',()=>{
+  assert.deepEqual(d.fields.map(f=>f.rows.length),[3,1,3,1])
+  for(const f of d.fields){
+    assert.ok(f.rows.every(row=>row.length===10))
+    assert.equal(f.slots.length,new Set(f.rows.flat()).size)
+    assert.ok(f.targets.every(id=>f.slots.includes(id)))
   }
+  const s=study(d)
+  assert.equal(s.fieldKeeps,23)
+  assert.equal(s.records,78)
+  assert.equal(s.releases,0)
+  assert.equal(s.sponges,13)
+  assert.equal(s.teeth,10)
 })
 
-test('seed sweep counts duplicates and releases for both orderings',()=>{
-  const counts=Array(10).fill(0),roll=slotRng(1)
-  for(let n=0;n<65535;n++)counts[roll()]++
-  assert.deepEqual(counts,[6655,6656,6400,6656,6400,6656,6656,6400,6656,6400])
+test('each Grotto dig adds two DRAWs and consumes the resulting Tooth once',()=>{
   const s=study(d)
-  assert.deepEqual(s.selective,[78,78])
-  assert.deepEqual(s.sponges,[8,8])
-  assert.deepEqual(s.declined,[69,101])
-  assert.deepEqual(s.selectiveReleases,[0,0])
-  assert.equal(s.selectiveRate,100)
-  assert.deepEqual(s.records,[147,179])
-  assert.deepEqual(s.fieldFirst,[140,172])
-  assert.ok(s.earlyRate<s.lateRate&&s.lateRate<30)
-  assert.deepEqual(s.stationReleases,[19,51])
-  assert.deepEqual(s.fieldReleases,[12,44])
+  assert.deepEqual(s.toothPath.map(r=>[r.site,r.visitor,r.next]),[[4,11,8],[6,63,10]])
+  assert.equal(s.fieldDraws,20)
+  assert.equal(s.secretDraws,27)
+  assert.equal(s.stationKeeps,54)
+  assert.equal(s.visits,101)
+  assert.equal(s.common,77)
 })
 
 test('published effort report is current',()=>{

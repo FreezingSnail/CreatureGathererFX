@@ -18,4 +18,4 @@
 
 The four common lure families come from GATHER. Signs near stations give regional clues. The seven former planting sites have no timer, harvest or save state. The Plant creature type is unchanged.
 
-Conelet supplies renewable Fine Sponge. The other Water sources in its wild tables still supply Pure Sponge. This preserves 22 repeatable fishing species across Shellstone and Grotto. Fossil sites use no lure.
+Conelet supplies renewable Fine Sponge. The other Water sources in its wild tables still supply Pure Sponge. This preserves 22 repeatable fishing species across Shellstone and Grotto. Shellstone fossils cost one Sponge and Grotto fossils cost one Tooth per successful KEEP.

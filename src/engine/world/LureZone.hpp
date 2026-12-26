@@ -88,6 +88,7 @@ uint8_t boxOfferDrawCursor();
 uint8_t boxOfferDrawReward();
 BoxResult drawStationReward(uint8_t route, uint8_t lureId, uint8_t choice);
 void setBoxOfferCursor(uint8_t cursor);
+void scrollField(bool down);
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
 // picker -> offers -> confirm. A on the picker sets the cursor lure for
@@ -164,12 +165,6 @@ struct BoxOffer {
     uint8_t choice;     // 0..2 within the group triple
     uint8_t species;    // previewed species, or BOX_NO_SPECIES
 };
-// FF-2/FF-3 field direct result sentinel in BoxOffer.lureItemId (0xFF is
-// already LureZone's no-lure sentinel): group=species, choice=level and
-// species carries an optional real lure id to spend/restore (BOX_NO_SPECIES
-// for no lure); normal lure/offer validation still applies to every real id.
-constexpr uint8_t BOX_FIELD_LURE = 0xFF;
-
 // Clear the exactly-once guard so a new preview session may commit again.
 // openPicker() calls this; a refused commit never sets the guard, so the
 // same offer can be retried after SAVE without a reset.

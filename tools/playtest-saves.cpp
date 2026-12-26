@@ -488,7 +488,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_fossil", "Fossil Grotto",
-            "At (134,80). Align the Orrery and try Flickerfly against the Grotto trio. Try Scale at the box.",
+            "At (134,80). Align the Orrery and try Flickerfly against the Grotto trio. Try Scale at the box or Tooth at the dig.",
             "fossil", "region", 134, 80);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -496,7 +496,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 21}, {5, 21}, {27, 13}});
         s.lastDefeatedRow = 6; // 6 captain(s) defeated
-        setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {19, 1}, {21, 1}, {5, 4}});
+        setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {18, 2}, {19, 1}, {21, 1}, {5, 4}});
         setConsumables(s, {{0, 4}, {1, 3}, {3, 1}});
         s.coins = 120;
         specs.push_back(s);
@@ -609,7 +609,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fishing", "Shellstone Fishing Preview",
-            "Face north and press A to fish. B declines for free. A keeps the fish for one Pure Sponge.",
+            "Face north and press A. Choose a Sponge, scroll through the catches and confirm KEEP. B cancels for free.",
             "shellstone", "field", 17, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
@@ -621,7 +621,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fossil", "Shellstone Fossil Preview",
-            "Face north and press A to inspect a fossil. A keeps it and B declines. No lure needed.",
+            "Face north and press A. Choose a Sponge, scroll through the fossils and confirm KEEP. Only KEEP spends a Sponge.",
             "shellstone", "field", 26, 82);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
