@@ -35,4 +35,5 @@ enum class EventOpcode : uint8_t {
     IfAllCaptains = 29,
     IfDefeated = 30,
     IfAllCaptainsNotDefeated = 31,
+    GrantCompanion = 32,
 };

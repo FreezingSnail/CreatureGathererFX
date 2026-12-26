@@ -28,6 +28,9 @@ extern uint16_t flag_wind_stamp;
 extern uint16_t flag_signal_bell;
 extern uint16_t flag_windwatch_bram;
 extern uint16_t flag_windwatch_paid;
+extern uint16_t flag_zz_beacon, flag_zz_buoy;
+extern uint8_t companionRequests;
+extern bool companionAllowed;
 
 namespace event_fixture_detail {
 
@@ -589,10 +592,27 @@ inline void EventFixtureTest(TestRunner &runner) {
             harbor.assert(textString(dialogText(0)).find(prefix) == 0, true, prefix);
             harbor.assert(getFlagById(gameState, flag_windwatch_bram), met, "Bram introduced the Works");
             harbor.assert(getFlagById(gameState, flag_windwatch_paid), paid, "Tooth claimed");
+            harbor.assert(getFlagById(gameState, flag_zz_beacon),
+                          met && getFlagById(gameState, flag_signal_bell), "Beacon independent of Tooth");
             harbor.assert(item::inventoryCount(player.inventory, lure, tooth), count, "Tooth count");
         };
 
+        auto offer = [&](const char *prefix, uint8_t requests, bool claimed) {
+            dialogMenu.clear();
+            const auto here = To1D(27, 76);
+            gameState.playerLocation = here;
+            uint8_t slot[128];
+            if (!loadSlot(harbor, Chunk::chunkOfLocation(here), slot)) return;
+            vm.runLocal(slot, here, To1D(27, 77), EventFacts());
+            harbor.assert(dialogMenu.dialogCount, uint8_t(1), prefix);
+            harbor.assert(textString(dialogText(0)).find(prefix) == 0, true, prefix);
+            harbor.assert(companionRequests, requests, "store requests");
+            harbor.assert(getFlagById(gameState, flag_zz_buoy), claimed, "single claim");
+        };
         resetState(shore);
+        companionRequests = 0;
+        companionAllowed = false;
+        offer("A drifting light.", 0, false);
         setFlagById(gameState, flag_wind_p2);
         talk("Keeper Bram here.", 2, false, false, 0);
         setFlagById(gameState, flag_wind_p5);
@@ -606,11 +626,16 @@ inline void EventFixtureTest(TestRunner &runner) {
             vm.runLocal(slot, bell, bell, EventFacts());
             harbor.assert(getFlagById(gameState, flag_signal_bell), true, "rang the Signal Bell");
             item::inventoryAdd(player.inventory, lure, tooth, item::COUNT_MAX);
-            talk("Tooth stack full.", 1, true, false, item::COUNT_MAX);
+            talk("Tooth stack full.", 3, true, false, item::COUNT_MAX);
+            offer("Make room", 1, false);
+            companionAllowed = true;
+            offer("Beacon offered!", 2, true);
+            offer("BuoyBud followed", 2, true);
             item::inventoryTake(player.inventory, lure, tooth, 1);
-            talk("Take a Tooth lure.", 2, true, true, item::COUNT_MAX);
+            talk("Take a Tooth lure.", 3, true, true, item::COUNT_MAX);
             item::inventoryTake(player.inventory, lure, tooth, 1);
-            talk("All boats home.", 1, true, true, item::COUNT_MAX - 1);
+            talk("All boats home.", 2, true, true, item::COUNT_MAX - 1);
+            offer("BuoyBud followed", 2, true);
         }
 
         // A bell rung before meeting Bram counts after delivery, even without the stamp.
@@ -618,8 +643,8 @@ inline void EventFixtureTest(TestRunner &runner) {
         setFlagById(gameState, flag_signal_bell);
         talk("Keeper Bram here.", 2, false, false, 0);
         setFlagById(gameState, flag_wind_p5);
-        talk("Take a Tooth lure.", 2, true, true, 1);
-        talk("All boats home.", 1, true, true, 1);
+        talk("Take a Tooth lure.", 3, true, true, 1);
+        talk("All boats home.", 2, true, true, 1);
     }
     suite.addTest(harbor);
 

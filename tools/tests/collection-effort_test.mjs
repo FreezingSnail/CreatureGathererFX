@@ -9,7 +9,8 @@ test('collection routes cover every starting form and all descendants',()=>{
   for(const id of owned)if(d.edges[id])owned.add(d.edges[id].to)
   assert.equal(owned.size,128)
   assert.equal(d.roots.length,78)
-  assert.deepEqual(d.fields.map(f=>f.targets.length),[4,5,6,10])
+  assert.deepEqual(d.fields.map(f=>f.targets.length),[3,5,6,10])
+  assert.deepEqual(d.companions,[91])
   assert.deepEqual(training(d),{wins:221,evolved:48,trainees:37})
   assert.equal(training(d,1).wins,429)
 })
@@ -30,16 +31,16 @@ test('release only when the next acquisition would exceed capacity',()=>{
 })
 
 test('each field lists every distinct choice once, with one KEEP per required form',()=>{
-  assert.deepEqual(d.fields.map(f=>f.slots.length),[15,10,13,10])
+  assert.deepEqual(d.fields.map(f=>f.slots.length),[14,10,13,10])
   for(const f of d.fields){
     assert.equal(f.slots.length,new Set(f.slots).size)
     assert.ok(f.targets.every(id=>f.slots.includes(id)))
   }
   const s=study(d)
-  assert.equal(s.fieldKeeps,25)
+  assert.equal(s.fieldKeeps,24)
   assert.equal(s.records,78)
   assert.equal(s.releases,0)
-  assert.equal(s.sponges,15)
+  assert.equal(s.sponges,14)
   assert.equal(s.teeth,10)
 })
 
@@ -50,7 +51,7 @@ test('each Grotto dig adds two DRAWs and consumes the resulting Tooth once',()=>
   assert.equal(s.secretDraws,27)
   assert.equal(s.stationKeeps,52)
   assert.equal(s.visits,99)
-  assert.equal(s.common,77)
+  assert.equal(s.common,76)
 })
 
 test('published effort report is current',()=>{

@@ -194,6 +194,21 @@ void boxReset() {
     clearStationRoute();
 }
 
+static StoreAddResult addRecruit(uint8_t species, uint8_t level,
+                                 StoreRecord &record, uint8_t &slot) {
+    record.id = species;
+    record.exp = levelExpThreshold(level);
+    record.attackMask = readCreatureMask(species);
+    record.hpEncoded = 0; // Full HP. The encoder zeros reserved bytes.
+    return storeAddDetailed(record, slot);
+}
+
+bool grantCompanion(uint8_t species) {
+    StoreRecord record;
+    uint8_t slot;
+    return addRecruit(species, 5, record, slot) == StoreAddResult::Stored;
+}
+
 BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     uint8_t lure = offer.lureItemId;
     const uint8_t group = offer.group;
@@ -232,11 +247,7 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
         return BoxResult::NoLure;
     --player.inventory.lures[lure];
     StoreRecord record;
-    record.id = species;
-    record.exp = levelExpThreshold(offerLevel);
-    record.attackMask = readCreatureMask(species);
-    record.hpEncoded = 0; // full HP on record; reserved bytes encode as zero
-    const StoreAddResult added = storeAddDetailed(record, slotOut);
+    const StoreAddResult added = addRecruit(species, offerLevel, record, slotOut);
     if (added != StoreAddResult::Stored) {
         ++player.inventory.lures[lure];
         return static_cast<BoxResult>(added);

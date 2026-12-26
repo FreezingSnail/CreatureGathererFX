@@ -170,6 +170,10 @@ struct BoxOffer {
 // same offer can be retried after SAVE without a reset.
 void boxReset();
 
+// The on-face script owns the offering and sets its claim only on success.
+// A quest companion joins storage directly, outside any picker session.
+bool grantCompanion(uint8_t species);
+
 // Atomically spend one unit of offer.lureItemId for the offered species:
 // revalidates indices, the previewed species snapshot,
 // starter vacancy and bag quantity, reads the actual species/level/mask,

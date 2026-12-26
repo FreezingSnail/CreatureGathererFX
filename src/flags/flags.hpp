@@ -34,3 +34,5 @@ uint16_t flag_witness_p24 = 34;
 uint16_t flag_witness_p25 = 35;
 uint16_t flag_witness_stamp = 36;
 uint16_t flag_woods_seed = 37;
+uint16_t flag_zz_beacon = 38;
+uint16_t flag_zz_buoy = 39;

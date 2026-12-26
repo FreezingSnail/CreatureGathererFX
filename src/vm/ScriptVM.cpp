@@ -121,6 +121,10 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             return makeRequest(EventRequestKind::Station, *p);
         case EventOpcode::Move:
             return makeRequest(EventRequestKind::Move, p[0], p[1]);
+        case EventOpcode::GrantCompanion:
+            facts.ok = LureZone::grantCompanion(*p++);
+            FxReadCounter::transitionCurrent();
+            continue;
         case EventOpcode::GiveLure:
             facts.ok = item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                                           *p++, 1);

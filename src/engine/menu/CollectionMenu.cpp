@@ -4,6 +4,7 @@
 
 #include "../../common.hpp"
 #include "../../creature/LevelCurve.hpp"
+#include "../../creature/QuestCompanion.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/FxRead.hpp"
@@ -386,7 +387,11 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.slotCursor > 0) --worldMenu.slotCursor;
         } else if (edges & INVENTORY_MENU_DOWN) {
-            if (worldMenu.slotCursor < kPartySlots) ++worldMenu.slotCursor;
+            // The fourth choice releases an instance. A one-time companion
+            // can move into any party slot but cannot be gathered again.
+            const uint8_t row = worldMenu.view.cursor - worldMenu.view.windowStart;
+            const uint8_t last = kPartySlots - isQuestCompanion(worldMenu.rowId[row]);
+            if (worldMenu.slotCursor < last) ++worldMenu.slotCursor;
         } else if (edges & INVENTORY_MENU_A) {
             worldMenu.choiceSlot = collectionMenuSelect(worldMenu);
             worldMenu.choiceParty = static_cast<uint8_t>(worldMenu.slotCursor + 1);

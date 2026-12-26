@@ -169,9 +169,9 @@ int main() {
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 32, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 33, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 32");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 33");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -386,6 +386,30 @@ int main() {
                               4, oc(EventOpcode::Say), 1, 0, 0,
                               oc(EventOpcode::End)})});
         require(accepts(image, oneText), "give lure then if-ok rejected");
+
+        static_assert(static_cast<uint8_t>(EventOpcode::GrantCompanion) == 32);
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                 {oc(EventOpcode::GrantCompanion), 91,
+                  oc(EventOpcode::IfNotOk), 1, oc(EventOpcode::Stop),
+                  oc(EventOpcode::SetFlag), 0, 1, oc(EventOpcode::End)})});
+        require(accepts(image), "quest companion refusal and claim rejected");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(1, 41, 1,
+                 {oc(EventOpcode::GrantCompanion), 91, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "only legal in on face");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                 {oc(EventOpcode::GrantCompanion), 90, oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 4, "not a quest companion");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1, {oc(EventOpcode::GrantCompanion)})});
+        rejectsAt(image, {0, 0}, 5, 4, "truncated operands for grant_companion");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                 {oc(EventOpcode::GrantCompanion), 91, oc(EventOpcode::GrantCompanion), 91,
+                  oc(EventOpcode::End)})});
+        rejectsAt(image, {0, 0}, 5, 6, "duplicates an earlier grant");
         image = templateImage();
         Bytes seven = {oc(EventOpcode::Say), 6};
         seven.insert(seven.end(), 12, 0);
@@ -1115,6 +1139,7 @@ int main() {
             {EventOpcode::Heals, {}},
             {EventOpcode::Xp, {}},
             {EventOpcode::GiveLure, {1}},
+            {EventOpcode::GrantCompanion, {91}},
             {EventOpcode::PickerStarter, {}},
             {EventOpcode::PickerRegular, {}},
             {EventOpcode::Move, {1, 1}},

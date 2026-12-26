@@ -11,7 +11,7 @@ const regions=['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Gro
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 
 export function effortData(){
-  const {names,edges,level,starter,fields:sites}=readRecruits()
+  const {names,edges,level,starter,companions,fields:sites}=readRecruits()
   const header=read('src/fxdata.h').toString(), cart=read('dist/fxdata-data.bin')
   const at=name=>Number(header.match(new RegExp(name+' = (0x[0-9a-f]+)','i'))[1])
   const routes=Array.from({length:38},(_,i)=>{
@@ -29,16 +29,16 @@ export function effortData(){
   })
   const targets=fields.flatMap(f=>f.targets)
   assert.equal(new Set(targets).size,targets.length)
-  assert.ok(roots.every(id=>station.has(id)||targets.includes(id)))
+  assert.ok(roots.every(id=>station.has(id)||targets.includes(id)||companions.includes(id)))
   const ordinary=roots.filter(id=>routes.slice(0,28).some(r=>r.ids.includes(id)))
   const secrets=routes.slice(-3).flatMap(r=>r.ids)
-  assert.deepEqual([...ordinary,...targets,...secrets].sort((a,b)=>a-b),roots)
+  assert.deepEqual([...ordinary,...targets,...secrets,...companions].sort((a,b)=>a-b),roots)
   const campaign=campaignData()
   const gather=Array.from({length:4},(_,type)=>Math.max(...campaign.legs[0].wild.map(({id})=>{
     const start=at('drawPair')+id*2
     return cart[start]===type*3+2?cart[start+1]:0
   })))
-  return {names,edges,level,starter,roots,fields,ordinary,secrets,routes,gather,
+  return {names,edges,level,starter,roots,companions,fields,ordinary,secrets,routes,gather,
     band:campaign.bands[campaign.legs.at(-1).base]}
 }
 
@@ -117,7 +117,7 @@ export function study(data){
   const secretDraws=sum(chains(data).map(p=>p.batched.length-p.ids.length))
   const stationKeeps=data.ordinary.length-1+data.secrets.length
   const fieldKeeps=sponges+teeth
-  const records=1+stationKeeps+fieldKeeps
+  const records=1+stationKeeps+fieldKeeps+data.companions.length
   const common=stationKeeps+fieldKeeps
   const visits=stationKeeps+secretDraws+fieldDraws
   return {sponges,teeth,toothPath,fieldDraws,secretDraws,stationKeeps,fieldKeeps,
@@ -133,8 +133,10 @@ export function report(d=effortData()){
   assert.ok(d.gather.every(n=>n===75))
   return [
     '# Collection effort for all '+d.names.length+' species','',
-    'The goal is **'+d.names.length+' species ever owned**. Stations and fields offer '+direct.size+' species directly. The other '+(d.names.length-direct.size)+' require evolution. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
+    'The goal is **'+d.names.length+' species ever owned**. Stations and fields offer '+direct.size+' species directly. One companion joins through a quest. The other '+(d.names.length-direct.size-d.companions.length)+' require evolution. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
     'This route uses **'+s.records+' records and '+s.releases+' releases**. The starter covers one of '+d.ordinary.length+' starting forms at common stations. Another '+d.secrets.length+' need secret lures and '+s.fieldKeeps+' require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.','',
+    '## The wandering buoy','',
+    'Deliver Nellie’s report to Pella. Talk to Keeper Bram at Shellstone and ring the Signal Bell in Sunken Works. Return to Bram for the Beacon, then press A at the lamp south of the fish market to recruit BuoyBud. If storage is full, make room and try again. BuoyBud can join your party but cannot be released.','',
     '## Field choices','',
     'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.','',
     'Source | Required species | Lures spent',

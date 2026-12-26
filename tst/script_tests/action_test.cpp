@@ -136,7 +136,13 @@ void awardWildXp(uint8_t level) {
 }
 } // namespace BattleFlow
 
+uint8_t companionRequests = 0;
+bool companionAllowed = false;
 namespace LureZone {
+bool grantCompanion(uint8_t species) {
+    ++companionRequests;
+    return companionAllowed && species == 91;
+}
 void clear() { ++stubClearLureCalls; }
 } // namespace LureZone
 

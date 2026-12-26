@@ -1,4 +1,5 @@
 #include "../src/vm/opcodes.hpp"
+#include "../src/creature/QuestCompanion.hpp"
 #include "../src/flags/flag_bit_array.hpp"
 
 #include <algorithm>
@@ -130,6 +131,7 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::PickerRegular: return "picker regular";
     case EventOpcode::Move: return "move";
     case EventOpcode::GiveLure: return "give_lure";
+    case EventOpcode::GrantCompanion: return "grant_companion";
     case EventOpcode::Train: return "train";
     case EventOpcode::ClearLure: return "clear_lure";
     case EventOpcode::Plant: return "plant";
@@ -214,6 +216,7 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
         width = 2; // saved byte, bit mask
         return true;
     case EventOpcode::GiveLure:
+    case EventOpcode::GrantCompanion:
     case EventOpcode::Train:
     case EventOpcode::Plant:
     case EventOpcode::Harvest:
@@ -266,7 +269,8 @@ bool isSupportedOpcode(uint8_t raw) {
            raw == static_cast<uint8_t>(EventOpcode::IfStation) ||
            raw == static_cast<uint8_t>(EventOpcode::IfAllCaptains) ||
            raw == static_cast<uint8_t>(EventOpcode::IfDefeated) ||
-           raw == static_cast<uint8_t>(EventOpcode::IfAllCaptainsNotDefeated);
+           raw == static_cast<uint8_t>(EventOpcode::IfAllCaptainsNotDefeated) ||
+           raw == static_cast<uint8_t>(EventOpcode::GrantCompanion);
 }
 
 bool isGuard(EventOpcode opcode) {
@@ -577,6 +581,14 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                       std::to_string(kMaxStationSites - 1));
                 }
                 break;
+            case EventOpcode::GrantCompanion:
+                op.a = image[base + pos];
+                if (!isQuestCompanion(op.a)) {
+                    return failAt(error, slot, commandOffset,
+                                  "grant_companion species " + std::to_string(op.a) +
+                                      " is not a quest companion");
+                }
+                break;
             case EventOpcode::Train:
                 op.a = image[base + pos];
                 break;
@@ -624,7 +636,7 @@ struct PathState {
     uint8_t ok = kOkUndefined;
     uint8_t queue = 0;
     bool multiPage = false;
-    uint8_t grants = 0; // heals|xp
+    uint8_t grants = 0; // companion|heals|xp
     bool operator<(const PathState& other) const {
         return std::tie(flagKnown, flagValue, trainerKnown, trainerValue,
                         stationKnown, stationValue,
@@ -724,6 +736,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
             if (trigger != Trigger::Face) return illegal("in on face");
             break;
         case EventOpcode::GiveLure:
+        case EventOpcode::GrantCompanion:
             if (trigger != Trigger::Face) return illegal("in on face");
             break;
         case EventOpcode::Field:
@@ -835,7 +848,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     if (state.ok == kOkUndefined) {
                         return failAt(error, slot, guard.offset,
                                       std::string(opcodeName(guard.kind)) +
-                                          " has no result on this path: ok needs a preceding lure grant");
+                                          " has no result on this path: ok needs a preceding lure or companion grant");
                     }
                     if (state.ok == kOkTrue) {
                         outcomes.push_back({state, wantTrue});
@@ -1047,9 +1060,12 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     }
                     terminal = true;
                     break;
+                case EventOpcode::GrantCompanion:
+                    if (!noteGrant(0x01)) return false;
+                    [[fallthrough]];
                 case EventOpcode::GiveLure:
-                    // The grant may refuse (full stack), so a following
-                    // `if !ok` is a live path.
+                    // A full stack, full store or blocked journal can refuse
+                    // the grant, so a following `if !ok` is a live path.
                     advanced.ok = kOkUnknown;
                     break;
                 case EventOpcode::Heals:

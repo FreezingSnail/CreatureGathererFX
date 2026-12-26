@@ -1,8 +1,12 @@
 # Collection effort for all 128 species
 
-The goal is **128 species ever owned**. Stations and fields offer 100 species directly. The other 28 require evolution. One copy of each of the 78 starting forms covers all 50 evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.
+The goal is **128 species ever owned**. Stations and fields offer 99 species directly. One companion joins through a quest. The other 28 require evolution. One copy of each of the 78 starting forms covers all 50 evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.
 
-This route uses **78 records and 0 releases**. The starter covers one of 44 starting forms at common stations. Another 9 need secret lures and 25 require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.
+This route uses **78 records and 0 releases**. The starter covers one of 44 starting forms at common stations. Another 9 need secret lures and 24 require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.
+
+## The wandering buoy
+
+Deliver Nellie’s report to Pella. Talk to Keeper Bram at Shellstone and ring the Signal Bell in Sunken Works. Return to Bram for the Beacon, then press A at the lamp south of the fish market to recruit BuoyBud. If storage is full, make room and try again. BuoyBud can join your party but cannot be released.
 
 ## Field choices
 
@@ -10,12 +14,12 @@ Choose a compatible lure and scroll through the [fixed list](../src/engine/world
 
 Source | Required species | Lures spent
 --- | --- | ---
-Shellstone fishing | Barkeft, SaltSkip, Knotkin, BuoyBud | 4 Sponge
+Shellstone fishing | Barkeft, SaltSkip, Knotkin | 3 Sponge
 Shellstone fossils | Rollip, Twiglet, LensLimpet, Stopper, Garnip | 5 Sponge
 Grotto fishing | AncientJaw, Platefin, OpalEye, Amethistle, JadeBud, StarCut | 6 Sponge
 Grotto fossils | Coilbug, Skull, GlowDiode, DialTone, KeyCurl, SootDot, MatchTwig, Snuffer, KiteTail, NorthPin | 10 Tooth
 
-The 25 field visits cost **15 Sponges and 10 Teeth**. For each Tooth, start with a Sponge and use DRAW on Cuircuit at Market, then OrbitRelic at Grotto. The first exchange gives a Battery and the second gives a Tooth. That adds 20 box visits and brings field spending to 25 Sponges including those exchanged.
+The 24 field visits cost **14 Sponges and 10 Teeth**. For each Tooth, start with a Sponge and use DRAW on Cuircuit at Market, then OrbitRelic at Grotto. The first exchange gives a Battery and the second gives a Tooth. That adds 20 box visits and brings field spending to 24 Sponges including those exchanged.
 
 ## Compared with random previews
 
@@ -31,7 +35,7 @@ Each secret trio needs three complete runs. Each run starts with a common lure a
 
 The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes 88 adjacent region crossings. Stocking three copies and repeating each stop three times cuts this to 32. This comparison covers only secret routes and excludes shortcuts and local travel.
 
-After the free starter, the route takes 52 box KEEP visits, 27 secret DRAWs and 20 DRAWs for Teeth. That gives 99 box visits plus 25 field visits. The 77 common lures needed for these visits take about 103 expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.
+After the free starter, the route takes 52 box KEEP visits, 27 secret DRAWs and 20 DRAWs for Teeth. That gives 99 box visits plus 24 field visits. The 76 common lures needed for these visits take about 101 expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.
 
 ## Evolution and assumptions
 

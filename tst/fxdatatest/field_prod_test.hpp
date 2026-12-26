@@ -600,7 +600,7 @@ void test_field_prod(FxTest &test) {
     test.expectEq(ok, true, F("packed field sources 0..3"));
 
     static const uint8_t shellstone[] PROGMEM = {
-        18,41,74,83,87,91,24,89,81,6,40,17,42,3,14
+        18,41,74,83,87,24,89,81,6,40,17,42,3,14
     };
     static const uint8_t lake[] PROGMEM = {
         18,45,47,46,99,100,101,102,6,41,24,17,40
@@ -616,7 +616,7 @@ void test_field_prod(FxTest &test) {
          item::heldLure() == LureStation::LURE_NONE && lureCount(sponge) == 2 &&
          journalCount() == 0;
     test.expectEq(ok, true, F("A2 fish list and cancel"));
-    ok = keepField(2, 14) && recordBelongsTo(0, 0, 4) && storeRead(0, catchRecord) &&
+    ok = keepField(2, sizeof(shellstone) - 1) && recordBelongsTo(0, 0, 4) && storeRead(0, catchRecord) &&
          catchRecord.id == 14 && lureCount(sponge) == 1 && !player.party[0].occupied();
     test.expectEq(ok, true, F("A2 last fish"));
     pressA();

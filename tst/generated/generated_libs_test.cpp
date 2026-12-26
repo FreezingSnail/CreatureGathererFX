@@ -1161,11 +1161,12 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     const auto siteX = address("Stations::siteX");
     const auto siteY = address("Stations::siteY");
     const auto groupMask = address("Stations::groupMask");
+    const auto scripts = address("scripts");
     const auto routes = address("lureRoutes");
     const auto fieldDefs = address("FieldSources::fieldSourceDefs");
     const auto fieldTables = address("FieldSources::fieldSourceTables");
     const auto fieldChoices = address("FieldSources::fieldChoices");
-    if (!mapData || !tables || !drawPair || !encounterRows || !siteId ||
+    if (!scripts || !mapData || !tables || !drawPair || !encounterRows || !siteId ||
         !siteX || !siteY || !groupMask || !routes || !fieldDefs ||
         !fieldTables || !fieldChoices) {
         error = "Open Bay packed symbols missing from fxdata.h";
@@ -1333,6 +1334,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126
     };
     for (uint8_t id = 0; id < 128; ++id) {
+        if (id == 91) continue; // Validate BuoyBud separately after evolution.
         if (available.count(id) == trainingOnly.count(id)) {
             error = (trainingOnly.count(id) ? "training-only visitor " : "missing direct recruit ") +
                     std::to_string(id);
@@ -1356,8 +1358,32 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                 available.insert(data[*to + i]);
         }
     } while (available.size() != previous);
+    if (available.count(91)) {
+        error = "BuoyBud leaked into renewable sources";
+        return false;
+    }
+    // At the lamp, face down from (27,76). Decode only the matching
+    // face record. GrantCompanion 91 must be followed by IfOk SetFlag.
+    const auto slot = *scripts + 611u * 128u;
+    if (!inside(slot, 128) || !(tile(27, 76) & 0x0400)) {
+        error = "missing lighthouse approach";
+        return false;
+    }
+    const uint8_t grant[] = {32, 91, 16, 3, 2, 4, 128};
+    for (uint32_t at = slot; at + 4 <= slot + 128 && data[at]; ) {
+        const auto end = at + 4 + data[at + 3];
+        if (end > slot + 128) break;
+        if (data[at] == 2 && data[at + 1] == 27 && data[at + 2] == 77) {
+            const auto first = data.begin() + at + 4;
+            const auto last = data.begin() + end;
+            if (std::search(first, last, grant, grant + sizeof(grant)) != last)
+                available.insert(91);
+            break;
+        }
+        at = end;
+    }
     if (available.size() != 128) {
-        error = "renewable coverage has " + std::to_string(available.size()) +
+        error = "renewable and companion coverage has " + std::to_string(available.size()) +
                 " species, expected 128";
         return false;
     }
@@ -1442,7 +1468,7 @@ void checkOpenBayPacked(Report &report, const std::string &image,
     const std::vector<uint8_t> data(image.begin(), image.end());
     std::string error;
     if (checkOpenBayCoverage(data, addresses, error)) report.pass();
-    else report.fail("Open Bay renewable coverage", error);
+    else report.fail("Open Bay acquisition coverage", error);
 
     {
         std::vector<uint8_t> mutated = data;

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import {beaconGrant} from '../balance/recruits.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const cart = read('dist/fxdata-data.bin');
@@ -51,6 +52,7 @@ function checkSources(data) {
     for (let i = 0; i < 32; ++i) {
       const word = data.readUInt16BE(addr.map_data + chunk * 64 + i * 2);
       if ((word & 0x4400) !== 0x4400) continue; // walkable + encounter
+      assert.ok(!data.subarray(row,row+10).includes(91), 'BuoyBud in wild encounters');
       wild.add(data.subarray(row, row + 12).toString('hex'));
       break;
     }
@@ -148,13 +150,31 @@ function checkSources(data) {
       if(reached.has(data[addr.evolutionSource+i]))available.add(data[addr.evolutionTarget+i]);
     }
   }
+  const {id:companion}=beaconGrant(data,addr);
+  assert.ok(!available.has(companion), 'BuoyBud leaked into renewable sources');
+  available.add(companion);
   for (let id = 0; id < 128; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
   assert.equal(available.size, 128);
-  assert.equal(directCount, 100);
+  assert.equal(directCount, 99);
 }
 
-test('all 128 species have renewable sources and regional encounters use live tiles', () => {
+test('127 renewable species and one quest companion cover the roster', () => {
   checkSources(cart);
+});
+
+test('only the lighthouse grants BuoyBud after Beacon delivery', () => {
+  const grants=map.scripts.filter(s=>s.script.includes('grant_companion 91;'));
+  assert.deepEqual(grants.map(s=>[s.x,s.y]),[[27,77]]);
+  assert.ok(grants[0].script.startsWith('on face;'));
+  assert.ok(tile(27,76)&0x0400);
+  assert.ok(map.scripts.some(s=>s.x===19&&s.y===73&&s.script.includes('set flag_zz_beacon;')));
+  const broken=Buffer.from(cart);
+  const {offset}=beaconGrant(cart,addr);
+  broken[offset+1]=90;
+  assert.throws(()=>checkSources(broken),/Beacon grant/);
+  const leak=Buffer.from(cart);
+  leak[addr.lureRoutes+5]=91;
+  assert.throws(()=>checkSources(leak),/BuoyBud leaked/);
 });
 
 test('a leaked evolution or missing fossil-only recruit breaks coverage', () => {

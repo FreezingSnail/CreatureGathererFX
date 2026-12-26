@@ -126,6 +126,7 @@ function profile(id){
   return '<div class="line">'+icon(id,84)+'<h2>'+name(id)+'</h2></div><small>Recruitment</small>'+
     (D.starter.includes(id)?'<p>Starter choice</p>':'')+
     routes.filter(r=>r.ids.includes(id)).map(stationButton).join('')+
+    (id===91?'<p>Shellstone · Offer Beacon at the lighthouse overlook</p>':'')+
     D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+(f.kind==='Fishing'?'Fish with '+lures[1]:'Dig with '+lures[f.region===6?10:1])+'</p>').join('')+
     (from===undefined?'':button('From '+name(from)+' at Lv. '+D.edges[from].level,'species '+from))+
     (next?'<small>Evolution</small>'+button(name(next.to)+' at Lv. '+next.level,'species '+next.to):'')+

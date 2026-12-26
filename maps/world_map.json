@@ -19896,7 +19896,7 @@
    333,
    66,
    67,
-   331,
+   607,
    28,
    331,
    87,
@@ -67224,7 +67224,7 @@
    "id": 335,
    "x": 19,
    "y": 73,
-   "script": "on face; if flag_windwatch_paid say {All boats home.|Hear those horns?}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; if !flag_windwatch_bram say {Three boats lost|in this fog!}; set flag_windwatch_bram; if !flag_signal_bell say {Ring the bell in|Sunken Works.|Enter just east|of me. Come back!}; if !flag_signal_bell stop; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|All three boats|heard your bell|and made it home!};"
+   "script": "on face; if flag_windwatch_paid say {All boats home.|Our Beacon shines|at the lamp south|of the market.}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; if !flag_windwatch_bram say {Three boats lost|in this fog!}; set flag_windwatch_bram; if !flag_signal_bell say {Ring the bell in|Sunken Works.|Enter just east|of me. Come back!}; if !flag_signal_bell stop; set flag_zz_beacon; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.|Take this Beacon|to the lamp south|of the market.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|Boats made it home|thanks to you!|Take this Beacon|to the lamp south|of the market.};"
   },
   {
    "id": 336,
@@ -67273,6 +67273,12 @@
    "x": 76,
    "y": 31,
    "script": "on face; if flag_woods_seed say {The new shoot|grew overnight!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|bloomed? Take this|Quartz lure to the|Grove box!};"
+  },
+  {
+   "id": 344,
+   "x": 27,
+   "y": 77,
+   "script": "on face; if flag_zz_buoy say {BuoyBud followed|your Beacon home.}; if flag_zz_buoy stop; if !flag_zz_beacon say {A drifting light.|Ask Keeper Bram.}; if !flag_zz_beacon stop; grant_companion 91; if ok set flag_zz_buoy; if ok say {Beacon offered!|BuoyBud joins!}; if !ok say {Make room or SAVE.|Try again.};"
   }
  ],
  "trainers": [

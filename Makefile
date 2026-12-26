@@ -777,7 +777,7 @@ test-world-script-profile:
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tools/tests/world-script-profile_test.cpp -o "$(WORLD_SCRIPT_PROFILE_TEST_BIN)"
 	"$(WORLD_SCRIPT_PROFILE_TEST_BIN)"
 
-$(WORLD_SCRIPT_PROFILE_BIN): tools/check-world-script-profile.cpp src/vm/opcodes.hpp src/flags/flag_bit_array.hpp
+$(WORLD_SCRIPT_PROFILE_BIN): tools/check-world-script-profile.cpp src/vm/opcodes.hpp src/flags/flag_bit_array.hpp src/creature/QuestCompanion.hpp
 	@mkdir -p "$(dir $@)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) tools/check-world-script-profile.cpp -o "$@"
 

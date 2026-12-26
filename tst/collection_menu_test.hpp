@@ -926,6 +926,17 @@ void CollectionReleaseTest(TestSuite &suite) {
                 "released stable slot can be reused");
     test.assert(recoveredSlot, duplicateB, "allocation recovers slot 127");
 
+    // BuoyBud occupies stable slot 91 in this scrolled fixture. Repeated DOWN
+    // must stop on the third party member without exposing the release row.
+    chooseSlot(91, 4);
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(91), "selected BuoyBud");
+    test.assert(collectionMenuWorldChoice().partySlot, uint8_t(3),
+                "one-time companion cannot select release");
+    test.assert(collectionMenuWorldApplyChoice(party), true, "BuoyBud can join the party");
+    test.assert(storePartySlot(2), uint8_t(91), "third slot assigned to BuoyBud");
+    test.assert(storeRead(91, record), true, "BuoyBud record readable");
+    test.assert(record.id, uint8_t(91), "BuoyBud remains stored");
+
     // A full journal refuses release atomically: record and journal stay exact.
     StoreRecord reused = creature(127, 27);
     while (journalLength() < JOURNAL_CAPACITY && storeWrite(recoveredSlot, reused)) {}

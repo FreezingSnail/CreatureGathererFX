@@ -90,7 +90,7 @@ Cancelling and reopening with the same lure shows the same choices.
 
 To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
-A releases that individual and B cancels. Party members are protected.
+A releases that individual and B cancels. Party members and BuoyBud are protected.
 The Compendium remembers ownership. SAVE records the change. See the
 [collection effort study](docs/collection-effort.md) for a route to all 128.
 
@@ -138,7 +138,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `ee6831b` or newer to build the field
+Use CreatureGathererTools commit `579135c` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 11 and starts fresh with earlier saves. To use a matching sibling checkout locally,
@@ -438,7 +438,10 @@ warning to Pella at the Bay fish market. The Shellstone Club examiner can
 stamp your route at any time after delivery. Keeper Bram stands just
 southwest of the Sunken Works stairs. Ring the Signal Bell and return to him
 for one Tooth lure. An earlier bell clear counts. If the stack is full,
-spend a Tooth and ask again.
+spend a Tooth and ask again. Bram also gives you a Beacon even if your
+Tooth stack is full. Face the lamp south of the fish market and press A
+to invite BuoyBud. Make room or save and retry if it cannot join. The
+Beacon is a one-use quest offering recorded separately from bag lures.
 
 In Dewcap, find Mycologist Lin south of the Hollow Stump at (76,31).
 Bring news of the Heartseed bloom for a Quartz lure. Lin also credits
