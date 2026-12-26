@@ -175,6 +175,14 @@ void wireBytes(const SaveFile &snap, uint8_t *wire) {
 
 #include "journey_routes.hpp"
 
+// From the bridge, go around the west side of the club facade.
+bool walkToBayClub() {
+    rngSeed(MISS_SEED);
+    return walk(Direction::LEFT, 7) && walk(Direction::DOWN, 5) &&
+           walk(Direction::RIGHT, 3) && walk(Direction::DOWN, 2) &&
+           walk(Direction::RIGHT, 2);
+}
+
 inline uint8_t setup_through_bay_reboot(FxTest &test) {
     bool ok = true;
 
@@ -262,7 +270,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok &= !dialogMenu.peek() && walk(Direction::RIGHT, 3);
     JOURNEY_CHECK(ok); // bridge locked before win
     face(Direction::UP);
-    ok = greetTrainer<pressA>() &&
+    ok = enterClub(20) && greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 92 &&
          battleSession().state().active[1].id == 10 &&
@@ -282,7 +290,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
          getFlagById(gameState, flag_gift) &&
          getFlagById(gameState, flag_started) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(44, 74) && dialogMenu.peek() &&
+         gameState.playerLocation == at(20, 10) && dialogMenu.peek() &&
          occupiedRecords() == records24 &&
          exp24After.exp == exp24Before.exp && exp24After.id == exp24Before.id;
     JOURNEY_CHECK(ok); // trainer24 win sets beta only
@@ -290,11 +298,12 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // ending closed
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(44, 74) && dialogMenu.peek() &&
+         gameState.playerLocation == at(20, 10) && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
     JOURNEY_CHECK(ok); // boss24 repeat safe
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
+    JOURNEY_CHECK(leaveClub(44, 74));
 
     // --- explicit SAVE on A1 shore, v7 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
@@ -341,7 +350,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
                   gameState.playerLocation == at(38, 74) &&
                   !dialogMenu.peek()); // arrival has no trigger
 
-    // --- Bay clue sign, site 1 offer/reservation/ready ----------------------
+    // --- Bay clue sign and immediate box session ----------------------------
     rngSeed(HIT_SEED);
     ok = walk(Direction::LEFT, 3) && walk(Direction::DOWN, 2) &&
          walk(Direction::LEFT, 3) && gameState.state == GameState_t::WORLD &&
@@ -364,53 +373,35 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active() &&
           item::inventorySpendableCount(player.inventory,
                                         item::ItemKind::Lure, LURE_ITEM) == 1;
-    JOURNEY_CHECK(ok); // site1 offer picker
-    menuEdge(A_BUTTON); // select item 4 and reserve at site 1
+    JOURNEY_CHECK(ok); // site1 picker
+    menuEdge(A_BUTTON); // selecting a compatible lure enters Reveal
     ok = !LureZone::pickerOpen() && LureStation::active() &&
          LureStation::activeSite() == 1 &&
          LureStation::activeLure() == LURE_ITEM &&
-         LureStation::activeSteps() == 0 &&
-         LureStation::boxFrameForSite(1) == 5 &&
+         LureStation::boxFrameForSite(1) == 4 &&
          LureStation::boxFrameForSite(0) == 4 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
                               LURE_ITEM) == 1 &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM) == 0 &&
          item::heldLure() == LURE_ITEM;
-    JOURNEY_CHECK(ok); // site1 reservation
-    ok = true;
-    for (uint8_t i = 0; i < 6; ++i) {
-        ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        if (i == 2) {
-            JOURNEY_CHECK(LureStation::activeSteps() == 6 &&
-                          LureStation::boxFrameForSite(1) == 6 &&
-                          LureStation::boxFrameForSite(0) == 4); // 6 steps shows tracks only
-        }
-    }
-    ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(30, 76) &&
-          LureStation::activeSteps() == 12 &&
-          static_cast<uint8_t>(LureStation::phase(1)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(1) == 7 &&
-          LureStation::boxFrameForSite(0) == 4;
-    JOURNEY_CHECK(ok); // site1 ready in 12 steps
-    face(Direction::UP);
-    ok = pressA();
+    ok &= static_cast<uint8_t>(LureStation::page()) ==
+              static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
     LureZone::boxOfferName(1, s1, n1);
     LureZone::boxOfferName(2, s2, n2);
-    ok &= static_cast<uint8_t>(LureStation::page()) ==
-              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 6 && s1 == 40 && s2 == 17 &&
+    ok &= s0 == 6 && s1 == 40 && s2 == 17 &&
           n0 != 0 && n1 != 0 && n2 != 0 &&
-          LureStation::activeSite() == 1 &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // site1 offers [6,40,17]
-    menuEdge(B_BUTTON); // close reveal, keep the active visit
-    JOURNEY_CHECK(!LureStation::openOverlay() && LureStation::active()); // site1 visit kept
+          gameState.playerLocation == at(30, 76);
+    JOURNEY_CHECK(ok); // immediate site1 offers [6,40,17]
+    menuEdge(B_BUTTON); // cancel the transient session
+    ok = !LureStation::openOverlay() && !LureStation::active() &&
+         item::heldLure() == LureStation::LURE_NONE &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                              LURE_ITEM) == 1;
+    JOURNEY_CHECK(ok); // cancellation returns lure; no walking timer
 
     // --- safe bank + tidal pool wild battle, defeat recovery --------------
     rngSeed(HIT_SEED);
@@ -421,16 +412,16 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     const uint8_t recordsBeforeLoss = occupiedRecords();
     StoreRecord beforeLoss = {};
     storeRead(storePartySlot(0), beforeLoss);
-    walk(Direction::DOWN, 1); // first wild tile after the safe bank
+    walk(Direction::LEFT, 1); // wild tile just west of the safe bank
     const battle::BattleState &wild = battleSession().state();
     ok = gameState.state == GameState_t::BATTLE &&
-         gameState.playerLocation == at(36, 79) && battleSession().isActive() &&
+         gameState.playerLocation == at(35, 78) && battleSession().isActive() &&
          !wild.trainer && wild.gatherable && wild.active[1].level >= 4 &&
          wild.active[1].level <= 6 &&
-         (wild.active[1].id == 40 || wild.active[1].id == 6 ||
+         (wild.active[1].id == 40 || wild.active[1].id == 86 ||
           wild.active[1].id == 42 || wild.active[1].id == 3 ||
           wild.active[1].id == 44 || wild.active[1].id == 41 ||
-          wild.active[1].id == 9 || wild.active[1].id == 43);
+          wild.active[1].id == 89 || wild.active[1].id == 43);
     JOURNEY_CHECK(ok); // tidal pool wild battle
     const uint8_t foeId = wild.active[1].id;
     const uint8_t foeLevel = wild.active[1].level;
@@ -453,10 +444,9 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
                               LURE_ITEM) == 1 &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       LURE_ITEM) == 0 &&
-         LureStation::activeSite() == 1 &&
-         LureStation::activeSteps() == 12 &&
-         LureStation::boxFrameForSite(1) == 7 &&
+                                       LURE_ITEM) == 1 &&
+         !LureStation::active() &&
+         item::heldLure() == LureStation::LURE_NONE &&
          occupiedRecords() == recordsBeforeLoss &&
          afterLoss.exp == beforeLoss.exp && afterLoss.id == beforeLoss.id;
     JOURNEY_CHECK(ok); // defeat recovery beta start no reward
@@ -472,15 +462,13 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // second crossing quiet
-    rngSeed(MISS_SEED);
-    ok = walk(Direction::LEFT, 2) && walk(Direction::DOWN, 5);
+    ok = walkToBayClub();
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(36, 79) && !dialogMenu.peek();
+          gameState.playerLocation == at(36, 81) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Bay grass to captain 25
     // Locked hint: facing the captain before the Signal Bell rings shows
     // the lighthouse hint and starts no battle (biug.9 regression leg).
-    face(Direction::DOWN);
-    ok = pressA();
+    ok = enterClub(36) && pressA();
     JOURNEY_CHECK(ok); // locked hint press stays world
     JOURNEY_CHECK(gameState.state == GameState_t::WORLD); // locked hint world state
     JOURNEY_CHECK(dialogMenu.dialogCount == 2); // locked hint queued
@@ -492,8 +480,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(dialogMenu.peek()); // locked hint page2
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // locked hint closed
-    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
-    face(Direction::DOWN);
+    JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 88 &&
@@ -504,7 +491,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     // nothing; walking back and facing the captain retries the same fight.
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 88, 10});
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 88, 8});
     worldFrame(0, 0);
     ok = gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
@@ -520,13 +507,11 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer25 loss return crossing
-    rngSeed(MISS_SEED);
-    ok = walk(Direction::LEFT, 2) && walk(Direction::DOWN, 5);
+    ok = walkToBayClub();
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(36, 79) && !dialogMenu.peek();
+         gameState.playerLocation == at(36, 81) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer25 loss return captain
-    face(Direction::DOWN);
-    ok = greetTrainer<pressA>() &&
+    ok = enterClub(36) && greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 88 &&
          battleSession().state().active[1].id == 43 &&
@@ -537,29 +522,30 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     storeRead(storePartySlot(0), exp25Before);
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 10});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 13});
     worldFrame(0, 0);
     StoreRecord exp25After = {};
     storeRead(storePartySlot(0), exp25After);
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 79) && dialogMenu.peek() &&
+         gameState.playerLocation == at(36, 10) && dialogMenu.peek() &&
          occupiedRecords() == records25 &&
          exp25After.exp == exp25Before.exp && exp25After.id == exp25Before.id &&
          player.coins == 17;
     JOURNEY_CHECK(ok); // trainer25 win sets shellstone only
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // bay cleared closed
-    face(Direction::DOWN);
+    face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 79) && dialogMenu.peek() &&
+         gameState.playerLocation == at(36, 10) && dialogMenu.peek() &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          occupiedRecords() == records25;
     JOURNEY_CHECK(ok); // boss25 repeat cleared safe
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
+    JOURNEY_CHECK(leaveClub(36, 81));
 
     // --- explicit SAVE on Bay shore, full v7 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
@@ -570,36 +556,34 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     uint8_t bayWire[64] = {};
     ok &= saveFileLoad(bay);
     wireBytes(bay, bayWire);
-    ok &= bayWire[0] == 36 && bayWire[1] == 79 &&
-          bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[8] == 0x25 &&
-          bayWire[9] == 12 && bayWire[10] != 255 &&
+    ok &= bayWire[0] == 36 && bayWire[1] == 81 &&
+          bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[8] == 0 &&
+          bayWire[9] == 0 && bayWire[10] != 255 &&
           bayWire[13] == bayHP &&
           bayWire[27 + LURE_ITEM] == 1 &&
           bayWire[63] == 42;
     JOURNEY_CHECK(ok); // Bay save v7 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
-    ok &= WorldEngine::location() == at(36, 79) &&
+    ok &= WorldEngine::location() == at(36, 81) &&
           getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.creatureHPs[0] == bayHP && player.coins == 42 &&
-          LureStation::active() && LureStation::activeSite() == 1 &&
-          LureStation::activeLure() == LURE_ITEM &&
-          LureStation::activeSteps() == 12 &&
+          !LureStation::active() &&
           static_cast<uint8_t>(LureStation::phase(1)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(1) == 7 &&
+              static_cast<uint8_t>(LureStation::Phase::Empty) &&
+          LureStation::boxFrameForSite(1) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
-          item::heldLure() == LURE_ITEM &&
+          item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                LURE_ITEM) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        LURE_ITEM) == 0 &&
+                                        LURE_ITEM) == 1 &&
           storeRead(storePartySlot(0), bayStarter) && bayStarter.id == 0;
-    JOURNEY_CHECK(ok); // Bay reboot restores v7
+    JOURNEY_CHECK(ok); // reload restores inventory with no active visit
     return bayHP;
 }
 
@@ -627,14 +611,17 @@ inline void test_shellstone_journey(FxTest &test) {
     JOURNEY_CHECK(packedSafeWalkable(68, 76) &&
                   TileProps::hasTileProp(packedWord(67, 76), TileProps::PROP_ENCOUNTER) &&
                   packedSafeWalkable(36, 78) &&
-                  TileProps::hasTileProp(packedWord(36, 79), TileProps::PROP_ENCOUNTER)); // Trail and Bay grass edges
+                  TileProps::hasTileProp(packedWord(35, 78), TileProps::PROP_ENCOUNTER)); // Trail and Bay grass edges
     bool frontierOk = packedSafeWalkable(28, 37) && packedSafeWalkable(28, 34) &&
                       packedSafeWalkable(28, 35) && packedSafeWalkable(28, 38);
     for (uint8_t x = 16; x < 40; ++x)
         frontierOk &= !packedWalkable(x, 36);
     JOURNEY_CHECK(frontierOk); // Huskfield crossing sealed
 
-    ok = walk(Direction::UP, 5) && walk(Direction::RIGHT, 3);
+    rngSeed(MISS_SEED);
+    ok = walk(Direction::LEFT, 2) && walk(Direction::UP, 2) &&
+         walk(Direction::LEFT, 3) && walk(Direction::UP, 5) &&
+         walk(Direction::RIGHT, 8);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(39, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // return tile reached
@@ -642,16 +629,14 @@ inline void test_shellstone_journey(FxTest &test) {
          gameState.playerLocation == at(42, 74) && !dialogMenu.peek();
     ok &= getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
-          LureStation::activeSite() == 1 &&
-          LureStation::activeSteps() == 12 &&
-          LureStation::boxFrameForSite(1) == 7 &&
+          !LureStation::active() &&
           player.creatureHPs[0] == bayHP && player.coins == 42 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                LURE_ITEM) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        LURE_ITEM) == 0 &&
-          item::heldLure() == LURE_ITEM;
-    JOURNEY_CHECK(ok); // ungated return preserves state
+                                        LURE_ITEM) == 1 &&
+          item::heldLure() == LureStation::LURE_NONE;
+    JOURNEY_CHECK(ok); // ungated return has no held lure
 
     gameState.playerLocation = at(79, 76);
     JOURNEY_CHECK(menuSave() && rebootLoad() && gameState.playerLocation == at(79, 76));

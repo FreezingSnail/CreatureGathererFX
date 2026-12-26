@@ -95,16 +95,8 @@ inline void test_readcounter(FxTest &test) {
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
                   F("read from another translation unit counted"));
 
-    // Packet .12/P06: executing the packed wild_win body (slot read
-    // declared exactly as readInteractionScript declares it; the
-    // heals/xp reward-table reads and the say text-count read inside
-    // dispatch declare their own transition shares) is transition work
-    // only -- the update and render budgets stay empty, and a following
-    // steady frame reads nothing. No battle is driven here; the full
-    // dispatch through WorldEngine::runMap is proven by the
-    // win_exp/beta_area suites. Global index 1 is wild_win in the P06
-    // slot order (the GLOBAL_WILD_WIN constant still names the old
-    // order; World wiring lands at P11).
+    // Dispatching the XP-only wild_win script is transition work. The
+    // update and render budgets stay empty, as does the following frame.
     FxReadCounter::resetFrame();
     {
         uint8_t script[128];

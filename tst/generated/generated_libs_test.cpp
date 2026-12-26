@@ -1016,7 +1016,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     constexpr int BOX_X = 78, BOX_Y = 73;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 194; // Trail, both piers and Saltwind gatehouse approach
+    constexpr std::size_t TOWN_CELLS = 191; // Trail, both piers and Saltwind gatehouse approach
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1223,7 +1223,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         {40, 41, 42, 43, 44},
         {32, 33, 34, 39},
         {35, 36, 37, 38, 60, 61},
-        {21, 22, 53, 54, 55, 56, 57},
+        {53, 54, 55, 56, 57},
         {48, 49, 50, 51, 52},
         {45, 46, 47, 58, 59, 62, 63},
     };
@@ -1256,6 +1256,14 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
             const uint32_t start = *groupSpecies + static_cast<uint32_t>(site) * 12u +
                                    static_cast<uint32_t>(type) * 3u;
             for (uint8_t k = 0; k < 3; ++k) choices.insert(data[start + k]);
+        }
+        if (site == 4) {
+            for (uint8_t id : {21, 22}) {
+                if (row.find(static_cast<char>(id)) != std::string::npos || !choices.count(id)) {
+                    error = "Market species must remain at the station and off the base row: " + std::to_string(id);
+                    return false;
+                }
+            }
         }
         for (uint8_t id : regional[site]) {
             if (std::find(row.begin(), row.end(), static_cast<char>(id)) == row.end()) {

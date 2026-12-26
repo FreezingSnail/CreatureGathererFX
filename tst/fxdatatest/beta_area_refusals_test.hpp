@@ -5,7 +5,7 @@
 // margin. Every case here is independent of the route's authored position/bag
 // chain and drives the same shipping code: the pre-gift box refusal, the gift
 // repeat talk, the post-completion boss reminder, and the ordinary wild-win
-// [[reward.heal]] grant with its real Heal-page spend. The ordinary fresh boot
+// XP-only grant, then the existing Heal-page spend using a seeded tonic. The ordinary fresh boot
 // pieces reused to obtain the same authored starter and bag are fixtures from
 // beta_area_fixture.hpp (the route proves those steps once).
 //
@@ -15,20 +15,14 @@
 #include "flag_operand.hpp"
 #include "src/engine/draw.h"
 
-static bool npcFramePixelsMatch(uint8_t frame, uint8_t screenX, uint8_t page0) {
-    for (uint8_t page = 0; page < 2; ++page)
-        for (uint8_t col = 0; col < 16; ++col) {
-            uint8_t bytes[2];
-            FX::readDataBytes(npcSprites + 4 +
-                                  static_cast<uint24_t>(frame) * 64 +
-                                  (page * 16 + col) * 2,
-                              bytes, 2);
-            const uint8_t actual =
-                Arduboy2Base::sBuffer[(page + page0) * 128 + screenX + col];
-            const uint8_t expected =
-                (actual & ~bytes[1]) | (bytes[0] & bytes[1]);
-            if (actual != expected) return false;
-        }
+// Captains are solid map artwork. GID 250 uses overwrite frame 249.
+static bool clubCaptainPixelsMatch(uint8_t screenX, uint8_t page0) {
+    for (uint8_t page = 0; page < 2; ++page) {
+        uint8_t row[16];
+        FX::readDataBytes(tiles + 249u * 32u + page * 16u, row, sizeof(row));
+        if (memcmp(row, Arduboy2Base::sBuffer + (page + page0) * 128 + screenX,
+                   sizeof(row)) != 0) return false;
+    }
     return true;
 }
 
@@ -99,7 +93,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     // under test. This leaves the same post-completion state the route's
     // independent wild-win case ran in.
     setFlagById(gameState, flag_beta_complete);
-    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
+    gameState.playerLocation = static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
@@ -108,12 +102,13 @@ inline void test_beta_area_refusals(FxTest &test) {
     test.expectEq(gameState.state, GameState_t::WORLD, F("no rematch"));
     pressA(); // dismiss the reminder
 
-    // --- boss frame 1 rendering/clipping/scroll (B3) ------------------------
+    // --- club captain rendering/clipping/scroll (B3) ------------------------
     gameState.playerLocation =
         static_cast<uint16_t>((BOSS_Y << 8) | (BOSS_X - 1));
     WorldEngine::init(worldState());
     worldState().motion.directionAndFlags =
         static_cast<uint8_t>(Direction::RIGHT);
+    drawMapFast(worldState());
     test.expectEq(WorldEngine::moveable(worldState()), false, F("boss blocked"));
     const struct {
         uint16_t loc;
@@ -135,15 +130,13 @@ inline void test_beta_area_refusals(FxTest &test) {
         worldState().motion.step = bossViews[v].step;
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         drawMapFast(worldState());
-        test.expectEq(npcFramePixelsMatch(1, bossViews[v].screenX, 4), true,
+        test.expectEq(clubCaptainPixelsMatch(bossViews[v].screenX, 4), true,
                       F("boss frame"));
     }
 
-    // --- ordinary wild win banks and spends the authored heal ---------------
-    // The boss is a trainer win and grants no heal; this ordinary non-gatherable
-    // KO runs the real terminal edge and grants both authored [[reward.heal]]
-    // entries through the live bag. A later duel then spends the first one from
-    // the real Heal page.
+    // --- ordinary wild win remains XP-only ----------------------------------
+    // The boss is a trainer win; this ordinary non-gatherable KO exercises the
+    // wild_win dispatch and confirms it does not add inventory items.
     item::inventoryClear(player.inventory);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
@@ -159,9 +152,15 @@ inline void test_beta_area_refusals(FxTest &test) {
     // the authored body on the next world dispatch frame.
     worldFrame(0, 0);
     test.expectEq(item::inventoryCount(player.inventory,
-                                       item::ItemKind::Consumable, 0), 1,
-                  F("heal 0"));
+                                       item::ItemKind::Consumable, 0), 0,
+                  F("no heal item"));
+    test.expectEq(item::inventoryCount(player.inventory,
+                                       item::ItemKind::Consumable, 1), 0,
+                  F("no second item"));
 
+    // Ordinary wins do not supply medicine. Seed one tonic so this independent
+    // page-use check still exercises the real battle item flow.
+    item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0, 1);
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, false, 0);
@@ -175,12 +174,12 @@ inline void test_beta_area_refusals(FxTest &test) {
     battleFrame(0);           // choice entry -> pick row
     battleFrame(MENU_EDGE_B); // non-gatherable wild: ITEMS first
     battleFrame(MENU_EDGE_A); // open the Heal page
-    battleFrame(MENU_EDGE_A); // confirm the authored heal
+    battleFrame(MENU_EDGE_A); // use the seeded tonic
     drainBattle();
     test.expectEq(battleSession().state().active[0].hp,
                   static_cast<uint8_t>(duelMax - 20 + 16 -
                                        battleSession().state().damage[0]),
-                  F("heal"));
+                  F("seeded tonic heals"));
 
     test.report(F("test_beta_area_refusals"));
 }

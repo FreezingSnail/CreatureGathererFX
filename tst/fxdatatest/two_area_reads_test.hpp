@@ -1,8 +1,8 @@
 #pragma once
 // W2-P permanent instrumented (FX_READ_COUNTER duel profile) proof: two-site
 // clue sign transition reads (1 each for the script slot),
-// station ready offer reads (5), steady far-shore world frame reads (0),
-// synthetic fixture site-1 thresholds/frames, busy elsewhere, both crossings
+// picker selection reads (4), steady far-shore world frame reads (0),
+// cancellation, both crossings
 // and save/reload on the actual packed cart.
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
@@ -79,64 +79,25 @@ void test_two_area_reads(FxTest &test) {
     pressT(test); // dismiss
     Serial.print(F("clue1=")); Serial.println(readsClue1);
 
-    // --- fixture site 1: threshold 8/14, per-site boxes, busy elsewhere -----
+    // Selection reads one route and the three offer names.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 1, 1);
     placeAt(30, 76, Direction::UP);
     pressT(test); // station 1 picker (mask group 0 -> item 1)
     ok = LureZone::pickerOpen() && !LureStation::active();
-    menuEdge(A_BUTTON); // place item 1 at fixture site 1
-    ok &= LureStation::activeSite() == 1 &&
-          LureStation::activeLure() == 1 &&
-          LureStation::boxFrameForSite(1) == 5 &&
-          LureStation::boxFrameForSite(0) == 4 &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
-    test.expectEq(ok, true, F("reads site1 placement frames"));
-    for (uint8_t i = 0; i < 7; ++i) LureStation::onManualStep();
-    ok = static_cast<uint8_t>(LureStation::phase(1)) ==
-             static_cast<uint8_t>(LureStation::Phase::Baited) &&
-         LureStation::boxFrameForSite(1) == 5;
-    for (uint8_t i = 0; i < 1; ++i) LureStation::onManualStep();
-    ok &= static_cast<uint8_t>(LureStation::phase(1)) ==
-              static_cast<uint8_t>(LureStation::Phase::Tracks) &&
-          LureStation::boxFrameForSite(1) == 6;
-    for (uint8_t i = 0; i < 6; ++i) LureStation::onManualStep();
-    ok &= static_cast<uint8_t>(LureStation::phase(1)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(1) == 7 &&
-          LureStation::boxFrameForSite(0) == 4 &&
-          LureStation::activeSteps() == 14;
-    test.expectEq(ok, true, F("reads site1 thresholds"));
-
-    // Town box busy message and direct Busy page retain active site 1.
-    placeAt(BOX_X, BOX_Y + 1, Direction::UP);
-    pressT(test);
-    ok = LureStation::activeSite() == 1 && dialogMenu.peek();
-    test.expectEq(ok, true, F("reads town busy say"));
-    pressT(test); // dismiss busy say
-    LureStation::open(0);
-    ok = static_cast<uint8_t>(LureStation::page()) ==
-             static_cast<uint8_t>(LureStation::Page::Busy) &&
-         LureStation::activeSite() == 1;
-    menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && LureStation::activeSite() == 1;
-    test.expectEq(ok, true, F("reads busy view retains site1"));
-
-    // Ready offer open on site 1: 5 transition reads (slot + triple + 3 names).
-    placeAt(30, 76, Direction::UP);
-    face(Direction::UP);
+    test.expectEq(ok, true, F("reads site1 picker"));
     FxReadCounter::resetFrame();
-    setButtons(A_BUTTON, 0);
-    WorldEngine::runMap(worldState());
-    setButtons(0, 0);
+    menuEdge(A_BUTTON);
     readsStation = FxReadCounter::count();
-    if (gameState.state == GameState_t::WORLD) seedWindow();
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         readsStation == 5;
+         readsStation == 4 && LureStation::activeSite() == 1 &&
+         LureStation::boxFrameForSite(1) == 4 &&
+         LureStation::boxFrameForSite(0) == 4;
+    test.expectEq(FxReadCounter::markUpdate(), true, F("selection declared"));
     test.expectEq(ok, true, F("reads station offers"));
     Serial.print(F("st=")); Serial.println(readsStation);
-    menuEdge(B_BUTTON); // close ready view; keep the active visit
+    menuEdge(B_BUTTON);
+    test.expectEq(item::heldLure(), LureStation::LURE_NONE, F("release site1"));
 
     // Far-shore save captures fields; reset + load restores exact site.
     player.coins = 42;
@@ -146,8 +107,7 @@ void test_two_area_reads(FxTest &test) {
     SaveFile snap = {};
     ok &= saveFileLoad(snap);
     ok &= snap.playerLocation == To1D(30, 76) &&
-          snap.stationIdentity == ((1 << 5) | 2) &&
-          snap.stationProgress == 14 && snap.coins == 42;
+          snap.coins == 42;
     test.expectEq(ok, true, F("reads save offsets"));
     LureStation::reset();
     LureStation::close();
@@ -158,19 +118,20 @@ void test_two_area_reads(FxTest &test) {
     ok = SaveController::load();
     ok &= WorldEngine::location() == To1D(30, 76) &&
           getFlagById(gameState, flag_beta_complete) &&
-          LureStation::activeSite() == 1 &&
-          LureStation::activeSteps() == 14 &&
-          LureStation::boxFrameForSite(1) == 7 &&
+          !LureStation::active() &&
+          LureStation::boxFrameForSite(1) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
-          item::heldLure() == 1 &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
           player.coins == 42;
     test.expectEq(ok, true, F("reads reload exact site/coins"));
 
-    // Reopen ready offers after reload and confirm steady frames read 0.
+    // Reopen offers after reload and confirm steady frames read 0.
     placeAt(30, 76, Direction::UP);
     face(Direction::UP);
     pressT(test);
+    test.expectEq(LureZone::pickerOpen(), true, F("reload picker"));
+    menuEdge(A_BUTTON);
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal),
                   F("reads reload offers page"));
@@ -181,17 +142,17 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("reads reload steady update ok"));
     menuEdge(B_BUTTON);
-    ok = !LureStation::openOverlay() && LureStation::activeSite() == 1;
-    test.expectEq(ok, true, F("reads reload ready close"));
+    ok = !LureStation::openOverlay() && !LureStation::active();
+    test.expectEq(ok, true, F("reads reload close"));
 
-    // Fresh-A return to town preserves station.
+    // Fresh-A return to town leaves stations idle.
     placeAt(39, 74, Direction::DOWN);
     pressT(test);
     ok = WorldEngine::location() == To1D(42, 74) &&
-         LureStation::activeSite() == 1;
+         !LureStation::active();
     test.expectEq(ok, true, F("reads ungated return"));
 
-    // Held station bait is preserved against fishing (fixture source 1).
+    // Cancelled bait can be used for fishing (fixture source 1).
     freshGame();
     LureStation::reset();
     LureStation::close();
@@ -201,40 +162,30 @@ void test_two_area_reads(FxTest &test) {
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
     const uint8_t water = item::lureId(1, 2);
-    player.inventory.lures[water] = 1; // held-only water stack
+    player.inventory.lures[water] = 1;
     placeAt(BOX_X, BOX_Y + 1, Direction::UP);
     pressT(test); // station 0 picker (mask 0x0F offers water lure)
     menuEdge(A_BUTTON);
     ok = LureStation::activeSite() == 0 &&
          LureStation::activeLure() == water &&
-         LureStation::boxFrameForSite(0) == 5 &&
+         LureStation::boxFrameForSite(0) == 4 &&
          LureStation::boxFrameForSite(1) == 4 &&
          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                        water) == 0;
     test.expectEq(ok, true, F("reads held station bait"));
+    menuEdge(B_BUTTON);
     static const uint8_t kFishSlot[128] = {
         2, 17, 73, 3, static_cast<uint8_t>(EventOpcode::Field), 1,
         static_cast<uint8_t>(EventOpcode::End), 0,
     };
     placeAt(17, 74, Direction::UP);
     WorldEngine::setInteractionScriptForTest(kFishSlot);
-    pressA();
-    ok = FieldSource::outcome() == static_cast<uint8_t>(FieldSource::NeedLure) &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 1 &&
-         item::heldLure() == water && LureStation::activeSite() == 0;
-    test.expectEq(ok, true, F("fishing refuses held-only bait"));
-    FieldSource::dismiss();
-    player.inventory.lures[water] = 2; // one more spendable unit
-    placeAt(17, 74, Direction::UP);
-    WorldEngine::setInteractionScriptForTest(kFishSlot);
     ok = pressA() && FieldSource::outcome() == FieldSource::Preview &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 2 &&
-         item::heldLure() == water && LureStation::activeSite() == 0;
-    ok &= pressA() && FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 1 &&
-         item::heldLure() == water && LureStation::activeSite() == 0 &&
-         LureStation::activeSteps() == 0;
-    test.expectEq(ok, true, F("fishing keeps held bait and visit"));
+         item::heldLure() == LureStation::LURE_NONE && !LureStation::active();
+    ok &= pressA() && FieldSource::outcome() == static_cast<uint8_t>(FieldSource::Stored) &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0;
+    test.expectEq(ok, true, F("fishing uses released bait"));
     FieldSource::dismiss();
     test.report(F("test_two_area_reads"));
 }

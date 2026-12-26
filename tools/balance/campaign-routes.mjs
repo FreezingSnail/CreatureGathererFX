@@ -16,7 +16,7 @@ const bands = rows('tables').map(row=>row.slice(-2))
 const denseRow = new Map([...map.trainers.map(t=>t.key)].sort().map((key,i)=>[key,i]))
 const fights = map.trainers.map(t=>{
   assert.ok(bands[zone(t.x,t.y)])
-  const battle = t.stages.find(s=>s.battle).battle
+  const battle = t.stages.find(s=>s.battle && s.key!=='rematch').battle
   const team = battle.team.map(m=>({name:m.creature,level:m.level}))
   return {id:denseRow.get(t.key),key:t.key,x:t.x,y:t.y,base:zone(t.x,t.y),name:t.name,team,peak:Math.max(...team.map(m=>m.level))}
 })
@@ -27,11 +27,11 @@ const routes = read('tst/fxdatatest/fossil_journey_test.hpp')+read('tst/fxdatate
 const legs = [
   [[78,74],'R_TRAIL'],
   [[38,74],'R_BAY_NEAR','BELL_WALK'],
-  [[36,79],'R_BAY_OUT',[28,34],'R_HUSK_FORKS','R_FORKS_BOSS26'],
-  [[33,26],'R_BOSS26_FORKS',[65,30],'R_DEW_WOODS','R_WOODS_BOSS','HEARTSEED_WALK'],
+  [[36,81],'R_BAY_OUT',[28,34],'R_HUSK_FORKS','R_FORKS_BOSS26'],
+  [[32,26],'R_BOSS26_FORKS',[65,30],'R_DEW_WOODS','R_WOODS_BOSS','HEARTSEED_WALK'],
   [[69,30],'R_BOSS_WOODS',[113,28],'R_A5_MOSS','R_MOSS_BOSS'],
-  [[117,30],'R_BOSS_MOSS',[150,41],'R_A6_ENTRY_T29'],
-  [[139,50],'R_C_BOSS_TUNNEL','R_C_TUNNEL_CROSS',[134,80],'R_A7_REST','PLOT','R_A7_FISH','R_A7_FOSSIL','R_A7_BOSS','ORRERY_WALK']
+  [[118,30],'R_BOSS_MOSS',[150,41],'R_A6_ENTRY_T29'],
+  [[140,49],'R_C_BOSS_TUNNEL','R_C_TUNNEL_CROSS',[134,80],'R_A7_REST','PLOT','R_A7_FISH','R_A7_FOSSIL','R_A7_BOSS','ORRERY_WALK']
 ]
 function trace(leg,i){
   let x,y,steps=0
@@ -52,7 +52,9 @@ function trace(leg,i){
     }
   }
   const boss=fights.find(f=>f.key===['trail','shellstone','huskfield','dewcap','market','crystal','grotto'][i])
-  assert.equal(Math.abs(x-boss.x)+Math.abs(y-boss.y),1,JSON.stringify({i,x,y}))
+  const door=map.scripts.find(s=>s.x===x && s.y===y-1 && s.script===`on face; warp ${boss.x} ${boss.y+1};`)
+  assert.ok(door,JSON.stringify({i,x,y}))
+  paths.push([[boss.x,boss.y+1]])
   return {boss,steps,rolls,paths}
 }
 const journey=legs.map(trace)

@@ -132,6 +132,10 @@ int main() {
         if (at(44, 74)) {
             tap('U');
             tap('A');
+            check(at(20, 10), "Trail club");
+            tap('U');
+            tap('A');
+            tap('A');
             check(d[0x817] == 1, "captain battle");
             ++captains;
             finish();

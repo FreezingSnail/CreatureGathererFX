@@ -66,7 +66,7 @@ static void boxPreviewDevice(FxTest &test) {
     test.expectEq(LureZone::boxOfferLure(), water, F("device preview lure"));
     test.expectEq(LureZone::boxOfferGroup(), static_cast<uint8_t>(2),
                   F("device group derives from lure type"));
-    const uint8_t waterOffers[3] = {6, 3, 9};
+    const uint8_t waterOffers[3] = {0, 3, 6};
     for (uint8_t row = 0; row < 3; ++row) {
         uint8_t species;
         uint24_t name;
@@ -133,7 +133,7 @@ static void boxPreviewDevice(FxTest &test) {
     {
         StoreRecord rec = {};
         test.expectEq(storeRead(0, rec), true, F("device stored record reads"));
-        test.expectEq(rec.id, static_cast<uint8_t>(6),
+        test.expectEq(rec.id, waterOffers[0],
                       F("device stored species is the water choice"));
     }
     LureZone::drawOverlay();

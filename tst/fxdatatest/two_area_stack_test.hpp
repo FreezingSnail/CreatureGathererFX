@@ -2,7 +2,7 @@
 // W2-P permanent painted-stack probe on the production-profile firmware:
 // Shellstone clue sign via the world script VM,
 // Bay box coordinate/shared-prop draw (per-site box frame) and the production
-// LureStation descriptor restore path (rowForSite + single-read cacheSite).
+// picker-to-reveal path.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -75,8 +75,9 @@ __attribute__((noinline)) void runDrawFrame() {
     drawMapFast(worldState());
 }
 
-__attribute__((noinline)) void runRestore() {
-    LureStation::restore(static_cast<uint8_t>((1U << 5) | 5U), 12);
+__attribute__((noinline)) void runSelection() {
+    LureStation::open(1);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
 }
 
 void test_two_area_stack(FxTest &test) {
@@ -93,19 +94,20 @@ void test_two_area_stack(FxTest &test) {
     const uint16_t hHead = hLow - base;
     const bool signOpen = dialogMenu.peek();
 
-    // Production station restore path (rowForSite + single-read cacheSite).
+    // Production box selection reads the route and caches offer names.
     clearState();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 4, 1);
     const uint16_t sTop = paintStack();
-    runRestore();
+    runSelection();
     const uint16_t sLow = lowWater(base, sTop);
     const uint16_t sHead = sLow - base;
     const bool sOk = LureStation::activeSite() == 1 &&
-                     LureStation::activeSteps() == 12 &&
-                     LureStation::boxFrameForSite(1) == 7 &&
+                     LureStation::page() == LureStation::Page::Reveal &&
+                     LureStation::boxFrameForSite(1) == 4 &&
                      LureStation::boxFrameForSite(0) == 4;
 
-    // Bay box coordinate/shared-prop draw with progress on its own box only.
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 4, 1);
+    // Cancel before painting the shared idle prop.
+    LureStation::input(LureZone::PICKER_BTN_B);
     placeAt(30, 76, Direction::UP);
     const uint16_t dTop = paintStack();
     runDrawFrame();
@@ -117,8 +119,8 @@ void test_two_area_stack(FxTest &test) {
     Serial.print(F(" d=")); Serial.println(dHead);
     test.expectEq(signOpen, true, F("sign dialog"));
     test.expectEq(hHead >= MIN_HEADROOM, true, F("sign headroom"));
-    test.expectEq(sOk, true, F("restore state"));
-    test.expectEq(sHead >= MIN_HEADROOM, true, F("restore headroom"));
+    test.expectEq(sOk, true, F("selection state"));
+    test.expectEq(sHead >= MIN_HEADROOM, true, F("selection headroom"));
     test.expectEq(dHead >= MIN_HEADROOM, true, F("draw headroom"));
     test.report(F("test_two_area_stack"));
 }

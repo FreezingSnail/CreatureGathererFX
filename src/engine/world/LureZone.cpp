@@ -35,7 +35,7 @@ uint8_t gPickerCount = 0;
 uint8_t gPickerCursor = 0;
 uint8_t gPickerWindow = 0;
 uint8_t gPickerMask = 0xFF;
-// LS6 station session identity (placement list or ready offers): sentinel
+// Station session identity (picker or immediate preview): sentinel
 // 0xFF = ordinary box preview/selection. Never both modes at once.
 constexpr uint8_t STATION_NONE = 0xFF;
 uint8_t gStationSite = STATION_NONE;
@@ -173,10 +173,21 @@ bool pickerOpen() { return gPickerOpen; }
 
 uint24_t stationGatherHint() { return lureTextIntroGather; }
 
-void boxReset() {
-    gBoxDone = false;
+static void clearStationRoute() {
     gStationSite = STATION_NONE;
     gOfferRoute = LureStation::NO_ROUTE;
+    gOfferDrawCursor = gOfferDrawReward = 0xFF;
+}
+
+void endStationVisit() {
+    if (gStationSite == STATION_NONE) return;
+    closePicker();
+    clearStationRoute();
+}
+
+void boxReset() {
+    gBoxDone = false;
+    clearStationRoute();
 }
 
 BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
@@ -411,9 +422,10 @@ bool pickerInput(uint8_t buttons) {
 #endif
     if (buttons & PICKER_BTN_B) {
         // Page order Picker<Offers<Confirm: B steps back exactly one.
-        if (page == BoxPage::Picker)
+        if (page == BoxPage::Picker) {
             closePicker();
-        else
+            clearStationRoute();
+        } else
             gBoxPage = static_cast<uint8_t>(static_cast<uint8_t>(page) - 1);
         return false;
     }
@@ -424,6 +436,7 @@ bool pickerInput(uint8_t buttons) {
                     LureStation::placeSelected(gStationSite, gStationRow,
                                                selectedLureId());
                 closePicker();
+                if (!LureStation::active()) clearStationRoute();
             } else {
                 enterOffers();
             }

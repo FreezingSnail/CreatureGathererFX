@@ -16,7 +16,6 @@
 #include "world/TilePropertyWindow.hpp"
 #include "world/World.hpp"
 #include "world/FieldSource.hpp"
-#include "world/LureStation.hpp"
 #include "battle/BattleSession.hpp"
 #include "battle/BattleView.hpp"
 #include "battle/BattleLayout.hpp"
@@ -273,18 +272,6 @@ constexpr uint8_t PLAYER_VIEW_TILE_Y = 2;
 constexpr uint8_t PLAYER_DRAW_X = PLAYER_VIEW_TILE_X * 16;
 constexpr uint8_t PLAYER_DRAW_Y = PLAYER_VIEW_TILE_Y * 16;
 
-// Deposit boxes share one station frame source; the map coordinates resolve
-// to the corresponding station site.
-static uint8_t stationAt(uint8_t x, uint8_t y) {
-    if (y == 73) return 0; // Starter Town
-    if (y == 75) return 1; // Shellstone
-    if (x < 32) return 2;  // Huskfield
-    if (x < 96) return 3;  // Dewcap
-    if (y == 28) return 4; // Market
-    if (y == 42) return 5; // Crystal
-    return 6;              // Fossil
-}
-
 static uint8_t drawMapFast(WorldTransient &world) {
     const uint16_t loc = WorldEngine::location();
     const ViewOffset view = WorldEngine::view(world);
@@ -373,8 +360,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
             uint16_t frame = static_cast<uint16_t>(tileId - 1);
             if (tileId == 545) {
                 image = pocketProps + 4;
-                const uint8_t site = stationAt(mapX, mapY);
-                frame = LureStation::boxFrameForSite(site);
+                frame = 4; // Idle box. Visitors appear in the interaction overlay.
             }
             // Guide and trainers are already visible on solid terrain tiles.
             if (tileId == 419 && FieldSource::chestOpened((mapY << 8) | mapX))

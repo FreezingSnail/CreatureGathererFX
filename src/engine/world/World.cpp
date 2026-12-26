@@ -304,7 +304,7 @@ EventRequest runGlobalSlot(WorldTransient &world, uint8_t globalSlot,
 // so motion is preserved across the read, and the caller returns without
 // processing input this frame. Refused and defeat queue from packet .11;
 // packet .12 adds wild_win, whose copied species/level facts feed the
-// heals/xp operations in the authored body (the native grants are deleted,
+// XP operation in the authored body (the native grants are deleted,
 // so nothing dual-fires). P11 retires the guided deposit battle: no battle
 // result selects stored/missed any more (only the box dispatches chosen/
 // refused), so this function handles wild_win, defeat and trainer_win.
@@ -333,7 +333,7 @@ void dispatchBattleResult(WorldTransient &world) {
         WorldEngine::syncFromLocation(world);
     }
     // Say effects already queued during dispatch, and the wild_win
-    // heals/xp grants already applied in-dispatch (packet .12).
+    // XP already applied in-dispatch (packet .12).
 }
 
 // P11 box transaction hand-off: LureZone recorded the P09 BoxResult of the
@@ -554,7 +554,7 @@ void WorldEngine::runMap(WorldTransient &world) {
         // before sync/input/menus, and consume this frame. The script
         // defeat global owns heal+warp-to-start now (the native sequence
         // is deleted); the refused global owns its say; the wild_win
-        // global owns the ordinary material/heals/xp grants (packet
+        // global owns the ordinary XP award (packet
         // .12). Returning here
         // keeps the terminal return edge out of interaction, menu and
         // step on this frame; a following fresh A dismisses any queued

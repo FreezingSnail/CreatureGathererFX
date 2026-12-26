@@ -70,33 +70,11 @@ void saveFileDecode(const uint8_t *in, SaveFile &out)
 bool saveFileLoad(SaveFile &out) { return storeBoot(out); }
 
 #ifdef TEST
-namespace {
-// All seven authored stations offer the four common families. The second
-// threshold retains the old shore fixture value for wire validation.
-constexpr uint8_t kStationGroupMask[STATION_MAX_SITES] = {
-    0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F, 0x0F,
-};
-constexpr uint8_t kStationReady[STATION_MAX_SITES] = {12, 14, 12, 12, 12, 12, 12};
-constexpr uint8_t kSpecialLureSite[10] = {2, 5, 3, 2, 6, 3, 1, 3, 2, 6};
-}
 bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
 {
     if (offset >= 27 && offset < 59) return byte <= item::COUNT_MAX;
-    if (offset == 8) {
-        if (byte == 0) return true;
-        const uint8_t site = byte >> 5;
-        const uint8_t lurePlusOne = byte & 0x1F;
-        if (site >= STATION_MAX_SITES || lurePlusOne < 1 ||
-            lurePlusOne > STATION_LURE_MAX)
-            return false;
-        const uint8_t lure = static_cast<uint8_t>(lurePlusOne - 1);
-        if (lure >= 12) return kSpecialLureSite[lure - 12] == site;
-        const uint8_t type = static_cast<uint8_t>(lure / 3);
-        return (kStationGroupMask[site] & (1u << type)) != 0;
-    }
-    if (offset == 9) return byte <= STATION_MAX_READY_STEPS;
     if (offset >= 60 && offset < 63) return byte == 0;
-    return true; // offsets 2..7 story flags; offset 63 coins (COIN_MAX = 255)
+    return true; // offsets 2..9 story flags; offset 63 coins (COIN_MAX = 255)
 }
 bool savePartySlotsValid(const uint8_t slots[3])
 {
@@ -113,26 +91,6 @@ bool saveFileValid(const SaveFile &in)
     const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&in);
     for (uint8_t i = 2; i < SAVE_SNAPSHOT_BYTES; ++i)
         if (!saveSnapshotByteValid(i, bytes[i])) return false;
-    if (in.stationIdentity == 0) return in.stationProgress == 0;
-    const uint8_t site = in.stationIdentity >> 5;
-    if (site >= STATION_MAX_SITES) return false;
-    return in.stationProgress <= kStationReady[site];
-}
-bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv)
-{
-    if (in.stationIdentity == 0) return true;
-    const uint8_t site = in.stationIdentity >> 5;
-    const uint8_t lurePlusOne = in.stationIdentity & 0x1F;
-    if (site >= STATION_MAX_SITES || lurePlusOne < 1 ||
-        lurePlusOne > STATION_LURE_MAX)
-        return false;
-    const uint8_t lure = static_cast<uint8_t>(lurePlusOne - 1);
-    if (lure >= 12) {
-        if (kSpecialLureSite[lure - 12] != site) return false;
-    } else {
-        const uint8_t type = static_cast<uint8_t>(lure / 3);
-        if ((kStationGroupMask[site] & (1u << type)) == 0) return false;
-    }
-    return item::inventoryCount(inv, item::ItemKind::Lure, lure) != 0;
+    return true;
 }
 #endif

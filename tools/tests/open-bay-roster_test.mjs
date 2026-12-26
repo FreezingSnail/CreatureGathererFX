@@ -16,7 +16,7 @@ const regional = [
   [40, 41, 42, 43, 44], // Shellstone Bay
   [32, 33, 34, 39], // Huskfield Village
   [35, 36, 37, 38, 60, 61], // Dewcap Grove
-  [21, 22, 53, 54, 55, 56, 57], // Market City
+  [53, 54, 55, 56, 57], // Market City
   [48, 49, 50, 51, 52], // Crystal Cavern
   [45, 46, 47, 58, 59, 62, 63], // Fossil Grotto
 ];
@@ -70,6 +70,12 @@ function checkSources(data) {
       assert.ok(data[addr.groupMask + site] & (1 << type));
       const start = addr.groupSpecies + site * 12 + type * 3;
       for (const id of data.subarray(start, start + 3)) choices.add(id);
+    }
+    if (site === 4) {
+      for (const id of [21, 22]) {
+        assert.ok(!row.includes(id), 'unexpected Market wild species ' + id);
+        assert.ok(choices.has(id), 'missing Market station species ' + id);
+      }
     }
     for (const id of ids) {
       assert.ok(row.includes(id), 'missing wild species ' + id);

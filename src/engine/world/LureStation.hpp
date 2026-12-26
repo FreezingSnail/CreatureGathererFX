@@ -4,10 +4,7 @@
 
 #include "../../item/Inventory.hpp"
 
-// Lure-station state, save contract (SaveFile offsets 8/9), cached
-// thresholds, held-lure accounting, manual-step progress and the modal
-// placement/return/recruitment flow. One active site at a time across the
-// generated Stations rows; the VM guard/request and World own the script side.
+// One modal visit from picker through recruitment. Only the open visit reserves a lure.
 namespace LureStation {
 
 constexpr uint8_t OP_STATION = 27;      // [27, site_id]
@@ -16,8 +13,6 @@ constexpr uint8_t SITE_COUNT = 7;
 constexpr uint8_t NO_SITE = 0xFF;
 constexpr uint8_t LURE_NONE = 0xFF;
 constexpr uint8_t NO_ROUTE = 0xFF;
-constexpr uint8_t TRACKS_STEPS = 6;
-constexpr uint8_t READY_STEPS = 12;
 
 enum class Phase : uint8_t {
     Empty = 0,
@@ -34,22 +29,15 @@ enum class Page : uint8_t {
     Choice,
     Confirm,
     DrawConfirm,
-    Status,
-    WithdrawConfirm,
-    Busy,
 };
 
 void reset();
-void capture(uint8_t &identity, uint8_t &steps);
-void restore(uint8_t identity, uint8_t steps);
 uint8_t phase(uint8_t siteId);
 uint8_t activeSite();
 uint8_t activeLure();
-uint8_t activeSteps();
 bool active();
 uint8_t boxFrame();
 uint8_t boxFrameForSite(uint8_t site);
-void onManualStep();
 
 void open(uint8_t siteId);
 void placeSelected(uint8_t siteId, uint8_t row, uint8_t lureId);
@@ -57,7 +45,6 @@ bool openOverlay();
 void input(uint8_t buttons);
 uint8_t takePendingResult();
 void close();
-void withdraw();
 Page page();
 uint8_t cursor();
 // LS7 reveal staging: offer row currently shown on the Reveal page

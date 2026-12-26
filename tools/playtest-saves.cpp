@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v9 FX save sections.
+// Host-only generator for labeled test-only current-v10 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -409,7 +409,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_starter", "Starter Town Captain",
-            "At (44,74). Face the Trail trio. Try a Dandelion at the town box for Cloud.",
+            "At (44,74). Enter the trophy door to face the Trail trio. Try a Dandelion at the town box for Cloud.",
             "starter", "region", 44, 74);
         setFlags(s, {flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
@@ -445,8 +445,8 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_dewcap", "Dewcap Grove",
-            "At (66,30). Wake the Heartseed. Train Syrupip for the Dewcap trio and try a Dandelion for Billow.",
-            "dewcap", "region", 66, 30);
+            "At (69,30). Enter the trophy door for the Heartseed hint. Train Syrupip for the Dewcap trio and try a Dandelion for Billow.",
+            "dewcap", "region", 69, 30);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_signal_bell});
@@ -737,7 +737,6 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
     state.playerLocation = locationWord(spec);
     const std::array<uint8_t, STORY_FLAG_BYTES> flags = flagsFromBits(spec.flagBits);
     std::memcpy(state.flags, flags.data(), flags.size());
-    // stationIdentity/stationProgress stay zero (no active station).
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
         state.lures[i] = spec.lures[i];
         if (spec.lures[i]) {
@@ -821,7 +820,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     const std::array<uint8_t, STORY_FLAG_BYTES> expectedFlags = flagsFromBits(spec.flagBits);
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed current-version (SAVE_VERSION 9) checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed current-version (SAVE_VERSION 10) checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;
@@ -860,8 +859,6 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
         if (!checkField(err, raw[snapshot + 2 + i] == expectedFlags[i],
                         spec.id + ": snapshot flags bytes mismatch")) return false;
     }
-    if (!checkField(err, raw[snapshot + 8] == 0 && raw[snapshot + 9] == 0,
-                    spec.id + ": snapshot station fields not zero")) return false;
     for (size_t i = 0; i < spec.party.size(); ++i) {
         const PartyMember &member = spec.party[i];
         const uint8_t maxHP = maxHPFor(member.species, member.level);
@@ -953,8 +950,6 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
         if (!checkField(err, loaded.flags[i] == expectedFlags[i],
                         spec.id + ": booted flags mismatch")) return false;
     }
-    if (!checkField(err, loaded.stationIdentity == 0 && loaded.stationProgress == 0,
-                    spec.id + ": booted station fields nonzero")) return false;
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
         if (!checkField(err, loaded.lures[i] == spec.lures[i],
                         spec.id + ": booted lure inventory mismatch")) return false;

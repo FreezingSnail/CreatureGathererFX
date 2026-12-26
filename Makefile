@@ -68,7 +68,7 @@ AVR_FXTEST_DUNGEON_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flag
 AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
 # Measured on the full FX campaign with AVR GCC 7.3. Keep the Mini and
 # diagnostic profiles independent of the FX C++ size experiment.
-AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp
+AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp -fno-shrink-wrap -fno-tree-loop-ivcanon
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(if $(filter 1,$(AUDIO)),$(AVR_FX_SIZE_FLAGS) $(AVR_AUDIO_FLAGS))" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
@@ -184,7 +184,7 @@ help:
 		'  test     run fast host C++ tests; prerequisite: $(CXX); output: $(HOST_TEST_BIN)' \
 		'  test-playtest-saves verify host-only playtest save generation, determinism, catalog, and error paths' \
 		'  test-playtest-picker verify the local playtest picker/launcher in isolated fixtures' \
-		'  playtest-saves generate labeled 32KiB current-v9 test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
+		'  playtest-saves generate labeled 32KiB current-version test saves and catalog; output: $(PLAYTEST_SAVES_DIR)' \
 		'  test-open-bay regenerate FX data and run native Open Bay content validation (no Node)' \
 		'  test-beta-area alias for test-open-bay' \
 		'  lure-world-preview optional Node lure-art/gallery export (not part of gen/check)' \

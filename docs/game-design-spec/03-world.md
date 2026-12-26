@@ -1,5 +1,7 @@
 # 3. Core loop, world and encounters
 
+Each of the seven regional captains waits inside a Gatherer’s Club. Face the door beneath the trophy and press A to enter. The mat leads back outside. Captains still check their regional objectives before battle.
+
 ## Core gameplay loop
 
 ```
@@ -8,7 +10,7 @@
       │ step onto an encounter tile                        ▼
       ▼                                            walk / duel / grow
  wild duel begins
-      ├─ WIN (ordinary wild) ─► heals + exp to living party members
+      ├─ WIN (ordinary wild) ─► XP to living party members
       ├─ GATHER (wild only) ──► one draw roll per attempt: hit grants one lure
       ├─ ESCAPE (wild only) ──► return to world on the same tile
       └─ LOSE / DRAW ─────────► defeat recovery: party healed, returned to start

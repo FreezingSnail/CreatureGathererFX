@@ -2,7 +2,7 @@
 // SS-3 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
 // authored A5 Market shop 0 rows and face script on the real packed cart:
 // actual Shops::count/rows reads, shop 0 opened from (131,97) via the authored
-// face record, eight-row list/scrolling, mixed consumable/lure purchases,
+// face record, seven-row list/scrolling, mixed consumable/lure purchases,
 // insufficient-coin and full-stack refusals, fresh-B exit, and explicit
 // save/reload persistence. The transition-read contract for the shared shop
 // UI remains covered by test_shop under FX_READ_COUNTER; no runtime changes.
@@ -105,16 +105,16 @@ bool regionLit(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
 }
 
 void test_market_shop(FxTest &test) {
-    static const uint8_t expectedRows[32] PROGMEM = {
-        0, 0, 0, 10, 0, 0, 1, 20, 0, 0, 2, 35, 0, 1, 0, 10,
-        0, 1, 1, 25, 0, 1, 2, 50, 0, 1, 6, 10, 0, 1, 7, 25,
+    static const uint8_t expectedRows[28] PROGMEM = {
+        0, 0, 0, 5, 0, 0, 1, 10, 0, 0, 2, 20, 0, 1, 2, 5,
+        0, 1, 5, 5, 0, 1, 8, 5, 0, 1, 11, 5,
     };
     bool ok = true;
     freshBoot();
 
     // Actual packed A5 shop descriptor (non-TEST build reads Shops::rows).
-    ok &= readByte(Shops::count) == 8;
-    uint8_t packedRows[32] = {};
+    ok &= readByte(Shops::count) == 7;
+    uint8_t packedRows[28] = {};
     FX::readDataBytes(Shops::rows, packedRows, sizeof(packedRows));
     for (uint8_t i = 0; i < sizeof(packedRows); ++i)
         ok &= packedRows[i] == pgm_read_byte(expectedRows + i);
@@ -129,64 +129,64 @@ void test_market_shop(FxTest &test) {
     ok = pressA();
     ok &= gameState.state == GameState_t::WORLD && shopMenuWorldOpen() &&
           !collectionMenuWorldOpen() &&
-          worldOverlayRows.bag.view.itemCount == 8 &&
+          worldOverlayRows.bag.view.itemCount == 7 &&
           worldOverlayRows.bag.view.cursor == 0 &&
           worldOverlayRows.bag.view.windowStart == 0 &&
           worldOverlayRows.bag.rowKind[0] ==
               static_cast<uint8_t>(item::ItemKind::Consumable) &&
           worldOverlayRows.bag.rowId[0] == 0 &&
-          worldOverlayRows.bag.rowPrice[0] == 10 &&
+          worldOverlayRows.bag.rowPrice[0] == 5 &&
           worldOverlayRows.bag.rowKind[3] ==
               static_cast<uint8_t>(item::ItemKind::Lure) &&
-          worldOverlayRows.bag.rowId[3] == 0 &&
-          worldOverlayRows.bag.rowPrice[3] == 10;
-    test.expectEq(ok, true, F("shop 0 opens via face script with eight rows"));
+          worldOverlayRows.bag.rowId[3] == 2 &&
+          worldOverlayRows.bag.rowPrice[3] == 5;
+    test.expectEq(ok, true, F("shop 0 opens via face script with seven rows"));
 
     // The production overlay draw path renders the shop page.
     memset(Arduboy2Base::sBuffer, 0, 1024);
     drawShopMenu();
     test.expectEq(regionLit(0, 0, 128, 64), true, F("shop 0 page draws"));
 
-    // Buy the first consumable row (Heal16 item 0, price 10).
-    ok = buttonFrame(A_BUTTON) && player.coins == 40 &&
+    // Buy the first consumable row (Heal16 item 0, price 5).
+    ok = buttonFrame(A_BUTTON) && player.coins == 45 &&
          item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0) == 1 &&
          shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 consumable purchase"));
 
-    // Scroll from 8 rows to the bottom window (rows 4..7 visible).
-    for (uint8_t i = 0; i < 7; ++i) buttonFrame(DOWN_BUTTON);
-    ok = worldOverlayRows.bag.view.cursor == 7 &&
-         worldOverlayRows.bag.view.windowStart == 4 &&
-         worldOverlayRows.bag.rowId[0] == 1 &&
+    // Scroll from 7 rows to the bottom window (rows 3..6 visible).
+    for (uint8_t i = 0; i < 6; ++i) buttonFrame(DOWN_BUTTON);
+    ok = worldOverlayRows.bag.view.cursor == 6 &&
+         worldOverlayRows.bag.view.windowStart == 3 &&
+         worldOverlayRows.bag.rowId[0] == 2 &&
          worldOverlayRows.bag.rowKind[3] ==
              static_cast<uint8_t>(item::ItemKind::Lure) &&
-         worldOverlayRows.bag.rowId[3] == 7 &&
-         worldOverlayRows.bag.rowPrice[3] == 25;
-    test.expectEq(ok, true, F("shop 0 eight rows scroll"));
+         worldOverlayRows.bag.rowId[3] == 11 &&
+         worldOverlayRows.bag.rowPrice[3] == 5;
+    test.expectEq(ok, true, F("shop 0 seven rows scroll"));
 
-    // Buy bottom row (wind fine lure id 7, price 25).
-    ok = buttonFrame(A_BUTTON) && player.coins == 15 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 7) == 1;
+    // Buy bottom row (top-tier earth lure id 11, price 5).
+    ok = buttonFrame(A_BUTTON) && player.coins == 40 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1;
     test.expectEq(ok, true, F("shop 0 lure purchase"));
 
     // Insufficient coins refuse without wallet/bag changes.
-    player.coins = 24;
-    ok = buttonFrame(A_BUTTON) && player.coins == 24 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 7) == 1 &&
+    player.coins = 4;
+    ok = buttonFrame(A_BUTTON) && player.coins == 4 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1 &&
          shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 insufficient refused"));
 
     // Full stack refuses without wallet/stack changes.
     player.coins = 255;
-    player.inventory.lures[7] = item::COUNT_MAX;
+    player.inventory.lures[11] = item::COUNT_MAX;
     ok = buttonFrame(A_BUTTON) && player.coins == 255 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 7) ==
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) ==
              item::COUNT_MAX;
     test.expectEq(ok, true, F("shop 0 full stack refused"));
 
     // Fresh B exits to the quiet approach tile, never opening the root menu.
-    player.coins = 15;
-    player.inventory.lures[7] = 1;
+    player.coins = 40;
+    player.inventory.lures[11] = 1;
     ok = buttonFrame(B_BUTTON) && !shopMenuWorldOpen() &&
          !collectionMenuWorldOpen() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(SHOP_X, SHOP_Y);
@@ -196,7 +196,7 @@ void test_market_shop(FxTest &test) {
     ok = runSave();
     SaveFile snap = {};
     ok &= saveFileLoad(snap);
-    ok &= snap.coins == 15 && snap.consumables[0] == 1 && snap.lures[7] == 1;
+    ok &= snap.coins == 40 && snap.consumables[0] == 1 && snap.lures[11] == 1;
     test.expectEq(ok, true, F("shop 0 save snapshot"));
     player = Player();
     item::inventoryClear(player.inventory);
@@ -204,9 +204,9 @@ void test_market_shop(FxTest &test) {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     ok = SaveController::load();
-    ok &= player.coins == 15 &&
+    ok &= player.coins == 40 &&
           item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 7) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1 &&
           WorldEngine::location() == at(SHOP_X, SHOP_Y) && !shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 reload persistence"));
 }

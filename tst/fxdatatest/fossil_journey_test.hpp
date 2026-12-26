@@ -60,7 +60,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
            (static_cast<uint16_t>(static_cast<uint16_t>(y) << 8));
 }
 constexpr uint8_t ITEM5 = 5;
-constexpr uint8_t ITEM11 = 11;
+constexpr uint8_t ITEM2 = 2;
 constexpr uint16_t MISS_SEED = 1;
 constexpr uint16_t HIT_SEED = 2;
 constexpr uint8_t STATION6 = 6;
@@ -76,13 +76,16 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
 const uint8_t R_BAY_NEAR[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 5)};
+    mv(Direction::LEFT, 2), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 2)};
 const uint8_t R_BAY_OUT[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 3)};
 const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::RIGHT, 8), mv(Direction::UP, 3), mv(Direction::RIGHT, 8),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
@@ -90,18 +93,18 @@ const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::UP, 4), mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1)};
 const uint8_t R_FORKS_BOSS26[] PROGMEM = {
-    mv(Direction::LEFT, 3), mv(Direction::UP, 4), mv(Direction::LEFT, 4),
-    mv(Direction::DOWN, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 1), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 5), mv(Direction::LEFT, 5), mv(Direction::UP, 4),
-    mv(Direction::LEFT, 2), mv(Direction::UP, 1), mv(Direction::LEFT, 1)};
+    mv(Direction::UP, 1), mv(Direction::LEFT, 1), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 5), mv(Direction::DOWN, 4), mv(Direction::LEFT, 5),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 4), mv(Direction::LEFT, 8),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 2), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS26_FORKS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 8), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 1), mv(Direction::UP, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 5),
+    mv(Direction::RIGHT, 7), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 6), mv(Direction::UP, 4),
+    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 3)};
 const uint8_t R_DEW_WOODS[] PROGMEM = {
     mv(Direction::DOWN, 3), mv(Direction::RIGHT, 11), mv(Direction::UP, 1),
     mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
@@ -111,52 +114,45 @@ const uint8_t R_DEW_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
 const uint8_t R_WOODS_BOSS[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 6), mv(Direction::DOWN, 3), mv(Direction::LEFT, 2),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 7), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 3), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 3), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 7), mv(Direction::UP, 3)};
+    mv(Direction::DOWN, 2), mv(Direction::LEFT, 5), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 6), mv(Direction::DOWN, 4), mv(Direction::LEFT, 6),
+    mv(Direction::UP, 2), mv(Direction::LEFT, 11), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 1), mv(Direction::LEFT, 1),
+    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 4), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS_WOODS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 8),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 2), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 3), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 10),
-    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 2),
-    mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 2)};
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 7), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 2), mv(Direction::RIGHT, 9), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
+    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
+    mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
 const uint8_t R_A5_MOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 8), mv(Direction::UP, 1), mv(Direction::RIGHT, 4),
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 9),
     mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
     mv(Direction::RIGHT, 5)};
 const uint8_t R_MOSS_BOSS[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
-    mv(Direction::UP, 2), mv(Direction::RIGHT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 11), mv(Direction::DOWN, 3),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 1), mv(Direction::LEFT, 12),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 4), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2)};
+    mv(Direction::UP, 2), mv(Direction::LEFT, 4), mv(Direction::UP, 2),
+    mv(Direction::LEFT, 5), mv(Direction::UP, 3), mv(Direction::LEFT, 9),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 15), mv(Direction::LEFT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 2)};
 const uint8_t R_BOSS_MOSS[] PROGMEM = {
-    mv(Direction::UP, 2), mv(Direction::RIGHT, 4), mv(Direction::UP, 1),
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 2), mv(Direction::UP, 3),
-    mv(Direction::RIGHT, 11), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2),
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 2), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 3)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 9),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
+    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 5)};
 // A6 entry (150,41) to the Crystal captain face (139,50), then the Cliff Walk
 // tunnel to the A6->A7 arrow (137,80).
 const uint8_t R_A6_ENTRY_T29[] PROGMEM = {
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 1), mv(Direction::LEFT, 4),
-    mv(Direction::DOWN, 7), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1)};
+    mv(Direction::DOWN, 6), mv(Direction::LEFT, 3), mv(Direction::DOWN, 2),
+    mv(Direction::LEFT, 7)};
 const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 5),
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 2)};
+    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 2)};
 const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
     mv(Direction::DOWN, 4), mv(Direction::RIGHT, 7), mv(Direction::DOWN, 4),
     mv(Direction::LEFT, 3), mv(Direction::DOWN, 5), mv(Direction::LEFT, 6),
@@ -167,8 +163,7 @@ const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
     mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
 // A7 Fossil Grotto routes derived from the packed collision map.
 const uint8_t R_A7_REST[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::UP, 5)};
@@ -246,6 +241,7 @@ bool walk(Direction direction, uint8_t tiles) {
 bool walkRoute(const uint8_t *route, uint8_t count) {
     for (uint8_t i = 0; i < count; ++i) {
         const uint8_t step = pgm_read_byte(route + i);
+        rngSeed(MISS_SEED);
         if (!walk(static_cast<Direction>(step >> 4), step & 0x0F))
             return false;
     }
@@ -253,8 +249,14 @@ bool walkRoute(const uint8_t *route, uint8_t count) {
 }
 #define ROUTE(a) a, static_cast<uint8_t>(sizeof(a))
 
+bool enterClub(uint8_t captainX);
+bool leaveClub(uint8_t doorX, uint8_t returnY);
+
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
-    return greetTrainer<pressA>() &&
+    const uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
+                      id == 15 ? 68 : id == 49 ? 84 : id == 10 ? 100 :
+                      id == 31 ? 116 : 0;
+    return (!x || enterClub(x)) && greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
            battleSession().state().trainerId == id &&
@@ -463,6 +465,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete);
     pressA();
+    ok &= leaveClub(44, 74);
     JOURNEY_CHECK(ok); // t24
 
     // The cape pier serves Market City only after its captain.
@@ -476,14 +479,15 @@ inline void test_fossil_journey(FxTest &test) {
     // --- A2-A5 ordinary progression: captains 25, 26, 27, 28 ----------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_NEAR)) &&
-         WorldEngine::location() == at(36, 79);
-    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
+         WorldEngine::location() == at(36, 81);
+    JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(88, 43, 8);
-    winTrainer(88, 10);
+    winTrainer(88, 13);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete);
     pressA();
+    ok &= leaveClub(36, 81);
     ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
           WorldEngine::location() == at(28, 37) &&
           pressA() && WorldEngine::location() == at(28, 34);
@@ -501,13 +505,14 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // Grotto locked
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
-          WorldEngine::location() == at(33, 26);
+          WorldEngine::location() == at(32, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(38, 14, 10);
-    winTrainer(38, 12);
+    ok &= enterTrainer(38, 9, 10);
+    winTrainer(38, 15);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete);
     pressA();
+    ok &= leaveClub(32, 26);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS26_FORKS)) &&
           WorldEngine::location() == at(62, 30) &&
@@ -520,13 +525,14 @@ inline void test_fossil_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_WOODS_BOSS)) &&
           WorldEngine::location() == at(69, 30);
-    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
+    JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(15, 13, 12);
-    winTrainer(15, 14);
+    ok &= enterTrainer(15, 35, 12);
+    winTrainer(15, 17);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           !getFlagById(gameState, flag_market_complete);
     pressA();
+    ok &= leaveClub(69, 30);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_WOODS)) &&
           WorldEngine::location() == at(110, 28) &&
@@ -538,13 +544,14 @@ inline void test_fossil_journey(FxTest &test) {
          WorldEngine::location() == at(150, 38);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
-          WorldEngine::location() == at(117, 30);
+          WorldEngine::location() == at(118, 30);
     face(Direction::RIGHT);
-    ok &= enterTrainer(49, 54, 12);
-    winTrainer(49, 16);
+    ok &= enterTrainer(49, 55, 14);
+    winTrainer(49, 19);
     ok &= getFlagById(gameState, flag_market_complete) &&
           !getFlagById(gameState, flag_crystal_complete);
     pressA();
+    ok &= leaveClub(118, 30);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_MOSS)) &&
           WorldEngine::location() == at(150, 38) &&
@@ -555,7 +562,7 @@ inline void test_fossil_journey(FxTest &test) {
     // --- A6 approach to locked Cliff Walk crossing at (137,80) --------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A6_ENTRY_T29)) &&
-         WorldEngine::location() == at(139, 50);
+         WorldEngine::location() == at(140, 49);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
           WorldEngine::location() == at(146, 56) &&
@@ -566,16 +573,17 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
-          WorldEngine::location() == at(139, 50);
+          WorldEngine::location() == at(140, 49);
     JOURNEY_CHECK(ok); // cliff<>
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
     face(Direction::RIGHT);
-    ok = enterTrainer(10, 50, 16);
-    winTrainer(10, 18);
+    ok = enterTrainer(10, 49, 18);
+    winTrainer(10, 21);
     ok &= getFlagById(gameState, flag_crystal_complete) &&
-          WorldEngine::location() == at(139, 50);
+          WorldEngine::location() == at(100, 10);
     pressA();
+    ok &= leaveClub(140, 49);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
           WorldEngine::location() == at(146, 56) &&
@@ -623,7 +631,7 @@ inline void test_fossil_journey(FxTest &test) {
           pressA() && FieldSource::dialogOpen() &&
           FieldSource::outcome() ==
               static_cast<uint8_t>(FieldSource::Stored) &&
-          lureCount(ITEM5) == 1 && lureCount(ITEM11) == 0 &&
+          lureCount(ITEM5) == 1 && lureCount(ITEM2) == 0 &&
           occupiedRecords() == 2 && recordBelongs(1, 6, 14);
     pressA();
     ok &= !FieldSource::dialogOpen();
@@ -638,7 +646,7 @@ inline void test_fossil_journey(FxTest &test) {
           pressA() && FieldSource::dialogOpen() &&
           FieldSource::outcome() ==
               static_cast<uint8_t>(FieldSource::Stored) &&
-          lureCount(ITEM5) == 1 && lureCount(ITEM11) == 0 &&
+          lureCount(ITEM5) == 1 && lureCount(ITEM2) == 0 &&
           occupiedRecords() == 3 && recordBelongs(2, 7, 14);
     pressA();
     ok &= !FieldSource::dialogOpen();
@@ -654,11 +662,11 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           WorldEngine::location() == at(118, 73) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
-          wild.active[1].id == 3 && wild.active[1].level == 14 &&
-          wild.gather.drawItem == ITEM11 && wild.gather.drawChance == 75;
+          wild.active[1].id == 59 && wild.active[1].level == 14 &&
+          wild.gather.drawItem == ITEM2 && wild.gather.drawChance == 50;
     rngSeed(HIT_SEED);
     ok &= battleSession().submitIntent({MenuIntentKind::Gather, 0}) &&
-          battleSession().state().drawn == 1 && lureCount(ITEM11) == 1;
+          battleSession().state().drawn == 1 && lureCount(ITEM2) == 1;
     exitBattle();
     gameState.state = GameState_t::WORLD;
     ok &= walk(Direction::LEFT, 1) &&
@@ -666,60 +674,53 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // wild/gather
 
     // --- captain row 30 victory once, repeat and current completion message -
-    JOURNEY_CHECK(completeObjective(Direction::UP, flag_reliquary_complete, ORRERY_WALK)); // Orrery
+    JOURNEY_CHECK(completeObjective(116, flag_reliquary_complete, ORRERY_WALK)); // Orrery
     face(Direction::UP);
-    ok = enterTrainer(31, 58, 16);
-    winTrainer(31, 20);
+    ok = enterTrainer(31, 58, 21);
+    winTrainer(31, 23);
     ok &= getFlagById(gameState, flag_fossil_complete) && allRegions() &&
-          WorldEngine::location() == at(117, 73) && dialogMenu.peek() &&
+          WorldEngine::location() == at(116, 10) && dialogMenu.peek() &&
           dialogTextHasPrefix("Journey complete");
     pressA();
     ok &= dialogTextHasPrefix("Ships find home.");
     pressA();
-    // All seven captain flags are now set (reliquary from the Orrery plus
-    // this win), so the revisit enters the grotto rematch (row 99) instead
+    ok &= leaveClub(117, 73);
+    // Trail and the six regional captains are now cleared, so
+    // the revisit enters the grotto rematch (row 99) instead
     // of the cleared reply; win it, then the cleared reply shows.
+    ok &= enterClub(116);
     face(Direction::UP);
-    ok &= enterTrainer(99, 100, 17);
-    winTrainer(99, 17);
-    ok &= WorldEngine::location() == at(117, 73) &&
+    ok &= enterTrainer(99, 59, 23);
+    winTrainer(99, 24);
+    ok &= WorldEngine::location() == at(116, 10) &&
           getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);
-    ok &= pressA() && WorldEngine::location() == at(117, 73) &&
+    ok &= pressA() && WorldEngine::location() == at(116, 10) &&
           dialogMenu.peek() && dialogTextHasPrefix("Grotto cleared") &&
           getFlagById(gameState, flag_fossil_complete);
     pressA();
     ok &= !dialogMenu.peek();
+    ok &= leaveClub(117, 73);
     JOURNEY_CHECK(ok); // t30+rep
 
-    // --- box/station 6 placement, 12 steps and Reveal [45,46,47] ------------
+    // --- station 6 immediate Reveal [45,46,47] ------------------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_BOX)) &&
          WorldEngine::location() == at(130, 75);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
+    menuEdge(DOWN_BUTTON); // Gathered lure 2 sorts before the Water lure 5.
     menuEdge(A_BUTTON);
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == STATION6 &&
           LureStation::activeLure() == ITEM5 &&
-          LureStation::activeSteps() == 0 &&
-          LureStation::boxFrameForSite(STATION6) == 5 &&
+          LureStation::boxFrameForSite(STATION6) == 4 &&
           item::heldLure() == ITEM5 && lureCount(ITEM5) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM5) == 0;
-    for (uint8_t i = 0; i < 6; ++i) {
-        ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        if (i == 2)
-            ok &= LureStation::activeSteps() == 6 &&
-                  LureStation::boxFrameForSite(STATION6) == 6;
-    }
     ok &= WorldEngine::location() == at(130, 75) &&
-          LureStation::activeSteps() == 12 &&
-          static_cast<uint8_t>(LureStation::phase(STATION6)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(STATION6) == 7;
-    face(Direction::UP);
-    ok &= pressA();
+          static_cast<uint8_t>(LureStation::page()) ==
+              static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
@@ -730,9 +731,9 @@ inline void test_fossil_journey(FxTest &test) {
           s0 == 45 && s1 == 46 && s2 == 47 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && LureStation::active() &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // station6
+    ok &= !LureStation::openOverlay() && !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE && lureCount(ITEM5) == 1;
+    JOURNEY_CHECK(ok); // B cancels and returns the lure
 
     // --- explicit SAVE on the far side and reload ---------------------------
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
@@ -745,13 +746,12 @@ inline void test_fossil_journey(FxTest &test) {
     saveFileEncode(snap, 0, wire, 64);
     ok &= snap.playerLocation == at(130, 75) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
-          snap.coins == 37 && snap.stationIdentity == 0xC6 &&
-          snap.stationProgress == 12 &&
+          snap.coins == 37 &&
           wire[0] == 130 && wire[1] == 75 &&
           wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
-          wire[8] == 0xC6 && wire[9] == 12 && wire[13] == savedHP &&
+          wire[8] == 0 && wire[9] == 0 && wire[13] == savedHP &&
           wire[27 + ITEM5] == 1 &&
-          wire[27 + ITEM11] == 1 && wire[63] == 37;
+          wire[27 + ITEM2] == 1 && wire[63] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     StoreRecord lead = {};
@@ -759,17 +759,15 @@ inline void test_fossil_journey(FxTest &test) {
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 && lureCount(ITEM5) == 1 &&
-          lureCount(ITEM11) == 1 && item::heldLure() == ITEM5 &&
-          LureStation::active() && LureStation::activeSite() == STATION6 &&
-          LureStation::activeLure() == ITEM5 &&
-          LureStation::activeSteps() == 12 &&
+          lureCount(ITEM2) == 1 && item::heldLure() == LureStation::LURE_NONE &&
+          !LureStation::active() &&
           static_cast<uint8_t>(LureStation::phase(STATION6)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(STATION6) == 7 &&
+              static_cast<uint8_t>(LureStation::Phase::Empty) &&
+          LureStation::boxFrameForSite(STATION6) == 4 &&
           occupiedRecords() == 3 &&
           recordBelongs(1, 6, 14) && recordBelongs(2, 7, 14) &&
           storeRead(storePartySlot(0), lead) && lead.id == 0;
-    JOURNEY_CHECK(ok); // load
+    JOURNEY_CHECK(ok); // reload restores inventory with no active visit
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
     rngSeed(MISS_SEED);
@@ -783,7 +781,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           WorldEngine::location() == at(122, 77) &&
           battleSession().isActive() && !recover.trainer &&
-          recover.gatherable && foeId == 3 && foeLevel == 14;
+          recover.gatherable && foeId == 59 && foeLevel == 14;
     player.creatureHPs[0] = 1;
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -793,11 +791,9 @@ inline void test_fossil_journey(FxTest &test) {
           WorldEngine::location() == at(78, 76) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp && allRegions() &&
           player.coins == 37 && lureCount(ITEM5) == 1 &&
-          lureCount(ITEM11) == 1 && item::heldLure() == ITEM5 &&
-          LureStation::active() && LureStation::activeSite() == STATION6 &&
-          LureStation::activeLure() == ITEM5 &&
-          LureStation::activeSteps() == 12 &&
-          LureStation::boxFrameForSite(STATION6) == 7 &&
+          lureCount(ITEM2) == 1 && item::heldLure() == LureStation::LURE_NONE &&
+          !LureStation::active() &&
+          LureStation::boxFrameForSite(STATION6) == 4 &&
           occupiedRecords() == 3;
     pressA();
     ok &= !dialogMenu.peek();
@@ -821,8 +817,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok = followJourney(GROTTO_REVISIT) && gameState.playerLocation == at(113, 80) &&
          walk(Direction::LEFT, 1) && gameState.playerLocation == at(112, 80) &&
          pressA() && gameState.playerLocation == at(52, 34) && allRegions() &&
-         LureStation::active() && LureStation::activeSite() == STATION6 &&
-         LureStation::activeSteps() == 12;
+         !LureStation::active() &&
+         item::heldLure() == LureStation::LURE_NONE;
     JOURNEY_CHECK(ok); // Grotto return
 
     JOURNEY_CHECK(followJourney(REEF_RETURN) && allRegions());

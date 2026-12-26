@@ -18,12 +18,14 @@ or see the [save system reference](docs/save-system.md) for the flash layout and
 
 Run `make gen` and then `make run` to play in Ardens. The default project
 is `cgfx-project.json`. Its map includes six routes, seven gathering stations,
-three story dungeons, two tunnels and six offshore islands.
+seven Gatherer’s Clubs, three story dungeons, two tunnels and six offshore islands.
 
 Walk southeast to the guide and face them with the D-pad. Press A for a lure,
 then use the box northwest of the guide to choose a starter. Head west past
-the windmill to challenge the Trail captain. Winning opens the west crossing to
-Shellstone Bay, the two Starter Town buildings, the mill and the west pier.
+the windmill. Look for the trophy above the club door in each town. Face the
+door and press A to enter, then face the captain and press A to challenge them.
+Beating the Trail captain opens the west crossing to Shellstone Bay, the two
+Starter Town buildings, the mill and the west pier.
 Stand on an arrow or doorway and press A to cross. Use the mat to leave a room.
 
 Stand on a stair, hatch or ferry tile and press A to travel. Each ferry
@@ -91,11 +93,13 @@ The Compendium remembers ownership. SAVE records the change. See the
 
 Each mainland captain has three creatures. Read the sign near each gathering
 box for a local recruit that can help in the next region. Train a new recruit
-in the party before asking it to lead.
+in the party before asking it to lead. Beat all seven captains to unlock
+the eight Master challenges and seven captain rematches.
 
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
 creature. Search by name, region, lure or move. Use GATHER during wild battles
-to earn lures, deposit one at a gathering box, then walk 12 steps and return.
+to earn lures. Use one at a gathering box to reveal visitors immediately.
+Press A to skip the animation or B to cancel without spending the lure.
 Each visit offers three choices. A confirms KEEP. If the footer shows DRAW,
 press B to preview the reward and A to exchange that visitor for the next lure.
 Press B again to cancel. Choose Compendium → Lures for field notes, maps,
@@ -103,7 +107,8 @@ visitors and sources. See the [lure book](docs/lure-book.html)
 and [38 station routes](docs/lure-routes.md).
 
 Each wild victory trains all surviving party members, including those
-you never sent out. Bring new recruits along to catch up. If a creature
+you never sent out. A win grants XP only. Rest or stock up on healing items
+before a long trip. Bring new recruits along to catch up. If a creature
 has stopped earning XP, try stronger opponents or clear the next captain.
 See the [wild XP rules](docs/game-design-spec/07-progression.md) for the
 level gaps and regional limits.
@@ -115,7 +120,7 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 9 saves (`SAVE_VERSION` 9 in
+The game loads only version 10 saves (`SAVE_VERSION` 10 in
 `src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
 97 initial battles plus rows 97–103 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
@@ -133,7 +138,7 @@ tooling, and generated-header mirrors still match; explicit `make gen` remains f
 Use CreatureGathererTools commit `4b582ea` or newer for the field previews,
 release screen and lure book. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-uses save version 9 and starts fresh with earlier saves. To use a matching sibling checkout locally,
+uses save version 10 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
@@ -228,11 +233,11 @@ unchanged. Music data reads use the separate audio read category and never consu
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,536 of 29,696 bytes of flash** and
-**1,904 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, measured 2026-12-24). That leaves 160 bytes of flash and 656 bytes of
+The shipping build with music uses **29,058 of 29,696 bytes of flash** and
+**1,908 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
+LTO, measured 2026-12-26). That leaves 638 bytes of flash and 652 bytes of
 static SRAM. Use `make ram` to check
-the current budget. The image uses `FX_DATA_PAGE` at `0xf217`. Pair the firmware with the matching
+the current budget. The image uses `FX_DATA_PAGE` at `0xdf67`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio
 quality is not verified by automation. The [Ardens profile](tst/ardens/README.md)

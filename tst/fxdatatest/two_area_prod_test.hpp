@@ -49,8 +49,6 @@ constexpr uint8_t BAY_SIGN_X = 32;
 constexpr uint8_t BAY_SIGN_Y = 75;
 constexpr uint8_t BAY_BOX_X = 30;
 constexpr uint8_t BAY_BOX_Y = 75;
-constexpr uint8_t BAY_BOSS_X = 36;
-constexpr uint8_t BAY_BOSS_Y = 80;
 constexpr uint8_t FINE_WATER = 4;
 constexpr uint8_t SITE_BAY = 1;
 constexpr uint8_t HUSK_BOX_X = 20;
@@ -266,74 +264,15 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(dialogMenu.peek());
     pressA();
 
-    // --- station site 1: cancellation, reservation, per-site box draw -------
+    // --- immediate Bay box, cancellation and idle box frame -----------------
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        FINE_WATER, 1);
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
-    pressA();
+    pressA(); // compatible lure picker
     ok = LureZone::pickerOpen() && !LureStation::active();
-    JOURNEY_CHECK(ok); // Bay station picker
-    worldFrame(0, B_BUTTON); // cancel placement
-    ok = !LureZone::pickerOpen() && !LureStation::active() &&
-         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       FINE_WATER) == 1;
-    JOURNEY_CHECK(ok); // station cancel frees lure
-
-    placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
-    pressA(); // open picker
-    worldFrame(0, A_BUTTON); // select item 4 and place at site 1
-    ok = LureStation::active() && LureStation::activeSite() == SITE_BAY &&
-         LureStation::activeLure() == FINE_WATER &&
-         LureStation::activeSteps() == 0 &&
-         LureStation::boxFrameForSite(1) == 5 &&
-         LureStation::boxFrameForSite(0) == 4 &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              FINE_WATER) == 1 &&
-         item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                       FINE_WATER) == 0 &&
-         item::heldLure() == FINE_WATER;
-    JOURNEY_CHECK(ok); // Bay site1 placement reservation
-    ok = drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 5);
-    ok &= drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
-    JOURNEY_CHECK(ok); // active site draws only own box
-
-    for (uint8_t i = 0; i < 6; ++i) LureStation::onManualStep();
-    ok = static_cast<uint8_t>(LureStation::phase(1)) ==
-             static_cast<uint8_t>(LureStation::Phase::Tracks) &&
-         LureStation::boxFrameForSite(1) == 6 &&
-         LureStation::boxFrameForSite(0) == 4;
-    for (uint8_t i = 0; i < 6; ++i) LureStation::onManualStep();
-    ok &= static_cast<uint8_t>(LureStation::phase(1)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(1) == 7 &&
-          LureStation::boxFrameForSite(0) == 4 &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // site thresholds and boxes
-    ok = drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 7);
-    ok &= drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
-    JOURNEY_CHECK(ok); // ready site box draw
-
-    // Busy elsewhere: town box script shows busy message, no picker/overlay.
-    placeAt(TOWN_BOX_X, TOWN_BOX_Y + 1, Direction::UP);
-    pressA();
-    ok = dialogMenu.peek() && !LureZone::pickerOpen() &&
-         LureStation::activeSite() == SITE_BAY &&
-         LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // town box busy keeps site1
-    pressA(); // dismiss busy message
-    LureStation::open(0);
-    ok = static_cast<uint8_t>(LureStation::page()) ==
-             static_cast<uint8_t>(LureStation::Page::Busy) &&
-         LureStation::activeSite() == SITE_BAY;
-    LureStation::input(LureZone::PICKER_BTN_B);
-    ok &= !LureStation::openOverlay() &&
-          LureStation::activeSite() == SITE_BAY;
-    JOURNEY_CHECK(ok); // direct busy view retains site1
-
-    // Ready offers from the packed row: water group [6,3,14] with names.
-    placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
-    pressA();
+    JOURNEY_CHECK(ok); // Bay box picker
+    worldFrame(0, A_BUTTON); // selecting a lure enters Reveal immediately
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
@@ -341,10 +280,18 @@ void test_two_area_prod(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         s0 == 6 && s1 == 40 && s2 == 17 &&
-         n0 != 0 && n1 != 0 && n2 != 0;
-    JOURNEY_CHECK(ok); // ready offers from packed row
-    worldFrame(0, B_BUTTON); // close ready view, keep active
+         LureStation::active() && LureStation::activeSite() == SITE_BAY &&
+         LureStation::activeLure() == FINE_WATER &&
+         s0 == 6 && s1 == 40 && s2 == 17 && n0 && n1 && n2;
+    ok &= drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 4) &&
+          drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
+    JOURNEY_CHECK(ok); // immediate Reveal and idle frame 4 for both boxes
+    worldFrame(0, B_BUTTON); // cancel returns the reserved lure
+    ok = !LureStation::active() && !LureStation::openOverlay() &&
+         item::heldLure() == LureStation::LURE_NONE &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                              FINE_WATER) == 1;
+    JOURNEY_CHECK(ok); // B cancels without spending
 
     // --- exact save/reload (v7 offsets, HP, progress, coins) ---------
     player.basic();
@@ -361,13 +308,11 @@ void test_two_area_prod(FxTest &test) {
     SaveFile snap = {};
     ok = saveFileLoad(snap);
     ok &= snap.playerLocation == savedLoc;
-    ok &= snap.stationIdentity == static_cast<uint8_t>((1U << 5) | (FINE_WATER + 1));
-    ok &= snap.stationProgress == 12;
     ok &= snap.coins == 42;
     uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
-    ok &= wire[8] == snap.stationIdentity && wire[9] == 12 && wire[63] == 42;
-    JOURNEY_CHECK(ok); // saved v7 exact site/progress/coins
+    ok &= wire[8] == 0 && wire[9] == 0 && wire[63] == 42;
+    JOURNEY_CHECK(ok); // save offsets 8/9 stay zero
 
     // Simulated reboot: clear RAM state, reload the packed checkpoint.
     LureStation::reset();
@@ -385,19 +330,17 @@ void test_two_area_prod(FxTest &test) {
     ok &= getFlagById(gameState, flag_gift);
     ok &= getFlagById(gameState, flag_started);
     ok &= !getFlagById(gameState, flag_shellstone_complete);
-    ok &= LureStation::activeSite() == SITE_BAY &&
-          LureStation::activeLure() == FINE_WATER &&
-          LureStation::activeSteps() == 12;
-    ok &= LureStation::boxFrameForSite(1) == 7 &&
-          LureStation::boxFrameForSite(0) == 4;
-    ok &= item::heldLure() == FINE_WATER &&
+    ok &= !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               FINE_WATER) == 1 &&
+                               FINE_WATER) == 1;
+    ok &= !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        FINE_WATER) == 0;
+                                        FINE_WATER) == 1;
     ok &= player.creatureHPs[0] == savedHP &&
           player.party[0].id == savedLead && player.coins == 42;
-    JOURNEY_CHECK(ok); // reboot restores exact site/HP/progress
+    JOURNEY_CHECK(ok); // reboot restores HP and coins with no deployment
 
     // After reload: site 1 ready offers reopen; site 0 still busy elsewhere.
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
@@ -405,39 +348,48 @@ void test_two_area_prod(FxTest &test) {
     LureZone::boxOfferName(0, s0, n0);
     LureZone::boxOfferName(1, s1, n1);
     LureZone::boxOfferName(2, s2, n2);
-    ok = static_cast<uint8_t>(LureStation::page()) ==
-             static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         s0 == 6 && s1 == 40 && s2 == 17 &&
-         n0 != 0 && n1 != 0 && n2 != 0;
-    JOURNEY_CHECK(ok); // reload reopens site1 offers
+    ok = LureZone::pickerOpen() && !LureStation::active() &&
+         item::heldLure() == LureStation::LURE_NONE;
+    JOURNEY_CHECK(ok); // reload has no persisted deployment
     worldFrame(0, B_BUTTON);
 
     // --- travel both ways preserves one active reservation ------------------
     placeAt(39, 74, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 42U);
-    ok &= LureStation::activeSite() == SITE_BAY &&
-          LureStation::activeSteps() == 12 &&
-          item::heldLure() == FINE_WATER;
+    ok &= !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE;
     JOURNEY_CHECK(ok); // ungated return preserves visit
     placeAt(41, 74, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 38U) &&
-         LureStation::activeSite() == SITE_BAY;
+         !LureStation::active();
     JOURNEY_CHECK(ok); // forward crossing preserves visit
 
     // --- single-spend station recruit from the packed offer row -------------
     const uint8_t recordsBefore = occupiedRecords();
     const uint8_t species6Before = recordsOfSpecies(6);
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
-    pressA(); // Reveal
-    worldFrame(0, A_BUTTON); // skip -> Choice
+    pressA(); // picker
+    worldFrame(0, A_BUTTON); // select -> Reveal
+    worldFrame(0, A_BUTTON); // Reveal -> Choice
+    worldFrame(0, DOWN_BUTTON); // pick an ordinary offer row
     ok = static_cast<uint8_t>(LureStation::page()) ==
          static_cast<uint8_t>(LureStation::Page::Choice);
+    worldFrame(0, B_BUTTON); // ordinary Choice cancels
+    ok &= !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               FINE_WATER) == 1;
+    JOURNEY_CHECK(ok); // Choice B cancels
+    placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
+    pressA();
+    worldFrame(0, A_BUTTON); // select -> Reveal
+    worldFrame(0, A_BUTTON); // Reveal -> Choice
     worldFrame(0, A_BUTTON); // Choice -> Confirm
     ok &= static_cast<uint8_t>(LureStation::page()) ==
           static_cast<uint8_t>(LureStation::Page::Confirm);
-    worldFrame(0, A_BUTTON); // commit choice (join cue)
+    worldFrame(0, A_BUTTON); // confirm KEEP
     ok &= !LureStation::active();
     ok &= item::heldLure() == static_cast<uint8_t>(LureStation::LURE_NONE);
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure,
@@ -453,74 +405,74 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // join cue dispatch stores once
     pressA(); // dismiss authored chosen page
 
-    // --- trainer 25 row (BiggestSquid species 8 level 10) victory flag ------
-    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
+    // --- Bay captain victory flag ---
+    placeAt(36, 10, Direction::UP);
     ok = !getFlagById(gameState, flag_signal_bell) && pressA() &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(23, 216, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
-    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
+    placeAt(36, 10, Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 43 &&
          battleSession().state().active[1].level == 8;
     JOURNEY_CHECK(ok); // Bay boss starts trainer 25
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 13});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer25 win flag preserves beta
     pressA(); // dismiss fleet news
-    placeAt(BAY_BOSS_X, BAY_BOSS_Y - 1, Direction::DOWN);
+    placeAt(36, 10, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
     JOURNEY_CHECK(ok); // repeat-safe boss face
     pressA(); // dismiss cleared page
 
-    // --- trainer 26 row (ScatterCrab species 4 level 12) victory flag --------
-    placeAt(32, 25, Direction::DOWN);
+    // --- Huskfield captain victory flag ---
+    placeAt(52, 10, Direction::UP);
     ok = greetTrainer<pressA>() &&
-         battleSession().state().active[1].id == 14 &&
+         battleSession().state().active[1].id == 9 &&
          battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // Huskfield boss starts trainer 26
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 15});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_huskfield_complete) &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer26 win sets huskfield flag
     pressA(); // dismiss Village cleared
-    placeAt(32, 25, Direction::DOWN);
+    placeAt(52, 10, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
     JOURNEY_CHECK(ok); // repeat-safe Huskfield boss face
     pressA(); // dismiss cleared page
 
-    // --- trainer 27 row (dragon species 29 level 14) victory flag -----------
+    // --- Dewcap captain victory flag ---
     ok = !getFlagById(gameState, flag_dewcap_complete);
-    placeAt(68, 29, Direction::DOWN);
+    placeAt(68, 10, Direction::UP);
     ok &= !getFlagById(gameState, flag_heartseed) && pressA() &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(71, 215, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
-    placeAt(68, 29, Direction::DOWN);
+    placeAt(68, 10, Direction::UP);
     ok &= greetTrainer<pressA>() &&
-          battleSession().state().active[1].id == 13 &&
+          battleSession().state().active[1].id == 35 &&
           battleSession().state().active[1].level == 12;
     JOURNEY_CHECK(ok); // Dewcap boss starts trainer 27
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 15, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 15, 17});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_dewcap_complete) &&
          getFlagById(gameState, flag_huskfield_complete) &&
@@ -528,7 +480,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer27 win sets dewcap flag
     pressA(); // dismiss grove news
-    placeAt(68, 29, Direction::DOWN);
+    placeAt(68, 10, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_dewcap_complete);
@@ -557,16 +509,16 @@ void test_two_area_prod(FxTest &test) {
          !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Dewcap->Market ungated return quiet arrival
 
-    // --- trainer 28 shipping row (zap species 24 level 16) victory flag -----
+    // --- Market captain victory flag ---
     ok = !getFlagById(gameState, flag_market_complete);
-    placeAt(118, 29, Direction::DOWN);
+    placeAt(84, 10, Direction::UP);
     ok &= greetTrainer<pressA>() &&
-          battleSession().state().active[1].id == 54 &&
-          battleSession().state().active[1].level == 12;
+          battleSession().state().active[1].id == 55 &&
+          battleSession().state().active[1].level == 14;
     JOURNEY_CHECK(ok); // Market boss starts trainer 28
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 49, 0});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 49, 19});
     WorldEngine::runMap(worldState());
     ok = getFlagById(gameState, flag_market_complete) &&
          getFlagById(gameState, flag_dewcap_complete) &&
@@ -575,7 +527,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer28 win sets market flag
     pressA(); // dismiss Market cleared
-    placeAt(118, 29, Direction::DOWN);
+    placeAt(84, 10, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_market_complete) &&

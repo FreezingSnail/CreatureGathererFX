@@ -65,25 +65,25 @@ grep -Fq '"checkpoints":[' "$catalog"
 
 # id x y flags_hex
 checkpoints='
-fresh_start 78 76 000000000000
-starter_gather 78 74 0a0000000000
-region_starter 44 74 0e0000000000
-region_shellstone 38 74 0f0000000000
-region_huskfield 28 34 1f0010000000
-region_dewcap 66 30 3f0010000000
-region_market 114 28 7f0030000000
-region_crystal 150 41 ff0030000000
-region_fossil 134 80 ff0130000000
-dungeon_bell 21 72 0f0000000000
-dungeon_heartseed 78 24 3f0010000000
-dungeon_orrery 126 70 ff0130000000
-pre_final_captain 117 73 ff0530000000
-postgame_bridge 12 138 ff0730000000
-postgame_west 74 64 ff0730000000
-postgame_east 99 50 ff0730000000
-field_fishing 17 74 0f0000000000
-field_fossil 26 82 0f0000000000
-collection_release 38 74 0f0000000000
+fresh_start 78 76 0000000000000000
+starter_gather 78 74 0a00000000000000
+region_starter 44 74 0e00000000000000
+region_shellstone 38 74 0f00000000000000
+region_huskfield 28 34 1f00100000000000
+region_dewcap 69 30 3f00100000000000
+region_market 114 28 7f00300000000000
+region_crystal 150 41 ff00300000000000
+region_fossil 134 80 ff01300000000000
+dungeon_bell 21 72 0f00000000000000
+dungeon_heartseed 78 24 3f00100000000000
+dungeon_orrery 126 70 ff01300000000000
+pre_final_captain 117 73 ff05300000000000
+postgame_bridge 12 138 ff07300000000000
+postgame_west 74 64 ff07300000000000
+postgame_east 99 50 ff07300000000000
+field_fishing 17 74 0f00000000000000
+field_fossil 26 82 0f00000000000000
+collection_release 38 74 0f00000000000000
 '
 
 # Check the actual discovery ledger, including all four quality groups.

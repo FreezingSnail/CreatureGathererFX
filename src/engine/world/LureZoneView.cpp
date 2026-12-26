@@ -140,11 +140,6 @@ namespace LureStation {
 void drawOverlay() {
     if (!openOverlay()) return;
     const Page p = page();
-    if (p > Page::Confirm && p != Page::DrawConfirm) {
-        Blit::fillScreen();
-        drawText(4, 24, lureTextSet, 45, 0);
-        return;
-    }
     if (p != Page::Reveal) {
         drawOffers(p == Page::Confirm, p);
         return;

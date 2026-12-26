@@ -2,23 +2,23 @@
 
 ## Campaign pacing
 
-Aim for a regular player's three strongest creatures to reach each captain **one or two levels ahead**. Exploring and training should help. Rushing can leave a party behind, and raising a large collection takes extra battles. Captain victories advance the campaign without granting XP or forcing anyone up to a minimum level.
+Trail lets a trained party build a small level advantage. Later captains generally field an ace one or two levels above the expected party. Exploring and training should help. Rushing can leave a party behind, and raising a large collection takes extra battles. Captain victories advance the campaign without granting XP or forcing anyone up to a minimum level.
 
 ## Captain teams
 
 **Every mainland captain fields three creatures, including Trail.** This rule applies to all seven captain battles. The captain level in the pacing table is the highest level on the team. Tune the opening challenge through partner levels, move choices and the opportunity to recruit and heal before Trail.
 
-Two local partners precede each captain’s original ace. Trail keeps the 25% reader behavior. The other six captains use their existing preferences. The [team study](../reports-archive/2026-12-23-captain-trios.md) compares the lineups against the previous single opponents.
+Trail and Shellstone use the reader AI. The other five captains use frequency AI. Defeating all seven unlocks the seven rematches and eight Master battles. The Orrery is independent of this check.
 
-| Captain | First | Second | Ace | Optional recruit for next region |
-|---|---|---|---|---|
-| Trail | Ember 4 | Bell 6 | Ardu 8 | Dandelion → Cloud |
-| Shellstone | Shieldshoe 8 | SpireSquid 10 | BiggestSquid 10 | Acorn → BorerBit |
-| Huskfield | Rock 10 | Hedge 12 | ScatterCrab 12 | Bell → Syrupip |
-| Dewcap | Cloud 12 | Squid 14 | Dragon 14 | Dandelion → Billow |
-| Market | GustTuft 12 | Tuftling 14 | Zap 16 | Sponge → Cuircuit |
-| Crystal | FurnaceBeetle 16 | CoalGrub 18 | Skull 18 | Bell → Flickerfly |
-| Grotto | ShardWisp 16 | FossilBloom 18 | ShatterCrab 20 | End of mainland campaign |
+| Captain | First | Second | Ace |
+|---|---|---|---|
+| Trail | Ember 4 | Bell 6 | SquableSnail 8 |
+| Shellstone | Shieldshoe 8 | SpireSquid 10 | BiggestSquid 13 |
+| Huskfield | Bell 10 | MossMole 12 | HuskWeevil 15 |
+| Dewcap | DewBud 12 | SporeKeeper 14 | GroveKeeper 17 |
+| Market | StaticMite 14 | GustTuft 16 | Zap 19 |
+| Crystal | CinderCocoon 18 | GeodeGuard 19 | FurnaceBeetle 21 |
+| Grotto | ShardWisp 21 | FossilBloom 22 | AncientJaw 23 |
 
 ## Recruiting for the next captain
 
@@ -37,7 +37,7 @@ Every living party member earns its own award once per ordinary wild victory, ev
 
 | Next captain | Trail | Shellstone | Huskfield | Dewcap | Market | Crystal | Fossil | Postgame |
 |---|---|---|---|---|---|---|---|---|
-| Captain level | 8 | 10 | 12 | 14 | 16 | 18 | 20 | — |
+| Captain level | 8 | 13 | 15 | 17 | 19 | 21 | 23 | — |
 | Reference R | 5 | 6 | 8 | 10 | 12 | 14 | 16 | 24 |
 
 | Member's gap | 3 or less | 4 | 5 | 6 or more |

@@ -69,7 +69,7 @@ On a reading turn: pick a countering attack if the active kit has one; otherwise
 
 ## Rewards on the terminal edge
 
-- **Ordinary wild win:** apply authored heals and calculate scaled XP separately for each surviving party member using section 7.
+- **Ordinary wild win:** award only scaled XP separately for each surviving party member using section 7.
 - **GATHER hit:** one lure item (named in feedback, count shown) is granted at acceptance, even if the enemy reply KOs; the foe creature is never stored from battle — spend the lure at the box to choose a creature.
 - **Trainer/boss win:** the authored victory flag gates the ending once; re-visits only repeat a reminder, with no repeated reward.
-- Misses, escapes, losses and draws award no lure; heals/XP apply only via the authored wild-win script.
+- Misses, escapes, losses and draws award no lure; wild victory XP applies only via the authored wild-win script.

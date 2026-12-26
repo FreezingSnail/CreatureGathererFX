@@ -25,6 +25,8 @@ encounters_source = "../fxdata/data/encounters.txt"
 # Bounds are inclusive tile coordinates. The area must stay self-contained:
 # empty GID 0 blocks movement, so only cells inside these bounds are authored.
 [area]
+# Detached Gatherer’s Club interior.
+extra_bounds = [{min_x=16,max_x=23,min_y=8,max_y=11}]
 min_x = 40
 max_x = 87
 min_y = 68
@@ -38,8 +40,8 @@ rest_x = 75
 rest_y = 76
 box_x = 78
 box_y = 73
-boss_x = 44
-boss_y = 73
+boss_x = 20
+boss_y = 9
 
 # Ordinary new games boot empty: no party records, no debug grants. The
 # guide gifts one lure and the box starter offer below is chosen into slot 1.
@@ -106,36 +108,36 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [0, 3, 6, 9, 10, 12, 13, 14, 0, 6]
+species = [0, 3, 6, 0, 3, 6, 9, 10, 12, 13]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 9, 0, 6, 9, 13, 3, 9, 14, 9]
+species = [0, 3, 6, 0, 3, 6, 9, 10, 12, 13]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [6, 6, 3, 6, 9, 6, 14, 6, 0, 6]
+species = [0, 3, 6, 0, 3, 6, 9, 10, 12, 13]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [0, 13, 0, 13, 9, 0, 13, 6, 0, 13]
+species = [0, 3, 6, 0, 3, 6, 9, 10, 12, 13]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [3, 14, 3, 14, 9, 3, 14, 6, 3, 14]
+species = [0, 3, 6, 0, 3, 6, 9, 10, 12, 13]
 
-# One trainer creature 31 at a fixed level, faced from (boss_x, boss_y). No
+# Trail fields a trio led by Ember with SquableSnail as the ace. No
 # gathering or escape; a single victory flag gates the ending and no reward is
 # repeated. The map-native trainer owning this face lowers to a generated
 # face dispatch (defeated-revisit, then battle) and a lowered win branch
 # that sets flag_beta_complete and shows the ending only on the win path
 # (packet mmgg.16; generated flags are never hand-edited).
 [boss]
-species = 31
+species = 1
 level = 8
 trainer = true
 gather_allowed = false
@@ -202,12 +204,8 @@ species = 31
 text = "ardu"
 width = 20
 
-# Selected first-beta heal drops (jp8.11.3). The opponent draw items are
-# derived from `encounters.allowed_species` plus `[[draw.chance]]` percents,
-# box offers are generated from the encounter tables below; these entries are
-# the authored consumable
-# rewards. Validated host-side against data/consumables.csv (Heal kind only)
-# before packing.
+# The VM's optional heals instruction uses these packer-validated rows.
+# The ordinary wild_win script awards XP only.
 [[reward.heal]]
 item_id = 0
 count = 1
@@ -237,8 +235,8 @@ text = "rock"
 width = 20
 
 # LS8 first-town lure station. The pocket box face at (78,73) is site 0. The four
-# ordered lure groups are the current regular box triples (generated
-# Rewards.offerSpecies groups 1..4, lure types 0..3); the immediate starter
+# ordered groups below define station choices independently of wild tables.
+# The immediate starter
 # offer stays on the existing `picker starter` face path. frame_base 4 matches
 # the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
 [[station]]

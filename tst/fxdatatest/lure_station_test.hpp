@@ -98,7 +98,7 @@ void test_lure_station(FxTest &test) {
     pressT(test);
     pressT(test);
 
-    // Second press: station placement list, never an immediate regular offer.
+    // Second press: station picker, never an immediate regular offer.
     boxPress(test, 0);
     test.expectEq(LureZone::pickerOpen(), true, F("place list"));
     test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
@@ -114,14 +114,14 @@ void test_lure_station(FxTest &test) {
     test.expectEq(LureZone::pickerOpen(), false, F("explain close"));
     test.expectEq(LureStation::active(), false, F("idle"));
 
-    // Seed one regular lure for the placement and spend checks.
+    // Seed one regular lure for the selection and spend checks.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_ITEM, 1);
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("seed lure"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(1), F("bag one"));
 
-    // --- placement list: cancel, then place ---------------------------------
+    // --- picker: cancel, then place ---------------------------------
     boxPress(test, RIGHT_BUTTON);
     test.expectEq(LureZone::pickerOpen(), true, F("place open"));
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(1),
@@ -135,127 +135,16 @@ void test_lure_station(FxTest &test) {
     test.expectEq(item::inventorySpendableCount(player.inventory,
                                                 item::ItemKind::Lure,
                                                 LURE_ITEM), 1, F("cancel lure"));
-    boxPress(test, 0);
-    menuEdge(A_BUTTON);
-    test.expectEq(LureStation::activeSite(), 0, F("site0"));
-    test.expectEq(LureStation::activeLure(), LURE_ITEM, F("held lure"));
-    test.expectEq(LureStation::boxFrame(), 5, F("bait frame"));
-    test.expectEq(item::inventorySpendableCount(player.inventory,
-                                                item::ItemKind::Lure,
-                                                LURE_ITEM), 0, F("reserved"));
-
-    // --- busy elsewhere: second site request preserves active site ----------
-    gameState.playerLocation = To1D(30, 76);
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    seedWindow();
-    face(Direction::UP);
-    WorldEngine::setInteractionScriptForTest(kStationSlot);
-    test.expectEq(pressA(), true, F("world"));
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::Busy), F("busy"));
-    test.expectEq(LureStation::activeSite(), 0, F("busy keeps"));
-    menuEdge(B_BUTTON);
-    test.expectEq(LureStation::openOverlay(), false, F("busy close"));
-
-    // --- manual steps, blocked and scripted moves ---------------------------
-    faceBox();
-    walkT(test, Direction::RIGHT, 2);
-    walkT(test, Direction::LEFT, 2);
-    test.expectEq(LureStation::activeSteps(), 4, F("steps4"));
-    face(Direction::UP);
-    test.expectEq(walk(Direction::UP, 1), false, F("blocked"));
-    test.expectEq(LureStation::activeSteps(), 4, F("blocked no clock"));
-    WorldEngine::queueScriptMove(worldState(), Direction::RIGHT, 1);
-    for (uint16_t frame = 0; frame < 64 && WorldEngine::scriptMoveStepsForTest() != 0; ++frame) {
-        seedWindow();
-        worldFrame(0, 0);
-    }
-    test.expectEq(LureStation::activeSteps(), 4, F("script no clock"));
-
-    // --- save/reload progress + hold ----------------------------------------
-    test.expectEq(runSave(), true, F("save"));
-    test.expectEq(saveFileLoad(::saveState), true, F("load snap"));
-    test.expectEq(::saveState.stationIdentity, 2, F("id byte"));
-    test.expectEq(::saveState.stationProgress, 4, F("step byte"));
-    test.expectEq(::saveState.lures[LURE_ITEM], 1, F("held in save"));
-    LureStation::reset();
-    player.inventory.lures[LURE_ITEM] = 0;
-    test.expectEq(SaveController::load(), true, F("reload"));
-    test.expectEq(LureStation::activeSteps(), 4, F("reload steps"));
-    test.expectEq(item::heldLure(), LURE_ITEM, F("reload hold"));
-    test.expectEq(item::inventorySpendableCount(player.inventory,
-                                                item::ItemKind::Lure,
-                                                LURE_ITEM), 0, F("reload reserved"));
-    test.expectEq(static_cast<uint8_t>(player.party[0].id), starterId,
-                  F("starter kept2"));
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    seedWindow();
-
-    // --- status/withdraw: B preserves, confirmed withdraw keeps total -------
-    boxPress(test, 0);
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::Status), F("status"));
-    menuEdge(B_BUTTON);
-    test.expectEq(LureStation::openOverlay(), false, F("status B"));
-    test.expectEq(LureStation::active(), true, F("visit kept"));
-    boxPress(test, 0);
-    menuEdge(A_BUTTON);
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::WithdrawConfirm),
-                  F("confirm withdraw"));
-    menuEdge(B_BUTTON);
-    test.expectEq(LureStation::active(), true, F("withdraw B kept"));
-    menuEdge(A_BUTTON);
-    menuEdge(A_BUTTON);
-    test.expectEq(LureStation::active(), false, F("withdrawn"));
-    test.expectEq(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
-                  F("hold released"));
-    test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                                       LURE_ITEM), 1, F("raw kept"));
-    test.expectEq(item::inventorySpendableCount(player.inventory,
-                                                item::ItemKind::Lure,
-                                                LURE_ITEM), 1, F("spendable freed"));
-    test.expectEq(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
-                  F("no hook"));
-    test.expectEq(runSave(), true, F("idle save"));
-    test.expectEq(SaveController::load(), true, F("idle reload"));
-    test.expectEq(saveFileLoad(::saveState), true, F("idle snapshot"));
-    test.expectEq(::saveState.stationIdentity, 0, F("idle saved"));
-    test.expectEq(LureStation::active(), false, F("idle loaded"));
-
-    // --- re-place and walk to ready -----------------------------------------
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    seedWindow();
-    boxPress(test, 0);
-    test.expectEq(LureZone::pickerOpen(), true, F("replace list"));
-    menuEdge(A_BUTTON);
-    test.expectEq(item::inventorySpendableCount(player.inventory,
-                                                item::ItemKind::Lure,
-                                                LURE_ITEM), 0, F("rehold"));
-    walkT(test, Direction::RIGHT, 1);
-    walkT(test, Direction::LEFT, 1);
-    walkT(test, Direction::LEFT, 1);
-    walkT(test, Direction::RIGHT, 1);
-    walkT(test, Direction::RIGHT, 1);
-    walkT(test, Direction::LEFT, 1);
-    walkT(test, Direction::LEFT, 2);
-    walkT(test, Direction::RIGHT, 3);
-    walkT(test, Direction::LEFT, 1);
-    test.expectEq(LureStation::activeSteps(), 12, F("steps12"));
-    test.expectEq(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready),
-                  F("ready"));
-    test.expectEq(LureStation::boxFrame(), 7, F("ready frame"));
-
-    // --- return ready: reveal, stable re-entry, skip, confirm once ----------
     boxPress(test, LEFT_BUTTON);
+    FxReadCounter::resetFrame();
+    menuEdge(A_BUTTON);
+    test.expectEq(LureZone::pickerOpen(), false, F("picker closed"));
+    test.expectEq(LureStation::boxFrame(), 4, F("idle prop"));
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal), F("reveal"));
     test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
                   F("reveal hold"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
                   F("offer reads"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("offer reads ok"));
     uint8_t s0 = 0, s1 = 0, s2 = 0;
@@ -273,8 +162,21 @@ void test_lure_station(FxTest &test) {
                   F("steady 0 reads"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("steady ok"));
     menuEdge(B_BUTTON);
-    test.expectEq(LureStation::active(), true, F("reveal B kept"));
+    test.expectEq(LureStation::active(), false, F("reveal B cancels"));
+    test.expectEq(item::heldLure(), LureStation::LURE_NONE, F("released"));
+    faceBox();
+    walkT(test, Direction::RIGHT, 2);
+    walkT(test, Direction::LEFT, 2);
+    test.expectEq(runSave(), true, F("save"));
+    test.expectEq(saveFileLoad(::saveState), true, F("load snap"));
+    player.inventory.lures[LURE_ITEM] = 0;
+    test.expectEq(SaveController::load(), true, F("reload"));
+    test.expectEq(item::inventorySpendableCount(player.inventory,
+                                                item::ItemKind::Lure,
+                                                LURE_ITEM), 1, F("reload spendable"));
     boxPress(test, 0);
+    test.expectEq(LureZone::pickerOpen(), true, F("reselect"));
+    menuEdge(A_BUTTON);
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal), F("reentry"));
     uint8_t r0 = 0, r1 = 0, r2 = 0;

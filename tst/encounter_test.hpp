@@ -149,7 +149,7 @@ uint8_t directionButton(Direction direction) {
 }
 
 // Install fixture encounter rows for every reachable authored chunk so chunk
-// seam steps load a real zone row and preserve the lure/station path.
+// seam steps load a real zone row and preserve the lure path.
 void prepareStoryFx() {
     fxDataFake::dataBase = encounter_rows;
     std::memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
@@ -197,12 +197,6 @@ void seedStoryWindow(WorldTransient &world, int16_t playerX, int16_t playerY,
     }
 }
 
-void armStation() {
-    LureStation::reset();
-    LureStation::restore(
-        static_cast<uint8_t>((0 << 5) | (item::lureId(0, 1) + 1)), 0);
-}
-
 void resetStoryWorld(uint8_t x, uint8_t y, bool fitParty) {
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = To1D(x, y);
@@ -210,7 +204,7 @@ void resetStoryWorld(uint8_t x, uint8_t y, bool fitParty) {
     else clearParty();
     prepareStoryFx();
     LureZone::clear();
-    armStation();
+    LureStation::reset();
     dialogMenu.clear();
     worldInteractionFake::reset();
     worldMovementFake::reset();
@@ -458,8 +452,7 @@ void EncounterMovementTest(TestSuite &suite) {
     Test test(__func__);
 
     // Safe step within a chunk that visibly contains wild grove ground: zero
-    // encounter RNG; the station still advances on that completed
-    // manual step. Destination (17,5) is safe; (18..20,4..6) is wild in the
+    // encounter RNG. Destination (17,5) is safe; (18..20,4..6) is wild in the
     // same chunk 34 and inside the 9x5 window.
     resetStoryWorld(16, 5, true);
     uint8_t x = 16, y = 5;
@@ -471,8 +464,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "safe step in wild chunk uses zero encounter RNG");
     test.assert(Chunk::chunkOfLocation(To1D(17, 5)), static_cast<uint16_t>(34),
                 "safe step stays in chunk 34");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
-                "safe step advances active station progress");
 
     // Safe chunk-seam step into chunk 66 from chunk 65: destination (16,8) is
     // safe bypass row 8 while tracked wild cells (16,9)/(17,9) share the chunk
@@ -490,8 +481,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "seam destination is chunk 66");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "safe seam step uses zero encounter RNG");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
-                "safe seam step advances station progress");
 
     // Forced wild hit with a fit party on the grove cap cell: the gate's
     // ordinary roll (<10) enters battle, ticks advanced before the roll.
@@ -511,8 +500,6 @@ void EncounterMovementTest(TestSuite &suite) {
     test.assert(
         battleSession().state().active[static_cast<uint8_t>(battle::Side::Opponent)].id,
         static_cast<uint8_t>(0), "wild hit draws the authored base table slot");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
-                "wild step advances station before battle entry");
     exitBattle();
     gameState.state = GameState_t::WORLD;
 
@@ -529,8 +516,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "wild high roll refuses battle");
     test.assert(rngCalls, static_cast<uint8_t>(1),
                 "wild high roll performs one gate roll");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
-                "wild high roll still advances station");
 
     // Forced hit on tracked sand across the chunk 65 -> 66 seam.
     resetStoryWorld(15, 9, true);
@@ -558,8 +543,6 @@ void EncounterMovementTest(TestSuite &suite) {
     test.assert(To1D(x, y), To1D(18, 5), "empty party wild step still moves");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "empty party consumes zero encounter rolls");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
-                "empty party wild step advances station");
 
     // Blocked move: no step event, ticks or RNG. The destination east of
     // (17,5) is seeded non-walkable.
@@ -577,11 +560,9 @@ void EncounterMovementTest(TestSuite &suite) {
                 "blocked move leaves published location");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "blocked move performs zero encounter RNG");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
-                "blocked move performs no station step");
 
     // Scripted move onto wild ground: the authored walk path suppresses
-    // step effects and encounter rolls entirely, and never ticks the station.
+    // step effects and encounter rolls entirely.
     resetStoryWorld(17, 5, true);
     forcedRoll = 0;
     WorldEngine::queueScriptMove(worldState(), Direction::RIGHT, 1);
@@ -596,8 +577,6 @@ void EncounterMovementTest(TestSuite &suite) {
                 "scripted move onto wild never starts battle");
     test.assert(rngCalls, static_cast<uint8_t>(0),
                 "scripted move consumes zero encounter RNG");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
-                "scripted move performs no station step");
     test.assert(WorldEngine::scriptMoveStepsForTest(), static_cast<uint8_t>(0),
                 "scripted move clears its queue");
 

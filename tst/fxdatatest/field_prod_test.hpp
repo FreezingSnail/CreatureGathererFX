@@ -266,7 +266,7 @@ void test_station_roster(FxTest &test) {
 
 // Site 5 (Crystal Cavern) lure-group runtime roster proof: place every
 // offered lure type at the authored station through the World box/station
-// picker, advance the authored 12 steps, open Reveal/Choice/Confirm and commit
+// picker, immediately open Reveal/Choice/Confirm and commit
 // expansion species 48..52 through the production box transaction, verify the
 // chosen global dialog and stored records/attack masks, then save/reload.
 void test_crystal_site5_roster(FxTest &test) {
@@ -315,25 +315,14 @@ void test_crystal_site5_roster(FxTest &test) {
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE5 &&
               LureStation::activeLure() == lure &&
-              LureStation::activeSteps() == 0 &&
-              LureStation::boxFrameForSite(SITE5) == 5 &&
+              LureStation::boxFrameForSite(SITE5) == 4 &&
               LureStation::boxFrameForSite(0) == 4 &&
               item::heldLure() == lure &&
               lureCount(lure) == countBefore &&
               item::inventorySpendableCount(player.inventory,
                                             item::ItemKind::Lure, lure) ==
                   static_cast<uint8_t>(countBefore - 1);
-        for (uint8_t step = 0; step < 6; ++step)
-            ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        face(Direction::UP);
-        ok &= WorldEngine::location() == at(151, 43) &&
-              LureStation::activeSteps() == 12 &&
-              static_cast<uint8_t>(LureStation::phase(SITE5)) ==
-                  static_cast<uint8_t>(LureStation::Phase::Ready) &&
-              LureStation::boxFrameForSite(SITE5) == 7 &&
-              LureStation::boxFrameForSite(0) == 4;
-        ok &= pressA() &&
-              static_cast<uint8_t>(LureStation::page()) ==
+        ok &= static_cast<uint8_t>(LureStation::page()) ==
                   static_cast<uint8_t>(LureStation::Page::Reveal);
         uint8_t s0 = 0, s1 = 0, s2 = 0;
         uint24_t m0 = 0, m1 = 0, m2 = 0;
@@ -415,7 +404,7 @@ void test_crystal_site5_roster(FxTest &test) {
 
 // Site 6 (Fossil Grotto) lure-group runtime roster proof: place every offered
 // lure type at the authored station through the World box/station picker,
-// advance the authored 12 steps, open Reveal/Choice/Confirm and commit all
+// immediately open Reveal/Choice/Confirm and commit all
 // seven A7 expansion species (58,59,63 / 45,46,47 / 62) plus the wind group
 // representative 31 through the production box transaction, verify the chosen
 // global dialog and stored records/attack masks, then save/reload.
@@ -468,25 +457,14 @@ void test_fossil_site6_roster(FxTest &test) {
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE6 &&
               LureStation::activeLure() == lure &&
-              LureStation::activeSteps() == 0 &&
-              LureStation::boxFrameForSite(SITE6) == 5 &&
+              LureStation::boxFrameForSite(SITE6) == 4 &&
               LureStation::boxFrameForSite(0) == 4 &&
               item::heldLure() == lure &&
               lureCount(lure) == countBefore &&
               item::inventorySpendableCount(player.inventory,
                                             item::ItemKind::Lure, lure) ==
                   static_cast<uint8_t>(countBefore - 1);
-        for (uint8_t step = 0; step < 6; ++step)
-            ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        face(Direction::UP);
-        ok &= WorldEngine::location() == at(130, 75) &&
-              LureStation::activeSteps() == 12 &&
-              static_cast<uint8_t>(LureStation::phase(SITE6)) ==
-                  static_cast<uint8_t>(LureStation::Phase::Ready) &&
-              LureStation::boxFrameForSite(SITE6) == 7 &&
-              LureStation::boxFrameForSite(0) == 4;
-        ok &= pressA() &&
-              static_cast<uint8_t>(LureStation::page()) ==
+        ok &= static_cast<uint8_t>(LureStation::page()) ==
                   static_cast<uint8_t>(LureStation::Page::Reveal);
         uint8_t s0 = 0, s1 = 0, s2 = 0;
         uint24_t m0 = 0, m1 = 0, m2 = 0;

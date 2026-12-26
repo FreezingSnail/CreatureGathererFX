@@ -10,7 +10,6 @@
 #include "../src/engine/world/TilePropertyWindow.hpp"
 #include "../src/engine/world/World.hpp"
 #include "../src/engine/world/LureZone.hpp"
-#include "../src/engine/world/LureStation.hpp"
 #include "../src/engine/world/Encounter.hpp"
 #include "../src/fxdata.h"
 #include "../src/globals.hpp"
@@ -41,7 +40,8 @@ static void fillStepWindow(WorldTransient &world, uint8_t x, uint8_t y,
 
 namespace lureStepDetail {
 uint8_t forcedRoll = 0;
-uint8_t forcedRng(uint8_t, uint8_t) { return forcedRoll; }
+uint8_t rollCount = 0;
+uint8_t forcedRng(uint8_t, uint8_t) { ++rollCount; return forcedRoll; }
 
 // Every window cell is walkable and encounter-tagged so the step hook reaches
 // the roll gate at the destination tile.
@@ -220,24 +220,27 @@ void StepSuite(TestRunner &runner) {
                 "blocked request retains previous walk mask");
 
     WorldEngine::init(worldState());
-    LureStation::reset();
-    LureStation::restore(static_cast<uint8_t>(item::lureId(0, 1) + 1), 0);
-    fillStepWindow(worldState(), 3, 2);
+    player.basic();
+    gameState.state = GameState_t::WORLD;
+    lureStepDetail::rollCount = 0;
+    lureStepDetail::forcedRoll = 99;
+    StepEventTest::setEncounterRng(lureStepDetail::forcedRng);
+    lureStepDetail::fillEncounterWindow(worldState(), 3, 2);
 
     worldMovementFake::request(Direction::RIGHT);
     for (uint8_t frame = 0; frame < 15; ++frame) WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "partial movement does not publish the destination");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
+    test.assert(lureStepDetail::rollCount, static_cast<uint8_t>(0),
                 "partial movement does not dispatch a step");
 
     WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0204),
                 "completed movement publishes the destination tile");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+    test.assert(lureStepDetail::rollCount, static_cast<uint8_t>(1),
                 "completed movement dispatches one step");
     for (uint8_t frame = 0; frame < 32; ++frame) WorldEngine::runMap(worldState());
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+    test.assert(lureStepDetail::rollCount, static_cast<uint8_t>(1),
                 "stationary frames dispatch no duplicate step");
 
     gameState.playerLocation = 0x0203;
@@ -248,14 +251,13 @@ void StepSuite(TestRunner &runner) {
     for (uint8_t frame = 0; frame < 20; ++frame) WorldEngine::runMap(worldState());
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "blocked movement leaves the player in place");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(1),
+    test.assert(lureStepDetail::rollCount, static_cast<uint8_t>(1),
                 "blocked movement dispatches no step");
 
     gameState.playerLocation = 0x0203;
     WorldEngine::init(worldState());
-    LureStation::reset();
-    LureStation::restore(static_cast<uint8_t>(item::lureId(0, 1) + 1), 0);
-    fillStepWindow(worldState(), 3, 2);
+    lureStepDetail::rollCount = 0;
+    lureStepDetail::fillEncounterWindow(worldState(), 3, 2);
     worldMovementFake::reset();
     worldMovementFake::request(Direction::RIGHT);
     dialogMenu.pushScriptPage(1, false);
@@ -264,12 +266,11 @@ void StepSuite(TestRunner &runner) {
                 "dialog-gated input does not reach the movement input handler");
     test.assert(gameState.playerLocation, static_cast<uint16_t>(0x0203),
                 "dialog-gated input does not move the player");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
+    test.assert(lureStepDetail::rollCount, static_cast<uint8_t>(0),
                 "dialog-gated input dispatches no step");
     dialogMenu.clear();
 
     suite.addTest(test);
-    LureStation::reset();
     LureStepTest(suite);
     runner.addTestSuite(suite);
 }

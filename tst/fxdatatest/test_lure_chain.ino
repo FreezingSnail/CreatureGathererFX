@@ -16,8 +16,7 @@ static void visit(FxTest &test, uint8_t site, uint8_t bait, uint8_t species) {
     test.expectEq(LureZone::pickerCount(),1,F("one local bait"));
     LureZone::pickerInput(accept);
     test.expectEq(activeLure(),bait,F("placed lure"));
-    for (uint8_t i=0;i<12;++i) onManualStep();
-    open(site);
+    test.expectEq(page()==Page::Reveal,true,F("immediate reveal"));
     input(accept);
     test.expectEq(page()==Page::Choice,true,F("visitor choice"));
     uint8_t id;
@@ -109,10 +108,13 @@ void setup() {
         }
         player.inventory.lures[reward]=99;
         input(accept);
-        test.expectEq(active() && player.inventory.lures[id]==1 &&
-                      item::heldLure()==id && player.inventory.lures[reward]==99,
-                      true,F("full reward holds visit and spends nothing"));
+        test.expectEq(!active() && player.inventory.lures[id]==1 &&
+                      item::heldLure()==LURE_NONE && player.inventory.lures[reward]==99,
+                      true,F("full reward releases bait and spends nothing"));
         player.inventory.lures[reward]=0;
+        visit(test,site,id,data[0]);
+        LureZone::setBoxOfferCursor(data[3]);
+        input(back);
         input(accept);
         test.expectEq(!active() && player.inventory.lures[id]==0 &&
                       player.inventory.lures[reward]==1 && item::lureRouteUsed(route),

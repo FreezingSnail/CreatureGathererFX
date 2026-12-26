@@ -64,7 +64,7 @@ inline void test_trainerlowering(FxTest &test) {
                   F("revisit: defeated row does not retrain"));
     test.expectEq(dialogMenu.pageIndex[0], 11, F("revisit page"));
 
-    // All-captains guard: bits 4..10 set selects rematch train 1.
+    // All-captains guard: Trail and bits 4..9 set selects rematch train 1.
     const uint8_t rematch[] = {
         op(EventOpcode::IfAllCaptains), 2, op(EventOpcode::Train), 1,
         op(EventOpcode::End),
@@ -72,7 +72,12 @@ inline void test_trainerlowering(FxTest &test) {
     resetState();
     test.expectEq(faceSelectsTrain(vm, rematch, sizeof(rematch), 1), false,
                   F("rematch blocked without all captains"));
-    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    for (uint16_t id = 4; id <= 9; ++id) setFlagById(gameState, id);
+    setFlagById(gameState, 10); // Orrery
+    test.expectEq(faceSelectsTrain(vm, rematch, sizeof(rematch), 1), false,
+                  F("Orrery cannot replace Trail"));
+    clearFlagById(gameState, 10);
+    setFlagById(gameState, 0); // Trail
     test.expectEq(faceSelectsTrain(vm, rematch, sizeof(rematch), 1), true,
                   F("rematch after all seven captains"));
 

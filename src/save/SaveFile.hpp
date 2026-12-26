@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 9;
+constexpr uint8_t SAVE_VERSION = 10;
 constexpr uint8_t PARTY_MAX = 3;
 // The snapshot starts at byte 16 and ends before the store at byte 192.
 constexpr uint8_t SAVE_SNAPSHOT_BYTES = 152;
@@ -21,22 +21,13 @@ void recordOwned(uint8_t id);
 // Bits 0..127 are trainer rows. Bits 128..191 are chest rows.
 constexpr uint8_t CHEST_BIT_BASE = 128;
 bool progressBit(uint8_t index, bool mark = false);
-// LS1 proof contract: story flags occupy offsets 2..7 (48 bits), the active
-// station identity/progress occupy offsets 8/9, and offset 63 is the one-byte
-// coin wallet.
-constexpr uint8_t STORY_FLAG_BYTES = 6;
+constexpr uint8_t STORY_FLAG_BYTES = 8;
 constexpr uint8_t COIN_MAX = 255;
-constexpr uint8_t STATION_MAX_SITES = 7;    // Trail through Grotto
-constexpr uint8_t STATION_LURE_MAX = 22;    // item IDs 0..21
-constexpr uint8_t STATION_READY_STEPS = 12; // LS1/LS2 site 0 default ready
-constexpr uint8_t STATION_MAX_READY_STEPS = 14; // LS2 fixture site 1 ready
 
 // Byte arrays have explicit wire offsets; location is encoded little-endian.
 struct SaveFile {
     uint16_t playerLocation;
     uint8_t flags[STORY_FLAG_BYTES];
-    uint8_t stationIdentity;
-    uint8_t stationProgress;
     uint8_t partySlots[3];
     uint8_t partyHP[3];
     // Reserved block retains the snapshot offsets while planting state is gone.
@@ -49,8 +40,7 @@ struct SaveFile {
 };
 static_assert(offsetof(SaveFile, progress) == 64 && 16 + SAVE_SNAPSHOT_BYTES <= 192, "Store layout");
 static_assert(sizeof(SaveFile) == SAVE_SNAPSHOT_BYTES, "Snapshot size is fixed");
-static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, stationIdentity) == 8 &&
-              offsetof(SaveFile, stationProgress) == 9 && offsetof(SaveFile, partySlots) == 10 &&
+static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, partySlots) == 10 &&
               offsetof(SaveFile, partyHP) == 13 && offsetof(SaveFile, lureBookReserved) == 16 &&
               offsetof(SaveFile, lures) == 27 && offsetof(SaveFile, consumables) == 51 &&
               offsetof(SaveFile, keyItems) == 59 && offsetof(SaveFile, coins) == 63,
@@ -64,6 +54,4 @@ bool saveFileLoad(SaveFile &out);
 bool saveFileValid(const SaveFile &in);
 bool saveSnapshotByteValid(uint8_t offset, uint8_t byte);
 bool savePartySlotsValid(const uint8_t slots[3]);
-namespace item { struct Inventory; }
-bool saveStationHoldValid(const SaveFile &in, const item::Inventory &inv);
 #endif

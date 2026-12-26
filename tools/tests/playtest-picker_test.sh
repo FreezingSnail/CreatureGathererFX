@@ -256,7 +256,7 @@ assert_contains "$test_root/list.out" \
     'At (117,73) before the Reliquary Steps final captain with Lv20 party' \
     'list pre_final_captain goal'
 assert_contains "$test_root/list.out" \
-    'region_dewcap | dewcap/region | Dewcap Grove | party: SquableSnail Lv15, ScatterCrab Lv15, Syrupip Lv12 | coords: (66,30) | goal: ' \
+    'region_dewcap | dewcap/region | Dewcap Grove | party: SquableSnail Lv15, ScatterCrab Lv15, Syrupip Lv12 | coords: (69,30) | goal: ' \
     'list region_dewcap fields'
 
 if ! (cd "$cwd_spaces" && "$fixture/playtest.command" show pre_final_captain) \
@@ -276,7 +276,7 @@ assert_contains "$test_root/show.out" \
 assert_contains "$test_root/show.out" \
     "save path: $fixture/build/playtest-saves/pre_final_captain.bin" 'show save path'
 assert_contains "$test_root/show.out" 'save sha256: ' 'show save sha'
-assert_contains "$test_root/show.out" 'flags hex: ff0530000000' 'show flags'
+assert_contains "$test_root/show.out" 'flags hex: ff05300000000000' 'show flags'
 assert_contains "$test_root/show.out" 'defeated rows: 92, 88, 38, 15, 49, 10' 'show defeated rows'
 assert_contains "$test_root/show.out" 'inventory: lures=[' 'show inventory'
 assert_contains "$test_root/show.out" 'consumables=[' 'show inventory consumables'
@@ -544,7 +544,7 @@ if ! (cd "$cwd_spaces" && PLAYTEST_OSASCRIPT="$stub_osascript" \
 fi
 assert_contains "$test_root/chooser-select.out" 'selected id: region_dewcap' 'chooser selection id'
 assert_contains "$test_root/chooser-select.out" 'label: Dewcap Grove' 'chooser selection label'
-assert_contains "$test_root/chooser-select.out" 'coordinates: (66,30)' 'chooser selection coords'
+assert_contains "$test_root/chooser-select.out" 'coordinates: (69,30)' 'chooser selection coords'
 assert_contains "$test_root/chooser-select.out" 'Ardens exited successfully; removed scratch dir:' \
     'chooser selection success'
 assert_contains "$chooser_stub_log" 'choose from list' 'chooser selection AppleScript'

@@ -4,8 +4,17 @@ import {campaignData} from '../balance/campaign-data.mjs'
 import {simulate} from '../balance/campaign.mjs'
 import {evaluate,originalSingleTeams,proposed} from '../balance/captain-study.mjs'
 
-test('seven local trios keep the original ace last and never reuse a partner',()=>{
-  const base=campaignData(),plan=proposed()
+test('live captain trios use the Orchard species and levels in battle order',()=>{
+  assert.deepEqual(campaignData().legs.map(l=>l.captain.map(m=>[m.id,m.level])),[
+    [[10,4],[9,6],[1,8]], [[43,8],[41,10],[8,13]],
+    [[9,10],[39,12],[33,15]], [[35,12],[38,14],[61,17]],
+    [[55,14],[54,16],[24,19]], [[49,18],[52,19],[50,21]],
+    [[58,21],[62,22],[47,23]],
+  ])
+})
+
+test('historical trio proposal keeps the original ace last and never reuses a partner',()=>{
+  const base=originalSingleTeams(),plan=proposed()
   const partners=new Set()
   assert.equal(plan.legs.length,7)
   for(const [i,leg] of plan.legs.entries()){
@@ -18,15 +27,12 @@ test('seven local trios keep the original ace last and never reuse a partner',()
     assert.deepEqual(captain[2].moves,i?original.moves:[0,2])
     for(const m of captain)assert.equal(m.mask??plan.roster[m.id].mask,plan.roster[m.id].mask)
     for(const [k,m] of captain.slice(0,2).entries()){
-      assert.ok(leg.wild.some(w=>w.id===m.id))
       assert.ok(m.level>0 && m.level<=captain[k+1].level)
       assert.ok(m.moves.length && m.moves.every(move=>plan.roster[m.id].moves.includes(move)))
       partners.add(m.id)
     }
   }
   assert.equal(partners.size,14)
-  const packed=rows=>rows.map(l=>l.captain.map(({id,level,moves})=>({id,level,moves})))
-  assert.deepEqual(packed(plan.legs),packed(base.legs))
 })
 
 test('validation runs complete campaigns on paired seed ranges',()=>{

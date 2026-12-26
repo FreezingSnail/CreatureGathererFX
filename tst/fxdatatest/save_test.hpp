@@ -1168,7 +1168,9 @@ inline void test_saveBoxCommit(FxTest &test)
         test.expectEq(storePartySlot(0), 0, F("reloaded party slot"));
     }
 
-    // Later duplicate of owned species 6 stores at a distinct slot, boxed.
+    // The regular water preview now offers [0, 3, 6]. Choose its last
+    // row to duplicate the owned starter while keeping the stale check.
+    const LureZone::BoxOffer dup{waterLure, 2, 2, 6};
     freshPlayer();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, giftLure, 1);
     test.expectEq(asU8(LureZone::boxCommit({giftLure, 0, 2, 6}, slot)),
@@ -1178,7 +1180,7 @@ inline void test_saveBoxCommit(FxTest &test)
                   F("duplicate baseline checkpoint"));
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
     LureZone::boxReset();
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::Stored), F("duplicate stores"));
     test.expectEq(slot, 1, F("duplicate distinct slot"));
     test.expectEq(lureCount(waterLure), 0, F("duplicate spends one"));
@@ -1195,12 +1197,12 @@ inline void test_saveBoxCommit(FxTest &test)
 
     // Missing unit, stale preview, invalid indices: nothing changes.
     freshPlayer();
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::NoLure), F("missing lure refuses"));
     test.expectEq(slot, 255, F("missing lure no slot"));
     test.expectEq(journalCount(), 0, F("missing lure writes nothing"));
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 9}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 2, 9}, slot)),
                   asU8(LureZone::BoxResult::StaleOffer), F("stale species refuses"));
     test.expectEq(asU8(LureZone::boxCommit({waterLure, 5, 0, 6}, slot)),
                   asU8(LureZone::BoxResult::InvalidOffer), F("bad group refuses"));
@@ -1214,7 +1216,6 @@ inline void test_saveBoxCommit(FxTest &test)
     // preview session (boxReset) commits the second unit distinctly.
     freshPlayer();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 2);
-    const LureZone::BoxOffer dup{waterLure, 2, 0, 6};
     test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::Stored), F("first confirm stores"));
     test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
@@ -1233,14 +1234,14 @@ inline void test_saveBoxCommit(FxTest &test)
         test.expectEq(storeWrite(i, creature()), true, F("pending filler"));
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
     const uint16_t pendingBefore = journalCount();
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::JournalBlocked), F("16 pending blocks"));
     test.expectEq(lureCount(waterLure), 1, F("blocked lure restored"));
     test.expectEq(journalCount(), pendingBefore, F("blocked journal unchanged"));
     test.expectEq(storeRead(16, rec) && rec.id == 255, true, F("blocked stores nothing"));
     test.expectEq(static_cast<uint8_t>(save(state)), static_cast<uint8_t>(SaveStep::Done),
                   F("SAVE clears pending pressure"));
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::Stored), F("retry after SAVE stores"));
     test.expectEq(slot, 16, F("retry stable slot"));
 
@@ -1256,7 +1257,7 @@ inline void test_saveBoxCommit(FxTest &test)
     const uint16_t exp127 = rec.exp;
     const uint8_t hp127 = rec.hpEncoded;
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, waterLure, 1);
-    test.expectEq(asU8(LureZone::boxCommit({waterLure, 2, 0, 6}, slot)),
+    test.expectEq(asU8(LureZone::boxCommit(dup, slot)),
                   asU8(LureZone::BoxResult::CollectionFull), F("full storage refuses"));
     test.expectEq(lureCount(waterLure), 1, F("full lure restored"));
     test.expectEq(storeRead(127, rec) && rec.exp == exp127 && rec.hpEncoded == hp127,

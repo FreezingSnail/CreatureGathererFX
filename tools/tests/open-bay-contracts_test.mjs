@@ -190,9 +190,12 @@ function bfsReachable(word, startX, startY, exits = new Set()) {
   while (queue.length) {
     const [x, y] = queue.shift();
     if (exits.has(key(x, y))) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx;
-      const ny = y + dy;
+    const edges = [[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
+    // Stand + A adds a directed door edge. Never traverse a locked gate.
+    const door = worldMap.scripts.find(s => s.x === x && s.y === y &&
+      /^on stand; warp (\d+) (\d+);$/.test(s.script));
+    if (door) edges.push(door.script.match(/\d+/g).map(Number));
+    for (const [nx, ny] of edges) {
       if (nx < 0 || ny < 0 || nx >= 256 || ny >= 256) continue;
       if (visited.has(key(nx, ny))) continue;
       if (!isWalkableWord(word(nx, ny))) continue;
@@ -273,8 +276,7 @@ test('authored area is connected start->box->rest->boss and back', () => {
   }
 
   // Explicit return route: BFS from the boss approach must reach start and the
-  // other landmarks. The generated collision is undirected, so the return trip
-  // exists iff both traversals cover the area.
+  // other landmarks. Doors are directional, so check the return independently.
   const bossApproach = [[1, 0], [-1, 0], [0, 1], [0, -1]]
     .map(([dx, dy]) => [area.boss_x + dx, area.boss_y + dy])
     .find(([x, y]) => isWalkableWord(word(x, y)));
@@ -476,7 +478,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   // Golden offer triples (P00): starter, then lure groups 0..3 = first three
   // distinct species per authored table, at the shared starter level.
   assert.deepEqual(array('offerSpecies'),
-    [0, 3, 6, 9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9], 'golden offer triples (P00)');
+    Array(5).fill([0, 3, 6]).flat(), 'starter and four encounter-derived offers');
   assert.deepEqual(array('offerLevel'), [starter.level], 'one shared offer level');
 
   for (const area of regions) assert.equal(area.plant_source, undefined);
@@ -631,7 +633,7 @@ test('packed encounter tables equal the beta, Bay, Huskfield, Dewcap, Market, Cr
   }
 });
 
-test('all habitats have live wild tiles and the combined wild roster spans all 128 species', () => {
+test('all habitats have live tiles and the wild roster excludes exactly five species', () => {
   const { zones, tables } = parseEncounterSource();
   const word = loadGeneratedCollision();
   const active = new Set();
@@ -660,7 +662,9 @@ test('all habitats have live wild tiles and the combined wild roster spans all 1
     const offset = base * ENCOUNTER_TABLE_BYTES;
     for (const id of tables.slice(offset, offset + ENCOUNTER_SLOT_COUNT)) species.add(id);
   }
-  assert.deepEqual(species, new Set(creaturesById.keys()));
+  // This check covers wild encounters only. Station recruitment has its own contract.
+  const excluded = new Set([21, 67, 91, 104, 116]);
+  assert.deepEqual(species, new Set([...creaturesById.keys()].filter(id => !excluded.has(id))));
 });
 
 test('collectors use independent opponent rows within the saved defeat bitset', () => {
@@ -732,4 +736,14 @@ test('offshore landings lead to each chest, collector and return pad without wal
       }
     }
   }
+});
+
+test('captain clubs have trophy doors and preserve the Dewcap mushroom', () => {
+  const {tiles} = readJson('maps/world_map.json');
+  for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[118,29],[140,48],[117,72]]) {
+    assert.deepEqual(tiles[y-1].slice(x-1,x+2), [199,200,201]);
+    assert.deepEqual(tiles[y].slice(x-1,x+2), [207,208,209]);
+  }
+  assert.deepEqual(tiles[30].slice(67,69), [171,172]);
+  assert.deepEqual(tiles[31].slice(67,69), [180,181]);
 });

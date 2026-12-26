@@ -671,52 +671,24 @@ inline void FieldSourceSuite(TestRunner &runner) {
     fish.assert(hostRngUpper, static_cast<uint8_t>(9),
                 "fish retry roll upper bound 9");
 
-    // Held station bait is never consumed by fishing: a held-only water stack
-    // refuses with NeedLure and keeps the active visit; with one extra raw unit
-    // fishing spends that unit and preserves the held one and site progress.
+    // A preview is modal. Cancelling it makes that same water lure
+    // immediately available to the independent fishing interaction.
     resetAll();
     addLure(item::lureId(1, 2), 1);
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    fish.assert(LureStation::activeSite(), static_cast<uint8_t>(0),
-                "held lure reserves station site 0");
-    fish.assert(LureStation::activeLure(), item::lureId(1, 2),
-                "held lure is the water tier-2 stack");
-    fish.assert(item::inventorySpendableCount(player.inventory,
-                                              item::ItemKind::Lure,
-                                              item::lureId(1, 2)),
-                static_cast<uint8_t>(0), "held water lure is not spendable");
+    fish.assert(LureStation::active(), true, "bait preview opens");
+    LureStation::input(LureZone::PICKER_BTN_B);
+    fish.assert(item::heldLure(), LureStation::LURE_NONE, "cancel releases water lure");
+    fish.assert(lureCount(item::lureId(1, 2)), uint8_t(1), "cancel preserves bait");
     faceField();
     fieldRequest(1);
     resetHostRng();
     freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::NeedLure),
-                "fishing refuses to consume the held lure");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                "held-only lure stays in raw total");
-    fish.assert(LureStation::active(), true, "held visit survives fishing refusal");
-    fish.assert(item::heldLure(), item::lureId(1, 2), "held lure stays held");
+    fish.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Stored),
+                "fishing can use the released water lure");
+    fish.assert(lureCount(item::lureId(1, 2)), uint8_t(0), "one bait spent");
     FieldSource::dismiss();
-
-    addLure(item::lureId(1, 2), 1);
-    faceField();
-    fieldRequest(1);
-    resetHostRng();
-    freshFrame();
-    fish.assert(FieldSource::outcome(),
-                static_cast<uint8_t>(FieldSource::Stored),
-                "fishing spends the extra spendable water lure");
-    fish.assert(lureCount(item::lureId(1, 2)), static_cast<uint8_t>(1),
-                "held water lure remains after fishing");
-    fish.assert(item::heldLure(), item::lureId(1, 2),
-                "station still holds its lure after fishing");
-    fish.assert(LureStation::activeSite(), static_cast<uint8_t>(0),
-                "active station site survives fishing");
-    fish.assert(LureStation::activeSteps(), static_cast<uint8_t>(0),
-                "station step count survives fishing");
-    FieldSource::dismiss();
-    LureStation::withdraw();
 
     suite.addTest(fish);
 

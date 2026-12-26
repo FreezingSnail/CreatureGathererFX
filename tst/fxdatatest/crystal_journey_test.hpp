@@ -51,6 +51,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
            (static_cast<uint16_t>(static_cast<uint16_t>(y) << 8));
 }
+constexpr uint8_t ITEM5 = 5;
 constexpr uint8_t ITEM11 = 11;
 constexpr uint16_t MISS_SEED = 1;
 constexpr uint16_t HIT_SEED = 2;
@@ -67,13 +68,16 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
 const uint8_t R_BAY_NEAR[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 5)};
+    mv(Direction::LEFT, 2), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 2)};
 const uint8_t R_BAY_OUT[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 3)};
 const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::RIGHT, 8), mv(Direction::UP, 3), mv(Direction::RIGHT, 8),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
@@ -81,18 +85,18 @@ const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::UP, 4), mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1)};
 const uint8_t R_FORKS_BOSS26[] PROGMEM = {
-    mv(Direction::LEFT, 3), mv(Direction::UP, 4), mv(Direction::LEFT, 4),
-    mv(Direction::DOWN, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 1), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 5), mv(Direction::LEFT, 5), mv(Direction::UP, 4),
-    mv(Direction::LEFT, 2), mv(Direction::UP, 1), mv(Direction::LEFT, 1)};
+    mv(Direction::UP, 1), mv(Direction::LEFT, 1), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 5), mv(Direction::DOWN, 4), mv(Direction::LEFT, 5),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 4), mv(Direction::LEFT, 8),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 2), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS26_FORKS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 8), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 1), mv(Direction::UP, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 5),
+    mv(Direction::RIGHT, 7), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 6), mv(Direction::UP, 4),
+    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 3)};
 const uint8_t R_DEW_WOODS[] PROGMEM = {
     mv(Direction::DOWN, 3), mv(Direction::RIGHT, 11), mv(Direction::UP, 1),
     mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
@@ -102,55 +106,47 @@ const uint8_t R_DEW_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
 const uint8_t R_WOODS_BOSS[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 6), mv(Direction::DOWN, 3), mv(Direction::LEFT, 2),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 7), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 3), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 3), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 7), mv(Direction::UP, 3)};
+    mv(Direction::DOWN, 2), mv(Direction::LEFT, 5), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 6), mv(Direction::DOWN, 4), mv(Direction::LEFT, 6),
+    mv(Direction::UP, 2), mv(Direction::LEFT, 11), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 1), mv(Direction::LEFT, 1),
+    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 4), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS_WOODS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 8),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 2), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 3), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 10),
-    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 2),
-    mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 2)};
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 7), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 2), mv(Direction::RIGHT, 9), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
+    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
+    mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
 const uint8_t R_A5_MOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 8), mv(Direction::UP, 1), mv(Direction::RIGHT, 4),
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 9),
     mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
     mv(Direction::RIGHT, 5)};
 const uint8_t R_MOSS_BOSS[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
-    mv(Direction::UP, 2), mv(Direction::RIGHT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 11), mv(Direction::DOWN, 3),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 1), mv(Direction::LEFT, 12),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 4), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2)};
+    mv(Direction::UP, 2), mv(Direction::LEFT, 4), mv(Direction::UP, 2),
+    mv(Direction::LEFT, 5), mv(Direction::UP, 3), mv(Direction::LEFT, 9),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 15), mv(Direction::LEFT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 2)};
 const uint8_t R_BOSS_MOSS[] PROGMEM = {
-    mv(Direction::UP, 2), mv(Direction::RIGHT, 4), mv(Direction::UP, 1),
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 2), mv(Direction::UP, 3),
-    mv(Direction::RIGHT, 11), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2),
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 2), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 3)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 9),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
+    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 5)};
 const uint8_t R_C_ENTRY_REST[] PROGMEM = {
     mv(Direction::DOWN, 2), mv(Direction::RIGHT, 3)};
 const uint8_t R_C_BOX_WILD[] PROGMEM = {
     mv(Direction::DOWN, 3), mv(Direction::LEFT, 2)};
 const uint8_t R_C_WILD_BOSS[] PROGMEM = {
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 5),
-    mv(Direction::LEFT, 3), mv(Direction::UP, 3), mv(Direction::LEFT, 8),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 2),
+    mv(Direction::LEFT, 7)};
 const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 5),
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 2)};
+    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 2)};
 const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
     mv(Direction::DOWN, 4), mv(Direction::RIGHT, 7), mv(Direction::DOWN, 4),
     mv(Direction::LEFT, 3), mv(Direction::DOWN, 5), mv(Direction::LEFT, 6),
@@ -161,8 +157,7 @@ const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
     mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
 const uint8_t R_C_GATE_OUT[] PROGMEM = {
     mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
@@ -222,6 +217,7 @@ bool walk(Direction direction, uint8_t tiles) {
 bool walkRoute(const uint8_t *route, uint8_t count) {
     for (uint8_t i = 0; i < count; ++i) {
         const uint8_t step = pgm_read_byte(route + i);
+        rngSeed(MISS_SEED);
         if (!walk(static_cast<Direction>(step >> 4), step & 0x0F))
             return false;
     }
@@ -229,7 +225,13 @@ bool walkRoute(const uint8_t *route, uint8_t count) {
 }
 #define ROUTE(a) a, static_cast<uint8_t>(sizeof(a))
 
+bool enterClub(uint8_t captainX);
+bool leaveClub(uint8_t doorX, uint8_t returnY);
+
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
+    uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
+                id == 15 ? 68 : id == 49 ? 84 : id == 10 ? 100 : 0;
+    if (x && !enterClub(x)) return false;
     return greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
@@ -345,8 +347,9 @@ inline void test_crystal_journey(FxTest &test) {
     winTrainer(92, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
-          WorldEngine::location() == at(44, 74) && dialogMenu.peek();
+          WorldEngine::location() == at(20, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(44, 74);
     JOURNEY_CHECK(ok); // t24
 
     // The cape pier serves Market City only after its captain.
@@ -366,16 +369,17 @@ inline void test_crystal_journey(FxTest &test) {
     // --- A2 Bay captain 25, A3 Huskfield forks/captain 26 -------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_NEAR)) &&
-         WorldEngine::location() == at(36, 79);
-    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
+         WorldEngine::location() == at(36, 81);
+    JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(88, 43, 8);
-    winTrainer(88, 10);
+    winTrainer(88, 13);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
-          WorldEngine::location() == at(36, 79) && dialogMenu.peek();
+          WorldEngine::location() == at(36, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(36, 81);
     ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
           WorldEngine::location() == at(28, 37) &&
           pressA() && WorldEngine::location() == at(28, 34);
@@ -390,16 +394,17 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
-          WorldEngine::location() == at(33, 26);
+          WorldEngine::location() == at(32, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(38, 14, 10);
-    winTrainer(38, 12);
+    ok &= enterTrainer(38, 9, 10);
+    winTrainer(38, 15);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          WorldEngine::location() == at(33, 26) && dialogMenu.peek();
+          WorldEngine::location() == at(52, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(32, 26);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS26_FORKS)) &&
           WorldEngine::location() == at(62, 30) &&
@@ -418,17 +423,18 @@ inline void test_crystal_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_WOODS_BOSS)) &&
           WorldEngine::location() == at(69, 30);
-    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
+    JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(15, 13, 12);
-    winTrainer(15, 14);
+    ok &= enterTrainer(15, 35, 12);
+    winTrainer(15, 17);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_market_complete) &&
-          WorldEngine::location() == at(69, 30) && dialogMenu.peek();
+          WorldEngine::location() == at(68, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(69, 30);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_WOODS)) &&
           WorldEngine::location() == at(110, 28) &&
@@ -446,23 +452,26 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
-          WorldEngine::location() == at(117, 30);
+          WorldEngine::location() == at(118, 30);
     face(Direction::RIGHT);
-    ok &= enterTrainer(49, 54, 12);
-    winTrainer(49, 16);
+    ok &= enterTrainer(49, 55, 14);
+    winTrainer(49, 19);
     ok &= getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_crystal_complete) &&
-          WorldEngine::location() == at(117, 30) && dialogMenu.peek();
+          WorldEngine::location() == at(84, 10) && dialogMenu.peek();
     pressA();
-    face(Direction::RIGHT);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(117, 30) && dialogMenu.peek() &&
+    ok &= leaveClub(118, 30);
+    face(Direction::UP);
+    ok &= enterClub(84) && WorldEngine::location() == at(84, 10) &&
+          pressA() && gameState.state == GameState_t::WORLD &&
+          WorldEngine::location() == at(84, 10) && dialogMenu.peek() &&
           getFlagById(gameState, flag_market_complete);
     pressA();
+    ok &= leaveClub(118, 30);
     ok &= !dialogMenu.peek();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_MOSS)) &&
@@ -472,7 +481,7 @@ inline void test_crystal_journey(FxTest &test) {
           !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t28+entry
 
-    // --- A6 local rest, clue sign and station 5 placement/reveal ------------
+    // --- A6 local rest, clue sign and immediate station 5 Reveal ------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_C_ENTRY_REST)) &&
          WorldEngine::location() == at(153, 43);
@@ -497,28 +506,15 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == STATION5 &&
           LureStation::activeLure() == ITEM11 &&
-          LureStation::activeSteps() == 0 &&
-          LureStation::boxFrameForSite(STATION5) == 5 &&
+          LureStation::boxFrameForSite(STATION5) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           item::heldLure() == ITEM11 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM11) == 0;
-    for (uint8_t i = 0; i < 6; ++i) {
-        ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        if (i == 2)
-            ok &= LureStation::activeSteps() == 6 &&
-                  LureStation::boxFrameForSite(STATION5) == 6 &&
-                  LureStation::boxFrameForSite(0) == 4;
-    }
     ok &= WorldEngine::location() == at(151, 43) &&
-          LureStation::activeSteps() == 12 &&
-          static_cast<uint8_t>(LureStation::phase(STATION5)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(STATION5) == 7 &&
-          LureStation::boxFrameForSite(0) == 4;
-    face(Direction::UP);
-    ok &= pressA();
+          static_cast<uint8_t>(LureStation::page()) ==
+              static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
@@ -529,9 +525,11 @@ inline void test_crystal_journey(FxTest &test) {
           s0 == 51 && s1 == 52 && s2 == 48 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && LureStation::active() &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // local
+    ok &= !LureStation::openOverlay() && !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               ITEM11) == 1;
+    JOURNEY_CHECK(ok); // cancellation leaves no held lure
 
     // --- Crystal encounter ground: wild battle and production GATHER -------
     ok = walkRoute(ROUTE(R_C_BOX_WILD)) &&
@@ -542,12 +540,13 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           WorldEngine::location() == at(148, 46) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
-          wild.active[1].id == 15 && wild.active[1].level == 12 &&
-          wild.gather.drawItem == ITEM11 && wild.gather.drawChance == 50;
+          wild.active[1].id == 92 && wild.active[1].level == 12 &&
+          wild.gather.drawItem == ITEM5 && wild.gather.drawChance == 50;
     rngSeed(HIT_SEED);
     ok &= battleSession().submitIntent({MenuIntentKind::Gather, 0}) &&
           battleSession().state().drawn == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 2;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1;
     exitBattle();
     gameState.state = GameState_t::WORLD;
     JOURNEY_CHECK(ok); // wild/gather
@@ -557,7 +556,7 @@ inline void test_crystal_journey(FxTest &test) {
          WorldEngine::location() == at(149, 46);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_WILD_BOSS)) &&
-          WorldEngine::location() == at(139, 50);
+          WorldEngine::location() == at(140, 49);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
           WorldEngine::location() == at(146, 56);
@@ -570,23 +569,26 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
-          WorldEngine::location() == at(139, 50);
+          WorldEngine::location() == at(140, 49);
     JOURNEY_CHECK(ok); // tunnel/cross<>
 
     // --- captain 29 (140,50) row 29 victory once and cleared repeat --------
     face(Direction::RIGHT);
-    ok = enterTrainer(10, 50, 16);
-    winTrainer(10, 18);
+    ok = enterTrainer(10, 49, 18);
+    winTrainer(10, 21);
     ok &= getFlagById(gameState, flag_crystal_complete) &&
           getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
-          WorldEngine::location() == at(139, 50) && dialogMenu.peek();
+          WorldEngine::location() == at(100, 10) && dialogMenu.peek();
     pressA();
-    face(Direction::RIGHT);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(139, 50) && dialogMenu.peek() &&
+    ok &= leaveClub(140, 49);
+    face(Direction::UP);
+    ok &= enterClub(100) && WorldEngine::location() == at(100, 10) &&
+          pressA() && gameState.state == GameState_t::WORLD &&
+          WorldEngine::location() == at(100, 10) && dialogMenu.peek() &&
           getFlagById(gameState, flag_crystal_complete);
     pressA();
+    ok &= leaveClub(140, 49);
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // t29+rep
 
@@ -599,18 +601,17 @@ inline void test_crystal_journey(FxTest &test) {
     uint8_t wire[64] = {};
     ok &= saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 64);
-    ok &= snap.playerLocation == at(139, 50) &&
+    ok &= snap.playerLocation == at(140, 49) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x01 &&
-          snap.coins == 37 && snap.stationIdentity == 0xAC &&
-          snap.stationProgress == 12 &&
-          wire[0] == 139 && wire[1] == 50 &&
+          snap.coins == 37 &&
+          wire[0] == 140 && wire[1] == 49 &&
           wire[2] == 0xFB && wire[3] == 0x01 && wire[4] == 0x30 &&
-          wire[8] == 0xAC && wire[9] == 12 && wire[13] == savedHP &&
-          wire[27 + ITEM11] == 2 &&
+          wire[8] == 0 && wire[9] == 0 && wire[13] == savedHP &&
+          wire[27 + ITEM11] == 1 && wire[27 + ITEM5] == 1 &&
           wire[63] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
-    ok &= WorldEngine::location() == at(139, 50) &&
+    ok &= WorldEngine::location() == at(140, 49) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -622,16 +623,15 @@ inline void test_crystal_journey(FxTest &test) {
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 2 &&
-          item::heldLure() == ITEM11 &&
-          LureStation::active() && LureStation::activeSite() == STATION5 &&
-          LureStation::activeLure() == ITEM11 &&
-          LureStation::activeSteps() == 12 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          !LureStation::active() &&
           static_cast<uint8_t>(LureStation::phase(STATION5)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(STATION5) == 7 &&
+              static_cast<uint8_t>(LureStation::Phase::Empty) &&
+          LureStation::boxFrameForSite(STATION5) == 4 &&
           LureStation::boxFrameForSite(0) == 4;
-    JOURNEY_CHECK(ok); // load
+    JOURNEY_CHECK(ok); // reload restores inventory with no active visit
 
     // --- unlocked crossing (137,80)->(134,80), ungated return (135,80) ------
     rngSeed(MISS_SEED);
@@ -689,10 +689,10 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_crystal_complete) &&
           player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 2 &&
-          LureStation::activeSite() == STATION5 &&
-          LureStation::activeSteps() == 12 &&
-          LureStation::boxFrameForSite(STATION5) == 7;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
+          !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE;
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat

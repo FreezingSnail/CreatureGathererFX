@@ -116,6 +116,11 @@ test alongside the gameplay suites. The separate Mini target lacks FX music stor
 
 ## Backward compatibility
 
+During development, new builds may break older saves. Do not constrain map
+edits, reserve space, or add tests or escape routes solely to support old
+saves or player positions. Regenerate playtest checkpoints for the current
+build when needed.
+
 Target the current game and data formats. Do not add migrations, legacy
 readers, compatibility aliases or fallback behavior for older versions unless
 the owner explicitly requests them. Bump `SAVE_VERSION` when saved data or

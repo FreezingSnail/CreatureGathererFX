@@ -1747,8 +1747,6 @@ void wildKoToWorld() {
     if (pending != nullptr &&
         pending->globalSlot == static_cast<uint8_t>(GLOBAL_WILD_WIN)) {
         const BattleResultFacts facts = *pending;
-        // P05: the authored wild_win body is heals+xp only (no material).
-        BattleFlow::awardWildHeals();
         BattleFlow::awardWildXp(facts.level);
         drainBattleResultFrame();
     } else if (pending != nullptr &&
@@ -1763,7 +1761,7 @@ void wildKoToWorld() {
 }
 
 // P05: an ordinary wild KO awards no lure at all (the authored wild_win
-// body is heals+xp only); later world frames never grant one either. The
+// body is XP only); later world frames never grant one either. The
 // material fixture stays installed so a stray material read would show.
 void duelWildKoAwardsNoLureOnce(Test &test) {
     installMaterialFixture(0, 8, 1); // species 0 -> old material lure id 8
@@ -1775,7 +1773,7 @@ void duelWildKoAwardsNoLureOnce(Test &test) {
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                 static_cast<uint8_t>(0), "a plain win grants no lure (P05)");
     test.assert(item::inventoryNonZeroCount(player.inventory), static_cast<uint8_t>(0),
-                "the win touches no lure stack (host heal fixture is zero)");
+                "the win leaves the bag empty");
 
     for (uint8_t i = 0; i < 8; ++i) BattleFlow::update(0);
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
@@ -1796,7 +1794,7 @@ void duelWildKoSentinelAwardsNothing(Test &test) {
 
 // P05: a gatherable-target KO is an ordinary wild win now -- the capture
 // classification that queued `missed` and denied the win is retired for
-// unguided battles. It grants heals/XP through wild_win (the mirror in
+// unguided battles. It grants XP through wild_win (the mirror in
 // wildKoToWorld runs only on a wild_win pending, which is also what
 // consumed it), grants no lure, and adds no creature.
 void duelGatherableKoIsOrdinaryWin(Test &test) {
@@ -2090,13 +2088,10 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "the wild_win result dispatches exactly once");
 
-    // Host mirror of the VM leg (see wildKoToWorld): real helpers, copied
-    // facts, authored order. P05: the authored body is heals+xp only, so
-    // the mirror grants no lure at all.
-    BattleFlow::awardWildHeals();
+    // Mirror the XP-only wild_win body using the copied foe level.
     BattleFlow::awardWildXp(facts.level);
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
-                static_cast<uint8_t>(0), "a plain win grants no lure (P05)");
+    test.assert(item::inventoryNonZeroCount(player.inventory), uint8_t(0),
+                "a plain win grants no items");
     test.assert(storedExp(0), static_cast<uint16_t>(start + 37),
                 "exp granted once from facts");
 
@@ -2109,7 +2104,7 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
 
 // Packet .12: a refused XP store write (journal pending cap, the .11
 // seam) leaves every member's accepted exp/level exactly as it was -- no
-// partial award. P05: the win grants no lure either (heals/xp only).
+// partial award. P05: the win grants no lure either (XP only).
 void duelWildWinRefusedXpKeepsAcceptedState(Test &test) {
     installMaterialFixture(0, 8, 1);
     const uint16_t start = levelExpThreshold(3);

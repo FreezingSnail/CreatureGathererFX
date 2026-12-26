@@ -39,7 +39,7 @@ inline void setAllCaptainFlags() {
     setFlagById(gameState, flag_market_complete);
     setFlagById(gameState, flag_crystal_complete);
     setFlagById(gameState, flag_fossil_complete);
-    setFlagById(gameState, flag_reliquary_complete);
+    setFlagById(gameState, flag_beta_complete);
 }
 
 inline bool allCaptainFlagsSet() {
@@ -49,7 +49,7 @@ inline bool allCaptainFlagsSet() {
            getFlagById(gameState, flag_market_complete) &&
            getFlagById(gameState, flag_crystal_complete) &&
            getFlagById(gameState, flag_fossil_complete) &&
-           getFlagById(gameState, flag_reliquary_complete);
+           getFlagById(gameState, flag_beta_complete);
 }
 
 inline void drainDialog() {
@@ -88,20 +88,20 @@ inline void test_captain_rematches(FxTest &test) {
     }
 
     static const RematchCase cases[] = {
-        {flag_beta_complete, 103, 44, 73, 124, 24},       // trail (reader)
-        {flag_huskfield_complete, 100, 32, 26, 34, 24},   // huskfield
-        {flag_dewcap_complete, 98, 68, 30, 45, 23},       // dewcap
-        {flag_market_complete, 101, 118, 30, 67, 22},     // market
-        {flag_crystal_complete, 97, 140, 50, 50, 24},     // crystal
-        {flag_fossil_complete, 99, 117, 72, 100, 17},     // grotto (dedupe)
+        {flag_beta_complete, 103, 20, 9, 10, 24},        // trail
+        {flag_huskfield_complete, 100, 52, 9, 39, 24},   // huskfield
+        {flag_dewcap_complete, 98, 68, 9, 36, 23},       // dewcap
+        {flag_market_complete, 101, 84, 9, 67, 24},     // market
+        {flag_crystal_complete, 97, 100, 9, 52, 24},     // crystal
+        {flag_fossil_complete, 99, 116, 9, 59, 23},      // grotto (dedupe)
     };
     for (const RematchCase &c : cases) {
         resetWorldForRematch();
-        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y - 1));
+        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y + 1));
         drawMapFast(worldState());
         // Only the own captain flag: cleared reply, never the rematch.
         setFlagById(gameState, c.flag);
-        face(Direction::DOWN);
+        face(Direction::UP);
         ok = pressA();
         JOURNEY_CHECK(ok); // pre-all-clears press stays world
         JOURNEY_CHECK(gameState.state == GameState_t::WORLD);
@@ -111,7 +111,7 @@ inline void test_captain_rematches(FxTest &test) {
         JOURNEY_CHECK(!dialogMenu.peek()); // cleared reply closed
         // All seven flags: rematch battles with its own row/team.
         setAllCaptainFlags();
-        face(Direction::DOWN);
+        face(Direction::UP);
         ok = greetTrainer<pressA>() && battleSession().isActive() &&
              battleSession().state().trainer;
         JOURNEY_CHECK(ok); // rematch entry after all clears: battle active
@@ -128,9 +128,9 @@ inline void test_captain_rematches(FxTest &test) {
         JOURNEY_CHECK(ok); // rematch loss commits nothing
         drainDialog();
         // Defeat warps the player home; reposition (test-only) and retry.
-        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y - 1));
+        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y + 1));
         drawMapFast(worldState());
-        face(Direction::DOWN);
+        face(Direction::UP);
         ok = greetTrainer<pressA>() && battleSession().isActive() &&
              battleSession().state().trainerId == c.row;
         JOURNEY_CHECK(ok); // rematch retry after loss
@@ -147,9 +147,9 @@ inline void test_captain_rematches(FxTest &test) {
         JOURNEY_CHECK(ok); // rematch win: no duplicate progression
         drainDialog(); // close any win say (silent rematches queue none)
         // Revisit: dialog queued, no second battle.
-        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y - 1));
+        gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y + 1));
         drawMapFast(worldState());
-        face(Direction::DOWN);
+        face(Direction::UP);
         ok = pressA();
         JOURNEY_CHECK(ok); // revisit press stays world
         JOURNEY_CHECK(gameState.state == GameState_t::WORLD);
@@ -161,9 +161,9 @@ inline void test_captain_rematches(FxTest &test) {
     // Reload persists the last rematch win (grotto row 99) + flags.
     ok = menuSave() && rebootLoad() && progressBit(99) && allCaptainFlagsSet();
     JOURNEY_CHECK(ok); // rematch win reload restores
-    gameState.playerLocation = at(117, 71);
+    gameState.playerLocation = at(116, 10);
     drawMapFast(worldState());
-    face(Direction::DOWN);
+    face(Direction::UP);
     ok = pressA();
     JOURNEY_CHECK(ok); // post-reload revisit stays world
     JOURNEY_CHECK(dialogMenu.dialogCount == 1);

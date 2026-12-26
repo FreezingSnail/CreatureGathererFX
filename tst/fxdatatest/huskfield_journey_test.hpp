@@ -48,7 +48,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
            static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
 }
 constexpr uint8_t ITEM10 = 10;
-constexpr uint8_t ITEM11 = 11;
+constexpr uint8_t ITEM8 = 8;
 constexpr uint16_t MISS_SEED = 1;
 constexpr uint16_t HIT_SEED = 2;
 
@@ -56,7 +56,7 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
     return static_cast<uint8_t>((static_cast<uint8_t>(d) << 4) | (n & 0x0F));
 }
 
-// Safe ground and short wild crossings; max run 12 tiles (one nibble).
+// Safe ground and short wild crossings; max run 15 tiles (one nibble).
 const uint8_t R_ORCHARD[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
     mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
@@ -69,17 +69,18 @@ const uint8_t R_ORCHARD_RETURN[] PROGMEM = {
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 10),
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3)};
 const uint8_t R_BAY_BOSS_IN[] PROGMEM = {
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 12), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 2), mv(Direction::LEFT, 4), mv(Direction::DOWN, 8),
-    mv(Direction::RIGHT, 8), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 10),
-    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 5)};
+    mv(Direction::DOWN, 15), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 7), mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 8), mv(Direction::LEFT, 3),
+    mv(Direction::DOWN, 5), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 2)};
 const uint8_t R_BAY_BOSS_OUT[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 3)};
 const uint8_t R_ENTRY_REST[] PROGMEM = {
     mv(Direction::RIGHT, 7), mv(Direction::UP, 2), mv(Direction::LEFT, 1),
     mv(Direction::UP, 1), mv(Direction::LEFT, 4), mv(Direction::UP, 1),
@@ -115,14 +116,14 @@ const uint8_t R_TOWN_BRIDGE[] PROGMEM = {
     mv(Direction::UP, 1), mv(Direction::LEFT, 5), mv(Direction::UP, 1),
     mv(Direction::LEFT, 2)};
 const uint8_t R_ENTRY_BOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 8), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
-    mv(Direction::UP, 1), mv(Direction::LEFT, 1)};
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 4), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 4), mv(Direction::RIGHT, 3)};
 const uint8_t R_BOSS_RIVER[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 8), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 1), mv(Direction::UP, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 4)};
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 5),
+    mv(Direction::RIGHT, 7), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 6), mv(Direction::UP, 4),
+    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 2)};
 const uint8_t R_RIVER_HOME[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::UP, 4), mv(Direction::LEFT, 4),
     mv(Direction::DOWN, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 3),
@@ -258,10 +259,10 @@ __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP) {
     uint8_t wire[64] = {};
     bool ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 64);
-    ok &= wire[0] == 33 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
-          wire[8] == 0x4B && wire[9] == 12 && wire[10] != 255 &&
+    ok &= wire[0] == 32 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
+          wire[8] == 0 && wire[9] == 0 && wire[10] != 255 &&
           wire[13] == savedHP &&
-          wire[37] == 1 && wire[38] == 1 && wire[63] == 37;
+          wire[27 + ITEM10] == 1 && wire[27 + ITEM8] == 1 && wire[63] == 37;
     return ok;
 }
 
@@ -332,7 +333,7 @@ inline void test_huskfield_journey(FxTest &test) {
           !getFlagById(gameState, flag_beta_complete);
     JOURNEY_CHECK(ok); // bridge
     face(Direction::UP);
-    ok = greetTrainer<pressA>() &&
+    ok = enterClub(20) && greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
          battleSession().state().trainerId == 92 &&
          battleSession().state().active[1].id == 10 &&
@@ -345,16 +346,17 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_shellstone_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(44, 74) && dialogMenu.peek();
+         gameState.playerLocation == at(20, 10) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t24 win
     pressA();
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(44, 74) && dialogMenu.peek();
+         gameState.playerLocation == at(20, 10) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t24 rep
     pressA();
 
-    ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
+    ok = leaveClub(44, 74) && walk(Direction::LEFT, 3) &&
+         gameState.playerLocation == at(41, 74);
     worldFrame(A_BUTTON, 0);
     ok &= gameState.playerLocation == at(41, 74);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
@@ -376,14 +378,11 @@ inline void test_huskfield_journey(FxTest &test) {
     // --- Bay captain 25, unlocked entry ------------------------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_BOSS_IN)) &&
-         gameState.playerLocation == at(36, 78) &&
-         walk(Direction::DOWN, 1) && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 79);
+         gameState.playerLocation == at(36, 81) &&
+         gameState.state == GameState_t::WORLD;
     JOURNEY_CHECK(ok); // Bay captain approach
-    face(Direction::DOWN);
-    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK));
-    face(Direction::DOWN);
-    ok &= greetTrainer<pressA>() &&
+    JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK));
+    ok = greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 88 &&
           battleSession().state().active[1].id == 43 &&
@@ -391,16 +390,18 @@ inline void test_huskfield_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // t25
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 10});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 88, 13});
     worldFrame(0, 0);
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_huskfield_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 79) && dialogMenu.peek();
+         gameState.playerLocation == at(36, 10) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t25 win
     pressA();
-    ok = walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
+    face(Direction::UP);
+    ok = pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek() &&
+         leaveClub(36, 81) && walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
          gameState.playerLocation == at(28, 37);
     pressA();
     ok &= gameState.state == GameState_t::WORLD &&
@@ -435,7 +436,7 @@ inline void test_huskfield_journey(FxTest &test) {
           !dialogMenu.peek();
     JOURNEY_CHECK(ok); // house
 
-    // --- clue sign, station 2 placement/readiness/offers --------------------
+    // --- clue sign and immediate box offers -------------------------------
     ok = walkRoute(ROUTE(R_DOOR_SIGN)) &&
          gameState.playerLocation == at(21, 29);
     face(Direction::UP);
@@ -450,46 +451,31 @@ inline void test_huskfield_journey(FxTest &test) {
          gameState.playerLocation == at(20, 27);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
-    menuEdge(A_BUTTON);
+    menuEdge(A_BUTTON); // select the compatible lure
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == 2 &&
           LureStation::activeLure() == ITEM10 &&
-          LureStation::activeSteps() == 0 &&
-          LureStation::boxFrameForSite(2) == 5 &&
+          LureStation::boxFrameForSite(2) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM10) == 0 &&
           item::heldLure() == ITEM10;
-    JOURNEY_CHECK(ok); // site
-    ok = true;
-    for (uint8_t i = 0; i < 6; ++i) {
-        ok &= walk(Direction::RIGHT, 1) && walk(Direction::LEFT, 1);
-        if (i == 2)
-            ok &= LureStation::activeSteps() == 6 &&
-                  LureStation::boxFrameForSite(2) == 6 &&
-                  LureStation::boxFrameForSite(0) == 4;
-    }
-    ok &= gameState.playerLocation == at(20, 27) &&
-          LureStation::activeSteps() == 12 &&
-          static_cast<uint8_t>(LureStation::phase(2)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(2) == 7 &&
-          LureStation::boxFrameForSite(0) == 4;
-    face(Direction::UP);
-    pressA();
+    ok &= static_cast<uint8_t>(LureStation::page()) ==
+          static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
     LureZone::boxOfferName(1, s1, n1);
     LureZone::boxOfferName(2, s2, n2);
-    ok &= static_cast<uint8_t>(LureStation::page()) ==
-              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 33 && s1 == 39 && s2 == 26 &&
-          n0 != 0 && n1 != 0 && n2 != 0;
+    ok &= s0 == 33 && s1 == 39 && s2 == 26 && n0 && n1 && n2 &&
+          gameState.playerLocation == at(20, 27);
+    JOURNEY_CHECK(ok); // immediate offers, no walking wait
     menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && LureStation::active() &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // ready
+    ok &= !LureStation::openOverlay() && !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               ITEM10) == 1;
+    JOURNEY_CHECK(ok); // B returns the lure
 
     // --- practice room, Practice gear, Coach Moss; Farmhand Pip -------------
     ok = walkRoute(ROUTE(R_STATION_ROOM)) &&
@@ -558,8 +544,8 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::BATTLE &&
           gameState.playerLocation == at(35, 27) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
-          wild.active[1].id == 14 && wild.active[1].level == 6 &&
-          wild.gather.drawItem == ITEM11 && wild.gather.drawChance == 50;
+          wild.active[1].id == 64 && wild.active[1].level == 6 &&
+          wild.gather.drawItem == ITEM8 && wild.gather.drawChance == 50;
     JOURNEY_CHECK(ok); // wild
     // Real GATHER transaction from the packed item-11 draw pair on the
     // deterministic hit seed, then queue defeat from the same encounter.
@@ -569,7 +555,7 @@ inline void test_huskfield_journey(FxTest &test) {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     player.creatureHPs[0] = 1;
-    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 14, 6});
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 64, 6});
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
@@ -577,10 +563,12 @@ inline void test_huskfield_journey(FxTest &test) {
           getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
-          LureStation::activeSite() == 2 && LureStation::activeSteps() == 12 &&
-          LureStation::boxFrameForSite(2) == 7;
+          !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
+                                        ITEM10) == 1;
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // closed
@@ -600,26 +588,25 @@ inline void test_huskfield_journey(FxTest &test) {
           gameState.playerLocation == at(28, 37);
     pressA();
     ok &= gameState.playerLocation == at(28, 34) && !dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1;
     JOURNEY_CHECK(ok); // return
 
     // --- captain 26 at (32,26): win once, repeat face -----------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_ENTRY_BOSS)) &&
-         gameState.playerLocation == at(33, 26) &&
+         gameState.playerLocation == at(32, 26) &&
          gameState.state == GameState_t::WORLD && !dialogMenu.peek();
     StoreRecord beforeWin = {};
     storeRead(storePartySlot(0), beforeWin);
-    face(Direction::LEFT);
-    ok &= greetTrainer<pressA>() &&
+    ok &= enterClub(52) && greetTrainer<pressA>() &&
           battleSession().state().trainer &&
           battleSession().state().trainerId == 38 &&
-          battleSession().state().active[1].id == 14 &&
+          battleSession().state().active[1].id == 9 &&
           battleSession().state().active[1].level == 10;
     JOURNEY_CHECK(ok); // t26
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 12});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 38, 15});
     worldFrame(0, 0);
     StoreRecord afterWin = {};
     storeRead(storePartySlot(0), afterWin);
@@ -627,14 +614,14 @@ inline void test_huskfield_journey(FxTest &test) {
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(33, 26) && dialogMenu.peek() &&
+         gameState.playerLocation == at(52, 10) && dialogMenu.peek() &&
          occupiedRecords() == 1 &&
          afterWin.id == beforeWin.id && afterWin.exp == beforeWin.exp;
     JOURNEY_CHECK(ok); // t26 win
     pressA();
-    face(Direction::LEFT);
+    face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(33, 26) && dialogMenu.peek() &&
+         gameState.playerLocation == at(52, 10) && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
     JOURNEY_CHECK(ok); // t26 rep
     pressA();
@@ -643,13 +630,13 @@ inline void test_huskfield_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    ok = menuSave();
+    ok = leaveClub(32, 26) && menuSave();
     JOURNEY_CHECK(ok); // save
     ok = checkHuskfieldSave(savedHP);
     JOURNEY_CHECK(ok); // save v7
     ok = rebootLoad();
     StoreRecord reloaded = {};
-    ok &= WorldEngine::location() == at(33, 26) &&
+    ok &= WorldEngine::location() == at(32, 26) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -660,14 +647,13 @@ inline void test_huskfield_journey(FxTest &test) {
           player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM10) == 0 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
-          item::heldLure() == ITEM10 &&
-          LureStation::activeSite() == 2 && LureStation::activeLure() == ITEM10 &&
-          LureStation::activeSteps() == 12 &&
+                                        ITEM10) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          !LureStation::active() &&
           static_cast<uint8_t>(LureStation::phase(2)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(2) == 7 &&
+              static_cast<uint8_t>(LureStation::Phase::Empty) &&
+          LureStation::boxFrameForSite(2) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
@@ -700,8 +686,8 @@ inline void test_huskfield_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           player.creatureHPs[0] == savedHP && player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
-          LureStation::activeSite() == 2 && LureStation::activeSteps() == 12;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
+          !LureStation::active() && item::heldLure() == LureStation::LURE_NONE;
     JOURNEY_CHECK(ok); // arrow back
     ok = walkRoute(ROUTE(R_ORCHARD_RETURN)) &&
          gameState.playerLocation == at(39, 74) &&
@@ -716,7 +702,7 @@ inline void test_huskfield_journey(FxTest &test) {
           getFlagById(gameState, flag_huskfield_complete) &&
           player.creatureHPs[0] == savedHP && player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1;
     JOURNEY_CHECK(ok); // trip intact
 
     test.report(F("test_huskfield_journey"));

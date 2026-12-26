@@ -70,8 +70,8 @@ __attribute__((noinline)) void wildWinToWorld() {
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
     // Packet .12: the terminal only queued the wild_win result. One
-    // world frame dispatches the authored body (material/heals/xp from
-    // the copied foe facts) before any input; grants are asserted after
+    // world frame dispatches the authored body (xp from the copied foe facts)
+    // before any input; growth is asserted after
     // this frame, exactly as the shipping loop runs them.
     if (gameState.state == GameState_t::WORLD)
         WorldEngine::runMap(worldState());
@@ -99,16 +99,15 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     wildWinToWorld();
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 37),
                   F("scaled gain"));
-    // P05: the same scripted dispatch grants both heal drops exactly once
-    // and no lure at all -- a plain win alone never adds a lure.
+    // Ordinary wild wins award XP only; they never add items or lures.
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(0), F("win grants no lure"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 0),
-                  static_cast<uint8_t>(1), F("drop 0 granted"));
+                  static_cast<uint8_t>(0), F("no ordinary win item"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 1),
-                  static_cast<uint8_t>(1), F("drop 1 granted"));
+                  static_cast<uint8_t>(0), F("no ordinary win item 2"));
     test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
                   F("one level"));
@@ -210,7 +209,7 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
                   F("exact exp survives"));
 }
 
-// P05: repeated plain wins grant heals+xp every time and no lure at any
+// P05: repeated plain wins grant XP only and no lure at any
 // bag count (full stack included); no won say queues.
 __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     const uint16_t start = levelExpThreshold(3);
@@ -226,8 +225,8 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
                   F("full bag: no lure"));
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 0),
-                  static_cast<uint8_t>(1),
-                  F("heals still grant"));
+                  static_cast<uint8_t>(0),
+                  F("plain win grants no item"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 37),
                   F("xp still grants"));
     test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));

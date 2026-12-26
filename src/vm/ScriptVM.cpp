@@ -13,6 +13,13 @@
 
 namespace {
 
+// Trail (flag_beta_complete, bit 0) and six regional captains (4..9).
+// The Orrery (bit 10) is a separate milestone.
+bool allCaptainsCleared() {
+    return (gameState.flags[0] & 0xF1) == 0xF1 &&
+           (gameState.flags[1] & 0x03) == 0x03;
+}
+
 EventRequest makeRequest(EventRequestKind kind, uint8_t a = 0, uint8_t b = 0,
                          uint8_t c = 0) {
     EventRequest request;
@@ -60,11 +67,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             p += 2;
             break;
         case EventOpcode::IfAllCaptains:
-            // Derived all-cleared predicate (biug.4 Lowering B): shipping
-            // captain bits 4..=10 — byte0 0xF0 (bits 4..7) and byte1 0x07
-            // (bits 8..10). No FX metadata read: flags live in saveState.
-            passes = (gameState.flags[0] & 0xF0) == 0xF0 &&
-                     (gameState.flags[1] & 0x07) == 0x07;
+            passes = allCaptainsCleared();
             break;
         case EventOpcode::IfDefeated: {
             const uint8_t row = *p++;
@@ -72,12 +75,8 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             break;
         }
         case EventOpcode::IfAllCaptainsNotDefeated: {
-            // biug.10 compaction guard: all captain bits 4..=10 set and
-            // this row not yet defeated (rematch train/before). RAM only.
             const uint8_t row = *p++;
-            passes = (gameState.flags[0] & 0xF0) == 0xF0 &&
-                     (gameState.flags[1] & 0x07) == 0x07 &&
-                     !(row < 128 && progressBit(row));
+            passes = allCaptainsCleared() && !(row < 128 && progressBit(row));
             break;
         }
         case EventOpcode::Say: {

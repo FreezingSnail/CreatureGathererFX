@@ -126,17 +126,13 @@ inline __attribute__((noinline)) void test_save_cuts_station(FxTest &test)
             FX::waitWhileBusy();
         }
     };
-    // Baseline checkpoint carries legacy zero station bytes.
     runController();
     SaveFile idle = {};
     test.expectEq(saveFileLoad(idle), true, F("station baseline loads"));
-    test.expectEq(idle.stationIdentity, 0, F("station baseline identity zero"));
-    test.expectEq(idle.stationProgress, 0, F("station baseline progress zero"));
 
-    // Active visit after traversal; cut before commit keeps idle checkpoint.
+    // Open reveal; cut before commit keeps idle checkpoint.
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     test.expectEq(item::inventorySpendableCount(player.inventory,
                                                 item::ItemKind::Lure, lure),
                   0, F("station cut visit reserves lure"));
@@ -151,30 +147,26 @@ inline __attribute__((noinline)) void test_save_cuts_station(FxTest &test)
                                                 item::ItemKind::Lure, lure),
                   1, F("pre-commit cut releases old hold"));
 
-    // Rebuild the visit; cut at commit publishes the visit atomically.
+    // The committed wallet distinguishes the new checkpoint.
+    player.coins = 17;
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     cutBegin(SAVE_COMMIT_CUT);
     runController();
     cutEnd();
     LureStation::reset();
     test.expectEq(SaveController::load(), true, F("committed station cut reloads"));
-    test.expectEq(LureStation::activeSite(), 0, F("committed cut restores site"));
-    test.expectEq(LureStation::activeLure(), lure, F("committed cut restores lure"));
-    test.expectEq(LureStation::activeSteps(), 4, F("committed cut restores progress"));
-    test.expectEq(item::heldLure(), lure, F("committed cut rebuilds hold"));
+    test.expectEq(player.coins, 17, F("committed wallet"));
+    test.expectEq(LureStation::active(), false, F("committed cut idle"));
+    test.expectEq(item::heldLure(), LureStation::LURE_NONE, F("committed cut releases hold"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                   1, F("committed cut keeps raw total"));
     test.expectEq(item::inventorySpendableCount(player.inventory,
                                                 item::ItemKind::Lure, lure),
-                  0, F("committed cut reserves held unit"));
+                  1, F("committed cut frees lure"));
     SaveFile committed = {};
     test.expectEq(saveFileLoad(committed), true, F("committed station snapshot loads"));
-    uint8_t wire[SAVE_SNAPSHOT_BYTES];
-    saveFileEncode(committed, 0, wire, SAVE_SNAPSHOT_BYTES);
-    test.expectEq(wire[8], 2, F("committed station wire identity"));
-    test.expectEq(wire[9], 4, F("committed station wire progress"));
+    test.expectEq(committed.lures[lure], 1, F("committed inventory retains unspent lure"));
     LureStation::reset();
 }
 } // namespace

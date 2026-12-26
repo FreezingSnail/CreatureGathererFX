@@ -149,7 +149,7 @@ inline void test_duel_session(FxTest &test) {
     using namespace duel_boss_test_detail;
     const uint8_t id = bossId();
 
-    checkAuthoredTrainer(test, opponent_seed_24, 81, 5, 1); // fitter-ada dense row 24
+    checkAuthoredTrainer(test, opponent_seed_24, 81, 5, 2); // fitter-ada dense row 24
     checkAuthoredTrainer(test, opponent_seed_57, 63, 24, 3); // oracle-fay dense row 57
 
     beginTrainerAtTrail(id);
@@ -161,8 +161,8 @@ inline void test_duel_session(FxTest &test) {
     test.expectEq(boss.active[1].level, 4, F("Ember lv"));
     test.expectEq(boss.bench[1][0].id, 9, F("Bell"));
     test.expectEq(boss.bench[1][0].level, 6, F("Bell lv"));
-    test.expectEq(boss.bench[1][1].id, 31, F("Ardu"));
-    test.expectEq(boss.bench[1][1].level, 8, F("Ardu lv"));
+    test.expectEq(boss.bench[1][1].id, 1, F("SquableSnail"));
+    test.expectEq(boss.bench[1][1].level, 8, F("SquableSnail lv"));
     test.expectEq(static_cast<uint8_t>(battleSession().duelPersona()), 1,
                   F("boss authored persona"));
     test.expectEq(battleSession().duelReadRate(), 25,
@@ -186,11 +186,14 @@ inline void test_duel_session(FxTest &test) {
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         FxReadCounter::resetFrame();
         const uint8_t before = boss.activeSlot[1];
+        const uint8_t reserves = boss.bench[1][0].hp + boss.bench[1][1].hp;
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
         if (gameState.state == GameState_t::BATTLE) {
-            // Only a change of opponent may load its packed combatant.
-            if (boss.activeSlot[1] == before ? FxReadCounter::count() != 0
-                                            : !FxReadCounter::markUpdate())
+            // A switch into a KO can restore the original active slot in
+            // the same round. Both loads must be declared transitions.
+            const bool changed = boss.activeSlot[1] != before ||
+                reserves != boss.bench[1][0].hp + boss.bench[1][1].hp;
+            if (!FxReadCounter::markUpdate() || (!changed && FxReadCounter::count()))
                 cleanFrames = false;
             if (getFlagById(gameState, flag_beta_complete)) earlyFlag = true;
         }
@@ -246,7 +249,7 @@ inline void test_duel_session(FxTest &test) {
                       lureBefore, F("unrelated win grants no material"));
         test.expectEq(item::inventoryCount(player.inventory,
                                            item::ItemKind::Consumable, 0),
-                      healBefore, F("unrelated win grants no heal"));
+                      healBefore, F("unrelated win grants no item"));
     }
 
     // Lose on the same row: completion stays clear and the row is retryable.
@@ -308,13 +311,15 @@ inline void test_duel_session(FxTest &test) {
     pressAFrame();
     test.expectEq(dialogMenu.peek(), 0, F("draw defeat dismissed"));
 
-    // FULL-HP demonstration (separate from every weakened fixture above):
-    // the authored starter party at normal HP against the boss at full
-    // HP, with no combatant state mutated. Only menu edges are driven
-    // (choice entry, then A on the single attack cell each round) on the
-    // default test RNG. The win must complete the area with the ending
-    // dispatched on the next world frame, no extra A.
-    beginTrainerAtTrail(id);
+    // Play out the full fight with the level-nine Trail checkpoint trio.
+    player.basic();
+    for (uint8_t i = 0; i < 3; ++i) {
+        player.party[i].loadSpecies(1 + 3 * i, 9);
+        player.creatureHPs[i] = player.party[i].hp;
+    }
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    battleSession().beginTrainer(id);
     {
         const battle::BattleState &full = battleSession().state();
         test.expectEq(full.active[1].hp, full.active[1].maxHp,
@@ -327,7 +332,13 @@ inline void test_duel_session(FxTest &test) {
     BattleFlow::update(0); // choice entry owns the pick row
     for (uint16_t frame = 0;
          frame < 16384 && gameState.state == GameState_t::BATTLE; ++frame) {
-        BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
+        if (battleSession().awaitingPlayer()) {
+            const auto &state = battleSession().state();
+            // Water against Ember and Bell, Plant against the rival snail.
+            if (state.active[0].id == 1 && state.active[1].id == 1)
+                BattleFlow::update(RIGHT_BUTTON);
+            BattleFlow::update(MENU_EDGE_A);
+        } else BattleFlow::update(0);
     }
     test.expectEq(gameState.state, GameState_t::WORLD,
                   F("full-HP fight terminates"));
@@ -343,7 +354,7 @@ inline void test_duel_session(FxTest &test) {
 
     // Gatherable KO (P05): a Win against a gatherable foe is an ordinary
     // wild win now -- the packet .13 missed dispatch is retired for
-    // unguided battles. The wild_win body grants heals+xp, no lure, no
+    // unguided battles. The wild_win body grants XP only, no lure, no
     // creature, and queues no say; position stays put.
     {
         player.basic();
@@ -373,12 +384,12 @@ inline void test_duel_session(FxTest &test) {
                       lureBefore, F("gatherable KO grants no material"));
         test.expectEq(item::inventoryCount(player.inventory,
                                            item::ItemKind::Consumable, 0),
-                      healBefore, F("no heal before the wild_win dispatch"));
+                      healBefore, F("no item before the wild_win dispatch"));
         worldFrame();
         test.expectEq(item::inventoryCount(player.inventory,
                                            item::ItemKind::Consumable, 0),
-                      static_cast<uint8_t>(healBefore + 1),
-                      F("gatherable KO heals via wild_win (P05)"));
+                      healBefore,
+                      F("gatherable KO grants no item (XP only)"));
         test.expectEq(gameState.playerLocation,
                       static_cast<uint16_t>((76 << 8) | 78), F("gatherable KO stays"));
         test.expectEq(dialogMenu.peek(), 0,

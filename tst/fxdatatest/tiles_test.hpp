@@ -212,7 +212,7 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("Trail grass walkable"));
     test.expectEq(TileProps::hasTileProp(trail, TileProps::PROP_ENCOUNTER), true,
                   F("Trail grass encounter"));
-    const uint16_t tidal = rawTileWordAt(36, 79);
+    const uint16_t tidal = rawTileWordAt(35, 78);
     test.expectEq(TileProps::tileId(tidal), 129, F("tidal wild raw tile id"));
     test.expectEq(TileProps::hasTileProp(tidal, TileProps::PROP_WALKABLE), true,
                   F("tidal wild walkable"));
@@ -247,11 +247,11 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("guide sign is not walkable"));
     test.expectEq(packedWalkableAt(81, 74), true, F("guide sign approach walkable"));
 
-    // The Open Bay town+Trail connected terrain reaches 194 walkable cells;
+    // The Open Bay town+Trail connected terrain reaches 191 walkable cells;
     // the safe-only graph still reaches the guide, box and sign approaches.
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
-    test.expectEq(fromStart, static_cast<uint8_t>(194), F("Open Bay town+Trail cell count"));
+    test.expectEq(fromStart, static_cast<uint8_t>(191), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool signReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {

@@ -186,11 +186,17 @@ inline void test_scripts(FxTest &test) {
     dialogMenu.clear();
     test.expectEq(ok, true, F("rest heals and says"));
 
+    // Enter the Trail club through the trophy door before the first win.
+    facePlayer(44, 74, Direction::UP);
+    pressInteract();
+    test.expectEq(gameState.playerLocation, uint16_t((10U << 8) | 20U), F("Trail club door"));
+    releaseButtons();
+
     // --- boss face: entry when unmet, reminder when complete ---------------
     clearFlags();
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
-    facePlayer(44, 74, Direction::UP);
+    facePlayer(20, 10, Direction::UP);
     pressInteract();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.dialogCount == 1;
     releaseButtons();
@@ -202,11 +208,11 @@ inline void test_scripts(FxTest &test) {
     releaseButtons();
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    test.expectEq(ok, true, F("boss face starts trainer 24"));
+    test.expectEq(ok, true, F("Trail captain starts"));
 
     clearFlags();
     setFlagById(gameState, flag_beta_complete);
-    facePlayer(44, 74, Direction::UP);
+    facePlayer(20, 10, Direction::UP);
     pressInteract();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek();
     releaseButtons();

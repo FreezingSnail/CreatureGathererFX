@@ -7,9 +7,9 @@
 #define L(n) (0x30 | (n))
 #define PORTAL(x, y) 0, (x), (y)
 
-// Start at (36, 79).
+// Start at the Shellstone club (36, 81).
 const uint8_t BELL_WALK[] PROGMEM = {
-    L(5), U(5), L(10), U(2), PORTAL(67, 98),
+    L(2), U(2), L(3), U(5), L(8), U(1), L(2), U(1), PORTAL(67, 98),
     R(2), U(1), PORTAL(13, 124),
     R(3), U(7), R(3), U(1), R(2), U(1), PORTAL(12, 160),
     R(1), D(1), R(2), D(1), R(3), D(2), R(6), U(1), R(15), R(8), U(4), PORTAL(28, 116),
@@ -17,7 +17,7 @@ const uint8_t BELL_WALK[] PROGMEM = {
     R(3), U(7), L(1), U(4), L(1), U(2), L(15), L(1), D(2), L(3), D(9),
     R(10), U(2), PORTAL(68, 98),
     L(1), D(1), PORTAL(21, 73),
-    R(2), D(1), R(13), D(5),
+    D(1), R(10), D(5), R(3), D(2), R(2),
     0xff};
 
 // Start at (69, 30).
@@ -85,7 +85,7 @@ const uint8_t GROTTO_REVISIT[] PROGMEM = {
     PORTAL(139, 61), U(1), R(7), U(6), R(4), U(14), PORTAL(150, 37),
     // Rejoin the route west at (125, 31).
     L(6), U(1), L(5), U(4), L(2), U(1), L(12),
-    U(4), L(4), D(1), L(9), PORTAL(109, 28),
+    U(4), L(9), D(1), L(4), PORTAL(109, 28),
     L(1), D(2), L(5), U(3), L(6), D(4), L(6), U(1), L(2), U(1), L(9),
     D(2), L(1), D(1), L(3), D(1), L(11), U(3), L(1), PORTAL(61, 30),
     L(2), U(4), L(4), D(4), L(3), D(5), PORTAL(113, 80),
@@ -149,13 +149,30 @@ __attribute__((noinline)) bool followJourney(const uint8_t *route) {
     }
 }
 
-bool completeObjective(Direction facing, uint16_t flag, const uint8_t *route) {
-    const uint16_t start = gameState.playerLocation;
-    face(facing);
+bool enterClub(uint8_t captainX) {
+    face(Direction::UP);
+    if (gameState.playerLocation == at(captainX, 10)) return true;
+    if (!pressA() || gameState.playerLocation != at(captainX, 10)) return false;
+    face(Direction::UP);
+    return true;
+}
+
+bool leaveClub(uint8_t doorX, uint8_t returnY) {
+    if (!walk(Direction::LEFT, 1)) return false;
+    face(Direction::DOWN);
+    return pressA() && gameState.playerLocation == at(doorX, returnY);
+}
+
+bool completeObjective(uint8_t captainX, uint16_t flag, const uint8_t *route) {
+    if (!enterClub(captainX)) return false;
     // The first page gives the stakes, the second names the landmark.
     if (getFlagById(gameState, flag) || !pressA() || dialogMenu.dialogCount != 2 ||
         !pressA() || !dialogMenu.peek() ||
         !pressA() || dialogMenu.peek()) return false;
-    return followJourney(route) && gameState.playerLocation == start &&
-           getFlagById(gameState, flag);
+    if (!walk(Direction::LEFT, 1)) return false;
+    face(Direction::DOWN);
+    if (!pressA()) return false;
+    const uint16_t outside = gameState.playerLocation;
+    return followJourney(route) && gameState.playerLocation == outside &&
+           getFlagById(gameState, flag) && enterClub(captainX);
 }

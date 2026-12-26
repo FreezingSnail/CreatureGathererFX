@@ -10,7 +10,7 @@ The bag keeps Crude, Fine and Pure stacks separate. Each object counts once in t
 
 The guide gives you a lure for your first starter. Subsequent visits use the following rules.
 
-1. Set an accepted lure at a station. The station holds one copy. Tracks appear after six manual steps. Return after twelve to meet three visitors.
+1. Set an accepted lure at a station. Three visitors appear immediately. Press A to skip the reveal or B to cancel without spending a lure.
 2. Choose a visitor with Up or Down. A opens KEEP confirmation. Press A again to recruit that visitor. The first starter joins the party. Later recruits enter storage.
 3. If the footer offers DRAW, press B to preview the named object. A confirms the exchange and releases that visitor. B cancels the preview. Only the indicated visitor at that station with that input lure can produce that object.
 4. A successful choice spends one copy and records the visit. Previewing, cancelling or failing to store the creature or award the object spends nothing.

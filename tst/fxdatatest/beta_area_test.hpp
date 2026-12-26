@@ -12,9 +12,9 @@
 // boss win/ending and the persisted loop fields.
 //
 // Independent refusal and replay cases (box before the gift, gift repeat talk,
-// post-completion reminder, ordinary wild-win [[reward.heal]] grant and its
-// real Heal-page spend) moved to tst/fxdatatest/test_beta_area_refusals.ino so
-// the route keeps its own device-flash margin (n2rv.2). The six-win XP/evolution
+// post-completion reminder and ordinary wild-win XP-only dispatch) moved to
+// tst/fxdatatest/test_beta_area_refusals.ino so the route keeps its own
+// device-flash margin (n2rv.2). The six-win XP/evolution
 // ladder, the boss loss/retry, the world menu and the interrupted-save matrix
 // stay in the host suite and the existing device suites (test_duel_session,
 // test_collection, test_save).
@@ -110,6 +110,9 @@ inline void test_beta_area(FxTest &test) {
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
     face(Direction::UP);
+    test.expectEq(pressA() && gameState.playerLocation == static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X),
+                  true, F("enter club"));
+    face(Direction::UP);
     test.expectEq(pressA() && dialogMenu.dialogCount == 1, true, F("greet"));
     test.expectEq(pressA(), false, F("boss"));
     {
@@ -143,8 +146,8 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(snap.lures[LURE_ITEM], 0, F("starter lure spent"));
     test.expectEq(snap.partyHP[0], endingHP, F("hp"));
 
-    // The ordinary wild-win [[reward.heal]] grant and its real Heal-page spend
-    // are independent of this route: test_beta_area_refusals.ino proves them.
+    // The ordinary XP-only wild-win dispatch is independent of this route and
+    // is checked by test_beta_area_refusals.ino.
 
     test.report(F("test_beta_area"));
 }

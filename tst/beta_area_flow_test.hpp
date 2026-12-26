@@ -59,17 +59,6 @@ extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
 
-// The ordinary-win heal grant (BattleFlow.cpp) bounds its loop with the packed
-// span between the two generated heal columns; the packer writes them back to
-// back. Pin both the authored two-entry count and that span to the generated
-// fixture so an authored table or packer-layout drift fails the host gate.
-static_assert(RewardFixture::healRewardCount == 2,
-              "the authored first-beta heal reward table keeps two entries");
-static_assert(static_cast<uint16_t>(Rewards::healCount) -
-                      static_cast<uint16_t>(Rewards::healItem) ==
-                  RewardFixture::healRewardCount,
-              "runtime heal reward count must match the generated fixture");
-
 namespace worldMovementFake {
 extern uint8_t pendingButtons;
 void reset();
@@ -179,29 +168,7 @@ void installEvolutionFixture() {
     memcpy(fxDataFake::dataBytes + targetOffset, targets, sizeof(targets));
     memcpy(fxDataFake::dataBytes + levelOffset, levels, sizeof(levels));
 
-    // The same ladder also proves the ordinary-win heal grant, so the packed
-    // reward columns are mirrored from the generated fixture inside the one
-    // window anchored at the evolution source.
-    const uint32_t itemOffset = static_cast<uint32_t>(
-        Rewards::healItem - Evolution::evolutionSource);
-    const uint32_t countOffset = static_cast<uint32_t>(
-        Rewards::healCount - Evolution::evolutionSource);
-    static_assert(Rewards::healItem > Evolution::evolutionSource,
-                  "the heal columns must follow the evolution anchor");
-    static_assert(static_cast<uint32_t>(Rewards::healCount -
-                                        Evolution::evolutionSource) +
-                          RewardFixture::healRewardCount <=
-                      sizeof(fxDataFake::dataBytes),
-                  "the packed heal columns must fit the native FX window");
-    for (uint8_t i = 0; i < RewardFixture::healRewardCount; ++i) {
-        fxDataFake::dataBytes[itemOffset + i] = RewardFixture::healItem[i];
-        fxDataFake::dataBytes[countOffset + i] = RewardFixture::healCount[i];
-    }
-
-    // Packet .12: mirror the species material columns in the same window
-    // (materialItem follows the evolution columns; materialCount follows
-    // materialItem and ends before the heal columns), so the fact-based
-    // material helper reads the generated mapping on the host too.
+    // Keep the material mapping live to detect accidental lure grants.
     const uint32_t materialItemOffset = static_cast<uint32_t>(
         Rewards::materialItem - Evolution::evolutionSource);
     const uint32_t materialCountOffset = static_cast<uint32_t>(
@@ -216,7 +183,7 @@ void installEvolutionFixture() {
 }
 
 // Host fixture for the packed consumable records (data/consumables.csv rows 0
-// and 1, the two authored Heal drops): Heal 16 and Heal 32. The device suite
+// and 1, the two Heal items): Heal 16 and Heal 32. The device suite
 // proves the real packed table; this is only the native mirror so the item-use
 // round can read a definition without a cart image.
 void installConsumableFixture() {
@@ -428,8 +395,6 @@ void ordinaryWin(uint8_t foeSpecies, uint8_t foeLevel) {
     if (pending != nullptr &&
         pending->globalSlot == static_cast<uint8_t>(GLOBAL_WILD_WIN)) {
         const BattleResultFacts facts = *pending;
-        // P05: the authored wild_win body is heals+xp only (no material).
-        BattleFlow::awardWildHeals();
         BattleFlow::awardWildXp(facts.level);
         worldFrame();
     }
@@ -439,7 +404,7 @@ void ordinaryWin(uint8_t foeSpecies, uint8_t foeLevel) {
 // Host seam (named substitution): the fake VM returns preset requests for
 // the battle-result dispatch, so a real defeat body's heal-before-warp is
 // mirrored by the caller (player.healParty + a fake Warp request), exactly
-// like ordinaryWin mirrors the packet .12 heals/xp grants. Everything else
+// like ordinaryWin mirrors the wild_win XP grant. Everything else
 // -- picker spend, battle entry, gather combat, box commit, checkpoint --
 // is the real World/BattleFlow/LureZone/SaveController code.
 void consumePendingMirror() {
@@ -802,10 +767,10 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                     "scaled wild XP tracks the level-dependent win ladder");
         flow.assert(item::inventoryCount(player.inventory,
                                          item::ItemKind::Consumable, 0),
-                    win, "each ordinary win banks the first authored heal once");
+                    uint8_t(0), "ordinary wins grant no Heal 16");
         flow.assert(item::inventoryCount(player.inventory,
                                          item::ItemKind::Consumable, 1),
-                    win, "the second authored heal entry is granted too");
+                    uint8_t(0), "ordinary wins grant no Heal 32");
         // P05: a plain win banks no lure (the material op is retired);
         // the ladder amount above is unchanged across every win.
         flow.assert(item::inventoryCount(player.inventory,
@@ -835,16 +800,12 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(hud.wins, static_cast<uint8_t>(6),
                 "the measured ordinary win count is inside the derived 6..28 band");
 
-    // --- a Heal acquired by ordinary play, spent in a later duel ------------
-    // The ladder's six ordinary wins banked the authored drops; the last
-    // win left the hero injured through the real damage path. This duel reads
-    // and takes the Heal from the live bag (no injected inventory) and proves
-    // the authored 16-point restore lands before the wild's committed hit.
+    // Seed one Heal to verify the 16-point restore before the committed hit.
     installConsumableFixture();
+    item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0, 1);
     const uint8_t healsBefore = item::inventoryCount(
         player.inventory, item::ItemKind::Consumable, 0);
-    flow.assert(healsBefore, static_cast<uint8_t>(6),
-                "six ordinary wins bank six authored heals");
+    flow.assert(healsBefore, uint8_t(1), "one Heal seeded for the duel");
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().setRng({flexibleBattleRng});
@@ -1253,25 +1214,20 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                      "the full store stays untouched through dispatch");
 
-    // --- a near-full bag saturates the authored heal, never wraps -----------
-    // The ordinary-win grant runs through inventoryAdd, so a 98-count heal plus
-    // one KO clamps at COUNT_MAX and the second authored entry still lands.
+    // XP-only wins leave near-full and empty consumable stacks unchanged.
     installEvolutionFixture(); // packed evolution mirror for the exp edge
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 0,
                        static_cast<uint8_t>(item::COUNT_MAX - 1));
-    // P05 companion: fill the old foe-material stack to the cap too; a
-    // plain win grants no lure at any count. Heals and xp still land.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
                        RewardFixture::materialItem[14], item::COUNT_MAX);
     ordinaryWin(14, 3);
     fullStore.assert(item::inventoryCount(player.inventory,
                                           item::ItemKind::Consumable, 0),
-                     item::COUNT_MAX, "a near-full authored heal saturates at 99");
+                     uint8_t(item::COUNT_MAX - 1), "a near-full Heal stack stays unchanged");
     fullStore.assert(item::inventoryCount(player.inventory,
                                           item::ItemKind::Consumable, 1),
-                     static_cast<uint8_t>(1),
-                     "saturation of one entry still grants the other");
+                     uint8_t(0), "an empty Heal stack stays empty");
     fullStore.assert(item::inventoryCount(player.inventory,
                                           item::ItemKind::Lure,
                                           RewardFixture::materialItem[14]),

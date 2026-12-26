@@ -74,7 +74,8 @@ const picks=[
 ]
 
 export function proposed(plan=picks){
-  return {...data,legs:data.legs.map((leg,i)=>{
+  // Preserve the historical trio proposal independently of the live captain teams.
+  return {...data,legs:originalSingleTeams().legs.map((leg,i)=>{
     const pair=plan[i].map(args=>partner(...args))
     const ace={...leg.captain.at(-1)}
     if(i===0)ace.moves=plan===preliminary?[0,4]:[0,2]
@@ -161,7 +162,7 @@ function report(){
   const describe=m=>data.roster[m.id].name+' (#'+m.id+') L'+m.level+' '+m.moves.map(t=>types[t]).join('/')
   const pct=n=>(100*n/runs).toFixed(1)+'%'
   console.log('# Seven three-member captain teams\n')
-  console.log('The first two members come from the local wild table. All 14 partners are distinct. Species numbers are zero-based IDs. Listed types are attacks. Every creature keeps its native defenses. Each ace retains its original species and level. Only Trail changes the ace kit. Trail keeps the reader persona at 25%. The six other captains retain the default tier preference without reads.\n')
+  console.log('These historical picks predate the current wild tables and captain teams. All 14 partners are distinct. Species numbers are zero-based IDs. Listed types are attacks. Every creature keeps its native defenses. Each ace retains its original species and level. Only Trail changes the ace kit. Trail keeps the reader persona at 25%. The six other captains retain the default tier preference without reads.\n')
   console.log('| Captain | Lead | Second | Ace |')
   console.log('|---|---|---|---|')
   for(const leg of legs)console.log('| '+[leg.name,...leg.captain.map(describe)].join(' | ')+' |')

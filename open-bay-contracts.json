@@ -8,7 +8,7 @@
       "shellstone-bay": [40, 41, 42, 43, 44],
       "huskfield-village": [32, 33, 34, 39],
       "dewcap-grove": [35, 36, 37, 38, 60, 61],
-      "market-city": [21, 22, 53, 54, 55, 56, 57],
+      "market-city": [53, 54, 55, 56, 57],
       "crystal-cavern": [48, 49, 50, 51, 52],
       "fossil-grotto": [45, 46, 47, 58, 59, 62, 63]
     }
@@ -24,7 +24,7 @@
       "fossil-grotto"
     ],
     "habitats": [
-      {"name": "Intake", "species": [6, 3, 40, 81, 42, 83, 0, 91, 17, 44], "levels": [5, 6]},
+      {"name": "Intake", "species": [6, 3, 40, 81, 42, 83, 0, 81, 17, 44], "levels": [5, 6]},
       {"name": "Sluices", "species": [42, 17, 44, 87, 1, 6, 40, 89, 4, 84], "levels": [6, 7]},
       {"name": "Bell chamber", "species": [9, 41, 4, 86, 96, 1, 94, 17, 7, 42], "levels": [7, 9]},
       {"name": "Tide Nursery", "species": [17, 43, 41, 18, 1, 88, 85, 7, 44, 82], "levels": [8, 10]},
@@ -32,15 +32,15 @@
       {"name": "Spore Galleries", "species": [37, 36, 33, 75, 77, 25, 19, 68, 15, 78], "levels": [10, 12]},
       {"name": "Heartwood", "species": [60, 38, 73, 69, 26, 36, 56, 76, 65, 16], "levels": [11, 13]},
       {"name": "Lantern Hollow", "species": [27, 56, 57, 123, 28, 121, 20, 61, 114, 113], "levels": [12, 14]},
-      {"name": "Hall of Ribs", "species": [46, 14, 105, 107, 104, 30, 51, 103, 47, 16], "levels": [15, 16]},
+      {"name": "Hall of Ribs", "species": [46, 14, 105, 107, 107, 30, 51, 103, 47, 16], "levels": [15, 16]},
       {"name": "Split Vault", "species": [51, 58, 112, 45, 30, 49, 98, 47, 92, 108], "levels": [16, 17]},
       {"name": "Orrery", "species": [58, 115, 30, 24, 62, 97, 31, 102, 29, 106], "levels": [17, 19]},
       {"name": "Geode Nest", "species": [52, 63, 59, 31, 62, 93, 100, 99, 29, 101], "levels": [18, 20]},
       {"name": "Tideway", "species": [7, 41, 45, 8, 43, 4, 18, 90, 5, 47], "levels": [20, 22]},
       {"name": "Quartz Cut", "species": [49, 52, 58, 24, 50, 51, 109, 111, 110, 95], "levels": [21, 23]},
       {"name": "Windward Shoals", "species": [19, 127, 18, 126, 8, 20, 54, 17, 125, 2], "levels": [20, 22]},
-      {"name": "Briar Isle", "species": [26, 34, 38, 61, 25, 57, 67, 80, 71, 74], "levels": [21, 23]},
-      {"name": "Gull Island", "species": [19, 20, 54, 117, 53, 118, 116, 28, 2, 23], "levels": [20, 22]},
+      {"name": "Briar Isle", "species": [26, 34, 38, 61, 25, 57, 65, 80, 71, 74], "levels": [21, 23]},
+      {"name": "Gull Island", "species": [19, 20, 54, 117, 53, 118, 57, 28, 2, 23], "levels": [20, 22]},
       {"name": "Crown Reef", "species": [43, 5, 47, 45, 8, 43, 46, 29, 79, 59], "levels": [22, 24]},
       {"name": "Wreck Cove", "species": [4, 124, 7, 5, 120, 8, 22, 122, 119, 24], "levels": [21, 23]},
       {"name": "Starfall Crater", "species": [30, 58, 63, 31, 52, 59, 29, 63, 50, 62], "levels": [23, 24]}

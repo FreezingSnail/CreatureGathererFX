@@ -730,7 +730,7 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(9), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(10), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(sizeof(SaveFile), static_cast<size_t>(152), "SaveFile is 152 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
@@ -825,8 +825,6 @@ inline void LureBookLedgerTest(TestSuite &suite) {
     test.assert(item::lureRouteUsed(37), true, "last route is marked used");
     test.assert(item::lureRouteUsed(38), false, "route past range stays unused");
 
-    LureStation::restore(1, 0); // site 0 holds common lure id 0
-    test.assert(item::heldLure(), static_cast<uint8_t>(0), "station holds the lure");
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) SaveController::advance();
     memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
@@ -839,8 +837,8 @@ inline void LureBookLedgerTest(TestSuite &suite) {
     test.assert(item::lureRouteUsed(37), true, "last route survives save");
     test.assert(worldProgress().defeated[0], static_cast<uint8_t>(0xA5),
                 "world progress restores from save");
-    test.assert(item::heldLure(), static_cast<uint8_t>(0),
-                "active station restores its held lure");
+    test.assert(item::heldLure(), LureStation::LURE_NONE,
+                "no held lure after reloading");
 
     worldProgress().defeated[0] = 0xFF;
     SaveController::applyWorldStart(false);
@@ -856,7 +854,7 @@ inline void LureBookLedgerTest(TestSuite &suite) {
 
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(9), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(10), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");

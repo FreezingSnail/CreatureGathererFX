@@ -6,6 +6,8 @@ slug = "crystal-cavern"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
+# Detached Gatherer’s Club interior.
+extra_bounds = [{min_x=96,max_x=103,min_y=8,max_y=11}]
 min_x = 136
 max_x = 159
 min_y = 40
@@ -16,8 +18,8 @@ rest_x = 153
 rest_y = 42
 box_x = 151
 box_y = 42
-boss_x = 140
-boss_y = 50
+boss_x = 100
+boss_y = 9
 
 [encounters]
 allowed_species = [9, 10, 14, 15, 23, 27, 28, 48, 49, 50, 51, 52, 92, 95, 108, 112]
@@ -29,27 +31,27 @@ slots_per_table = 10
 [[encounters.table]]
 name = "base"
 lure_type = -1
-species = [48, 14, 51, 49, 10, 52, 48, 15, 50, 9]
+species = [48, 51, 48, 51, 49, 52, 50, 92, 108, 27]
 
 [[encounters.table]]
 name = "spirit"
 lure_type = 0
-species = [9, 48, 9, 27, 48, 48, 49, 27, 48, 9]
+species = [48, 51, 48, 51, 49, 52, 50, 92, 108, 27]
 
 [[encounters.table]]
 name = "water"
 lure_type = 1
-species = [49, 23, 49, 10, 48, 23, 49, 10, 48, 9]
+species = [48, 51, 48, 51, 49, 52, 50, 92, 108, 27]
 
 [[encounters.table]]
 name = "wind"
 lure_type = 2
-species = [50, 28, 50, 15, 48, 28, 49, 15, 48, 9]
+species = [48, 51, 48, 51, 49, 52, 50, 92, 108, 27]
 
 [[encounters.table]]
 name = "earth"
 lure_type = 3
-species = [51, 52, 51, 14, 48, 52, 49, 14, 48, 9]
+species = [48, 51, 48, 51, 49, 52, 50, 92, 108, 27]
 
 [[draw.chance]]
 species = 92
@@ -116,8 +118,8 @@ species = 52
 percent = 50
 
 [boss]
-species = 30
-level = 18
+species = 50
+level = 21
 trainer_row = 10
 trainer = true
 gather_allowed = false

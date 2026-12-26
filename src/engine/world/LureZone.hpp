@@ -76,16 +76,13 @@ void openPicker();
 // selected lure's type + 1. Confirm still spends exactly one unit of the
 // previewed lure through the P09 boxCommit; a starter installs party slot 1.
 void openPickerStarter();
-// LS6 station placement list: reuse the existing picker modal/list
-// presentation filtered by the station's compatible lure-type mask. Returns
-// the compatible lure count; pickerInput A places the selected lure through
-// LureStation and closes, B cancels without reserving.
+// Filter the shared picker by site. A immediately previews the selected
+// route and B exits without reserving a lure.
 void openStationPicker(uint8_t site, uint8_t row, uint8_t typeMask);
-// LS6 station-ready offer cache: populate the existing three-row offer cache
-// from the station row's generated group triple at the ready-entry transition.
-// Reuses the picker's cache and boxCommit path (which revalidates the station
-// row mapping when the session was opened by a station).
+// Cache the route's visitors and DRAW exchange for the current visit.
 bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId);
+// Release station metadata while retaining the visitor cards for the join cue.
+void endStationVisit();
 uint8_t boxOfferRoute();
 uint8_t boxOfferDrawCursor();
 uint8_t boxOfferDrawReward();

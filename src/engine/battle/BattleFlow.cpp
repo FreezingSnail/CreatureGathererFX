@@ -254,17 +254,8 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
     const battle::BattleState &state = session.state();
     const battle::Combatant &foe =
         state.active[static_cast<uint8_t>(battle::Side::Opponent)];
-    // Packet .11: copy the result facts by value BEFORE exitBattle destroys
-    // the battle union. Identity is the defeated species, or the trainer
-    // row for a trainer battle. Refused and defeat select their globals here
-    // (packet .11); packet .12 selects wild_win for an ordinary wild Win,
-    // whose heals/xp grants run only from the authored wild_win body
-    // during the world dispatch -- the native grant calls are gone, so
-    // nothing dual-fires. Packet .16: a trainer Win queues trainer_win with
-    // the trainer row as the identity fact; the authored body owns the boss
-    // row-24 flag/ending (below). P11 retires the interim guided deposit
-    // battle: no battle outcome commits a creature or dispatches stored/
-    // missed any more; only the box transaction adds creatures.
+    // Copy the defeated species or trainer row before exitBattle destroys
+    // the battle state. World scripts consume these facts on the next frame.
     BattleResultFacts facts = {BATTLE_RESULT_NONE,
                                static_cast<uint8_t>(state.trainer ? state.trainerId
                                                                   : foe.id),
@@ -282,14 +273,7 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
             // battles discard the facts and queue nothing.
             facts.globalSlot = GLOBAL_TRAINER_WIN;
         } else {
-            // Packet .12 as amended by P05: an ordinary wild Win queues the
-            // wild_win result exactly once, gatherable or not -- a plain
-            // win grants no lure (no material op in the authored body) and
-            // adds no creature. The copied species/level facts travel by
-            // value; the heals/XP grants themselves execute from the
-            // authored body after exitBattle, in authored order, exactly
-            // once. Callback-owned battles discard the facts below and
-            // queue nothing.
+            // The wild_win script awards XP once. Only GATHER adds a lure.
             facts.globalSlot = GLOBAL_WILD_WIN;
         }
     } else if (outcome == battle::Outcome::Fled ||

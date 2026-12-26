@@ -9,6 +9,7 @@
 #include "../../src/engine/world/LureStation.hpp"
 #include "../../src/GameState.hpp"
 #include "../../src/flags/flag_bit_array.hpp"
+#include "../../src/flags/flags.hpp"
 #include "../../src/save/SaveFile.hpp"
 extern SaveFile saveState; // defined in script_tests/main.cpp (fixture)
 #define TEST
@@ -1111,10 +1112,18 @@ void trainerLoweringGoldenTest(TestSuite &t) {
                   "cleared revisit stops without Train");
     test.assert(dialogText(0), static_cast<uint16_t>(9), "cleared: reply page");
 
-    // Rematch: all captain bits 4..10 set, row 1 not defeated.
+    // Trail and the six regional captains unlock rematches before the Orrery.
+    const uint16_t captains[] = {
+        flag_beta_complete, flag_shellstone_complete, flag_huskfield_complete,
+        flag_dewcap_complete, flag_market_complete, flag_crystal_complete,
+        flag_fossil_complete,
+    };
+    auto clearAllCaptains = [&]() {
+        for (uint16_t id : captains) setFlagById(gameState, id);
+    };
     resetState();
     resetProgress();
-    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
     setFlagById(gameState, 20);
     request = runFace();
     assertRequest(test, request, EventRequestKind::Train, 1, 0, 0,
@@ -1124,7 +1133,7 @@ void trainerLoweringGoldenTest(TestSuite &t) {
     // Rematch defeated: its own revisit text, never the first fight.
     resetState();
     resetProgress();
-    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
     setFlagById(gameState, 20);
     progressBit(1, true);
     request = runFace();
@@ -1135,12 +1144,29 @@ void trainerLoweringGoldenTest(TestSuite &t) {
     // Missing one captain bit: no rematch; cleared reply instead.
     resetState();
     resetProgress();
-    for (uint16_t id = 4; id <= 9; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
+    clearFlagById(gameState, flag_beta_complete);
+    setFlagById(gameState, flag_reliquary_complete); // Old save with Orrery but no Trail.
     setFlagById(gameState, 20);
     request = runFace();
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "six of seven captains: no rematch Train");
     test.assert(dialogText(0), static_cast<uint16_t>(9), "six of seven: cleared page");
+
+    // Check each missing captain against the currently loaded face.
+    auto checkMissingCaptains = [&](uint8_t length) {
+        for (uint16_t missing : captains) {
+            resetState();
+            resetProgress();
+            clearAllCaptains();
+            clearFlagById(gameState, missing);
+            setFlagById(gameState, flag_reliquary_complete);
+            EventRequest result = vm.runBody(slot, length, EventFacts());
+            test.assert(result.kind == static_cast<uint8_t>(EventRequestKind::Train) &&
+                        result.a == 1, false, "missing captain blocks rematch");
+        }
+    };
+    checkMissingCaptains(sizeof(face) + 1);
 
     // Rows at/after the chest base can never pass IfDefeated.
     const uint8_t chest[] = {op(EventOpcode::IfDefeated), 200, 1,
@@ -1186,14 +1212,14 @@ void trainerLoweringGoldenTest(TestSuite &t) {
     auto runFace10 = [&]() { return vm.runBody(slot, sizeof(face10) + 1, EventFacts()); };
     // All seven, rematch not defeated -> rematch train with greeting.
     resetState(); resetProgress();
-    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
     request = runFace10();
     assertRequest(test, request, EventRequestKind::Train, 1, 0, 0,
                   "biug.10 guard: all-captains-not-defeated selects Train 1");
     test.assert(dialogText(0), static_cast<uint16_t>(8), "biug.10 guard: rematch greeting");
     // All seven, rematch defeated -> cleared reply, never re-trains.
     resetState(); resetProgress();
-    for (uint16_t id = 4; id <= 10; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
     progressBit(1, true);
     request = runFace10();
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
@@ -1201,11 +1227,14 @@ void trainerLoweringGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(9), "biug.10 guard: cleared reply page");
     // Six of seven -> no rematch; cleared reply (bit 4 set).
     resetState(); resetProgress();
-    for (uint16_t id = 4; id <= 9; ++id) setFlagById(gameState, id);
+    clearAllCaptains();
+    clearFlagById(gameState, flag_beta_complete);
+    setFlagById(gameState, flag_reliquary_complete); // Old save with Orrery but no Trail.
     request = runFace10();
     assertRequest(test, request, EventRequestKind::None, 0, 0, 0,
                   "biug.10 guard: six captains cannot start rematch");
     test.assert(dialogText(0), static_cast<uint16_t>(9), "biug.10 guard: six-of-seven cleared page");
+    checkMissingCaptains(sizeof(face10) + 1);
     // No captains -> fallback first fight, guard never fires.
     resetState(); resetProgress();
     request = runFace10();

@@ -554,7 +554,7 @@ void WorldInteractionSuite(TestRunner &runner) {
 
     // --- jp8.11.13: fixed first-beta boss and persistent ending --------------
     // The boss is the faced coordinate (21,9) from the only walkable approach
-    // (20,9). The appended one-member ardu opponent row is addressed through
+    // (20,9). The three-member Trail opponent row is addressed through
     // generated symbols, never a hardcoded packed row.
     constexpr uint8_t bossTrainerId =
         static_cast<uint8_t>((opponent_seed_92 - opponent_seeds) / 9);
@@ -605,7 +605,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         test.assert(boss.active[1].level, uint8_t(4), "lead level");
         test.assert(boss.bench[1][0].id, uint8_t(9), "Bell follows");
         test.assert(boss.bench[1][0].level, uint8_t(6), "second level");
-        test.assert(boss.bench[1][1].id, uint8_t(31), "Ardu is the ace");
+        test.assert(boss.bench[1][1].id, uint8_t(1), "SquableSnail is the ace");
         test.assert(boss.bench[1][1].level, uint8_t(8), "ace level");
         test.assert(boss.active[0].hp, player.creatureHPs[0],
                     "boss fight uses the current party HP");
@@ -748,9 +748,13 @@ void WorldInteractionSuite(TestRunner &runner) {
                 "retry after a completed save starts the boss again");
     {
         battle::BattleState &boss = battleSession().stateForTest();
-        boss.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(Type::FIRE));
+        // Force a losing matchup against Ember. Keep the lead in play so
+        // switching cannot turn the recovery fixture into a trainer win.
+        for (auto &reserve : boss.bench[1]) reserve.hp = 0;
+        battleSession().setRng({[](uint8_t) -> uint8_t { return 0; }});
+        boss.active[0].duelTypes = duelPairFromAuthored(static_cast<Type>(Type::PLANT));
         boss.active[0].attackMask = static_cast<uint8_t>(
-            1u << duel::foldType(static_cast<uint8_t>(Type::FIRE)));
+            1u << duel::foldType(static_cast<uint8_t>(Type::PLANT)));
         boss.active[0].hp = boss.active[0].maxHp = 1;
         boss.active[1].hp = boss.active[1].maxHp = 100;
         // A one-member live party makes the first faint terminal instead of
@@ -766,6 +770,10 @@ void WorldInteractionSuite(TestRunner &runner) {
     test.assert(gameState.state, GameState_t::WORLD, "boss loss returns to world");
     test.assert(getFlagById(gameState, flag_beta_complete), false,
                 "loss never sets completion");
+    const BattleResultFacts *pendingLoss = WorldEngine::pendingBattleResultForTest();
+    test.assert(pendingLoss && pendingLoss->globalSlot == GLOBAL_DEFEAT, true,
+                "boss loss queues defeat before the recovery warp");
+    test.assert(progressBit(bossTrainerId), false, "loss leaves the trainer unbeaten");
     // Packet .11: recovery is the script defeat global dispatched once on
     // the next world frame. The fake Warp request stands for the VM body
     // that already applied heal in-dispatch (mirrored by healParty here;

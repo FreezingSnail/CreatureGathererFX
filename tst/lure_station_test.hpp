@@ -103,109 +103,38 @@ inline uint8_t occupiedRecordCount() {
 inline void LureStationContractTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
-    // Snapshot layout: 48 story bits (offsets 2..7), two station bytes at
-    // offsets 8/9, coin wallet at offset 63; all older offsets stable.
     test.assert(offsetof(SaveFile, flags), static_cast<size_t>(2), "flags offset 2");
-    test.assert(offsetof(SaveFile, stationIdentity), static_cast<size_t>(8), "station identity offset 8");
-    test.assert(offsetof(SaveFile, stationProgress), static_cast<size_t>(9), "station progress offset 9");
     test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(10), "party offset 10");
     test.assert(offsetof(SaveFile, coins), static_cast<size_t>(63), "coins offset 63");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(152), "size 152");
-    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(6), "48 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(9), "current save version");
+    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(8), "64 story bits");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(10), "current save version");
 
     SaveFile snap = emptySnapshot();
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
-    snap.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
-    snap.stationProgress = STATION_READY_STEPS;
     snap.coins = 0xFE; // one-byte wallet in the snapshot byte 63
-    test.assert(saveFileValid(snap), true, "valid station + wallet snapshot");
+    test.assert(saveFileValid(snap), true, "valid flags + wallet snapshot");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i)
         test.assert(wire[2 + i], snap.flags[i], "story flag byte round-trips");
-    test.assert(wire[8], snap.stationIdentity, "wire offset 8 station identity");
-    test.assert(wire[9], snap.stationProgress, "wire offset 9 station progress");
     test.assert(wire[63], 0xFE, "wire offset 63 wallet");
     SaveFile decoded = {};
     saveFileDecode(wire, decoded);
-    test.assert(decoded.stationIdentity, snap.stationIdentity, "station identity decode");
-    test.assert(decoded.stationProgress, snap.stationProgress, "station progress decode");
     test.assert(decoded.coins, 0xFE, "wallet decode");
     test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
 
-    // All-zero station bytes are idle and valid.
-    SaveFile idle = emptySnapshot();
-    test.assert(saveFileValid(idle), true, "zero bytes idle valid");
-    LureStation::restore(0, 0);
-    test.assert(LureStation::active(), false, "zero restore idle");
-    uint8_t idleWire[SAVE_SNAPSHOT_BYTES];
-    saveFileEncode(idle, 0, idleWire, SAVE_SNAPSHOT_BYTES);
-    test.assert(idleWire[8], 0, "idle wire 8 zero");
-    test.assert(idleWire[9], 0, "idle wire 9 zero");
-
-    SaveFile bad = emptySnapshot();
-    bad.stationIdentity = static_cast<uint8_t>((7 << 5) | 1); // unknown site 7
-    test.assert(saveFileValid(bad), false, "unknown site rejected");
-    bad = emptySnapshot(); bad.stationIdentity = 0x20; // low 5 bits zero
-    test.assert(saveFileValid(bad), false, "zero lure code rejected");
-    bad = emptySnapshot(); bad.stationIdentity = 23; // id 22 is reserved
-    test.assert(saveFileValid(bad), false, "unsupported lure rejected");
-    bad = emptySnapshot(); bad.stationIdentity = 1; // item 0 lure id 0
-    test.assert(saveFileValid(bad), true, "item zero accepted");
-    bad = emptySnapshot(); bad.stationIdentity = (6 << 5) | 22; // Scale in Grotto
-    test.assert(saveFileValid(bad), true, "max supported lure id accepted");
-    bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>((1 << 5) | 14);
-    test.assert(saveFileValid(bad), false, "site 1 unsupported lure group rejected");
-    bad = emptySnapshot(); bad.stationIdentity = static_cast<uint8_t>((1 << 5) | (item::lureId(0, 1) + 1));
-    test.assert(saveFileValid(bad), true, "site 1 supported group accepted");
-    bad = emptySnapshot(); bad.stationProgress = 1; // idle with progress
-    test.assert(saveFileValid(bad), false, "idle progress rejected");
-    bad = emptySnapshot(); bad.stationIdentity = 2; bad.stationProgress = 13;
-    test.assert(saveFileValid(bad), false, "site 0 progress beyond ready rejected");
-    bad.stationProgress = 12;
-    test.assert(saveFileValid(bad), true, "site 0 ready boundary accepted");
-    bad.stationIdentity = static_cast<uint8_t>((1 << 5) | 2);
-    bad.stationProgress = 14;
-    test.assert(saveFileValid(bad), true, "site 1 ready boundary accepted");
-    bad.stationProgress = 15;
-    test.assert(saveFileValid(bad), false, "max ready boundary rejected");
-    bad = emptySnapshot(); bad.coins = COIN_MAX;
-    test.assert(saveFileValid(bad), true, "wallet 255 accepted");
-
-    SaveFile hold = emptySnapshot(); hold.stationIdentity = 2;
-    item::Inventory bag = {};
-    test.assert(saveStationHoldValid(hold, bag), false, "hold requires inventory");
-    item::inventoryAdd(bag, item::ItemKind::Lure, 1, 1);
-    test.assert(saveStationHoldValid(hold, bag), true, "matching hold inventory accepted");
-    item::Inventory wrong = {};
-    item::inventoryAdd(wrong, item::ItemKind::Lure, 0, 1);
-    test.assert(saveStationHoldValid(hold, wrong), false, "wrong lure hold rejected");
-    hold.stationIdentity = static_cast<uint8_t>((1 << 5) | 14);
-    item::Inventory badGroup = {};
-    item::inventoryAdd(badGroup, item::ItemKind::Lure, 13, 1);
-    test.assert(saveStationHoldValid(hold, badGroup), false, "unsupported group hold rejected");
-    hold.stationIdentity = 1; // item 0
-    item::Inventory itemZero = {};
-    test.assert(saveStationHoldValid(hold, itemZero), false, "item zero hold requires inventory");
-    item::inventoryAdd(itemZero, item::ItemKind::Lure, 0, 1);
-    test.assert(saveStationHoldValid(hold, itemZero), true, "item zero hold accepted");
-
-    // Story flag range: 48 unique addresses in offsets 2..7, no alias with
-    // station bytes (old flag bytes 6/7) and all generated flags inside range.
-    bool unique[48] = {};
-    for (uint16_t id = 0; id < 48; ++id) {
-        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 48-bit limit");
+    bool unique[64] = {};
+    for (uint16_t id = 0; id < 64; ++id) {
+        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 64-bit limit");
         const uint8_t byte = static_cast<uint8_t>(id / 8);
-        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 6");
+        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 8");
         test.assert((flagMask(id) & (flagMask(id) - 1)) == 0, true, "single mask");
         unique[id] = true;
     }
-    for (uint16_t id = 0; id < 48; ++id) test.assert(unique[id], true, "unique slot");
+    for (uint16_t id = 0; id < 64; ++id) test.assert(unique[id], true, "unique slot");
     test.assert(flag_beta_complete < 48 && flag_shellstone_complete < 48 && flag_gift < 48 &&
                 flag_lesson < 48 && flag_started < 48, true, "generated flags < 48");
-    test.assert(flagByte(48) == 6, true, "bit 48 lands on station identity byte");
-    test.assert(flagByte(56) == 7, true, "bit 56 lands on station progress byte");
     suite.addTest(test);
 }
 
@@ -213,16 +142,10 @@ inline void LureStationStateTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
     resetWorld();
-    uint8_t identity = 0xAA, steps = 0xAA;
-    LureStation::capture(identity, steps);
-    test.assert(identity, 0, "idle identity zero");
-    test.assert(steps, 0, "idle steps zero");
     test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Empty), "empty phase");
     test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Empty), "empty site 1");
     test.assert(LureStation::phase(2), static_cast<uint8_t>(LureStation::Phase::Invalid), "invalid site");
     test.assert(LureStation::boxFrame(), 4, "idle box frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 0, "idle step ignored");
 
     const uint8_t lure = item::lureId(0, 1); // item 1
     LureStation::open(0); // empty bag: explain GATHER list, no placement
@@ -235,192 +158,29 @@ inline void LureStationStateTest(TestSuite &suite) {
     test.assert(LureStation::active(), false, "empty bag cannot place");
     test.assert(item::inventoryNonZeroCount(player.inventory),
                 static_cast<uint8_t>(0), "empty bag stays unchanged");
-    placeLure(0, lure);
-    test.assert(LureStation::active(), true, "placed active");
-    test.assert(LureStation::activeSite(), 0, "site 0 active");
-    test.assert(LureStation::activeLure(), lure, "lure recorded");
-    test.assert(LureStation::activeSteps(), 0, "steps start zero");
-    test.assert(LureStation::boxFrame(), 5, "baited LS4 frame");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Baited), "baited phase");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Busy), "site 1 busy");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "held raw total stays");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0, "held spendable zero");
-    test.assert(item::heldLure(), lure, "held lure recorded");
-    LureStation::capture(identity, steps);
-    test.assert(identity, static_cast<uint8_t>((0 << 5) | (lure + 1)), "identity encoding");
-    test.assert(steps, 0, "progress encoding");
-
-    // Two-site competition preserves the active site; the competing request
-    // opens its busy view without replacing the visit.
-    LureStation::open(1);
-    test.assert(LureStation::openOverlay(), true, "second site opens busy view");
-    test.assert(LureStation::page(), LureStation::Page::Busy,
-                "second site busy page");
-    test.assert(LureStation::activeSite(), 0, "second site does not replace");
-    test.assert(LureStation::boxFrameForSite(0), static_cast<uint8_t>(5),
-                "site 0 prop shows active progress");
-    test.assert(LureStation::boxFrameForSite(1), static_cast<uint8_t>(4),
-                "site 1 prop stays empty while site 0 is active");
-
-    // Step boundaries 5/6/11/12 and saturation under default site 0.
-    for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 5, "5 steps");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Baited), "5 baited");
-    test.assert(LureStation::boxFrame(), 5, "5 baited frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 6, "6 steps");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Tracks), "6 tracks");
-    test.assert(LureStation::boxFrame(), 6, "tracks LS4 frame");
-    for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 11, "11 steps");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Tracks), "11 tracks");
-    test.assert(LureStation::boxFrame(), 6, "11 tracks frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 12, "12 steps");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready), "12 ready");
-    test.assert(LureStation::boxFrame(), 7, "ready LS4 frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 12, "ready saturates");
-    LureStation::capture(identity, steps);
-    test.assert(identity, 2, "site0 lure1 identity");
-    test.assert(steps, 12, "progress saturates at ready");
-
-    // Save/reload through the snapshot bytes.
-    SaveFile snap = emptySnapshot();
-    snap.stationIdentity = identity;
-    snap.stationProgress = steps;
-    uint8_t wire[SAVE_SNAPSHOT_BYTES];
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
-    test.assert(wire[8], 2, "saved station identity byte");
-    test.assert(wire[9], 12, "saved station progress byte");
-    item::Inventory bagCopy = player.inventory;
-    test.assert(saveFileValid(snap), true, "saved visit validates");
-    test.assert(saveStationHoldValid(snap, bagCopy), true, "saved hold matches inventory");
-    LureStation::reset();
-    test.assert(LureStation::active(), false, "reset idle");
-    test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "reset releases hold");
-    SaveFile reloaded = {};
-    saveFileDecode(wire, reloaded);
-    LureStation::restore(reloaded.stationIdentity, reloaded.stationProgress);
-    test.assert(LureStation::activeSite(), 0, "restore site");
-    test.assert(LureStation::activeLure(), lure, "restore lure");
-    test.assert(LureStation::activeSteps(), 12, "restore progress");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready), "restore ready");
-    test.assert(LureStation::boxFrame(), 7, "restore ready frame");
-    test.assert(item::heldLure(), lure, "restore rebuilds held lure");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0, "restored hold spendable");
-    // Legacy all-zero bytes mean idle.
-    LureStation::restore(0, 0);
-    test.assert(LureStation::active(), false, "zero bytes idle");
-    test.assert(LureStation::boxFrame(), 4, "idle frame restored");
-
-    // Restore saturation clamps progress to cached ready threshold.
-    LureStation::restore(static_cast<uint8_t>((0 << 5) | (lure + 1)), 200);
-    test.assert(LureStation::activeSteps(), 12, "restore clamps to ready");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready), "clamped ready");
-    LureStation::reset();
-    suite.addTest(test);
-}
-
-inline void LureStationIdentityBoundsTest(TestSuite &suite) {
-    using namespace lure_station_test_detail;
-    Test test(__func__);
-    // Item 0 (lure id 0) is a real supported identity and reserves one unit.
-    resetWorld();
-    const uint8_t lure0 = 0;
-    placeLure(0, lure0);
-    test.assert(LureStation::activeLure(), lure0, "item zero active");
-    uint8_t identity = 0, steps = 0;
-    LureStation::capture(identity, steps);
-    test.assert(identity, 1, "item zero identity low5 one");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure0), 1, "item zero raw total");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure0), 0, "item zero held");
-    LureStation::withdraw();
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure0), 1, "item zero withdraw keeps raw");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure0), 1, "item zero withdraw releases hold");
-
-    // Max supported lure id (type 3 tier 2 = item 11, low5 12).
-    resetWorld();
-    const uint8_t lureMax = item::lureId(3, 2);
-    test.assert(lureMax, 11, "max supported lure item 11");
-    placeLure(0, lureMax);
-    test.assert(LureStation::activeLure(), lureMax, "max lure active");
-    LureStation::capture(identity, steps);
-    test.assert(identity, 12, "max lure identity low5 twelve");
-    item::Inventory bagCopy = player.inventory;
-    SaveFile snap = emptySnapshot();
-    snap.stationIdentity = identity;
-    test.assert(saveFileValid(snap), true, "max lure snapshot valid");
-    test.assert(saveStationHoldValid(snap, bagCopy), true, "max lure hold valid");
-    LureStation::restore(identity, 0);
-    test.assert(LureStation::activeLure(), lureMax, "max lure restore");
-    test.assert(item::heldLure(), lureMax, "max lure hold rebuilt");
-    // An unsupported id 12 (low5 13) is rejected on validation.
-    snap.stationIdentity = 13;
-    test.assert(saveFileValid(snap), false, "id 12 unsupported rejected");
-    LureStation::withdraw();
-    suite.addTest(test);
-}
-
-inline void LureStationCompetingSitesTest(TestSuite &suite) {
-    using namespace lure_station_test_detail;
-    Test test(__func__);
-    resetWorld();
-    const uint8_t lure = item::lureId(0, 1);
-    placeLure(1, lure); // LS2 site 1 thresholds: tracks 8, ready 14
-    test.assert(LureStation::activeSite(), 1, "site 1 active");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Busy), "site 0 busy");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Baited), "site 1 baited");
-    for (uint8_t i = 0; i < 7; ++i) LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 7, "site 1 step 7");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Baited), "site 1 7 baited");
-    test.assert(LureStation::boxFrame(), 5, "site 1 7 baited frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 8, "site 1 step 8");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Tracks), "site 1 8 tracks");
-    test.assert(LureStation::boxFrame(), 6, "site 1 8 tracks frame");
-    for (uint8_t i = 0; i < 5; ++i) LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 13, "site 1 step 13");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Tracks), "site 1 13 tracks");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 14, "site 1 step 14");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Ready), "site 1 14 ready");
-    test.assert(LureStation::boxFrame(), 7, "site 1 14 ready frame");
-    LureStation::onManualStep();
-    test.assert(LureStation::activeSteps(), 14, "site 1 ready saturates");
-    uint8_t identity = 0, steps = 0;
-    LureStation::capture(identity, steps);
-    test.assert(identity, static_cast<uint8_t>((1 << 5) | (lure + 1)), "site 1 identity");
-    test.assert(steps, 14, "site 1 saturated progress");
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
     LureStation::open(0);
-    test.assert(LureStation::openOverlay(), true, "competing site 0 opens busy view");
-    test.assert(LureStation::page(), LureStation::Page::Busy,
-                "competing site busy page");
-    test.assert(LureStation::activeSite(), 1, "site 1 retained");
-    test.assert(LureStation::activeSteps(), 14, "site 1 progress retained");
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::active(), false, "picker cancel leaves box idle");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "picker cancel holds nothing");
+    LureStation::open(0);
+    FxReadCounter::resetFrame();
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4), "route and three names");
+    test.assert(LureZone::pickerOpen(), false, "selection closes picker");
+    test.assert(LureStation::page(), LureStation::Page::Reveal, "selection immediately reveals");
+    test.assert(item::heldLure(), lure, "session reserves selected lure");
+    test.assert(LureStation::boxFrameForSite(0), 4, "own prop remains idle");
+    test.assert(LureStation::boxFrameForSite(1), 4, "other prop remains idle");
+    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Empty), "no deployment");
+    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Empty), "no busy site");
+    LureStation::input(LureZone::PICKER_BTN_UP);
+    test.assert(LureStation::page(), LureStation::Page::Reveal, "Up leaves reveal unchanged");
     LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::openOverlay(), false, "busy B closes");
-    test.assert(LureStation::activeSite(), 1, "busy B keeps active site");
-    LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::openOverlay(), false, "busy A closes");
-    test.assert(LureStation::activeSite(), 1, "busy A keeps active site");
-    SaveFile snap = emptySnapshot();
-    snap.stationIdentity = identity;
-    snap.stationProgress = steps;
-    test.assert(saveFileValid(snap), true, "site 1 ready snapshot valid");
-    LureStation::reset();
-    LureStation::restore(identity, steps);
-    test.assert(LureStation::activeSite(), 1, "site 1 restore");
-    test.assert(LureStation::activeSteps(), 14, "site 1 progress restore");
-    test.assert(LureStation::phase(1), static_cast<uint8_t>(LureStation::Phase::Ready), "site 1 restored ready");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Busy), "site 0 restored busy");
-    test.assert(LureStation::boxFrame(), 7, "site 1 restored frame");
-    test.assert(LureStation::boxFrameForSite(1), static_cast<uint8_t>(7),
-                "site 1 prop shows restored ready progress");
-    test.assert(LureStation::boxFrameForSite(0), static_cast<uint8_t>(4),
-                "site 0 prop stays empty while site 1 is active");
-    LureStation::withdraw();
+    test.assert(LureStation::active(), false, "cancel clears selection");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "cancel frees lure");
+    test.assert(LureZone::boxOfferRoute(), LureStation::NO_ROUTE, "cancel discards cached route");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "cancel queues nothing");
     suite.addTest(test);
 }
 
@@ -456,138 +216,24 @@ inline void LureStationHeldInventoryTest(TestSuite &suite) {
     test.assert(item::inventoryTake(player.inventory, item::ItemKind::Lure, lure, 98), true, "take spendable 98");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "one held unit remains");
     test.assert(item::inventoryTake(player.inventory, item::ItemKind::Lure, lure, 1), false, "last unit held");
-    LureStation::withdraw();
-    test.assert(LureStation::active(), false, "withdraw clears visit");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw adds nothing");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw releases hold");
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::active(), false, "cancel clears visit");
+    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "cancel adds nothing");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "cancel releases hold");
     test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "held cleared");
-    // Public withdraw clears an active ready visit and releases the hold.
-    resetWorld();
-    placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::withdraw();
-    test.assert(LureStation::active(), false, "withdraw clears ready visit");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw keeps raw item");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw frees spendable");
     suite.addTest(test);
 }
 
-inline void LureStationInteractionTest(TestSuite &suite) {
+inline void LureStationEncounterTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
-    resetWorld();
     const uint8_t lure = item::lureId(0, 1);
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
-
-    // Place list B cancels without reserving or spending.
-    LureStation::open(0);
-    test.assert(LureZone::pickerOpen(), true, "place list opens");
-    test.assert(LureStation::openOverlay(), false, "place list owns modal");
-    LureZone::pickerInput(LureZone::PICKER_BTN_B);
-    test.assert(LureZone::pickerOpen(), false, "B cancels place");
-    test.assert(LureStation::active(), false, "cancel leaves station idle");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "cancel keeps spendable");
-    test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "cancel holds nothing");
-
-    // A confirms placement, then active non-ready stage opens Status.
-    LureStation::open(0);
-    LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::active(), true, "A places lure");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0, "place reserves unit");
-    LureStation::open(0);
-    test.assert(LureStation::page(), LureStation::Page::Status, "baited opens status");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::openOverlay(), false, "B closes status");
-    test.assert(LureStation::active(), true, "B preserves baited visit");
-    LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::page(), LureStation::Page::WithdrawConfirm, "A opens withdraw confirmation");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::page(), LureStation::Page::Status, "B cancels withdraw confirmation");
-    test.assert(LureStation::active(), true, "cancelled confirmation preserves visit");
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::page(), LureStation::Page::WithdrawConfirm, "reopen confirmation");
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::active(), false, "confirmed withdraw clears visit");
-    test.assert(LureStation::openOverlay(), false, "withdraw closes overlay");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw keeps raw total");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "withdraw releases hold");
-    test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE), "withdraw clears hold");
-    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "withdraw dispatches no hook result");
-    uint8_t identity = 0xAA, steps = 0xAA;
-    LureStation::capture(identity, steps);
-    test.assert(identity, 0, "withdraw idle identity");
-    test.assert(steps, 0, "withdraw idle progress");
-
-    // Ready reveal view keeps explicit withdraw accessible via confirmation.
-    resetWorld();
-    placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    FxReadCounter::resetFrame();
-    LureStation::open(0);
-    test.assert(LureStation::page(), LureStation::Page::Reveal, "ready opens reveal");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4), "ready offer transition reads");
-    LureStation::input(LureZone::PICKER_BTN_UP);
-    test.assert(LureStation::page(), LureStation::Page::WithdrawConfirm, "ready Up opens withdraw confirmation");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::page(), LureStation::Page::Reveal, "B backs to ready reveal");
-    test.assert(LureStation::active(), true, "B preserves ready visit");
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::page(), LureStation::Page::Choice, "A skips to choice");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::openOverlay(), false, "B backs choice to world");
-    test.assert(LureStation::active(), true, "choice back preserves ready visit");
-    LureStation::open(0);
-    LureStation::input(LureZone::PICKER_BTN_UP);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::active(), false, "ready confirmed withdraw clears visit");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1, "ready withdraw keeps raw item");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "ready withdraw frees spendable");
-    suite.addTest(test);
-}
-
-inline void LureStationRetentionTest(TestSuite &suite) {
-    using namespace lure_station_test_detail;
-    Test test(__func__);
-    resetWorld();
-    const uint8_t lure = item::lureId(0, 1);
-    placeLure(0, lure);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
-
-    // Old lure-zone clearing and chunk changes do not clear the visit.
-    LureZone::deposit(LureZone::lureId(0, 0));
-    LureZone::clear();
-    test.assert(LureStation::active(), true, "old-zone clear keeps visit");
-    test.assert(LureStation::activeSteps(), 4, "old-zone clear keeps progress");
-    gameState.state = GameState_t::WORLD;
-    gameState.playerLocation = To1D(9, 4);
-    WorldEngine::init(worldState());
-    WorldEngine::setPos(worldState(), 9, 4);
-    WorldEngine::setPos(worldState(), 16, 2); // unauthored chunk clears LureZone
-    test.assert(LureStation::activeSite(), 0, "chunk change keeps site");
-    test.assert(LureStation::activeLure(), lure, "chunk change keeps lure");
-    test.assert(LureStation::activeSteps(), 4, "chunk change keeps progress");
-
-    // Defeat global warp/heal dispatch keeps the visit and its progress.
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::Warp);
-    worldInteractionFake::requestA = 12;
-    worldInteractionFake::requestB = 4;
-    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 0, 0});
-    WorldEngine::runMap(worldState());
-    worldInteractionFake::requestKind =
-        static_cast<uint8_t>(EventRequestKind::None);
-    test.assert(gameState.playerLocation, static_cast<uint16_t>(To1D(12, 4)),
-                "defeat warp applied to start");
-    test.assert(LureStation::active(), true, "defeat keeps visit");
-    test.assert(LureStation::activeSteps(), 4, "defeat keeps progress");
-
-    // Completed manual step advances before the same step's encounter.
+    // Cancel before entering a wild encounter.
     resetWorld();
     player.basic();
     player.creatureHPs[0] = player.party[0].hp;
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 11; ++i) LureStation::onManualStep();
+    LureStation::input(LureZone::PICKER_BTN_B);
     uint8_t *cache = worldState().zoneTableCache;
     memset(cache, 0, Encounter::CACHE_BYTES);
     for (uint8_t slot = 0; slot < Encounter::SLOT_COUNT; ++slot) cache[slot] = slot;
@@ -612,9 +258,7 @@ inline void LureStationRetentionTest(TestSuite &suite) {
     onStep(static_cast<uint16_t>(To1D(9, 2)));
     StepEventTest::setEncounterRng(nullptr);
     test.assert(gameState.state, GameState_t::BATTLE, "step starts encounter");
-    test.assert(LureStation::activeSteps(), 12, "starting step advances station first");
-    test.assert(LureStation::phase(0), static_cast<uint8_t>(LureStation::Phase::Ready),
-                "starting step reaches ready before battle");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "battle inherits no reservation");
     exitBattle();
     gameState.state = GameState_t::WORLD;
     suite.addTest(test);
@@ -632,7 +276,6 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     item::inventoryAdd(player.inventory, item::ItemKind::Consumable, 4, 2);
     item::keyItemUnlock(player.keyItems, 5);
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     const uint8_t leadId = player.party[0].id;
     const uint8_t leadHP = player.creatureHPs[0];
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 4,
@@ -643,8 +286,8 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(saveFileLoad(saved), true, "visit save loads");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(saved, 0, wire, SAVE_SNAPSHOT_BYTES);
-    test.assert(wire[8], 2, "saved identity byte");
-    test.assert(wire[9], 4, "saved progress byte");
+    test.assert(wire[8], 0, "saved identity byte");
+    test.assert(wire[9], 0, "saved progress byte");
     test.assert(saveFileValid(saved), true, "saved visit validates");
     test.assert(saved.lures[lure], 4, "held lure stays in saved total");
     test.assert(saved.consumables[4], 2, "consumables captured");
@@ -653,35 +296,23 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     LureStation::reset();
     player = Player();
     test.assert(SaveController::load(), true, "visit reloads");
-    test.assert(LureStation::activeSite(), 0, "reload restores site");
-    test.assert(LureStation::activeLure(), lure, "reload restores lure");
-    test.assert(LureStation::activeSteps(), 4, "reload restores progress");
-    test.assert(LureStation::boxFrame(), 5, "reload restores baited frame");
-    test.assert(item::heldLure(), lure, "reload rebuilds hold");
+    test.assert(LureStation::active(), false, "reload starts idle");
+    test.assert(LureStation::boxFrame(), 4, "reload idle frame");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "reload releases hold");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 4, "reload restores raw total");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 3, "reload reserves held unit");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 4, "reload frees entire stack");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Consumable, 4), 2, "reload restores consumables");
     test.assert(item::keyItemUnlocked(player.keyItems, 5), true, "reload restores key item");
     test.assert(player.party[0].id, leadId, "reload keeps stable lead");
     test.assert(player.creatureHPs[0], leadHP, "reload keeps stable party HP");
 
-    // Withdrawal after reload leaves the saved total unchanged.
-    LureStation::withdraw();
-    test.assert(LureStation::active(), false, "reload withdraw clears visit");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 4, "withdraw keeps total");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 4, "withdraw frees spendable");
-    test.assert(player.party[0].id, leadId, "withdraw keeps party");
-
-    // Legacy idle visit bytes save and reload as idle without touching totals.
+    // Idle visits save and reload as idle without touching totals.
     resetWorld();
     player.basic();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
     saveController();
     SaveFile idleSaved = {};
     test.assert(saveFileLoad(idleSaved), true, "idle save loads");
-    test.assert(idleSaved.stationIdentity, 0, "idle identity zero");
-    test.assert(idleSaved.stationProgress, 0, "idle progress zero");
-    LureStation::restore(idleSaved.stationIdentity, idleSaved.stationProgress);
     test.assert(LureStation::active(), false, "idle restore idle");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 2,
                 "idle reload keeps inventory");
@@ -694,12 +325,11 @@ inline void LureStationCutRecoveryTest(TestSuite &suite) {
     resetWorld();
     player.basic();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, item::lureId(0, 1), 1);
-    // Baseline committed checkpoint with idle station bytes.
+    // Baseline committed checkpoint outside a visit.
     saveController();
     const uint8_t lure = item::lureId(0, 1);
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     // Cut before commit: previous checkpoint (idle) stays authoritative.
     flashFakeSetWriteLimit(save_test_detail::SAVE_COMMIT_CUT - 1);
     SaveController::begin(GameState_t::WORLD);
@@ -709,23 +339,20 @@ inline void LureStationCutRecoveryTest(TestSuite &suite) {
     test.assert(LureStation::active(), false, "pre-commit cut keeps prior idle visit");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1,
                 "pre-commit cut keeps prior bag");
-    // Re-establish the visit and cut at/after commit: new visit publishes.
+    // A different wallet distinguishes the committed checkpoint.
+    player.coins = 17;
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 4; ++i) LureStation::onManualStep();
     flashFakeSetWriteLimit(save_test_detail::SAVE_COMMIT_CUT);
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 512 && saveInProgress(); ++i) SaveController::advance();
     flashFakeSetWriteLimit(-1);
     test.assert(SaveController::load(), true, "committed station cut reloads");
-    test.assert(LureStation::activeSite(), 0, "committed cut restores site");
-    test.assert(LureStation::activeLure(), lure, "committed cut restores lure");
-    test.assert(LureStation::activeSteps(), 4, "committed cut restores progress");
-    test.assert(item::heldLure(), lure, "committed cut rebuilds hold");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure), 1,
-                "committed cut keeps raw total");
-    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 0,
-                "committed cut reserves held unit");
+    test.assert(player.coins, 17, "committed cut publishes wallet");
+    test.assert(LureStation::active(), false, "committed cut stays idle");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "committed cut releases hold");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1,
+                "committed cut frees entire stack");
     suite.addTest(test);
 }
 
@@ -946,10 +573,8 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
-                "site 0 ready reveal");
+                "site 0 immediate reveal");
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     test.assert(LureZone::boxOfferName(0, s0, n0), true, "site 0 offer 0");
@@ -964,8 +589,9 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
                 "site 0 offer group");
     // Cancel and re-enter: same triple, no reroll on cancel.
     LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::active(), true, "cancel keeps ready visit");
+    test.assert(LureStation::active(), false, "cancel ends session");
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     uint8_t r0 = 0, r1 = 0, r2 = 0;
     uint24_t m0 = 0, m1 = 0, m2 = 0;
     LureZone::boxOfferName(0, r0, m0);
@@ -975,36 +601,31 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
                 "re-entry keeps same triple");
     test.assert(m0 == n0 && m1 == n1 && m2 == n2, true,
                 "re-entry keeps same cached names");
-    // Skip to choice then cancel: still active; re-enter same triple.
+    // Re-selecting the same lure after cancellation yields the same triple.
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Choice,
                 "skip reaches choice");
     LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::active(), true, "choice cancel keeps visit");
-    test.assert(item::heldLure(), lure, "choice cancel keeps hold");
+    test.assert(LureStation::active(), false, "cancel ends session");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "choice cancel releases hold");
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     LureZone::boxOfferName(0, r0, m0);
     test.assert(r0, static_cast<uint8_t>(9), "post-choice cancel same triple");
 
-    // Withdraw site 0, place same lure at site 1: same lure type maps to the
-    // site 1 triple (distinct habitat, not Rewards fallback).
-    LureStation::withdraw();
+    // Cancel and select the same lure at the other box.
+    LureStation::input(LureZone::PICKER_BTN_B);
     test.assert(item::inventorySpendableCount(player.inventory,
                                               item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(2), "withdraw releases hold");
+                static_cast<uint8_t>(2), "cancel releases hold");
     LureStation::open(1);
     test.assert(LureZone::pickerOpen(), true, "site 1 placement list opens");
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
                 "one compatible lure at site 1");
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.assert(LureStation::activeSite(), 1, "site 1 active");
-    for (uint8_t i = 0; i < 14; ++i) LureStation::onManualStep();
-    test.assert(LureStation::phase(1),
-                static_cast<uint8_t>(LureStation::Phase::Ready),
-                "site 1 ready at 14");
-    LureStation::open(1);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
-                "site 1 ready reveal");
+                "site 1 immediate reveal");
     LureZone::boxOfferName(0, r0, m0);
     LureZone::boxOfferName(1, r1, m1);
     LureZone::boxOfferName(2, r2, m2);
@@ -1013,16 +634,14 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
     test.assert(r2, static_cast<uint8_t>(12), "site 1 triple 2");
     test.assert(r0 != s0 && r1 != s1 && r2 != s2, true,
                 "same lure maps differently at site 1");
-    // Save/reload on ready site 1: stable triple, no reroll.
+    // Save/reload on site 1: stable triple, no reroll.
     saveController();
     LureStation::reset();
     item::inventoryClear(player.inventory);
-    test.assert(SaveController::load(), true, "site 1 ready reloads");
-    test.assert(LureStation::activeSite(), 1, "reload restores site 1");
-    test.assert(LureStation::phase(1),
-                static_cast<uint8_t>(LureStation::Phase::Ready),
-                "reload restores site 1 ready");
+    test.assert(SaveController::load(), true, "site 1 reloads");
+    test.assert(LureStation::active(), false, "reload clears site 1");
     LureStation::open(1);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
                 "reopen after reload reveal");
     LureZone::boxOfferName(0, s0, n0);
@@ -1042,10 +661,8 @@ inline void LureStationCommitTest(TestSuite &suite) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
-                "ready reveal before recruit");
+                "immediate reveal before recruit");
     // Reveal A skip -> Choice; incoming edge must not also select.
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Choice,
@@ -1124,7 +741,6 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     Test test(__func__);
     const uint8_t lure = item::lureId(0, 1);
     auto toConfirm = []() {
-        LureStation::open(0);
         LureStation::input(LureZone::PICKER_BTN_A); // reveal skip
         LureStation::input(LureZone::PICKER_BTN_A); // choice select
     };
@@ -1132,8 +748,6 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     // Stale cursor: cursor outside 0..2 is rejected without spending.
     resetWorld();
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     LureStation::input(LureZone::PICKER_BTN_A);
     LureZone::setBoxOfferCursor(3);
     LureStation::input(LureZone::PICKER_BTN_A); // Confirm with bad cursor
@@ -1141,52 +755,28 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::StaleOffer),
                 "stale cursor rejected");
-    test.assert(LureStation::active(), true, "stale cursor keeps ready visit");
-    test.assert(item::heldLure(), lure, "stale cursor keeps hold");
+    test.assert(LureStation::active(), false, "stale cursor clears session");
+    test.assert(LureStation::openOverlay(), false, "stale cursor closes");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "stale cursor releases hold");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(1), "stale cursor spends nothing");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
                 "stale cursor stores nothing");
 
-    // Stale phase: progress no longer ready at commit.
+    // Reload during confirmation invalidates both the choice and the hold.
     resetWorld();
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
     toConfirm();
-    test.assert(LureStation::page(), LureStation::Page::Confirm,
-                "ready confirm before phase stale");
-    LureStation::restore(static_cast<uint8_t>((0 << 5) | (lure + 1)), 11);
+    LureStation::reset();
     LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::takePendingResult(),
-                static_cast<uint8_t>(LureZone::BoxResult::StaleOffer),
-                "non-ready phase rejected at commit");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(1), "stale phase spends nothing");
-    test.assert(item::heldLure(), lure, "stale phase keeps hold");
-    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
-                "stale phase stores nothing");
-
-    // Stale site identity: active site changed from the opened site.
-    resetWorld();
-    placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    toConfirm();
-    LureStation::restore(static_cast<uint8_t>((1 << 5) | (lure + 1)), 14);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::takePendingResult(),
-                static_cast<uint8_t>(LureZone::BoxResult::StaleOffer),
-                "site mismatch rejected at commit");
-    test.assert(LureStation::activeSite(), 1, "stale commit preserves active site");
-    test.assert(item::heldLure(), lure, "stale site keeps hold");
-    test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(1), "stale site spends nothing");
-    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
-                "stale site stores nothing");
+    test.assert(LureStation::openOverlay(), false, "restore closes confirmation");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "no stale outcome");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "restore releases bait");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0), "restore stores nothing");
 
     // Stale reserved identity: held lure lost.
     resetWorld();
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
     toConfirm();
     item::setHeldLure(LureStation::LURE_NONE);
     LureStation::input(LureZone::PICKER_BTN_A);
@@ -1201,7 +791,6 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     // Stale offer cache: cache identity replaced after reveal.
     resetWorld();
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
     toConfirm();
     test.assert(LureZone::openStationOffers(0, 0, item::lureId(1, 0)), true,
                 "replace station offer cache");
@@ -1209,8 +798,9 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::StaleOffer),
                 "stale cached lure identity rejected");
-    test.assert(LureStation::active(), true, "stale cache keeps visit");
-    test.assert(item::heldLure(), lure, "stale cache keeps hold");
+    test.assert(LureStation::active(), false, "stale cache clears session");
+    test.assert(LureStation::openOverlay(), false, "stale cache closes");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "stale cache releases hold");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(1), "stale cache spends nothing");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
@@ -1221,8 +811,6 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     offerLevelFixture();
     resetWorld();
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     uint8_t slot = 77;
     test.assert(static_cast<uint8_t>(LureZone::boxCommit(
                     LureZone::BoxOffer{lure, 1, 0, 3}, slot)),
@@ -1232,7 +820,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(1), "stale species spends nothing");
     // Site 1 does not support lure type 1 (group 2): unsupported triple refuses.
-    LureStation::withdraw();
+    LureStation::input(LureZone::PICKER_BTN_B);
     const uint8_t water = item::lureId(1, 0);
     resetWorld();
     placeLure(1, water);
@@ -1243,7 +831,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(LureZone::openStationOffers(1, 1, water), false,
                 "unsupported station group offer refused");
 
-    // JournalBlocked refusal keeps ready visit and hold; SAVE drains the
+    // JournalBlocked refusal releases the lure; SAVE drains the
     // journal; retry stores exactly one record and spends one unit.
     offerLevelFixture();
     resetWorld();
@@ -1256,42 +844,37 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     const uint16_t pendingCount = journalCount();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
     toConfirm();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::JournalBlocked),
                 "journal refusal result");
-    test.assert(LureStation::active(), true, "journal refusal keeps ready visit");
-    test.assert(LureStation::phase(0),
-                static_cast<uint8_t>(LureStation::Phase::Ready),
-                "journal refusal keeps phase ready");
-    test.assert(LureStation::activeSteps(), static_cast<uint8_t>(12),
-                "journal refusal keeps progress");
-    test.assert(item::heldLure(), lure, "journal refusal restores hold");
+    test.assert(LureStation::active(), false, "journal refusal clears session");
+    test.assert(LureStation::openOverlay(), false, "journal refusal closes");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "journal refusal releases hold");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(2), "journal refusal keeps raw total");
     test.assert(item::inventorySpendableCount(player.inventory,
                                               item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(1), "journal refusal keeps reservation");
+                static_cast<uint8_t>(2), "journal refusal frees stack");
     test.assert(journalCount(), pendingCount, "journal refusal writes nothing");
     test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
                 "refusal outcome consumed once");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(16),
                 "journal refusal stores nothing");
-    // SAVE, reload, and retry the same ready station choice.
+    // SAVE, reload, and retry the same station choice.
     saveController();
     LureStation::reset();
     item::inventoryClear(player.inventory);
-    test.assert(SaveController::load(), true, "ready refusal checkpoint reloads");
-    test.assert(LureStation::phase(0),
-                static_cast<uint8_t>(LureStation::Phase::Ready),
-                "reload keeps ready visit for retry");
+    test.assert(SaveController::load(), true, "refusal checkpoint reloads");
+    test.assert(LureStation::active(), false, "retry starts idle");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(2), "reload keeps raw lure total");
     test.assert(item::inventorySpendableCount(player.inventory,
                                               item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(1), "reload keeps held reservation");
+                static_cast<uint8_t>(2), "reload frees stack");
+    LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     toConfirm();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
@@ -1312,7 +895,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(storeRead(16, retried), true, "retry uses next stable slot");
     test.assert(retried.id, static_cast<uint8_t>(9), "retry stores offered species");
 
-    // CollectionFull refusal keeps ready visit/hold and writes nothing.
+    // CollectionFull refusal releases the lure and writes nothing.
     resetWorld();
     StoreRecord fill = {};
     fill.id = 0;
@@ -1325,22 +908,21 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     }
     test.assert(journalCount(), static_cast<uint16_t>(0), "full store saved clean");
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
     toConfirm();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::CollectionFull),
                 "full collection station refusal");
-    test.assert(LureStation::active(), true, "collection full keeps ready visit");
-    test.assert(item::heldLure(), lure, "collection full keeps hold");
+    test.assert(LureStation::active(), false, "collection full clears session");
+    test.assert(LureStation::openOverlay(), false, "collection full closes");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "collection full releases hold");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(1), "collection full keeps raw total");
     test.assert(journalCount(), static_cast<uint16_t>(0),
                 "collection full writes nothing");
-    LureStation::withdraw();
     test.assert(item::inventorySpendableCount(player.inventory,
                                               item::ItemKind::Lure, lure),
-                static_cast<uint8_t>(1), "withdraw after full refusal frees lure");
+                static_cast<uint8_t>(1), "full refusal frees lure");
     suite.addTest(test);
 }
 
@@ -1352,9 +934,7 @@ inline void LureStationRevealTest(TestSuite &suite) {
     resetWorld();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
     placeLure(0, lure);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
-    test.assert(LureStation::page(), LureStation::Page::Reveal, "ready reveal");
+    test.assert(LureStation::page(), LureStation::Page::Reveal, "immediate reveal");
     test.assert(LureStation::revealStep(), static_cast<uint8_t>(0),
                 "reveal starts first front");
     uint8_t triple[3] = {};
@@ -1387,11 +967,12 @@ inline void LureStationRevealTest(TestSuite &suite) {
     test.assert(shown, triple[2], "fronts follow offered order");
     test.assert(shownName, names[2], "shown name is cached offer name");
 
-    // Back out mid-reveal preserves the visit; re-entry restarts the watch.
+    // Cancel mid-reveal and select again to restart the watch.
     LureStation::input(LureZone::PICKER_BTN_B);
     test.assert(LureStation::openOverlay(), false, "reveal B backs out");
-    test.assert(LureStation::active(), true, "reveal B preserves visit");
+    test.assert(LureStation::active(), false, "cancel ends session");
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.assert(LureStation::revealStep(), static_cast<uint8_t>(0),
                 "re-entry restarts reveal");
 
@@ -1409,12 +990,13 @@ inline void LureStationRevealTest(TestSuite &suite) {
         test.assert(n, names[i], "skip keeps same names");
     }
     LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::active(), true, "skipped choice B preserves visit");
+    test.assert(LureStation::active(), false, "cancel ends session");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
                 "skip spends nothing");
 
     // Watched path completes into the same Choice without any edge.
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     for (uint8_t i = 0; i < 48; ++i) LureStation::input(0);
     test.assert(LureStation::page(), LureStation::Page::Choice,
                 "watched reveal completes to choice");
@@ -1458,11 +1040,24 @@ inline void LureStationDrawTest(TestSuite &suite) {
     Test test(__func__);
     resetWorld();
     const uint8_t lure = item::lureId(2, 1); // Trail Wind route 2
+    placeLure(0, lure);
+    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::input(LureZone::PICKER_BTN_DOWN);
+    LureStation::input(LureZone::PICKER_BTN_B);
+    test.assert(LureStation::page(), LureStation::Page::DrawConfirm, "full-stack test reaches DRAW preview");
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 12, item::COUNT_MAX);
+    test.assert(LureStation::drawFull(), true, "reward stack filled before confirmation");
+    LureStation::input(LureZone::PICKER_BTN_A);
+    test.assert(LureStation::openOverlay(), false, "failed DRAW closes");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "failed DRAW releases hold");
+    test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "failed DRAW refunds nothing and spends nothing");
+    test.assert(player.inventory.lures[12], item::COUNT_MAX, "failed DRAW leaves reward stack unchanged");
+    test.assert(item::lureRouteUsed(2), false, "failed DRAW leaves route unused");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "failed DRAW queues no KEEP outcome");
+    resetWorld();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     test.assert(LureStation::drawAvailable(), false, "unmatched visitor cannot draw");
     test.assert(LureZone::boxOfferDrawCursor(), static_cast<uint8_t>(1),
                 "draw visitor cursor");
@@ -1491,6 +1086,9 @@ inline void LureStationDrawTest(TestSuite &suite) {
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, lure),
                 static_cast<uint8_t>(1), "draw consumes held bait");
     test.assert(item::lureRouteUsed(2), true, "draw marks route used");
+    test.assert(item::heldLure(), LureStation::LURE_NONE, "draw releases bait");
+    test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "draw queues no KEEP outcome");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0), "draw recruits nobody");
     suite.addTest(test);
 }
 
@@ -1498,12 +1096,9 @@ inline void LureStationSuite(TestRunner &runner) {
     TestSuite suite("Lure station contract");
     LureStationContractTest(suite);
     LureStationStateTest(suite);
-    LureStationIdentityBoundsTest(suite);
-    LureStationCompetingSitesTest(suite);
     LureStationPhaseContractTest(suite);
     LureStationHeldInventoryTest(suite);
-    LureStationInteractionTest(suite);
-    LureStationRetentionTest(suite);
+    LureStationEncounterTest(suite);
     LureStationDurableStateTest(suite);
     LureStationCutRecoveryTest(suite);
     LureStationHeldDisplayTest(suite);

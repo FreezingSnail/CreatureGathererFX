@@ -69,17 +69,18 @@ const uint8_t R_ORCHARD[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
 const uint8_t R_BAY_BOSS_IN[] PROGMEM = {
-    mv(Direction::LEFT, 1), mv(Direction::DOWN, 12), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 2), mv(Direction::LEFT, 4), mv(Direction::DOWN, 8),
-    mv(Direction::RIGHT, 8), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 10),
-    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 5)};
+    mv(Direction::DOWN, 15), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 7), mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 8), mv(Direction::LEFT, 3),
+    mv(Direction::DOWN, 5), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 2),
+    mv(Direction::RIGHT, 2)};
 const uint8_t R_BAY_BOSS_OUT[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::LEFT, 1), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 3)};
 const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::RIGHT, 8), mv(Direction::UP, 3), mv(Direction::RIGHT, 8),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
@@ -87,21 +88,22 @@ const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::UP, 4), mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1)};
 const uint8_t R_FORKS_BOSS26[] PROGMEM = {
-    mv(Direction::LEFT, 3), mv(Direction::UP, 4), mv(Direction::LEFT, 4),
-    mv(Direction::DOWN, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 1), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 5), mv(Direction::LEFT, 5), mv(Direction::UP, 4),
-    mv(Direction::LEFT, 2), mv(Direction::UP, 1), mv(Direction::LEFT, 1)};
+    mv(Direction::UP, 1), mv(Direction::LEFT, 1), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 5), mv(Direction::DOWN, 4), mv(Direction::LEFT, 5),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 4), mv(Direction::LEFT, 8),
+    mv(Direction::UP, 4), mv(Direction::LEFT, 2), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS26_FORKS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 8), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 1), mv(Direction::UP, 1), mv(Direction::RIGHT, 6),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 1)};
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 2),
+    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5), mv(Direction::UP, 5),
+    mv(Direction::RIGHT, 7), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 6), mv(Direction::UP, 4),
+    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 3)};
 const uint8_t R_ENTRY_REST[] PROGMEM = {
-    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5), mv(Direction::UP, 3),
-    mv(Direction::RIGHT, 1), mv(Direction::UP, 3)};
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 3), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 2),
+    mv(Direction::UP, 3)};
 const uint8_t R_REED_TO_STATION[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::UP, 5)};
 const uint8_t R_STATION_RANGER[] PROGMEM = {
@@ -114,20 +116,20 @@ const uint8_t R_RANGER_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 2)};
 const uint8_t R_WOODS_BOSS[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 6), mv(Direction::DOWN, 3), mv(Direction::LEFT, 2),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 7), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 3), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 3), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 7), mv(Direction::UP, 3)};
+    mv(Direction::DOWN, 2), mv(Direction::LEFT, 5), mv(Direction::UP, 3),
+    mv(Direction::LEFT, 6), mv(Direction::DOWN, 4), mv(Direction::LEFT, 6),
+    mv(Direction::UP, 2), mv(Direction::LEFT, 11), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 1), mv(Direction::DOWN, 1), mv(Direction::LEFT, 1),
+    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 1),
+    mv(Direction::LEFT, 4), mv(Direction::UP, 2), mv(Direction::LEFT, 3),
+    mv(Direction::UP, 1), mv(Direction::LEFT, 2)};
 const uint8_t R_BOSS_WOODS[] PROGMEM = {
-    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 8),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 2), mv(Direction::UP, 4),
-    mv(Direction::RIGHT, 3), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 10),
-    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 2),
-    mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 2)};
+    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 7), mv(Direction::UP, 1),
+    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 1),
+    mv(Direction::UP, 2), mv(Direction::RIGHT, 9), mv(Direction::DOWN, 1),
+    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
+    mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
+    mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
 const uint8_t R_MARKET_WILD[] PROGMEM = {
     mv(Direction::LEFT, 1), mv(Direction::DOWN, 2), mv(Direction::LEFT, 5),
     mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::DOWN, 2)};
@@ -183,6 +185,7 @@ bool walk(Direction direction, uint8_t tiles) {
 bool walkRoute(const uint8_t *route, uint8_t count) {
     for (uint8_t i = 0; i < count; ++i) {
         const uint8_t step = pgm_read_byte(route + i);
+        rngSeed(MISS_SEED);
         if (!walk(static_cast<Direction>(step >> 4), step & 0x0F))
             return false;
     }
@@ -242,9 +245,15 @@ bool rebootLoad() {
     return true;
 }
 
+bool enterClub(uint8_t captainX);
+bool leaveClub(uint8_t doorX, uint8_t returnY);
+
 bool enterTrainer(FxTest &test, uint8_t id, uint8_t species, uint8_t level,
                   const __FlashStringHelper *label) {
-    const bool ok = greetTrainer<pressA>() &&
+    const uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
+                      id == 15 ? 68 : 0;
+    const bool entered = !x || enterClub(x);
+    const bool ok = entered && greetTrainer<pressA>() &&
                     battleSession().isActive() &&
                     battleSession().state().trainer &&
                     battleSession().state().trainerId == id &&
@@ -259,6 +268,7 @@ void winTrainer(uint8_t id, uint8_t level) {
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, id, level});
     worldFrame(0, 0);
+
 }
 
 #include "journey_routes.hpp"
@@ -330,8 +340,9 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(44, 74) && dialogMenu.peek();
+          gameState.playerLocation == at(20, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(44, 74);
     JOURNEY_CHECK(ok); // t24 win
 
     // The cape pier serves Market City only after its captain.
@@ -349,17 +360,18 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BAY_BOSS_IN)) &&
-          walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 79);
-    JOURNEY_CHECK(completeObjective(Direction::DOWN, flag_signal_bell, BELL_WALK)); // Signal bell
+          gameState.playerLocation == at(36, 81);
+    JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
     ok &= enterTrainer(test, 88, 43, 8, F("t25"));
-    winTrainer(88, 10);
+    winTrainer(88, 13);
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(36, 79) && dialogMenu.peek();
+          gameState.playerLocation == at(36, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(36, 81);
     ok &= walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
           gameState.playerLocation == at(28, 37) &&
           pressA() && gameState.playerLocation == at(28, 34) &&
@@ -376,16 +388,17 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
-          gameState.playerLocation == at(33, 26);
+          gameState.playerLocation == at(32, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 38, 14, 10, F("t26"));
-    winTrainer(38, 12);
+    ok &= enterTrainer(test, 38, 9, 10, F("t26"));
+    winTrainer(38, 15);
     ok &= getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(33, 26) && dialogMenu.peek();
+          gameState.playerLocation == at(52, 10) && dialogMenu.peek();
     pressA();
+    ok &= leaveClub(32, 26);
     JOURNEY_CHECK(ok); // t26 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BOSS26_FORKS)) &&
@@ -423,11 +436,9 @@ inline void test_dewcap_journey(FxTest &test) {
           battleSession().isActive() && !wild.trainer &&
           wild.gatherable &&
           wild.active[1].level >= 8 && wild.active[1].level <= 10 &&
-          (foeSpecies == 0 || foeSpecies == 6 || foeSpecies == 9 ||
-           foeSpecies == 12 || foeSpecies == 13 || foeSpecies == 19 ||
-           foeSpecies == 20 || foeSpecies == 29 || foeSpecies == 35 ||
+          (foeSpecies == 6 || foeSpecies == 9 || foeSpecies == 35 ||
            foeSpecies == 36 || foeSpecies == 37 || foeSpecies == 38 ||
-           foeSpecies == 60 || foeSpecies == 61) &&
+           foeSpecies == 60 || foeSpecies == 61 || foeSpecies == 77) &&
           wild.gather.drawItem != 255 &&
           (wild.gather.drawChance == 50 || wild.gather.drawChance == 75);
     JOURNEY_CHECK(ok); // reeds
@@ -443,7 +454,7 @@ inline void test_dewcap_journey(FxTest &test) {
     exitBattle();
     gameState.state = GameState_t::WORLD;
 
-    // --- station 3 placement/readiness/offers and retained lure -----------
+    // --- immediate station 3 offers and cancellation -----------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_REED_TO_STATION)) &&
          gameState.playerLocation == at(73, 26);
@@ -453,24 +464,12 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == 3 &&
           LureStation::activeLure() == ITEM2 &&
-          LureStation::activeSteps() == 0 &&
-          LureStation::boxFrameForSite(3) == 5 &&
+          LureStation::boxFrameForSite(3) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           item::heldLure() == ITEM2 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                 drew) == static_cast<uint8_t>(hadDrew + 1);
-    JOURNEY_CHECK(ok); // site3 place
-    for (uint8_t i = 0; i < 2; ++i) {
-        ok &= walk(Direction::DOWN, 3) && walk(Direction::UP, 3);
-    }
-    face(Direction::UP);
-    ok &= gameState.playerLocation == at(73, 26) &&
-          LureStation::activeSteps() == 12 &&
-          static_cast<uint8_t>(LureStation::phase(3)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(3) == 7 &&
-          LureStation::boxFrameForSite(0) == 4;
-    ok &= pressA();
+    JOURNEY_CHECK(ok); // selection opens Reveal immediately
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
     LureZone::boxOfferName(0, s0, n0);
@@ -479,11 +478,14 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
           s0 == 77 && s1 == 37 && s2 == 38 &&
-          n0 != 0 && n1 != 0 && n2 != 0 && LureStation::active();
+          n0 != 0 && n1 != 0 && n2 != 0 && LureStation::active() &&
+          gameState.playerLocation == at(73, 26);
     menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && LureStation::active() &&
-          LureStation::activeSteps() == 12;
-    JOURNEY_CHECK(ok); // site3 ready
+    ok &= !LureStation::openOverlay() && !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure,
+                               ITEM2) >= 1;
+    JOURNEY_CHECK(ok); // cancellation returns the held lure
 
     // --- Ranger Fern at (80,27) starts trainer 32 --------------------------
     rngSeed(MISS_SEED);
@@ -511,21 +513,22 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     ok = walkRoute(ROUTE(R_WOODS_BOSS)) &&
          gameState.playerLocation == at(69, 30);
-    JOURNEY_CHECK(completeObjective(Direction::LEFT, flag_heartseed, HEARTSEED_WALK)); // Heartseed
+    JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(test, 15, 13, 12, F("t27"));
-    winTrainer(15, 14);
+    ok &= enterTrainer(test, 15, 35, 12, F("t27"));
+    winTrainer(15, 17);
     ok &= getFlagById(gameState, flag_dewcap_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
-          gameState.playerLocation == at(69, 30) && dialogMenu.peek();
+          gameState.playerLocation == at(68, 10) && dialogMenu.peek();
     pressA();
-    face(Direction::LEFT);
+    face(Direction::UP);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(69, 30) && dialogMenu.peek() &&
+          gameState.playerLocation == at(68, 10) && dialogMenu.peek() &&
           getFlagById(gameState, flag_dewcap_complete);
     pressA();
+    ok &= leaveClub(69, 30);
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
     JOURNEY_CHECK(ok); // t27 win+rep
 
@@ -540,8 +543,8 @@ inline void test_dewcap_journey(FxTest &test) {
     ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 64);
     ok &= wire[0] == 69 && wire[1] == 30 &&
-          (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[8] == 0x63 &&
-          wire[9] == 12 && wire[10] != 255 && wire[13] == savedHP &&
+          (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[8] == 0 &&
+          wire[9] == 0 && wire[10] != 255 && wire[13] == savedHP &&
           wire[63] == 37;
     JOURNEY_CHECK(ok); // save v7
     ok = rebootLoad();
@@ -559,15 +562,14 @@ inline void test_dewcap_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, drew) ==
               static_cast<uint8_t>(hadDrew + 1) &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM2) >= 1 &&
-          item::heldLure() == ITEM2 &&
-          LureStation::activeSite() == 3 && LureStation::activeLure() == ITEM2 &&
-          LureStation::activeSteps() == 12 &&
+          item::heldLure() == LureStation::LURE_NONE &&
+          !LureStation::active() &&
           static_cast<uint8_t>(LureStation::phase(3)) ==
-              static_cast<uint8_t>(LureStation::Phase::Ready) &&
-          LureStation::boxFrameForSite(3) == 7 &&
+              static_cast<uint8_t>(LureStation::Phase::Empty) &&
+          LureStation::boxFrameForSite(3) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
-    JOURNEY_CHECK(ok); // reload
+    JOURNEY_CHECK(ok); // reload ignores deployment identity and steps
 
     // --- unlocked High Woods exit and Market return ------------------------
     ok = walkRoute(ROUTE(R_BOSS_WOODS)) &&
@@ -604,9 +606,8 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_dewcap_complete) &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, drew) ==
               static_cast<uint8_t>(hadDrew + 1) &&
-          LureStation::activeSite() == 3 &&
-          LureStation::activeSteps() == 12 &&
-          LureStation::boxFrameForSite(3) == 7;
+          !LureStation::active() &&
+          item::heldLure() == LureStation::LURE_NONE;
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // recover closed

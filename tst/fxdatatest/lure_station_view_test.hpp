@@ -59,9 +59,6 @@ inline void run(FxTest &test) {
     LureStation::open(0);
     test.expectEq(LureZone::pickerOpen(), true, F("place list"));
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.expectEq(LureStation::active(), true, F("placed"));
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(0);
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal),
                   F("reveal page"));
@@ -80,11 +77,12 @@ inline void run(FxTest &test) {
     paint();
     test.expectEq(matchesExpected(kExpectedChoice), true,
                   F("skip choice exact framebuffer"));
-    // B backs out preserving the active visit; re-entry restarts the watch.
+    // B cancels the session. Selecting again restarts the watch.
     LureStation::input(LureZone::PICKER_BTN_B);
     test.expectEq(LureStation::openOverlay(), false, F("choice B closes"));
-    test.expectEq(LureStation::active(), true, F("choice B keeps visit"));
+    test.expectEq(LureStation::active(), false, F("choice B closes session"));
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     paint();
     test.expectEq(matchesExpected(kExpectedReveal9), true,
                   F("reentry reveal step0 exact framebuffer"));

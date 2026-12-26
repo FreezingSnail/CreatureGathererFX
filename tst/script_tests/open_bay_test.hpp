@@ -56,6 +56,9 @@ inline void OpenBayTest(TestRunner &runner) {
                              To1D(149,184), To1D(50,47), To1D(123,45), To1D(81,49)})
             test.assert(bool(seen[p]), cleared == 7, "both ends, tunnels and islands require ending");
         todo.push(home);
+        for (uint8_t region = 0; region < 7; ++region)
+            test.assert(bool(seen[To1D(20 + 16 * region, 10)]), cleared >= region,
+                        "club access follows region progression");
         back[home] = true;
         while (!todo.empty()) {
             const auto p = todo.front();

@@ -37,9 +37,9 @@ test('use the authored trainer kit even when the species default differs', () =>
   const data=campaignData();
   assert.deepEqual(data.legs.map(l=>l.captain.length),Array(7).fill(3));
   const boss=data.legs[1].captain[2];
-  assert.deepEqual(boss.moves,[1,3]);
+  assert.deepEqual(boss.moves,[0]);
   assert.notDeepEqual(boss.moves,data.roster[boss.id].moves);
-  assert.equal(data.legs.reduce((n,l)=>n+Math.round(l.natural*10),0),123);
+  assert.equal(data.legs.reduce((n,l)=>n+Math.round(l.natural*10),0),163);
   assert.equal(data.draw(0,0).chance,75);
 });
 

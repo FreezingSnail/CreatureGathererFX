@@ -212,9 +212,7 @@ __attribute__((noinline)) inline void runShopChain()
     shopMenuInput(INVENTORY_MENU_B);
 }
 
-// LS6: paint the station placement list (cancel/place), status/withdraw,
-// busy view, 12 manual steps, VM station guard/request, ready reveal cache ->
-// skip -> choice -> confirm/boxCommit -> store chain.
+// Paint picker cancellation, the VM guard, reveal, choice, confirmation and store.
 __attribute__((noinline)) inline void runStationChain()
 {
     player = Player();
@@ -228,20 +226,9 @@ __attribute__((noinline)) inline void runStationChain()
     LureStation::open(0);
     LureZone::drawOverlay();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    LureStation::open(0);
-    LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_B);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    LureStation::open(0);
-    LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    for (uint8_t i = 0; i < 12; ++i) LureStation::onManualStep();
-    LureStation::open(1);
-    LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_B);
-    static const uint8_t stationGuard[] = {28, 0, 3, 2, 27, 0, 0};
+    static const uint8_t stationGuard[] = {28, 0, 0, 2, 27, 0, 0};
     ScriptVm vm;
     vm.runBody(stationGuard, static_cast<uint8_t>(sizeof(stationGuard)),
                EventFacts());
@@ -258,6 +245,7 @@ __attribute__((noinline)) inline void runStationChain()
     vm.runBody(defeatedBody, static_cast<uint8_t>(sizeof(defeatedBody)),
                EventFacts());
     LureStation::open(0);
+    LureZone::pickerInput(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay();
     // LS7 watched reveal: paint each front, then idle-tick into Choice.
     for (uint8_t tick = 0; tick < 48; ++tick) {
