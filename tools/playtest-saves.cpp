@@ -577,7 +577,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("postgame_west", "Postgame West",
-            "At the postgame west landing (74,64) with Lv22 party and all flags set; test the west island chain and return ferry.",
+            "At the postgame west landing (74,64) with Lv22 party and all captains beaten; test the west island chain and return ferry.",
             "postgame", "postgame", 74, 64);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -593,7 +593,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("postgame_east", "Postgame East",
-            "At the postgame east landing (99,50) with Lv24 party and all flags set; test the east islands and all 14 lure designs.",
+            "At the postgame east landing (99,50) with Lv24 party and all captains beaten; test the east islands and all 14 lure designs.",
             "postgame", "postgame", 99, 50);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,

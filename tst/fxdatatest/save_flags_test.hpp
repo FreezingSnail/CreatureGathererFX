@@ -21,6 +21,7 @@
 extern uint16_t flag_fossil_complete;
 extern uint16_t flag_heartseed;
 extern uint16_t flag_gift;
+extern uint16_t flag_witness_stamp;
 extern uint16_t flag_lesson;
 
 inline void saveFlagsRunSave()
@@ -82,7 +83,8 @@ inline void test_save_flags(FxTest &test)
     FX::eraseSaveBlock(48);
     FX::waitWhileBusy();
     storeFresh();
-    uint8_t flagsAndNeighbor[2] = {0x5a, 0xc7};
+    uint8_t flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY) + 1] = {0x5a};
+    flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)] = 0xc7;
     uint8_t *originalFlags = gameState.flags;
     gameState.flags = flagsAndNeighbor;
     Arduboy2Base::sBuffer[0] = 0xa5;
@@ -103,11 +105,12 @@ inline void test_save_flags(FxTest &test)
     Arduboy2Base::sBuffer[0] = 0x3c;
     test.expectEq(SaveController::load(), true, F("shipping save loads"));
     test.expectEq(flagsAndNeighbor[0], 0x5a, F("generated flag byte is restored"));
-    test.expectEq(flagsAndNeighbor[1], 0xc7, F("neighbor byte is unchanged by restore"));
+    test.expectEq(flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)], 0xc7, F("neighbor byte is unchanged by restore"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0x3c, F("load preserves framebuffer byte zero"));
     gameState.flags = originalFlags;
 
     FLAG_BIT_ARRAY[0] = 0x69;
+    setFlagById(gameState, flag_witness_stamp);
     Arduboy2Base::sBuffer[0] = 0xa5;
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
@@ -120,9 +123,11 @@ inline void test_save_flags(FxTest &test)
         test.expectEq(snapshot.flags[i], 0, F("generated pointer leaves padding zero"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0xa5, F("generated flag save preserves framebuffer"));
 
+    clearFlagById(gameState, flag_witness_stamp);
     FLAG_BIT_ARRAY[0] = 0;
     Arduboy2Base::sBuffer[0] = 0x3c;
     test.expectEq(SaveController::load(), true, F("generated flag pointer save loads"));
+    test.expectEq(getFlagById(gameState, flag_witness_stamp), true, F("island award survives reload"));
     test.expectEq(FLAG_BIT_ARRAY[0], 0x69, F("real generated flag byte round-trips"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0x3c, F("generated flag load preserves framebuffer"));
 

@@ -5,9 +5,10 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 331, { 0x02, 0x5D, 0x29, 0x28 } },
+    { 1548, { 0x02, 0x67, 0xC1, 0x1D } },
+    { 1549, { 0x02, 0x67, 0xC1, 0x1D } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 1;
+constexpr uint16_t scriptSlotFixtureCount = 2;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -57,6 +58,13 @@ constexpr uint8_t flag_wind_p5 = 26;
 constexpr uint8_t flag_wind_stamp = 27;
 constexpr uint8_t flag_windwatch_bram = 28;
 constexpr uint8_t flag_windwatch_paid = 29;
+constexpr uint8_t flag_witness_p20 = 30;
+constexpr uint8_t flag_witness_p21 = 31;
+constexpr uint8_t flag_witness_p22 = 32;
+constexpr uint8_t flag_witness_p23 = 33;
+constexpr uint8_t flag_witness_p24 = 34;
+constexpr uint8_t flag_witness_p25 = 35;
+constexpr uint8_t flag_witness_stamp = 36;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

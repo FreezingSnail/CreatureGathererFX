@@ -503,6 +503,74 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(wind);
 
+    Test islands("Six island voices: distinct visits and one club award");
+    {
+        extern uint16_t flag_witness_p20, flag_witness_p21, flag_witness_p22;
+        extern uint16_t flag_witness_p23, flag_witness_p24, flag_witness_p25;
+        extern uint16_t flag_witness_stamp;
+        ScriptVm vm = {};
+        struct Voice {
+            uint16_t from, target, flag;
+            const char *name, *hint;
+        };
+        const Voice locals[] = {
+            {To1D(99, 58), To1D(99, 57), flag_witness_p20, "Birdwatcher Ivo", "Find Ivo"},
+            {To1D(67, 65), To1D(67, 64), flag_witness_p21, "Diver Una", "Find Una"},
+            {To1D(71, 45), To1D(71, 44), flag_witness_p22, "Hedge keeper Eli", "Find Eli"},
+            {To1D(102, 47), To1D(102, 46), flag_witness_p23, "Carver Pia", "Find Pia"},
+            {To1D(48, 48), To1D(48, 47), flag_witness_p24, "Rigger Moss", "Find Moss"},
+            {To1D(120, 61), To1D(120, 60), flag_witness_p25, "Star reader Soli", "Find Soli"},
+        };
+        const auto desk = To1D(44, 76);
+        const auto examiner = To1D(44, 77);
+        auto talk = [&](uint16_t from, uint16_t target, const char *prefix) {
+            dialogMenu.clear();
+            gameState.playerLocation = from;
+            uint8_t slot[128];
+            if (!loadSlot(islands, Chunk::chunkOfLocation(from), slot)) return;
+            const auto request = vm.runLocal(slot, from, target, EventFacts());
+            assertRequest(islands, request, EventRequestKind::None, 0, 0, 0, "talk on face");
+            islands.assert(dialogMenu.dialogCount, uint8_t(target == examiner ? 1 : 2), prefix);
+            islands.assert(textString(dialogText(0)).find(prefix) != std::string::npos, true, prefix);
+        };
+        auto check = [&](uint8_t visited, bool awarded) {
+            for (uint8_t i = 0; i < 6; ++i) {
+                islands.assert(getFlagById(gameState, locals[i].flag),
+                               bool(visited & (1 << i)), "credit each island once");
+            }
+            islands.assert(getFlagById(gameState, flag_witness_stamp), awarded, "club award on request");
+        };
+
+        // Leave each island out in turn. In the final run complete all visits
+        // before ever speaking to the examiner.
+        for (uint8_t run = 0; run <= 6; ++run) {
+            resetState(desk);
+            const uint8_t last = run % 6;
+            uint8_t visited = 0;
+            for (uint8_t step = 1; step < 6; ++step) {
+                const uint8_t i = (last + step) % 6;
+                const auto &local = locals[i];
+                talk(local.from, local.target, local.name);
+                visited |= 1 << i;
+                check(visited, false);
+                talk(local.from, local.target, local.name);
+                check(visited, false);
+            }
+            if (run < 6) {
+                talk(desk, examiner, locals[last].hint);
+                check(visited, false);
+            }
+            talk(locals[last].from, locals[last].target, locals[last].name);
+            check(0x3F, false);
+            talk(desk, examiner, "Correspondent!");
+            check(0x3F, true);
+            talk(desk, examiner, "already earned.");
+            check(0x3F, true);
+        }
+    }
+    suite.addTest(islands);
+
+
     Test harbor("Harbor watch: deliver the report, ring the bell, claim one Tooth");
     {
         ScriptVm vm = {};

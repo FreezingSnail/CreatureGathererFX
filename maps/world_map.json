@@ -11426,7 +11426,7 @@
    19,
    419,
    28,
-   19,
+   149,
    28,
    19,
    129,
@@ -11973,7 +11973,7 @@
    28,
    225,
    28,
-   28,
+   342,
    28,
    28,
    28,
@@ -12177,7 +12177,7 @@
    333,
    64,
    29,
-   368,
+   225,
    29,
    29,
    28,
@@ -14808,7 +14808,7 @@
    129,
    129,
    28,
-   19,
+   54,
    129,
    129,
    29,
@@ -15603,7 +15603,7 @@
    443,
    28,
    28,
-   443,
+   269,
    28,
    28,
    28,
@@ -16582,7 +16582,7 @@
    64,
    419,
    28,
-   28,
+   132,
    28,
    36,
    17,
@@ -19913,7 +19913,7 @@
    66,
    73,
    19,
-   19,
+   78,
    28,
    26,
    26,
@@ -67225,6 +67225,48 @@
    "x": 19,
    "y": 73,
    "script": "on face; if flag_windwatch_paid say {All boats home.|Hear those horns?}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; if !flag_windwatch_bram say {Three boats lost|in this fog!}; set flag_windwatch_bram; if !flag_signal_bell say {Ring the bell in|Sunken Works.|Enter just east|of me. Come back!}; if !flag_signal_bell stop; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|All three boats|heard your bell|and made it home!};"
+  },
+  {
+   "id": 336,
+   "x": 99,
+   "y": 57,
+   "script": "on face; set flag_witness_p20; say {Birdwatcher Ivo|I count gulls.|One limps home|at low tide.};"
+  },
+  {
+   "id": 337,
+   "x": 67,
+   "y": 64,
+   "script": "on face; set flag_witness_p21; say {Diver Una|The wreck glows|at dusk. An eel|or a lantern?};"
+  },
+  {
+   "id": 338,
+   "x": 71,
+   "y": 44,
+   "script": "on face; set flag_witness_p22; say {Hedge keeper Eli|Briar thorns snag|the wind. Listen|for the whistle.};"
+  },
+  {
+   "id": 339,
+   "x": 102,
+   "y": 46,
+   "script": "on face; set flag_witness_p23; say {Carver Pia|I carve each wave|as it breaks.|No two match.};"
+  },
+  {
+   "id": 340,
+   "x": 48,
+   "y": 47,
+   "script": "on face; set flag_witness_p24; say {Rigger Moss|Tie a knot right|and the tide can|tug all night.};"
+  },
+  {
+   "id": 341,
+   "x": 120,
+   "y": 60,
+   "script": "on face; set flag_witness_p25; say {Star reader Soli|A star fell here.|The crater still|holds its light.};"
+  },
+  {
+   "id": 342,
+   "x": 44,
+   "y": 77,
+   "script": "on face; if flag_witness_stamp say {Island badge|already earned.}; if flag_witness_stamp stop; if !flag_witness_p20 say {Find Ivo on|Gull Island.}; if !flag_witness_p20 stop; if !flag_witness_p21 say {Find Una on|Windward Shoals.}; if !flag_witness_p21 stop; if !flag_witness_p22 say {Find Eli on|Briar Isle.}; if !flag_witness_p22 stop; if !flag_witness_p23 say {Find Pia on|Crown Reef.}; if !flag_witness_p23 stop; if !flag_witness_p24 say {Find Moss in|Wreck Cove.}; if !flag_witness_p24 stop; if !flag_witness_p25 say {Find Soli at|Starfall Crater.}; if !flag_witness_p25 stop; set flag_witness_stamp; say {Island badge|Correspondent!};"
   }
  ],
  "trainers": [

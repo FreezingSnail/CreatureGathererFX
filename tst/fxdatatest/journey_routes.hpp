@@ -79,7 +79,8 @@ const uint8_t GROTTO_REVISIT[] PROGMEM = {
     U(5), R(1), U(1), R(15), R(1), D(3), R(5), D(2), R(4), D(2), PORTAL(150, 41),
     L(1), D(1), L(3), D(15), L(1), D(1), L(5), D(2), L(1), D(2), PORTAL(74, 64),
     U(1), L(8), D(1),
-    R(2), U(1), R(4), U(9), R(1), U(8), L(2), U(1), L(2),
+    // Turn north beside Diver Una at (67,64).
+    U(1), R(6), U(9), R(1), U(8), L(2), U(1), L(2),
     R(3), D(1), R(1), D(4), L(2), D(2), L(2), D(2), L(2), U(1), L(6), D(1), L(5), D(1), L(6), U(8), R(1),
     L(1), D(6), R(2), D(1), R(1), D(1), R(8), U(1), R(1), U(1), R(5), D(1), R(5), D(4), R(2), D(7),
     PORTAL(139, 61), U(1), R(7), U(6), R(4), U(14), PORTAL(150, 37),
@@ -116,7 +117,8 @@ const uint8_t REEF_RETURN[] PROGMEM = {
     U(2), L(2), U(1), L(1), U(4), L(1), U(1), L(7), D(5), L(10), D(3), L(3), D(1),
     PORTAL(28, 38), R(1), D(4), R(6), D(8), R(2), D(3), PORTAL(99, 50),
     R(4), U(4),
-    L(2), D(1), L(3), D(11), R(15), R(1), D(1), R(7),
+    // Come down beside Carver Pia at (102,46).
+    D(1), L(5), D(11), R(15), R(1), D(1), R(7),
     L(7), U(1), L(15), D(1),
     L(1), U(8), R(1), PORTAL(37, 52),
     0xff};
