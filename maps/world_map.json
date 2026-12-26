@@ -8077,7 +8077,7 @@
    157,
    157,
    31,
-   330,
+   269,
    31,
    20,
    173,
@@ -67267,6 +67267,12 @@
    "x": 44,
    "y": 77,
    "script": "on face; if flag_witness_stamp say {Island badge|already earned.}; if flag_witness_stamp stop; if !flag_witness_p20 say {Find Ivo on|Gull Island.}; if !flag_witness_p20 stop; if !flag_witness_p21 say {Find Una on|Windward Shoals.}; if !flag_witness_p21 stop; if !flag_witness_p22 say {Find Eli on|Briar Isle.}; if !flag_witness_p22 stop; if !flag_witness_p23 say {Find Pia on|Crown Reef.}; if !flag_witness_p23 stop; if !flag_witness_p24 say {Find Moss in|Wreck Cove.}; if !flag_witness_p24 stop; if !flag_witness_p25 say {Find Soli at|Starfall Crater.}; if !flag_witness_p25 stop; set flag_witness_stamp; say {Island badge|Correspondent!};"
+  },
+  {
+   "id": 343,
+   "x": 76,
+   "y": 31,
+   "script": "on face; if flag_woods_seed say {The new shoot|grew overnight!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|bloomed? Take this|Quartz lure to the|Grove box!};"
   }
  ],
  "trainers": [

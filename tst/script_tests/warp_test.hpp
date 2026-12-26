@@ -623,6 +623,53 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(harbor);
 
+    Test shoot("A new shoot: report the Heartseed bloom for one Quartz");
+    {
+        extern uint16_t flag_heartseed;
+        extern uint16_t flag_woods_seed;
+        ScriptVm vm = {};
+        const auto path = To1D(76, 32);
+        const auto lin = To1D(76, 31);
+        constexpr uint8_t quartz = 17;
+        constexpr auto lure = item::ItemKind::Lure;
+        auto talk = [&](const char *prefix, uint8_t pages, bool paid, uint8_t count) {
+            dialogMenu.clear();
+            gameState.playerLocation = path;
+            uint8_t slot[128];
+            if (!loadSlot(shoot, Chunk::chunkOfLocation(path), slot)) return;
+            const auto request = vm.runLocal(slot, path, lin, EventFacts());
+            assertRequest(shoot, request, EventRequestKind::None, 0, 0, 0, prefix);
+            shoot.assert(dialogMenu.dialogCount, pages, prefix);
+            shoot.assert(textString(dialogText(0)).find(prefix) == 0, true, prefix);
+            shoot.assert(getFlagById(gameState, flag_woods_seed), paid, "Quartz claimed");
+            shoot.assert(item::inventoryCount(player.inventory, lure, quartz), count, "Quartz count");
+        };
+
+        resetState(path);
+        talk("I am Lin.", 3, false, 0);
+        const auto bloom = To1D(71, 215);
+        uint8_t slot[128];
+        if (loadSlot(shoot, Chunk::chunkOfLocation(bloom), slot)) {
+            dialogMenu.clear();
+            gameState.playerLocation = bloom;
+            vm.runLocal(slot, bloom, bloom, EventFacts());
+            shoot.assert(getFlagById(gameState, flag_heartseed), true, "Heartseed bloomed");
+            item::inventoryAdd(player.inventory, lure, quartz, item::COUNT_MAX);
+            talk("Quartz stack full.", 1, false, item::COUNT_MAX);
+            item::inventoryTake(player.inventory, lure, quartz, 1);
+            talk("The Heartseed", 2, true, item::COUNT_MAX);
+            item::inventoryTake(player.inventory, lure, quartz, 1);
+            talk("The new shoot", 1, true, item::COUNT_MAX - 1);
+        }
+
+        resetState(path);
+        setFlagById(gameState, flag_heartseed);
+        talk("The Heartseed", 2, true, 1);
+        talk("The new shoot", 1, true, 1);
+    }
+    suite.addTest(shoot);
+
+
     Test objectives("dungeon objectives unlock the three captains");
     {
         ScriptVm vm = {};

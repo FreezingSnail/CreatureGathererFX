@@ -33,3 +33,4 @@ uint16_t flag_witness_p23 = 33;
 uint16_t flag_witness_p24 = 34;
 uint16_t flag_witness_p25 = 35;
 uint16_t flag_witness_stamp = 36;
+uint16_t flag_woods_seed = 37;

@@ -440,6 +440,10 @@ southwest of the Sunken Works stairs. Ring the Signal Bell and return to him
 for one Tooth lure. An earlier bell clear counts. If the stack is full,
 spend a Tooth and ask again.
 
+In Dewcap, find Mycologist Lin south of the Hollow Stump at (76,31).
+Bring news of the Heartseed bloom for a Quartz lure. Lin also credits
+a bloom you witnessed before meeting her.
+
 Run `./playtest.sh dungeon_bell` to start at the stairs after delivery.
 In the bell cellar, read the sign west of the entrance. Follow the normal
 route around the north wall, then head south into the alcove two rows below
