@@ -3,7 +3,7 @@
 // Shellstone Bay clue and lure station, on the actual packed cart. Verifies
 // packed reward/station rows, both crossings, clue interactions,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
-// exact save/reload (v5 offsets, HP/progress/coins), trainer 25 and the
+// exact save/reload (v12 offsets, HP/progress/coins), trainer 25 and the
 // appended Huskfield/Dewcap/Market/Crystal/Fossil site and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
@@ -293,7 +293,7 @@ void test_two_area_prod(FxTest &test) {
                               SPONGE) == 1;
     JOURNEY_CHECK(ok); // B cancels without spending
 
-    // --- exact save/reload (v7 offsets, HP, progress, coins) ---------
+    // --- exact save/reload (v12 offsets, HP, progress, coins) ---------
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 2);
     const uint8_t savedHP = player.creatureHPs[0];
@@ -309,10 +309,10 @@ void test_two_area_prod(FxTest &test) {
     ok = saveFileLoad(snap);
     ok &= snap.playerLocation == savedLoc;
     ok &= snap.coins == 42;
-    uint8_t wire[SAVE_SNAPSHOT_BYTES] = {};
-    saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
-    ok &= wire[8] == 0 && wire[9] == 0 && wire[63] == 42;
-    JOURNEY_CHECK(ok); // save offsets 8/9 stay zero
+    uint8_t wire[72] = {};
+    saveFileEncode(snap, 0, wire, sizeof(wire));
+    ok &= wire[16] == 0 && wire[17] == 0 && wire[71] == 42;
+    JOURNEY_CHECK(ok); // save offsets 16/17 stay zero
 
     // Simulated reboot: clear RAM state, reload the packed checkpoint.
     LureStation::reset();

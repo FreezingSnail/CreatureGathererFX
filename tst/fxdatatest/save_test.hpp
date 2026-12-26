@@ -17,7 +17,9 @@
 #include "src/creature/LevelCurve.hpp"
 #include "src/engine/world/LureZone.hpp"
 
-// Device mirror of the host v7 save suite. It proves the 152-byte snapshot plus
+// Keep snapshot-heavy device cases in separate stack frames. Inlining them
+// together can exhaust the ATmega32U4 stack with 160-byte checkpoints.
+// Device mirror of the host v12 save suite. It proves the 160-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the
@@ -105,7 +107,7 @@ void copyCheckpointWithGeneration(uint16_t fromBase, uint16_t toBase, uint16_t g
     }
 }
 
-// Compare a recovered 152-byte snapshot field-by-field through the production
+// Compare a recovered 160-byte snapshot field-by-field through the production
 // wire encoder, in bounded chunks so no second snapshot lives on the stack.
 void expectSnapshot(FxTest &test, const SaveFile &want, const SaveFile &got)
 {
@@ -195,7 +197,7 @@ void expectPixel(FxTest &test, int16_t x, int16_t y, uint8_t expected,
 
 // The on-flash 16-byte journal record format and separate log sector are part
 // of the save contract even though the snapshot no longer carries a checksum.
-inline void test_saveJournalLayout(FxTest &test)
+inline __attribute__((noinline)) void test_saveJournalLayout(FxTest &test)
 {
     using namespace save_fx_test_detail;
     journalErase();
@@ -225,7 +227,7 @@ inline void test_saveJournalLayout(FxTest &test)
                   F("journal replay reaches final record"));
 }
 
-inline void test_saveCheckpointCollection(FxTest &test)
+inline __attribute__((noinline)) void test_saveCheckpointCollection(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -270,7 +272,7 @@ inline void test_saveCheckpointCollection(FxTest &test)
                   F("slot127 starts at1216 minus8"));
 }
 
-inline void test_saveBoxedInstanceHP(FxTest &test)
+inline __attribute__((noinline)) void test_saveBoxedInstanceHP(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -607,7 +609,7 @@ inline __attribute__((noinline)) void test_saveEvolutionPublicationCut(FxTest &t
     }
 }
 
-inline void test_saveCollectionCapacity(FxTest &test)
+inline __attribute__((noinline)) void test_saveCollectionCapacity(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -647,8 +649,6 @@ inline __attribute__((noinline)) void test_saveCheckpointCuts(FxTest &test)
                             SAVE_SEQUENCE_END_CUT + 1};
     const StoreRecord expected = creature();
     const uint8_t emptyMask = 0;
-    uint8_t expectedSnapshot[SAVE_SNAPSHOT_BYTES];
-    saveFileEncode(snapshot(0), 0, expectedSnapshot, SAVE_SNAPSHOT_BYTES);
     for (uint8_t c = 0; c < sizeof(cuts) / sizeof(cuts[0]); ++c) {
         fresh();
         SaveFile state = snapshot(11);
@@ -657,6 +657,7 @@ inline __attribute__((noinline)) void test_saveCheckpointCuts(FxTest &test)
         StoreRecord record = creature();
         uint8_t slot = 255;
         test.expectEq(storeAdd(record, slot), true, F("postcheckpoint mutation"));
+        state.flags[15] = 0x80; // Flag 127 publishes with the new snapshot.
         state.playerLocation = 22;
         cutBegin(cuts[c]);
         save(state);
@@ -666,12 +667,9 @@ inline __attribute__((noinline)) void test_saveCheckpointCuts(FxTest &test)
         const uint16_t expectedLocation = cuts[c] >= SAVE_COMMIT_CUT ? 22 : 11;
         test.expectEq(loaded.playerLocation, expectedLocation,
                       F("commit markers define snapshot authority"));
-        expectedSnapshot[0] = static_cast<uint8_t>(expectedLocation);
-        expectedSnapshot[1] = static_cast<uint8_t>(expectedLocation >> 8);
-        uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];
-        saveFileEncode(loaded, 0, loadedSnapshot, SAVE_SNAPSHOT_BYTES);
-        test.expectEq(memcmp(loadedSnapshot, expectedSnapshot, SAVE_SNAPSHOT_BYTES), 0,
-                      F("complete 152-byte snapshot matches authority"));
+        state.playerLocation = expectedLocation;
+        state.flags[15] = cuts[c] >= SAVE_COMMIT_CUT ? 0x80 : 0;
+        expectSnapshot(test, state, loaded);
         for (uint8_t i = 0; i < STORE_CAPACITY; ++i) {
             StoreRecord got = {};
             test.expectEq(storeRead(i, got), true, F("cut slot readable"));
@@ -701,7 +699,7 @@ inline __attribute__((noinline)) void test_saveCheckpointCuts(FxTest &test)
     test.expectEq(storeBootFailed(), false, F("magic corruption does not fail closed"));
 }
 
-inline void test_saveJournalPublication(FxTest &test)
+inline __attribute__((noinline)) void test_saveJournalPublication(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -745,7 +743,7 @@ inline void test_saveJournalPublication(FxTest &test)
 
 // Preserve the device-only status renderer coverage: the SAVING/FAILED glyphs
 // are internal-flash and must render while save flash is busy.
-inline void test_savePlayerStore(FxTest &test)
+inline __attribute__((noinline)) void test_savePlayerStore(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -787,7 +785,7 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
-    // Reuse the one 152-byte checkpoint buffer: this suite's painted stack has
+    // Reuse the one 160-byte checkpoint buffer: this suite's painted stack has
     // little room for a second SaveFile under the save call chain.
     test.expectEq(storeBoot(initialCheckpoint), true, F("player/store checkpoint boots"));
     test.expectEq(initialCheckpoint.partySlots[0], slot0, F("party slot restored"));
@@ -802,10 +800,10 @@ inline void test_savePlayerStore(FxTest &test)
     test.expectEq(player.creatureHPs[2], 0, F("empty entry restores HP zero"));
 }
 
-// jp8.2.7 integration: the one bag and the party share the 152-byte snapshot, so
+// jp8.2.7 integration: the one bag and the party share the 160-byte snapshot, so
 // a cut before the commit recovers the previous bag AND party HP together, and
 // a committed cut recovers both new values together. No mixed pair.
-inline void test_saveInventoryParty(FxTest &test)
+inline __attribute__((noinline)) void test_saveInventoryParty(FxTest &test)
 {
     using namespace save_fx_test_detail;
     const int32_t cuts[] = {SAVE_COMMIT_CUT - 1, SAVE_COMMIT_CUT};
@@ -868,7 +866,7 @@ inline void test_saveInventoryParty(FxTest &test)
     }
 }
 
-inline void test_saveStatusRender(FxTest &test)
+inline __attribute__((noinline)) void test_saveStatusRender(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -899,7 +897,7 @@ inline void test_saveStatusRender(FxTest &test)
 // flight and saveStepAdvance() returns while flash is busy, so this times that
 // exact frame (advance + status render + the real FX display). The deliberately
 // slowed frame is the permanent negative control for the budget assertion.
-inline void test_saveFrameBudget(FxTest &test)
+inline __attribute__((noinline)) void test_saveFrameBudget(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -942,7 +940,7 @@ inline void test_saveFrameBudget(FxTest &test)
 // refused (Ardens AB_FX_BUSY; P15 GUI manual-save crash). This drives the
 // production one-advance-per-frame loop with no harness-side wait between
 // steps, unlike save()/saveFlagsRunSave().
-inline void test_saveResumesOnIdleFlash(FxTest &test)
+inline __attribute__((noinline)) void test_saveResumesOnIdleFlash(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -970,8 +968,8 @@ inline void test_saveResumesOnIdleFlash(FxTest &test)
 // every cut either commits (commit marker written) or leaves the previous
 // checkpoint authoritative. Input cannot restart or cancel an in-flight save.
 // One reusable snapshot keeps this frame small; test_save's painted stack has
-// little room for several 152-byte locals on top of the save call chain.
-inline void test_saveFailureRecovery(FxTest &test)
+// little room for several 160-byte locals on top of the save call chain.
+inline __attribute__((noinline)) void test_saveFailureRecovery(FxTest &test)
 {
     using namespace save_fx_test_detail;
     SaveFile base = snapshot(0x1111);
@@ -1055,7 +1053,7 @@ inline void test_saveFailureRecovery(FxTest &test)
 // P01 device proof: an empty party publishes and reloads as three canonical
 // vacancies (id 255, level/moves/HP zero); a stale live identity never
 // survives reloading an empty checkpoint.
-inline void test_saveEmptyParty(FxTest &test)
+inline __attribute__((noinline)) void test_saveEmptyParty(FxTest &test)
 {
     using namespace save_fx_test_detail;
     fresh();
@@ -1100,7 +1098,7 @@ inline void test_saveEmptyParty(FxTest &test)
 // P09 device proof of the box exchange transaction on the real FX save
 // flash: each starter, duplicates, every refusal preserving state, torn and
 // cut SAVE publication. The cart serves the P03 offer triples/masks.
-inline void test_saveBoxCommit(FxTest &test)
+inline __attribute__((noinline)) void test_saveBoxCommit(FxTest &test)
 {
     using namespace save_fx_test_detail;
     auto asU8 = [](LureZone::BoxResult r) { return static_cast<uint32_t>(static_cast<uint8_t>(r)); };

@@ -328,9 +328,10 @@ inline void ArenaShippingSuite(TestRunner &runner) {
     for (uint8_t i = 0; i < SAVE_SNAPSHOT_BYTES; ++i) {
         if (beforeBytes[i] == afterBytes[i]) continue;
         ++diffs;
-        // Offset 94 is species[6] seen-status: the fixture bout's lead
+        // Check species[6] seen-status: the fixture bout's lead
         // opponent (packed row 0 lead) is recorded seen on entry.
-        if (i != 2 && i != 63 && i != 94) onlyExpected = false;
+        if (i != 2 && i != offsetof(SaveFile, coins) &&
+            i != offsetof(SaveFile, progress) + offsetof(WorldProgress, species) + 6) onlyExpected = false;
     }
     test.assert(onlyExpected, true,
                 "post-arena save changes only flags byte 0, coins and lead seen-status");
@@ -340,9 +341,9 @@ inline void ArenaShippingSuite(TestRunner &runner) {
                 "baseline flag byte clear");
     test.assert(afterBytes[2], static_cast<uint8_t>(0x20),
                 "saved flag byte has bout bit");
-    test.assert(beforeBytes[63], static_cast<uint8_t>(250),
+    test.assert(beforeBytes[offsetof(SaveFile, coins)], static_cast<uint8_t>(250),
                 "baseline coins snapshot");
-    test.assert(afterBytes[63], static_cast<uint8_t>(80),
+    test.assert(afterBytes[offsetof(SaveFile, coins)], static_cast<uint8_t>(80),
                 "saved coins snapshot");
     StoreRecord storedAfterSave = {};
     storeRead(0, storedAfterSave);

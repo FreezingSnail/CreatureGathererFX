@@ -231,6 +231,23 @@ int main() {
         rejectsAt(image, {0, 0}, 5, 128, "missing local list terminator");
     }
 
+    // Bits 63 and 127 must not alias during path analysis. If the high
+    // bit is wrongly treated as cleared, the seventh page is reachable.
+    {
+        Bytes image = templateImage();
+        Bytes body = {oc(EventOpcode::SetFlag), 15, 128,
+                      oc(EventOpcode::ClearFlag), 7, 128,
+                      oc(EventOpcode::IfFlag), 15, 128, 1, oc(EventOpcode::Stop)};
+        for (int page = 0; page < 7; ++page)
+            body.insert(body.end(), {oc(EventOpcode::Say), 1, 0, 0});
+        body.push_back(oc(EventOpcode::End));
+        putBody(image, 2048, body);
+        std::string error;
+        require(validateWorldScriptProfile(image, oneText, error, 128), "high flags are independent");
+        require(!validateWorldScriptProfile(image, oneText, error, 127), "reject undeclared bit 127");
+        require(!validateWorldScriptProfile(image, oneText, error, 129), "reject excess flags");
+    }
+
     // Invalid text ID and flag references (big-endian say index, declared
     // flag count of 4 emitted flags).
     {

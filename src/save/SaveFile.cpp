@@ -72,9 +72,9 @@ bool saveFileLoad(SaveFile &out) { return storeBoot(out); }
 #ifdef TEST
 bool saveSnapshotByteValid(uint8_t offset, uint8_t byte)
 {
-    if (offset >= 27 && offset < 59) return byte <= item::COUNT_MAX;
-    if (offset >= 60 && offset < 63) return byte == 0;
-    return true; // offsets 2..9 story flags; offset 63 coins (COIN_MAX = 255)
+    if (offset >= offsetof(SaveFile, lures) && offset < offsetof(SaveFile, keyItems)) return byte <= item::COUNT_MAX;
+    if (offset > offsetof(SaveFile, keyItems) && offset < offsetof(SaveFile, coins)) return byte == 0;
+    return true;
 }
 bool savePartySlotsValid(const uint8_t slots[3])
 {

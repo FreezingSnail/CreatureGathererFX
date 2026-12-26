@@ -59,7 +59,7 @@ inline void test_trainerrow0(FxTest &test) {
         // directionAndFlags before facedTile reads it; a static or stack
         // 128 B slot busts this sketch's RAM/stack budgets. Only the
         // first 12 bytes are written (rest zero), so progressBit(0) —
-        // which reads saveState.progress at offset 64 — still reads 0.
+        // which reads saveState.progress at offset 72 — still reads 0.
         uint8_t *row0Slot = reinterpret_cast<uint8_t *>(&saveState);
         memset(row0Slot, 0, 128);
         row0Slot[0] = 2; row0Slot[1] = 12; row0Slot[2] = 3; row0Slot[3] = 5;

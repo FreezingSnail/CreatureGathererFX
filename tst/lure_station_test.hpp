@@ -104,37 +104,38 @@ inline void LureStationContractTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
     test.assert(offsetof(SaveFile, flags), static_cast<size_t>(2), "flags offset 2");
-    test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(10), "party offset 10");
-    test.assert(offsetof(SaveFile, coins), static_cast<size_t>(63), "coins offset 63");
-    test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(152), "size 152");
-    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(8), "64 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(11), "current save version");
+    test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(18), "party offset 18");
+    test.assert(offsetof(SaveFile, coins), static_cast<size_t>(71), "coins offset 71");
+    test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(160), "size 160");
+    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(16), "128 story bits");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(12), "current save version");
 
     SaveFile snap = emptySnapshot();
-    for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x11 * (i + 1));
-    snap.coins = 0xFE; // one-byte wallet in the snapshot byte 63
+    for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x80 | i);
+    snap.coins = 0xFE; // one-byte wallet in the snapshot byte 71
     test.assert(saveFileValid(snap), true, "valid flags + wallet snapshot");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i)
         test.assert(wire[2 + i], snap.flags[i], "story flag byte round-trips");
-    test.assert(wire[63], 0xFE, "wire offset 63 wallet");
+    test.assert(wire[71], 0xFE, "wire offset 71 wallet");
     SaveFile decoded = {};
     saveFileDecode(wire, decoded);
     test.assert(decoded.coins, 0xFE, "wallet decode");
     test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
 
-    bool unique[64] = {};
-    for (uint16_t id = 0; id < 64; ++id) {
-        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 64-bit limit");
+    uint8_t seen[STORY_FLAG_BYTES] = {};
+    for (uint16_t id = 0; id < 128; ++id) {
+        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 128-bit limit");
         const uint8_t byte = static_cast<uint8_t>(id / 8);
-        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 8");
+        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 16");
         test.assert((flagMask(id) & (flagMask(id) - 1)) == 0, true, "single mask");
-        unique[id] = true;
+        test.assert((seen[byte] & flagMask(id)) == 0, true, "unique story flag");
+        seen[byte] |= flagMask(id);
     }
-    for (uint16_t id = 0; id < 64; ++id) test.assert(unique[id], true, "unique slot");
-    test.assert(flag_beta_complete < 48 && flag_shellstone_complete < 48 && flag_gift < 48 &&
-                flag_lesson < 48 && flag_started < 48, true, "generated flags < 48");
+    for (uint8_t bits : seen) test.assert(bits, static_cast<uint8_t>(0xff), "all bits used");
+    test.assert(flag_beta_complete < 128 && flag_shellstone_complete < 128 && flag_gift < 128 &&
+                flag_lesson < 128 && flag_started < 128, true, "generated flags < 128");
     suite.addTest(test);
 }
 
@@ -286,8 +287,8 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(saveFileLoad(saved), true, "visit save loads");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(saved, 0, wire, SAVE_SNAPSHOT_BYTES);
-    test.assert(wire[8], 0, "saved identity byte");
-    test.assert(wire[9], 0, "saved progress byte");
+    test.assert(wire[16], 0, "unused high flag byte");
+    test.assert(wire[17], 0, "unused final flag byte");
     test.assert(saveFileValid(saved), true, "saved visit validates");
     test.assert(saved.lures[lure], 4, "held lure stays in saved total");
     test.assert(saved.consumables[4], 2, "consumables captured");

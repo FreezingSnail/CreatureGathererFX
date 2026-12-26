@@ -9,7 +9,7 @@ runs on an ATmega32u4 with **32 KB of program flash** and **2.5 KB of SRAM**.
 It also has a 128-slot creature collection, a three-member party, world flags and a bag.
 
 The collection fills 128 records. The party, flags, bag and compendium
-share a 152-byte snapshot. Together they exceed the SRAM available alongside the game. The save
+share a 160-byte snapshot. Together they exceed the SRAM available alongside the game. The save
 system is really a small external-memory database: the collection lives in the
 FX cart's save flash, and a journal stages changes until the player explicitly
 saves.
@@ -25,7 +25,7 @@ first way to misunderstand the design.
 |---|---:|---|
 | Internal program flash | 29,696 B usable | code, lookup tables, glyphs |
 | External FX save flash | 32 KB (8 × 4 KB sectors) | snapshots, collection records, journal |
-| Static SRAM | 2,160 B project budget | live game state, 152-byte snapshot buffer, journal directory |
+| Static SRAM | 2,160 B project budget | live game state, 160-byte snapshot buffer, journal directory |
 
 The save system costs **program flash** for its code and a small amount of
 SRAM for its buffers. The actual saves are written to the external FX save
@@ -47,7 +47,7 @@ The external save flash is divided into eight 4 KB sectors:
 ```text
 0x0000  save_main        reserved / layout name, no code references
 0x1000  save_log         journal, 256 × 16-byte records
-0x2000  save_store_a     128 records + 152-byte snapshot
+0x2000  save_store_a     128 records + 160-byte snapshot
 0x3000  save_store_b     the other page
 0x4000  save_reserved_0
 0x5000  save_reserved_1
@@ -68,24 +68,24 @@ a first save, no page is valid yet).
 
 ## Three data structures
 
-### The 152-byte snapshot
+### The 160-byte snapshot
 
 AVR checkpoints use the little-endian layout below. Compile-time checks pin the field offsets.
 
 | Offset | Bytes | Field |
 |---:|---:|---|
 | 0 | 2 | player location, little-endian |
-| 2 | 8 | story flag storage (unused bytes are zero) |
-| 10 | 3 | party slots |
-| 13 | 3 | party HP |
-| 16 | 11 | lure book bits 0–13 for discoveries, 14–51 for completed routes, 52–87 unused (low bit first) |
-| 27 | 24 | lure inventory |
-| 51 | 8 | consumables |
-| 59 | 4 | key items |
-| 63 | 1 | coins |
-| 64 | 16 | defeated trainer bits, indexed by opponent row |
-| 80 | 8 | opened chest bits, indexed by TreasureData row |
-| 88 | 64 | compendium history, two species per byte |
+| 2 | 16 | story flag storage (unused bytes are zero) |
+| 18 | 3 | party slots |
+| 21 | 3 | party HP |
+| 24 | 11 | lure book bits 0–13 for discoveries, 14–51 for completed routes, 52–87 unused (low bit first) |
+| 35 | 24 | lure inventory |
+| 59 | 8 | consumables |
+| 67 | 4 | key items |
+| 71 | 1 | coins |
+| 72 | 16 | defeated trainer bits, indexed by opponent row |
+| 88 | 8 | opened chest bits, indexed by TreasureData row |
+| 96 | 64 | compendium history, two species per byte |
 
 IDs 0–63 use the low status bits in each byte. IDs 64–127 use bits 5 and 7 for seen and owned. An empty entry is zero. Wild opponents, active trainer opponents and visible
 box offers change empty entries to S. A successful store write sets O, which
@@ -107,17 +107,17 @@ Every creature instance in the collection is one 8-byte record:
 | 4 | 3 | reserved (zero) |
 | 7 | 1 | encoded HP: 0 = default/full, otherwise HP + 1 |
 
-The 128 records take 1,024 bytes. Version 11 (`SAVE_VERSION` 11 in `src/save/SaveFile.hpp`) starts fresh without migrating older saves. It uses 88 bytes for world progress, including the 16 `defeated[...]` bytes: trainer rows 0–96 are the 97 initial battles, rows 97–103 are the seven captain rematches (crystal 97, dewcap 98, grotto 99, huskfield 100, market 101, shellstone 102, trail 103), chest bits start at 128 (`CHEST_BIT_BASE`), and row 255 is the absent-trainer sentinel. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
+The 128 records take 1,024 bytes. Version 12 (`SAVE_VERSION` 12 in `src/save/SaveFile.hpp`) starts fresh without migrating older saves. It uses 88 bytes for world progress, including the 16 `defeated[...]` bytes: trainer rows 0–96 are the 97 initial battles, rows 97–103 are the seven captain rematches (crystal 97, dewcap 98, grotto 99, huskfield 100, market 101, shellstone 102, trail 103), chest bits start at 128 (`CHEST_BIT_BASE`), and row 255 is the absent-trainer sentinel. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
 
 ```text
 +0    16-byte header
-+16   152-byte snapshot
-+168  24-byte gap
++16   160-byte snapshot
++176  16-byte gap
 +192  128 × 8-byte store records   (ends at +1216)
 ```
 
 The checkpoint spans 1,216 bytes of the 4 KB sector. The writer programs
-1,192 bytes and leaves the gap and the rest of the sector erased.
+1,200 bytes and leaves the gap and the rest of the sector erased.
 
 ### The journal record: 16 bytes × 256
 
@@ -218,14 +218,14 @@ still consumes one of the journal's 256 entries.
 
 1. Read the 16-byte header of both store pages.
 2. Check the magic bytes at 0–1 (`0x43 0x47`), save version at 2
-   (`11`), snapshot length at 7 (`152`) and commit marker at 14–15
+   (`12`), snapshot length at 7 (`160`) and commit marker at 14–15
    (`0xA5 0x5A`). Skip any page that fails a check.
 3. Read the generation word at offset 4 from each valid page and pick the newer
    one using a signed 16-bit comparison, which is wrap-safe at `0xFFFF → 0`.
 4. If neither page is valid, initialize a fresh store: reset the RAM directory
    and party arrays, erase the journal, and return `false`.
 5. If a page is valid, **erase the journal unconditionally**, then read the
-   152-byte snapshot and copy the party slot/HP bytes into the RAM party arrays.
+   160-byte snapshot and copy the party slot/HP bytes into the RAM party arrays.
 
 That step 5 is the important policy: the checkpoint is the sole authority.
 Nothing that was journaled in a previous session can mix into the booted state.
@@ -237,7 +237,7 @@ The player starts alone and chooses a starter later at the box.
 ## The save sequence
 
 The player triggers a save from the collection root menu. `SaveController::begin()`
-pauses audio, captures live RAM into the 152-byte snapshot buffer, sets the game
+pauses audio, captures live RAM into the 160-byte snapshot buffer, sets the game
 state to `SAVING`, and starts the save sequence.
 
 One step runs per frame, and each step first checks `flash.busy()`:
@@ -245,9 +245,9 @@ One step runs per frame, and each step first checks `flash.busy()`:
 | Step | Work |
 |---|---|
 | `PrepareSpare` | copy party slots/HP into the snapshot; erase the spare 4 KB sector |
-| `CopySnapshot` | write the 152-byte snapshot in one transfer |
+| `CopySnapshot` | write the 160-byte snapshot in one transfer |
 | `CopyStore` | write 8 records per frame; 16 frames for 128 records |
-| `StoreHeader` | write the first 14 header bytes with magic, version 11, header size 16, generation + 1, capacity 128, snapshot size 152 and six zero bytes |
+| `StoreHeader` | write the first 14 header bytes with magic, version 12, header size 16, generation + 1, capacity 128, snapshot size 160 and six zero bytes |
 | `Commit` | write `0xA5 0x5A`; flip the active page; clear the pending count |
 | `EraseJournal` | start erasing the 4 KB journal and reset the tail |
 | `EraseJournalWait` | wait for the flash chip to become idle before resuming world reads and audio |
@@ -261,7 +261,7 @@ frame carries the entire 4 KB erase or record copy; input remains ignored in the
 A full save performs roughly:
 
 - **8 KB of erase** (4 KB spare + 4 KB journal),
-- **1,192 bytes of writes** (152 snapshot + 1,024 records + 14 header + 2 commit),
+- **1,200 bytes of writes** (160 snapshot + 1,024 records + 14 header + 2 commit),
 - no read-back verification.
 
 The `CopyStore` step is where the snapshot and the collection meet. For every
@@ -354,8 +354,8 @@ captures/evolutions/party changes from the unsaved session are gone.
 
 | Item | Cost |
 |---|---:|
-| Main save buffers in SRAM | 248 B (152 snapshot, 64 scratch, 32 pending), plus party and control state |
-| Save flash per checkpoint | 8 KB erase + 1,192 B writes |
+| Main save buffers in SRAM | 256 B (160 snapshot, 64 scratch, 32 pending), plus party and control state |
+| Save flash per checkpoint | 8 KB erase + 1,200 B writes |
 | Boot journal clear | one 4 KB sector erase |
 | Save latency | ≥22 frames (~0.42 s at 52 fps) plus flash waits |
 | Journal capacity | 256 records between saves |
@@ -366,7 +366,7 @@ captures/evolutions/party changes from the unsaved session are gone.
 
 | File | Role |
 |---|---|
-| `src/save/SaveFile.hpp/.cpp` | 152-byte snapshot, wire encode/decode, test-only validators |
+| `src/save/SaveFile.hpp/.cpp` | 160-byte snapshot, wire encode/decode, test-only validators |
 | `src/save/StoreRecord.hpp` | 8-byte record encode/decode/address |
 | `src/save/Journal.hpp/.cpp` | 16-byte journal records, append/decode/erase |
 | `src/save/Compaction.hpp/.cpp` | page selection, boot, reads/writes, save state machine |

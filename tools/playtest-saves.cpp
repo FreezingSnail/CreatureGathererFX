@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v11 FX save sections.
+// Host-only generator for labeled test-only current-v12 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -95,7 +95,7 @@ struct CheckpointSpec {
     std::string category;
     uint8_t x = 0;
     uint8_t y = 0;
-    uint64_t flagBits = 0;
+    std::array<uint8_t, STORY_FLAG_BYTES> flags{};
     uint8_t lastDefeatedRow = 0;
     std::vector<PartyMember> party;
     std::vector<PartyMember> extraCollection;
@@ -311,16 +311,6 @@ uint16_t locationWord(const CheckpointSpec &spec)
            static_cast<uint16_t>(static_cast<uint16_t>(spec.y) << 8);
 }
 
-std::array<uint8_t, STORY_FLAG_BYTES> flagsFromBits(uint64_t bits)
-{
-    std::array<uint8_t, STORY_FLAG_BYTES> flags{};
-    for (uint16_t id = 0; id < STORY_FLAG_BYTES * 8; ++id) {
-        if ((bits & (1ULL << id)) == 0) continue;
-        flags[id >> 3] |= static_cast<uint8_t>(1u << (id & 7));
-    }
-    return flags;
-}
-
 // biug.8: captain dense rows in progression order (trail, shellstone,
 // huskfield, dewcap, market, crystal, grotto); the argument is the count
 // of defeated captains, not a packed row bound.
@@ -351,9 +341,9 @@ std::string partySummary(const CheckpointSpec &spec)
 
 void setFlags(CheckpointSpec &spec, std::initializer_list<uint16_t> ids)
 {
-    spec.flagBits = 0;
+    spec.flags.fill(0);
     for (uint16_t id : ids) {
-        if (id < STORY_FLAG_BYTES * 8) spec.flagBits |= (1ULL << id);
+        spec.flags.at(id >> 3) |= static_cast<uint8_t>(1u << (id & 7));
     }
 }
 
@@ -735,8 +725,7 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
 
     SaveFile state = {};
     state.playerLocation = locationWord(spec);
-    const std::array<uint8_t, STORY_FLAG_BYTES> flags = flagsFromBits(spec.flagBits);
-    std::memcpy(state.flags, flags.data(), flags.size());
+    std::memcpy(state.flags, spec.flags.data(), spec.flags.size());
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
         state.lures[i] = spec.lures[i];
         if (spec.lures[i]) {
@@ -817,10 +806,10 @@ bool checkField(std::string &err, bool condition, const std::string &message)
 bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES> &raw,
                 std::string &err)
 {
-    const std::array<uint8_t, STORY_FLAG_BYTES> expectedFlags = flagsFromBits(spec.flagBits);
+    const auto &expectedFlags = spec.flags;
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed current-version (SAVE_VERSION 11) checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed current-version (SAVE_VERSION 12) checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;
@@ -862,35 +851,35 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     for (size_t i = 0; i < spec.party.size(); ++i) {
         const PartyMember &member = spec.party[i];
         const uint8_t maxHP = maxHPFor(member.species, member.level);
-        if (!checkField(err, raw[snapshot + 10 + i] == static_cast<uint8_t>(i),
+        if (!checkField(err, raw[snapshot + 18 + i] == static_cast<uint8_t>(i),
                         spec.id + ": snapshot party slot mismatch")) return false;
-        if (!checkField(err, raw[snapshot + 13 + i] == maxHP,
+        if (!checkField(err, raw[snapshot + 21 + i] == maxHP,
                         spec.id + ": snapshot party HP mismatch")) return false;
     }
     for (size_t i = spec.party.size(); i < PARTY_MAX; ++i) {
-        if (!checkField(err, raw[snapshot + 10 + i] == 255 && raw[snapshot + 13 + i] == 0,
+        if (!checkField(err, raw[snapshot + 18 + i] == 255 && raw[snapshot + 21 + i] == 0,
                         spec.id + ": snapshot vacancy not encoded")) return false;
     }
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
-        if (!checkField(err, raw[snapshot + 27 + i] == spec.lures[i],
+        if (!checkField(err, raw[snapshot + 35 + i] == spec.lures[i],
                         spec.id + ": snapshot lure inventory mismatch")) return false;
     }
     for (uint8_t i = 0; i < item::CONSUMABLE_COUNT; ++i) {
-        if (!checkField(err, raw[snapshot + 51 + i] == spec.consumables[i],
+        if (!checkField(err, raw[snapshot + 59 + i] == spec.consumables[i],
                         spec.id + ": snapshot consumable inventory mismatch")) return false;
     }
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!checkField(err, raw[snapshot + 59 + i] == 0,
+        if (!checkField(err, raw[snapshot + 67 + i] == 0,
                         spec.id + ": snapshot key items nonzero")) return false;
     }
-    if (!checkField(err, raw[snapshot + 63] == spec.coins,
+    if (!checkField(err, raw[snapshot + 71] == spec.coins,
                     spec.id + ": snapshot coins mismatch")) return false;
     for (size_t i = 0; i < expectedDefeated.size(); ++i) {
-        if (!checkField(err, raw[snapshot + 64 + i] == expectedDefeated[i],
+        if (!checkField(err, raw[snapshot + 72 + i] == expectedDefeated[i],
                         spec.id + ": snapshot defeated progress mismatch")) return false;
     }
     for (size_t i = 0; i < 8; ++i) {
-        if (!checkField(err, raw[snapshot + 80 + i] == 0,
+        if (!checkField(err, raw[snapshot + 88 + i] == 0,
                         spec.id + ": snapshot opened chest bits nonzero")) return false;
     }
 
@@ -901,7 +890,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
             if (member.species == id) history |= 'O';
             if (member.species == static_cast<uint8_t>(id + 64)) history |= 0x80;
         }
-        if (!checkField(err, raw[snapshot + 88 + id] == history,
+        if (!checkField(err, raw[snapshot + 96 + id] == history,
                         spec.id + ": compendium mismatch")) return false;
     }
 
@@ -1450,7 +1439,7 @@ int main(int argc, char **argv)
         }
         result.bytes = verifiedBytes;
         result.sha256 = sha256Hex(verifiedBytes.data(), verifiedBytes.size());
-        result.flags = flagsFromBits(spec.flagBits);
+        result.flags = spec.flags;
         result.defeated = defeatedFromLastRow(spec.lastDefeatedRow);
         results.push_back(result);
     }

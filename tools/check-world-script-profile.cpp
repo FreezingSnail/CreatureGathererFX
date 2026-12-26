@@ -3,6 +3,7 @@
 #include "../src/flags/flag_bit_array.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <fstream>
@@ -42,7 +43,7 @@ constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
 // text-padding change from the A14/A16/A17 work; kept in both arms).
 constexpr std::size_t kTextPageBytes = 36;
 constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; default/test flag count
-constexpr std::size_t kMaxFlags = 48;    // LS1 story flags: bits 0..47 (wire offsets 2..7)
+constexpr std::size_t kMaxFlags = 128;   // Saved story bits 0..127
 constexpr std::size_t kMaxStationSites = 8;   // LS1/LS2 site ids 0..7
 constexpr std::size_t kMaxFieldSources = 16;  // FF-1 source ids 0..15
 constexpr std::size_t kMaxShops = 8;          // SS-1 shop ids 0..7
@@ -63,7 +64,7 @@ static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
 // main() reads the sibling generated flags.hpp so later connected areas and
 // fixed arena flags can occupy sparse appended bits (for example reserved
 // base bits 0..=8 plus arena bits 12..=14, with holes at 9..=11). The active
-// range is max index + 1 (up to the 48-bit saved capacity).
+// range is max index + 1 (up to the 128-bit saved capacity).
 std::size_t activeFlagCount = kFlagCount;
 // Packed field-source count: defaults to the FF-1 planning cap for unit
 // fixtures; main() reads the generated fieldSources.txt count so every
@@ -621,8 +622,8 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
 enum OkState : uint8_t { kOkUndefined = 0, kOkUnknown = 1, kOkTrue = 2, kOkFalse = 3 };
 
 struct PathState {
-    uint64_t flagKnown = 0;
-    uint64_t flagValue = 0;
+    std::array<uint64_t, kMaxFlags / 64> flagKnown{};
+    std::array<uint64_t, kMaxFlags / 64> flagValue{};
     uint64_t trainerKnown = 0;
     uint64_t trainerValue = 0;
     uint64_t stationKnown = 0;
@@ -813,24 +814,24 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 outcomes.push_back({state, true});
             } else {
                 const GuardInfo& guard = statement.guard;
-                const uint64_t bit = 1ULL << (guard.a < 64 ? guard.a : 63);
+                const uint64_t bit = 1ULL << (guard.a % 64);
                 switch (guard.kind) {
                 case EventOpcode::IfFlag:
                 case EventOpcode::IfNotFlag: {
                     const bool known =
-                        (state.flagKnown & bit) != 0;
+                        (state.flagKnown[guard.a / 64] & bit) != 0;
                     const bool value =
-                        (state.flagValue & bit) != 0;
+                        (state.flagValue[guard.a / 64] & bit) != 0;
                     if (known) {
                         outcomes.push_back(
                             {state, guard.kind == EventOpcode::IfFlag ? value : !value});
                     } else {
                         PathState whenTrue = state;
-                        whenTrue.flagKnown |= bit;
-                        whenTrue.flagValue |= bit;
+                        whenTrue.flagKnown[guard.a / 64] |= bit;
+                        whenTrue.flagValue[guard.a / 64] |= bit;
                         PathState whenFalse = state;
-                        whenFalse.flagKnown |= bit;
-                        whenFalse.flagValue &= ~bit;
+                        whenFalse.flagKnown[guard.a / 64] |= bit;
+                        whenFalse.flagValue[guard.a / 64] &= ~bit;
                         if (guard.kind == EventOpcode::IfFlag) {
                             outcomes.push_back({whenTrue, true});
                             outcomes.push_back({whenFalse, false});
@@ -1033,12 +1034,12 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     }
                     break;
                 case EventOpcode::SetFlag:
-                    advanced.flagKnown |= 1ULL << op.a;
-                    advanced.flagValue |= 1ULL << op.a;
+                    advanced.flagKnown[op.a / 64] |= 1ULL << (op.a % 64);
+                    advanced.flagValue[op.a / 64] |= 1ULL << (op.a % 64);
                     break;
                 case EventOpcode::ClearFlag:
-                    advanced.flagKnown |= 1ULL << op.a;
-                    advanced.flagValue &= ~(1ULL << op.a);
+                    advanced.flagKnown[op.a / 64] |= 1ULL << (op.a % 64);
+                    advanced.flagValue[op.a / 64] &= ~(1ULL << (op.a % 64));
                     break;
                 case EventOpcode::Train:
                     if (advanced.multiPage || advanced.queue > 2)

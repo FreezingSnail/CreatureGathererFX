@@ -123,7 +123,7 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 11 saves (`SAVE_VERSION` 11 in
+The game loads only version 12 saves (`SAVE_VERSION` 12 in
 `src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
 97 initial battles plus rows 97–103 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
@@ -138,10 +138,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `579135c` or newer to build the field
+Use CreatureGathererTools commit `94024cf` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-uses save version 11 and starts fresh with earlier saves. To use a matching sibling checkout locally,
+uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh

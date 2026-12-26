@@ -647,16 +647,16 @@ inline void test_market_journey(FxTest &test) {
     player.coins = 37;
     const bool saved = menuSave();
     SaveFile &snap = saveState;
-    uint8_t wire[64] = {};
+    uint8_t wire[72] = {};
     ok = saved && saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, 64);
+    saveFileEncode(snap, 0, wire, 72);
     ok &= snap.playerLocation == at(118, 30) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x00 &&
           snap.coins == 37 && wire[0] == 118 && wire[1] == 30 &&
-          wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[8] == 0 &&
-          wire[9] == 0 && wire[13] == savedHP &&
-          wire[63] == 37;
-    JOURNEY_CHECK(ok); // save v7
+          wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[16] == 0 &&
+          wire[17] == 0 && wire[21] == savedHP &&
+          wire[71] == 37;
+    JOURNEY_CHECK(ok); // save v12
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(118, 30) &&
