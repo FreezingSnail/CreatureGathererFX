@@ -5,6 +5,7 @@
 #include "../../common.hpp"
 #include "../../creature/LevelCurve.hpp"
 #include "../../creature/QuestCompanion.hpp"
+#include "../../flags/flag_bit_array.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/FxRead.hpp"
@@ -169,6 +170,28 @@ void drawList(const CollectionMenu &m) {
 // The world menu lives here, outside the 193-byte ModeState union.
 CollectionMenu worldMenu;
 
+// Each record is a base card index and seven flag IDs (255 pads unused
+// steps). The first unmet step is current. Its successor is the done card
+// when every flag is set. Storage and guide depth are idle on this page.
+constexpr uint8_t questCount = 7;
+constexpr uint8_t questStride = 8;
+constexpr uint24_t questCards = questPages + questCount * questStride;
+void openQuest(uint8_t index) {
+    uint8_t row[questStride];
+    FxRead::bytes(questPages + index * questStride, row, sizeof(row));
+    FxReadCounter::transitionCurrent();
+    uint8_t card = row[0];
+    for (uint8_t i = 1; i < questStride; ++i) {
+        const uint8_t id = row[i];
+        if (id >= sizeof(FLAG_BIT_ARRAY) * 8 ||
+            !(FLAG_BIT_ARRAY[id >> 3] & (1u << (id & 7)))) break;
+        ++card;
+    }
+    worldMenu.page = uint8_t(Page::Quests);
+    worldMenu.view.cursor = index;
+    worldMenu.slotCursor = card;
+}
+
 void openRoot() {
     worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
     worldMenu.rootCursor = 0;
@@ -214,6 +237,7 @@ void drawCollectionMenu(const CollectionMenu &m) {
         if (m.rootCursor == kRootBook) drawSections(m);
         else drawMenuFrame(lurePages, 849 + m.feedback);
         break;
+    case Page::Quests: drawMenuFrame(questCards, m.slotCursor); break;
     case Page::Party:
     case Page::Status:
     case Page::Lures:
@@ -308,8 +332,19 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         if (!inventoryMenuWorldOpen())
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
         return true;
+    case Page::Quests: {
+        const uint8_t index = worldMenu.view.cursor;
+        if (edges & INVENTORY_MENU_B) {
+            worldMenu.page = uint8_t(Page::Sections);
+            worldMenu.slotCursor = 0;
+        } else if ((edges & INVENTORY_MENU_UP) && index) openQuest(index - 1);
+        else if ((edges & INVENTORY_MENU_DOWN) && index + 1 < questCount) openQuest(index + 1);
+        return true;
+    }
     case Page::Sections:
         if (edges & INVENTORY_MENU_B) worldMenu.page = uint8_t(Page::Root);
+        else if (worldMenu.rootCursor == kRootBook && (edges & INVENTORY_MENU_RIGHT))
+            openQuest(0);
         else if (edges & INVENTORY_MENU_A) {
             if (worldMenu.rootCursor == kRootBook)
                 worldMenu.page = uint8_t(Page::Book) + worldMenu.feedback;

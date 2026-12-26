@@ -1,0 +1,77 @@
+[
+  {
+    "title": "First companion",
+    "reward": "First partner",
+    "steps": [
+      ["flag_gift", "Ask the guide for a lure", "in Starter Town."],
+      ["flag_started", "Pick a partner at the", "box NW of the guide."]
+    ],
+    "done": ["Your partner joined you.", "Find Nellie by the pond."]
+  },
+  {
+    "title": "The long way west",
+    "reward": "Bay route stamp",
+    "steps": [
+      ["flag_started", "Choose a partner at the", "Starter Town box."],
+      ["flag_wind_p2", "Ask Scout Nellie about", "the pond on the Trail."],
+      ["flag_wind_p5", "Warn Pella at the fish", "market in Shellstone."],
+      ["flag_wind_stamp", "Visit the examiner at", "the Bay Club to the SE."]
+    ],
+    "done": ["Pella stowed the awnings", "before the wind hit."]
+  },
+  {
+    "title": "Bring them home",
+    "reward": "Signal Bell",
+    "steps": [
+      ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
+      ["flag_windwatch_bram", "Find Keeper Bram beside", "the Bay lighthouse."],
+      ["flag_signal_bell", "Enter Sunken Works east", "of Bram. Ring the bell."]
+    ],
+    "done": ["Three horns answered.", "The boats made it home."]
+  },
+  {
+    "title": "Harbor watch",
+    "reward": "Tooth lure",
+    "steps": [
+      ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
+      ["flag_signal_bell", "Ring the Signal Bell in", "Sunken Works."],
+      ["flag_windwatch_paid", "See Bram by the tower.", "Full Tooth? Use one."]
+    ],
+    "done": ["Bram gave you a Tooth.", "Try the Shellstone box."]
+  },
+  {
+    "title": "The wandering buoy",
+    "reward": "BuoyBud",
+    "steps": [
+      ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
+      ["flag_signal_bell", "Help the boats home.", "Ring the Signal Bell."],
+      ["flag_zz_beacon", "Ask Keeper Bram for the", "Beacon at the light."],
+      ["flag_zz_buoy", "Offer the Beacon at the", "lamp S of the market."]
+    ],
+    "done": ["BuoyBud followed your", "Beacon home."]
+  },
+  {
+    "title": "A new shoot",
+    "reward": "Quartz lure",
+    "steps": [
+      ["flag_heartseed", "Explore the hollow stump", "in Dewcap Grove."],
+      ["flag_woods_seed", "Tell Lin in Dewcap Grove", "the Heartseed bloomed."]
+    ],
+    "done": ["Lin gave you Quartz.", "Try the Grove box."]
+  },
+  {
+    "title": "Six island voices",
+    "unordered": true,
+    "reward": "Island badge",
+    "steps": [
+      ["flag_witness_p20", "Find Birdwatcher Ivo", "on Gull Island."],
+      ["flag_witness_p21", "Find Diver Una", "on Windward Shoals."],
+      ["flag_witness_p22", "Find Hedge keeper Eli", "on Briar Isle."],
+      ["flag_witness_p23", "Find Carver Pia", "on Crown Reef."],
+      ["flag_witness_p24", "Find Rigger Moss", "in Wreck Cove."],
+      ["flag_witness_p25", "Find Star reader Soli", "at Starfall Crater."],
+      ["flag_witness_stamp", "Claim your island badge", "south of Trail Club."]
+    ],
+    "done": ["Six islanders shared", "their stories with you."]
+  }
+]

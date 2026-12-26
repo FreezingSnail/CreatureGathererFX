@@ -34,7 +34,7 @@ struct CollectionMenu {
 // Root: PARTY, BAG, COMPENDIUM, SAVE. A on SAVE closes the menu and starts the
 // explicit WORLD checkpoint; a failure stays on the save screen for a fresh
 // A retry or B return.
-enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Sections, Book, Lures, Status };
+enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Sections, Book, Lures, Status, Quests };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
 // stable store slot (255 when nothing was confirmed); partySlot is 1..3 for a swap or 4 to release.

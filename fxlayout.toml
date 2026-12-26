@@ -320,3 +320,7 @@ source = { raw = "fxdata/generated/menuPages.bin" }
 [[entry]]
 name = "fieldPages"
 source = { raw = "fxdata/generated/fieldPages.bin" }
+
+[[entry]]
+name = "questPages"
+source = { raw = "fxdata/generated/questPages.bin" }

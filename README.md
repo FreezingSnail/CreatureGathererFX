@@ -69,6 +69,11 @@ find the small house with a sign on its right in any mainland town. Face the
 center door and press **A** to open Collection. Select a stored creature,
 then choose the party slot it should take. **B** cancels.
 
+To open the Questbook, choose **Compendium** and press **Right** on
+the section screen. Use **Up** and **Down** to browse quests and **B**
+to return. Each card shows a reward and the next action based on saved
+progress. Six Island Voices points to a missing local in any order.
+
 The Compendium tracks 128 creatures and 14 lures. Pick a section and use
 Up and Down to scroll one entry or Left and Right to jump ten. Unknown
 entries show only their number. An eye marks a seen creature and reveals
@@ -138,7 +143,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `94024cf` or newer to build the field
+Use CreatureGathererTools commit `470b702` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
