@@ -83,7 +83,8 @@ undiscovered names hidden. Choose Save and confirm with A to keep discoveries be
 
 Bell, Sponge, Dandelion and Acorn each use a single stack in the bag.
 Choose a Sponge to fish or to dig at Shellstone. At the Grotto dig, use a
-Tooth. To get one, take a Battery to the Grotto box and DRAW from OrbitRelic.
+Tooth. Keeper Bram offers one for helping the boats return. You can also
+take a Battery to the Grotto box and DRAW from OrbitRelic.
 Use Up and Down to browse the full list. Only a successful KEEP spends a lure.
 Cancelling and reopening with the same lure shows the same choices.
 
@@ -432,7 +433,14 @@ automatic pressure plates.
 
 ## Lighthouse pressure plates (campaign)
 
-Run `./playtest.sh dungeon_bell` to start at the Shellstone Sunken Works.
+After choosing a starter, talk to Scout Nellie by the pond and deliver her
+warning to Pella at the Bay fish market. The Shellstone Club examiner can
+stamp your route at any time after delivery. Keeper Bram stands just
+southwest of the Sunken Works stairs. Ring the Signal Bell and return to him
+for one Tooth lure. An earlier bell clear counts. If the stack is full,
+spend a Tooth and ask again.
+
+Run `./playtest.sh dungeon_bell` to start at the stairs after delivery.
 In the bell cellar, read the sign west of the entrance. Follow the normal
 route around the north wall, then head south into the alcove two rows below
 the bell path. Step on the numbered plates in the hinted order. A click

@@ -503,9 +503,10 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("dungeon_bell", "Shellstone Sunken Works",
-            "At the Shellstone Sunken Works stair (21,72) with Lv9 party; solve the dungeon route and challenge the bell objective with beta completion set.",
+            "At (21,72) after delivering the report to Pella. Talk to Bram just southwest, ring the bell and return for a Tooth.",
             "shellstone", "dungeon", 21, 72);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
+                     flag_wind_p2, flag_wind_p5});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{2, 3}, {5, 1}});

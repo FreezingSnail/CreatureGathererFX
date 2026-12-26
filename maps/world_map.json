@@ -18856,7 +18856,7 @@
    18,
    119,
    85,
-   37,
+   225,
    112,
    28,
    117,
@@ -67212,13 +67212,19 @@
    "id": 333,
    "x": 29,
    "y": 75,
-   "script": "on face; if !flag_started say {Get a partner at|the box in town.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {That Bay stamp|suits you!}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
+   "script": "on face; if !flag_started say {Get a partner at|the box in town.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {Bram needs help.|By the lighthouse.}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
   },
   {
    "id": 334,
    "x": 38,
    "y": 9,
    "script": "on face; if flag_wind_stamp say {Bay route stamp|already earned.}; if flag_wind_stamp stop; if !flag_wind_p2 say {Find Scout Nellie|by the pond east.}; if !flag_wind_p2 stop; if !flag_wind_p5 say {Find Pella at the|Bay fish market.}; if !flag_wind_p5 stop; set flag_wind_stamp; say {Bay route stamp|awarded!};"
+  },
+  {
+   "id": 335,
+   "x": 19,
+   "y": 73,
+   "script": "on face; if flag_windwatch_paid say {All boats home.|Hear those horns?}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; if !flag_windwatch_bram say {Three boats lost|in this fog!}; set flag_windwatch_bram; if !flag_signal_bell say {Ring the bell in|Sunken Works.|Enter just east|of me. Come back!}; if !flag_signal_bell stop; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|All three boats|heard your bell|and made it home!};"
   }
  ],
  "trainers": [

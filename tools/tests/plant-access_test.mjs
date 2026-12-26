@@ -11,7 +11,7 @@ test('packed wild, finite stock and retired plot slots match the game',()=>{
   assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[14,18,23,19])
   assert.deepEqual(shop.map(r=>[r.item,r.price]),[[2,5],[5,5],[8,5],[11,5]])
   assert.deepEqual(prizes,[20,30,60])
-  assert.deepEqual(gifts,[{item:2,x:81,y:77}])
+  assert.deepEqual(gifts,[{item:2,x:81,y:77},{item:18,x:19,y:73}])
   assert.deepEqual(chests.filter(c=>c.item===5).map(c=>[c.x,c.y]),[[41,111],[18,215],[140,111],[115,186],[65,64],[103,45]])
   assert.deepEqual(Array.from({length:12},(_,i)=>chests.filter(c=>c.item===i).length),
     [0,0,4,0,0,6,0,0,3,0,0,4])

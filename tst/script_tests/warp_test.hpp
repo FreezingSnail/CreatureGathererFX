@@ -25,6 +25,9 @@ extern uint8_t stubClearLureCalls;
 extern uint16_t flag_wind_p2;
 extern uint16_t flag_wind_p5;
 extern uint16_t flag_wind_stamp;
+extern uint16_t flag_signal_bell;
+extern uint16_t flag_windwatch_bram;
+extern uint16_t flag_windwatch_paid;
 
 namespace event_fixture_detail {
 
@@ -484,7 +487,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         talk(clerk, "Bay route stamp", 1, "awarded!");
         progress(true, true, true);
         talk(clerk, "Bay route stamp", 1, "already earned.");
-        talk(pella, "That Bay stamp", 1);
+        talk(pella, "Bram needs help.", 1);
         talk(nellie, "Pella got word?", 1);
         progress(true, true, true);
 
@@ -499,6 +502,58 @@ inline void EventFixtureTest(TestRunner &runner) {
         progress(true, true, true);
     }
     suite.addTest(wind);
+
+    Test harbor("Harbor watch: deliver the report, ring the bell, claim one Tooth");
+    {
+        ScriptVm vm = {};
+        const auto shore = To1D(19, 74);
+        const auto bram = To1D(19, 73);
+        constexpr uint8_t tooth = 18;
+        constexpr auto lure = item::ItemKind::Lure;
+        auto talk = [&](const char *prefix, uint8_t pages, bool met, bool paid, uint8_t count) {
+            dialogMenu.clear();
+            gameState.playerLocation = shore;
+            uint8_t slot[128];
+            if (!loadSlot(harbor, Chunk::chunkOfLocation(shore), slot)) return;
+            const auto request = vm.runLocal(slot, shore, bram, EventFacts());
+            assertRequest(harbor, request, EventRequestKind::None, 0, 0, 0, prefix);
+            harbor.assert(dialogMenu.dialogCount, pages, prefix);
+            harbor.assert(textString(dialogText(0)).find(prefix) == 0, true, prefix);
+            harbor.assert(getFlagById(gameState, flag_windwatch_bram), met, "Bram introduced the Works");
+            harbor.assert(getFlagById(gameState, flag_windwatch_paid), paid, "Tooth claimed");
+            harbor.assert(item::inventoryCount(player.inventory, lure, tooth), count, "Tooth count");
+        };
+
+        resetState(shore);
+        setFlagById(gameState, flag_wind_p2);
+        talk("Keeper Bram here.", 2, false, false, 0);
+        setFlagById(gameState, flag_wind_p5);
+        talk("Three boats lost", 3, true, false, 0);
+        talk("Ring the bell in", 2, true, false, 0);
+        const auto bell = To1D(23, 216);
+        uint8_t slot[128];
+        if (loadSlot(harbor, Chunk::chunkOfLocation(bell), slot)) {
+            dialogMenu.clear();
+            gameState.playerLocation = bell;
+            vm.runLocal(slot, bell, bell, EventFacts());
+            harbor.assert(getFlagById(gameState, flag_signal_bell), true, "rang the Signal Bell");
+            item::inventoryAdd(player.inventory, lure, tooth, item::COUNT_MAX);
+            talk("Tooth stack full.", 1, true, false, item::COUNT_MAX);
+            item::inventoryTake(player.inventory, lure, tooth, 1);
+            talk("Take a Tooth lure.", 2, true, true, item::COUNT_MAX);
+            item::inventoryTake(player.inventory, lure, tooth, 1);
+            talk("All boats home.", 1, true, true, item::COUNT_MAX - 1);
+        }
+
+        // A bell rung before meeting Bram counts after delivery, even without the stamp.
+        resetState(shore);
+        setFlagById(gameState, flag_signal_bell);
+        talk("Keeper Bram here.", 2, false, false, 0);
+        setFlagById(gameState, flag_wind_p5);
+        talk("Take a Tooth lure.", 2, true, true, 1);
+        talk("All boats home.", 1, true, true, 1);
+    }
+    suite.addTest(harbor);
 
     Test objectives("dungeon objectives unlock the three captains");
     {

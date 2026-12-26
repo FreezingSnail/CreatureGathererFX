@@ -24,3 +24,5 @@ uint16_t flag_lighthouse_code_2 = 24;
 uint16_t flag_wind_p2 = 25;
 uint16_t flag_wind_p5 = 26;
 uint16_t flag_wind_stamp = 27;
+uint16_t flag_windwatch_bram = 28;
+uint16_t flag_windwatch_paid = 29;
