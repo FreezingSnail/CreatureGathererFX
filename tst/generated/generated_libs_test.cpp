@@ -1161,12 +1161,12 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     const auto siteX = address("Stations::siteX");
     const auto siteY = address("Stations::siteY");
     const auto groupMask = address("Stations::groupMask");
-    const auto groupSpecies = address("Stations::groupSpecies");
+    const auto routes = address("lureRoutes");
     const auto fieldDefs = address("FieldSources::fieldSourceDefs");
     const auto fieldTables = address("FieldSources::fieldSourceTables");
     const auto fieldChoices = address("FieldSources::fieldChoices");
     if (!mapData || !tables || !drawPair || !encounterRows || !siteId ||
-        !siteX || !siteY || !groupMask || !groupSpecies || !fieldDefs ||
+        !siteX || !siteY || !groupMask || !routes || !fieldDefs ||
         !fieldTables || !fieldChoices) {
         error = "Open Bay packed symbols missing from fxdata.h";
         return false;
@@ -1185,7 +1185,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                                      data[at + 1]);
     };
     if (!inside(*encounterRows, 2048u * 16u) || !inside(*tables, 7u * 5u * 12u) ||
-        !inside(*drawPair, 256) || !inside(*groupSpecies, 84) ||
+        !inside(*drawPair, 256) || !inside(*routes, 38 * 5) ||
         !inside(*fieldDefs, 16) || !inside(*fieldTables, 96) || !inside(*fieldChoices, 4 * 33)) {
         error = "Open Bay packed table runs past image";
         return false;
@@ -1228,6 +1228,11 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         {48, 49, 50, 51, 52},
         {45, 46, 47, 58, 59, 62, 63},
     };
+    // Some wild species are now recruited at special stations or by fishing.
+    const std::vector<std::vector<uint8_t>> local = {
+        {}, {40, 41, 42, 43, 44}, {32, 33, 39}, {35, 37, 60},
+        {53, 54, 55, 56, 57}, {48, 49, 50, 51}, {58, 59, 62, 63},
+    };
     std::set<uint8_t> available;
     for (uint8_t site = 0; site < 7; ++site) {
         const uint32_t base = *tables + static_cast<uint32_t>(site) * 60u;
@@ -1254,8 +1259,8 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                 error = "station " + std::to_string(site) + " mask excludes lure type";
                 return false;
             }
-            const uint32_t start = *groupSpecies + static_cast<uint32_t>(site) * 12u +
-                                   static_cast<uint32_t>(type) * 3u;
+            const uint32_t start = *routes + static_cast<uint32_t>(site) * 20u +
+                                   static_cast<uint32_t>(type) * 5u;
             for (uint8_t k = 0; k < 3; ++k) choices.insert(data[start + k]);
         }
         if (site == 4) {
@@ -1271,6 +1276,8 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                 error = "missing wild species " + std::to_string(id);
                 return false;
             }
+        }
+        for (uint8_t id : local[site]) {
             if (!choices.count(id)) {
                 error = "missing station species " + std::to_string(id);
                 return false;
@@ -1279,6 +1286,11 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         for (uint8_t id : choices) available.insert(id);
     }
 
+    // Ten special routes follow the seven sets of four common routes.
+    for (uint8_t route = 28; route < 38; ++route) {
+        const auto start = data.begin() + *routes + route * 5u;
+        available.insert(start, start + 3);
+    }
     for (uint8_t source = 0; source < 4; ++source) {
         const uint32_t at = *fieldDefs + static_cast<uint32_t>(source) * 4u;
         const uint8_t kind = data[at];
@@ -1315,6 +1327,17 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
             return false;
         }
         available.insert(packed, packed + size);
+    }
+    const std::set<uint8_t> trainingOnly{
+        1, 2, 4, 5, 7, 8, 65, 69, 71, 73, 76, 78, 79, 80,
+        82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126
+    };
+    for (uint8_t id = 0; id < 128; ++id) {
+        if (available.count(id) == trainingOnly.count(id)) {
+            error = (trainingOnly.count(id) ? "training-only visitor " : "missing direct recruit ") +
+                    std::to_string(id);
+            return false;
+        }
     }
     // Renewable recruits include descendants reachable at the level cap.
     const auto from = address("Evolution::evolutionSource");
@@ -1423,15 +1446,27 @@ void checkOpenBayPacked(Report &report, const std::string &image,
 
     {
         std::vector<uint8_t> mutated = data;
-        const auto groups = resolve(addresses, "Stations::groupSpecies", "");
-        if (!groups || *groups + 6u * 12u + 3u > mutated.size()) {
+        const auto groups = resolve(addresses, "lureRoutes", "");
+        if (!groups || *groups + 6u * 20u + 3u > mutated.size()) {
             report.fail("Open Bay missing station negative", "address unavailable");
         } else {
-            std::fill(mutated.begin() + *groups + 6u * 12u,
-                      mutated.begin() + *groups + 6u * 12u + 3u, 9);
+            std::fill(mutated.begin() + *groups + 6u * 20u,
+                      mutated.begin() + *groups + 6u * 20u + 3u, 9);
             if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
             else report.fail("Open Bay missing station negative",
                              "removing the site-6 group choice still passed");
+        }
+    }
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto routes = resolve(addresses, "lureRoutes", "");
+        if (!routes || *routes + 5u >= mutated.size()) {
+            report.fail("Training-only visitor negative", "address unavailable");
+        } else {
+            mutated[*routes + 5u] = 7; // replace a duplicate starter with its evolution
+            if (!checkOpenBayCoverage(mutated, addresses, error) &&
+                error == "training-only visitor 7") report.pass();
+            else report.fail("Training-only visitor negative", "evolved starter leaked into a route");
         }
     }
     {

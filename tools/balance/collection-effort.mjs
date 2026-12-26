@@ -127,12 +127,13 @@ export function study(data){
 export function report(d=effortData()){
   const s=study(d),paths=chains(d)
   const travel=key=>crossings(paths.flatMap(p=>p[key]))
+  const direct=new Set([...d.routes.flatMap(r=>r.ids),...d.fields.flatMap(f=>f.slots)])
   const trainingPair=training(d)
   const name=id=>d.names[id].replace(/^./,c=>c.toUpperCase())
   assert.ok(d.gather.every(n=>n===75))
   return [
     '# Collection effort for all '+d.names.length+' species','',
-    'The goal is **'+d.names.length+' species ever owned**. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
+    'The goal is **'+d.names.length+' species ever owned**. Stations and fields offer '+direct.size+' species directly. The other '+(d.names.length-direct.size)+' require evolution. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
     'This route uses **'+s.records+' records and '+s.releases+' releases**. The starter covers one of '+d.ordinary.length+' starting forms at common stations. Another '+d.secrets.length+' need secret lures and '+s.fieldKeeps+' require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.','',
     '## Field choices','',
     'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.','',
@@ -141,7 +142,7 @@ export function report(d=effortData()){
     ...d.fields.map(f=>regions[f.site]+' '+(f.fish?'fishing':'fossils')+' | '+f.targets.map(name).join(', ')+' | '+f.targets.length+' '+f.bait),'',
     'The '+s.fieldKeeps+' field visits cost **'+s.sponges+' Sponges and '+s.teeth+' Teeth**. For each Tooth, start with a Sponge and use DRAW on '+s.toothPath.map(r=>name(r.visitor)+' at '+regions[r.site]).join(', then ')+'. The first exchange gives a Battery and the second gives a Tooth. That adds '+s.fieldDraws+' box visits and brings field spending to '+(s.sponges+s.teeth)+' Sponges including those exchanged.','',
     '## Compared with random previews','',
-    'The previous sweep of 65,535 nonzero game RNG states used the same required species and the Pure fishing rows. Keeping only those targets took a median of 39 fishing rolls and 50 fossil rolls, with 69 declined finds across both activities. Median counts were computed independently. Fishing spent eight Pure Sponges and fossils were free. The fixed lists eliminate the need to reroll, while charging a lure for each fossil.','',
+    'The previous sweep of 65,535 nonzero game RNG states used the previous set of 23 required field species and the Pure fishing rows. Keeping only those targets took a median of 39 fishing rolls and 50 fossil rolls, with 69 declined finds across both activities. Median counts were computed independently. Fishing spent eight Pure Sponges and fossils were free. The fixed lists eliminate the need to reroll, while charging a lure for each fossil.','',
     '## Repeat visits and travel','',
     'Each secret trio needs three complete runs. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost '+sum(paths.map(p=>p.batched.length))+' visits. All reveals are immediate.','',
     ...paths.map((p,i)=>'- '+['Bell','Dandelion','Sponge'][i]+' — '+p.sites.map(site=>regions[site]).join(' → ')),'',

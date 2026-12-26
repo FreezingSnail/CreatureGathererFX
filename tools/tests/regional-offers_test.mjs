@@ -11,11 +11,11 @@ test('regional station pools follow packed common routes and reachable special c
   const expected = [
     [0, 3, 6, 9, 13, 14],
     [6, 17, 40, 41, 43, 44, 84, 86, 89],
-    [16, 25, 26, 32, 33, 34, 39, 64],
-    [19, 20, 35, 36, 37, 38, 60, 61, 68, 75, 77],
-    [11, 21, 22, 24, 53, 54, 55, 56, 125],
-    [27, 48, 49, 51, 52, 92],
-    [45, 46, 47, 58, 59, 62, 63],
+    [16, 25, 26, 32, 33, 39, 64],
+    [19, 20, 35, 36, 37, 60, 68, 75, 77],
+    [11, 21, 22, 23, 53, 55, 56, 125],
+    [24, 27, 48, 49, 51, 52, 92, 108],
+    [31, 42, 44, 58, 59, 62, 63, 84, 105],
   ];
   assert.equal(regions.length, 7);
   regions.forEach((pool, region) => {
@@ -87,9 +87,11 @@ test('field-source alternatives stay separate from station route pools', () => {
   const regions = regionalOffers(data);
   assert.ok(regions[1].find(row => row.id === 41).fieldSources.includes('Fishing'));
   assert.equal(regions[1].find(row => row.id === 41).localStationOnly, false);
-  assert.ok(regions[1].find(row => row.id === 86).localStationOnly);
-  assert.ok(regions[6].find(row => row.id === 45).fieldSources.includes('Fishing'));
-  assert.equal(regions[6].find(row => row.id === 45).localStationOnly, false);
+  assert.ok(regions[1].find(row => row.id === 84).localStationOnly);
+  for (const id of [45, 46, 47]) {
+    assert.ok(readRecruits().offers[6].some(row => row.id === id && row.source === 'Fishing'));
+    assert.ok(!regions[6].some(row => row.id === id));
+  }
 });
 
 test('base-table odds combine encounter weights and packed item drop chances', () => {

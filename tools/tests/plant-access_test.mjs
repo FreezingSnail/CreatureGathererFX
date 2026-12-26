@@ -28,15 +28,15 @@ test('guide, shop and arena have walkable approaches and matching scripts',()=>{
   }
 })
 
-test('a single Sponge accesses all 24 fish and Tide Fossil without buying lures',()=>{
+test('a single Sponge accesses all 22 fish and Tide Fossil without buying lures',()=>{
   const live=access()
   assert.deepEqual(live.items,[2,5,8,11])
   assert.equal(live.groups.length,38)
   assert.deepEqual(live.species,Array.from({length:128},(_,i)=>i))
   assert.deepEqual(live.fields,catches)
-  assert.deepEqual(catches.map(c=>c.ids.length),[16,10,15,10])
+  assert.deepEqual(catches.map(c=>c.ids.length),[15,10,13,10])
   const fish=catches.filter(r=>r.kind==='Fishing')
-  assert.equal(new Set(fish.flatMap(r=>r.ids)).size,24)
+  assert.equal(new Set(fish.flatMap(r=>r.ids)).size,22)
   const withoutTooth=access({blocked:catches[3].lure})
   assert.deepEqual(withoutTooth.fields,catches.slice(0,3))
   assert.ok(!withoutTooth.species.includes(30))

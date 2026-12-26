@@ -146,16 +146,16 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [77, 37, 38]
+species = [77, 37, 75]
 [[station.group]]
 lure_type = 1
-species = [35, 36, 75]
+species = [35, 77, 75]
 [[station.group]]
 lure_type = 2
-species = [68, 19, 20]
+species = [68, 19, 37]
 [[station.group]]
 lure_type = 3
-species = [60, 61, 29]
+species = [60, 20, 29]
 
 [labels]
 glyph_width = 5

@@ -141,13 +141,13 @@ lure_type = 0
 species = [92, 48, 27]
 [[station.group]]
 lure_type = 1
-species = [49, 23, 95]
+species = [49, 92, 95]
 [[station.group]]
 lure_type = 2
 species = [50, 28, 108]
 [[station.group]]
 lure_type = 3
-species = [51, 52, 112]
+species = [51, 92, 112]
 
 [labels]
 glyph_width = 5

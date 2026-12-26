@@ -22,7 +22,7 @@ boss_x = 116
 boss_y = 9
 
 [encounters]
-allowed_species = [3, 9, 14, 15, 31, 45, 46, 47, 58, 59, 62, 63, 103, 104, 105, 107]
+allowed_species = [3, 9, 14, 15, 31, 42, 44, 45, 46, 47, 58, 59, 62, 63, 84, 103, 104, 105, 107]
 level_min = 14
 level_max = 16
 table_count = 5
@@ -52,6 +52,10 @@ species = [58, 62, 58, 62, 46, 45, 47, 59, 63, 105]
 name = "earth"
 lure_type = 3
 species = [58, 62, 58, 62, 46, 45, 47, 59, 63, 105]
+
+[[draw.chance]]
+species = 84
+percent = 50
 
 [[draw.chance]]
 species = 103
@@ -88,6 +92,14 @@ percent = 50
 [[draw.chance]]
 species = 31
 percent = 50
+
+[[draw.chance]]
+species = 42
+percent = 75
+
+[[draw.chance]]
+species = 44
+percent = 75
 
 [[draw.chance]]
 species = 45
@@ -138,10 +150,10 @@ frame_base = 4
 reveal = "visitor"
 [[station.group]]
 lure_type = 0
-species = [58, 59, 63]
+species = [58, 105, 63]
 [[station.group]]
 lure_type = 1
-species = [45, 46, 47]
+species = [44, 84, 42]
 [[station.group]]
 lure_type = 2
 species = [31, 105, 107]
@@ -218,8 +230,8 @@ kind = "fish"
 level_min = 14
 level_max = 16
 tier0 = [6, 46, 17, 40, 45, 18, 6, 24, 17, 46]
-tier1 = [6, 45, 18, 46, 7, 41, 47, 24, 17, 18]
-tier2 = [7, 18, 45, 47, 46, 8, 99, 100, 101, 102]
+tier1 = [6, 45, 18, 46, 18, 41, 47, 24, 17, 18]
+tier2 = [18, 18, 45, 47, 46, 46, 99, 100, 101, 102]
 
 [[field_source]]
 id = 3

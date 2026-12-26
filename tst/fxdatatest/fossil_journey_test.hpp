@@ -703,7 +703,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= leaveClub(117, 73);
     JOURNEY_CHECK(ok); // t30+rep
 
-    // --- station 6 immediate Reveal [45,46,47] ------------------------------
+    // --- station 6 immediate Reveal [44,84,42] ------------------------------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_BOX)) &&
          WorldEngine::location() == at(130, 75);
@@ -728,7 +728,7 @@ inline void test_fossil_journey(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 45 && s1 == 46 && s2 == 47 &&
+          s0 == 44 && s1 == 84 && s2 == 42 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && !LureStation::active() &&

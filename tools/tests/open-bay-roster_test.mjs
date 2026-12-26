@@ -11,6 +11,14 @@ const addr = Object.fromEntries([...read('src/fxdata.h').toString().matchAll(
   /constexpr uint24_t (\w+)\s*= (0x[\da-f]+);/gi
 )].map(([, name, value]) => [name, Number(value)]));
 
+const evolutionOnly = [1, 2, 4, 5, 7, 8, 65, 69, 71, 73, 76, 78, 79, 80,
+  82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126];
+
+function visitors(data, route) {
+  const start = addr.lureRoutes + 5 * route;
+  return [...data.subarray(start, start + 3)];
+}
+
 const regional = [
   [], // Starter area supplies all four renewable lure types.
   [40, 41, 42, 43, 44], // Shellstone Bay
@@ -68,8 +76,7 @@ function checkSources(data) {
     for (const lure of lures) {
       const type = Math.floor(lure / 3);
       assert.ok(data[addr.groupMask + site] & (1 << type));
-      const start = addr.groupSpecies + site * 12 + type * 3;
-      for (const id of data.subarray(start, start + 3)) choices.add(id);
+      for (const id of visitors(data, site * 4 + type)) choices.add(id);
     }
     if (site === 4) {
       for (const id of [21, 22]) {
@@ -79,10 +86,33 @@ function checkSources(data) {
     }
     for (const id of ids) {
       assert.ok(row.includes(id), 'missing wild species ' + id);
-      assert.ok(choices.has(id), 'missing station species ' + id);
     }
     for (const id of choices) available.add(id);
   }
+
+  // Each special lure can be earned again by repeating the DRAW chain.
+  const reachable = new Set(lures);
+  const draws = new Set();
+  for (const lure of reachable) {
+    const routes = lure < 12 ? regional.map((_, site) => site * 4 + Math.floor(lure / 3)) : [lure + 16];
+    for (const route of routes) {
+      const ids = visitors(data, route);
+      const offset = addr.lureRoutes + 5 * route;
+      if (lure >= 12) {
+        assert.ok(data[addr.lureSites + lure - 12] < regional.length);
+        for (const id of ids) available.add(id);
+      }
+      const cursor = data[offset + 3];
+      if (cursor === 255) continue;
+      assert.ok(cursor < 3);
+      const reward = data[offset + 4];
+      assert.ok(reward >= 12 && reward <= 21);
+      draws.add(route);
+      reachable.add(reward);
+    }
+  }
+  assert.equal(draws.size, 11);
+  assert.equal(reachable.size, 14);
 
   for (let source = 0; source < 4; ++source) {
     approach('field ' + source);
@@ -104,6 +134,9 @@ function checkSources(data) {
     ], 'packed field choices ' + source);
     for (const id of slots) available.add(id);
   }
+  for (const id of data.subarray(addr.offerSpecies, addr.offerSpecies + 3)) assert.ok(available.has(id));
+  for (const id of evolutionOnly) assert.ok(!available.has(id), 'direct evolution-only species ' + id);
+  const directCount = available.size;
   // A box recruit may evolve twice. Expand only reachable links with legal thresholds.
   const count=addr.evolutionTarget-addr.evolutionSource;
   assert.equal(count,50);
@@ -117,16 +150,20 @@ function checkSources(data) {
   }
   for (let id = 0; id < 128; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
   assert.equal(available.size, 128);
+  assert.equal(directCount, 100);
 }
 
 test('all 128 species have renewable sources and regional encounters use live tiles', () => {
   checkSources(cart);
 });
 
-test('a missing box choice or fossil-only recruit breaks coverage', () => {
+test('a leaked evolution or missing fossil-only recruit breaks coverage', () => {
   const data = Buffer.from(cart);
-  data.fill(9, addr.groupSpecies + 6 * 12, addr.groupSpecies + 6 * 12 + 3);
-  assert.throws(() => checkSources(data), /missing station species 58/);
+  data[addr.lureRoutes] = 7;
+  assert.throws(() => checkSources(data), /direct evolution-only species 7/);
+  const special = Buffer.from(cart);
+  special[addr.lureRoutes + 5 * 37] = 8;
+  assert.throws(() => checkSources(special), /direct evolution-only species 8/);
   const fossils = Buffer.from(cart);
   const start = addr.fieldSourceTables + 7 * 12;
   fossils[start + 1] = 14;
@@ -160,8 +197,14 @@ test('the offline gallery lists the actual box, fishing and fossil choices', () 
   const regions = JSON.parse(html.match(/const regions = (\[[\s\S]*?\n\]);/)[1]);
   assert.equal(regions.length, regional.length);
   for (const [site, region] of regions.entries()) {
-    const start = addr.groupSpecies + 12 * site;
-    assert.deepEqual(region.offers, [...cart.subarray(start, start + 12)]);
+    assert.deepEqual(region.offers, [0, 1, 2, 3].flatMap(type => visitors(cart, site * 4 + type)));
+    const special = [];
+    for (let i = 0; i < 10; ++i) {
+      if (cart[addr.lureSites + i] !== site) continue;
+      const lure = read('data/text/strings.txt').toString().match(new RegExp('lureType' + (i + 4) + ' = "([^"]+)"'))[1];
+      special.push({lure, ids: visitors(cart, 28 + i)});
+    }
+    assert.deepEqual(region.special, special);
     if (site !== 1 && site !== 6) continue;
     const row = addr.fieldChoices + (site === 1 ? 0 : 2) * 33;
     assert.deepEqual(region.fish, [...cart.subarray(row, row + cart[row + 30])]);

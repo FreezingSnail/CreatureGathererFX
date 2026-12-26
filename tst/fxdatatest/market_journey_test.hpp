@@ -531,7 +531,7 @@ inline void test_market_journey(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 53 && s1 == 54 && s2 == 125 &&
+          s0 == 53 && s1 == 56 && s2 == 125 &&
           n0 != 0 && n1 != 0 && n2 != 0;
     menuEdge(A_BUTTON); // Reveal -> Choice
     ok &= static_cast<uint8_t>(LureStation::page()) ==
@@ -542,11 +542,11 @@ inline void test_market_journey(FxTest &test) {
     menuEdge(A_BUTTON); // Choice -> Confirm
     ok &= static_cast<uint8_t>(LureStation::page()) ==
           static_cast<uint8_t>(LureStation::Page::Confirm);
-    menuEdge(A_BUTTON); // commit cursor 1 -> species 54
+    menuEdge(A_BUTTON); // commit cursor 1 -> species 56
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
-          occupiedRecords() == 2 && recordsOfSpecies(54) == 1;
+          occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
     menuEdge(A_BUTTON); // dismiss joining cue; dispatch chosen say
     ok &= !LureStation::active() && !LureStation::openOverlay() &&
           occupiedRecords() == 2 && dialogMenu.peek();
@@ -673,7 +673,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
-          occupiedRecords() == 2 && recordsOfSpecies(54) == 1 &&
+          occupiedRecords() == 2 && recordsOfSpecies(56) == 1 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
 
@@ -721,7 +721,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
-          occupiedRecords() == 2 && recordsOfSpecies(54) == 1;
+          occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat

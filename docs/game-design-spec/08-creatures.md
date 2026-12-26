@@ -2,7 +2,7 @@
 
 The game has 128 species and 128 storage slots. A creature keeps its slot when it evolves. The [roster](../battle-roster-balance.html) lists the species. The [game data](../../data/json/creatures.json) gives their types, HP seeds, attacks and evolution targets. Each species has 48×48 front and back sprites.
 
-The Compendium goal counts every species owned at least once. There are 78 starting forms and 50 evolutions. Keeping every form simultaneously takes all 128 slots. For a three-stage family, keep one copy unevolved, stop another at the middle stage and raise the third to the final form.
+The Compendium goal counts every species owned at least once. There are 78 starting forms and 50 evolutions. You can recruit 100 species directly. The remaining 28 require training. Seeing a form in a wild battle does not guarantee you can recruit it directly. Keeping every form simultaneously takes all 128 slots. For a three-stage family, keep one copy unevolved, stop another at the middle stage and raise the third to the final form.
 
 ## Fishing and fossils
 

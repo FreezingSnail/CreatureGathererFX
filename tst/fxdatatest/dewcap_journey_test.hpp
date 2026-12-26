@@ -477,7 +477,7 @@ inline void test_dewcap_journey(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 77 && s1 == 37 && s2 == 38 &&
+          s0 == 77 && s1 == 37 && s2 == 75 &&
           n0 != 0 && n1 != 0 && n2 != 0 && LureStation::active() &&
           gameState.playerLocation == at(73, 26);
     menuEdge(B_BUTTON);

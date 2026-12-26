@@ -212,7 +212,7 @@ bool previewField(uint8_t row) {
         uint8_t species;
         uint24_t name;
         if (!LureZone::boxOfferName(i, species, name) || !name ||
-            species != pgm_read_byte(FieldSourceFixture::fieldSourceTables + row * 12 + i))
+            species != readByte(FieldSources::fieldChoices + ((row / 4) * 2 + row % 2) * 33 + i))
             return false;
     }
     return true;
@@ -302,16 +302,16 @@ void test_station_roster(FxTest &test) {
 // Site 5 (Crystal Cavern) lure-group runtime roster proof: place every
 // offered lure type at the authored station through the World box/station
 // picker, immediately open Reveal/Choice/Confirm and commit
-// expansion species 48..52 through the production box transaction, verify the
+// species 48..51 and 92 through the production box transaction, verify the
 // chosen global dialog and stored records/attack masks, then save/reload.
 void test_crystal_site5_roster(FxTest &test) {
     constexpr uint8_t SITE5 = 5;
     static const uint8_t picks[20] PROGMEM = {
         0, 1, 48, 1, // spirit group [92,48,27] -> species 48
-        1, 0, 49, 1, // water group [49,23,52] -> species 49
+        1, 0, 49, 1, // water group [49,92,24] -> species 49
         2, 0, 50, 1, // wind group [50,28,108] -> species 50
-        3, 0, 51, 2, // earth group [51,52,48] -> species 51 (2 lures)
-        3, 1, 52, 0, // earth group remaining lure -> species 52
+        3, 0, 51, 2, // earth group [51,92,48] -> species 51 (2 lures)
+        3, 1, 92, 0, // earth group remaining lure -> species 92
     };
     const uint8_t offerLevel = readByte(Rewards::offerLevel);
     freshBoot();
@@ -332,7 +332,7 @@ void test_crystal_site5_roster(FxTest &test) {
             item::inventorySpendableCount(player.inventory,
                                           item::ItemKind::Lure, lure);
         static const uint8_t visitors[4][3] PROGMEM = {
-            {92, 48, 27}, {49, 23, 52}, {50, 28, 108}, {51, 52, 48}
+            {92, 48, 27}, {49, 92, 24}, {50, 28, 108}, {51, 92, 48}
         };
         uint8_t triple[3];
         memcpy_P(triple, visitors[type], sizeof triple);
@@ -440,20 +440,20 @@ void test_crystal_site5_roster(FxTest &test) {
 // Site 6 (Fossil Grotto) lure-group runtime roster proof: place every offered
 // lure type at the authored station through the World box/station picker,
 // immediately open Reveal/Choice/Confirm and commit all
-// seven A7 expansion species (58,59,63 / 45,46,47 / 62) plus the wind group
+// seven visitors (58,105,63 / 44,84,42 / 62) plus the wind group
 // representative 31 through the production box transaction, verify the chosen
 // global dialog and stored records/attack masks, then save/reload.
 void test_fossil_site6_roster(FxTest &test) {
     constexpr uint8_t SITE6 = 6;
     static const uint8_t picks[32] PROGMEM = {
-        0, 0, 58, 3, // spirit group [58,59,63] -> species 58
-        0, 1, 59, 0, // spirit group -> species 59
+        0, 0, 58, 3, // spirit group [58,105,63] -> species 58
+        0, 1, 105, 0, // spirit group -> species 105
         0, 2, 63, 0, // spirit group -> species 63
-        1, 0, 45, 3, // water group [45,46,47] -> species 45
-        1, 1, 46, 0, // water group -> species 46
-        1, 2, 47, 0, // water group -> species 47
+        1, 0, 44, 3, // water group [44,84,42] -> species 44
+        1, 1, 84, 0, // water group -> species 84
+        1, 2, 42, 0, // water group -> species 42
         2, 0, 31, 1, // wind group [31,105,59] -> species 31
-        3, 0, 62, 1, // earth group [62,58,47] -> species 62
+        3, 0, 62, 1, // earth group [62,58,31] -> species 62
     };
     const uint8_t offerLevel = readByte(Rewards::offerLevel);
     freshBoot();
@@ -474,7 +474,7 @@ void test_fossil_site6_roster(FxTest &test) {
             item::inventorySpendableCount(player.inventory,
                                           item::ItemKind::Lure, lure);
         static const uint8_t visitors[4][3] PROGMEM = {
-            {58, 59, 63}, {45, 46, 47}, {31, 105, 59}, {62, 58, 47}
+            {58, 105, 63}, {44, 84, 42}, {31, 105, 59}, {62, 58, 31}
         };
         uint8_t triple[3];
         memcpy_P(triple, visitors[type], sizeof triple);
@@ -600,10 +600,10 @@ void test_field_prod(FxTest &test) {
     test.expectEq(ok, true, F("packed field sources 0..3"));
 
     static const uint8_t shellstone[] PROGMEM = {
-        7,18,41,74,83,87,91,24,89,81,6,40,17,42,3,14
+        18,41,74,83,87,91,24,89,81,6,40,17,42,3,14
     };
     static const uint8_t lake[] PROGMEM = {
-        7,18,45,47,46,8,99,100,101,102,6,41,24,17,40
+        18,45,47,46,99,100,101,102,6,41,24,17,40
     };
     const uint8_t sponge = 5;
     const uint8_t bell = 2;
@@ -616,7 +616,7 @@ void test_field_prod(FxTest &test) {
          item::heldLure() == LureStation::LURE_NONE && lureCount(sponge) == 2 &&
          journalCount() == 0;
     test.expectEq(ok, true, F("A2 fish list and cancel"));
-    ok = keepField(2, 15) && recordBelongsTo(0, 0, 4) && storeRead(0, catchRecord) &&
+    ok = keepField(2, 14) && recordBelongsTo(0, 0, 4) && storeRead(0, catchRecord) &&
          catchRecord.id == 14 && lureCount(sponge) == 1 && !player.party[0].occupied();
     test.expectEq(ok, true, F("A2 last fish"));
     pressA();
@@ -636,16 +636,16 @@ void test_field_prod(FxTest &test) {
     addLure(sponge, 4);
     ok = browseFish(6, lake, sizeof(lake)) && lureCount(sponge) == 4;
     test.expectEq(ok, true, F("A7 merged fish"));
-    ok = keepField(6, 14) && recordBelongsTo(0, 4, 14) &&
+    ok = keepField(6, 12) && recordBelongsTo(0, 4, 14) &&
          storeRead(0, catchRecord) && catchRecord.id == 40 && lureCount(sponge) == 3;
     test.expectEq(ok, true, F("A7 last fish"));
     pressA();
-    ok = keepField(6, 11) && recordBelongsTo(1, 5, 14) &&
+    ok = keepField(6, 9) && recordBelongsTo(1, 5, 14) &&
          storeRead(1, catchRecord) && catchRecord.id == 41 && lureCount(sponge) == 2;
     test.expectEq(ok, true, F("A7 middle fish"));
     pressA();
     ok = keepField(6) && recordBelongsTo(2, 6, 14) &&
-         storeRead(2, catchRecord) && catchRecord.id == 7 && lureCount(sponge) == 1 &&
+         storeRead(2, catchRecord) && catchRecord.id == 18 && lureCount(sponge) == 1 &&
          lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 first fish"));
     pressA();

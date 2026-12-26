@@ -9,7 +9,7 @@ test('collection routes cover every starting form and all descendants',()=>{
   for(const id of owned)if(d.edges[id])owned.add(d.edges[id].to)
   assert.equal(owned.size,128)
   assert.equal(d.roots.length,78)
-  assert.deepEqual(d.fields.map(f=>f.targets.length),[4,5,4,10])
+  assert.deepEqual(d.fields.map(f=>f.targets.length),[4,5,6,10])
   assert.deepEqual(training(d),{wins:221,evolved:48,trainees:37})
   assert.equal(training(d,1).wins,429)
 })
@@ -30,16 +30,16 @@ test('release only when the next acquisition would exceed capacity',()=>{
 })
 
 test('each field lists every distinct choice once, with one KEEP per required form',()=>{
-  assert.deepEqual(d.fields.map(f=>f.slots.length),[16,10,15,10])
+  assert.deepEqual(d.fields.map(f=>f.slots.length),[15,10,13,10])
   for(const f of d.fields){
     assert.equal(f.slots.length,new Set(f.slots).size)
     assert.ok(f.targets.every(id=>f.slots.includes(id)))
   }
   const s=study(d)
-  assert.equal(s.fieldKeeps,23)
+  assert.equal(s.fieldKeeps,25)
   assert.equal(s.records,78)
   assert.equal(s.releases,0)
-  assert.equal(s.sponges,13)
+  assert.equal(s.sponges,15)
   assert.equal(s.teeth,10)
 })
 
@@ -48,8 +48,8 @@ test('each Grotto dig adds two DRAWs and consumes the resulting Tooth once',()=>
   assert.deepEqual(s.toothPath.map(r=>[r.site,r.visitor,r.next]),[[4,11,8],[6,63,10]])
   assert.equal(s.fieldDraws,20)
   assert.equal(s.secretDraws,27)
-  assert.equal(s.stationKeeps,54)
-  assert.equal(s.visits,101)
+  assert.equal(s.stationKeeps,52)
+  assert.equal(s.visits,99)
   assert.equal(s.common,77)
 })
 

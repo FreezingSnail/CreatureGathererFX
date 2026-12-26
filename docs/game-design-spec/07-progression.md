@@ -50,7 +50,7 @@ Before Fossil, beating a level 16 wild creature yields 768 XP at level 19, 384 a
 
 - Level derives from cumulative XP. The threshold for level L is `L³`. Saved XP stays in the same two-byte field.
 - Through level 8, maximum HP is `30 + 2 × L + seed × floor(L / 3)`. After 8, add half the further growth of that formula to the level 8 maximum, rounding the increase up. Living members retain missing HP when their maximum changes.
-- Evolution follows explicit authored source, target and level entries. The three starter families evolve at levels 8 and 16. The roster has 50 transitions across 128 species.
+- Evolution follows explicit authored source, target and level entries. All six evolved starter forms require training. The three starter families evolve at levels 8 and 16. The roster has 50 transitions across 128 species.
 - A qualifying evolution keeps the creature's XP and storage slot, installs the target species' moves and stats, and preserves missing HP. A refused write leaves the previous record intact so evolution can be retried.
 
 ## Balance evidence

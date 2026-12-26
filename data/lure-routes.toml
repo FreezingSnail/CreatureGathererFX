@@ -1,9 +1,9 @@
 # All species IDs are zero based. Each secret visitor vacates its ordinary slot.
 replace = [
   { secret = 66,  with = 32 }, { secret = 67,  with = 33 },
-  { secret = 117, with = 55 }, { secret = 95,  with = 52 },
+  { secret = 117, with = 55 }, { secret = 95,  with = 24 },
   { secret = 112, with = 48 }, { secret = 103, with = 58 },
-  { secret = 107, with = 59 }, { secret = 104, with = 47 },
+  { secret = 107, with = 59 }, { secret = 104, with = 31 },
   { secret = 29,  with = 35 },
 ]
 
@@ -12,12 +12,12 @@ replace = [
 # Sites: Trail 0, Shellstone 1, Huskfield 2, Dewcap 3, Market 4, Crystal 5, Grotto 6.
 special = [
   { item = 12, site = 2, visitors = [64, 32, 39] },   # Sap
-  { item = 13, site = 5, visitors = [52, 49, 51] },   # Pearl
-  { item = 14, site = 3, visitors = [36, 35, 75] },   # Honeycomb
-  { item = 15, site = 2, visitors = [34, 33, 25] },   # Mushroom
-  { item = 16, site = 6, visitors = [63, 58, 59] },   # Battery
+  { item = 13, site = 5, visitors = [52, 49, 108] },   # Pearl
+  { item = 14, site = 3, visitors = [36, 68, 75] },   # Honeycomb
+  { item = 15, site = 2, visitors = [34, 39, 25] },   # Mushroom
+  { item = 16, site = 6, visitors = [63, 105, 59] },   # Battery
   { item = 17, site = 3, visitors = [61, 36, 38] },   # Quartz
-  { item = 18, site = 1, visitors = [45, 42, 43] },   # Tooth
+  { item = 18, site = 1, visitors = [45, 89, 43] },   # Tooth
   { item = 19, site = 3, visitors = [29, 107, 104] }, # Old Seed
   { item = 20, site = 2, visitors = [66, 67, 117] },  # Moonbloom
   { item = 21, site = 6, visitors = [95, 112, 103] }, # Scale

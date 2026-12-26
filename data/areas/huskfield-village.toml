@@ -140,7 +140,7 @@ lure_type = 1
 species = [12, 32, 15]
 [[station.group]]
 lure_type = 2
-species = [34, 16, 66]
+species = [64, 16, 66]
 [[station.group]]
 lure_type = 3
 species = [67, 39, 26]

@@ -5,12 +5,12 @@
     "evolution_level_cap": 24,
     "renewable_lure_items": [2, 5, 8, 11],
     "required_acquisition": {
-      "shellstone-bay": [40, 41, 42, 43, 44],
-      "huskfield-village": [32, 33, 34, 39],
-      "dewcap-grove": [35, 36, 37, 38, 60, 61],
-      "market-city": [53, 54, 55, 56, 57],
-      "crystal-cavern": [48, 49, 50, 51, 52],
-      "fossil-grotto": [45, 46, 47, 58, 59, 62, 63]
+      "shellstone-bay": [40, 41, 42, 43, 44, 86, 89],
+      "huskfield-village": [12, 32, 33, 34, 39, 64],
+      "dewcap-grove": [35, 36, 37, 38, 60, 61, 77],
+      "market-city": [11, 53, 54, 55, 56, 57, 125],
+      "crystal-cavern": [27, 48, 49, 50, 51, 52, 92, 108],
+      "fossil-grotto": [58, 59, 62, 63, 105]
     }
   },
   "encounters": {
