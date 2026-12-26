@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import {beaconGrant} from '../balance/recruits.mjs';
+import {beaconGrant,ciderGrant} from '../balance/recruits.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const cart = read('dist/fxdata-data.bin');
@@ -12,7 +12,7 @@ const addr = Object.fromEntries([...read('src/fxdata.h').toString().matchAll(
   /constexpr uint24_t (\w+)\s*= (0x[\da-f]+);/gi
 )].map(([, name, value]) => [name, Number(value)]));
 
-const evolutionOnly = [1, 2, 4, 5, 7, 8, 65, 69, 71, 73, 76, 78, 79, 80,
+const evolutionOnly = [1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79, 80,
   82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126];
 
 function visitors(data, route) {
@@ -53,6 +53,7 @@ function checkSources(data) {
       const word = data.readUInt16BE(addr.map_data + chunk * 64 + i * 2);
       if ((word & 0x4400) !== 0x4400) continue; // walkable + encounter
       assert.ok(!data.subarray(row,row+10).includes(91), 'BuoyBud in wild encounters');
+      assert.ok(!data.subarray(row,row+10).includes(67), 'SugarGlass in wild encounters');
       wild.add(data.subarray(row, row + 12).toString('hex'));
       break;
     }
@@ -138,6 +139,7 @@ function checkSources(data) {
   }
   for (const id of data.subarray(addr.offerSpecies, addr.offerSpecies + 3)) assert.ok(available.has(id));
   for (const id of evolutionOnly) assert.ok(!available.has(id), 'direct evolution-only species ' + id);
+  assert.ok(available.has(65), "HoneyPot is a Moonbloom visitor");
   const directCount = available.size;
   // A box recruit may evolve twice. Expand only reachable links with legal thresholds.
   const count=addr.evolutionTarget-addr.evolutionSource;
@@ -153,12 +155,15 @@ function checkSources(data) {
   const {id:companion}=beaconGrant(data,addr);
   assert.ok(!available.has(companion), 'BuoyBud leaked into renewable sources');
   available.add(companion);
+  const {id:sugar}=ciderGrant(data,addr);
+  assert.ok(!available.has(sugar), 'SugarGlass leaked into renewable sources');
+  available.add(sugar);
   for (let id = 0; id < 128; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
   assert.equal(available.size, 128);
   assert.equal(directCount, 99);
 }
 
-test('127 renewable species and one quest companion cover the roster', () => {
+test('126 renewable species and two quest companions cover the roster', () => {
   checkSources(cart);
 });
 
@@ -175,6 +180,25 @@ test('only the lighthouse grants BuoyBud after Beacon delivery', () => {
   const leak=Buffer.from(cart);
   leak[addr.lureRoutes+5]=91;
   assert.throws(()=>checkSources(leak),/BuoyBud leaked/);
+});
+
+test('only the orchard fir grants SugarGlass after Gil issues Caramel', () => {
+  const grants=map.scripts.filter(s=>s.script.includes('grant_companion 67;'));
+  assert.deepEqual(grants.map(s=>[s.x,s.y]),[[22,53]]);
+  assert.ok(grants[0].script.startsWith('on face;'));
+  assert.ok(tile(22,52)&0x0400);
+  assert.ok(map.scripts.some(s=>s.x===29&&s.y===55&&
+    s.script.includes('if flag_zzz_cider_apple set flag_zzz_cider_caramel;')));
+  assert.deepEqual(visitors(cart,36),[66,65,117]);
+  const {offset}=ciderGrant(cart,addr);
+  for(const delta of [-3,1,6]){
+    const broken=Buffer.from(cart);
+    broken[offset+delta]^=1;
+    assert.throws(()=>checkSources(broken),/Caramel grant/);
+  }
+  const leak=Buffer.from(cart);
+  leak[addr.lureRoutes+5]=67;
+  assert.throws(()=>checkSources(leak),/SugarGlass leaked/);
 });
 
 test('a leaked evolution or missing fossil-only recruit breaks coverage', () => {

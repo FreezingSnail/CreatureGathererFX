@@ -21,7 +21,7 @@ Huskfield | Dandelion | Syrupip, Waggleworm, NibWeevil | —
 Huskfield | Acorn | HuskWeevil, MossMole, Cactus | —
 Huskfield | Sap | Syrupip, NibWeevil, MossMole | Syrupip → Honeycomb
 Huskfield | Mushroom | GranaryWeevil, MossMole, Suculent | GranaryWeevil → Honeycomb
-Huskfield | Moonbloom | Staglet, SugarGlass, Thimble | —
+Huskfield | Moonbloom | Staglet, HoneyPot, Thimble | —
 Dewcap | Bell | Inkcap, Sporeling, Puffpin | —
 Dewcap | Sponge | DewBud, Inkcap, Puffpin | —
 Dewcap | Dandelion | DustBun, Billow, Sporeling | —

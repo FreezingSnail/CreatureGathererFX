@@ -17,13 +17,13 @@ The guide gives you a lure for your first starter. Subsequent visits use the fol
 
 ## Discovery chains
 
-There are 28 common visits, seven regional objects and three secret objects. Follow each chain by releasing the visitor in parentheses. At the last station KEEP one of the three secret visitors. Repeat the chain to collect its siblings.
+There are 28 common visits, seven regional objects and three secret objects. Follow each chain by releasing the visitor in parentheses. At the last station KEEP one visitor. Eight visitors require these chains. HoneyPot can also evolve from Syrupip.
 
 | First DRAW | Second DRAW | Third DRAW | Last visit | Choose one |
 |---|---|---|---|---|
 | Shellstone · Bell (EchoPearl) | Crystal · Pearl (GeodeGuard) | Dewcap · Quartz (GroveKeeper) | Dewcap · Old Seed | Dragon, FernPrint, LilyStar |
-| Trail · Dandelion (Cloud) | Huskfield · Sap (Syrupip) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, SugarGlass, Thimble |
-| Dewcap · Acorn (SaplingSage) | Huskfield · Mushroom (GranaryWeevil) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, SugarGlass, Thimble |
+| Trail · Dandelion (Cloud) | Huskfield · Sap (Syrupip) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, HoneyPot, Thimble |
+| Dewcap · Acorn (SaplingSage) | Huskfield · Mushroom (GranaryWeevil) | Dewcap · Honeycomb (NectarBloom) | Huskfield · Moonbloom | Staglet, HoneyPot, Thimble |
 | Market · Sponge (Cuircuit) | Grotto · Battery (OrbitRelic) | Shellstone · Tooth (ReefReaper) | Grotto · Scale | TearDrop, Pyrite, TriloBit |
 
 ## Lure book

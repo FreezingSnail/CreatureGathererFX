@@ -30,6 +30,29 @@
     "done": ["Three horns answered.", "The boats made it home."]
   },
   {
+    "title": "Harvest time",
+    "reward": "Amber Apple",
+    "steps": [
+      ["flag_windwatch_bram", "Deliver the Bay report.", "Ask Keeper Bram."],
+      ["flag_signal_bell", "Ring the Signal Bell.", "Return to the mill."],
+      ["flag_zzz_cider_gil", "Meet Gil by the mill", "in Orchard Hills."],
+      ["flag_zzz_cider_first", "Enter the Cider Cellar.", "Read the press sign."],
+      ["flag_zzz_cider_second", "Go east downstairs.", "Read the second sign."],
+      ["flag_zzz_cider_apple", "Check the chest beside", "the second cider press."]
+    ],
+    "done": ["Both presses are back.", "Show the Apple to Gil."]
+  },
+  {
+    "title": "The last drop",
+    "reward": "SugarGlass",
+    "steps": [
+      ["flag_zzz_cider_apple", "Find the Amber Apple", "in the Cider Cellar."],
+      ["flag_zzz_cider_caramel", "Show Gil the Apple to", "get the Caramel lure."],
+      ["flag_zzz_cider_sugar", "Face the fir by the", "basket west of the mill."]
+    ],
+    "done": ["SugarGlass joined you", "at the orchard hollow."]
+  },
+  {
     "title": "Harbor watch",
     "reward": "Tooth lure",
     "steps": [

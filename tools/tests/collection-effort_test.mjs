@@ -10,7 +10,7 @@ test('collection routes cover every starting form and all descendants',()=>{
   assert.equal(owned.size,128)
   assert.equal(d.roots.length,78)
   assert.deepEqual(d.fields.map(f=>f.targets.length),[3,5,6,10])
-  assert.deepEqual(d.companions,[91])
+  assert.deepEqual(d.companions,[91,67])
   assert.deepEqual(training(d),{wins:221,evolved:48,trainees:37})
   assert.equal(training(d,1).wins,429)
 })
@@ -18,11 +18,13 @@ test('collection routes cover every starting form and all descendants',()=>{
 test('each secret KEEP repeats all three DRAWs and batching reduces crossings',()=>{
   const paths=chains(d)
   assert.deepEqual(paths.map(p=>p.sites),[[1,5,3,3],[0,2,3,2],[4,6,1,6]])
+  assert.deepEqual(paths.map(p=>p.ids.length),[3,2,3])
+  assert.deepEqual(paths[1].ids,[66,117])
   for(const p of paths){
-    assert.equal(p.batched.length,12)
+    assert.equal(p.batched.length,p.ids.length*4)
     assert.deepEqual(p.unbatched.toSorted(),p.batched.toSorted())
   }
-  assert.equal(crossings(paths.flatMap(p=>p.unbatched)),88)
+  assert.equal(crossings(paths.flatMap(p=>p.unbatched)),82)
   assert.equal(crossings(paths.flatMap(p=>p.batched)),32)
 })
 
@@ -48,10 +50,10 @@ test('each Grotto dig adds two DRAWs and consumes the resulting Tooth once',()=>
   const s=study(d)
   assert.deepEqual(s.toothPath.map(r=>[r.site,r.visitor,r.next]),[[4,11,8],[6,63,10]])
   assert.equal(s.fieldDraws,20)
-  assert.equal(s.secretDraws,27)
-  assert.equal(s.stationKeeps,52)
-  assert.equal(s.visits,99)
-  assert.equal(s.common,76)
+  assert.equal(s.secretDraws,24)
+  assert.equal(s.stationKeeps,51)
+  assert.equal(s.visits,95)
+  assert.equal(s.common,75)
 })
 
 test('published effort report is current',()=>{

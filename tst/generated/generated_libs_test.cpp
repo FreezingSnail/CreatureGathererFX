@@ -1330,11 +1330,11 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         available.insert(packed, packed + size);
     }
     const std::set<uint8_t> trainingOnly{
-        1, 2, 4, 5, 7, 8, 65, 69, 71, 73, 76, 78, 79, 80,
+        1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79, 80,
         82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126
     };
     for (uint8_t id = 0; id < 128; ++id) {
-        if (id == 91) continue; // Validate BuoyBud separately after evolution.
+        if (id == 91 || id == 67) continue; // Check companions after evolution.
         if (available.count(id) == trainingOnly.count(id)) {
             error = (trainingOnly.count(id) ? "training-only visitor " : "missing direct recruit ") +
                     std::to_string(id);
@@ -1358,29 +1358,41 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
                 available.insert(data[*to + i]);
         }
     } while (available.size() != previous);
-    if (available.count(91)) {
-        error = "BuoyBud leaked into renewable sources";
-        return false;
-    }
-    // At the lamp, face down from (27,76). Decode only the matching
-    // face record. GrantCompanion 91 must be followed by IfOk SetFlag.
-    const auto slot = *scripts + 611u * 128u;
-    if (!inside(slot, 128) || !(tile(27, 76) & 0x0400)) {
-        error = "missing lighthouse approach";
-        return false;
-    }
-    const uint8_t grant[] = {32, 91, 16, 3, 2, 4, 128};
-    for (uint32_t at = slot; at + 4 <= slot + 128 && data[at]; ) {
-        const auto end = at + 4 + data[at + 3];
-        if (end > slot + 128) break;
-        if (data[at] == 2 && data[at + 1] == 27 && data[at + 2] == 77) {
-            const auto first = data.begin() + at + 4;
-            const auto last = data.begin() + end;
-            if (std::search(first, last, grant, grant + sizeof(grant)) != last)
-                available.insert(91);
-            break;
+    // Count only an on-face grant behind the claim and delivery guards.
+    auto companion = [&](uint8_t x, uint8_t y, uint8_t id, uint8_t byte,
+                         uint8_t required, uint8_t claimed) {
+        const auto slot = *scripts + ((y >> 2) * 32u + (x >> 3)) * 128u;
+        if (available.count(id) || !inside(slot, 128) || !(tile(x, y - 1) & 0x0400))
+            return false;
+        for (uint32_t at = slot; at + 4 <= slot + 128 && data[at]; ) {
+            const auto end = at + 4 + data[at + 3];
+            if (end > slot + 128) return false;
+            if (data[at] == 2 && data[at + 1] == x && data[at + 2] == y) {
+                auto pos = at + 4;
+                auto guard = [&](uint8_t op, uint8_t mask) {
+                    if (pos + 5 <= end && data[pos + 4] == 1)
+                        pos += 4 + data[pos + 3]; // optional hint
+                    const uint8_t stop[] = {op, byte, mask, 1, 4};
+                    if (pos + sizeof(stop) > end ||
+                        !std::equal(stop, stop + sizeof(stop), data.begin() + pos))
+                        return false;
+                    pos += sizeof(stop);
+                    return true;
+                };
+                const uint8_t grant[] = {32, id, 16, 3, 2, byte, claimed};
+                if (!guard(14, claimed) || !guard(15, required) || pos + sizeof(grant) > end ||
+                    !std::equal(grant, grant + sizeof(grant), data.begin() + pos))
+                    return false;
+                available.insert(id);
+                return true;
+            }
+            at = end;
         }
-        at = end;
+        return false;
+    };
+    if (!companion(27, 77, 91, 4, 64, 128) || !companion(22, 53, 67, 5, 8, 128)) {
+        error = "BuoyBud or SugarGlass has a renewable source or invalid quest grant";
+        return false;
     }
     if (available.size() != 128) {
         error = "renewable and companion coverage has " + std::to_string(available.size()) +

@@ -67,6 +67,168 @@ inline void OpenBayTest(TestRunner &runner) {
         }
         test.assert(seen == back, true, "every reachable tile has a return to Starter Town");
     }
+    Test cider("Cider Cellar: wrong steps, both presses, Amber Apple and return");
+    {
+        extern uint16_t flag_zzz_cider_gil, flag_zzz_cider_first, flag_zzz_cider_second;
+        extern uint16_t flag_zzz_cider_apple, flag_zzz_cider_a, flag_zzz_cider_b;
+        extern uint16_t flag_zzz_cider_caramel, flag_zzz_cider_sugar;
+        extern uint8_t companionSpecies;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const uint16_t gate = To1D(30, 54), outside = To1D(30, 55), gil = To1D(29, 55);
+        const uint16_t entry = To1D(17, 136), exit = To1D(17, 137), stair = To1D(23, 133);
+        const uint16_t landing = To1D(33, 136), back = To1D(33, 137), chest = To1D(40, 133);
+        const uint16_t one = To1D(19, 136), two = To1D(21, 134), three = To1D(18, 133);
+        const uint16_t eastOne = To1D(34, 136), eastTwo = To1D(35, 134), eastThree = To1D(39, 135);
+        const auto plate = [&](uint16_t p) {
+            return TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE;
+        };
+        // Every stop must have a walkable approach without pressing another plate.
+        const auto reachable = [&](uint16_t start, uint16_t goal) {
+            std::queue<uint16_t> q;
+            std::vector<bool> visited(tiles.size());
+            q.push(start);
+            visited[start] = true;
+            while (!q.empty()) {
+                const uint16_t p = q.front();
+                q.pop();
+                if (p == goal) return true;
+                const auto visit = [&](uint16_t to) {
+                    if (!visited[to] && TileProps::hasTileProp(tiles[to], TileProps::PROP_WALKABLE)
+                        && (to == goal || !plate(to))) {
+                        visited[to] = true;
+                        q.push(to);
+                    }
+                };
+                if (p % 256) visit(p - 1);
+                if (p % 256 < 255) visit(p + 1);
+                if (p >= 256) visit(p - 256);
+                if (p < 65536 - 256) visit(p + 256);
+            }
+            return false;
+        };
+        const auto dispatch = [&](uint16_t here, uint16_t target, uint16_t warp,
+                                  const char *prefix = nullptr, uint8_t pages = 1) {
+            const auto label = prefix ? prefix : "cellar travel";
+            cider.assert(reachable(gameState.playerLocation, here), true, label);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(cider, r, warp ? EventRequestKind::Warp : EventRequestKind::None,
+                          warp & 255, warp >> 8, 0, label);
+            cider.assert(dialogMenu.dialogCount, prefix ? pages : 0, label);
+            if (prefix) cider.assert(textString(dialogText(0)).find(prefix) == 0, true, label);
+            if (warp) {
+                cider.assert(TileProps::hasTileProp(tiles[warp], TileProps::PROP_WALKABLE),
+                             true, "cellar warp landing is walkable");
+                gameState.playerLocation = warp;
+            }
+        };
+        const auto stage = [&](uint8_t expected) {
+            cider.assert(has(flag_zzz_cider_a) + 2 * has(flag_zzz_cider_b), expected, "press stage");
+        };
+        const auto step = [&](uint16_t p, const char *text, uint8_t expected) {
+            cider.assert(plate(p), true, "movement triggers this tile");
+            dispatch(p, p, 0, text);
+            stage(expected);
+        };
+        const auto speak = [&](const char *text, uint8_t pages = 1) {
+            dispatch(To1D(29, 56), gil, 0, text, pages);
+        };
+        const auto take = [&](const char *text) { dispatch(To1D(40, 134), chest, 0, text); };
+        const auto offer = [&](const char *text, uint8_t calls, bool claimed) {
+            dispatch(To1D(22, 52), To1D(22, 53), 0, text);
+            cider.assert(companionRequests, calls, "SugarGlass recruitment attempts");
+            if (calls) cider.assert(companionSpecies, 67, "Caramel attracts SugarGlass");
+            cider.assert(has(flag_zzz_cider_sugar), claimed, "claim only on storage success");
+        };
+        cider.assert(reachable(entry, landing), false, "no walk around first press");
+        for (bool early : {false, true}) {
+            resetState(outside);
+            companionAllowed = false;
+            companionSpecies = 0;
+            companionRequests = 0;
+            if (!early) {
+                speak("See Keeper Bram.");
+                setFlagById(gameState, flag_windwatch_bram);
+                speak("Ring the bell in");
+                cider.assert(has(flag_zzz_cider_gil), false, "Gil waits for the bell");
+                setFlagById(gameState, flag_signal_bell);
+                speak("I am Gil.", 2);
+                speak("Two presses.");
+            }
+            cider.assert(has(flag_zzz_cider_caramel), false, "Gil needs the Amber Apple");
+            dispatch(outside, gate, entry);
+            dispatch(To1D(18, 136), To1D(18, 137), 0, "Cider Cellar", 2);
+            stage(3);
+            dispatch(stair, stair, landing);
+            take("Wake press one.");
+            if (early) {
+                step(eastThree, "Click!", 2);
+                step(eastOne, "Clack!", 1);
+                step(eastTwo, "Press two runs!", 0);
+                take("Wake press one.");
+                cider.assert(has(flag_zzz_cider_apple), false, "east press alone is insufficient");
+            }
+            dispatch(back, back, To1D(22, 133));
+            if (!early) {
+                step(one, "Click!", 2);
+                step(three, "Press reset.", 0);
+                cider.assert(has(flag_zzz_cider_first), false, "skipping two blocks first press");
+                dispatch(exit, exit, outside);
+                dispatch(gate, gate, entry);
+                stage(3);
+            }
+            step(one, "Click!", 2);
+            step(two, "Clack!", 1);
+            step(three, "First press runs!", 0);
+            cider.assert(has(flag_zzz_cider_first), true, "west press fixed");
+            dispatch(stair, stair, landing);
+            stage(3);
+            dispatch(To1D(35, 136), To1D(35, 137), 0, "Barrel store", 2);
+            if (!early) take("Wake press two.");
+            cider.assert(has(flag_zzz_cider_apple), false, "locked chest gives nothing");
+            if (!early) {
+                step(eastThree, "Click!", 2);
+                step(eastTwo, "Press reset.", 0);
+                cider.assert(has(flag_zzz_cider_second), false, "east press requires three, one, two");
+                dispatch(back, back, To1D(22, 133));
+                stage(3);
+                dispatch(stair, stair, landing);
+                step(eastThree, "Click!", 2);
+                step(eastOne, "Clack!", 1);
+                step(eastTwo, "Press two runs!", 0);
+            }
+            cider.assert(has(flag_zzz_cider_second), true, "east press fixed");
+            step(eastThree, nullptr, early ? 3 : 0);
+            take("Amber Apple!");
+            take("Chest empty.");
+            cider.assert(has(flag_zzz_cider_apple), true, "Amber Apple recorded once");
+            dispatch(back, back, To1D(22, 133));
+            step(one, nullptr, 3);
+            dispatch(exit, exit, outside);
+            cider.assert(has(flag_zzz_cider_gil), !early, "clearing cellar does not fake meeting Gil");
+            offer("A sweet scent.", 0, false);
+            if (early) {
+                speak("See Keeper Bram.");
+                setFlagById(gameState, flag_windwatch_bram);
+                speak("Ring the bell in");
+                cider.assert(has(flag_zzz_cider_caramel), false, "early Apple still requires bell");
+                setFlagById(gameState, flag_signal_bell);
+            }
+            speak("An Amber Apple!", 2);
+            cider.assert(has(flag_zzz_cider_gil), true, "Gil recognizes either route");
+            cider.assert(has(flag_zzz_cider_caramel), true, "Gil offers Caramel");
+            offer("Make room or SAVE.", 1, false);
+            cider.assert(has(flag_zzz_cider_caramel), true, "failed handoff remains available");
+            companionAllowed = true;
+            offer("Caramel offered!", 2, true);
+            speak("SugarGlass!");
+            offer("SugarGlass joined.", 2, true);
+        }
+    }
+    suite.addTest(cider);
+
     resetState(home);
     suite.addTest(test);
     runner.addTestSuite(suite);

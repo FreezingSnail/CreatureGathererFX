@@ -231,3 +231,19 @@ y = 165
 to = "fossil-grotto"
 arrive_x = 127
 arrive_y = 71
+
+[[link]]
+from = "shellstone-bay"
+x = 30
+y = 54
+to = "interiors"
+arrive_x = 17
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 17
+y = 137
+to = "shellstone-bay"
+arrive_x = 30
+arrive_y = 55

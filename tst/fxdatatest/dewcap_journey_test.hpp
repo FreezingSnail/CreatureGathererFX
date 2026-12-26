@@ -64,10 +64,10 @@ const uint8_t R_TRAIL[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
 const uint8_t R_ORCHARD[] PROGMEM = {
-    mv(Direction::LEFT, 4), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
-    mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
+    mv(Direction::LEFT, 2), mv(Direction::UP, 1), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 10), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
+    mv(Direction::LEFT, 1), mv(Direction::UP, 6), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 4)};
 const uint8_t R_BAY_BOSS_IN[] PROGMEM = {
     mv(Direction::DOWN, 15), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
     mv(Direction::DOWN, 7), mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2),
@@ -79,8 +79,8 @@ const uint8_t R_BAY_BOSS_OUT[] PROGMEM = {
     mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
     mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
     mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
-    mv(Direction::UP, 15), mv(Direction::UP, 3)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 6), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 4)};
 const uint8_t R_HUSK_FORKS[] PROGMEM = {
     mv(Direction::RIGHT, 8), mv(Direction::UP, 3), mv(Direction::RIGHT, 8),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),

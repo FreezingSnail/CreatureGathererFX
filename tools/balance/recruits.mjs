@@ -5,25 +5,33 @@ import assert from 'node:assert/strict'
 // Read the exact on-face grant from the same slot the player approaches.
 // A sighting on an opponent team does not count as a source.
 export function beaconGrant(cart,addr){
-  const slot=addr.scripts+((77>>2)*32+(27>>3))*128
+  return companionGrant(cart,addr,27,77,91,4,64,128,'Beacon')
+}
+
+export function ciderGrant(cart,addr){
+  return companionGrant(cart,addr,22,53,67,5,8,128,'Caramel')
+}
+
+function companionGrant(cart,addr,x0,y0,id,byte,required,claimed,label){
+  const slot=addr.scripts+((y0>>2)*32+(x0>>3))*128
   const end=slot+128
   assert.ok(end<=cart.length)
   for(let at=slot;at+4<=end&&cart[at];at+=4+cart[at+3]){
     const [tag,x,y,length]=cart.subarray(at,at+4)
     assert.ok(at+4+length<=end)
-    if(tag!==2||x!==27||y!==77)continue
+    if(tag!==2||x!==x0||y!==y0)continue
     const body=cart.subarray(at+4,at+4+length)
     // Skip optional hints and require both stops before the grant.
     let start=0
-    for(const guard of [[14,4,128],[15,4,64]]){
+    for(const guard of [[14,byte,claimed],[15,byte,required]]){
       if(body[start+4]===1)start+=4+body[start+3]
-      assert.deepEqual([...body.subarray(start,start+5)],[...guard,1,4],'Beacon grant guard')
+      assert.deepEqual([...body.subarray(start,start+5)],[...guard,1,4],label+' grant guard')
       start+=5
     }
-    assert.deepEqual([...body.subarray(start,start+7)],[32,91,16,3,2,4,128],'Beacon grant and claim')
+    assert.deepEqual([...body.subarray(start,start+7)],[32,id,16,3,2,byte,claimed],label+' grant and claim')
     return {id:body[start+1],offset:at+4+start}
   }
-  assert.fail('missing Beacon grant at lighthouse overlook')
+  assert.fail('missing '+label+' grant')
 }
 
 export function readRecruits(){
@@ -60,8 +68,8 @@ export function readRecruits(){
   const ids=new Set(offers.flat().map(o=>o.id))
   assert.equal(ids.size,99,'Regenerate the cart and review the recruit tables')
   for(const id of ids)if(edges[id])ids.add(edges[id].to)
-  const companions=[beaconGrant(cart,addr).id]
-  assert.equal(ids.size,127)
+  const companions=[beaconGrant(cart,addr).id,ciderGrant(cart,addr).id]
+  assert.equal(ids.size,126)
   for(const id of companions){
     assert.ok(!ids.has(id),'companion leaked into renewable sources')
     ids.add(id)

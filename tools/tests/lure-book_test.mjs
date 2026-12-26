@@ -46,7 +46,8 @@ test('quest cards follow live flag IDs and retain a distinct completion frame',(
     .map(([,key,value])=>[key,Number(value)]))
   const bank=read('fxdata/generated/questPages.bin')
   assert.deepEqual(cart.subarray(at('questPages'),at('questPages')+bank.length),bank)
-  assert.equal(quests.length,7)
+  const source=read('src/engine/menu/CollectionMenu.cpp').toString()
+  assert.equal(quests.length,Number(source.match(/questCount = (\d+);/)[1]))
   let frame=0
   for(const [i,quest] of quests.entries()){
     const ids=quest.steps.map(([key])=>flags.get(key))

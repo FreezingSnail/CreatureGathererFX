@@ -2,7 +2,7 @@
   "schema_version": 1,
   "roster": {
     "species_count": 128,
-    "quest_companions": [91],
+    "quest_companions": [91, 67],
     "evolution_level_cap": 24,
     "renewable_lure_items": [2, 5, 8, 11],
     "required_acquisition": {

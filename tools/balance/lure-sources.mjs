@@ -46,6 +46,6 @@ export function readLureSources(){
     const [shopId,kind,itemId]=cart.subarray(shopsAddr.rows+row*4,shopsAddr.rows+row*4+3);
     if(kind===1)shopTypes.add(Math.floor(itemId/3));
   }
-  return {names:recruited.names,starter:recruited.starter,edges:recruited.edges,
+  return {companions:recruited.companions,names:recruited.names,starter:recruited.starter,edges:recruited.edges,
     stations,fields,wild,draws,shop:[...shopTypes].sort((a,b)=>a-b)};
 }

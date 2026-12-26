@@ -33,13 +33,14 @@ const creatures = JSON.parse(atob('W3sibmFtZSI6IlNxdWliYmxlU25haWwiLCJpZCI6MCwid
 const regions = [
   {"name":"Starter Town","offers":[9,0,6,6,3,9,0,13,9,3,14,9],"special":[]},
   {"name":"Shellstone Bay","offers":[86,41,44,6,40,17,81,84,42,84,89,43],"fish":[18,41,74,83,87,24,89,81,6,40,17,42,3,14],"fossil":[3,42,70,44,72,15,96,43,94,98],"special":[{"lure":"Tooth","ids":[45,89,43]}]},
-  {"name":"Huskfield Village","offers":[64,33,25,12,32,15,64,16,32,33,39,26],"special":[{"lure":"Sap","ids":[64,32,39]},{"lure":"Mushroom","ids":[34,39,25]},{"lure":"Moonbloom","ids":[66,67,117]}]},
+  {"name":"Huskfield Village","offers":[64,33,25,12,32,15,64,16,32,33,39,26],"special":[{"lure":"Sap","ids":[64,32,39]},{"lure":"Mushroom","ids":[34,39,25]},{"lure":"Moonbloom","ids":[66,65,117]}]},
   {"name":"Dewcap Grove","offers":[77,37,75,35,77,75,68,19,37,60,20,35],"special":[{"lure":"Honeycomb","ids":[36,68,75]},{"lure":"Quartz","ids":[61,36,38]},{"lure":"Old Seed","ids":[29,107,104]}]},
   {"name":"Market City","offers":[21,56,55,22,11,23,53,56,125,54,57,10],"special":[]},
   {"name":"Crystal Cavern","offers":[92,48,27,49,92,24,50,28,108,51,92,48],"special":[{"lure":"Pearl","ids":[52,49,108]}]},
   {"name":"Fossil Grotto","offers":[58,105,63,44,84,42,31,105,59,62,58,31],"fish":[18,45,47,46,99,100,101,102,6,41,24,17,40],"fossil":[113,30,114,115,118,121,123,124,127,111],"special":[{"lure":"Battery","ids":[63,105,59]},{"lure":"Scale","ids":[95,112,103]}]}
 ];
 function sourceFor(id) {
+ if (id === 67) return 'Shellstone Bay · Offer Caramel at the fir west of Gil';
  if (id === 91) return 'Shellstone Bay · Offer Beacon at the lighthouse overlook';
  const types = ['Bell', 'Sponge', 'Dandelion', 'Acorn'];
  for (const region of regions) {

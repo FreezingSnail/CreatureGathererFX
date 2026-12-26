@@ -5,11 +5,9 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 881, { 0x02, 0x8F, 0x70, 0x1D } },
-    { 913, { 0x02, 0x8F, 0x70, 0x1D } },
-    { 914, { 0x02, 0x8F, 0x70, 0x1D } },
+    { 904, { 0x02, 0x46, 0x72, 0x1D } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 3;
+constexpr uint16_t scriptSlotFixtureCount = 1;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -69,6 +67,14 @@ constexpr uint8_t flag_witness_stamp = 36;
 constexpr uint8_t flag_woods_seed = 37;
 constexpr uint8_t flag_zz_beacon = 38;
 constexpr uint8_t flag_zz_buoy = 39;
+constexpr uint8_t flag_zzz_cider_a = 40;
+constexpr uint8_t flag_zzz_cider_apple = 41;
+constexpr uint8_t flag_zzz_cider_b = 42;
+constexpr uint8_t flag_zzz_cider_caramel = 43;
+constexpr uint8_t flag_zzz_cider_first = 44;
+constexpr uint8_t flag_zzz_cider_gil = 45;
+constexpr uint8_t flag_zzz_cider_second = 46;
+constexpr uint8_t flag_zzz_cider_sugar = 47;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

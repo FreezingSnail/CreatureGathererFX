@@ -18,7 +18,7 @@ or see the [save system reference](docs/save-system.md) for the flash layout and
 
 Run `make gen` and then `make run` to play in Ardens. The default project
 is `cgfx-project.json`. Its map includes six routes, seven gathering stations,
-seven Gatherer’s Clubs, three story dungeons, two tunnels and six offshore islands.
+seven Gatherer’s Clubs, four story dungeons, two tunnels and six offshore islands.
 
 Walk southeast to the guide and face them with the D-pad. Press A for a lure,
 then use the box northwest of the guide to choose a starter. Head west past
@@ -95,7 +95,7 @@ Cancelling and reopening with the same lure shows the same choices.
 
 To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
-A releases that individual and B cancels. Party members and BuoyBud are protected.
+A releases that individual and B cancels. Party members, BuoyBud and SugarGlass are protected.
 The Compendium remembers ownership. SAVE records the change. See the
 [collection effort study](docs/collection-effort.md) for a route to all 128.
 
@@ -143,7 +143,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `470b702` or newer to build the field
+Use CreatureGathererTools commit `4e454cd` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
@@ -447,6 +447,14 @@ spend a Tooth and ask again. Bram also gives you a Beacon even if your
 Tooth stack is full. Face the lamp south of the fish market and press A
 to invite BuoyBud. Make room or save and retry if it cannot join. The
 Beacon is a one-use quest offering recorded separately from bag lures.
+
+In Orchard Hills, meet Gil at the windmill (30,54). Step on the plates
+in the order shown on each sign to restore both cider presses. A wrong
+step resets the current sequence. The western room leads to the eastern
+room, and you can finish them in either order. Open the chest in the east,
+show Gil the Amber Apple after helping Bram and take the Caramel offering
+to the fir beside the basket west of the mill. Face the fir and press A
+to recruit SugarGlass.
 
 In Dewcap, find Mycologist Lin south of the Hollow Stump at (76,31).
 Bring news of the Heartseed bloom for a Quartz lure. Lin also credits

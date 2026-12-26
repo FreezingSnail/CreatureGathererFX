@@ -77,8 +77,8 @@ const uint8_t R_BAY_OUT[] PROGMEM = {
     mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
     mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
     mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
-    mv(Direction::UP, 15), mv(Direction::UP, 3)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 6), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 4)};
 const uint8_t R_HUSK_BOSS[] PROGMEM = {
     mv(Direction::RIGHT, 3), mv(Direction::UP, 4), mv(Direction::LEFT, 2),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 3)};

@@ -60,11 +60,13 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
 const uint8_t R_ORCHARD[] PROGMEM = {
     mv(Direction::LEFT, 4), mv(Direction::UP, 8), mv(Direction::LEFT, 1),
     mv(Direction::UP, 2), mv(Direction::LEFT, 7), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 4), mv(Direction::UP, 9), mv(Direction::RIGHT, 5),
+    mv(Direction::LEFT, 4), mv(Direction::UP, 7), mv(Direction::LEFT, 1),
+    mv(Direction::UP, 2), mv(Direction::RIGHT, 6),
     mv(Direction::UP, 9), mv(Direction::RIGHT, 1), mv(Direction::UP, 6)};
 const uint8_t R_ORCHARD_RETURN[] PROGMEM = {
     mv(Direction::LEFT, 1), mv(Direction::DOWN, 11), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 2), mv(Direction::LEFT, 4), mv(Direction::DOWN, 8),
+    mv(Direction::DOWN, 2), mv(Direction::LEFT, 5), mv(Direction::DOWN, 3),
+    mv(Direction::RIGHT, 1), mv(Direction::DOWN, 5),
     mv(Direction::RIGHT, 8), mv(Direction::DOWN, 3), mv(Direction::RIGHT, 1),
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3), mv(Direction::DOWN, 10),
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 3)};
@@ -79,8 +81,8 @@ const uint8_t R_BAY_BOSS_OUT[] PROGMEM = {
     mv(Direction::UP, 6), mv(Direction::RIGHT, 1), mv(Direction::UP, 1),
     mv(Direction::RIGHT, 1), mv(Direction::UP, 2), mv(Direction::RIGHT, 1),
     mv(Direction::UP, 7), mv(Direction::LEFT, 3), mv(Direction::UP, 1),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 7), mv(Direction::LEFT, 2),
-    mv(Direction::UP, 15), mv(Direction::UP, 3)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 6), mv(Direction::LEFT, 2),
+    mv(Direction::UP, 15), mv(Direction::UP, 4)};
 const uint8_t R_ENTRY_REST[] PROGMEM = {
     mv(Direction::RIGHT, 7), mv(Direction::UP, 2), mv(Direction::LEFT, 1),
     mv(Direction::UP, 1), mv(Direction::LEFT, 4), mv(Direction::UP, 1),

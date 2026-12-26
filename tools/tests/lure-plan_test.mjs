@@ -51,7 +51,7 @@ test('seven stations retain all 28 ordinary routes and valid three-way choices',
     ordinary.forEach((lure, type) => {
       const route = station(region, lure);
       sources.stations[region][type].forEach((id, slot) => {
-        if (!secrets.includes(id)) assert.equal(route.ids[slot], id);
+        if (!secrets.includes(id) && id!==65) assert.equal(route.ids[slot], id);
       });
     });
   }
@@ -92,17 +92,19 @@ test('the draw graph has no cycles, including cycles with other entrances', () =
   assert.deepEqual(routes.filter(r => r.draw?.lure === 'Honeycomb').map(r => r.lure).sort(), ['Amber','Spore']);
 });
 
-test('starting lures reach every item and all 128 species after evolution', () => {
+test('starting lures reach every item and 126 species after evolution', () => {
   const {items, ids} = reachable();
   assert.deepEqual(items, new Set(lures));
+  assert.equal(ids.size,126);
+  for(const id of sources.companions)ids.add(id);
   assert.deepEqual(ids, new Set(Array.from({length:128}, (_,id) => id)));
 });
 
-test('nine secrets require their terminal station with no alternate recruitment path', () => {
-  const groups = {Moonlight:[66,67,117], Abyss:[95,112,103], Elder:[29,107,104]};
+test('eight secrets require their terminal station with no alternate recruitment path', () => {
+  const groups = {Moonlight:[66,65,117], Abyss:[95,112,103], Elder:[29,107,104]};
   const expected = Object.values(groups).flat();
-  assert.equal(secrets.length, 9);
-  assert.deepEqual(new Set(secrets), new Set(expected));
+  assert.equal(secrets.length, 8);
+  assert.deepEqual(new Set(secrets), new Set(expected.filter(id=>id!==65)));
   const final = routes.filter(r => terminal.includes(r.lure));
   assert.equal(final.length, 3);
   assert.deepEqual(new Set(final.map(r => r.lure)), new Set(terminal));
@@ -112,6 +114,11 @@ test('nine secrets require their terminal station with no alternate recruitment 
     assert.deepEqual(new Set(r.ids), new Set(groups[r.lure]));
     const {ids} = reachable(r);
     for (const id of r.ids) {
+      if (id===65) {
+        assert.equal(sources.edges[64].to,65);
+        assert.ok(ids.has(id), 'Syrupip evolves into HoneyPot');
+        continue;
+      }
       assert.ok(!ids.has(id), 'Alternative route to #' + id);
       assert.ok(!sources.starter.includes(id));
       assert.ok(!sources.fields.some(f => f.ids.includes(id)));

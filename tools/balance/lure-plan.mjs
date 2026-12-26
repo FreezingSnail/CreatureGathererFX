@@ -5,8 +5,8 @@ export const regions=['Trail','Shellstone','Huskfield','Dewcap','Market','Crysta
 export const lures=['Spirit','Water','Wind','Earth','Amber','Pearl','Honeycomb',
   'Spore','Static','Prism','Ancient','Elder','Moonlight','Abyss']
 
-// Vacate exactly the nine secret slots, keeping all ordinary trios distinct.
-const replacements=new Map([[66,32],[67,33],[117,55],[95,24],[112,48],
+// Vacate exactly the nine final visitor slots, keeping all ordinary trios distinct.
+const replacements=new Map([[66,32],[65,33],[117,55],[95,24],[112,48],
   [103,58],[107,59],[104,31],[29,35]])
 
 // Each row describes a station visit. Only that visitor on that visit can
@@ -24,7 +24,7 @@ const visits=[
   [6,'Static',[63,105,59],63,'Ancient'],
   [1,'Ancient',[45,89,43],45,'Abyss'],
   [3,'Elder',[29,107,104]],
-  [2,'Moonlight',[66,67,117]],
+  [2,'Moonlight',[66,65,117]],
   [6,'Abyss',[95,112,103]]
 ]
 
@@ -39,5 +39,5 @@ export function lurePlan(){
     add(i,lures[t],ids.map(id=>replacements.get(id)??id),branch?.[2],branch?.[3])
   }))
   for(const row of visits)add(...row)
-  return {...data,regions,lures,routes,secrets:visits.slice(-3).flatMap(row=>row[2])}
+  return {...data,regions,lures,routes,secrets:visits.slice(-3).flatMap(row=>row[2]).filter(id=>!Object.values(data.edges).some(e=>e.to===id))}
 }

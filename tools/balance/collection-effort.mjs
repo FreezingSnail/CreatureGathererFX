@@ -31,7 +31,7 @@ export function effortData(){
   assert.equal(new Set(targets).size,targets.length)
   assert.ok(roots.every(id=>station.has(id)||targets.includes(id)||companions.includes(id)))
   const ordinary=roots.filter(id=>routes.slice(0,28).some(r=>r.ids.includes(id)))
-  const secrets=routes.slice(-3).flatMap(r=>r.ids)
+  const secrets=routes.slice(-3).flatMap(r=>r.ids).filter(id=>roots.includes(id))
   assert.deepEqual([...ordinary,...targets,...secrets,...companions].sort((a,b)=>a-b),roots)
   const campaign=campaignData()
   const gather=Array.from({length:4},(_,type)=>Math.max(...campaign.legs[0].wild.map(({id})=>{
@@ -57,13 +57,14 @@ function drawPath(data,input){
 }
 
 // Follow the first outgoing common branch for each final trio. Visits are
-// independent, so a player can also stack three of each intermediate lure.
+// independent, so a player can also stack intermediate lures for the required starting forms.
 export function chains(data){
   return data.routes.slice(-3).map(last=>{
     const path=[...drawPath(data,last.input),last]
     const sites=path.map(r=>r.site)
-    return {sites,ids:last.ids,unbatched:last.ids.flatMap(()=>sites),
-      batched:sites.flatMap(site=>last.ids.map(()=>site))}
+    const ids=last.ids.filter(id=>data.secrets.includes(id))
+    return {sites,ids,unbatched:ids.flatMap(()=>sites),
+      batched:sites.flatMap(site=>ids.map(()=>site))}
   })
 }
 
@@ -133,10 +134,12 @@ export function report(d=effortData()){
   assert.ok(d.gather.every(n=>n===75))
   return [
     '# Collection effort for all '+d.names.length+' species','',
-    'The goal is **'+d.names.length+' species ever owned**. Stations and fields offer '+direct.size+' species directly. One companion joins through a quest. The other '+(d.names.length-direct.size-d.companions.length)+' require evolution. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
+    'The goal is **'+d.names.length+' species ever owned**. Stations and fields offer '+direct.size+' species directly. Two companions join through quests. The other '+(d.names.length-direct.size-d.companions.length)+' require evolution. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
     'This route uses **'+s.records+' records and '+s.releases+' releases**. The starter covers one of '+d.ordinary.length+' starting forms at common stations. Another '+d.secrets.length+' need secret lures and '+s.fieldKeeps+' require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.','',
     '## The wandering buoy','',
     'Deliver Nellie’s report to Pella. Talk to Keeper Bram at Shellstone and ring the Signal Bell in Sunken Works. Return to Bram for the Beacon, then press A at the lamp south of the fish market to recruit BuoyBud. If storage is full, make room and try again. BuoyBud can join your party but cannot be released.','',
+    '## Cider Cellar','',
+    'After meeting Keeper Bram and ringing the Signal Bell, visit Gil at Shellstone’s cider mill. Start both presses, collect the Amber Apple and bring it back to Gil. Offer his Caramel at the fir west of the mill to recruit SugarGlass. Like BuoyBud, SugarGlass cannot be released.','',
     '## Field choices','',
     'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.','',
     'Source | Required species | Lures spent',
@@ -146,9 +149,9 @@ export function report(d=effortData()){
     '## Compared with random previews','',
     'The previous sweep of 65,535 nonzero game RNG states used the previous set of 23 required field species and the Pure fishing rows. Keeping only those targets took a median of 39 fishing rolls and 50 fossil rolls, with 69 declined finds across both activities. Median counts were computed independently. Fishing spent eight Pure Sponges and fossils were free. The fixed lists eliminate the need to reroll, while charging a lure for each fossil.','',
     '## Repeat visits and travel','',
-    'Each secret trio needs three complete runs. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost '+sum(paths.map(p=>p.batched.length))+' visits. All reveals are immediate.','',
+    'Old Seed and Scale each need three runs. Moonbloom needs two because Syrupip evolves into HoneyPot. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost '+sum(paths.map(p=>p.batched.length))+' visits. All reveals are immediate.','',
     ...paths.map((p,i)=>'- '+['Bell','Dandelion','Sponge'][i]+' — '+p.sites.map(site=>regions[site]).join(' → ')),'',
-    'The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes '+travel('unbatched')+' adjacent region crossings. Stocking three copies and repeating each stop three times cuts this to '+travel('batched')+'. This comparison covers only secret routes and excludes shortcuts and local travel.','',
+    'The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes '+travel('unbatched')+' adjacent region crossings. Stocking the lures for each route and repeating each stop before moving on cuts this to '+travel('batched')+'. This comparison covers only secret routes and excludes shortcuts and local travel.','',
     'After the free starter, the route takes '+s.stationKeeps+' box KEEP visits, '+s.secretDraws+' secret DRAWs and '+s.fieldDraws+' DRAWs for Teeth. That gives '+s.visits+' box visits plus '+s.fieldKeeps+' field visits. The '+s.common+' common lures needed for these visits take about '+Math.round(s.common/.75)+' expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.','',
     '## Evolution and assumptions','',
     'A separate training estimate starts after the captains with a fully evolved level-20 SquibbleSnail line. Train the remaining '+trainingPair.trainees+' evolving lines from their base forms, even when a later form was also caught. Two surviving trainees beside the lead require '+trainingPair.wins+' Grotto wins for '+trainingPair.evolved+' evolutions. One trainee takes '+training(d,1).wins+'. This uses cubic thresholds, scaled XP, clamped average foe levels '+d.band.join('–')+', one evolution check per win, level '+d.level+' station choices and upper field levels. Higher first thresholds train first, with no KOs. Campaign XP and overlapping GATHER wins can reduce extra battles.','',
