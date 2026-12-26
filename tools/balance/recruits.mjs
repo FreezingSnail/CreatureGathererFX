@@ -19,19 +19,19 @@ export function readRecruits(){
     const base=addr.groupSpecies+12*i
     return Array.from(new Set(cart.subarray(base,base+12)),id=>({id,lo:level,hi:level,source:'Station'}))
   })
-  // Bay and Grotto each have fishing (renewable tier 2 lure) and fossils.
-  for(const [site,region] of [1,1,6,6].entries()){
-    const pos=addr.fieldSourceDefs+site*4
-    const [kind,first,count]=cart.subarray(pos,pos+3)
-    const base=addr.fieldSourceTables+12*(first+count-1)
-    const row=cart.subarray(base,base+12)
-    for(const id of new Set(row.subarray(0,10))){
-      offers[region].push({id,lo:row[10],hi:row[11],source:kind?'Fossil':'Fishing'})
-    }
-  }
+  // Use the exact list that the picker displays, including its level bounds.
+  const fields=[1,1,6,6].map((region,site)=>{
+    const kind=cart[addr.fieldSourceDefs+site*4]?'Fossil':'Fishing'
+    const base=addr.fieldChoices+33*site
+    const [count,lo,hi]=cart.subarray(base+30,base+33)
+    assert.ok(count>0&&count<=30&&lo<=hi)
+    const ids=[...cart.subarray(base,base+count)]
+    for(const id of ids)offers[region].push({id,lo,hi,source:kind})
+    return {region,kind,ids,lo,hi}
+  })
   const ids=new Set(offers.flat().map(o=>o.id))
   assert.equal(ids.size,102,'Regenerate the cart and review the recruit tables')
   for(const id of ids)if(edges[id])ids.add(edges[id].to)
   assert.equal(ids.size,128)
-  return {offers,starter,level,edges,names}
+  return {offers,fields,starter,level,edges,names}
 }

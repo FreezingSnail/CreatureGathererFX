@@ -47,7 +47,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
            static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
 }
-constexpr uint8_t ITEM10 = 10;
+constexpr uint8_t ITEM11 = 11;
 constexpr uint8_t ITEM8 = 8;
 constexpr uint16_t MISS_SEED = 1;
 constexpr uint16_t HIT_SEED = 2;
@@ -262,7 +262,7 @@ __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP) {
     ok &= wire[0] == 32 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
           wire[8] == 0 && wire[9] == 0 && wire[10] != 255 &&
           wire[13] == savedHP &&
-          wire[27 + ITEM10] == 1 && wire[27 + ITEM8] == 1 && wire[63] == 37;
+          wire[27 + ITEM11] == 1 && wire[27 + ITEM8] == 1 && wire[63] == 37;
     return ok;
 }
 
@@ -297,7 +297,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
@@ -445,7 +445,7 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(dialogMenu.peek());
     pressA();
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM10, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
 
     ok = walkRoute(ROUTE(R_SIGN_STATION)) &&
          gameState.playerLocation == at(20, 27);
@@ -454,12 +454,12 @@ inline void test_huskfield_journey(FxTest &test) {
     menuEdge(A_BUTTON); // select the compatible lure
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == 2 &&
-          LureStation::activeLure() == ITEM10 &&
+          LureStation::activeLure() == ITEM11 &&
           LureStation::boxFrameForSite(2) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM10) == 0 &&
-          item::heldLure() == ITEM10;
+                                        ITEM11) == 0 &&
+          item::heldLure() == ITEM11;
     ok &= static_cast<uint8_t>(LureStation::page()) ==
           static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
@@ -474,7 +474,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok &= !LureStation::openOverlay() && !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               ITEM10) == 1;
+                               ITEM11) == 1;
     JOURNEY_CHECK(ok); // B returns the lure
 
     // --- practice room, Practice gear, Coach Moss; Farmhand Pip -------------
@@ -564,11 +564,11 @@ inline void test_huskfield_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM10) == 1;
+                                        ITEM11) == 1;
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // closed
@@ -645,9 +645,9 @@ inline void test_huskfield_journey(FxTest &test) {
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM10) == 1 &&
+                                        ITEM11) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
           item::heldLure() == LureStation::LURE_NONE &&
           !LureStation::active() &&
@@ -701,7 +701,7 @@ inline void test_huskfield_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_huskfield_complete) &&
           player.creatureHPs[0] == savedHP && player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM10) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1;
     JOURNEY_CHECK(ok); // trip intact
 

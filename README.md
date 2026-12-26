@@ -81,6 +81,7 @@ Press **A** to inspect an unlocked entry. Use **A** or Right to advance,
 and **B** or Left to go back. Related entries use catalog numbers to keep
 undiscovered names hidden. Choose Save and confirm with A to keep discoveries between sessions.
 
+Bell, Sponge, Dandelion and Acorn each use a single stack in the bag.
 Choose a Sponge to fish or to dig at Shellstone. At the Grotto dig, use a
 Tooth. To get one, take a Battery to the Grotto box and DRAW from OrbitRelic.
 Use Up and Down to browse the full list. Only a successful KEEP spends a lure.
@@ -121,7 +122,7 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 10 saves (`SAVE_VERSION` 10 in
+The game loads only version 11 saves (`SAVE_VERSION` 11 in
 `src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
 97 initial battles plus rows 97–103 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
@@ -136,10 +137,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `4b582ea` or newer for the field previews,
-release screen and lure book. Edit [lure notes](data/text/lure-flavor.md), then run
+Use CreatureGathererTools commit `0a4a200` or newer to build the field
+choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-uses save version 10 and starts fresh with earlier saves. To use a matching sibling checkout locally,
+uses save version 11 and starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
@@ -234,11 +235,11 @@ unchanged. Music data reads use the separate audio read category and never consu
 metadata/render read budget. Compact streaming needs one foreground service call per frame after
 `FX::display`; that call also counts down the bounded result cue.
 
-The shipping build with music uses **29,192 of 29,696 bytes of flash** and
+The shipping build with music uses **29,160 of 29,696 bytes of flash** and
 **1,904 of 2,560 bytes of static RAM** (Arduino CLI 1.2.0, AVR-GCC 7.3.0,
-LTO, measured 2026-12-26). That leaves 504 bytes of flash and 656 bytes of
+LTO, measured 2026-12-26). That leaves 536 bytes of flash and 656 bytes of
 static SRAM. Use `make ram` to check
-the current budget. The image uses `FX_DATA_PAGE` at `0xdf67`. Pair the firmware with the matching
+the current budget. The image uses `FX_DATA_PAGE` at `0xdf66`. Pair the firmware with the matching
 `dist/fxdata.bin`. Save pages are unchanged. `make music-catalog-check` validates current generated streams, and `make audio-smoke`
 is the required `AUDIO=1` device check (live service, save/resume, underruns); physical audio
 quality is not verified by automation. The [Ardens profile](tst/ardens/README.md)

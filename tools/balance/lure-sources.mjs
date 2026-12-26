@@ -22,19 +22,8 @@ export function readLureSources(){
   });
   if(cart[stationsAddr.count]!==stations.length)throw new Error('Packed station count does not match campaign regions');
 
-  const fieldRegions=[1,1,6,6];
-  const fields=[];
-  const fieldCount=cart[fieldAddr.count];
-  if(fieldCount!==fieldRegions.length)throw new Error('Packed field source count changed');
-  for(let site=0;site<fieldCount;site++){
-    const [kind,first,count]=cart.subarray(fieldAddr.fieldSourceDefs+site*4,fieldAddr.fieldSourceDefs+site*4+3);
-    const ids=new Set();
-    for(let tier=0;tier<count;tier++){
-      const base=fieldAddr.fieldSourceTables+(first+tier)*12;
-      for(const id of cart.subarray(base,base+10))ids.add(id);
-    }
-    fields.push({region:fieldRegions[site],kind:kind===0?'Fishing':'Fossil',ids:[...ids]});
-  }
+  const fields=recruited.fields.map(({region,kind,ids})=>({region,kind,ids}))
+  if(cart[fieldAddr.count]!==fields.length)throw new Error('Packed field source count changed')
 
   const wild=data.legs.map((leg,region)=>leg.wild.flatMap(({id})=>{
     const itemId=cart[rewards.drawPair+2*id],chance=cart[rewards.drawPair+2*id+1];
@@ -43,7 +32,8 @@ export function readLureSources(){
     if(packed.chance!==chance)throw new Error(`Packed wild draw mismatch for region ${region}, species ${id}`);
     const type=Math.floor(itemId/3);
     if(type<0||type>3)throw new Error(`Unsupported lure group ${type} in wild draw for species ${id}`);
-    return [{id,type,chance,tier:itemId%3}];
+    if(itemId!==3*type+2)throw new Error(`Noncanonical wild lure ${itemId} for species ${id}`);
+    return [{id,type,chance}];
   }));
   const draws=Array.from({length:recruited.names.length},(_,id)=>{
     const itemId=cart[rewards.drawPair+2*id],chance=cart[rewards.drawPair+2*id+1];

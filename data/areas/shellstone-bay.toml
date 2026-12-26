@@ -100,7 +100,7 @@ percent = 50
 [[draw.chance]]
 species = 40
 percent = 75
-tier = 1
+tier = 2
 
 [[draw.chance]]
 species = 41

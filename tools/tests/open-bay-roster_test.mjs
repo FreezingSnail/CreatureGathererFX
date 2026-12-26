@@ -90,9 +90,19 @@ function checkSources(data) {
     const [kind, first, count] = data.subarray(offset, offset + 3);
     assert.equal(kind, source % 2);
     assert.equal(count, kind === 0 ? 3 : 1);
-    // Use only Pure Water here to prove coverage even without Conelet.
-    const start = addr.fieldSourceTables + (first + count - 1) * 12;
-    for (const id of data.subarray(start, start + 10)) available.add(id);
+    const slots = [];
+    for (let row = first + count - 1; row >= first; --row) {
+      const start = addr.fieldSourceTables + row * 12;
+      for (const id of data.subarray(start, start + 10)) {
+        if (kind || !slots.includes(id)) slots.push(id);
+      }
+    }
+    const start = addr.fieldChoices + source * 33;
+    const levels = addr.fieldSourceTables + first * 12 + 10;
+    assert.deepEqual([...data.subarray(start, start + 33)], [
+      ...slots, ...Array(30 - slots.length).fill(255), slots.length, data[levels], data[levels + 1]
+    ], 'packed field choices ' + source);
+    for (const id of slots) available.add(id);
   }
   // A box recruit may evolve twice. Expand only reachable links with legal thresholds.
   const count=addr.evolutionTarget-addr.evolutionSource;
@@ -120,6 +130,8 @@ test('a missing box choice or fossil-only recruit breaks coverage', () => {
   const fossils = Buffer.from(cart);
   const start = addr.fieldSourceTables + 7 * 12;
   fossils[start + 1] = 14;
+  assert.throws(() => checkSources(fossils), /packed field choices 3/);
+  fossils[addr.fieldChoices + 3 * 33 + 1] = 14;
   assert.throws(() => checkSources(fossils), /missing recruit 30/);
 });
 
@@ -143,7 +155,7 @@ test('the packed roster has 128 record/mask pairs, 256 poses and the capsule evo
   assert.equal(cart[addr.evolutionLevel + index], 14);
 });
 
-test('the offline gallery lists the actual box, Pure Water and fossil choices', () => {
+test('the offline gallery lists the actual box, fishing and fossil choices', () => {
   const html = read('docs/battle-roster-balance.html').toString();
   const regions = JSON.parse(html.match(/const regions = (\[[\s\S]*?\n\]);/)[1]);
   assert.equal(regions.length, regional.length);
@@ -151,9 +163,9 @@ test('the offline gallery lists the actual box, Pure Water and fossil choices', 
     const start = addr.groupSpecies + 12 * site;
     assert.deepEqual(region.offers, [...cart.subarray(start, start + 12)]);
     if (site !== 1 && site !== 6) continue;
-    const row = addr.fieldSourceTables + (site === 1 ? 2 : 6) * 12;
-    assert.deepEqual(region.fish, [...cart.subarray(row, row + 10)]);
-    assert.deepEqual(region.fossil, [...cart.subarray(row + 12, row + 22)]);
+    const row = addr.fieldChoices + (site === 1 ? 0 : 2) * 33;
+    assert.deepEqual(region.fish, [...cart.subarray(row, row + cart[row + 30])]);
+    assert.deepEqual(region.fossil, [...cart.subarray(row + 33, row + 33 + cart[row + 63])]);
   }
 });
 

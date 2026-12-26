@@ -2,7 +2,7 @@
 // FF-7 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
 // REAL authored Shellstone/Fossil field sources 0..3 on the packed cart:
 // actual FieldSources defs/rows, authored face scripts at all four reserved
-// approaches, fish tier selection/missing-lure refusal/exact lure consume and
+// approaches, merged fishing rosters, missing bait, exact lure spending and
 // refund on refusal, fossil preview and store, level clamps, CollectionFull/
 // JournalBlocked with SAVE/retry, and explicit reload persistence. Fixture
 // suites check input transitions. Here each selected visitor is compared
@@ -202,11 +202,10 @@ bool recordBelongsTo(uint8_t slot, uint8_t row, uint8_t level) {
 }
 
 // An explicit visit should never select another bait on the player's behalf.
-bool previewField(uint8_t row, uint8_t cursor = 0) {
+bool previewField(uint8_t row) {
     setFlagById(gameState, flag_started);
-    if (!pressA() || !LureZone::pickerOpen() || LureZone::pickerCount() <= cursor)
+    if (!pressA() || !LureZone::pickerOpen() || LureZone::pickerCount() != 1)
         return false;
-    while (cursor--) menuEdge(DOWN_BUTTON);
     if (!pressA() || LureStation::page() != LureStation::Page::Reveal ||
         !LureStation::active() || LureStation::drawAvailable()) return false;
     for (uint8_t i = 0; i < 3; ++i) {
@@ -219,10 +218,31 @@ bool previewField(uint8_t row, uint8_t cursor = 0) {
     return true;
 }
 
-bool keepField(uint8_t row, uint8_t cursor = 0, bool refusal = false) {
-    if (!previewField(row, cursor) || !pressA() ||
-        LureStation::page() != LureStation::Page::Choice ||
-        !pressA() || LureStation::page() != LureStation::Page::Confirm ||
+// Verify every fish across the original three rows is reachable exactly once.
+// Both directions must wrap, and selecting a scrolled visitor must store it.
+bool browseFish(uint8_t row, const uint8_t *expected, uint8_t count) {
+    if (!previewField(row) || !pressA()) return false;
+    for (uint8_t i = 0; i <= count; ++i) {
+        uint8_t species;
+        uint24_t name;
+        if (!LureZone::boxOfferName(LureStation::cursor(), species, name) || !name ||
+            species != pgm_read_byte(expected + (i == count ? 0 : i))) return false;
+        if (i < count) menuEdge(DOWN_BUTTON);
+    }
+    menuEdge(UP_BUTTON);
+    uint8_t species;
+    uint24_t name;
+    const bool wrapped = LureZone::boxOfferName(LureStation::cursor(), species, name) &&
+                         species == pgm_read_byte(expected + count - 1);
+    menuEdge(B_BUTTON);
+    return wrapped && !LureStation::openOverlay();
+}
+
+bool keepField(uint8_t row, uint8_t choice = 0, bool refusal = false) {
+    if (!previewField(row) || !pressA() || LureStation::page() != LureStation::Page::Choice)
+        return false;
+    while (choice--) menuEdge(DOWN_BUTTON);
+    if (!pressA() || LureStation::page() != LureStation::Page::Confirm ||
         !pressA() || LureStation::active() || item::heldLure() != LureStation::LURE_NONE)
         return false;
     if (!refusal && (LureStation::page() != LureStation::Page::Reveal || !pressA()))
@@ -579,90 +599,71 @@ void test_field_prod(FxTest &test) {
         ok &= rows[i] == pgm_read_byte(FieldSourceFixture::fieldSourceTables + i);
     test.expectEq(ok, true, F("packed field sources 0..3"));
 
-    // --- Shellstone authored face scripts: source 0 fish, source 1 fossil --
+    static const uint8_t shellstone[] PROGMEM = {
+        7,18,41,74,83,87,91,24,89,81,6,40,17,42,3,14
+    };
+    static const uint8_t lake[] PROGMEM = {
+        7,18,45,47,46,8,99,100,101,102,6,41,24,17,40
+    };
+    const uint8_t sponge = 5;
+    const uint8_t bell = 2;
+    const uint8_t tooth = 18;
+    StoreRecord catchRecord = {};
     freshBoot();
-    addLure(item::lureId(1, 0), 1);
-    addLure(item::lureId(1, 1), 1);
-    addLure(item::lureId(1, 2), 1);
+    addLure(sponge, 2);
     placeAt(17, 74, Direction::UP);
-    ok = previewField(2, 2) && occupiedRecords() == 0 &&
-         lureCount(item::lureId(1, 2)) == 1;
-    menuEdge(B_BUTTON);
-    ok &= !LureStation::openOverlay() && item::heldLure() == LureStation::LURE_NONE && occupiedRecords() == 0 &&
-          lureCount(item::lureId(1, 2)) == 1 && journalCount() == 0;
-    test.expectEq(ok, true, F("A2 decline"));
-    ok = keepField(2, 2) && recordBelongsTo(0, 2, 4) &&
-         lureCount(item::lureId(1, 2)) == 0 &&
-         lureCount(item::lureId(1, 1)) == 1 &&
-         lureCount(item::lureId(1, 0)) == 1 &&
-         !player.party[0].occupied();
-    test.expectEq(ok, true, F("A2 field0 tier2"));
+    ok = browseFish(2, shellstone, sizeof(shellstone)) && occupiedRecords() == 0 &&
+         item::heldLure() == LureStation::LURE_NONE && lureCount(sponge) == 2 &&
+         journalCount() == 0;
+    test.expectEq(ok, true, F("A2 fish list and cancel"));
+    ok = keepField(2, 15) && recordBelongsTo(0, 0, 4) && storeRead(0, catchRecord) &&
+         catchRecord.id == 14 && lureCount(sponge) == 1 && !player.party[0].occupied();
+    test.expectEq(ok, true, F("A2 last fish"));
     pressA();
-    ok = !FieldSource::dialogOpen();
     placeAt(26, 82, Direction::UP);
-    ok &= keepField(3, 1) && recordBelongsTo(1, 3, 4) &&
-          lureCount(item::lureId(1, 1)) == 0 && lureCount(item::lureId(1, 0)) == 1 &&
-          !player.party[0].occupied();
-    test.expectEq(ok, true, F("A2 field1 fossil"));
+    ok = keepField(3) && recordBelongsTo(1, 3, 4) && !lureCount(sponge) &&
+         !player.party[0].occupied();
+    test.expectEq(ok, true, F("A2 fossil"));
     pressA();
 
-    // --- Fossil Grotto authored face scripts: source 2 fish, source 3 fossil
     freshBoot();
-    addLure(item::lureId(0, 2), 2); // non-water lure ignored by fishing
+    addLure(bell, 2);
     placeAt(125, 80, Direction::UP);
-    pressA();
-    ok = LureZone::pickerOpen() && !LureZone::pickerCount() && occupiedRecords() == 0 &&
-         lureCount(item::lureId(0, 2)) == 2;
-    test.expectEq(ok, true, F("A7 field2 missing lure"));
+    ok = pressA() && LureZone::pickerOpen() && !LureZone::pickerCount() &&
+         !occupiedRecords() && lureCount(bell) == 2;
+    test.expectEq(ok, true, F("A7 fish missing lure"));
     menuEdge(B_BUTTON);
-
-    addLure(item::lureId(1, 0), 1);
-    placeAt(125, 80, Direction::UP);
-    ok = keepField(4, 0) && recordBelongsTo(0, 4, 14) &&
-         lureCount(item::lureId(1, 0)) == 0 &&
-         lureCount(item::lureId(0, 2)) == 2;
-    test.expectEq(ok, true, F("A7 field2 tier0"));
+    addLure(sponge, 4);
+    ok = browseFish(6, lake, sizeof(lake)) && lureCount(sponge) == 4;
+    test.expectEq(ok, true, F("A7 merged fish"));
+    ok = keepField(6, 14) && recordBelongsTo(0, 4, 14) &&
+         storeRead(0, catchRecord) && catchRecord.id == 40 && lureCount(sponge) == 3;
+    test.expectEq(ok, true, F("A7 last fish"));
     pressA();
-
-    addLure(item::lureId(1, 0), 1);
-    addLure(item::lureId(1, 1), 1);
-    placeAt(125, 80, Direction::UP);
-    ok = keepField(5, 1) && recordBelongsTo(1, 5, 14) &&
-         lureCount(item::lureId(1, 1)) == 0 &&
-         lureCount(item::lureId(1, 0)) == 1 &&
-         lureCount(item::lureId(0, 2)) == 2;
-    test.expectEq(ok, true, F("A7 field2 tier1"));
+    ok = keepField(6, 11) && recordBelongsTo(1, 5, 14) &&
+         storeRead(1, catchRecord) && catchRecord.id == 41 && lureCount(sponge) == 2;
+    test.expectEq(ok, true, F("A7 middle fish"));
     pressA();
-
-    addLure(item::lureId(1, 0), 1);
-    addLure(item::lureId(1, 2), 1);
-    placeAt(125, 80, Direction::UP);
-    ok = keepField(6, 1) && recordBelongsTo(2, 6, 14) &&
-         lureCount(item::lureId(1, 2)) == 0 &&
-         lureCount(item::lureId(1, 0)) == 2 &&
-         lureCount(item::lureId(0, 2)) == 2;
-    test.expectEq(ok, true, F("A7 field2 tier2"));
+    ok = keepField(6) && recordBelongsTo(2, 6, 14) &&
+         storeRead(2, catchRecord) && catchRecord.id == 7 && lureCount(sponge) == 1 &&
+         lureCount(bell) == 2;
+    test.expectEq(ok, true, F("A7 first fish"));
     pressA();
 
     placeAt(118, 77, Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !LureZone::pickerCount();
     menuEdge(B_BUTTON);
     test.expectEq(ok && occupiedRecords() == 3, true, F("A7 fossil rejects Sponge"));
-    const uint8_t tooth = 18;
     addLure(tooth, 2);
-    ok = keepField(7, 0) && recordBelongsTo(3, 7, 14) && lureCount(tooth) == 1 &&
-         !player.party[0].occupied() &&
-         occupiedRecords() == 4 &&
-         lureCount(item::lureId(1, 0)) == 2;
-    test.expectEq(ok, true, F("A7 field3 fossil min"));
+    ok = keepField(7) && recordBelongsTo(3, 7, 14) && lureCount(tooth) == 1 &&
+         !player.party[0].occupied() && occupiedRecords() == 4 && lureCount(sponge) == 1;
+    test.expectEq(ok, true, F("A7 fossil min"));
     pressA();
-
     player.party[0].id = 0;
     player.party[0].level = 20;
-    placeAt(118, 77, Direction::UP);
-    ok = keepField(7, 0) && recordBelongsTo(4, 7, 16) && lureCount(tooth) == 0 &&
+    ok = keepField(7) && recordBelongsTo(4, 7, 16) && !lureCount(tooth) &&
          player.party[0].id == 0 && player.party[0].level == 20;
-    test.expectEq(ok, true, F("A7 field3 max clamp"));
+    test.expectEq(ok, true, F("A7 fossil max"));
     pressA();
 
     // --- CollectionFull refusal on authored fish source: exact lure restored
@@ -677,20 +678,20 @@ void test_field_prod(FxTest &test) {
         filled &= storeAdd(fill, fillSlot);
         if ((i & 15) == 15) runSave();
     }
-    addLure(item::lureId(1, 0), 2);
-    addLure(item::lureId(1, 2), 1);
+    addLure(bell, 2);
+    addLure(sponge, 1);
     placeAt(125, 80, Direction::UP);
     ok = keepField(6, 1, true) && filled && occupiedRecords() == STORE_CAPACITY &&
-         lureCount(item::lureId(1, 2)) == 1 &&
-         lureCount(item::lureId(1, 0)) == 2 && journalCount() == 0;
+         lureCount(sponge) == 1 &&
+         lureCount(bell) == 2 && journalCount() == 0;
     test.expectEq(ok, true, F("A7 fish full refund"));
     pressA();
 
     // --- JournalBlocked on authored fish source: exact lure restored, SAVE
     // drains, retry stores, and explicit SAVE/reload preserves record + bag.
     freshBoot();
-    addLure(item::lureId(1, 0), 2);
-    addLure(item::lureId(1, 2), 1);
+    addLure(bell, 2);
+    addLure(sponge, 1);
     StoreRecord pending = {};
     pending.id = 0;
     pending.exp = 27;
@@ -698,16 +699,16 @@ void test_field_prod(FxTest &test) {
     for (uint8_t i = 0; i < 16; ++i) storeWrite(i, pending);
     placeAt(125, 80, Direction::UP);
     ok = keepField(6, 1, true) && journalCount() == 16 && occupiedRecords() == 16 &&
-         lureCount(item::lureId(1, 2)) == 1 &&
-         lureCount(item::lureId(1, 0)) == 2;
+         lureCount(sponge) == 1 &&
+         lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 fish journal refund"));
     pressA(); // first refusal page
     pressA();
     ok = !dialogMenu.peek() && runSave() && journalCount() == 0;
     placeAt(125, 80, Direction::UP);
     ok &= keepField(6, 1) && recordBelongsTo(16, 6, 14) &&
-          lureCount(item::lureId(1, 2)) == 0 &&
-          lureCount(item::lureId(1, 0)) == 2;
+          lureCount(sponge) == 0 &&
+          lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 fish retry after save"));
     pressA();
 
@@ -722,8 +723,8 @@ void test_field_prod(FxTest &test) {
     StoreRecord restored = {};
     ok &= FieldSource::dialogOpen() == false &&
           WorldEngine::location() == at(125, 80) &&
-          lureCount(item::lureId(1, 2)) == 0 &&
-          lureCount(item::lureId(1, 0)) == 2 &&
+          lureCount(sponge) == 0 &&
+          lureCount(bell) == 2 &&
           !player.party[0].occupied() && occupiedRecords() == 17 &&
           storeRead(16, restored) && speciesInRow(restored.id, 6) &&
           restored.exp == levelExpThreshold(14) &&

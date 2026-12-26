@@ -79,11 +79,11 @@ bool keep(uint8_t source) {
 }
 
 void test_field_source(FxTest &test) {
-    const uint8_t sponge = item::lureId(1, 0);
+    const uint8_t sponge = item::lureId(1, 2);
     StoreRecord scratch = {};
     for (uint8_t source = 0; source < 2; ++source) {
         startFieldTest();
-        addLure(item::lureId(0, 1), 2);
+        addLure(item::lureId(0, 2), 2);
         beginSource(source);
         JOURNEY_CHECK(LureZone::pickerOpen() && !LureZone::pickerCount());
         pressA();
@@ -91,14 +91,11 @@ void test_field_source(FxTest &test) {
         if (LureZone::pickerOpen()) menuEdge(B_BUTTON);
         JOURNEY_CHECK(!collectionMenuWorldOpen() && !LureZone::pickerOpen());
         addLure(sponge, 2);
-        addLure(sponge + 1, 1);
-        addLure(sponge + 2, 1);
         beginSource(source);
-        JOURNEY_CHECK(LureZone::pickerCount() == 3 && FxReadCounter::markUpdate());
-        menuEdge(DOWN_BUTTON);
+        JOURNEY_CHECK(LureZone::pickerCount() == 1 && FxReadCounter::markUpdate());
         JOURNEY_CHECK(pressA() && LureStation::page() == Page::Reveal &&
-                      LureStation::activeLure() == sponge + 1 &&
-                      FxReadCounter::exact(5) && FxReadCounter::markUpdate());
+                      LureStation::activeLure() == sponge &&
+                      FxReadCounter::exact(4) && FxReadCounter::markUpdate());
         memset(Arduboy2Base::sBuffer, 0, 1024);
         FxReadCounter::resetFrame();
         LureStation::drawOverlay();
@@ -113,13 +110,13 @@ void test_field_source(FxTest &test) {
         JOURNEY_CHECK(FxReadCounter::exact(3) && FxReadCounter::markUpdate());
         uint8_t id = 255;
         uint24_t name = 0;
-        JOURNEY_CHECK(LureZone::boxOfferName(0, id, name) && id == (source ? 18 : 15));
+        JOURNEY_CHECK(LureZone::boxOfferName(0, id, name) && id == (source ? 6 : 15));
         JOURNEY_CHECK(pressA() && LureStation::page() == Page::Confirm);
         menuEdge(B_BUTTON);
         JOURNEY_CHECK(LureStation::page() == Page::Choice);
         menuEdge(B_BUTTON);
         JOURNEY_CHECK(!LureStation::openOverlay() && !collectionMenuWorldOpen() &&
-                      !journalCount() && !occupiedRecords() && lureCount(sponge + 1) == 1 &&
+                      !journalCount() && !occupiedRecords() && lureCount(sponge) == 2 &&
                       item::heldLure() == LureStation::LURE_NONE && gameState.playerLocation == To1D(12,4));
 
         const uint16_t stackBase = reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
@@ -131,9 +128,8 @@ void test_field_source(FxTest &test) {
         Serial.println(headroom);
         JOURNEY_CHECK(committed && LureStation::page() == Page::Reveal);
         JOURNEY_CHECK(occupiedRecords() == 1 && !player.party[0].occupied() &&
-                      lureCount(sponge) == 1 && lureCount(sponge + 1) == 1 &&
-                      lureCount(sponge + 2) == 1 && lureCount(item::lureId(0, 1)) == 2);
-        JOURNEY_CHECK(storeRead(0, scratch) && scratch.id == (source ? 6 : 3) &&
+                      lureCount(sponge) == 1 && lureCount(item::lureId(0, 2)) == 2);
+        JOURNEY_CHECK(storeRead(0, scratch) && scratch.id == (source ? 7 : 3) &&
                       scratch.exp == levelExpThreshold(4) &&
                       scratch.attackMask == readCreatureMask(scratch.id) && !scratch.hpEncoded &&
                       !(scratch.reserved[0] | scratch.reserved[1] | scratch.reserved[2]));
@@ -156,7 +152,7 @@ void test_field_source(FxTest &test) {
         JOURNEY_CHECK(pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek() && beta_area_fx_test_detail::runSave() && journalCount() == 0);
         prepareWorld();
         JOURNEY_CHECK(keep(source) && !lureCount(sponge) && storeRead(16, scratch) &&
-                      scratch.id == (source ? 6 : 3) && scratch.exp == levelExpThreshold(4));
+                      scratch.id == (source ? 7 : 3) && scratch.exp == levelExpThreshold(4));
         JOURNEY_CHECK(pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek());
     }
 

@@ -43,19 +43,19 @@ static void boxPreviewDevice(FxTest &test) {
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(2),
                   F("device preview lists both stacks"));
     // Bounded native framebuffer geometry for the picker page: prompt row,
-    // two lure rows at y12/y21 with tier x17 and type x66 columns; unused
+    // two rows at y12/y21 with a count at x1 and a single name at x17. Unused
     // rows/footer region below the drawn rows stay clear.
     LureZone::drawOverlay();
     test.expectEq(regionPixelLit(0, 0, 45, 8), true,
                   F("PICKER FRAMEBUFFER prompt row lit"));
-    test.expectEq(regionPixelLit(17, 12, 66, 20), true,
-                  F("PICKER FRAMEBUFFER row0 tier column lit"));
-    test.expectEq(regionPixelLit(66, 12, 128, 20), true,
-                  F("PICKER FRAMEBUFFER row0 type column lit"));
-    test.expectEq(regionPixelLit(17, 21, 66, 29), true,
-                  F("PICKER FRAMEBUFFER row1 tier column lit"));
-    test.expectEq(regionPixelLit(66, 21, 128, 29), true,
-                  F("PICKER FRAMEBUFFER row1 type column lit"));
+    test.expectEq(regionPixelLit(1, 12, 16, 20), true,
+                  F("PICKER FRAMEBUFFER row0 count lit"));
+    test.expectEq(regionPixelLit(17, 12, 97, 20), true,
+                  F("PICKER FRAMEBUFFER row0 label lit"));
+    test.expectEq(regionPixelLit(1, 21, 16, 29), true,
+                  F("PICKER FRAMEBUFFER row1 count lit"));
+    test.expectEq(regionPixelLit(17, 21, 97, 29), true,
+                  F("PICKER FRAMEBUFFER row1 label lit"));
     test.expectEq(regionPixelLit(0, 30, 128, 64), false,
                   F("PICKER FRAMEBUFFER rows/footer below count stay clear"));
     LureZone::pickerInput(LureZone::PICKER_BTN_DOWN); // water stack (id 3)

@@ -66063,7 +66063,7 @@
    "x": 81,
    "y": 77,
    "sprite_id": 0,
-   "script": "on face; if flag_fossil_complete say {I watched six|lights come on.|No more wrecks.|You did it!|Bring island tales|for our new book.}; if flag_fossil_complete stop; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Return: 12 steps|Door NW: storage|Own all 128 kinds!}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 1; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
+   "script": "on face; if flag_fossil_complete say {I watched six|lights come on.|No more wrecks.|You did it!|Bring island tales|for our new book.}; if flag_fossil_complete stop; if flag_started say {Grass hides foes|B then A GATHER|Box NW of here|Pick right away!|Door NW: storage|Own all 128 kinds!}; if flag_started stop; if flag_gift say {Pick a starter|at the box NW}; if flag_gift stop; give_lure 2; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the box NW.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
   },
   {
    "id": 12,
@@ -66174,7 +66174,7 @@
    "id": 36,
    "x": 32,
    "y": 75,
-   "script": "on face; say {Conelet gives|Fine Sponge.|Try an Acorn here.|Take BorerBit to|Huskfield.};"
+   "script": "on face; say {Conelet gives|a Sponge.|Try an Acorn here.|Take BorerBit to|Huskfield.};"
   },
   {
    "id": 42,

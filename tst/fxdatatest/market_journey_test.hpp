@@ -54,7 +54,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
            static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
 }
 constexpr uint8_t ITEM5 = 5;
-constexpr uint8_t ITEM7 = 7;
+constexpr uint8_t ITEM8 = 8;
 constexpr uint16_t MISS_SEED = 1;
 constexpr uint16_t HIT_SEED = 2;
 
@@ -311,7 +311,7 @@ inline void test_market_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
@@ -502,7 +502,7 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(dialogMenu.peek());
     pressA();
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM7, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM8, 1);
 
     // --- station 4 immediate Reveal, choice and KEEP ------------------------
     ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(128, 29);
@@ -512,14 +512,14 @@ inline void test_market_journey(FxTest &test) {
     menuEdge(A_BUTTON);
     ok &= !LureZone::pickerOpen() && LureStation::active() &&
           LureStation::activeSite() == 4 &&
-          LureStation::activeLure() == ITEM7 &&
+          LureStation::activeLure() == ITEM8 &&
           LureStation::boxFrameForSite(4) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
-          item::heldLure() == ITEM7 &&
+          item::heldLure() == ITEM8 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        ITEM7) == 0;
+                                        ITEM8) == 0;
     ok &= gameState.playerLocation == at(128, 29) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
@@ -545,7 +545,7 @@ inline void test_market_journey(FxTest &test) {
     menuEdge(A_BUTTON); // commit cursor 1 -> species 54
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 0 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           occupiedRecords() == 2 && recordsOfSpecies(54) == 1;
     menuEdge(A_BUTTON); // dismiss joining cue; dispatch chosen say
     ok &= !LureStation::active() && !LureStation::openOverlay() &&
@@ -671,7 +671,7 @@ inline void test_market_journey(FxTest &test) {
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 0 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           occupiedRecords() == 2 && recordsOfSpecies(54) == 1 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
@@ -719,7 +719,7 @@ inline void test_market_journey(FxTest &test) {
           getFlagById(gameState, flag_market_complete) &&
           player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM7) == 0 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           occupiedRecords() == 2 && recordsOfSpecies(54) == 1;
     pressA();

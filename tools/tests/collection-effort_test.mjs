@@ -29,11 +29,10 @@ test('release only when the next acquisition would exceed capacity',()=>{
   assert.deepEqual([0,127,128,129,160].map(releases),[0,0,0,1,32])
 })
 
-test('deterministic field lists preserve all three fishing tiers without extra visits for repeats',()=>{
-  assert.deepEqual(d.fields.map(f=>f.rows.length),[3,1,3,1])
+test('each field lists every distinct choice once, with one KEEP per required form',()=>{
+  assert.deepEqual(d.fields.map(f=>f.slots.length),[16,10,15,10])
   for(const f of d.fields){
-    assert.ok(f.rows.every(row=>row.length===10))
-    assert.equal(f.slots.length,new Set(f.rows.flat()).size)
+    assert.equal(f.slots.length,new Set(f.slots).size)
     assert.ok(f.targets.every(id=>f.slots.includes(id)))
   }
   const s=study(d)

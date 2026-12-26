@@ -6,7 +6,7 @@ The Compendium goal counts every species owned at least once. There are 78 start
 
 ## Fishing and fossils
 
-Choose a lure and watch the reveal or skip it with A. Scroll with Up or Down to see all ten slots for that lure. Reopening the same list gives the same choices. Press A to select a creature and A again to confirm KEEP. Cancelling or failing to store a creature costs nothing. A successful KEEP costs one Sponge for fishing or Shellstone fossils, or one Tooth for Grotto fossils.
+Choose a lure and watch the reveal or skip it with A. Scroll with Up or Down to see the full list for that location. Reopening the same list gives the same choices. Press A to select a creature and A again to confirm KEEP. Cancelling or failing to store a creature costs nothing. A successful KEEP costs one Sponge for fishing or Shellstone fossils, or one Tooth for Grotto fossils.
 
 ## Releasing creatures
 

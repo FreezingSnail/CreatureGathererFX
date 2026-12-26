@@ -26,9 +26,8 @@ void drawOverlay();
 constexpr uint8_t SITE_TAG = 0x80;
 constexpr uint8_t GROTTO_DIG = SITE_TAG | 3;
 constexpr uint8_t TOOTH = 18;
-constexpr uint8_t FIRST_SPONGE = 3;
-constexpr uint8_t SLOT_COUNT = 10;
+constexpr uint8_t SPONGE = 5;
 inline bool isField(uint8_t site) { return (site & 0xf0) == SITE_TAG; }
-uint8_t loadOffers(uint8_t site, uint8_t lure, uint8_t *row);
+void loadOffers(uint8_t site);
 
 } // namespace FieldSource

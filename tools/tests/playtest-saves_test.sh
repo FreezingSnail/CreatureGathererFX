@@ -92,11 +92,12 @@ import json, pathlib, sys
 catalog = pathlib.Path(sys.argv[1])
 for row in json.loads(catalog.read_text())["checkpoints"]:
     items = {item["id"] for item in row["inventory"]["lures"] if item["count"]}
+    assert items <= {2, 5, 8, 11, *range(12, 22)}, row["id"]
     designs = {i // 3 if i < 12 else i - 8 for i in items}
     if row["id"] == "postgame_east":
         assert designs == set(range(14))
     if row["id"] in ("field_fishing", "field_fossil"):
-        assert {4, 5} <= items
+        assert 5 in items
     if row["id"] == "region_fossil":
         assert {5, 18} <= items
     raw = (catalog.parent / row["save"]).read_bytes()

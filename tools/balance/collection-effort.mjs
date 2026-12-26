@@ -11,7 +11,7 @@ const regions=['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Gro
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 
 export function effortData(){
-  const {names,edges,level,starter}=readRecruits()
+  const {names,edges,level,starter,fields:sites}=readRecruits()
   const header=read('src/fxdata.h').toString(), cart=read('dist/fxdata-data.bin')
   const at=name=>Number(header.match(new RegExp(name+' = (0x[0-9a-f]+)','i'))[1])
   const routes=Array.from({length:38},(_,i)=>{
@@ -22,18 +22,10 @@ export function effortData(){
   })
   const roots=names.map((_,i)=>i).filter(id=>!Object.values(edges).some(e=>e.to===id))
   const station=new Set(routes.flatMap(r=>r.ids))
-  const fields=[1,1,6,6].map((site,i)=>{
-    const p=at('fieldSourceDefs')+i*4
-    const [kind,first,count]=cart.subarray(p,p+3)
-    const rows=Array.from({length:count},(_,tier)=>{
-      const offset=at('fieldSourceTables')+12*(first+tier)
-      return [...cart.subarray(offset,offset+10)]
-    })
-    const slots=[...new Set(rows.flat())]
+  const fields=sites.map(({region:site,kind,ids:slots,hi})=>{
     const targets=slots.filter(id=>roots.includes(id)&&!station.has(id))
-    const tooth=kind===1&&site===6
-    return {site,fish:kind===0,rows,slots,targets,bait:tooth?'Tooth':'Sponge',
-      level:cart[at('fieldSourceTables')+12*first+11]}
+    const fish=kind==='Fishing'
+    return {site,fish,slots,targets,bait:!fish&&site===6?'Tooth':'Sponge',level:hi}
   })
   const targets=fields.flatMap(f=>f.targets)
   assert.equal(new Set(targets).size,targets.length)
@@ -138,17 +130,15 @@ export function report(d=effortData()){
   const trainingPair=training(d)
   const name=id=>d.names[id].replace(/^./,c=>c.toUpperCase())
   assert.ok(d.gather.every(n=>n===75))
-  assert.ok(d.fields.filter(f=>f.fish).every(f=>f.targets.every(id=>
-    f.rows[2].includes(id)&&!f.rows[0].includes(id)&&!f.rows[1].includes(id))))
   return [
     '# Collection effort for all '+d.names.length+' species','',
     'The goal is **'+d.names.length+' species ever owned**. One copy of each of the '+d.roots.length+' starting forms covers all '+Object.keys(d.edges).length+' evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.','',
     'This route uses **'+s.records+' records and '+s.releases+' releases**. The starter covers one of '+d.ordinary.length+' starting forms at common stations. Another '+d.secrets.length+' need secret lures and '+s.fieldKeeps+' require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.','',
     '## Field choices','',
-    'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. The eight required fish appear only on the Pure Sponge lists.','',
+    'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.','',
     'Source | Required species | Lures spent',
     '--- | --- | ---',
-    ...d.fields.map(f=>regions[f.site]+' '+(f.fish?'fishing':'fossils')+' | '+f.targets.map(name).join(', ')+' | '+f.targets.length+' '+(f.fish?'Pure ':'')+f.bait),'',
+    ...d.fields.map(f=>regions[f.site]+' '+(f.fish?'fishing':'fossils')+' | '+f.targets.map(name).join(', ')+' | '+f.targets.length+' '+f.bait),'',
     'The '+s.fieldKeeps+' field visits cost **'+s.sponges+' Sponges and '+s.teeth+' Teeth**. For each Tooth, start with a Sponge and use DRAW on '+s.toothPath.map(r=>name(r.visitor)+' at '+regions[r.site]).join(', then ')+'. The first exchange gives a Battery and the second gives a Tooth. That adds '+s.fieldDraws+' box visits and brings field spending to '+(s.sponges+s.teeth)+' Sponges including those exchanged.','',
     '## Compared with random previews','',
     'The previous sweep of 65,535 nonzero game RNG states used the same required species and the Pure fishing rows. Keeping only those targets took a median of 39 fishing rolls and 50 fossil rolls, with 69 declined finds across both activities. Median counts were computed independently. Fishing spent eight Pure Sponges and fossils were free. The fixed lists eliminate the need to reroll, while charging a lure for each fossil.','',

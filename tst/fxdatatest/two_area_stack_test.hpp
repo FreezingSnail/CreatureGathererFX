@@ -96,7 +96,7 @@ void test_two_area_stack(FxTest &test) {
 
     // Production box selection reads the route and caches offer names.
     clearState();
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 4, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 5, 1);
     const uint16_t sTop = paintStack();
     runSelection();
     const uint16_t sLow = lowWater(base, sTop);

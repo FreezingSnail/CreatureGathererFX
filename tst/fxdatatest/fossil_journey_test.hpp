@@ -442,7 +442,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 3) && WorldEngine::location() == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
@@ -633,7 +633,7 @@ inline void test_fossil_journey(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, TOOTH, 1);
     JOURNEY_CHECK(ok); // rest/sign and both field baits
 
-    // --- lake fishing (source 2 tier 2) and ammonite bed (source 3) --------
+    // --- lake fishing (source 2) and ammonite bed (source 3) --------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_FISH)) &&
          WorldEngine::location() == at(125, 80);
@@ -804,7 +804,7 @@ inline void test_fossil_journey(FxTest &test) {
          WorldEngine::location() == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM2) == 1 &&
           WorldEngine::location() == at(81, 76) &&
           getFlagById(gameState, flag_started);
     pressA();

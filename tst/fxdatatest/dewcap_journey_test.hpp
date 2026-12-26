@@ -303,7 +303,7 @@ inline void test_dewcap_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 3) && gameState.playerLocation == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();

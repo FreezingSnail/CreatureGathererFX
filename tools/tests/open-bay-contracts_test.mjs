@@ -429,7 +429,6 @@ test('generated reward mapping agrees with the authored contract and header', ()
   const TYPE_INDEX = { spirit: 0, water: 1, wind: 2, earth: 3, fire: 4, lightning: 5, plant: 6, elder: 7 };
   const regions = [contract, bayContract, huskfieldContract, dewcapContract,
                    marketCityContract, crystalContract, fossilContract];
-  const tiers = new Map(regions.flatMap(r => r.draw.chance.map(c => [c.species, c.tier ?? 2])));
   const fieldSpecies = new Set(regions.flatMap(region => region.encounters.allowed_species));
   const materialItem = array('materialItem');
   const materialCount = array('materialCount');
@@ -441,9 +440,8 @@ test('generated reward mapping agrees with the authored contract and header', ()
     assert.ok(creature, `roster species ${species} exists`);
     if (fieldSpecies.has(species)) {
       const lureType = TYPE_INDEX[creature.type1] & 3;
-      assert.equal(materialItem[species], lureType * 3 + tiers.get(species),
+      assert.equal(materialItem[species], lureType * 3 + 2,
         `species ${species} material is the authored lure of its folded type group`);
-      assert.equal(materialItem[species] % 3, tiers.get(species), `species ${species} material tier`);
       assert.ok(materialItem[species] / 3 < 4, `species ${species} material type is 0..3`);
       assert.equal(materialCount[species], 1, `species ${species} material count is exact`);
     } else {
@@ -456,7 +454,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   const chanceBySpecies = new Map();
   for (const region of regions) {
     for (const {species, percent, tier = 2} of region.draw.chance) {
-      assert.equal(tier, species === 40 ? 1 : 2);
+      assert.equal(tier, 2);
       if (chanceBySpecies.has(species)) {
         assert.equal(percent, chanceBySpecies.get(species), 'conflicting draw chance for ' + species);
       }
@@ -482,7 +480,7 @@ test('generated reward mapping agrees with the authored contract and header', ()
   assert.deepEqual(array('offerLevel'), [starter.level], 'one shared offer level');
 
   for (const area of regions) assert.equal(area.plant_source, undefined);
-  assert.deepEqual(drawPair.slice(80,82), [4,75], 'Conelet draws Fine Water');
+  assert.deepEqual(drawPair.slice(80,82), [5,75], 'Conelet draws Sponge');
 
   const consumableRows = readText('data/consumables.csv')
     .split(/\r?\n/)

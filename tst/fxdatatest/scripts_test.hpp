@@ -139,18 +139,18 @@ inline void test_scripts(FxTest &test) {
     facePlayer(81, 76, Direction::DOWN);
     pressInteract();
     bool ok = dialogMenu.dialogCount == 4 &&
-              item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+              item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
               getFlagById(gameState, flag_gift);
     releaseButtons();
     dialogMenu.clear();
     pressInteract();
     ok &= dialogMenu.dialogCount == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     releaseButtons();
     dialogMenu.clear();
     pressInteract();
     ok &= dialogMenu.dialogCount == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     releaseButtons();
     dialogMenu.clear();
     test.expectEq(ok, true, F("guide gift and repeat"));

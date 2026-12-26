@@ -45,6 +45,18 @@ struct LurePickerRowCache {
     uint24_t name[5][2];
 };
 
+// Matches one packed FieldSources::fieldChoices row. The picker closes
+// before this cache is displayed. The floor becomes the clamped KEEP level.
+struct FieldOfferCache {
+    uint8_t species[30];
+    uint8_t count;
+    uint8_t level;
+    uint8_t maxLevel;
+};
+static_assert(sizeof(FieldOfferCache) == 33 && offsetof(FieldOfferCache, count) == 30 &&
+              offsetof(FieldOfferCache, level) == 31 && offsetof(FieldOfferCache, maxLevel) == 32,
+              "field choices must match the packed FX layout");
+
 // Mutually exclusive world overlays share one page: the root menu's BAG page
 // (InventoryMenu, also reused to cache the shop list rows), the shop list page
 // and the box lure picker rows. WorldEngine dispatches the picker/shop first
@@ -56,8 +68,7 @@ struct LurePickerRowCache {
 union WorldOverlayRows {
     InventoryMenu bag;
     LurePickerRowCache lure;
-    // A field visit replaces the closed lure picker with one packed catch row.
-    uint8_t field[12];
+    FieldOfferCache field;
 };
 #ifdef __AVR__
 static_assert(sizeof(LurePickerRowCache) == 35,

@@ -87,9 +87,8 @@ inline void test_reward_mapping(FxTest &test) {
                 test.expectEqIdx(static_cast<uint8_t>(actual[i] / 3) < 4, true,
                                  F("reward.materialType"), i);
                 const uint8_t species = base + i;
-                const uint8_t tier = species == 40 ? 1 : 2; // Conelet yields Fine Water.
-                test.expectEqIdx(static_cast<uint8_t>(actual[i] % 3), tier,
-                                 F("reward.materialTier"), species);
+                test.expectEqIdx(static_cast<uint8_t>(actual[i] % 3), 2,
+                                 F("reward.commonStack"), species);
             }
         }
         FX::readDataBytes(Rewards::materialCount + base, actual, n);

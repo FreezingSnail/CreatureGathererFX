@@ -6,13 +6,13 @@ This route uses **78 records and 0 releases**. The starter covers one of 46 star
 
 ## Field choices
 
-Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. The eight required fish appear only on the Pure Sponge lists.
+Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.
 
 Source | Required species | Lures spent
 --- | --- | ---
-Shellstone fishing | Barkeft, SaltSkip, Knotkin, BuoyBud | 4 Pure Sponge
+Shellstone fishing | Barkeft, SaltSkip, Knotkin, BuoyBud | 4 Sponge
 Shellstone fossils | Rollip, Twiglet, LensLimpet, Stopper, Garnip | 5 Sponge
-Grotto fishing | OpalEye, Amethistle, JadeBud, StarCut | 4 Pure Sponge
+Grotto fishing | OpalEye, Amethistle, JadeBud, StarCut | 4 Sponge
 Grotto fossils | Coilbug, Skull, GlowDiode, DialTone, KeyCurl, SootDot, MatchTwig, Snuffer, KiteTail, NorthPin | 10 Tooth
 
 The 23 field visits cost **13 Sponges and 10 Teeth**. For each Tooth, start with a Sponge and use DRAW on Cuircuit at Market, then OrbitRelic at Grotto. The first exchange gives a Battery and the second gives a Tooth. That adds 20 box visits and brings field spending to 23 Sponges including those exchanged.

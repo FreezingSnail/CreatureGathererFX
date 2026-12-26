@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xdf67;
-constexpr uint24_t FX_DATA_BYTES = 2103485;
+constexpr uint16_t FX_DATA_PAGE  = 0xdf66;
+constexpr uint24_t FX_DATA_BYTES = 2103617;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -864,33 +864,34 @@ namespace FieldSources
   constexpr uint24_t count = 0x0EEDDE;
   constexpr uint24_t fieldSourceDefs = 0x0EEDDF;
   constexpr uint24_t fieldSourceTables = 0x0EEDEF;
+  constexpr uint24_t fieldChoices = 0x0EEE4F;
 }
 
 namespace Shops
 {
-  constexpr uint24_t count = 0x0EEE4F;
-  constexpr uint24_t rows = 0x0EEE50;
+  constexpr uint24_t count = 0x0EEED3;
+  constexpr uint24_t rows = 0x0EEED4;
 }
 
 namespace ArenaBouts
 {
-  constexpr uint24_t count = 0x0EEE6C;
-  constexpr uint24_t rows = 0x0EEE6D;
+  constexpr uint24_t count = 0x0EEEF0;
+  constexpr uint24_t rows = 0x0EEEF1;
 }
 
-constexpr uint24_t music_shellstone_bay = 0x0EEE79;
-constexpr uint24_t music_huskfield_village = 0x0F0870;
-constexpr uint24_t music_dewcap_grove = 0x0F1CB9;
-constexpr uint24_t music_market_city = 0x0F2F50;
-constexpr uint24_t music_crystal_cavern = 0x0F5563;
-constexpr uint24_t music_fossil_grotto = 0x0F6506;
-constexpr uint24_t music_feint_and_pounce = 0x0F7EA7;
-constexpr uint24_t music_reliquary_steps = 0x0FACAE;
-constexpr uint24_t lureRoutes = 0x0FCA75;
-constexpr uint24_t lureSites = 0x0FCB33;
-constexpr uint24_t lureDrawLabels = 0x0FCB3D;
-constexpr uint24_t lureNav = 0x0FD53D;
-constexpr uint24_t lurePages = 0x0FD5CB;
-constexpr uint24_t lureItemLabels = 0x1D21CB;
-constexpr uint24_t menuPages = 0x1DEC8B;
-constexpr uint24_t fieldPages = 0x1E04BD;
+constexpr uint24_t music_shellstone_bay = 0x0EEEFD;
+constexpr uint24_t music_huskfield_village = 0x0F08F4;
+constexpr uint24_t music_dewcap_grove = 0x0F1D3D;
+constexpr uint24_t music_market_city = 0x0F2FD4;
+constexpr uint24_t music_crystal_cavern = 0x0F55E7;
+constexpr uint24_t music_fossil_grotto = 0x0F658A;
+constexpr uint24_t music_feint_and_pounce = 0x0F7F2B;
+constexpr uint24_t music_reliquary_steps = 0x0FAD32;
+constexpr uint24_t lureRoutes = 0x0FCAF9;
+constexpr uint24_t lureSites = 0x0FCBB7;
+constexpr uint24_t lureDrawLabels = 0x0FCBC1;
+constexpr uint24_t lureNav = 0x0FD5C1;
+constexpr uint24_t lurePages = 0x0FD64F;
+constexpr uint24_t lureItemLabels = 0x1D224F;
+constexpr uint24_t menuPages = 0x1DED0F;
+constexpr uint24_t fieldPages = 0x1E0541;

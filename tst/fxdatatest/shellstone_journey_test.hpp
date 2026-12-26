@@ -48,7 +48,7 @@ constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
            static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
 }
-constexpr uint8_t LURE_ITEM = 4;
+constexpr uint8_t LURE_ITEM = 5;
 constexpr uint16_t HIT_SEED = 2;
 constexpr uint16_t MISS_SEED = 1;
 
@@ -216,7 +216,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(ok); // walk to guide
     face(Direction::DOWN);
     ok = pressA() && dialogMenu.peek();
-    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+    ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
@@ -233,19 +233,19 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(ok); // walk to box
     face(Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter picker
     menuEdge(A_BUTTON); // preview
     ok = LureZone::pickerOpen() &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter preview free
     menuEdge(A_BUTTON); // confirm
     ok = LureZone::pickerOpen() &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1;
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter confirm free
     menuEdge(A_BUTTON); // commit
     ok = !LureZone::pickerOpen() &&
-         item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 0 &&
          getFlagById(gameState, flag_started) && player.party[0].occupied() &&
          static_cast<uint8_t>(player.party[0].id) == 0 &&
          player.party[0].level == 3 &&

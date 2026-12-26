@@ -108,9 +108,8 @@ uint8_t selected() {
     return species;
 }
 
-void preview(uint8_t source, uint8_t bait, uint8_t slot) {
+void preview(uint8_t source, uint8_t slot) {
     openSource(source);
-    while (bait--) edge(down);
     edge(accept);
     edge(accept);
     while (slot--) edge(down);
@@ -133,13 +132,11 @@ inline void FieldSourceSuite(TestRunner &runner) {
     using Result = LureZone::BoxResult;
     TestSuite suite("Fishing and fossil visits");
     Test test("Field picker and deterministic browsing");
-    const uint8_t sponge = item::lureId(1, 0);
+    const uint8_t sponge = item::lureId(1, 2);
     const uint8_t other = item::lureId(0, 2);
-    const uint8_t expected[4][10] = {
+    const uint8_t expected[2][10] = {
         {3,14,15,3,14,15,9,3,14,15},
-        {6,6,17,6,17,18,6,24,17,18},
-        {6,17,18,24,7,17,18,24,17,18},
-        {7,18,24,17,18,7,24,18,7,24}
+        {7,18,24,17,6}
     };
     for (uint8_t source : {0, 1}) {
         resetAll();
@@ -153,18 +150,16 @@ inline void FieldSourceSuite(TestRunner &runner) {
         test.assert(occupiedRecords(), 0, "missing bait stores nothing");
         test.assert(lureCount(other), 2, "wrong lure left alone");
     }
-    for (uint8_t row = 0; row < 4; ++row) {
-        const uint8_t source = row ? 1 : 0;
-        const uint8_t cursor = row ? row - 1 : 0;
+    for (uint8_t source : {0, 1}) {
+        const uint8_t count = source ? 5 : 10;
         resetAll();
         addLure(other, 2);
-        for (uint8_t i = 0; i < 3; ++i) addLure(sponge + i, 1);
+        addLure(sponge, 1);
         openSource(source);
-        test.assert(LureZone::pickerCount(), 3, "choose among compatible baits");
-        for (uint8_t i = 0; i < cursor; ++i) edge(down);
+        test.assert(LureZone::pickerCount(), 1, "only Sponge offered");
         edge(accept);
         test.assert(LureStation::page(), Page::Reveal, "selection immediately reveals");
-        test.assert(item::heldLure(), sponge + cursor, "only selected bait held");
+        test.assert(item::heldLure(), sponge, "only selected bait held");
         test.assert(LureZone::boxOfferRoute(), LureStation::NO_ROUTE, "field has no station mark");
         test.assert(LureStation::drawAvailable(), false, "no field DRAW");
         const uint16_t location = gameState.playerLocation;
@@ -174,10 +169,10 @@ inline void FieldSourceSuite(TestRunner &runner) {
         edge(accept);
         test.assert(LureStation::page(), Page::Choice, "reveal skipped");
         edge(up);
-        test.assert(selected(), expected[row][9], "UP wraps to last slot");
-        for (uint8_t i = 0; i <= 10; ++i) {
+        test.assert(selected(), expected[source][count - 1], "UP wraps to last slot");
+        for (uint8_t i = 0; i <= count; ++i) {
             edge(down);
-            test.assert(selected(), expected[row][i % 10], "DOWN visits every authored slot and wraps");
+            test.assert(selected(), expected[source][i % count], "DOWN visits every authored slot and wraps");
             test.assert(FxReadCounter::markUpdate(), true, "scroll uses transition reads only");
         }
         edge(accept);
@@ -191,17 +186,16 @@ inline void FieldSourceSuite(TestRunner &runner) {
         test.assert(gameState.playerLocation, location, "visit freezes movement");
         test.assert(occupiedRecords(), 0, "cancel stores nothing");
         test.assert(journalCount(), 0, "cancel writes nothing");
-        preview(source, cursor, 0);
-        test.assert(selected(), expected[row][0], "no reroll on reopen");
+        preview(source, 0);
+        test.assert(selected(), expected[source][0], "no reroll on reopen");
         test.assert(commit(), static_cast<uint8_t>(Result::Stored), "one successful KEEP");
         test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "one-shot result");
         test.assert(occupiedRecords(), 1, "one record");
-        for (uint8_t i = 0; i < 3; ++i)
-            test.assert(lureCount(sponge + i), i == cursor ? 0 : 1, "exact selected bait spent");
+        test.assert(lureCount(sponge), 0, "one Sponge spent");
         test.assert(lureCount(other), 2, "other stack unchanged");
         StoreRecord record = {};
         test.assert(storeRead(0, record), true, "record readable");
-        test.assert(record.id, expected[row][0], "stores selected species");
+        test.assert(record.id, expected[source][0], "stores selected species");
         test.assert(record.exp, levelExpThreshold(4), "level minimum");
         test.assert(record.attackMask, readCreatureMask(record.id), "attack mask matches species");
         test.assert(record.hpEncoded, 0, "full HP");
@@ -224,27 +218,28 @@ inline void FieldSourceSuite(TestRunner &runner) {
                 refusal.assert(storeAdd(fill, slot), true, "fill collection");
                 if (full && (i & 15) == 15) bareSave();
             }
-            addLure(sponge, 2);
-            addLure(sponge + 1, 1);
-            preview(source, 1, 6);
+            addLure(other, 2);
+            addLure(sponge, 1);
+            const uint8_t choice = source ? 4 : 6;
+            preview(source, choice);
             refusal.assert(commit(), static_cast<uint8_t>(full ? Result::CollectionFull : Result::JournalBlocked),
                            "precise failure");
             refusal.assert(item::heldLure(), LureStation::LURE_NONE, "failed visit closes");
-            refusal.assert(lureCount(sponge + 1), 1, "unspent bait");
-            refusal.assert(lureCount(sponge), 2, "other stack intact");
+            refusal.assert(lureCount(sponge), 1, "unspent bait");
+            refusal.assert(lureCount(other), 2, "other stack intact");
             refusal.assert(occupiedRecords(), records, "no partial record");
             refusal.assert(journalCount(), full ? 0 : 16, "no partial write");
             if (full) continue;
             bareSave();
             player.party[0].id = 0;
             player.party[0].level = 20;
-            preview(source, 1, 6);
+            preview(source, choice);
             refusal.assert(commit(), static_cast<uint8_t>(Result::Stored), "SAVE allows retry");
             StoreRecord retried = {};
             refusal.assert(storeRead(16, retried), true, "retry readable");
-            refusal.assert(retried.id, expected[source ? 2 : 0][6], "scrolled species stored");
+            refusal.assert(retried.id, expected[source][choice], "scrolled species stored");
             refusal.assert(retried.exp, levelExpThreshold(6), "maximum level clamp");
-            refusal.assert(lureCount(sponge + 1), 0, "successful retry spends once");
+            refusal.assert(lureCount(sponge), 0, "successful retry spends once");
         }
     }
     suite.addTest(refusal);
@@ -259,7 +254,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
     LureZone::deposit(LureZone::lureId(1, 0));
     const uint8_t charge = LureZone::charge();
     for (uint8_t source : {0, 1}) {
-        preview(source, 0, 2);
+        preview(source, 2);
         regress.assert(commit(), static_cast<uint8_t>(Result::Stored), "field can spend released bait");
     }
     regress.assert(LureZone::active(), true, "deposit remains active");
@@ -281,7 +276,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
     }
     resetAll();
     addLure(sponge, 1);
-    preview(0, 0, 2);
+    preview(0, 2);
     regress.assert(commit(), static_cast<uint8_t>(Result::Stored), "field before ordinary box");
     const uint24_t savedBase = fxDataFake::dataBase;
     uint8_t savedBytes[sizeof(fxDataFake::dataBytes)];

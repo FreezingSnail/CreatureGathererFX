@@ -49,7 +49,7 @@ constexpr uint8_t BAY_SIGN_X = 32;
 constexpr uint8_t BAY_SIGN_Y = 75;
 constexpr uint8_t BAY_BOX_X = 30;
 constexpr uint8_t BAY_BOX_Y = 75;
-constexpr uint8_t FINE_WATER = 4;
+constexpr uint8_t SPONGE = 5;
 constexpr uint8_t SITE_BAY = 1;
 constexpr uint8_t HUSK_BOX_X = 20;
 constexpr uint8_t HUSK_BOX_Y = 26;
@@ -178,7 +178,7 @@ void test_two_area_prod(FxTest &test) {
     // --- actual packed rows (W2..W7 shipping) -------------------------------
     uint8_t bytes[7] = {};
     FX::readDataBytes(Rewards::drawPair + 2 * 40, bytes, 2);
-    bool ok = bytes[0] == FINE_WATER && bytes[1] == 75;
+    bool ok = bytes[0] == SPONGE && bytes[1] == 75;
     ok &= readByte(Stations::count) == 7;
     FX::readDataBytes(Stations::siteId, bytes, 7);
     ok &= bytes[0] == 0 && bytes[1] == SITE_BAY && bytes[2] == SITE_HUSK &&
@@ -267,7 +267,7 @@ void test_two_area_prod(FxTest &test) {
     // --- immediate Bay box, cancellation and idle box frame -----------------
     item::inventoryClear(player.inventory);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                       FINE_WATER, 1);
+                       SPONGE, 1);
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA(); // compatible lure picker
     ok = LureZone::pickerOpen() && !LureStation::active();
@@ -281,7 +281,7 @@ void test_two_area_prod(FxTest &test) {
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
          LureStation::active() && LureStation::activeSite() == SITE_BAY &&
-         LureStation::activeLure() == FINE_WATER &&
+         LureStation::activeLure() == SPONGE &&
          s0 == 6 && s1 == 40 && s2 == 17 && n0 && n1 && n2;
     ok &= drawPocketCell(BAY_BOX_X + 3, BAY_BOX_Y + 2, 4) &&
           drawPocketCell(TOWN_BOX_X + 3, TOWN_BOX_Y + 2, 4);
@@ -290,7 +290,7 @@ void test_two_area_prod(FxTest &test) {
     ok = !LureStation::active() && !LureStation::openOverlay() &&
          item::heldLure() == LureStation::LURE_NONE &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              FINE_WATER) == 1;
+                              SPONGE) == 1;
     JOURNEY_CHECK(ok); // B cancels without spending
 
     // --- exact save/reload (v7 offsets, HP, progress, coins) ---------
@@ -333,11 +333,11 @@ void test_two_area_prod(FxTest &test) {
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               FINE_WATER) == 1;
+                               SPONGE) == 1;
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
-                                        FINE_WATER) == 1;
+                                        SPONGE) == 1;
     ok &= player.creatureHPs[0] == savedHP &&
           player.party[0].id == savedLead && player.coins == 42;
     JOURNEY_CHECK(ok); // reboot restores HP and coins with no deployment
@@ -380,7 +380,7 @@ void test_two_area_prod(FxTest &test) {
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               FINE_WATER) == 1;
+                               SPONGE) == 1;
     JOURNEY_CHECK(ok); // Choice B cancels
     placeAt(BAY_BOX_X, BAY_BOX_Y + 1, Direction::UP);
     pressA();
@@ -393,14 +393,14 @@ void test_two_area_prod(FxTest &test) {
     ok &= !LureStation::active();
     ok &= item::heldLure() == static_cast<uint8_t>(LureStation::LURE_NONE);
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                               FINE_WATER) == 0;
+                               SPONGE) == 0;
     ok &= occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
     ok &= recordsOfSpecies(6) == static_cast<uint8_t>(species6Before + 1);
     JOURNEY_CHECK(ok); // site1 recruit spends one packed offer
     worldFrame(0, A_BUTTON); // dismiss joining cue; dispatch chosen
     ok = !LureStation::active() && !LureStation::openOverlay() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
-                              FINE_WATER) == 0 &&
+                              SPONGE) == 0 &&
          occupiedRecords() == static_cast<uint8_t>(recordsBefore + 1);
     JOURNEY_CHECK(ok); // join cue dispatch stores once
     pressA(); // dismiss authored chosen page

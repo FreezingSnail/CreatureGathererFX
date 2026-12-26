@@ -80,9 +80,9 @@ void test_two_area_reads(FxTest &test) {
     Serial.print(F("clue1=")); Serial.println(readsClue1);
 
     // Selection reads one route and the three offer names.
-    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 1, 1);
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 1);
     placeAt(30, 76, Direction::UP);
-    pressT(test); // station 1 picker (mask group 0 -> item 1)
+    pressT(test); // station 1 picker (mask group 0 -> Bell)
     ok = LureZone::pickerOpen() && !LureStation::active();
     test.expectEq(ok, true, F("reads site1 picker"));
     FxReadCounter::resetFrame();
@@ -122,7 +122,7 @@ void test_two_area_reads(FxTest &test) {
           LureStation::boxFrameForSite(1) == 4 &&
           LureStation::boxFrameForSite(0) == 4 &&
           item::heldLure() == LureStation::LURE_NONE &&
-          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           player.coins == 42;
     test.expectEq(ok, true, F("reads reload exact site/coins"));
 

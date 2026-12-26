@@ -41,8 +41,7 @@ const authored = (key) => {
 const itemLabels = Array.from({ length: 30 }, (_, id) => {
   if (id >= 22) return authored(`ConsumableNames.consumable${id - 22}`);
   if (id >= 12) return authored(`LureTypeNames.lureType${id - 8}`);
-  return authored(`LureTierNames.lureTier${id % 3}`) + ' ' +
-    authored(`LureTypeNames.lureType${Math.floor(id / 3)}`);
+  return authored(`LureTypeNames.lureType${Math.floor(id / 3)}`);
 });
 const symbolOf = (key) => key.split('.').pop();
 const entryOf = (symbol) => {

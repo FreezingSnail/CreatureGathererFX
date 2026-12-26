@@ -126,7 +126,7 @@ function profile(id){
   return '<div class="line">'+icon(id,84)+'<h2>'+name(id)+'</h2></div><small>Recruitment</small>'+
     (D.starter.includes(id)?'<p>Starter choice</p>':'')+
     routes.filter(r=>r.ids.includes(id)).map(stationButton).join('')+
-    D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+(f.kind==='Fishing'?'Fishing with a '+lures[1]:f.kind)+'</p>').join('')+
+    D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+(f.kind==='Fishing'?'Fish with '+lures[1]:'Dig with '+lures[f.region===6?10:1])+'</p>').join('')+
     (from===undefined?'':button('From '+name(from)+' at Lv. '+D.edges[from].level,'species '+from))+
     (next?'<small>Evolution</small>'+button(name(next.to)+' at Lv. '+next.level,'species '+next.to):'')+
     stages.filter(r=>r.draw?.id===id).map(r=>'<small>Release as a visitor</small>'+button(visit(r)+' → '+r.draw.lure,'chain '+r.lure,'next')).join('')
@@ -136,7 +136,7 @@ function sources(l){
   if(t>=4)return source(l).map(r=>button(icon(r.draw.id,32)+'<div>'+visit(r)+'<br>Release '+name(r.draw.id)+'</div>','chain '+r.lure)).join('')
   return '<p>Use GATHER in a wild battle. '+(D.shop.includes(t)?'Also sold at the shop.':'')+'</p><details><summary>Wild GATHER odds by region</summary>'+
     D.wild.map((group,i)=>{
-      const rows=group.filter(w=>w.type===t).map(w=>name(w.id)+' '+w.chance+'% · '+['Crude','Fine','Pure'][w.tier])
+      const rows=group.filter(w=>w.type===t).map(w=>name(w.id)+' '+w.chance+'%')
       return rows.length?'<b>'+regions[i]+'</b> · '+rows.join(', ')+'<br>':''
     }).join('')+'</details>'
 }

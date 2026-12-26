@@ -107,7 +107,7 @@ Every creature instance in the collection is one 8-byte record:
 | 4 | 3 | reserved (zero) |
 | 7 | 1 | encoded HP: 0 = default/full, otherwise HP + 1 |
 
-The 128 records take 1,024 bytes. Version 10 (`SAVE_VERSION` 10 in `src/save/SaveFile.hpp`) starts fresh without migrating older saves. It uses 88 bytes for world progress, including the 16 `defeated[...]` bytes: trainer rows 0–96 are the 97 initial battles, rows 97–103 are the seven captain rematches (crystal 97, dewcap 98, grotto 99, huskfield 100, market 101, shellstone 102, trail 103), chest bits start at 128 (`CHEST_BIT_BASE`), and row 255 is the absent-trainer sentinel. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
+The 128 records take 1,024 bytes. Version 11 (`SAVE_VERSION` 11 in `src/save/SaveFile.hpp`) starts fresh without migrating older saves. It uses 88 bytes for world progress, including the 16 `defeated[...]` bytes: trainer rows 0–96 are the 97 initial battles, rows 97–103 are the seven captain rematches (crystal 97, dewcap 98, grotto 99, huskfield 100, market 101, shellstone 102, trail 103), chest bits start at 128 (`CHEST_BIT_BASE`), and row 255 is the absent-trainer sentinel. Bump the save version if trainer IDs, chest IDs or story bits change meaning.
 
 ```text
 +0    16-byte header
@@ -218,7 +218,7 @@ still consumes one of the journal's 256 entries.
 
 1. Read the 16-byte header of both store pages.
 2. Check the magic bytes at 0–1 (`0x43 0x47`), save version at 2
-   (`10`), snapshot length at 7 (`152`) and commit marker at 14–15
+   (`11`), snapshot length at 7 (`152`) and commit marker at 14–15
    (`0xA5 0x5A`). Skip any page that fails a check.
 3. Read the generation word at offset 4 from each valid page and pick the newer
    one using a signed 16-bit comparison, which is wrap-safe at `0xFFFF → 0`.
@@ -247,7 +247,7 @@ One step runs per frame, and each step first checks `flash.busy()`:
 | `PrepareSpare` | copy party slots/HP into the snapshot; erase the spare 4 KB sector |
 | `CopySnapshot` | write the 152-byte snapshot in one transfer |
 | `CopyStore` | write 8 records per frame; 16 frames for 128 records |
-| `StoreHeader` | write the first 14 header bytes with magic, version 10, header size 16, generation + 1, capacity 128, snapshot size 152 and six zero bytes |
+| `StoreHeader` | write the first 14 header bytes with magic, version 11, header size 16, generation + 1, capacity 128, snapshot size 152 and six zero bytes |
 | `Commit` | write `0xA5 0x5A`; flip the active page; clear the pending count |
 | `EraseJournal` | start erasing the 4 KB journal and reset the tail |
 | `EraseJournalWait` | wait for the flash chip to become idle before resuming world reads and audio |

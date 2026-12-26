@@ -314,7 +314,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 3) && WorldEngine::location() == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
     pressA();
     pressA();
@@ -702,7 +702,7 @@ inline void test_crystal_journey(FxTest &test) {
          WorldEngine::location() == at(81, 76);
     face(Direction::DOWN);
     ok &= pressA() && dialogMenu.peek() &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 1) == 0 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 0 &&
           WorldEngine::location() == at(81, 76) &&
           getFlagById(gameState, flag_started);
     pressA();

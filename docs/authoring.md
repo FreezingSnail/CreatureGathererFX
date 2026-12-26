@@ -118,16 +118,16 @@ bits 4..10 double as the BattleFlow XP masks (bits 4..9 in the XP-mask
 table); an independent guard fails generation if any allocation would move
 them. Exhaustion past bit 47 fails naming the flag.
 
-### Save layout (SAVE_VERSION 10)
+### Save layout (SAVE_VERSION 11)
 
-`SAVE_VERSION` is 10 (`src/save/SaveFile.hpp`). Trainer defeat bits live in
+`SAVE_VERSION` is 11 (`src/save/SaveFile.hpp`). Trainer defeat bits live in
 the 16 `defeated[...]` bytes: rows 0..96 are the 97 initial battles and
 rows 97..103 are the seven captain rematches (crystal 97, dewcap 98,
 grotto 99, huskfield 100, market 101, shellstone 102, trail 103). Chest
 bits start at 128 (`CHEST_BIT_BASE`); row 255 is the absent-trainer
 sentinel and is never a save bit. Selector saves/checkpoints are rebuilt by
-generation. Version 10 uses bytes 8 and 9 for story flag storage. Gathering
-visits are transient. Start fresh with version 10 or use a regenerated
+generation. Version 11 uses bytes 8 and 9 for story flag storage. Gathering
+visits are transient. Start fresh with version 11 or use a regenerated
 checkpoint. Interrupted saves still recover within this version. See
 [trainer-rematch balance research](trainer-rematch-balance.md) for the
 rematch teams and measured win rates.

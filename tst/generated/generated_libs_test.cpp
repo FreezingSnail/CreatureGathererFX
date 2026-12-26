@@ -1164,9 +1164,10 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     const auto groupSpecies = address("Stations::groupSpecies");
     const auto fieldDefs = address("FieldSources::fieldSourceDefs");
     const auto fieldTables = address("FieldSources::fieldSourceTables");
+    const auto fieldChoices = address("FieldSources::fieldChoices");
     if (!mapData || !tables || !drawPair || !encounterRows || !siteId ||
         !siteX || !siteY || !groupMask || !groupSpecies || !fieldDefs ||
-        !fieldTables) {
+        !fieldTables || !fieldChoices) {
         error = "Open Bay packed symbols missing from fxdata.h";
         return false;
     }
@@ -1185,7 +1186,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     };
     if (!inside(*encounterRows, 2048u * 16u) || !inside(*tables, 7u * 5u * 12u) ||
         !inside(*drawPair, 256) || !inside(*groupSpecies, 84) ||
-        !inside(*fieldTables, 96)) {
+        !inside(*fieldDefs, 16) || !inside(*fieldTables, 96) || !inside(*fieldChoices, 4 * 33)) {
         error = "Open Bay packed table runs past image";
         return false;
     }
@@ -1199,7 +1200,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     }
     const std::set<uint8_t> expectedLures{2, 5, 8, 11};
     if (lures != expectedLures) {
-        error = "base table draw-pair materials are not the four tier-2 lures";
+        error = "base table draw-pair materials are not the four common lures";
         return false;
     }
 
@@ -1287,10 +1288,33 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
             error = "field source definition " + std::to_string(source) + " shape";
             return false;
         }
-        const uint32_t start = *fieldTables +
-            static_cast<uint32_t>(first + count - 1) * 12u;
-        if (!inside(start, 10)) { error = "field source table out of range"; return false; }
-        for (uint8_t k = 0; k < 10; ++k) available.insert(data[start + k]);
+        if (first + count > 8) {
+            error = "field source table out of range";
+            return false;
+        }
+        // Reconstruct the menu from the authored rows, independent of the
+        // compiler. Fish share one stack. Fossils keep every original slot.
+        std::array<uint8_t, 33> expected;
+        expected.fill(255);
+        uint8_t size = 0;
+        std::set<uint8_t> seen;
+        const uint32_t base = *fieldTables + first * 12u;
+        for (int row = count - 1; row >= 0; --row) {
+            for (uint8_t slot = 0; slot < 10; ++slot) {
+                const uint8_t species = data[base + row * 12u + slot];
+                if (kind == 0 && !seen.insert(species).second) continue;
+                expected[size++] = species;
+            }
+        }
+        expected[30] = size;
+        expected[31] = data[base + 10];
+        expected[32] = data[base + 11];
+        const auto packed = data.begin() + *fieldChoices + source * 33u;
+        if (!std::equal(expected.begin(), expected.end(), packed)) {
+            error = "merged visitor list, padding or levels differ for source " + std::to_string(source);
+            return false;
+        }
+        available.insert(packed, packed + size);
     }
     // Renewable recruits include descendants reachable at the level cap.
     const auto from = address("Evolution::evolutionSource");
@@ -1420,6 +1444,17 @@ void checkOpenBayPacked(Report &report, const std::string &image,
             if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
             else report.fail("Open Bay missing recruit negative",
                              "removing the fossil recruit still passed");
+        }
+    }
+    {
+        std::vector<uint8_t> mutated = data;
+        const auto choices = resolve(addresses, "FieldSources::fieldChoices", "");
+        if (!choices || *choices + 33 > mutated.size()) {
+            report.fail("Open Bay merged fish negative", "address unavailable");
+        } else {
+            mutated[*choices + 10] = mutated[*choices];
+            if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
+            else report.fail("Open Bay merged fish negative", "duplicate replaced a unique fish");
         }
     }
     if (checkOpenBayRoster(data, addresses, error)) report.pass();

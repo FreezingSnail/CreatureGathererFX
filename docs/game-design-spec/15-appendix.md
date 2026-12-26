@@ -48,7 +48,7 @@ XP = L³. Section 7 gives the HP formula and the reduced growth after level 8.
 | Gather flee window | 6 rounds (paused on KO rounds) |
 | Wild win exp | 2 × F × (F + 8), adjusted per survivor under section 7 |
 | Level cap / exp cap | 24 / 13,824 |
-| Lure charge / rate by tier | 16/32/64 steps; 1/2/4 per gather round |
+| Common lure stacks | Bell, Sponge, Dandelion and Acorn |
 | Item saturation | 99 per stack |
 | Collection capacity | 128 instances × 8 B records |
 | Save sectors | 8 × 4,096 B (reserved `save_main`, journal, store A/B, 4 reserved) |

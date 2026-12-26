@@ -92,10 +92,9 @@ uint8_t refreshPickerRows() {
     uint8_t count = 0;
     uint8_t row = 0;
     const bool field = FieldSource::isField(gStationSite);
-    const bool tooth = gStationSite == FieldSource::GROTTO_DIG;
-    const uint8_t first = !field ? 0 : tooth ? FieldSource::TOOTH : FieldSource::FIRST_SPONGE;
-    const uint8_t limit = field ? first + (tooth ? 1 : item::LURE_TIER_COUNT)
-                                : gStationSite == STATION_NONE ? 12 : 22;
+    const uint8_t first = !field ? 0 : gStationSite == FieldSource::GROTTO_DIG
+                                           ? FieldSource::TOOTH : FieldSource::SPONGE;
+    const uint8_t limit = field ? first + 1 : gStationSite == STATION_NONE ? 12 : 22;
     for (uint8_t id = first; id < limit; ++id) {
 #if defined(TEST) || defined(FX_READ_COUNTER)
         // The two-site fixture has a partial group mask. Shipped stations
@@ -213,7 +212,7 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
         if (gPickerOpen || lure != gOfferLure || group != boxOfferGroup())
             return BoxResult::StaleOffer;
         species = gOfferSpecies[choice];
-        offerLevel = worldOverlayRows.field[FieldSource::SLOT_COUNT];
+        offerLevel = worldOverlayRows.field.level;
     } else if (station) {
         if (gOfferRoute == LureStation::NO_ROUTE) return BoxResult::InvalidOffer;
         uint8_t route[5];
@@ -369,17 +368,17 @@ void confirmBox() {
 static void fieldWindow() {
     uint8_t slot = gStationRow;
     for (uint8_t &id : gOfferSpecies) {
-        id = worldOverlayRows.field[slot++];
-        if (slot == FieldSource::SLOT_COUNT) slot = 0;
+        id = worldOverlayRows.field.species[slot++];
+        if (slot == worldOverlayRows.field.count) slot = 0;
     }
 }
 
 void scrollField(bool down) {
     if (!FieldSource::isField(gStationSite)) return;
     if (down) {
-        if (++gStationRow == FieldSource::SLOT_COUNT) gStationRow = 0;
+        if (++gStationRow == worldOverlayRows.field.count) gStationRow = 0;
     } else {
-        if (!gStationRow) gStationRow = FieldSource::SLOT_COUNT;
+        if (!gStationRow) gStationRow = worldOverlayRows.field.count;
         --gStationRow;
     }
     fieldWindow();
@@ -395,8 +394,7 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
         // clears DRAW and the route mark before the picker cache is reused.
         beginOfferPreview(lureId, false);
         gStationRow = 0;
-        worldOverlayRows.field[FieldSource::SLOT_COUNT] =
-            FieldSource::loadOffers(site, lureId, worldOverlayRows.field);
+        FieldSource::loadOffers(site);
         fieldWindow();
     } else {
         const uint8_t routeIndex = LureStation::routeForLure(site, lureId);

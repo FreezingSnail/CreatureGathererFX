@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v10 FX save sections.
+// Host-only generator for labeled test-only current-v11 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -404,7 +404,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "starter", "starter", 78, 74);
         setFlags(s, {flag_gift, flag_started});
         setParty(s, {{0, 3}});
-        setLures(s, {{1, 1}});
+        setLures(s, {{2, 1}});
         specs.push_back(s);
     }
     {
@@ -413,7 +413,7 @@ std::vector<CheckpointSpec> buildSpecs()
             "starter", "region", 44, 74);
         setFlags(s, {flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
-        setLures(s, {{1, 2}, {4, 1}, {7, 2}});
+        setLures(s, {{2, 2}, {5, 1}, {8, 2}});
         setConsumables(s, {{0, 1}});
         s.coins = 15;
         specs.push_back(s);
@@ -425,7 +425,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 11}, {4, 11}, {13, 10}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 2}, {10, 2}, {5, 3}});
+        setLures(s, {{2, 3}, {5, 5}, {11, 2}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
@@ -438,7 +438,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_shellstone_complete, flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {89, 12}});
         s.lastDefeatedRow = 2; // 2 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 2}, {10, 1}, {12, 1}});
+        setLures(s, {{2, 3}, {5, 2}, {11, 1}, {12, 1}});
         setConsumables(s, {{0, 2}, {1, 1}});
         s.coins = 45;
         specs.push_back(s);
@@ -452,7 +452,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_signal_bell});
         setParty(s, {{1, 15}, {4, 15}, {64, 12}});
         s.lastDefeatedRow = 3; // 3 captain(s) defeated
-        setLures(s, {{1, 4}, {4, 2}, {7, 1}, {10, 2}, {14, 1}});
+        setLures(s, {{2, 4}, {5, 2}, {8, 1}, {11, 2}, {14, 1}});
         setConsumables(s, {{0, 3}, {1, 1}});
         s.coins = 60;
         specs.push_back(s);
@@ -466,7 +466,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_dewcap_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 17}, {5, 17}, {19, 12}});
         s.lastDefeatedRow = 4; // 4 captain(s) defeated
-        setLures(s, {{1, 4}, {4, 3}, {7, 2}, {10, 2}, {13, 1}});
+        setLures(s, {{2, 4}, {5, 3}, {8, 2}, {11, 2}, {13, 1}});
         setConsumables(s, {{0, 3}, {1, 2}});
         s.coins = 80;
         specs.push_back(s);
@@ -481,7 +481,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 19}, {5, 19}, {11, 18}});
         s.lastDefeatedRow = 5; // 5 captain(s) defeated
-        setLures(s, {{1, 5}, {4, 3}, {7, 3}, {10, 2}, {13, 2}, {16, 1}});
+        setLures(s, {{2, 5}, {5, 3}, {8, 3}, {11, 2}, {13, 2}, {16, 1}});
         setConsumables(s, {{0, 4}, {1, 2}});
         s.coins = 100;
         specs.push_back(s);
@@ -496,7 +496,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 21}, {5, 21}, {27, 13}});
         s.lastDefeatedRow = 6; // 6 captain(s) defeated
-        setLures(s, {{1, 5}, {4, 4}, {7, 3}, {10, 3}, {13, 2}, {16, 1}, {18, 2}, {19, 1}, {21, 1}, {5, 4}});
+        setLures(s, {{2, 5}, {5, 8}, {8, 3}, {11, 3}, {13, 2}, {16, 1}, {18, 2}, {19, 1}, {21, 1}});
         setConsumables(s, {{0, 4}, {1, 3}, {3, 1}});
         s.coins = 120;
         specs.push_back(s);
@@ -508,7 +508,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 1}});
+        setLures(s, {{2, 3}, {5, 1}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
@@ -522,7 +522,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_signal_bell});
         setParty(s, {{1, 13}, {4, 13}, {7, 13}});
         s.lastDefeatedRow = 3; // 3 captain(s) defeated
-        setLures(s, {{1, 4}, {7, 2}, {10, 1}});
+        setLures(s, {{2, 4}, {8, 2}, {11, 1}});
         setConsumables(s, {{0, 3}, {1, 1}});
         s.coins = 60;
         specs.push_back(s);
@@ -537,7 +537,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_crystal_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 18}, {5, 18}, {8, 18}});
         s.lastDefeatedRow = 6; // 6 captain(s) defeated
-        setLures(s, {{1, 5}, {4, 4}, {10, 2}, {16, 1}});
+        setLures(s, {{2, 5}, {5, 4}, {11, 2}, {16, 1}});
         setConsumables(s, {{0, 4}, {1, 2}});
         s.coins = 100;
         specs.push_back(s);
@@ -553,7 +553,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 20}, {5, 20}, {8, 20}});
         s.lastDefeatedRow = 6; // 6 captain(s) defeated
-        setLures(s, {{1, 6}, {4, 5}, {7, 4}, {10, 3}, {13, 2}, {16, 2}, {19, 1}});
+        setLures(s, {{2, 6}, {5, 5}, {8, 4}, {11, 3}, {13, 2}, {16, 2}, {19, 1}});
         setConsumables(s, {{0, 5}, {1, 3}, {2, 1}});
         s.coins = 140;
         specs.push_back(s);
@@ -569,7 +569,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 22}, {5, 22}, {8, 22}});
         s.lastDefeatedRow = 7; // 7 captain(s) defeated
-        setLures(s, {{1, 7}, {4, 6}, {7, 5}, {10, 4}, {13, 3}, {16, 2}, {19, 1}});
+        setLures(s, {{2, 7}, {5, 6}, {8, 5}, {11, 4}, {13, 3}, {16, 2}, {19, 1}});
         setConsumables(s, {{0, 5}, {1, 4}, {2, 2}});
         s.coins = 160;
         specs.push_back(s);
@@ -585,7 +585,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 22}, {5, 22}, {8, 22}});
         s.lastDefeatedRow = 7; // 7 captain(s) defeated
-        setLures(s, {{1, 8}, {4, 6}, {7, 5}, {10, 4}, {13, 3}, {16, 3}, {19, 2}});
+        setLures(s, {{2, 8}, {5, 6}, {8, 5}, {11, 4}, {13, 3}, {16, 3}, {19, 2}});
         setConsumables(s, {{0, 5}, {1, 4}, {2, 2}});
         s.coins = 175;
         specs.push_back(s);
@@ -601,8 +601,7 @@ std::vector<CheckpointSpec> buildSpecs()
                      flag_reliquary_complete, flag_signal_bell, flag_heartseed});
         setParty(s, {{2, 24}, {5, 24}, {8, 24}});
         s.lastDefeatedRow = 7; // 7 captain(s) defeated
-        setLures(s, {{1, 8}, {4, 7}, {7, 6}, {10, 5}, {13, 4}, {16, 3}, {19, 2},
-                     {5, 8}, {12, 3}, {14, 3}, {15, 3}, {17, 3}, {18, 3}, {20, 3}, {21, 3}});
+        setLures(s, {{2, 8}, {5, 15}, {8, 6}, {11, 5}, {12, 3}, {13, 4}, {14, 3}, {15, 3}, {16, 3}, {17, 3}, {18, 3}, {19, 2}, {20, 3}, {21, 3}});
         setConsumables(s, {{0, 6}, {1, 5}, {2, 3}, {3, 2}});
         s.coins = 200;
         specs.push_back(s);
@@ -614,7 +613,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setLures(s, {{2, 3}, {5, 3}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
@@ -626,7 +625,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setLures(s, {{2, 3}, {5, 3}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
@@ -639,7 +638,7 @@ std::vector<CheckpointSpec> buildSpecs()
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.extraCollection.push_back({1, 8});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
-        setLures(s, {{1, 3}, {4, 2}, {5, 1}});
+        setLures(s, {{2, 3}, {5, 3}});
         setConsumables(s, {{0, 2}});
         s.coins = 30;
         specs.push_back(s);
@@ -820,7 +819,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     const std::array<uint8_t, STORY_FLAG_BYTES> expectedFlags = flagsFromBits(spec.flagBits);
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed current-version (SAVE_VERSION 10) checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed current-version (SAVE_VERSION 11) checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;

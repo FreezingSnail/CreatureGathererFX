@@ -730,7 +730,7 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(10), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(11), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(sizeof(SaveFile), static_cast<size_t>(152), "SaveFile is 152 bytes");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
@@ -854,7 +854,7 @@ inline void LureBookLedgerTest(TestSuite &suite) {
 
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(10), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(11), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(152), "snapshot size is 152");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(63), "coins wire offset 63");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");
@@ -1243,8 +1243,8 @@ inline void IslandTreasureTest(TestSuite &suite) {
     struct Reward { uint8_t x, y, id; };
     // Six island lures, the two tunnel lockers and two side chests.
     constexpr Reward rewards[] = {
-        {99, 60, 7}, {65, 64, 4}, {69, 44, 2}, {103, 45, 5},
-        {50, 46, 8}, {122, 59, 11}, {115, 186, 3}, {162, 194, 9},
+        {99, 60, 8}, {65, 64, 5}, {69, 44, 2}, {103, 45, 5},
+        {50, 46, 8}, {122, 59, 11}, {115, 186, 5}, {162, 194, 11},
         {55, 58, 130}, {116, 50, 135},
     };
     for (bool reload : {false, true}) {
@@ -1261,8 +1261,13 @@ inline void IslandTreasureTest(TestSuite &suite) {
             test.assert(FieldSource::chestOpened(tile), reload, "island chest claim state");
             test.assert(FieldSource::tryChest(tile), true, "island chest interaction");
             test.assert(FieldSource::dialogOpen(), !reload, "only first visit awards loot");
+            uint8_t expectedCount = 0;
+            for (const Reward &chest : rewards) {
+                if (chest.id == reward.id) ++expectedCount;
+                if (!reload && &chest == &reward) break;
+            }
             test.assert(item::inventoryCount(player.inventory, kind, reward.id & 127),
-                        1, "island reward granted exactly once");
+                        expectedCount, "each island chest contributes once to its stack");
             FieldSource::dismiss();
         }
     }
@@ -1290,7 +1295,7 @@ inline void WorldProgressTest(TestSuite &suite) {
     test.assert(FieldSource::dialogOpen(), false, "no second award");
     FieldSource::tryChest(pipe);
     FieldSource::dismiss();
-    test.assert(player.inventory.lures[3], 1, "lure goes into the bag");
+    test.assert(player.inventory.lures[5], 1, "lure goes into the bag");
     worldProgress().defeated[15] = 128;
     SaveController::begin(GameState_t::WORLD);
     while (saveInProgress()) SaveController::advance();
@@ -1299,7 +1304,7 @@ inline void WorldProgressTest(TestSuite &suite) {
     test.assert(worldProgress().defeated[15], 128, "trainer row 127 survives");
     test.assert(FieldSource::chestOpened(locker), true, "chest survives");
     FieldSource::tryChest(pipe);
-    test.assert(player.inventory.lures[3], 1, "reload cannot dupe lure");
+    test.assert(player.inventory.lures[5], 1, "reload cannot dupe lure");
 
     // A newer, incompatible page must not hide a usable current checkpoint.
     worldProgress().defeated[15] = 1;

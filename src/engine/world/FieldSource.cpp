@@ -1,6 +1,7 @@
 #include "FieldSource.hpp"
 
 #include "Encounter.hpp"
+#include "../menu/InventoryMenu.hpp"
 #include "LureStation.hpp"
 #include "LureZone.hpp"
 #include "../../item/ItemIds.hpp"
@@ -32,47 +33,14 @@ uint8_t chestAt(uint16_t tile) {
 }
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
-const uint8_t kFixtureDefs[8] PROGMEM = {
-    1, 0, 1, 0, // source 0: fossil, row 0, one row
-    0, 1, 3, 0, // source 1: fish, rows 1..3 (tiers 0..2)
+const FieldOfferCache kFixtureChoices[] PROGMEM = {
+    {{3, 14, 15, 3, 14, 15, 9, 3, 14, 15,
+      255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+      255, 255, 255, 255, 255, 255, 255, 255, 255, 255}, 10, 4, 6},
+    {{7, 18, 24, 17, 6, 255, 255, 255, 255, 255,
+      255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+      255, 255, 255, 255, 255, 255, 255, 255, 255, 255}, 5, 4, 6},
 };
-const uint8_t kFixtureTables[48] PROGMEM = {
-    3, 14, 15, 3, 14, 15, 9, 3, 14, 15, 4, 6, // row 0 fossil
-    6, 6, 17, 6, 17, 18, 6, 24, 17, 18, 4, 6, // row 1 fish tier0
-    6, 17, 18, 24, 7, 17, 18, 24, 17, 18, 4, 6, // row 2 fish tier1
-    7, 18, 24, 17, 18, 7, 24, 18, 7, 24, 4, 6, // row 3 fish tier2
-};
-
-void copyFixture(uint8_t *dst, const uint8_t *src, uint8_t length) {
-    while (length--) *dst++ = pgm_read_byte(src++);
-}
-
-void readDef(uint8_t id, uint8_t *dst) {
-    FxReadCounter::record();
-    copyFixture(dst, kFixtureDefs + (id << 2), 4);
-}
-
-void readRow(uint8_t row, uint8_t *dst) {
-    FxReadCounter::record();
-    copyFixture(dst, kFixtureTables + static_cast<uint16_t>(row) * 12u, 12);
-}
-
-#else
-__attribute__((noinline)) void readBytes(uint24_t address, uint8_t *dst,
-                                         uint8_t length) {
-    FxRead::bytes(address, dst, length);
-}
-
-void readDef(uint8_t id, uint8_t *dst) {
-    const uint16_t offset = static_cast<uint16_t>(id) << 2;
-    readBytes(FieldSources::fieldSourceDefs + offset, dst, 4);
-}
-
-void readRow(uint8_t row, uint8_t *dst) {
-    const uint16_t offset = static_cast<uint16_t>(row) * 12u;
-    readBytes(FieldSources::fieldSourceTables + offset, dst, 12);
-}
-
 #endif
 
 } // namespace
@@ -108,7 +76,7 @@ void action(uint8_t sourceId) {
     reset();
     LureStation::reset();
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    constexpr uint8_t count = sizeof(kFixtureDefs) / 4;
+    constexpr uint8_t count = sizeof(kFixtureChoices) / sizeof(FieldOfferCache);
 #else
     constexpr uint8_t count =
         (FieldSources::fieldSourceTables - FieldSources::fieldSourceDefs) / 4;
@@ -116,16 +84,21 @@ void action(uint8_t sourceId) {
     if (sourceId < count) LureZone::openStationPicker(SITE_TAG | sourceId, 0, 0xFF);
 }
 
-// Picker rows are no longer needed after selection. Cache all ten slots
-// there so every authored species can be browsed without rerolling.
-uint8_t loadOffers(uint8_t site, uint8_t lure, uint8_t *row) {
-    readDef(site & 0x0f, row);
-    const uint8_t table = row[0] == 0 ? row[1] + lure - FIRST_SPONGE : row[1];
-    readRow(table, row);
+// The compiler merges each site's catches in discovery order. One read
+// replaces the picker rows and supplies all subsequent scrolling and KEEP.
+void loadOffers(uint8_t site) {
+    const uint8_t id = site & 0x0f;
+    auto &field = worldOverlayRows.field;
+    uint8_t *dst = reinterpret_cast<uint8_t *>(&field);
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    FxReadCounter::record();
+    const uint8_t *src = reinterpret_cast<const uint8_t *>(&kFixtureChoices[id]);
+    for (uint8_t i = 0; i < sizeof(field); ++i) dst[i] = pgm_read_byte(src + i);
+#else
+    FxRead::bytes(FieldSources::fieldChoices + id * sizeof(field), dst, sizeof(field));
+#endif
     const uint8_t level = Encounter::partyAverageLevel(player.party);
-    if (level < row[10]) return row[10];
-    if (level > row[11]) return row[11];
-    return level;
+    if (level > field.level) field.level = level > field.maxLevel ? field.maxLevel : level;
 }
 
 } // namespace FieldSource

@@ -40,10 +40,10 @@ test('packed guide rows conceal undiscovered entries and every detail fits',()=>
   }
 })
 
-test('wild guide agrees with campaign encounters, tiers and chances',()=>{
+test('wild guide agrees with campaign encounters, canonical items and chances',()=>{
   const common=JSON.parse(read('data/lure-sources.toml').toString().split('=')[1].trim().replace(/,\s*\]$/,']'))
   for(const [type,rows] of common.entries()){
     assert.deepEqual(rows,plan.wild.flatMap((list,i)=>list.filter(r=>r.type===type)
-      .map(({id,chance,tier})=>[i,id,chance,tier])))
+      .map(({id,chance})=>[i,id,chance,2])))
   }
 })

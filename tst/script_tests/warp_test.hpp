@@ -127,7 +127,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 // adjacent explanation pages.
                 resetState(current);
                 const uint8_t beforeLures = item::inventoryCount(
-                    player.inventory, item::ItemKind::Lure, 1);
+                    player.inventory, item::ItemKind::Lure, 2);
                 const EventRequest request =
                     vm.runLocal(slot, current, kGuide, EventFacts());
                 assertClaimed(guide, request,
@@ -135,7 +135,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 assertRequest(guide, request, EventRequestKind::None, 0,
                               0, 0, "guide returns no terminal request");
                 guide.assert(item::inventoryCount(player.inventory,
-                                                  item::ItemKind::Lure, 1),
+                                                  item::ItemKind::Lure, 2),
                              static_cast<uint8_t>(beforeLures + 1),
                              "the fresh guide grants exactly one lure");
                 guide.assert(getFlagById(gameState, kFlagGift), true,
@@ -159,13 +159,13 @@ inline void EventFixtureTest(TestRunner &runner) {
                 // the repeat page and never duplicates the lure.
                 dialogMenu.clear();
                 const uint8_t afterLures = item::inventoryCount(
-                    player.inventory, item::ItemKind::Lure, 1);
+                    player.inventory, item::ItemKind::Lure, 2);
                 const EventRequest repeat =
                     vm.runLocal(slot, current, kGuide, EventFacts());
                 assertRequest(guide, repeat, EventRequestKind::None, 0, 0,
                               0, "repeat guide returns no request");
                 guide.assert(item::inventoryCount(player.inventory,
-                                                  item::ItemKind::Lure, 1),
+                                                  item::ItemKind::Lure, 2),
                              afterLures, "repeat gift is prevented");
                 guide.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
@@ -184,10 +184,10 @@ inline void EventFixtureTest(TestRunner &runner) {
             // Gift refusal: a full stack leaves the bag and flag unchanged,
             // queues the authored refusal page, and never marks the gift.
             resetState(approaches[0]);
-            item::inventoryAdd(player.inventory, item::ItemKind::Lure, 1,
+            item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2,
                                static_cast<uint8_t>(item::COUNT_MAX));
             const uint8_t fullBefore = item::inventoryCount(
-                player.inventory, item::ItemKind::Lure, 1);
+                player.inventory, item::ItemKind::Lure, 2);
             const EventRequest refusedRequest =
                 vm.runLocal(slot, approaches[0], kGuide, EventFacts());
             guide.assert(refusedRequest.kind ==
@@ -195,7 +195,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                  EventRequestKind::UnhandledEffect),
                          false, "refused gift consumes the body");
             guide.assert(item::inventoryCount(player.inventory,
-                                              item::ItemKind::Lure, 1),
+                                              item::ItemKind::Lure, 2),
                          fullBefore, "refused gift adds nothing");
             guide.assert(getFlagById(gameState, kFlagGift), false,
                          "refused gift sets no gift flag");
