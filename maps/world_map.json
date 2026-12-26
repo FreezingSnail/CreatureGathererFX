@@ -2363,7 +2363,7 @@
    249,
    250,
    249,
-   251,
+   78,
    235,
    0,
    0,
@@ -19382,7 +19382,7 @@
    28,
    120,
    121,
-   107,
+   132,
    545,
    28,
    776,
@@ -20190,7 +20190,7 @@
    4,
    5,
    83,
-   337,
+   54,
    28,
    58,
    19,
@@ -67201,6 +67201,24 @@
    "x": 115,
    "y": 11,
    "script": "on face; warp 117 73;"
+  },
+  {
+   "id": 332,
+   "x": 63,
+   "y": 78,
+   "script": "on face; if !flag_started say {Scout Nellie here.|Get a partner at|the box in town.|Then come see me.}; if !flag_started stop; if flag_wind_p5 say {Pella got word?|The stalls are OK!}; if flag_wind_p5 stop; if flag_wind_p2 say {Find Pella at the|Bay fish market.|Warn her about|the west wind.}; if flag_wind_p2 stop; set flag_wind_p2; say {I am Scout Nellie.|The pond flooded!|Tell Pella at the|Bay fish market:|A west wind is up.|Head west to Bay.};"
+  },
+  {
+   "id": 333,
+   "x": 29,
+   "y": 75,
+   "script": "on face; if !flag_started say {Get a partner at|the box in town.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {That Bay stamp|suits you!}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
+  },
+  {
+   "id": 334,
+   "x": 38,
+   "y": 9,
+   "script": "on face; if flag_wind_stamp say {Bay route stamp|already earned.}; if flag_wind_stamp stop; if !flag_wind_p2 say {Find Scout Nellie|by the pond east.}; if !flag_wind_p2 stop; if !flag_wind_p5 say {Find Pella at the|Bay fish market.}; if !flag_wind_p5 stop; set flag_wind_stamp; say {Bay route stamp|awarded!};"
   }
  ],
  "trainers": [

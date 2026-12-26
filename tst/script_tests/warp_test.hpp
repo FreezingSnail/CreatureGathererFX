@@ -21,8 +21,10 @@
 // action_test.cpp (same testvm binary); guided clear_lure cases read it.
 extern uint8_t stubClearLureCalls;
 
-// Mirror the shipped flag IDs here because the generated AVR header
-// includes avr/pgmspace.h and cannot be included in the host build.
+// Defined by the generated flags.hpp included in action_test.cpp.
+extern uint16_t flag_wind_p2;
+extern uint16_t flag_wind_p5;
+extern uint16_t flag_wind_stamp;
 
 namespace event_fixture_detail {
 
@@ -438,6 +440,66 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(clubs);
 
+    Test wind("The long way west: report, delivery and Bay club stamp");
+    {
+        ScriptVm vm = {};
+        const auto nellie = To1D(63, 78);
+        const auto pella = To1D(29, 75);
+        const auto clerk = To1D(38, 9);
+        auto talk = [&](uint16_t target, const char *prefix, uint8_t pages, const char *detail = "") {
+            dialogMenu.clear();
+            const auto here = target == pella ? To1D(29, 74) :
+                              target == nellie ? To1D(63, 79) : To1D(38, 10);
+            gameState.playerLocation = here;
+            uint8_t slot[128];
+            if (!loadSlot(wind, Chunk::chunkOfLocation(here), slot)) return;
+            const auto request = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(wind, request, EventRequestKind::None, 0, 0, 0, prefix);
+            wind.assert(dialogMenu.dialogCount, pages, prefix);
+            const auto first = textString(dialogText(0));
+            wind.assert(first.find(prefix) == 0 && first.find(detail) != std::string::npos,
+                        true, prefix);
+        };
+        auto progress = [&](bool report, bool delivered, bool stamped) {
+            wind.assert(getFlagById(gameState, flag_wind_p2), report, "Nellie gave report");
+            wind.assert(getFlagById(gameState, flag_wind_p5), delivered, "Pella received report");
+            wind.assert(getFlagById(gameState, flag_wind_stamp), stamped, "club awarded stamp");
+        };
+
+        resetState(To1D(63, 79));
+        talk(nellie, "Scout Nellie here.", 2);
+        talk(pella, "Get a partner at", 1);
+        progress(false, false, false);
+        setFlagById(gameState, kFlagStarted);
+        talk(pella, "I am Pella. Ask", 2);
+        talk(clerk, "Find Scout Nellie", 1);
+        progress(false, false, false);
+        talk(nellie, "I am Scout Nellie.", 3);
+        talk(nellie, "Find Pella at the", 2);
+        talk(clerk, "Find Pella at the", 1);
+        progress(true, false, false);
+        talk(pella, "A west wind?", 3);
+        talk(pella, "Bay Club is SE.", 1);
+        progress(true, true, false);
+        talk(clerk, "Bay route stamp", 1, "awarded!");
+        progress(true, true, true);
+        talk(clerk, "Bay route stamp", 1, "already earned.");
+        talk(pella, "That Bay stamp", 1);
+        talk(nellie, "Pella got word?", 1);
+        progress(true, true, true);
+
+        // A first visit to the club must recognize an existing delivery.
+        resetState(To1D(38, 10));
+        setFlagById(gameState, kFlagStarted);
+        setFlagById(gameState, flag_wind_p2);
+        setFlagById(gameState, flag_wind_p5);
+        talk(clerk, "Bay route stamp", 1, "awarded!");
+        progress(true, true, true);
+        talk(clerk, "Bay route stamp", 1, "already earned.");
+        progress(true, true, true);
+    }
+    suite.addTest(wind);
+
     Test objectives("dungeon objectives unlock the three captains");
     {
         ScriptVm vm = {};
@@ -558,7 +620,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "complete boss queues its text");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(79),
+            terminals.assert(textString(dialogText(0)).find("Bridge west") == 0, true,
                              "complete boss text");
         }
     }
@@ -731,8 +793,6 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "market trainer_win queues Market directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(252),
-                               "market trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 18, "East to the hollow"),
                     0, "market trainer_win text resolves");
@@ -755,8 +815,6 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "crystal trainer_win queues Cavern directions");
-                globals.assert(dialogText(0), static_cast<uint16_t>(253),
-                               "crystal trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "South to the sea"),
                     0, "crystal trainer_win text resolves");
@@ -782,8 +840,6 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "fossil trainer_win queues Grotto ending");
                 globals.assert(textString(dialogText(1)).find("Ships find home.") == 0,
                                true, "island lights guide ships home");
-                globals.assert(dialogText(0), static_cast<uint16_t>(254),
-                               "fossil trainer_win cleared page");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 16, "Journey complete"),
                     0, "fossil trainer_win text resolves");

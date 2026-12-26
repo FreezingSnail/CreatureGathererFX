@@ -53,7 +53,7 @@ void ChunkTest(TestSuite &suite) {
     // and box events. The bridge gate precedes the guide in the same chunk.
     test.assert(sizeof(blob585), static_cast<size_t>(75), "town door and box size");
     test.assert(sizeof(blob618), static_cast<size_t>(98), "bridge gate and guide size");
-    test.assert(sizeof(blob611), static_cast<size_t>(7), "Shellstone station size");
+    test.assert(sizeof(blob611), static_cast<size_t>(77), "Shellstone market and station size");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "town door stand");
     test.assert(blob618[0], static_cast<uint8_t>(EventRecordTag::Stand),
@@ -61,6 +61,8 @@ void ChunkTest(TestSuite &suite) {
     test.assert(blob618[4 + blob618[3]], static_cast<uint8_t>(EventRecordTag::Face),
                 "guide face");
     test.assert(blob611[0], static_cast<uint8_t>(EventRecordTag::Face),
+                "Pella face");
+    test.assert(blob611[4 + blob611[3]], static_cast<uint8_t>(EventRecordTag::Face),
                 "Shellstone station face");
 
     test.assert(Chunk::chunkChanged(Chunk::chunkAt(7, 3), Chunk::chunkAt(7, 3)), false,

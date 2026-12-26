@@ -21,3 +21,6 @@ uint16_t flag_heartseed = 21;
 uint16_t flag_lighthouse_cache_open = 22;
 uint16_t flag_lighthouse_code_1 = 23;
 uint16_t flag_lighthouse_code_2 = 24;
+uint16_t flag_wind_p2 = 25;
+uint16_t flag_wind_p5 = 26;
+uint16_t flag_wind_stamp = 27;
