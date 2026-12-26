@@ -37,7 +37,7 @@ inline void test_mode_state(FxTest &test)
     test.expectEq(sizeof(battle::BattleMode),
                   sizeof(battle::BattleSession) + sizeof(battle::BattleUi) +
                       sizeof(InventoryMenu),
-                  F("battle arm owns the 41-byte bag cache"));
+                  F("battle arm owns the 35-byte bag cache"));
     test.expectEq(sizeof(battle::BattleMode) <= 191, true,
                   F("battle arm stays inside the 191-byte cap"));
     test.expectEq(sizeof(battle::Combatant), 6, F("AVR duel combatant size"));

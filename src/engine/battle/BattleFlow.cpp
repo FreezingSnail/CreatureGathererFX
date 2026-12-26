@@ -90,7 +90,7 @@ uint8_t dispatchBattleText(uint8_t globalIndex) {
 bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     if (session.consumeResultEntry()) {
         // Packet P12: a committed draw hit names its lure in the result
-        // footer. Resolve the two name-part addresses and the post-grant
+        // footer. Resolve the label address and the post-grant
         // stack count here, at the result-entry transition only (the grant
         // itself happened at acceptance); steady dwell frames rasterize the
         // resident cache metadata-read free. Any other round invalidates
@@ -101,13 +101,8 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
             result.index < item::LURE_COUNT) {
             item::Inventory *bag = item::battleInventory();
             if (bag != nullptr) {
-                const item::ItemName name =
-                    item::itemNameAddr(item::ItemKind::Lure, result.index);
                 duel::DrawLureResult &cache = duel::drawLureCache();
-                cache.addr[0] = name.part[0];
-                cache.addr[1] = name.part[1];
-                cache.width[0] = duel::lurePartWidth(result.index, 0);
-                cache.width[1] = 0;
+                cache.addr = item::itemNameAddr(item::ItemKind::Lure, result.index);
                 // The id was bounded above; the held lure stays reserved.
                 cache.count = item::inventorySpendableCount(
                     *bag, item::ItemKind::Lure, result.index);

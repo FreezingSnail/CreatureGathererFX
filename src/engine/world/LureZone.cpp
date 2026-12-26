@@ -19,7 +19,7 @@ extern Player player;
 
 // One shared world-overlay row page (A16). Defined here because the host
 // world-test binary links this unit but not the menu renderer; the root
-// menu's BAG page overlays the same 41 bytes. See InventoryMenu.hpp.
+// menu's BAG page overlays the same 35 bytes. See InventoryMenu.hpp.
 WorldOverlayRows worldOverlayRows;
 static_assert(LureZone::PICKER_ROWS == 5,
               "lure picker row cache is sized for five visible rows");
@@ -109,8 +109,8 @@ uint8_t refreshPickerRows() {
             continue;
         if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
             worldOverlayRows.lure.id[row] = id;
-            worldOverlayRows.lure.name[row][0] =
-                item::itemNameAddr(item::ItemKind::Lure, id).part[0];
+            worldOverlayRows.lure.name[row] =
+                item::itemNameAddr(item::ItemKind::Lure, id);
             ++row;
         }
         ++count;
@@ -550,15 +550,12 @@ uint8_t pickerCount() { return gPickerCount; }
 uint8_t pickerCursor() { return gPickerCursor; }
 uint8_t pickerWindow() { return gPickerWindow; }
 
-bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
-               uint24_t &name1) {
+bool pickerRow(uint8_t row, uint8_t &id, uint24_t &name) {
     if (row >= PICKER_ROWS ||
         static_cast<uint8_t>(gPickerWindow + row) >= gPickerCount)
         return false;
     id = worldOverlayRows.lure.id[row];
-    parts = 1;
-    name0 = worldOverlayRows.lure.name[row][0];
-    name1 = 0;
+    name = worldOverlayRows.lure.name[row];
     return true;
 }
 

@@ -12,7 +12,6 @@
 #include "../../lib/Text.hpp"
 #include "../../player/Player.hpp"
 #include "../PpGlyph.hpp"
-#include "../battle/DuelView.hpp"
 #include "../../common.hpp"
 
 extern Player player;
@@ -20,33 +19,15 @@ extern Player player;
 namespace {
 constexpr uint8_t kVisibleRows = 4;
 
-} // namespace
-
-#ifdef __AVR__
-__attribute__((noinline))
-#endif
-uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part) {
-    if (kind == item::ItemKind::Lure)
-        return duel::lurePartWidth(id, part);
-    return kind == item::ItemKind::Consumable && id < item::CONSUMABLE_COUNT &&
-                   part == 0
-               ? 80
-               : 0;
-}
-
-namespace {
 
 #ifdef __AVR__
 __attribute__((noinline))
 #endif
 uint8_t cacheItemRow(InventoryMenu &m, uint8_t row, item::ItemKind kind,
                      uint8_t id) {
-    const item::ItemName name = item::itemNameAddr(kind, id);
     m.rowId[row] = id;
     m.rowKind[row] = static_cast<uint8_t>(kind);
-    m.rowName[row][0] = name.part[0];
-    m.rowName[row][1] = name.part[1];
-    m.rowParts[row] = name.parts;
+    m.rowName[row] = item::itemNameAddr(kind, id);
     return 0; // raw label addresses need no FX string-table reads
 }
 
@@ -54,7 +35,6 @@ uint8_t cacheItemRow(InventoryMenu &m, uint8_t row, item::ItemKind kind,
 uint8_t refreshHealRows(InventoryMenu &m) {
     uint8_t skip = m.view.windowStart;
     uint8_t row = 0;
-    memset(m.rowParts, 0, sizeof(m.rowParts));
     uint8_t mask = m.healMask;
     for (uint8_t id = 0; mask; mask >>= 1, ++id) {
         if (!(mask & 1)) continue;
@@ -66,7 +46,7 @@ uint8_t refreshHealRows(InventoryMenu &m) {
 }
 
 // The world bag page lives outside the 193-byte ModeState union but shares
-// its 41 bytes with the mutually exclusive box lure picker rows (A16). The
+// its 35 bytes with the mutually exclusive box lure picker rows (A16). The
 // open flag stays outside the reused rows.
 enum : uint8_t { Closed, BagList, BagZoom };
 uint8_t bagPage;
@@ -140,7 +120,7 @@ void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t del
 MenuIntent inventoryMenuSelectHeal(const InventoryMenu &m) {
     if (m.view.itemCount == 0) return {MenuIntentKind::None, 0};
     const uint8_t row = static_cast<uint8_t>(m.view.cursor - m.view.windowStart);
-    if (!listViewVisible(m.view, row) || m.rowParts[row] == 0)
+    if (!listViewVisible(m.view, row) || m.rowName[row] == 0)
         return {MenuIntentKind::None, 0};
     return {MenuIntentKind::SelectItem, m.rowId[row]};
 }
@@ -182,7 +162,7 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
         const bool selected =
             static_cast<uint8_t>(m.view.windowStart + row) == m.view.cursor;
         if (selected) Blit::fillRectInBounds(12, y, 116, 8, WHITE);
-        drawText(17, y, m.rowName[row][0], 80,
+        drawText(17, y, m.rowName[row], item::ITEM_LABEL_WIDTH,
                  selected ? 1 : 0);
     }
 }
@@ -234,7 +214,7 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
 
 namespace {
 constexpr uint8_t kShopRows = 4;
-// Offset-40 healMask byte is unused by the shop page: bit 7 marks the shop
+// Offset-34 healMask byte is unused by the shop page: bit 7 marks the shop
 // open and bits 0..6 cache the shop's first packed row index.
 constexpr uint8_t kShopOpenBit = 0x80;
 constexpr uint8_t kShopFirstRowMask = 0x7F;

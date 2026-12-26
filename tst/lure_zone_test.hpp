@@ -117,14 +117,13 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(2),
                 "list filters out consumables");
     uint8_t id;
-    uint8_t parts;
-    uint24_t name0;
-    uint24_t name1;
-    test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
+
+    uint24_t labelAddr;
+
+    test.assert(LureZone::pickerRow(0, id, labelAddr), true,
                 "first row resolves a lure name");
     test.assert(id, item::lureId(1, 1), "rows follow ascending lure id");
-    test.assert(parts, static_cast<uint8_t>(1), "one item label");
-    test.assert(name0 != 0 && name1 == 0, true, "lure label address only");
+    test.assert(labelAddr != 0, true, "lure label address only");
 
     // P10: A sets the cursor lure for preview only - no quantity changes,
     // no zone deposit, and B steps back one screen at a time.
@@ -209,7 +208,7 @@ void LurePickerTest(TestSuite &suite) {
     test.assert(LureZone::pickerWindow(),
                 static_cast<uint8_t>(commonStacks - LureZone::PICKER_ROWS),
                 "window follows the end cursor");
-    test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
+    test.assert(LureZone::pickerRow(0, id, labelAddr), true,
                 "scrolled window resolves its first row");
     test.assert(id, static_cast<uint8_t>(commonStacks - LureZone::PICKER_ROWS),
                 "scrolled window starts at the expected id");

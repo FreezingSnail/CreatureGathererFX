@@ -341,11 +341,11 @@ void test_crystal_site5_roster(FxTest &test) {
                   countBefore >= 1 && spendableBefore == countBefore;
         placeAt(151, 43, Direction::UP);
         ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
-        uint8_t picked = 0, parts = 0;
-        uint24_t n0 = 0, n1 = 0;
+        uint8_t picked = 0;
+        uint24_t n0 = 0;
         ok &= LureZone::pickerCount() == 1 &&
-              LureZone::pickerRow(0, picked, parts, n0, n1) &&
-              picked == lure && parts == 1 && n0 != 0 && n1 == 0;
+              LureZone::pickerRow(0, picked, n0) &&
+              picked == lure && n0 == lureItemLabels + lure * 160;
         menuEdge(A_BUTTON);
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE5 &&
@@ -483,11 +483,11 @@ void test_fossil_site6_roster(FxTest &test) {
                   countBefore >= 1 && spendableBefore == countBefore;
         placeAt(130, 75, Direction::UP);
         ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
-        uint8_t picked = 0, parts = 0;
-        uint24_t n0 = 0, n1 = 0;
+        uint8_t picked = 0;
+        uint24_t n0 = 0;
         ok &= LureZone::pickerCount() == 1 &&
-              LureZone::pickerRow(0, picked, parts, n0, n1) &&
-              picked == lure && parts == 1 && n0 != 0 && n1 == 0;
+              LureZone::pickerRow(0, picked, n0) &&
+              picked == lure && n0 == lureItemLabels + lure * 160;
         menuEdge(A_BUTTON);
         ok &= !LureZone::pickerOpen() && LureStation::active() &&
               LureStation::activeSite() == SITE6 &&

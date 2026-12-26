@@ -176,8 +176,8 @@ void healPage(FxTest &test) {
 
 void nameTable(FxTest &test) {
     FxReadCounter::resetFrame();
-    const item::ItemName lure = item::itemNameAddr(item::ItemKind::Lure, 0);
-    test.expectEq(lure.parts, static_cast<uint8_t>(1), F("one lure label"));
+    const uint24_t lure = item::itemNameAddr(item::ItemKind::Lure, 0);
+    test.expectEq(lure == lureItemLabels, true, F("one lure label"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("lure name needs no lookup"));
     test.expectEq(FxReadCounter::transitionExact(0), true,
@@ -186,10 +186,10 @@ void nameTable(FxTest &test) {
                   F("name lookup leaves the steady budget empty"));
 
     FxReadCounter::resetFrame();
-    const item::ItemName consumable =
+    const uint24_t consumable =
         item::itemNameAddr(item::ItemKind::Consumable, 0);
-    test.expectEq(consumable.parts, static_cast<uint8_t>(1),
-                  F("consumable name has one part"));
+    test.expectEq(consumable == lureItemLabels + 22 * 160, true,
+                  F("first consumable label address"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("consumable needs no lookup"));
     FxReadCounter::record(); // deliberately inject a stray metadata lookup
@@ -197,10 +197,8 @@ void nameTable(FxTest &test) {
                   F("an undeclared lookup fails the steady budget"));
 
     FxReadCounter::resetFrame();
-    test.expectEq(item::itemNameAddr(item::ItemKind::Lure, 255).parts,
-                  static_cast<uint8_t>(0), F("out-of-range lure has no name"));
-    test.expectEq(item::itemNameAddr(item::ItemKind::Key, 0).parts,
-                  static_cast<uint8_t>(0), F("unsupported kind has no name"));
+    test.expectEq(item::itemNameAddr(item::ItemKind::Lure, 255) == 0, true, F("out-of-range lure has no name"));
+    test.expectEq(item::itemNameAddr(item::ItemKind::Key, 0) == 0, true, F("unsupported kind has no name"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("invalid names read nothing"));
 }

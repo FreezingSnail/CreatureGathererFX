@@ -19,6 +19,7 @@
 #include "src/engine/game/Gamestate.hpp"
 #include "src/engine/menu/MenuV2.hpp"
 #include "src/item/Inventory.hpp"
+#include "src/fxdata.h"
 #include "src/lib/FxReadCounter.hpp"
 #include "src/player/Player.hpp"
 
@@ -1116,8 +1117,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     test.expectEq(lure.itemId, static_cast<uint8_t>(2), F("cache names item 2"));
     test.expectEq(lure.count, static_cast<uint8_t>(1),
                   F("cache holds the post-grant count"));
-    test.expectEq(lure.addr[0] != 0 && lure.addr[1] == 0 &&
-                      lure.width[0] == 80 && lure.width[1] == 0,
+    test.expectEq(lure.addr == lureItemLabels + 2 * 160,
                   true, F("cache holds one fixed-width lure label"));
 
     duelClearBuffer();

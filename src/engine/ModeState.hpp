@@ -57,7 +57,7 @@ union BattleUi {
 
 struct BattleMode : BattleSession {
     BattleUi ui;
-    // The battle-only Heal bag page cache (41 B) lives in the battle arm: the
+    // The battle-only Heal bag page cache (35 B) lives in the battle arm: the
     // page exists only while a duel does, and the 193-byte world arm owns the
     // same bytes while the world is live. inventoryMenuOpenHeal rebuilds every
     // cached row, so entering a battle does not clear it and stale world bytes
@@ -71,12 +71,10 @@ struct BattleMode : BattleSession {
 #ifdef __AVR__
 static_assert(sizeof(BattleMode) <= 191, "battle playback must fit the world overlay");
 static_assert(sizeof(BattleUi) == 27, "battle UI union must remain 27 bytes");
-// No padding may creep between the session, the UI union and the bag cache;
-// with the 41-byte picker the measured arm is 148 bytes inside the 191-byte
-// cap (A15: 80-byte session + 27-byte UI + 41-byte cache after A05).
+// No padding may creep between the session, the UI union and the bag cache.
 static_assert(sizeof(BattleMode) ==
                   sizeof(BattleSession) + sizeof(BattleUi) + sizeof(InventoryMenu),
-              "battle arm is session + 27-byte UI union + 41-byte bag cache");
+              "battle arm is session + 27-byte UI union + 35-byte bag cache");
 #endif
 } // namespace battle
 

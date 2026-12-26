@@ -5,13 +5,10 @@
 
 namespace item {
 
-struct ItemName {
-    uint24_t part[2];
-    uint8_t parts;
-};
+constexpr uint8_t ITEM_LABEL_WIDTH = 80;
 
 // Returns the fixed-width image-label address for lure or consumable ids.
-// The normal/inverted frames are adjacent; invalid ids return zero parts.
-ItemName itemNameAddr(ItemKind kind, uint8_t id);
+// The normal/inverted frames are adjacent; invalid ids return zero.
+uint24_t itemNameAddr(ItemKind kind, uint8_t id);
 
 } // namespace item

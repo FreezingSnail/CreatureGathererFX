@@ -125,12 +125,10 @@ inline void ShopSuite(TestRunner &runner) {
                 "row 2 price");
     test.assert(worldOverlayRows.bag.rowPrice[3], static_cast<uint8_t>(25),
                 "row 3 price");
-    test.assert(worldOverlayRows.bag.rowName[0][0] != 0, true,
+    test.assert(worldOverlayRows.bag.rowName[0] != 0, true,
                 "row 0 name cached");
-    test.assert(worldOverlayRows.bag.rowName[1][0] != 0, true,
+    test.assert(worldOverlayRows.bag.rowName[1] != 0, true,
                 "lure row caches its fixed label");
-    test.assert(worldOverlayRows.bag.rowName[1][1], static_cast<uint24_t>(0),
-                "lure row has no second name part");
 
     // The open frame must not also buy from the fresh A edge: next frame
     // with no edge stays put and reads no metadata (draw is not called).

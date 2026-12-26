@@ -16,33 +16,28 @@ struct InventoryMenu {
         struct {
             uint8_t rowId[4];
             uint8_t rowKind[4];
-            uint24_t rowName[4][2];
+            uint24_t rowName[4];
+            uint8_t rowPrice[4];
         };
         uint8_t bagIds[30];
     };
-    // Heal pages store each row's name-part count; the shop page overlays
-    // the same 4 bytes with its cached row prices (1..255). The byte at offset
-    // 40 is the bag page's healMask; the shop never reads it.
-    union {
-        uint8_t rowParts[4];
-        uint8_t rowPrice[4];
-    };
+    // Keep shop state outside bagIds and the 33-byte field offer overlay.
     // Battle Heal-only page filter: one bit per consumable id. Built on open.
     uint8_t healMask;
 };
 
-// AVR layout: 4 ListView + 4 ids + 4 kinds + 24 address bytes + 4 parts + filter.
+// AVR layout: 4 ListView + 30 packed bag ids + filter.
 #ifdef __AVR__
-static_assert(sizeof(InventoryMenu) == 41, "inventory menu cache must remain 41 bytes");
+static_assert(sizeof(InventoryMenu) == 35, "inventory menu cache must remain 35 bytes");
 #else
-static_assert(sizeof(InventoryMenu) == 52, "host uint24_t padding must remain understood");
+static_assert(sizeof(InventoryMenu) == 40, "host uint24_t padding must remain understood");
 #endif
 
-// The box lure picker's five-row name cache (35 B on AVR). It is declared
+// The box lure picker's five-row name cache (20 B on AVR). It is declared
 // here, beside the inventory cache, so both owners share one row page.
 struct LurePickerRowCache {
     uint8_t id[5];
-    uint24_t name[5][2];
+    uint24_t name[5];
 };
 
 // Matches one packed FieldSources::fieldChoices row. The picker closes
@@ -71,14 +66,14 @@ union WorldOverlayRows {
     FieldOfferCache field;
 };
 #ifdef __AVR__
-static_assert(sizeof(LurePickerRowCache) == 35,
-              "lure picker rows must fit the 41-byte shared page");
-static_assert(sizeof(WorldOverlayRows) == 41,
-              "shared world overlay page must remain the 41-byte bag page");
+static_assert(sizeof(LurePickerRowCache) == 20,
+              "lure picker rows must fit the 35-byte shared page");
+static_assert(sizeof(WorldOverlayRows) == 35,
+              "shared world overlay page must remain the 35-byte bag page");
 #else
-static_assert(sizeof(LurePickerRowCache) == 48,
+static_assert(sizeof(LurePickerRowCache) == 28,
               "host uint24_t padding must remain understood");
-static_assert(sizeof(WorldOverlayRows) == 52,
+static_assert(sizeof(WorldOverlayRows) == 40,
               "host shared overlay page tracks InventoryMenu");
 #endif
 static_assert(offsetof(WorldOverlayRows, bag) == 0,
@@ -90,7 +85,6 @@ static_assert(offsetof(WorldOverlayRows, lure) == 0,
 // the menu renderer, so the shared page lives beside the lure picker state.
 extern WorldOverlayRows worldOverlayRows;
 
-uint8_t itemPartWidth(item::ItemKind kind, uint8_t id, uint8_t part);
 void cacheTreasureRow(uint8_t reward);
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);

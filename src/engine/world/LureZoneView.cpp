@@ -9,30 +9,24 @@
 #include "FieldSource.hpp"
 #include "../../item/Inventory.hpp"
 #include "../../engine/menu/InventoryMenu.hpp"
-#include "../../player/Player.hpp"
+#include "../../item/ItemNames.hpp"
 
 #include "../PpGlyph.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/Text.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../fxdata.h"
-#include "../battle/DuelView.hpp"
 
 extern Player player;
 namespace {
 
-// Lure name-part widths live in duel::lurePartWidth (DuelView.hpp) since
-// packet P12: the battle result footer and these picker rows resolve the
-// same two-part lure names, so one shared copy serves both.
-
 // One picker lure row: stack count at x1, fixed-width name label at x17.
-void drawLureRow(uint8_t id, uint24_t name0, uint24_t name1, uint8_t y,
+void drawLureRow(uint8_t id, uint24_t labelAddr, uint8_t y,
                  uint8_t frame) {
     PpGlyph::number(1, static_cast<uint8_t>(y + 1),
                     item::inventorySpendableCount(
                         LureZone::inventory(), item::ItemKind::Lure, id));
-    drawText(17, y, name0, duel::lurePartWidth(id, 0), frame);
-    (void)name1;
+    drawText(17, y, labelAddr, item::ITEM_LABEL_WIDTH, frame);
 }
 
 void drawPicker() {
@@ -50,14 +44,14 @@ void drawPicker() {
         const uint8_t window = LureZone::pickerWindow();
         for (uint8_t row = 0; row < LureZone::PICKER_ROWS; ++row) {
             uint8_t id;
-            uint8_t parts;
-            uint24_t name0;
-            uint24_t name1;
-            if (!LureZone::pickerRow(row, id, parts, name0, name1)) break;
+
+            uint24_t labelAddr;
+
+            if (!LureZone::pickerRow(row, id, labelAddr)) break;
             const uint8_t y = static_cast<uint8_t>(12 + row * 9);
             const uint8_t frame =
                 static_cast<uint8_t>(window + row) == cursor ? 1 : 0;
-            drawLureRow(id, name0, name1, y, frame);
+            drawLureRow(id, labelAddr, y, frame);
         }
     }
     // No footer on the picker (flash reclaim): the offers screen carries

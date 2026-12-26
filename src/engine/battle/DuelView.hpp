@@ -140,15 +140,9 @@ inline uint8_t gatherTrackWidth(const battle::BattleState &state)
          state.gather.need / 2) / state.gather.need);
 }
 
-// Packet P12 draw-result cache: on a committed GATHER hit the result footer
-// names the drawn lure and its new stack count. The two name-part addresses
-// are resolved from the FX index tables once at the result-entry transition
-// (BattleFlow) and held by value here together with their glyph-count
-// widths, so the per-frame footer only rasterizes resident bytes and steady
-// battle frames stay metadata-read free. itemId 255 = no hit cached.
+// BattleFlow caches the fixed label on entry. Item 255 means no hit.
 struct DrawLureResult {
-    uint24_t addr[2];
-    uint8_t width[2];
+    uint24_t addr;
     uint8_t count;
     uint8_t itemId;
 };
@@ -162,16 +156,9 @@ inline DrawLureResult &drawLureCache()
 inline void clearDrawLure()
 {
     DrawLureResult &cache = drawLureCache();
-    cache.addr[0] = cache.addr[1] = 0;
-    cache.width[0] = cache.width[1] = 0;
+    cache.addr = 0;
     cache.count = 0;
     cache.itemId = 255;
-}
-
-// Fixed-width raw name labels are one screen row wide for lure IDs 0..21.
-inline uint8_t lurePartWidth(uint8_t id, uint8_t part)
-{
-    return id < 22 && part == 0 ? 80 : 0;
 }
 
 // Caption for an attacking trade/win/lose round: the player's move relation

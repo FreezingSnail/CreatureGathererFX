@@ -128,8 +128,7 @@ uint8_t pickerCount();
 uint8_t pickerCursor();
 uint8_t pickerWindow();
 // Cached visible row; returns false when the row has no lure entry.
-bool pickerRow(uint8_t row, uint8_t &id, uint8_t &parts, uint24_t &name0,
-               uint24_t &name1);
+bool pickerRow(uint8_t row, uint8_t &id, uint24_t &name);
 
 // --- Box exchange transaction (P09, input-independent) --------------------
 // One confirmed box choice exchanges exactly one lure unit for one stored

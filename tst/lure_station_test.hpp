@@ -479,12 +479,12 @@ inline void LureStationPlacementTest(TestSuite &suite) {
     LureStation::open(0);
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
                 "one compatible lure row");
-    uint8_t id = 0xFF, parts = 0;
-    uint24_t name0 = 0, name1 = 0;
-    test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
+    uint8_t id = 0xFF;
+    uint24_t labelAddr = 0;
+    test.assert(LureZone::pickerRow(0, id, labelAddr), true,
                 "single lure row cached");
     test.assert(id, lureA, "single row lure id");
-    test.assert(name0 != 0 && parts == 1, true, "single row name resolved");
+    test.assert(labelAddr != 0, true, "single row name resolved");
     LureZone::pickerInput(LureZone::PICKER_BTN_B);
     test.assert(LureStation::active(), false, "place B cancels");
     test.assert(item::heldLure(), static_cast<uint8_t>(LureStation::LURE_NONE),
@@ -521,7 +521,7 @@ inline void LureStationPlacementTest(TestSuite &suite) {
                 "cursor reaches sixth row");
     test.assert(LureZone::pickerWindow(), static_cast<uint8_t>(1),
                 "window scrolls to keep cursor visible");
-    test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
+    test.assert(LureZone::pickerRow(0, id, labelAddr), true,
                 "scrolled top row cached");
     test.assert(id, static_cast<uint8_t>(1), "scrolled top row is second lure");
     LureZone::pickerInput(LureZone::PICKER_BTN_UP);
@@ -553,7 +553,7 @@ inline void LureStationPlacementTest(TestSuite &suite) {
     LureStation::open(1);
     test.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
                 "site 1 keeps only supported type row");
-    test.assert(LureZone::pickerRow(0, id, parts, name0, name1), true,
+    test.assert(LureZone::pickerRow(0, id, labelAddr), true,
                 "site 1 filtered row cached");
     test.assert(id, lureA, "site 1 filtered row is type 0");
     LureZone::pickerInput(LureZone::PICKER_BTN_A);

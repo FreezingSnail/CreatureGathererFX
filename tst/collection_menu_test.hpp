@@ -418,7 +418,7 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(collectionMenuWorldPage(), CollectionPage::Root,
                 "B from the bag returns to the root menu");
 
-    // A16: the BAG page and the box lure picker share one 41-byte row page.
+    // A16: the BAG page and the box lure picker share one 35-byte row page.
     // World::runMap dispatches an open picker and returns before the root menu
     // accepts edges, and the open root menu owns every edge, so the two can
     // never be live together. Overwrite the page with picker rows and prove

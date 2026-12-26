@@ -50,16 +50,13 @@ inline void test_consumable_records(FxTest &test) {
 
 inline void test_item_name_tables(FxTest &test) {
     for (uint8_t id = 0; id < 22; ++id) {
-        const item::ItemName name = item::itemNameAddr(item::ItemKind::Lure, id);
-        test.expectEq(name.parts, 1, F("lure has one fixed-width label"));
-        expect_uint24_bytes(test, name.part[0], lureItemLabels + id * 160,
+        const uint24_t name = item::itemNameAddr(item::ItemKind::Lure, id);
+        expect_uint24_bytes(test, name, lureItemLabels + id * 160,
                             F("lure label row"), id);
-        test.expectEq(name.part[1], 0, F("lure second part is empty"));
     }
     for (uint8_t id = 0; id < item::CONSUMABLE_COUNT; ++id) {
-        const item::ItemName name = item::itemNameAddr(item::ItemKind::Consumable, id);
-        test.expectEq(name.parts, 1, F("consumable has one fixed-width label"));
-        expect_uint24_bytes(test, name.part[0], lureItemLabels + (22 + id) * 160,
+        const uint24_t name = item::itemNameAddr(item::ItemKind::Consumable, id);
+        expect_uint24_bytes(test, name, lureItemLabels + (22 + id) * 160,
                             F("consumable label row"), id);
     }
 }
@@ -124,6 +121,6 @@ inline void test_items(FxTest &test) {
     test_reward_mapping(test);
 
     // Common/special IDs and consumables each resolve one raw label address.
-    test.expectEq(item::itemNameAddr(item::ItemKind::Lure, 22).parts, 0,
+    test.expectEq(item::itemNameAddr(item::ItemKind::Lure, 22), 0,
                   F("spare lure ID has no name"));
 }

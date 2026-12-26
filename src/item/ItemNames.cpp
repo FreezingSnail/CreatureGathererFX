@@ -9,20 +9,14 @@
 
 namespace item {
 
-ItemName itemNameAddr(ItemKind kind, uint8_t id)
+uint24_t itemNameAddr(ItemKind kind, uint8_t id)
 {
-    ItemName name = {};
-    uint8_t row = 0xFF;
-    if (kind == ItemKind::Lure && id < 22) {
-        row = id;
-    } else if (kind == ItemKind::Consumable && id < CONSUMABLE_COUNT) {
-        row = static_cast<uint8_t>(22 + id);
+    if (kind == ItemKind::Consumable && id < CONSUMABLE_COUNT) {
+        id += 22;
+    } else if (kind != ItemKind::Lure || id >= 22) {
+        return 0;
     }
-    if (row != 0xFF) {
-        name.part[0] = lureItemLabels + static_cast<uint16_t>(row) * 160;
-        name.parts = 1;
-    }
-    return name;
+    return lureItemLabels + static_cast<uint16_t>(id) * (2 * ITEM_LABEL_WIDTH);
 }
 
 } // namespace item

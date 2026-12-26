@@ -227,20 +227,18 @@ test('pinned label widths match authored text and source constants', () => {
 
   // Raw item labels use two adjacent 80-byte frames per inventory ID.
   const itemNames = read('src/item/ItemNames.cpp');
-  assert.match(itemNames, /row = id;/);
-  assert.match(itemNames, /row = static_cast<uint8_t>\(22 \+ id\);/);
-  assert.match(itemNames, /lureItemLabels \+ static_cast<uint16_t>\(row\) \* 160/);
-  assert.match(read('src/engine/battle/DuelView.hpp'), /id < 22 && part == 0 \? 80 : 0/);
+  assert.match(itemNames, /id \+= 22;/);
+  assert.match(itemNames, /id >= 22/);
+  assert.match(itemNames, /lureItemLabels \+ static_cast<uint16_t>\(id\) \* \(2 \* ITEM_LABEL_WIDTH\)/);
+  assert.match(read('src/item/ItemNames.hpp'), /ITEM_LABEL_WIDTH = 80;/);
   const inventory = read('src/engine/menu/InventoryMenu.cpp');
-  assert.match(inventory, /return duel::lurePartWidth\(id, part\);/);
-  assert.match(inventory, /id < item::CONSUMABLE_COUNT &&\s*part == 0\s*\? 80\s*: 0/);
   const inventoryRows = inventory.match(
     /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \([^\n]*>= m\.view\.itemCount\)\s*continue;/);
   assert.ok(inventoryRows, 'compact labels step y and skip absent rows without resetting');
   assert.deepEqual([0, 1, 2, 3].map((row) =>
     Number(inventoryRows[1]) + row * Number(inventoryRows[2])), [8, 21, 34, 47],
     'compact label positions from the stepped loop');
-  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\]\[0\], 80,\s*selected \? 1 : 0\);/);
+  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\], item::ITEM_LABEL_WIDTH,\s*selected \? 1 : 0\);/);
   assert.doesNotMatch(inventory, /drawText\(66, y,/);
   // Selected row = white name cell (x12..127) carrying the inverted frame.
   assert.match(inventory, /if \(selected\) Blit::fillRectInBounds\(12, y, 116, 8, WHITE\);/);
@@ -473,7 +471,7 @@ test('lure picker, deposit messages and beta ending', () => {
 
 test('station DRAW and confirmation labels start at the raw cart address', () => {
   const view = read('src/engine/world/LureZoneView.cpp');
-  assert.match(view, /drawText\(17, y, name0, duel::lurePartWidth\(id, 0\), frame\)/);
+  assert.match(view, /drawText\(17, y, labelAddr, item::ITEM_LABEL_WIDTH, frame\)/);
   assert.match(view, /drawText\(0, 56, lureTextFull, 45, 0\)/);
   assert.match(view, /drawReward\(\) - 12 \+ \(draw \? 10 : 0\)/);
   const full = frame0();

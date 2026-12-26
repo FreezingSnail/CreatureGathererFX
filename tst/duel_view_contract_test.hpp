@@ -222,14 +222,11 @@ inline void DuelViewContractSuite(TestSuite &suite)
     test.assert(view.wait, 0, "the cue adds no WAIT cell");
     test.assert(view.count, 6, "the cue leaves the six-cell worst case unchanged");
 
-    // --- packet P12 drawn-lure cache:empty sentinel, glyph-count widths ---
+    // --- packet P12 drawn-lure cache clear ---
     duel::clearDrawLure();
     test.assert(duel::drawLureCache().itemId, 255,
                 "the lure cache starts empty");
-    test.assert(duel::lurePartWidth(2, 0), 80, "lure label is fixed at 80 pixels");
-    test.assert(duel::lurePartWidth(2, 1), 0, "lure label has no second part");
-    test.assert(duel::lurePartWidth(12, 0), 80, "special lure uses same fixed width");
-    test.assert(duel::lurePartWidth(255, 0), 0, "an invalid lure id has no width");
+    test.assert(duel::drawLureCache().addr, 0, "clearing drops the label address");
 
     // --- caption classification ----------------------------------------------
     test.assert(duel::attackFeedback(duel::REL_WIN, duel::MOD_BONUS, duel::MOD_SAME),
