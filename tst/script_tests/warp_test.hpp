@@ -733,10 +733,10 @@ inline void EventFixtureTest(TestRunner &runner) {
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
         const uint8_t sites[][2] = {{17,73},{26,81},{125,79},{118,76},{85,72},
-            {23,58},{53,22},{209,121},{192,121},{149,51},{33,69}};
+            {23,58},{53,22},{209,121},{190,118},{149,51},{33,69}};
         auto field = [&](uint8_t id, const char *refusal = nullptr) {
             const auto target = To1D(sites[id][0], sites[id][1]);
-            const auto here = uint16_t(target + 256);
+            const auto here = uint16_t(target + (id == 8 ? 1 : 256));
             if (refusal) { local(here, target, refusal); return; }
             gameState.playerLocation = here;
             dialogMenu.clear();

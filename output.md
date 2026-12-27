@@ -384,3 +384,15 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   against one another and rendered the district at 1:1.
 - Rebuilt the FX data and playtest carts. All 60 Ardens suites passed in
   final-gate 20261227T145518Z-66230. No physical hardware run.
+
+## Canal fishing box (CreatureGathererFX-dvyq)
+
+- GID 119 now uses the gather box latch and a fish sign at all six fishing
+  sites. Moved Market field 8 to the west bridge at (190,118) and restored
+  pavement on the street. Updated the host and device tests to face left.
+- Gate 20261227T145935Z-25654 caught the missing southern approach. Added a
+  plank at (190,119). The PATH tool expected a different beta schema, so
+  verified the map with the project's resolved cgfx-tools and make final-gate.
+- Gate 20261227T150109Z-39117 passed 12,992 host assertions and 60 device
+  suites. Verified nine packed routes, the study and the Canal cart in
+  Ardens through Set Lure and the Sponge animation. No hardware run.

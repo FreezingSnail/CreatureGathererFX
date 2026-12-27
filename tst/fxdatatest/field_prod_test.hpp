@@ -37,10 +37,10 @@ extern uint16_t flag_zzz_tools_rod, flag_zzz_tools_brush, flag_zzz_tools_hook;
 
 namespace field_prod_detail {
 
-// Walkable approach one tile south of each on-face script.
+// Face north at each site except the box on the west bridge railing.
 constexpr uint8_t APPROACH[][2] PROGMEM = {
     {17,74}, {26,82}, {125,80}, {118,77}, {85,73}, {23,59},
-    {53,23}, {209,122}, {192,122}, {149,52}, {33,70}
+    {53,23}, {209,122}, {191,118}, {149,52}, {33,70}
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -605,7 +605,7 @@ void test_field_prod(FxTest &test) {
             item::inventoryClear(player.inventory);
             addLure(lure, 1);
             placeAt(pgm_read_byte(&APPROACH[site][0]), pgm_read_byte(&APPROACH[site][1]),
-                    Direction::UP);
+                    site == 8 ? Direction::LEFT : Direction::UP);
             ok = previewField(site, bait);
             const uint8_t count = LureZone::boxOfferCount();
             for (uint8_t i = 0; ok && i < count; ++i) {
