@@ -146,7 +146,7 @@ void OneSaveQuestTest(TestSuite &suite) {
     Test test("All starters: 40 quests, museum and 128 species on one save");
     constexpr uint8_t quests = 40;
     constexpr uint8_t exhibits = questPagesCount - quests;
-    static_assert(exhibits == 1, "expected museum catalog");
+    static_assert(exhibits == 16, "expected museum catalog");
     extern uint16_t flag_zzzzzzzz_trial_water;
     constexpr uint8_t chosen = 4, trainerWin = 3;
     uint8_t directory[questPagesCount * 8] = {};
@@ -269,10 +269,11 @@ void OneSaveQuestTest(TestSuite &suite) {
         }
         test.assert(player.party[0].id,starters[choice],"starter remains in party");
         test.assert(storeAdd(row,assigned),false,"collection is full");
-        // Find the compass with full storage, then return after saving.
-        visit({{30,82}});
+        // Find all eight artifacts with full storage. The other eight
+        // exhibits use story flags already earned on the campaign route.
+        visit({{32,51},{89,149},{119,80},{13,137},{119,51},{154,57},{51,21},{30,82}});
         checkpoint();
-        visit({{30,82}});
+        visit({{30,82},{93,145}});
         bool seen[128]={};
         for (uint8_t i=0;i<128;++i) {
             test.assert(storeRead(i,row) && row.id<128 && !seen[row.id],true,"distinct occupied slot");
