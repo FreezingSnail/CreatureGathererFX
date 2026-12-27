@@ -1,5 +1,9 @@
 #pragma once
 
+#include <fstream>
+#include <initializer_list>
+#include "collection_menu_test.hpp"
+#include "../src/creature/QuestCompanion.hpp"
 #include "test.hpp"
 #include "save_test.hpp"
 #include "fxdatatest/flag_operand.hpp"
@@ -135,9 +139,171 @@ void BeaconCheckpointTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+// One persistent run per starter. Replay the shipping VM handlers directly:
+// movement, combat and the acquisition paths for ordinary species are separate
+// proofs. Only the four special offers can add their respective companions.
+void OneSaveQuestTest(TestSuite &suite) {
+    Test test("All starters: 40 live quest cards and 128 species on one save");
+    constexpr uint8_t quests = 40;
+    extern uint16_t flag_zzzzzzzz_trial_water;
+    constexpr uint8_t chosen = 4, trainerWin = 3;
+    uint8_t directory[quests * 8] = {};
+    std::ifstream bank("fxdata/generated/questPages.bin", std::ios::binary);
+    std::ifstream scripts("fxdata/generated/scripts.bin", std::ios::binary);
+    bank.read(reinterpret_cast<char *>(directory), sizeof(directory));
+    test.assert(bool(bank && scripts), true, "generated quest directory and VM image");
+    if (!bank || !scripts) { suite.addTest(test); return; }
+    const auto oldBase = fxDataFake::dataBase;
+    uint8_t backup[sizeof(directory)];
+    memcpy(backup, fxDataFake::dataBytes, sizeof(backup));
+    ScriptVm vm;
+    uint8_t bytes[128] = {};
+    auto slot = [&](uint16_t index) {
+        dialogMenu.clear();
+        scripts.seekg(Chunk::scriptSlotOffset(index));
+        scripts.read(reinterpret_cast<char *>(bytes), sizeof(bytes));
+        test.assert(bool(scripts), true, "packed event slot");
+        return bytes;
+    };
+    // Identify an interaction by its target. The VM prefers stand over face
+    // for the paired entrances. Individual approach paths are tested in testvm.
+    struct Point { uint8_t x, y; };
+    auto visit = [&](std::initializer_list<Point> route) {
+        for (auto p : route) {
+            const auto tile = To1D(p.x, p.y);
+            gameState.playerLocation = tile;
+            vm.runLocal(slot(Chunk::chunkOfLocation(tile)), tile, tile, EventFacts());
+        }
+    };
+    auto checkpoint = [&]() {
+        uint8_t flags[sizeof(FLAG_BIT_ARRAY)];
+        memcpy(flags,gameState.flags,sizeof(flags));
+        SaveController::begin(GameState_t::WORLD);
+        for (int i=0; i<256 && gameState.state==GameState_t::SAVING; ++i) SaveController::advance();
+        test.assert(gameState.state,GameState_t::WORLD,"save completed");
+        memset(gameState.flags,0,sizeof(flags));
+        memset(&worldProgress(),0,sizeof(WorldProgress));
+        player = Player();
+        test.assert(SaveController::load(),true,"reload committed save");
+        test.assert(memcmp(gameState.flags,flags,sizeof(flags)),0,"all story bytes round-trip");
+    };
+    const uint8_t starters[] = {0,3,6};
+    const uint8_t companions[] = {91,67,116,104};
+    for (uint8_t choice=0; choice<3; ++choice) {
+        save_test_detail::fresh();
+        player = Player();
+        gameState.state = GameState_t::WORLD;
+        memset(gameState.flags,0,sizeof(FLAG_BIT_ARRAY));
+        memset(&worldProgress(),0,sizeof(WorldProgress));
+        SaveController::seedEmptyParty();
+        LureZone::boxReset();
+        visit({{81,77}});
+        fxDataFake::dataBase = Rewards::offerSpecies;
+        memcpy(fxDataFake::dataBytes,starters,sizeof(starters));
+        fxDataFake::dataBytes[Rewards::offerLevel - Rewards::offerSpecies] = 3;
+        uint8_t assigned = 255;
+        test.assert(LureZone::boxCommit({2,0,choice,starters[choice]},assigned),
+                    LureZone::BoxResult::Stored,"guide gift funds starter");
+        vm.runGlobal(slot(Chunk::GLOBAL_SCRIPT_SLOT_BASE+chosen),EventFacts());
+        auto win = [&](uint8_t row) {
+            EventFacts facts;
+            facts.trainer = row;
+            vm.runGlobal(slot(Chunk::GLOBAL_SCRIPT_SLOT_BASE+trainerWin),facts);
+        };
+        // Trail, Field Clinic, Harbor watch, Beacon, and the two cider rooms.
+        visit({{85,75},{63,78},{48,71}});
+        win(92);
+        visit({{47,70},{83,136},{84,135},{85,134},{87,134},{89,134},{89,133},{22,9},
+               {29,75},{38,9},{19,73},{23,216},{19,73},{27,77}});
+        win(0); win(88);
+        visit({{29,55},{30,54},{19,136},{21,134},{18,133},{23,133},{39,135},{34,136},
+               {35,134},{40,133},{40,136},{44,141},{42,143},{46,143},{29,55},{22,53}});
+        checkpoint();
+        // River Forks, Rootheart, Market and the Seed Bank.
+        visit({{21,25},{27,29},{52,29},{59,24},{98,135},{98,135},{98,135},{105,134},
+               {105,134},{54,9}});
+        win(38);
+        visit({{66,29},{74,30},{71,215},{76,31},{109,26},{116,133},{116,137},{113,135},
+               {70,9},{101,26}});
+        win(15);
+        visit({{125,26},{136,30},{115,27},{86,9},{151,34},{50,134},{52,134},{53,133},
+               {54,135},{56,137},{56,134},{57,133}});
+        win(49);
+        visit({{148,45},{142,48}});
+        win(10);
+        // Echo Vault, its bonus, Hidden Constellation, then Chime and the Orrery.
+        visit({{149,57},{151,57},{135,133},{129,133},{132,133},{136,133},{146,135},
+               {152,134},{148,134},{149,133},{27,141},{24,141},{21,141},{24,141},{27,141},
+               {102,9},{124,69},{149,57},{152,158},{55,141},{57,141},{58,143},{60,143},
+               {54,143},{124,69},{149,165},{111,165}});
+        win(31);
+        // Postgame island circuit, salvage, Moon Garden, Dawn and remaining favors.
+        visit({{97,73},{76,73},{99,57},{67,64},{71,44},{102,46},{54,41},{66,135},
+               {70,135},{72,133},{48,47},{123,56},{131,141},{134,141},{141,141},
+               {144,141},{156,142},{149,144},{145,144},{140,144},{135,144},{120,60},
+               {123,56},{131,141},{134,141},{141,141},{144,141},{152,142},{44,77},
+               {48,71},{52,29},{27,29},{148,45}});
+        // Cistern, hidden grove and the five Huskfield desks.
+        visit({{110,210},{10,142},{10,142},{13,141},{14,143},{14,143},{16,141},
+               {141,212},{22,152},{21,151},{22,148},{23,149},{25,149},{24,151},
+               {26,153},{27,152},{28,151},{27,150},{28,149},
+               {82,141},{85,141},{90,141},{93,141},{98,141}});
+        checkpoint();
+        test.assert(flag_zzzzzzzz_trial_water >= 120 && getFlagById(gameState, flag_zzzzzzzz_trial_water),
+                    true, "highest story byte contains the earned cistern flag");
+        visit({{27,77},{22,53},{149,165},{152,142}});
+        StoreRecord row;
+        for (uint8_t i=0;i<4;++i)
+            test.assert(storeRead(i+1,row) && row.id==companions[i] && levelFromExp(row.exp)==5,
+                        true,"one companion in each slot");
+        test.assert(storeRead(5,row) && row.id==255,true,"reload blocks duplicate offers");
+        // Exercise the store and journal independently of encounter balance.
+        for (uint8_t id=0; id<128; ++id) {
+            if (id==starters[choice] || isQuestCompanion(id)) continue;
+            row=save_test_detail::creature();
+            row.id=id;
+            test.assert(storeAdd(row,assigned),true,"each remaining species fits");
+            if (assigned%16==15) checkpoint();
+        }
+        test.assert(player.party[0].id,starters[choice],"starter remains in party");
+        test.assert(storeAdd(row,assigned),false,"collection is full");
+        bool seen[128]={};
+        for (uint8_t i=0;i<128;++i) {
+            test.assert(storeRead(i,row) && row.id<128 && !seen[row.id],true,"distinct occupied slot");
+            if(row.id<128) seen[row.id]=true;
+            test.assert(speciesStatus(i),uint8_t('O'),"compendium owned after reload");
+        }
+        fxDataFake::dataBase = questPages;
+        memcpy(fxDataFake::dataBytes,directory,sizeof(directory));
+        collection_menu_test_detail::closeWorldMenu();
+        auto press=[](uint8_t key){collectionMenuWorldInput(key,true,LureZone::inventory());};
+        press(INVENTORY_MENU_B); press(INVENTORY_MENU_DOWN); press(INVENTORY_MENU_DOWN);
+        press(INVENTORY_MENU_A); press(INVENTORY_MENU_RIGHT);
+        for (uint8_t i=0;i<quests;++i) {
+            const auto *entry=directory+8*i;
+            uint8_t count=0;
+            while(count<7 && entry[count+1]!=255) ++count;
+            collectionMenuWorldDraw(LureZone::inventory());
+            test.assert(fxDataFake::lastDataAddress,questPages+sizeof(directory)+(entry[0]+count)*1024UL,
+                        "completed quest "+std::to_string(i+1));
+            press(INVENTORY_MENU_DOWN);
+        }
+        collection_menu_test_detail::closeWorldMenu();
+    }
+    fxDataFake::dataBase=oldBase;
+    memcpy(fxDataFake::dataBytes,backup,sizeof(backup));
+    memset(gameState.flags,0,sizeof(FLAG_BIT_ARRAY));
+    dialogMenu.clear();
+    player = Player();
+    LureZone::boxReset();
+    save_test_detail::fresh();
+    suite.addTest(test);
+}
+
 void ChunkSuite(TestRunner &runner) {
     TestSuite suite = TestSuite("Chunk Suite");
     ChunkTest(suite);
     BeaconCheckpointTest(suite);
+    OneSaveQuestTest(suite);
     runner.addTestSuite(suite);
 }
