@@ -120,11 +120,6 @@ to_id = 80
 level = 16
 
 [[evolution.edge]]
-from_id = 57
-to_id = 116
-level = 16
-
-[[evolution.edge]]
 from_id = 64
 to_id = 65
 level = 14

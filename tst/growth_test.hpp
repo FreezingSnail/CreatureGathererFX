@@ -230,8 +230,8 @@ void GrowthLearnMaskTest(TestSuite &suite) {
 void GrowthLaterEdgeTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(50),
-                "six starter edges and 44 regional edges");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(49),
+                "six starter edges and 43 regional edges");
     for (uint8_t i = 6; i < CreatureEvolution::kEdgeCount; ++i) {
         const uint8_t id = EvolutionFixture::evolutionSource[i];
         const uint8_t level = EvolutionFixture::evolutionLevel[i];

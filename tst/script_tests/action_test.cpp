@@ -1,4 +1,5 @@
 #include "action_test.hpp"
+#include "../../src/creature/QuestCompanion.hpp"
 #include "../fxdatatest/flag_operand.hpp"
 #include <cstring>
 
@@ -143,7 +144,7 @@ namespace LureZone {
 bool grantCompanion(uint8_t species) {
     ++companionRequests;
     companionSpecies = species;
-    return companionAllowed && (species == 91 || species == 67);
+    return companionAllowed && isQuestCompanion(species);
 }
 void clear() { ++stubClearLureCalls; }
 } // namespace LureZone

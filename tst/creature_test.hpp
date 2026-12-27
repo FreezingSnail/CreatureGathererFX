@@ -216,8 +216,8 @@ void installEvolutionEdges() {
 void CreatureEvolutionEdgeTest(TestSuite &t) {
     Test test = Test(__func__);
     installEvolutionEdges();
-    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(50),
-                "six starter edges and 44 regional edges");
+    test.assert(CreatureEvolution::kEdgeCount, static_cast<uint8_t>(49),
+                "six starter edges and 43 regional edges");
     test.assert(CreatureEvolution::targetFor(0, 8), static_cast<uint8_t>(1),
                 "the first link 0 -> 1 at its threshold");
     test.assert(CreatureEvolution::targetFor(1, 16), static_cast<uint8_t>(2),

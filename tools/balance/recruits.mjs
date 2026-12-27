@@ -5,14 +5,29 @@ import assert from 'node:assert/strict'
 // Read the exact on-face grant from the same slot the player approaches.
 // A sighting on an opponent team does not count as a source.
 export function beaconGrant(cart,addr){
-  return companionGrant(cart,addr,27,77,91,4,64,128,'Beacon')
+  return companionGrant(cart,addr,27,77,91,'flag_zz_beacon','flag_zz_buoy','Beacon')
 }
 
 export function ciderGrant(cart,addr){
-  return companionGrant(cart,addr,22,53,67,5,8,128,'Caramel')
+  return companionGrant(cart,addr,22,53,67,'flag_zzz_cider_caramel','flag_zzz_cider_sugar','Caramel')
 }
 
-function companionGrant(cart,addr,x0,y0,id,byte,required,claimed,label){
+export function moonGrant(cart,addr){
+  return companionGrant(cart,addr,152,142,104,'flag_zzzz_moon_dawn','flag_zzzz_moon_lily','Dawn')
+}
+
+export function echoGrant(cart,addr){
+  return companionGrant(cart,addr,149,165,116,'flag_zzzzz_voice_chime','flag_zzzzz_voice_song','Chime')
+}
+
+const flags=Object.fromEntries([...readFileSync(new URL('../../fxdata/generated/flags.hpp',import.meta.url),'utf8')
+  .matchAll(/uint16_t (flag_\w+) = (\d+);/g)].map(([,key,value])=>[key,Number(value)]))
+function flag(key){
+  assert.ok(flags[key]>=0&&flags[key]<128,key)
+  return [flags[key]>>3,1<<(flags[key]&7)]
+}
+
+function companionGrant(cart,addr,x0,y0,id,required,claimed,label){
   const slot=addr.scripts+((y0>>2)*32+(x0>>3))*128
   const end=slot+128
   assert.ok(end<=cart.length)
@@ -23,12 +38,12 @@ function companionGrant(cart,addr,x0,y0,id,byte,required,claimed,label){
     const body=cart.subarray(at+4,at+4+length)
     // Skip optional hints and require both stops before the grant.
     let start=0
-    for(const guard of [[14,byte,claimed],[15,byte,required]]){
+    for(const guard of [[14,...flag(claimed)],[15,...flag(required)]]){
       if(body[start+4]===1)start+=4+body[start+3]
       assert.deepEqual([...body.subarray(start,start+5)],[...guard,1,4],label+' grant guard')
       start+=5
     }
-    assert.deepEqual([...body.subarray(start,start+7)],[32,id,16,3,2,byte,claimed],label+' grant and claim')
+    assert.deepEqual([...body.subarray(start,start+7)],[32,id,16,3,2,...flag(claimed)],label+' grant and claim')
     return {id:body[start+1],offset:at+4+start}
   }
   assert.fail('missing '+label+' grant')
@@ -73,8 +88,8 @@ export function readRecruits(){
   const ids=new Set(offers.flat().map(o=>o.id))
   assert.equal(ids.size,99,'Regenerate the cart and review the recruit tables')
   for(const id of ids)if(edges[id])ids.add(edges[id].to)
-  const companions=[beaconGrant(cart,addr).id,ciderGrant(cart,addr).id]
-  assert.equal(ids.size,126)
+  const companions=[beaconGrant(cart,addr).id,ciderGrant(cart,addr).id,moonGrant(cart,addr).id,echoGrant(cart,addr).id]
+  assert.equal(ids.size,124)
   for(const id of companions){
     assert.ok(!ids.has(id),'companion leaked into renewable sources')
     ids.add(id)

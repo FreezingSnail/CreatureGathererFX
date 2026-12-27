@@ -34,12 +34,14 @@ const regions = [
   {"name":"Starter Town","offers":[9,0,6,6,3,9,0,13,9,3,14,9],"special":[],"fields":[{"source":4,"bait":5,"ids":[6,3,14,74]}]},
   {"name":"Shellstone Bay","offers":[86,41,44,6,40,17,81,84,42,84,89,43],"special":[{"lure":"Tooth","ids":[45,89,43]}],"fields":[{"source":0,"bait":5,"ids":[40,17,42,83]},{"source":0,"bait":13,"ids":[81,41,99]},{"source":1,"bait":5,"ids":[70,96,94]},{"source":5,"bait":11,"ids":[72,30,127]},{"source":10,"bait":13,"ids":[18,41]},{"source":10,"bait":18,"ids":[47]}]},
   {"name":"Huskfield Village","offers":[64,33,25,12,32,15,64,16,32,33,39,26],"special":[{"lure":"Sap","ids":[64,32,39]},{"lure":"Mushroom","ids":[34,39,25]},{"lure":"Moonbloom","ids":[66,65,117]}],"fields":[{"source":6,"bait":5,"ids":[89,17,87]},{"source":6,"bait":12,"ids":[40,101]}]},
-  {"name":"Dewcap Grove","offers":[77,37,75,35,77,75,68,19,37,60,20,35],"special":[{"lure":"Honeycomb","ids":[36,68,75]},{"lure":"Quartz","ids":[61,36,38]},{"lure":"Old Seed","ids":[29,107,104]}],"fields":[]},
+  {"name":"Dewcap Grove","offers":[77,37,75,35,77,75,68,19,37,60,20,35],"special":[{"lure":"Honeycomb","ids":[36,68,75]},{"lure":"Quartz","ids":[61,36,38]},{"lure":"Old Seed","ids":[29,107,80]}],"fields":[]},
   {"name":"Market City","offers":[21,56,55,22,11,23,53,56,125,54,57,10],"special":[],"fields":[{"source":7,"bait":16,"ids":[113,114,115]},{"source":8,"bait":5,"ids":[14,81,40]},{"source":8,"bait":16,"ids":[24,46]}]},
   {"name":"Crystal Cavern","offers":[92,48,27,49,92,24,50,28,108,51,92,48],"special":[{"lure":"Pearl","ids":[52,49,108]}],"fields":[{"source":9,"bait":17,"ids":[98,111,118]}]},
   {"name":"Fossil Grotto","offers":[58,105,63,44,84,42,31,105,59,62,58,31],"special":[{"lure":"Battery","ids":[63,105,59]},{"lure":"Scale","ids":[95,112,103]}],"fields":[{"source":2,"bait":5,"ids":[6,17,18]},{"source":2,"bait":21,"ids":[100,102]},{"source":3,"bait":18,"ids":[121,123,124]}]}
 ];
 function sourceFor(id) {
+ if (id === 104) return 'Starfall Crater · Offer Dawn at the Moon Garden shrine';
+ if (id === 116) return 'Reliquary · Offer Chime beside the west stair';
  if (id === 67) return 'Shellstone Bay · Offer Caramel at the fir west of Gil';
  if (id === 91) return 'Shellstone Bay · Offer Beacon at the lighthouse overlook';
  const types = ['Bell', 'Sponge', 'Dandelion', 'Acorn'];

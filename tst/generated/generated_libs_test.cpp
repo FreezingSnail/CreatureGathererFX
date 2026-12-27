@@ -16,6 +16,7 @@
 //
 // Usage: generated_libs_test <repo-root> [layout] [header] [image]
 
+#include "../../fxdata/generated/flags.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -1332,11 +1333,11 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         return false;
     }
     const std::set<uint8_t> trainingOnly{
-        1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79, 80,
-        82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126
+        1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79,
+        82, 85, 88, 90, 93, 97, 106, 109, 110, 119, 120, 122, 126
     };
     for (uint8_t id = 0; id < 128; ++id) {
-        if (id == 91 || id == 67) continue; // Check companions after evolution.
+        if (id == 91 || id == 67 || id == 104 || id == 116) continue; // Check companions after evolution.
         if (available.count(id) == trainingOnly.count(id)) {
             error = (trainingOnly.count(id) ? "training-only visitor " : "missing direct recruit ") +
                     std::to_string(id);
@@ -1361,27 +1362,27 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         }
     } while (available.size() != previous);
     // Count only an on-face grant behind the claim and delivery guards.
-    auto companion = [&](uint8_t x, uint8_t y, uint8_t id, uint8_t byte,
+    auto companion = [&](uint8_t x, uint8_t y, uint8_t id, int approach,
                          uint8_t required, uint8_t claimed) {
         const auto slot = *scripts + ((y >> 2) * 32u + (x >> 3)) * 128u;
-        if (available.count(id) || !inside(slot, 128) || !(tile(x, y - 1) & 0x0400))
+        if (available.count(id) || !inside(slot, 128) || !(tile(x, y + approach) & 0x0400))
             return false;
         for (uint32_t at = slot; at + 4 <= slot + 128 && data[at]; ) {
             const auto end = at + 4 + data[at + 3];
             if (end > slot + 128) return false;
             if (data[at] == 2 && data[at + 1] == x && data[at + 2] == y) {
                 auto pos = at + 4;
-                auto guard = [&](uint8_t op, uint8_t mask) {
+                auto guard = [&](uint8_t op, uint8_t flag) {
                     if (pos + 5 <= end && data[pos + 4] == 1)
                         pos += 4 + data[pos + 3]; // optional hint
-                    const uint8_t stop[] = {op, byte, mask, 1, 4};
+                    const uint8_t stop[] = {op, uint8_t(flag >> 3), uint8_t(1 << (flag & 7)), 1, 4};
                     if (pos + sizeof(stop) > end ||
                         !std::equal(stop, stop + sizeof(stop), data.begin() + pos))
                         return false;
                     pos += sizeof(stop);
                     return true;
                 };
-                const uint8_t grant[] = {32, id, 16, 3, 2, byte, claimed};
+                const uint8_t grant[] = {32, id, 16, 3, 2, uint8_t(claimed >> 3), uint8_t(1 << (claimed & 7))};
                 if (!guard(14, claimed) || !guard(15, required) || pos + sizeof(grant) > end ||
                     !std::equal(grant, grant + sizeof(grant), data.begin() + pos))
                     return false;
@@ -1392,8 +1393,11 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         }
         return false;
     };
-    if (!companion(27, 77, 91, 4, 64, 128) || !companion(22, 53, 67, 5, 8, 128)) {
-        error = "BuoyBud or SugarGlass has a renewable source or invalid quest grant";
+    if (!companion(27, 77, 91, -1, flag_zz_beacon, flag_zz_buoy) ||
+        !companion(22, 53, 67, -1, flag_zzz_cider_caramel, flag_zzz_cider_sugar) ||
+        !companion(152, 142, 104, 1, flag_zzzz_moon_dawn, flag_zzzz_moon_lily) ||
+        !companion(149, 165, 116, 1, flag_zzzzz_voice_chime, flag_zzzzz_voice_song)) {
+        error = "companion has a renewable source or invalid quest grant";
         return false;
     }
     if (available.size() != 128) {

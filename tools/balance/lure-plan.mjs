@@ -7,7 +7,7 @@ export const lures=['Spirit','Water','Wind','Earth','Amber','Pearl','Honeycomb',
 
 // Vacate exactly the nine final visitor slots, keeping all ordinary trios distinct.
 const replacements=new Map([[66,32],[65,33],[117,55],[95,24],[112,48],
-  [103,58],[107,59],[104,31],[29,35]])
+  [103,58],[107,59],[80,31],[29,35]])
 
 // Each row describes a station visit. Only that visitor on that visit can
 // be released for the indicated lure. Other visitors can only be kept.
@@ -23,7 +23,7 @@ const visits=[
   [3,'Honeycomb',[36,68,75],36,'Moonlight'],
   [6,'Static',[63,105,59],63,'Ancient'],
   [1,'Ancient',[45,89,43],45,'Abyss'],
-  [3,'Elder',[29,107,104]],
+  [3,'Elder',[29,107,80]],
   [2,'Moonlight',[66,65,117]],
   [6,'Abyss',[95,112,103]]
 ]

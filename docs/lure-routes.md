@@ -28,7 +28,7 @@ Dewcap | Dandelion | DustBun, Billow, Sporeling | —
 Dewcap | Acorn | SaplingSage, Howl, DewBud | SaplingSage → Mushroom
 Dewcap | Honeycomb | NectarBloom, DustBun, Puffpin | NectarBloom → Moonbloom
 Dewcap | Quartz | GroveKeeper, NectarBloom, SporeKeeper | GroveKeeper → Old Seed
-Dewcap | Old Seed | Dragon, FernPrint, LilyStar | —
+Dewcap | Old Seed | Dragon, FernPrint, SporeKing | —
 Market | Bell | Item1, ChimeSeed, StaticMite | —
 Market | Sponge | Item2, Cuircuit, Zip | Cuircuit → Battery
 Market | Dandelion | Tuftling, ChimeSeed, Whiff | —

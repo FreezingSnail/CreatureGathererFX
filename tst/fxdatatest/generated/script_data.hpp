@@ -5,7 +5,7 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 78, { 0x01, 0x73, 0x0B, 0x04 } },
+    { 1074, { 0x01, 0x92, 0x85, 0x04 } },
 };
 constexpr uint16_t scriptSlotFixtureCount = 1;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
@@ -98,6 +98,25 @@ constexpr uint8_t flag_zzz_won_clinic = 67;
 constexpr uint8_t flag_zzz_won_herbs = 68;
 constexpr uint8_t flag_zzz_won_medic = 69;
 constexpr uint8_t flag_zzz_won_wheel = 70;
+constexpr uint8_t flag_zzzz_moon_best = 71;
+constexpr uint8_t flag_zzzz_moon_cutting = 72;
+constexpr uint8_t flag_zzzz_moon_dawn = 73;
+constexpr uint8_t flag_zzzz_moon_dirty = 74;
+constexpr uint8_t flag_zzzz_moon_lily = 75;
+constexpr uint8_t flag_zzzz_moon_turn = 76;
+constexpr uint8_t flag_zzzzz_voice_a = 77;
+constexpr uint8_t flag_zzzzz_voice_ada = 78;
+constexpr uint8_t flag_zzzzz_voice_arches = 79;
+constexpr uint8_t flag_zzzzz_voice_b = 80;
+constexpr uint8_t flag_zzzzz_voice_c = 81;
+constexpr uint8_t flag_zzzzz_voice_chime = 82;
+constexpr uint8_t flag_zzzzz_voice_d = 83;
+constexpr uint8_t flag_zzzzz_voice_key = 84;
+constexpr uint8_t flag_zzzzz_voice_pearl = 85;
+constexpr uint8_t flag_zzzzz_voice_refrain = 86;
+constexpr uint8_t flag_zzzzz_voice_reserve = 87;
+constexpr uint8_t flag_zzzzz_voice_song = 88;
+constexpr uint8_t flag_zzzzz_voice_stars = 89;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

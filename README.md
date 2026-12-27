@@ -100,7 +100,7 @@ Only a successful KEEP spends the lure. The tools stay with you.
 
 To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
-A releases that individual and B cancels. Party members, BuoyBud and SugarGlass are protected.
+A releases that individual and B cancels. Party members and all four quest companions are protected.
 The Compendium remembers ownership. SAVE records the change. See the
 [collection effort study](docs/collection-effort.md) for a route to all 128.
 
@@ -148,7 +148,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `0688757` or newer to build the field
+Use CreatureGathererTools commit `ded2a35` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
@@ -460,6 +460,17 @@ room, and you can finish them in either order. Open the chest in the east,
 show Gil the Amber Apple after helping Bram and take the Caramel offering
 to the fir beside the basket west of the mill. Face the fir and press A
 to recruit SugarGlass.
+
+After the seven captains, visit Starfall Crater. Follow the Moon Garden
+rings to find a cutting. Soli gives you Dawn once you have also solved
+the herbalist sprouts and recovered the Heartseed. Offer Dawn at the
+garden shrine to invite LilyStar.
+
+Ask Ada about Echo Vault and recover the Echo Pearl. Solve Hidden
+Constellation in the Reliquary and return to Pax for Chime. Offer it at
+the bell pedestal beside the west stair to invite Carillon. Last Refrain
+is a separate bonus in Echo Vault. Clear it and Cider Reserve to earn
+the Cellar Key badge from Crystal Club.
 
 Three roadside rooms award medicine. The Meadow Field Clinic opens after
 the Trail captain. Take the ten-step route for Swift Steps. At the River

@@ -228,6 +228,246 @@ inline void OpenBayTest(TestRunner &runner) {
         }
     }
     suite.addTest(cider);
+    Test moon("Moon Garden and Dawn");
+    {
+        extern uint16_t flag_zzzz_moon_best, flag_zzzz_moon_cutting, flag_zzzz_moon_dawn;
+        extern uint16_t flag_zzzz_moon_lily, flag_zzz_visit_herbs, flag_heartseed;
+        extern uint8_t companionSpecies;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const auto use = [&](int x, int y, int tx = 0, int ty = 0) {
+            const auto target = To1D(x,y);
+            const auto here = tx ? target : To1D(x,y+1);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(moon, r, tx ? EventRequestKind::Warp : EventRequestKind::None,
+                          tx, ty, 0, "garden action");
+        };
+        resetState(To1D(123,57));
+        companionRequests = 0;
+        companionAllowed = false;
+        for (bool clean : {false,true}) {
+            use(123,56,130,143);
+            if (!clean) use(129,141,130,143);
+            use(131,141,135,143);
+            use(134,141,140,143);
+            use(141,141,145,143);
+            use(144,141,150,143);
+            if (!clean) {
+                item::inventoryAdd(player.inventory, item::ItemKind::Lure, 20, 255);
+                use(156,142);
+                moon.assert(has(flag_zzzz_moon_cutting), false, "full stack permits retry");
+                item::inventoryClear(player.inventory);
+            }
+            use(156,142);
+            moon.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 20), 1, "one Moonbloom");
+            moon.assert(has(flag_zzzz_moon_cutting), true, "keep early cutting");
+            use(152,142);
+            moon.assert(companionRequests, 0, "shrine requires Dawn");
+            use(149,144,145,143);
+            use(145,144,140,143);
+            use(140,144,135,143);
+            use(135,144,130,143);
+            moon.assert(has(flag_zzzz_moon_best), clean, "eight clean crossings");
+            use(130,145,123,57);
+        }
+        for (uint16_t id : {flag_zzz_visit_herbs, flag_heartseed, uint16_t(kFlagFossilComplete)}) {
+            use(120,60);
+            moon.assert(has(flag_zzzz_moon_dawn), false, "other errands still required");
+            setFlagById(gameState,id);
+        }
+        use(120,60);
+        moon.assert(has(flag_zzzz_moon_dawn), true, "early cutting credited");
+        use(152,142);
+        moon.assert(has(flag_zzzz_moon_lily), false, "failed storage permits retry");
+        companionAllowed = true;
+        use(152,142);
+        use(152,142);
+        moon.assert(has(flag_zzzz_moon_lily), true, "LilyStar joined");
+        moon.assert(companionSpecies, 104, "Dawn attracts LilyStar");
+        moon.assert(companionRequests, 2, "successful storage closes shrine");
+    }
+    suite.addTest(moon);
+
+    Test echo("Echo Vault, Cider Reserve, Hidden Constellation and Chime");
+    {
+        extern uint16_t flag_zzzzz_voice_ada, flag_zzzzz_voice_arches, flag_zzzzz_voice_pearl;
+        extern uint16_t flag_zzzzz_voice_stars, flag_zzzzz_voice_refrain, flag_zzzzz_voice_reserve;
+        extern uint16_t flag_zzzzz_voice_chime, flag_zzzzz_voice_song, flag_zzzzz_voice_key;
+        extern uint16_t flag_zzz_cider_apple;
+        extern uint8_t companionSpecies;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const auto plate = [&](uint16_t p) {
+            return TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE;
+        };
+        // Every stop must have a walkable approach without pressing another plate.
+        const auto reachable = [&](uint16_t start, uint16_t goal) {
+            std::queue<uint16_t> q;
+            std::vector<bool> visited(tiles.size());
+            q.push(start);
+            visited[start] = true;
+            while (!q.empty()) {
+                const uint16_t p = q.front();
+                q.pop();
+                if (p == goal) return true;
+                const auto visit = [&](uint16_t to) {
+                    if (!visited[to] && TileProps::hasTileProp(tiles[to], TileProps::PROP_WALKABLE)
+                        && (to == goal || !plate(to))) {
+                        visited[to] = true;
+                        q.push(to);
+                    }
+                };
+                if (p % 256) visit(p - 1);
+                if (p % 256 < 255) visit(p + 1);
+                if (p >= 256) visit(p - 256);
+                if (p < 65536 - 256) visit(p + 256);
+            }
+            return false;
+        };
+        const auto dispatch = [&](uint16_t here, uint16_t target, uint16_t warp,
+                                  const char *prefix = nullptr, uint8_t pages = 1) {
+            const auto label = prefix ? prefix : "vault travel";
+            echo.assert(reachable(gameState.playerLocation, here), true, label);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(echo, r, warp ? EventRequestKind::Warp : EventRequestKind::None,
+                          warp & 255, warp >> 8, 0, label);
+            echo.assert(dialogMenu.dialogCount, prefix ? pages : 0, label);
+            if (prefix && dialogMenu.dialogCount) echo.assert(textString(dialogText(0)).find(prefix) == 0, true, label);
+            if (warp) {
+                echo.assert(TileProps::hasTileProp(tiles[warp], TileProps::PROP_WALKABLE),
+                             true, "vault warp landing is walkable");
+                gameState.playerLocation = warp;
+            }
+        };
+        const auto step = [&](int x, int y, int tx, int ty, const char *text = nullptr, uint8_t count = 1) {
+            const auto p = To1D(x,y);
+            dispatch(p, p, tx ? To1D(tx,ty) : 0, text, count);
+        };
+        const auto pax = [&](const char *text, uint8_t pages = 1) {
+            gameState.playerLocation = To1D(126,71);
+            dispatch(To1D(124,70), To1D(124,69), 0, text, pages);
+        };
+        const auto badge = [&](const char *text) {
+            gameState.playerLocation = To1D(99,10);
+            dispatch(To1D(102,10), To1D(102,9), 0, text);
+        };
+        const auto bell = [&](const char *text, uint8_t requests, bool claimed) {
+            gameState.playerLocation = To1D(151,165);
+            dispatch(To1D(149,166), To1D(149,165), 0, text);
+            echo.assert(companionRequests, requests, "Chime store attempts");
+            if (requests) echo.assert(companionSpecies, 116, "Chime attracts Carillon");
+            echo.assert(has(flag_zzzzz_voice_song), claimed, "only successful additions count");
+        };
+        for (bool early : {false,true}) {
+            resetState(To1D(151,58));
+            companionAllowed = false;
+            companionRequests = 0;
+            companionSpecies = 0;
+            bell("A silent bell.", 0, false);
+            pax("Ask Climber Ada");
+            if (!early) {
+                gameState.playerLocation = To1D(151,58);
+                dispatch(To1D(149,58), To1D(149,57), 0, "Climber Ada here.", 2);
+                pax("Find Echo Pearl");
+            }
+            gameState.playerLocation = To1D(151,58);
+            dispatch(To1D(151,58), To1D(151,57), To1D(132,136));
+            step(136,133,145,136);
+            step(146,135,152,133);
+            step(152,134,148,136);
+            dispatch(To1D(148,135), To1D(148,134), 0, "Try three echoes.");
+            step(149,133,24,144);
+            step(27,141,0,0,"Check the chest.");
+            step(24,145,149,134);
+            step(148,137,145,136);
+            step(145,137,136,134);
+            step(135,133,132,136,"One echo.");
+            step(132,133,132,136,"Start again.");
+            step(129,133,132,136,"Start again.");
+            echo.assert(has(flag_zzzzz_voice_arches), false, "wrong arch order resets");
+            step(135,133,132,136,"One echo.");
+            step(129,133,132,136,"Two echoes.");
+            step(132,133,132,136,"The stair opens!");
+            step(136,133,145,136);
+            step(146,133,152,136);
+            step(151,136,145,136);
+            step(146,135,152,133);
+            step(152,134,148,136);
+            dispatch(To1D(148,135), To1D(148,134), 0, "Echo Pearl!", 2);
+            dispatch(To1D(148,135), To1D(148,134), 0, "Pearl recovered.");
+            echo.assert(has(flag_zzzzz_voice_pearl), true, "the Echo Pearl survives a revisit");
+            if (!early) {
+                step(149,133,24,144);
+                step(27,141,24,144,"One echo.");
+                step(21,141,24,144,"Start again.");
+                echo.assert(has(flag_zzzzz_voice_refrain), false, "wrong refrain resets");
+                step(27,141,24,144,"One echo.");
+                step(24,141,24,144,"Two echoes.");
+                step(21,141,24,144,"Three echoes.");
+                step(24,141,24,144,"Four echoes.");
+                step(27,141,149,134,"Last Refrain!");
+                echo.assert(has(flag_zzzzz_voice_refrain), true, "refrain earned");
+                echo.assert(has(flag_zzzzz_voice_stars), false, "refrain is separate from constellation");
+            }
+            step(148,137,145,136);
+            step(145,137,136,134);
+            step(132,137,151,58);
+            if (!early) {
+                pax("Find hidden stars.",2);
+                echo.assert(has(flag_zzzzz_voice_chime), false, "Last Refrain never yields Chime");
+            }
+            gameState.playerLocation = To1D(105,167);
+            step(104,167,151,165);
+            dispatch(To1D(152,159), To1D(152,158), To1D(53,141));
+            echo.assert(reachable(To1D(53,141),To1D(54,144)),false,"no walking around the rings");
+            step(55,141,58,141);
+            step(57,141,57,143);
+            step(58,143,60,144);
+            step(60,143,54,144);
+            dispatch(To1D(54,144), To1D(54,143), 0, "Star chart found!", 2);
+            step(54,145,152,159);
+            step(151,166,105,167);
+            if (early) {
+                pax("Ask Climber Ada");
+                gameState.playerLocation = To1D(151,58);
+                dispatch(To1D(149,58), To1D(149,57), 0, "The Echo Pearl!",2);
+                echo.assert(has(flag_zzzzz_voice_refrain), false,"Carillon does not require bonus");
+            }
+            pax("Take this Chime!",2);
+            pax("Offer Chime by");
+            bell("Make room or SAVE.",1,false);
+            echo.assert(has(flag_zzzzz_voice_chime), true, "retry keeps token");
+            companionAllowed = true;
+            bell("Chime offered!",2,true);
+            bell("Carillon joined!",2,true);
+            pax("The eighth note!");
+            badge("Cider Reserve is");
+            gameState.playerLocation = To1D(39,136);
+            step(40,136,44,144);
+            step(44,141,0,0,"Check the chest.");
+            step(44,145,39,136);
+            setFlagById(gameState,flag_zzz_cider_apple);
+            step(40,136,44,144);
+            step(44,141,44,144,"One echo.");
+            step(46,143,44,144,"Start again.");
+            step(44,141,44,144,"One echo.");
+            step(42,143,44,144,"Two echoes.");
+            step(46,143,44,144,"Cider Reserve!");
+            step(44,145,39,136);
+            echo.assert(has(flag_zzzzz_voice_key),false,"no automatic badge");
+            if (early) badge("Last Refrain is");
+            else {
+                badge("Cellar Key");
+                echo.assert(has(flag_zzzzz_voice_key),true,"both bonuses earn Cellar Key at Crystal");
+            }
+        }
+    }
+    suite.addTest(echo);
+
 
     Test roadside("Roadside medicine rooms, mistakes and clean retries");
     {

@@ -3,7 +3,7 @@ replace = [
   { secret = 66,  with = 32 }, { secret = 65,  with = 33 },
   { secret = 117, with = 55 }, { secret = 95,  with = 24 },
   { secret = 112, with = 48 }, { secret = 103, with = 58 },
-  { secret = 107, with = 59 }, { secret = 104, with = 31 },
+  { secret = 107, with = 59 }, { secret = 80 , with = 31 },
   { secret = 29,  with = 35 },
 ]
 
@@ -18,7 +18,7 @@ special = [
   { item = 16, site = 6, visitors = [63, 105, 59] },   # Battery
   { item = 17, site = 3, visitors = [61, 36, 38] },   # Quartz
   { item = 18, site = 1, visitors = [45, 89, 43] },   # Tooth
-  { item = 19, site = 3, visitors = [29, 107, 104] }, # Old Seed
+  { item = 19, site = 3, visitors = [29, 107, 80] }, # Old Seed
   { item = 20, site = 2, visitors = [66, 65, 117] },  # Moonbloom
   { item = 21, site = 6, visitors = [95, 112, 103] }, # Scale
 ]

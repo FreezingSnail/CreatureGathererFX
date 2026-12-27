@@ -8,23 +8,23 @@ test('collection routes cover every starting form and all descendants',()=>{
   const owned=new Set(d.roots)
   for(const id of owned)if(d.edges[id])owned.add(d.edges[id].to)
   assert.equal(owned.size,128)
-  assert.equal(d.roots.length,78)
+  assert.equal(d.roots.length,79)
   assert.deepEqual(d.fields.map(f=>f.targets.length),[1,1,3,0,2,3,1,3,1,1,3,0,1,3,0,1])
-  assert.deepEqual(d.companions,[91,67])
-  assert.deepEqual(training(d),{wins:220,evolved:48,trainees:37})
-  assert.equal(training(d,1).wins,427)
+  assert.deepEqual(d.companions,[91,67,104,116])
+  assert.deepEqual(training(d),{wins:217,evolved:47,trainees:37})
+  assert.equal(training(d,1).wins,419)
 })
 
 test('each secret KEEP repeats all three DRAWs and batching reduces crossings',()=>{
   const paths=chains(d)
   assert.deepEqual(paths.map(p=>p.sites),[[1,5,3,3],[0,2,3,2],[4,6,1,6]])
-  assert.deepEqual(paths.map(p=>p.ids.length),[3,2,3])
+  assert.deepEqual(paths.map(p=>p.ids.length),[2,2,3])
   assert.deepEqual(paths[1].ids,[66,117])
   for(const p of paths){
     assert.equal(p.batched.length,p.ids.length*4)
     assert.deepEqual(p.unbatched.toSorted(),p.batched.toSorted())
   }
-  assert.equal(crossings(paths.flatMap(p=>p.unbatched)),82)
+  assert.equal(crossings(paths.flatMap(p=>p.unbatched)),74)
   assert.equal(crossings(paths.flatMap(p=>p.batched)),32)
 })
 
@@ -40,7 +40,7 @@ test('each field lists every distinct choice once, with one KEEP per required fo
   }
   const s=study(d)
   assert.equal(s.fieldKeeps,24)
-  assert.equal(s.records,78)
+  assert.equal(s.records,79)
   assert.equal(s.releases,0)
   assert.equal(new Set(d.fields.flatMap(f=>f.targets)).size,24)
   assert.equal(new Set(d.fields.map(f=>f.site)).size,11)
@@ -60,10 +60,10 @@ test('special bait costs one complete DRAW path per field recruit',()=>{
     assert.equal(input<4?3*input+2:input+8,bait)
   }
   assert.equal(s.fieldDraws,26)
-  assert.equal(s.secretDraws,24)
-  assert.equal(s.stationKeeps,51)
-  assert.equal(s.visits,101)
-  assert.equal(s.common,75)
+  assert.equal(s.secretDraws,21)
+  assert.equal(s.stationKeeps,50)
+  assert.equal(s.visits,97)
+  assert.equal(s.common,74)
 })
 
 test('published effort report is current',()=>{

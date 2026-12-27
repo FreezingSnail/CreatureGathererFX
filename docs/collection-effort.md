@@ -1,8 +1,8 @@
 # Collection effort for all 128 species
 
-The goal is **128 species ever owned**. Stations and fields offer 99 species directly. Two companions join through quests. The other 27 require evolution. One copy of each of the 78 starting forms covers all 50 evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.
+The goal is **128 species ever owned**. Stations and fields offer 99 species directly. Four companions join through quests. The other 25 require evolution. One copy of each of the 79 starting forms covers all 49 evolution targets. Keep a copy until it evolves. Evolution preserves its earlier Compendium entry and reuses the same storage slot.
 
-This route uses **78 records and 0 releases**. The starter covers one of 44 starting forms at common stations. Another 8 need secret lures and 24 require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.
+This route uses **79 records and 0 releases**. The starter covers one of 44 starting forms at common stations. Another 7 need secret lures and 24 require fishing or excavation. At 128 occupied slots, [release a spare](../src/engine/menu/CollectionMenu.cpp) before recruiting again.
 
 ## The wandering buoy
 
@@ -11,6 +11,12 @@ Deliver Nellie’s report to Pella. Talk to Keeper Bram at Shellstone and ring t
 ## Cider Cellar
 
 After meeting Keeper Bram and ringing the Signal Bell, visit Gil at Shellstone’s cider mill. Start both presses, collect the Amber Apple and bring it back to Gil. Offer his Caramel at the fir west of the mill to recruit SugarGlass. Like BuoyBud, SugarGlass cannot be released.
+
+## Moon Garden and the Reliquary
+
+Wake the High Woods sprouts, recover the Heartseed and defeat all seven captains. Bring Soli the Moon Garden cutting for Dawn. Offer it at the garden shrine for LilyStar. An early cutting still counts.
+
+Talk to Climber Ada, collect the Echo Pearl and find the hidden stars. Pax at the Grotto ruins gives Chime. Offer it beside the Reliquary west stair to recruit Carillon. BoughBell no longer evolves.
 
 ## Field choices
 
@@ -47,18 +53,18 @@ Quartz | 3 | Bell | EchoPearl at Shellstone → GeodeGuard at Crystal
 
 ## Repeat visits and travel
 
-Old Seed and Scale each need three runs. Moonbloom needs two because Syrupip evolves into HoneyPot. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost 32 visits. All reveals are immediate.
+Scale needs three runs. Old Seed and Moonbloom need two each because SporeKeeper and Syrupip evolve into their remaining visitors. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost 28 visits. All reveals are immediate.
 
 - Bell — Shellstone → Crystal → Dewcap → Dewcap
 - Dandelion — Trail → Huskfield → Dewcap → Huskfield
 - Sponge — Market → Grotto → Shellstone → Grotto
 
-The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes 82 adjacent region crossings. Stocking the lures for each route and repeating each stop before moving on cuts this to 32. This comparison covers only secret routes and excludes shortcuts and local travel.
+The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes 74 adjacent region crossings. Stocking the lures for each route and repeating each stop before moving on cuts this to 32. This comparison covers only secret routes and excludes shortcuts and local travel.
 
-After the free starter, the route takes 51 box KEEP visits, 24 secret DRAWs and 26 DRAWs for field bait. That gives 101 box visits plus 24 field visits. The 75 common lures needed for these visits take about 100 expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.
+After the free starter, the route takes 50 box KEEP visits, 21 secret DRAWs and 26 DRAWs for field bait. That gives 97 box visits plus 24 field visits. The 74 common lures needed for these visits take about 99 expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.
 
 ## Evolution and assumptions
 
-A separate training estimate starts after the captains with a fully evolved level-20 SquibbleSnail line. Train the remaining 37 evolving lines from their base forms, even when a later form was also caught. Two surviving trainees beside the lead require 220 Grotto wins for 48 evolutions. One trainee takes 427. This uses cubic thresholds, scaled XP, clamped average foe levels 14–16, one evolution check per win, level 3 station choices and upper field levels. Higher first thresholds train first, with no KOs. Campaign XP and overlapping GATHER wins can reduce extra battles.
+A separate training estimate starts after the captains with a fully evolved level-20 SquibbleSnail line. Train the remaining 37 evolving lines from their base forms, even when a later form was also caught. Two surviving trainees beside the lead require 217 Grotto wins for 47 evolutions. One trainee takes 419. This uses cubic thresholds, scaled XP, clamped average foe levels 14–16, one evolution check per win, level 3 station choices and upper field levels. Higher first thresholds train first, with no KOs. Campaign XP and overlapping GATHER wins can reduce extra battles.
 
 Regenerate with `node tools/balance/collection-effort.mjs > docs/collection-effort.md` after packing the cart.

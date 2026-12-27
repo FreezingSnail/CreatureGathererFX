@@ -138,6 +138,52 @@
     "done": ["You solved all three", "medicine rooms."]
   },
   {
+    "title": "Dawn bloom",
+    "reward": "LilyStar",
+    "steps": [
+      ["flag_zzz_visit_herbs", "Wake the sprouts at the", "High Woods herbalist."],
+      ["flag_heartseed", "Seek the Heartseed in", "the Dewcap stump."],
+      ["flag_fossil_complete", "Beat all seven captains.", "Finish at Fossil Grotto."],
+      ["flag_zzzz_moon_cutting", "Moon Garden at Starfall", "NE of Soli. A on rings."],
+      ["flag_zzzz_moon_dawn", "Bring the Moon Garden", "cutting to Soli."],
+      ["flag_zzzz_moon_lily", "Offer Dawn at the shrine", "inside Moon Garden."]
+    ],
+    "done": ["LilyStar followed the", "first light of dawn."]
+  },
+  {
+    "title": "Across the cliff",
+    "reward": "Echo Pearl",
+    "steps": [
+      ["flag_zzzzz_voice_ada", "Ask Ada about the arch", "at Cliff Walk."],
+      ["flag_zzzzz_voice_arches", "Walk the arches.", "Try three, one, two."],
+      ["flag_zzzzz_voice_pearl", "Vault rings 1 then 3.", "Open the middle chest."]
+    ],
+    "done": ["The Pearl still echoes.", "Tell Pax at the Grotto."]
+  },
+  {
+    "title": "The eighth note",
+    "reward": "Carillon",
+    "steps": [
+      ["flag_zzzzz_voice_ada", "Find Ada on Cliff Walk.", "Ask about the echoes."],
+      ["flag_zzzzz_voice_pearl", "Find the Echo Pearl.", "Look in Echo Vault."],
+      ["flag_zzzzz_voice_stars", "Reliquary west stair.", "Find the hidden stars."],
+      ["flag_zzzzz_voice_chime", "Ask Pax for Chime at", "the Grotto ruins."],
+      ["flag_zzzzz_voice_song", "Offer Chime beside the", "west stair entrance."]
+    ],
+    "done": ["Carillon answered the", "missing eighth note."]
+  },
+  {
+    "title": "Twin echoes",
+    "reward": "Cellar Key",
+    "unordered": true,
+    "steps": [
+      ["flag_zzzzz_voice_reserve", "Try the Reserve stair", "by the second press."],
+      ["flag_zzzzz_voice_refrain", "Last Refrain is above", "the Echo Pearl chest."],
+      ["flag_zzzzz_voice_key", "Claim your badge at", "the Crystal Club."]
+    ],
+    "done": ["Both hidden rooms rang", "out in harmony."]
+  },
+  {
     "title": "Island voices",
     "unordered": true,
     "reward": "Island badge",

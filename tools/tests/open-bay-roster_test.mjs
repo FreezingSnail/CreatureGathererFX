@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import {beaconGrant,ciderGrant} from '../balance/recruits.mjs';
+import {beaconGrant,ciderGrant,moonGrant,echoGrant} from '../balance/recruits.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const cart = read('dist/fxdata-data.bin');
@@ -12,8 +12,8 @@ const addr = Object.fromEntries([...read('src/fxdata.h').toString().matchAll(
   /constexpr uint24_t (\w+)\s*= (0x[\da-f]+);/gi
 )].map(([, name, value]) => [name, Number(value)]));
 
-const evolutionOnly = [1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79, 80,
-  82, 85, 88, 90, 93, 97, 106, 109, 110, 116, 119, 120, 122, 126];
+const evolutionOnly = [1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79,
+  82, 85, 88, 90, 93, 97, 106, 109, 110, 119, 120, 122, 126];
 
 function visitors(data, route) {
   const start = addr.lureRoutes + 5 * route;
@@ -54,6 +54,7 @@ function checkSources(data) {
       if ((word & 0x4400) !== 0x4400) continue; // walkable + encounter
       assert.ok(!data.subarray(row,row+10).includes(91), 'BuoyBud in wild encounters');
       assert.ok(!data.subarray(row,row+10).includes(67), 'SugarGlass in wild encounters');
+      for(const id of [104,116])assert.ok(!data.subarray(row,row+10).includes(id), 'quest species in wild '+id);
       wild.add(data.subarray(row, row + 12).toString('hex'));
       break;
     }
@@ -140,10 +141,11 @@ function checkSources(data) {
   for (const id of data.subarray(addr.offerSpecies, addr.offerSpecies + 3)) assert.ok(available.has(id));
   for (const id of evolutionOnly) assert.ok(!available.has(id), 'direct evolution-only species ' + id);
   assert.ok(available.has(65), "HoneyPot is a Moonbloom visitor");
+  assert.ok(available.has(80), "SporeKing is an Old Seed visitor");
   const directCount = available.size;
   // A box recruit may evolve twice. Expand only reachable links with legal thresholds.
   const count=addr.evolutionTarget-addr.evolutionSource;
-  assert.equal(count,50);
+  assert.equal(count,49);
   for(let step=0;step<2;step++) {
     const reached=new Set(available);
     for(let i=0;i<count;i++){
@@ -158,12 +160,17 @@ function checkSources(data) {
   const {id:sugar}=ciderGrant(data,addr);
   assert.ok(!available.has(sugar), 'SugarGlass leaked into renewable sources');
   available.add(sugar);
+  for(const grant of [moonGrant,echoGrant]){
+    const {id}=grant(data,addr);
+    assert.ok(!available.has(id), 'quest companion leaked into renewable sources '+id);
+    available.add(id);
+  }
   for (let id = 0; id < 128; ++id) assert.ok(available.has(id), 'missing recruit ' + id);
   assert.equal(available.size, 128);
   assert.equal(directCount, 99);
 }
 
-test('126 renewable species and two quest companions cover the roster', () => {
+test('124 renewable species and four quest companions cover the roster', () => {
   checkSources(cart);
 });
 
@@ -199,6 +206,24 @@ test('only the orchard fir grants SugarGlass after Gil issues Caramel', () => {
   const leak=Buffer.from(cart);
   leak[addr.lureRoutes+5]=67;
   assert.throws(()=>checkSources(leak),/SugarGlass leaked/);
+});
+
+test('only the garden and Reliquary offer LilyStar and Carillon', () => {
+  assert.deepEqual(visitors(cart,35),[29,107,80]);
+  for(const [grant,id,x,y] of [[moonGrant,104,152,142],[echoGrant,116,149,165]]){
+    const handlers=map.scripts.filter(s=>s.script.includes('grant_companion '+id+';'));
+    assert.deepEqual(handlers.map(s=>[s.x,s.y]),[[x,y]]);
+    assert.ok(tile(x,y+1)&0x0400);
+    const {offset}=grant(cart,addr);
+    for(const delta of [-3,1,6]){
+      const broken=Buffer.from(cart);
+      broken[offset+delta]^=1;
+      assert.throws(()=>checkSources(broken),/grant/);
+    }
+    const leak=Buffer.from(cart);
+    leak[addr.lureRoutes+5]=id;
+    assert.throws(()=>checkSources(leak),/quest companion leaked/);
+  }
 });
 
 test('a leaked evolution or missing fossil-only recruit breaks coverage', () => {
@@ -284,8 +309,8 @@ test('packed names, moves, HP seeds and all evolution routes match the level-24 
     edges.set(id,target);
     targets.add(target);
   }
-  assert.equal(edges.size,50);
-  assert.equal([...edges.keys()].filter(id=>targets.has(id)).length,12);
+  assert.equal(edges.size,49);
+  assert.equal([...edges.keys()].filter(id=>targets.has(id)).length,11);
   for(const id of [33,49])assert.equal(creatures[id].evelevel,20);
   for(let i=0;i<addr.learnLevel-addr.learnSpecies;i++){
     const id=cart[addr.learnSpecies+i],bit=cart[addr.learnMask+i];

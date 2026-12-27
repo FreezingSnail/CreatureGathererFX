@@ -706,7 +706,7 @@
     "id": 57,
     "type1": "spirit",
     "type2": "plant",
-    "evelevel": 16,
+    "evelevel": 0,
     "hp": 7,
     "moves": [
       "spirit",

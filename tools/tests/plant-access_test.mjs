@@ -7,11 +7,11 @@ test('packed wild, finite stock and retired plot slots match the game',()=>{
   const {draws,plots,shop,prizes,gifts,chests}=sources()
   assert.deepEqual(plots.map(p=>p.item),Array(8).fill(255))
   assert.deepEqual(plots.map(p=>p.active),Array(8).fill(false))
-  assert.equal(draws.length,75)
-  assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[14,18,24,19])
+  assert.equal(draws.length,76)
+  assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[14,18,25,19])
   assert.deepEqual(shop.map(r=>[r.item,r.price]),[[2,5],[5,5],[8,5],[11,5]])
   assert.deepEqual(prizes,[20,30,60])
-  assert.deepEqual(gifts,[{item:2,x:81,y:77},{item:18,x:19,y:73},{item:17,x:76,y:31},{item:19,x:57,y:133},{item:21,x:72,y:133}])
+  assert.deepEqual(gifts,[{item:2,x:81,y:77},{item:18,x:19,y:73},{item:17,x:76,y:31},{item:19,x:57,y:133},{item:21,x:72,y:133},{item:20,x:156,y:142}])
   assert.deepEqual(chests.filter(c=>c.item===5).map(c=>[c.x,c.y]),[[41,111],[18,215],[140,111],[115,186],[65,64],[103,45]])
   assert.deepEqual(Array.from({length:12},(_,i)=>chests.filter(c=>c.item===i).length),
     [0,0,4,0,0,6,0,0,3,0,0,4])
@@ -32,7 +32,7 @@ test('all 16 fishing and dig pools have renewable bait without purchases',()=>{
   const live=access()
   assert.deepEqual(live.items,[2,5,8,11])
   assert.equal(live.groups.length,38)
-  assert.deepEqual(live.species,Array.from({length:128},(_,i)=>i).filter(id=>id!==67&&id!==91))
+  assert.deepEqual(live.species,Array.from({length:128},(_,i)=>i).filter(id=>![67,91,104,116].includes(id)))
   assert.deepEqual(live.fields,catches)
   assert.equal(catches.length,16)
   for(const [kind,count] of [['Fishing',20],['Fossil',15]]){

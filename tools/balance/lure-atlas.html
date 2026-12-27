@@ -126,6 +126,8 @@ function profile(id){
   return '<div class="line">'+icon(id,84)+'<h2>'+name(id)+'</h2></div><small>Recruitment</small>'+
     (D.starter.includes(id)?'<p>Starter choice</p>':'')+
     routes.filter(r=>r.ids.includes(id)).map(stationButton).join('')+
+    (id===104?'<p>Starfall Crater · Offer Dawn at the Moon Garden shrine</p>':'')+
+    (id===116?'<p>Reliquary · Offer Chime beside the west stair</p>':'')+
     (id===67?'<p>Shellstone · Offer Caramel at the fir west of Gil</p>':'')+
     (id===91?'<p>Shellstone · Offer Beacon at the lighthouse overlook</p>':'')+
     D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+((f.kind==='Fishing'?'Fish with ':'Dig with ')+lures[f.bait<12?Math.floor(f.bait/3):f.bait-8])+'</p>').join('')+

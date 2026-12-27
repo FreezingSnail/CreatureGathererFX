@@ -187,10 +187,10 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[13] PROGMEM = {
+const uint16_t A7_SCRIPTS[14] PROGMEM = {
     at(117, 72), at(130, 74), at(131, 74), at(132, 74),
     at(118, 76), at(125, 79), at(112, 80), at(135, 80),
-    at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74)};
+    at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -389,7 +389,7 @@ bool recordBelongs(uint8_t slot, uint8_t row, uint8_t level) {
 }
 
 // A8 is undecided: every in-bounds A7 script record must match one of the
-// thirteen authored local/link coordinates, so no A8 crossing trigger exists.
+// fourteen authored local/link coordinates, so no A8 crossing trigger exists.
 bool a7ScriptsOnlyExpected() {
     uint16_t mask = 0;
     for (uint8_t row = 17; row <= 20; ++row) {
@@ -403,7 +403,7 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 13; ++i) {
+                for (uint8_t i = 0; i < 14; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
                         mask |= static_cast<uint16_t>(1u << i);
                         known = true;
@@ -415,7 +415,7 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0x1FFF;
+    return mask == 0x3FFF;
 }
 
 #include "journey_routes.hpp"

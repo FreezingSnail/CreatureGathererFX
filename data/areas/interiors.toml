@@ -328,3 +328,35 @@ y = 137
 to = "dewcap-grove"
 arrive_x = 109
 arrive_y = 27
+
+[[link]]
+from = "dewcap-grove"
+x = 123
+y = 56
+to = "interiors"
+arrive_x = 130
+arrive_y = 143
+
+[[link]]
+from = "interiors"
+x = 130
+y = 145
+to = "dewcap-grove"
+arrive_x = 123
+arrive_y = 57
+
+[[link]]
+from = "crystal-cavern"
+x = 151
+y = 57
+to = "interiors"
+arrive_x = 132
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 132
+y = 137
+to = "crystal-cavern"
+arrive_x = 151
+arrive_y = 58

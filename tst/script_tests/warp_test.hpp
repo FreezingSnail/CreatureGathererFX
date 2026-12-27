@@ -652,7 +652,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         extern uint16_t flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs;
         extern uint16_t flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best;
         extern uint16_t flag_zzz_won_clinic, flag_zzz_won_wheel, flag_zzz_won_herbs, flag_zzz_won_medic;
-        extern uint16_t flag_zzz_tools_brush, flag_zzz_tools_hook;
+        extern uint16_t flag_zzz_tools_hook;
         const uint16_t evidence[] = {flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs};
         const uint16_t best[] = {flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best};
         const uint16_t awards[] = {flag_zzz_won_clinic, flag_zzz_won_wheel, flag_zzz_won_herbs};
@@ -706,11 +706,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             }
         }
         resetState(To1D(102,10));
-        inspect(102, "Find the Brush");
         inspect(118, "Wreck Cove");
-        setFlagById(gameState, flag_zzz_tools_brush);
         setFlagById(gameState, flag_zzz_tools_hook);
-        inspect(102, "Brush ready!");
         inspect(118, "Fish the Bay");
     }
     suite.addTest(desks);

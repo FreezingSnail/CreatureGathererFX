@@ -22,7 +22,7 @@ boss_x = 116
 boss_y = 9
 
 [encounters]
-allowed_species = [3, 9, 14, 15, 31, 42, 44, 45, 46, 47, 58, 59, 62, 63, 84, 103, 104, 105, 107]
+allowed_species = [3, 9, 14, 15, 31, 42, 44, 45, 46, 47, 58, 59, 62, 63, 80, 84, 103, 105, 107]
 level_min = 14
 level_max = 16
 table_count = 5
@@ -62,7 +62,7 @@ species = 103
 percent = 50
 
 [[draw.chance]]
-species = 104
+species = 80
 percent = 50
 
 [[draw.chance]]
@@ -159,7 +159,7 @@ lure_type = 2
 species = [31, 105, 107]
 [[station.group]]
 lure_type = 3
-species = [62, 103, 104]
+species = [62, 103, 80]
 
 [labels]
 glyph_width = 5
@@ -170,9 +170,9 @@ text = "TriloBit"
 width = 40
 
 [[labels.creature]]
-species = 104
-text = "LilyStar"
-width = 40
+species = 80
+text = "SporeKing"
+width = 45
 
 [[labels.creature]]
 species = 105
