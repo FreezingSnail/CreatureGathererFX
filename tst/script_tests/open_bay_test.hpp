@@ -228,6 +228,295 @@ inline void OpenBayTest(TestRunner &runner) {
         }
     }
     suite.addTest(cider);
+    Test trials("Badge Hall: clean runs, hidden habitats, rare finds and explicit claims");
+    {
+        extern uint16_t flag_zzzzzzzz_trial_vine, flag_zzzzzzzz_trial_cargo;
+        extern uint16_t flag_zzzzzzzz_trial_water, flag_zzzzzzzz_trial_roots;
+        extern uint16_t flag_zzzzzzzz_trial_vine_badge, flag_zzzzzzzz_trial_cargo_badge;
+        extern uint16_t flag_zzzzzzzz_trial_haven_badge, flag_zzzzzzzz_trial_rare_badge;
+        extern uint16_t flag_zzzzzzzz_trial_moon_badge, flag_zzzz_moon_best;
+        extern uint16_t flag_zzzz_moon_cutting, flag_zzzzz_voice_stars;
+        extern uint16_t flag_zzz_tools_hook, flag_zzz_tools_brush;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const auto plate = [&](uint16_t p) {
+            return TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE;
+        };
+        // Every stop must have a walkable approach without pressing another plate.
+        const auto reachable = [&](uint16_t start, uint16_t goal) {
+            std::queue<uint16_t> q;
+            std::vector<bool> visited(tiles.size());
+            q.push(start);
+            visited[start] = true;
+            while (!q.empty()) {
+                const uint16_t p = q.front();
+                q.pop();
+                if (p == goal) return true;
+                const auto visit = [&](uint16_t to) {
+                    if (!visited[to] && TileProps::hasTileProp(tiles[to], TileProps::PROP_WALKABLE)
+                        && (to == goal || !plate(to))) {
+                        visited[to] = true;
+                        q.push(to);
+                    }
+                };
+                if (p % 256) visit(p - 1);
+                if (p % 256 < 255) visit(p + 1);
+                if (p >= 256) visit(p - 256);
+                if (p < 65536 - 256) visit(p + 256);
+            }
+            return false;
+        };
+        const auto dispatch = [&](uint16_t here, uint16_t target, uint16_t warp,
+                                  const char *prefix = nullptr, uint8_t pages = 1) {
+            const auto label = prefix ? prefix : "trial travel";
+            trials.assert(reachable(gameState.playerLocation, here), true, label);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(trials, r, warp ? EventRequestKind::Warp : EventRequestKind::None,
+                          warp & 255, warp >> 8, 0, label);
+            trials.assert(dialogMenu.dialogCount, prefix ? pages : 0, label);
+            if (prefix && dialogMenu.dialogCount) trials.assert(textString(dialogText(0)).find(prefix) == 0, true, label);
+            if (warp) {
+                trials.assert(TileProps::hasTileProp(tiles[warp], TileProps::PROP_WALKABLE),
+                             true, "trial warp landing is walkable");
+                gameState.playerLocation = warp;
+            }
+        };
+        const auto step = [&](int x, int y, int tx, int ty, const char *text = nullptr, uint8_t count = 1) {
+            const auto p = To1D(x,y);
+            dispatch(p, p, tx ? To1D(tx,ty) : 0, text, count);
+        };
+        const auto desk = [&](int x, const char *text) {
+            gameState.playerLocation = To1D(90,144);
+            dispatch(To1D(x,142),To1D(x,141),0,text);
+        };
+        const auto claim = [&](int x, uint16_t flag, const char *name) {
+            trials.assert(has(flag), false, "prior evidence alone does not award");
+            desk(x, name);
+            trials.assert(has(flag), true, "badge awarded by examiner");
+            desk(x, name);
+            trials.assert(textString(dialogText(0)).find("already earned.") != std::string::npos,
+                          true, "no repeat award");
+        };
+        for (uint8_t mask = 0; mask < 8; ++mask) {
+            resetState(To1D(90,144));
+            if (mask & 1) setFlagById(gameState,flag_zzz_tools_brush);
+            if (mask & 2) setFlagById(gameState,flag_zzz_tools_hook);
+            if (mask & 4) setFlagById(gameState,flag_zzzz_moon_cutting);
+            if (mask == 7) claim(93,flag_zzzzzzzz_trial_rare_badge,"Rare Finds");
+            else {
+                desk(93,!(mask&1) ? "Old Seed" : !(mask&2) ? "Scale" : "Moonbloom");
+                trials.assert(has(flag_zzzzzzzz_trial_rare_badge),false,"one missing lure source");
+            }
+        }
+        resetState(To1D(51,10));
+        dispatch(To1D(49,10),To1D(49,9),To1D(90,144));
+        desk(82,"Seed Bank chest.");
+        desk(85,"Wreck Cove hold.");
+        desk(90,"Moon Garden.");
+        desk(98,"Sunken Works.");
+        step(90,145,49,10);
+        for (bool clean : {false,true}) {
+            gameState.playerLocation=To1D(151,35);
+            step(151,34,50,136);
+            if (!clean) {
+                dispatch(To1D(50,135),To1D(50,134),0,"Gate 1");
+                dispatch(To1D(50,135),To1D(50,134),0,"Gate 2");
+            }
+            dispatch(To1D(50,135),To1D(50,134),0,"Gate 1");
+            step(52,134,0,0);
+            dispatch(To1D(53,134),To1D(53,133),0,"Gate 2");
+            step(54,135,0,0);
+            dispatch(To1D(56,136),To1D(56,137),0,"Gate 1");
+            step(56,134,0,0);
+            dispatch(To1D(56,133),To1D(57,133),0,clean?"Chest empty.":"Fossil Brush!",clean?1:2);
+            trials.assert(has(flag_zzzzzzzz_trial_vine),clean,"three toggles even on repeat visit");
+            gameState.playerLocation=To1D(54,42);
+            step(54,41,65,136);
+            if (!clean) dispatch(To1D(70,136),To1D(70,135),0,"West crate first.");
+            dispatch(To1D(66,136),To1D(66,135),0,"West crate up!");
+            dispatch(To1D(70,136),To1D(70,135),0,"East crate up!");
+            trials.assert(has(flag_zzzzzzzz_trial_cargo),clean,"no false start on winches");
+            if (!clean) {
+                desk(82,"Seed Bank chest.");
+                desk(85,"Wreck Cove hold.");
+            }
+        }
+        claim(82,flag_zzzzzzzz_trial_vine_badge,"Root Runner");
+        claim(85,flag_zzzzzzzz_trial_cargo_badge,"Dockmaster");
+        setFlagById(gameState,flag_zzzz_moon_best);
+        claim(90,flag_zzzzzzzz_trial_moon_badge,"Moon Walker");
+        gameState.playerLocation=To1D(111,213);
+        step(110,210,9,144);
+        dispatch(To1D(16,142),To1D(16,141),0,"Fill all pumps.");
+        dispatch(To1D(14,144),To1D(14,143),0,"Fill top first.");
+        dispatch(To1D(10,143),To1D(10,142),0,"Left pump rises.");
+        dispatch(To1D(13,142),To1D(13,141),0,"Fill left first.");
+        dispatch(To1D(10,143),To1D(10,142),0,"Left pump full.");
+        dispatch(To1D(13,142),To1D(13,141),0,"Top pump full.");
+        dispatch(To1D(14,144),To1D(14,143),0,"Right pump rises.");
+        dispatch(To1D(16,142),To1D(16,141),0,"Fill all pumps.");
+        dispatch(To1D(14,144),To1D(14,143),0,"Right pump full.");
+        dispatch(To1D(16,142),To1D(16,141),0,"Cistern drained!");
+        trials.assert(has(flag_zzzzzzzz_trial_water),true,"cistern clear");
+        step(9,145,110,211);
+        desk(98,"Rootheart.");
+        gameState.playerLocation=To1D(143,213);
+        step(141,212,21,152);
+        dispatch(To1D(21,152),To1D(20,152),0,"Hidden grove",2);
+        step(21,151,21,152);
+        dispatch(To1D(21,152),To1D(22,152),0,"Gate 1");
+        step(21,151,0,0);
+        step(23,149,22,149);
+        dispatch(To1D(22,149),To1D(22,148),0,"Gate 2");
+        step(23,149,0,0);
+        step(24,151,24,150);
+        dispatch(To1D(24,149),To1D(25,149),0,"Gate 1");
+        step(24,151,0,0);
+        step(27,152,26,152);
+        dispatch(To1D(26,152),To1D(26,153),0,"Gate 2");
+        step(27,152,0,0);
+        step(27,150,27,151);
+        dispatch(To1D(27,151),To1D(28,151),0,"Gate 1");
+        step(27,150,0,0);
+        dispatch(To1D(27,149),To1D(28,149),0,"Grove restored!");
+        trials.assert(has(flag_zzzzzzzz_trial_roots),true,"grove clear");
+        desk(98,"Reliquary stairs.");
+        setFlagById(gameState,flag_zzzzz_voice_stars);
+        claim(98,flag_zzzzzzzz_trial_haven_badge,"Habitat Keeper");
+    }
+    suite.addTest(trials);
+
+    Test favors("Local favors require evidence and pay exactly once, including full bag retries");
+    {
+        extern uint16_t flag_zzzzzzz_favor_packet, flag_zzzzzzz_favor_order, flag_zzzzzzz_favor_letter;
+        extern uint16_t flag_zzzzzzz_favor_rue, flag_zzzzzzz_favor_pax, flag_zzzzzzz_favor_sap;
+        extern uint16_t flag_zzzzzzz_favor_stores, flag_zzzzzzz_favor_moon, flag_zzzzzzz_favor_spores;
+        extern uint16_t flag_zzzzzzz_favor_herbs, flag_zzzzzzz_favor_lamp, flag_zzzzzzz_favor_pattern;
+        extern uint16_t flag_zzzzzzz_favor_net, flag_zzzzzzz_favor_gull, flag_zzzzzzz_favor_dusk;
+        extern uint16_t flag_zzz_cider_gil, flag_zzz_visit_herbs, flag_zzz_tools_brush, flag_zzz_tools_hook;
+        extern uint16_t flag_zzzz_moon_cutting, flag_zzzzzz_story_val, flag_zzzzzz_story_odo;
+        extern uint16_t flag_zzzzz_voice_pearl, flag_zzzzz_voice_reserve, flag_zzzzz_voice_refrain;
+        extern uint16_t flag_witness_p20, flag_witness_p21, flag_witness_p22, flag_witness_p23, flag_witness_p25;
+        const auto talk = [&](int x, int y) {
+            const uint16_t here = To1D(x,y+1);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            favors.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, "open approach");
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, here-256, EventFacts());
+            assertRequest(favors, r, EventRequestKind::None, 0, 0, 0, "local favor");
+            return dialogMenu.dialogCount ? textString(dialogText(dialogMenu.dialogCount-1)) : std::string();
+        };
+        resetState(home);
+        talk(85,75); talk(21,25); talk(27,29); talk(48,71); talk(124,69);
+        for (auto f : {flag_zzzzzzz_favor_packet, flag_zzzzzzz_favor_order, flag_zzzzzzz_favor_letter,
+                       flag_zzzzzzz_favor_rue, flag_zzzzzzz_favor_pax})
+            favors.assert(getFlagById(gameState, f), true, "initiator is reachable");
+        const auto check = [&](int x, int y, uint8_t id, const char *line, uint16_t paid,
+                               std::initializer_list<uint16_t> needs) {
+            const auto kind = item::ItemKind::Lure;
+            const auto count = [&]() { return item::inventoryCount(player.inventory,kind,id); };
+            for (auto missing : needs) {
+                resetState(home);
+                for (auto flag : needs) if (flag != missing) setFlagById(gameState, flag);
+                talk(x,y);
+                favors.assert(getFlagById(gameState,paid), false, line);
+                favors.assert(count(), 0, "missing evidence");
+            }
+            resetState(home);
+            for (auto flag : needs) setFlagById(gameState,flag);
+            setFlagById(gameState,flag_zzzzz_voice_pearl);
+            item::inventoryAdd(player.inventory,kind,id,item::COUNT_MAX);
+            favors.assert(talk(x,y).find("Bag full.") == 0, true, line);
+            favors.assert(getFlagById(gameState,paid), false, "full bag keeps favor open");
+            item::inventoryTake(player.inventory,kind,id,1);
+            favors.assert(talk(x,y).find(line) == 0, true, line);
+            favors.assert(getFlagById(gameState,paid), true, "favor paid");
+            favors.assert(count(),item::COUNT_MAX,line);
+            item::inventoryTake(player.inventory,kind,id,1);
+            talk(x,y);
+            favors.assert(count(),uint8_t(item::COUNT_MAX-1),"repeat visit");
+        };
+        check(21,25,12,"Sap lure!",flag_zzzzzzz_favor_sap,{flag_zzzzzzz_favor_packet,flag_zzz_cider_gil});
+        check(125,26,14,"Honeycomb lure!",flag_zzzzzzz_favor_stores,{flag_zzzzzzz_favor_order,flag_zzzzz_voice_reserve});
+        check(27,29,20,"Moonbloom lure!",flag_zzzzzzz_favor_moon,{flag_witness_p25,flag_zzzz_moon_cutting});
+        check(66,29,14,"Honeycomb lure!",flag_zzzzzzz_favor_spores,{flag_zzzzzzz_favor_letter,flag_zzzzzz_story_odo});
+        check(48,71,15,"Mushroom lure!",flag_zzzzzzz_favor_herbs,{flag_zzz_visit_herbs});
+        check(48,47,16,"Battery lure!",flag_zzzzzzz_favor_lamp,{flag_witness_p21,flag_zzz_tools_hook});
+        check(148,45,17,"Quartz lure!",flag_zzzzzzz_favor_pattern,{flag_witness_p23,flag_witness_p22,flag_zzz_tools_brush});
+        check(136,30,13,"Pearl lure!",flag_zzzzzzz_favor_net,{flag_wind_p5,flag_zzzzzz_story_val});
+        check(52,29,18,"Tooth lure!",flag_zzzzzzz_favor_gull,{flag_witness_p20,flag_wind_p5});
+        check(149,57,21,"Scale lure!",flag_zzzzzzz_favor_dusk,{flag_zzzzzzz_favor_pax,flag_zzzzz_voice_refrain});
+    }
+    suite.addTest(favors);
+
+    Test story("Route handoffs, club stamps and the final expedition report");
+    {
+        extern uint16_t flag_zzzzzz_story_odo, flag_zzzzzz_story_miri, flag_zzzzzz_story_river;
+        extern uint16_t flag_zzzzzz_story_val, flag_zzzzzz_story_tess, flag_zzzzzz_story_market;
+        extern uint16_t flag_zzzzzz_story_bo, flag_zzzzzz_story_seed, flag_zzz_tools_brush;
+        extern uint16_t flag_zzzzzz_story_fay, flag_zzzzzz_story_dot;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const auto talk = [&](int x, int y, const char *prefix) {
+            const uint16_t here = To1D(x,y+1);
+            story.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, prefix);
+            story.assert(TileProps::hasTileProp(tiles[here-256], TileProps::PROP_WALKABLE), false, prefix);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, here-256, EventFacts());
+            assertRequest(story, r, EventRequestKind::None, 0, 0, 0, prefix);
+            story.assert(dialogMenu.dialogCount && textString(dialogText(0)).find(prefix) == 0, true, prefix);
+        };
+        resetState(home);
+        talk(66,29,"I am Miri.");
+        talk(74,30,"Ask Miri");
+        story.assert(has(flag_zzzzzz_story_miri) || has(flag_zzzzzz_story_river), false, "ford locked");
+        talk(52,29,"Ferryman Odo");
+        story.assert(has(flag_zzzzzz_story_odo), true, "heard ford report");
+        talk(66,29,"Safe to cross!");
+        story.assert(has(flag_zzzzzz_story_miri) && !has(flag_zzzzzz_story_river), true, "clerk awards River");
+        talk(74,30,"River route");
+        story.assert(has(flag_zzzzzz_story_river), true, "river stamp");
+        talk(74,30,"River route");
+        talk(136,30,"I am Tess.");
+        talk(115,27,"Find Tess");
+        story.assert(has(flag_zzzzzz_story_tess) || has(flag_zzzzzz_story_market), false, "cloth locked");
+        talk(101,26,"I am Val.");
+        story.assert(has(flag_zzzzzz_story_val), true, "measured bridge");
+        talk(136,30,"Eight spans!");
+        story.assert(has(flag_zzzzzz_story_tess) && !has(flag_zzzzzz_story_market), true, "clerk awards Market");
+        talk(115,27,"Market route");
+        story.assert(has(flag_zzzzzz_story_market), true, "market stamp");
+        talk(115,27,"Market route");
+        talk(148,45,"Lapidary Bo");
+        talk(142,48,"Show Bo");
+        story.assert(has(flag_zzzzzz_story_bo) || has(flag_zzzzzz_story_seed), false, "Old Seed required");
+        setFlagById(gameState, flag_zzz_tools_brush);
+        talk(148,45,"That seed grew");
+        story.assert(has(flag_zzzzzz_story_bo) && !has(flag_zzzzzz_story_seed), true, "earlier chest counts");
+        talk(147,35,"Bo studies seeds");
+        talk(142,48,"Seed Bank");
+        story.assert(has(flag_zzzzzz_story_seed), true, "seed stamp");
+        talk(142,48,"Seed Bank");
+        talk(97,73,"I am Fay.");
+        story.assert(has(flag_zzzzzz_story_fay), false, "Fay waits for the ending");
+        setFlagById(gameState, kFlagBetaComplete);
+        for (uint8_t i = kFlagShellstoneComplete; i <= kFlagFossilComplete; ++i)
+            setFlagById(gameState, i);
+        setFlagById(gameState, kFlagStarted);
+        talk(76,73,"Gran Dot");
+        story.assert(has(flag_zzzzzz_story_dot), false, "must bring report");
+        talk(97,73,"Saltwind Bridge!");
+        story.assert(has(flag_zzzzzz_story_fay), true, "Fay hands over report");
+        talk(76,73,"Welcome home!");
+        story.assert(has(flag_zzzzzz_story_dot), true, "expedition complete");
+        talk(76,73,"Your journey");
+    }
+    suite.addTest(story);
+
     Test moon("Moon Garden and Dawn");
     {
         extern uint16_t flag_zzzz_moon_best, flag_zzzz_moon_cutting, flag_zzzz_moon_dawn;

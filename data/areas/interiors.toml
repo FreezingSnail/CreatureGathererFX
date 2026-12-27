@@ -360,3 +360,19 @@ y = 137
 to = "crystal-cavern"
 arrive_x = 151
 arrive_y = 58
+
+[[link]]
+from = "huskfield-village"
+x = 49
+y = 9
+to = "interiors"
+arrive_x = 90
+arrive_y = 144
+
+[[link]]
+from = "interiors"
+x = 90
+y = 145
+to = "huskfield-village"
+arrive_x = 49
+arrive_y = 10

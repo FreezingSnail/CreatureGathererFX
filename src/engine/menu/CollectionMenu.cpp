@@ -173,7 +173,7 @@ CollectionMenu worldMenu;
 // Each record is a base card index and seven flag IDs (255 pads unused
 // steps). The first unmet step is current. Its successor is the done card
 // when every flag is set. Storage and guide depth are idle on this page.
-constexpr uint8_t questCount = 19;
+constexpr uint8_t questCount = 40;
 constexpr uint8_t questStride = 8;
 constexpr uint24_t questCards = questPages + questCount * questStride;
 void openQuest(uint8_t index) {

@@ -53,8 +53,8 @@ void ChunkTest(TestSuite &suite) {
                 "blob65 slot");
     // Sample actual Open Bay slots. Starter Town has both guarded door
     // and box events. The bridge gate precedes the guide in the same chunk.
-    test.assert(sizeof(blob585), static_cast<size_t>(75), "town door and box size");
-    test.assert(sizeof(blob618), static_cast<size_t>(98), "bridge gate and guide size");
+    test.assert(sizeof(blob585), static_cast<size_t>(125), "town door and box size");
+    test.assert(sizeof(blob618), static_cast<size_t>(112), "bridge gate and guide size");
     test.assert(sizeof(blob611) <= Chunk::SCRIPT_SLOT_BYTES, true, "market, station and overlook fit");
     test.assert(blob611[77], static_cast<uint8_t>(EventRecordTag::Face), "overlook face");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),

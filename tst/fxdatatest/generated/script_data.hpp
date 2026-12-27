@@ -5,9 +5,16 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 1074, { 0x01, 0x92, 0x85, 0x04 } },
+    { 331, { 0x02, 0x5D, 0x29, 0x28 } },
+    { 332, { 0x02, 0x5F, 0x29, 0x1D } },
+    { 1072, { 0x01, 0x81, 0x85, 0x28 } },
+    { 1122, { 0x01, 0x15, 0x8D, 0x2E } },
+    { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
+    { 1518, { 0x02, 0x77, 0xC0, 0x1D } },
+    { 1550, { 0x02, 0x77, 0xC0, 0x1D } },
+    { 1551, { 0x02, 0x77, 0xC0, 0x1D } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 1;
+constexpr uint16_t scriptSlotFixtureCount = 8;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -117,6 +124,40 @@ constexpr uint8_t flag_zzzzz_voice_refrain = 86;
 constexpr uint8_t flag_zzzzz_voice_reserve = 87;
 constexpr uint8_t flag_zzzzz_voice_song = 88;
 constexpr uint8_t flag_zzzzz_voice_stars = 89;
+constexpr uint8_t flag_zzzzzz_story_bo = 90;
+constexpr uint8_t flag_zzzzzz_story_dot = 91;
+constexpr uint8_t flag_zzzzzz_story_fay = 92;
+constexpr uint8_t flag_zzzzzz_story_market = 93;
+constexpr uint8_t flag_zzzzzz_story_miri = 94;
+constexpr uint8_t flag_zzzzzz_story_odo = 95;
+constexpr uint8_t flag_zzzzzz_story_river = 96;
+constexpr uint8_t flag_zzzzzz_story_seed = 97;
+constexpr uint8_t flag_zzzzzz_story_tess = 98;
+constexpr uint8_t flag_zzzzzz_story_val = 99;
+constexpr uint8_t flag_zzzzzzz_favor_dusk = 100;
+constexpr uint8_t flag_zzzzzzz_favor_gull = 101;
+constexpr uint8_t flag_zzzzzzz_favor_herbs = 102;
+constexpr uint8_t flag_zzzzzzz_favor_lamp = 103;
+constexpr uint8_t flag_zzzzzzz_favor_letter = 104;
+constexpr uint8_t flag_zzzzzzz_favor_moon = 105;
+constexpr uint8_t flag_zzzzzzz_favor_net = 106;
+constexpr uint8_t flag_zzzzzzz_favor_order = 107;
+constexpr uint8_t flag_zzzzzzz_favor_packet = 108;
+constexpr uint8_t flag_zzzzzzz_favor_pattern = 109;
+constexpr uint8_t flag_zzzzzzz_favor_pax = 110;
+constexpr uint8_t flag_zzzzzzz_favor_rue = 111;
+constexpr uint8_t flag_zzzzzzz_favor_sap = 112;
+constexpr uint8_t flag_zzzzzzz_favor_spores = 113;
+constexpr uint8_t flag_zzzzzzz_favor_stores = 114;
+constexpr uint8_t flag_zzzzzzzz_trial_cargo = 115;
+constexpr uint8_t flag_zzzzzzzz_trial_cargo_badge = 116;
+constexpr uint8_t flag_zzzzzzzz_trial_haven_badge = 117;
+constexpr uint8_t flag_zzzzzzzz_trial_moon_badge = 118;
+constexpr uint8_t flag_zzzzzzzz_trial_rare_badge = 119;
+constexpr uint8_t flag_zzzzzzzz_trial_roots = 120;
+constexpr uint8_t flag_zzzzzzzz_trial_vine = 121;
+constexpr uint8_t flag_zzzzzzzz_trial_vine_badge = 122;
+constexpr uint8_t flag_zzzzzzzz_trial_water = 123;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;
