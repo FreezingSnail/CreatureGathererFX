@@ -47,7 +47,7 @@ input{accent-color:black}#workspace{display:grid;grid-template-columns:minmax(0,
 </style>
 <main>
 <header><small>Creature Gatherer FX &nbsp; / &nbsp; Orchard study</small><nav>
-<a href="market-city.html">Market City</a><a href="crystal.html">Crystal Cavern</a><a href="clubs.html">Captain rooms</a><a href="rental.html">Tower</a><a href="questbook.html">Questbook</a><a href="visual-guide.html">Visual guide</a><a href="orchard-prototype.html#walk">Original study</a>
+<a href="market-city.html">Market City</a><a href="crystal.html">Crystal Cavern</a><a href="clubs.html">Captain rooms</a><a href="rental.html">Tower</a><a href="questbook.html">Questbook</a><a href="visual-guide.html">Visual guide</a><a href="orchard-prototype.html#walk">Archived prototype</a>
 </nav></header>
 <div class="row heading"><h1 id="title">Open Bay</h1><div class="tabs">
 <a href="#walk">Walk the map</a><a href="#plan">World layout</a><a href="#full">Full map</a></div></div>
@@ -86,15 +86,13 @@ input{accent-color:black}#workspace{display:grid;grid-template-columns:minmax(0,
 <details><summary>Quest locations</summary><select id="quests" aria-label="Quest"></select><div id="steps"></div></details>
 <details><summary>Map controls</summary><p>Click a tile to jump there. Walk with the arrow keys, face an entrance and press A. B returns to the previous jump. Travel links preview destinations without checking story flags.</p><p>Map study only. Battles, inventory, puzzle state and quest progress run in the game.</p></details>
 </div></aside></div></section>
-<footer><nav><a href="gameworld.png">Full 4096 × 4096 PNG ↗</a><a href="open-bay.png">Mainland PNG ↗</a><a href="quests.html">Quest guide</a><a href="quest-graph.html">Quest graph</a><a href="collectibles.html">Collectibles</a><a href="collectors.html">Collectors</a><a href="economy.html">Gathering atlas</a><a href="expansion.html">Living bay</a><a href="world-review.html">World review</a><a href="index.html?gather=1">Gatherer’s Guild</a></nav></footer>
+<footer><nav><a href="gameworld.png">Full 4096 × 4096 PNG ↗</a><a href="open-bay.png">Mainland PNG ↗</a><a href="quests.html">Quest guide</a><a href="quest-graph.html">Quest graph</a><a href="collectibles.html">Collectibles</a><a href="families.html">Evolution families</a><a href="collectors.html">Collectors</a><a href="economy.html">Shop &amp; exchanges</a><a href="gathering-routes.html">Lure boxes</a><a href="gather.html">Fishing &amp; fossils</a><a href="expansion.html">World activities</a><a href="world-review.html">World review</a><a href="index.html?gather=1">Gathering sites</a></nav></footer>
 </main>
 <script>
 'use strict';
 const data=/* WORLD_DATA */;
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
-if(query.has('quest')||query.has('gather')||location.hash.startsWith('#quest-'))
-  location.replace('orchard-prototype.html'+location.search+location.hash);
 const props=atob(data.props),cell=(x,y)=>x<0||x>=256||y<0||y>=256?0:props.charCodeAt(y*256+x);
 const walk=(x,y)=>cell(x,y)&1;
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -359,7 +357,17 @@ function loaded(){
    c.getContext('2d').drawImage(art,l*16,t*16,w*16,h*16,0,0,w*16,h*16);
    b.append(label,c);
  }
+ $('gather').checked=query.has('gather');
  window.onhashchange();
+ const id=query.get('quest')??location.hash.match(/^#quest-(\d+)$/)?.[1];
+ if(id!=null&&/^\d+$/.test(id)&&data.objectives[+id]){
+   $('quests').value=String(+id);
+   $('quests').closest('details').open=true;
+   $('quests').onchange();
+   if(quest.length)focus(...quest[0]);
+ }
+ const u=Number(query.get('x')),v=Number(query.get('y'));
+ if(query.has('x')&&query.has('y')&&Number.isInteger(u)&&Number.isInteger(v)&&u>=0&&u<data.width&&v>=0&&v<data.height)focus(u,v);
 }
 art.onload=hero.onload=loaded;art.src=data.terrain;hero.src=data.hero;
 </script>

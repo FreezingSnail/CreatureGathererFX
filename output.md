@@ -572,3 +572,27 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   lure picker. No hardware run. Cart and screenshots under build/cuttings.
   About eight minutes elapsed including both gates. No separate worker.
 - Shared atlas, Crystal map comparison and Crystal UI checks passed.
+
+## 2026-12-27 · CreatureGathererFX-ik5m · Orchard study synchronization
+
+Three Luna workers refreshed quests, gathering and trainer data. The integrated
+refresh command is `node tools/orchard-study.mjs` after `make gen`. It updates
+the existing local study, using its retained prototypes, archived catalog,
+planning templates and sibling Tools jsdom install. Use `--check` to verify
+without refreshing. The ignored HTML directory remains the review artifact.
+No game inputs or firmware edits were included.
+
+Legacy installers assumed old rosters and replaced the atlas entry point.
+Restored the atlas and switched to direct campaign inputs. Fixed missing
+trainer and starter markers, stale tower hands, broken collector rendering,
+field item indexing and obsolete clue casing in the preview check. The first
+seeded Tower test lost every opening with move one. Choosing the last move
+exercises wins, losses and trades with the compiled deck. Browser CLI exited
+134 so interaction checks used jsdom, with canvas stubs for page startup.
+The study simulates combat and progress. It does not import save files.
+
+Two consecutive refreshes passed (about 6.5 seconds each), identical HTML,
+JS, JSON and CSV hashes. Checked 21 pages, 138 objectives, 108 collectors,
+46,736 club states and 100 Tower floors plus own-party controls. Local logs
+in build/study-full.log and build/study-repeat.log. Roughly 14 minutes wall
+including parallel workers and integration. No device gate for study-only work.

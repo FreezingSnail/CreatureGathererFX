@@ -87,6 +87,12 @@ const objectives=quests.map(({title,steps,reward})=>[title,reward,steps.map(([fl
   const targets=new Map();
   for(const {x,y,script} of [...world.scripts,...world.npcs])
     if(script.includes('set '+flag+';')&&(x||y)&&world.tiles[y][x])targets.set([x,y].join(),[x,y]);
+  // The shared on-chosen handler lives outside the playable area.
+  if(flag==='flag_started')for(const {x,y,script} of world.scripts)
+    if(script.includes('picker starter;'))targets.set([x,y].join(),[x,y]);
+  // Battle victories (including Angler Kit's rod) write flags through trainer stages.
+  for(const {x,y,stages} of world.trainers)
+    if(stages.some(stage=>stage.battle?.win?.set?.includes(flag)))targets.set([x,y].join(),[x,y]);
   return [text.join(' '),...targets.values()];
 })]);
 const trainers=world.trainers.map(t=>[t.x,t.y,t.name]);
