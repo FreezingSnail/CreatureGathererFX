@@ -3,13 +3,14 @@
 #include "test.hpp"
 
 #include "../src/lib/ReadData.hpp"
+#include "../src/engine/battle/BattlePresets.hpp"
 #include "../src/creature/Creature.hpp"
 #include "../src/creature/LevelCurve.hpp"
 
 void OpponentTest(TestSuite &t) {
     Test test = Test(__func__);
-    // biug.8/.10: packed row 109 is library/opening-trio (104 world rows pack first).
-    OpponentSeed seed = readOpponentSeed(109);
+    const auto opening = BattlePresets::copyPreset(BattlePresets::opening);
+    OpponentSeed seed = readOpponentSeed(opening.trainerId);
     test.addToLog("creature 1 id: " + std::to_string(seed.firstCreature.id) + " lvl " + std::to_string(seed.firstCreature.lvl) + " mask " +
                   std::to_string(seed.firstCreature.attackMask));
     test.addToLog("creature 2 id: " + std::to_string(seed.secondCreature.id) + " lvl " + std::to_string(seed.secondCreature.lvl) +

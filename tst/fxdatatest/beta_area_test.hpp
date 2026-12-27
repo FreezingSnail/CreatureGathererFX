@@ -104,14 +104,16 @@ inline void test_beta_area(FxTest &test) {
     // --- fixed boss: the persistent ending ----------------------------------
     // WEAKENED FIXTURE (separate from the full-HP demonstrations): all three foes
     // are rigged to 1 HP below so the terminal edge is deterministic. The
-    // scripted walk, battle entry and post-win dispatch are the real paths.
+    // exterior door, battle entry and post-win dispatch are the real paths.
     gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 44);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     seedWindow();
     face(Direction::UP);
-    test.expectEq(pressA() && gameState.playerLocation == static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X),
+    test.expectEq(pressA() && gameState.playerLocation == static_cast<uint16_t>((10U << 8) | 20U),
                   true, F("enter club"));
+    // The battle fixture starts beyond the trial gate.
+    gameState.playerLocation = static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X);
     face(Direction::UP);
     test.expectEq(pressA() && dialogMenu.dialogCount == 1, true, F("greet"));
     test.expectEq(pressA(), false, F("boss"));

@@ -101,7 +101,7 @@ for row in json.loads(catalog.read_text())["checkpoints"]:
     if row["id"] == "region_fossil":
         assert {5, 18} <= items
     raw = (catalog.parent / row["save"]).read_bytes()
-    assert raw[0x2000 + 2] == 13 and raw[0x2000 + 7] == 168, row["id"]
+    assert raw[0x2000 + 2] == 14 and raw[0x2000 + 7] == 168, row["id"]
     assert raw[0x2000 + 18:0x2000 + 42].hex() == row["flags_hex"], row["id"]
     assert raw[0x2000 + 184:0x2000 + 192] == bytes([255]) * 8, row["id"]
     ledger = raw[0x2000 + 16 + 32:0x2000 + 16 + 43]

@@ -1,8 +1,8 @@
 #pragma once
 // biug.10 captain rematches on the real packed cart: each rematch is
 // reachable only with all seven captain flags, battles with its own
-// appended row (crystal97 dewcap98 grotto99 huskfield100 market101
-// trail103; shellstone102 covered by test_shellstone_rematch), loses
+// appended row (crystal108 dewcap109 grotto110 huskfield111 market112
+// trail114; shellstone113 covered by test_shellstone_rematch), loses
 // independently, wins with no duplicate flags/coins/save records, and
 // shows its revisit afterwards. Player position is placed directly
 // (test-only substitution); scripts, rows and saves are production.
@@ -88,12 +88,12 @@ inline void test_captain_rematches(FxTest &test) {
     }
 
     static const RematchCase cases[] = {
-        {flag_beta_complete, 103, 20, 9, 10, 24},        // trail
-        {flag_huskfield_complete, 100, 52, 9, 39, 24},   // huskfield
-        {flag_dewcap_complete, 98, 68, 9, 36, 23},       // dewcap
-        {flag_market_complete, 101, 84, 9, 67, 24},     // market
-        {flag_crystal_complete, 97, 100, 9, 52, 24},     // crystal
-        {flag_fossil_complete, 99, 116, 9, 59, 23},      // grotto (dedupe)
+        {flag_beta_complete, 114, 191, 18, 10, 24},        // trail
+        {flag_huskfield_complete, 111, 191, 50, 39, 24},   // huskfield
+        {flag_dewcap_complete, 109, 191, 66, 36, 23},       // dewcap
+        {flag_market_complete, 112, 219, 18, 67, 24},     // market
+        {flag_crystal_complete, 108, 219, 34, 52, 24},     // crystal
+        {flag_fossil_complete, 110, 219, 50, 59, 23},      // grotto (dedupe)
     };
     for (const RematchCase &c : cases) {
         resetWorldForRematch();
@@ -158,10 +158,10 @@ inline void test_captain_rematches(FxTest &test) {
         drainDialog();
         JOURNEY_CHECK(!dialogMenu.peek()); // revisit closed
     }
-    // Reload persists the last rematch win (grotto row 99) + flags.
-    ok = menuSave() && rebootLoad() && progressBit(99) && allCaptainFlagsSet();
+    // Reload persists the last rematch win (grotto row 110) + flags.
+    ok = menuSave() && rebootLoad() && progressBit(110) && allCaptainFlagsSet();
     JOURNEY_CHECK(ok); // rematch win reload restores
-    gameState.playerLocation = at(116, 10);
+    gameState.playerLocation = at(219, 51);
     drawMapFast(worldState());
     face(Direction::UP);
     ok = pressA();

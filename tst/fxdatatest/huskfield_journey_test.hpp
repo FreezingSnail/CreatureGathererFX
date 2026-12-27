@@ -348,16 +348,16 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_shellstone_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(20, 10) && dialogMenu.peek();
+         gameState.playerLocation == at(191, 19) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t24 win
     pressA();
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(20, 10) && dialogMenu.peek();
+         gameState.playerLocation == at(191, 19) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t24 rep
     pressA();
 
-    ok = leaveClub(44, 74) && walk(Direction::LEFT, 3) &&
+    ok = leaveClub(20, 44, 74) && walk(Direction::LEFT, 3) &&
          gameState.playerLocation == at(41, 74);
     worldFrame(A_BUTTON, 0);
     ok &= gameState.playerLocation == at(41, 74);
@@ -398,12 +398,12 @@ inline void test_huskfield_journey(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_huskfield_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 10) && dialogMenu.peek();
+         gameState.playerLocation == at(191, 35) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // t25 win
     pressA();
     face(Direction::UP);
     ok = pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek() &&
-         leaveClub(36, 81) && walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
+         leaveClub(36, 36, 81) && walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
          gameState.playerLocation == at(28, 37);
     pressA();
     ok &= gameState.state == GameState_t::WORLD &&
@@ -616,14 +616,14 @@ inline void test_huskfield_journey(FxTest &test) {
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(52, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 51) && dialogMenu.peek() &&
          occupiedRecords() == 1 &&
          afterWin.id == beforeWin.id && afterWin.exp == beforeWin.exp;
     JOURNEY_CHECK(ok); // t26 win
     pressA();
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(52, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 51) && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
     JOURNEY_CHECK(ok); // t26 rep
     pressA();
@@ -632,10 +632,10 @@ inline void test_huskfield_journey(FxTest &test) {
     const uint8_t savedHP = static_cast<uint8_t>(player.party[0].hp - 7);
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
-    ok = leaveClub(32, 26) && menuSave();
+    ok = leaveClub(52, 32, 26) && menuSave();
     JOURNEY_CHECK(ok); // save
     ok = checkHuskfieldSave(savedHP);
-    JOURNEY_CHECK(ok); // save v13
+    JOURNEY_CHECK(ok); // save v14
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(32, 26) &&

@@ -42,10 +42,14 @@ export function campaignData() {
     return [base, [...counts].map(([id, weight]) => ({id, weight}))];
   }));
   const {trainer,learn,draw} = packedBattleData();
-  const legs = journey.map(({boss, rolls}, i) => {
+  const legs = journey.map(({boss, members, rolls}, i) => {
     const base = boss.base;
     return {
       name: boss.name, base, ...trainer(boss.id),
+      members: members.map(({id,name}) => {
+        const {captain:team,persona,readRate} = trainer(id);
+        return {id,name,team,persona,readRate};
+      }),
       wild: wildByBase[base],
       offers: offers[i].map(({id, lo}) => ({id, level: lo})),
       natural: rolls.length / 10, mainland: [5, 6, 8, 10, 12, 14, 16][i],

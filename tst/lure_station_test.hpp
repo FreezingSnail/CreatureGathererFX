@@ -111,7 +111,7 @@ inline void LureStationContractTest(TestSuite &suite) {
     test.assert(offsetof(SaveFile, coins), static_cast<size_t>(79), "coins offset 79");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(168), "size 168");
     test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(24), "192 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(13), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(14), "current save version");
 
     SaveFile snap = emptySnapshot();
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x80 | i);

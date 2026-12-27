@@ -81,7 +81,7 @@ function parseToml(text) {
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];
     let line = stripTomlComment(rawLine).trim();
-    if (/=\s*\[$/.test(line)) {
+    if (/^\w+\s*=\s*\[/.test(line)) {
       while (!line.endsWith(']')) {
         assert.ok(++i < lines.length, 'unterminated multiline array');
         line += stripTomlComment(lines[i]).trim();
@@ -181,7 +181,7 @@ function loadGeneratedCollision() {
   return word;
 }
 
-function bfsReachable(word, startX, startY, exits = new Set()) {
+function bfsReachable(word, startX, startY, exits = new Set(), started = false) {
   const visited = new Set();
   const key = (x, y) => `${x},${y}`;
   if (!isWalkableWord(word(startX, startY))) return visited;
@@ -191,10 +191,12 @@ function bfsReachable(word, startX, startY, exits = new Set()) {
     const [x, y] = queue.shift();
     if (exits.has(key(x, y))) continue;
     const edges = [[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
-    // Stand + A adds a directed door edge. Never traverse a locked gate.
+    // The starter unlocks only the Trail stair. No captain clear or
+    // regional objective is assumed here.
     const door = worldMap.scripts.find(s => s.x === x && s.y === y &&
-      /^on stand; warp (\d+) (\d+);$/.test(s.script));
-    if (door) edges.push(door.script.match(/\d+/g).map(Number));
+      (/^on stand; (?:say \{[^}]*\}; )?warp \d+ \d+;$/.test(s.script) ||
+       started && /^on stand; if flag_started say \{[^}]*\}; if flag_started warp \d+ \d+;$/.test(s.script)));
+    if (door) edges.push(door.script.match(/warp (\d+) (\d+);$/).slice(1).map(Number));
     for (const [nx, ny] of edges) {
       if (nx < 0 || ny < 0 || nx >= 256 || ny >= 256) continue;
       if (visited.has(key(nx, ny))) continue;
@@ -265,7 +267,10 @@ test('authored area is connected start->box->rest->boss and back', () => {
   const word = loadGeneratedCollision();
   assert.ok(isWalkableWord(word(area.start_x, area.start_y)), 'start must be walkable');
 
-  const fromStart = bfsReachable(word, area.start_x, area.start_y);
+  const initial = bfsReachable(word, area.start_x, area.start_y);
+  assert.ok(reachablePoint(initial, word, area.box_x, area.box_y));
+  assert.ok(!reachablePoint(initial, word, area.boss_x, area.boss_y));
+  const fromStart = bfsReachable(word, area.start_x, area.start_y, new Set(), true);
   const checks = [
     ['box', area.box_x, area.box_y],
     ['rest', area.rest_x, area.rest_y],
@@ -669,7 +674,7 @@ test('collectors use independent opponent rows within the saved defeat bitset', 
   // biug.8 cutover: placed trainer records own the dense defeat rows
   // (sorted-key allocation); no opponents.csv rows remain.
   const trainers = worldMap.trainers ?? [];
-  assert.equal(trainers.length, 97, 'every placed trainer resolves once');
+  assert.equal(trainers.length, 108, 'every placed trainer resolves once');
   const keys = new Set();
   const sortedKeys = trainers.map(t => t.key).sort();
   const roster = new Set();
@@ -744,4 +749,49 @@ test('captain clubs have trophy doors and preserve the Dewcap mushroom', () => {
   }
   assert.deepEqual(tiles[30].slice(67,69), [171,172]);
   assert.deepEqual(tiles[31].slice(67,69), [180,181]);
+});
+
+test('each trial connects the lobby to a guarded captain with no wild encounters', () => {
+  const word = loadGeneratedCollision();
+  const keys = worldMap.trainers.map(t => t.key).sort();
+  const areas = [contract, bayContract, huskfieldContract, dewcapContract,
+    marketCityContract, crystalContract, fossilContract];
+  const script = (x,y,event) => worldMap.scripts.find(s => s.x === x && s.y === y &&
+    s.script.startsWith('on ' + event + ';'))?.script;
+  for (const [i, {area: a}] of areas.entries()) {
+    const {boss_x:x, boss_y:y} = a;
+    const inTrial = p => p.min_x <= x && p.max_x >= x && p.min_y <= y && p.max_y >= y;
+    const bounds = a.extra_bounds.find(inTrial);
+    assert.ok(bounds, 'captain inside the detached trial');
+    const {min_x, max_x, min_y, max_y} = bounds;
+    const width = max_x-min_x+1, height = max_y-min_y+1;
+    assert.deepEqual([width,height], i<4 ? [16,8] : [24,12]);
+    const occupants = worldMap.trainers.filter(t => t.x >= min_x && t.x <= max_x &&
+      t.y >= min_y && t.y <= max_y);
+    const captain = occupants.find(t => t.role === 'captain');
+    assert.deepEqual([captain.x,captain.y], [x,y]);
+    const members = occupants.filter(t => t.key.startsWith('zz-club-'));
+    assert.equal(members.length, [1,1,2,1,2,2,2][i]);
+    const lobby = 20 + i*16;
+    const stairs = script(lobby,9,'face');
+    assert.ok(stairs.includes('warp '+x+' '+(max_y-1)+';'), captain.name+' trial entry');
+    const cleared = captain.stages.find(s=>s.key==='first').battle.win.set[0];
+    assert.ok(stairs.includes('if '+cleared+' warp '+x+' '+(y+1)+';'), captain.name+' shortcut');
+    assert.equal(script(x,max_y,'stand'), 'on stand; warp '+lobby+' 10;');
+    assert.ok(script(x+1,max_y,'face')?.includes('say {'), 'entrance sign');
+    const gate = script(x,y+2,'stand');
+    assert.equal(word(x,y+2) >> PROP_SHIFT, 37, 'gate runs on entry');
+    assert.ok(isWalkableWord(word(x,y+1)), 'clear space to challenge the captain');
+    for (const member of members) {
+      assert.ok(!isWalkableWord(word(member.x,member.y)), member.name);
+      assert.ok(gate.includes('defeated '+keys.indexOf(member.key)+' '), member.name+' required');
+    }
+    for (let v=min_y; v<=max_y; ++v) for (let u=min_x; u<=max_x; ++u) {
+      const cell = word(u,v);
+      assert.equal(tileIdOf(cell),worldMap.tiles[v][u],'regenerate trial tile '+[u,v]);
+      assert.ok(!(cell & 0x4000),'encounter in trial at '+[u,v]);
+      if (u===min_x || u===max_x || v===min_y || v===max_y && u!==x)
+        assert.ok(!isWalkableWord(cell),'unsealed trial at '+[u,v]);
+    }
+  }
 });

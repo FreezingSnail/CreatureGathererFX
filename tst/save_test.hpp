@@ -462,6 +462,8 @@ inline void SaveFlagExtentTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();player.basic();SaveController::seedParty();
     uint8_t flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY) + 8] = {};
     flagsAndNeighbor[0] = 0x5a;
+    constexpr auto lastFlag = sizeof(FLAG_BIT_ARRAY) - 1;
+    flagsAndNeighbor[lastFlag] = 0x81;
     flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)] = 0xc7;
     uint8_t *originalFlags = gameState.flags;
     gameState.flags = flagsAndNeighbor;
@@ -472,9 +474,10 @@ inline void SaveFlagExtentTest(TestSuite &suite) {
     test.assert(stored.flags[0],0x5a,"generated flag byte is captured");
     for(uint8_t i=sizeof(FLAG_BIT_ARRAY);i<sizeof(stored.flags);++i)
         test.assert(stored.flags[i],0,"unused save flag bytes stay canonical zero");
-    flagsAndNeighbor[0] = 0;
+    flagsAndNeighbor[0] = flagsAndNeighbor[lastFlag] = 0;
     test.assert(SaveController::load(),true,"flag snapshot loads");
     test.assert(flagsAndNeighbor[0],0x5a,"generated flag byte is restored");
+    test.assert(flagsAndNeighbor[lastFlag],0x81,"last generated flag byte is restored");
     test.assert(flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)],0xc7,
                 "neighbor byte is unchanged by restore");
     gameState.flags = originalFlags;
@@ -734,7 +737,7 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(13), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(14), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(168), "snapshot size is 168");
     test.assert(sizeof(SaveFile), static_cast<size_t>(168), "SaveFile is 168 bytes");
     test.assert(offsetof(SaveFile,progress), static_cast<size_t>(80), "progress wire offset");
@@ -859,7 +862,7 @@ inline void LureBookLedgerTest(TestSuite &suite) {
 
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(13), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(14), "current save version");
     test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(168), "snapshot size is 168");
     test.assert(offsetof(SaveFile,coins), static_cast<size_t>(79), "coins wire offset 79");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");

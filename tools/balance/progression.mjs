@@ -55,7 +55,7 @@ const collect=simulate({candidate:true,extra:5})
 const fixed=simulate({candidate:true,fixed:true})
 const fixedExtra=simulate({candidate:true,fixed:true,extra:5})
 const rotate=simulate({candidate:true,rotate:true})
-assert.equal(fights.length,97)
+assert.equal(fights.length,108)
 assert.ok(tiles.has(map.tiles[73][118]&1023))
 assert.equal(level(13824),24)
 const html=process.argv.indexOf('--html')
@@ -86,7 +86,7 @@ table(['Captain','XP after win','Lead','In target','Collector','Collector in tar
 print('## Map trainer audit\n')
 print('Every map train command is grouped by the encounter table at its coordinates. Compare the strongest slot with the proposed regional entry level. This is a snapshot, not a claim that every trainer is fought on the route. Island entry at 22 is hypothetical. A level 24 opponent can only be matched at the cap.')
 function region({base,id}){
-  if(id>=85 && id<=118) return 7
+  if(base>=47 && base<=54) return 7
   if(base<35) return base/5
   if(base<=37) return 1
   if(base>=39 && base<=41) return 3
@@ -96,7 +96,7 @@ function region({base,id}){
 const target=[...proposed.map(l=>l+1),22]
 table(['Area','Trainer','Tile','Local wild','Peak today','Trial peak','Entry lead minus trial peak'],fights.sort((a,b)=>region(a)-region(b)||a.id-b.id).map(f=>{
   const i=region(f)
-  const peak=f.id<=30?proposed[i]:f.peak
+  const peak=f===journey[i]?.boss?proposed[i]:f.peak
   return [journey[i]?.boss.name.split(' ')[0]??'Islands',f.name,f.x+','+f.y,bands[f.base].join('–'),f.peak,peak,target[i]-peak]
 }))
 

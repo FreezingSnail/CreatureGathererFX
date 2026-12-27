@@ -151,30 +151,70 @@ __attribute__((noinline)) bool followJourney(const uint8_t *route) {
     }
 }
 
-bool enterClub(uint8_t captainX) {
+// Clubs share two columns of trial rooms, spaced 16 rows apart. The
+// smaller rooms start at lobby X 20 and the larger rooms at lobby X 84.
+uint16_t captainApproach(uint8_t lobbyX) {
+    return lobbyX < 84 ? at(191, lobbyX - 1) : at(219, lobbyX - 65);
+}
+
+uint16_t trialLanding(uint8_t lobbyX) {
+    return captainApproach(lobbyX) + at(0, lobbyX < 84 ? 5 : 9);
+}
+
+bool enterLobby(uint8_t lobbyX) {
     face(Direction::UP);
-    if (gameState.playerLocation == at(captainX, 10)) return true;
-    if (!pressA() || gameState.playerLocation != at(captainX, 10)) return false;
+    if (gameState.playerLocation == at(lobbyX, 10)) return true;
+    if (!pressA() || gameState.playerLocation != at(lobbyX, 10)) return false;
     face(Direction::UP);
     return true;
 }
 
-bool leaveClub(uint8_t doorX, uint8_t returnY) {
-    if (!walk(Direction::LEFT, 1)) return false;
-    face(Direction::DOWN);
-    return pressA() && gameState.playerLocation == at(doorX, returnY);
+// These journey sketches exercise real doors, hints, trainer encounters and
+// return paths. Only traversal between the trial landing and the captain is
+// replaced by fixture placement. No puzzle flags or defeat bits are granted.
+bool enterClub(uint8_t lobbyX) {
+    face(Direction::UP);
+    if (gameState.playerLocation == captainApproach(lobbyX)) return true;
+    if (!enterLobby(lobbyX) || !pressA() ||
+        gameState.playerLocation != trialLanding(lobbyX) ||
+        dialogMenu.dialogCount != 2 || !pressA() || !dialogMenu.peek() ||
+        !pressA() || dialogMenu.peek()) return false;
+    gameState.playerLocation = captainApproach(lobbyX);
+    drawMapFast(worldState());
+    face(Direction::UP);
+    return true;
 }
 
-bool completeObjective(uint8_t captainX, uint16_t flag, const uint8_t *route) {
-    if (!enterClub(captainX)) return false;
-    // The first page gives the stakes, the second names the landmark.
-    if (getFlagById(gameState, flag) || !pressA() || dialogMenu.dialogCount != 2 ||
-        !pressA() || !dialogMenu.peek() ||
-        !pressA() || dialogMenu.peek()) return false;
+bool revisitCaptain(uint8_t lobbyX) {
+    if (!enterLobby(lobbyX) || !pressA() ||
+        gameState.playerLocation != captainApproach(lobbyX) || dialogMenu.peek()) return false;
+    face(Direction::UP);
+    return true;
+}
+
+bool exitLobby() {
     if (!walk(Direction::LEFT, 1)) return false;
     face(Direction::DOWN);
-    if (!pressA()) return false;
+    return pressA();
+}
+
+bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY) {
+    if (gameState.playerLocation != captainApproach(lobbyX)) return false;
+    gameState.playerLocation = trialLanding(lobbyX);
+    return walk(Direction::DOWN, 1) && pressA() &&
+           gameState.playerLocation == at(lobbyX, 10) &&
+           exitLobby() && gameState.playerLocation == at(doorX, returnY);
+}
+
+bool completeObjective(uint8_t lobbyX, uint16_t flag, const uint8_t *route) {
+    if (!enterLobby(lobbyX)) return false;
+    // The first page gives the stakes, the second names the landmark.
+    if (getFlagById(gameState, flag) || !pressA() ||
+        gameState.playerLocation != at(lobbyX, 10) || dialogMenu.dialogCount != 2 ||
+        !pressA() || !dialogMenu.peek() ||
+        !pressA() || dialogMenu.peek()) return false;
+    if (!exitLobby()) return false;
     const uint16_t outside = gameState.playerLocation;
     return followJourney(route) && gameState.playerLocation == outside &&
-           getFlagById(gameState, flag) && enterClub(captainX);
+           getFlagById(gameState, flag) && enterClub(lobbyX);
 }

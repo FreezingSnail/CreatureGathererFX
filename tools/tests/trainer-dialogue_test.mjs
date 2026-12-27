@@ -23,28 +23,42 @@ const trainers = map.trainers.flatMap(t => t.stages.filter(s => s.battle).map(s 
   captain: t.role === 'captain',
   name: t.name,
   pages: authoredPages(s.battle.before ?? ''),
-  before: s.battle.before ?? '',
+  revisit: authoredPages(s.battle.revisit ?? ''),
 })))
 
 test('trainer greetings preserve all fights and provide distinct challenge pages', () => {
-  assert.equal(trainers.length, 104)
-  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 104)
+  assert.equal(trainers.length, 115)
+  assert.equal(new Set(trainers.map(({trainerId}) => trainerId)).size, 115)
 
   const captains = trainers.filter(({captain}) => captain)
   const regulars = trainers.filter(({captain}) => !captain)
   assert.equal(captains.length, 14) // 7 first fights + 7 rematches (biug.9/.10)
-  assert.equal(regulars.length, 90)
+  const members = regulars.filter(t => t.key.startsWith('zz-club-'))
+  const others = regulars.filter(t => !t.key.startsWith('zz-club-'))
+  assert.equal(others.length, 90)
+  assert.equal(members.length, 11)
 
   const greetings = trainers.map(({captain, pages}) => captain ? pages.at(-1) : pages[0])
   assert.ok(greetings.every(Boolean), 'every fight has a greeting before train')
   assert.equal(new Set(greetings).size, trainers.length, 'each trainer has a distinct greeting')
 
-  for (const page of [...greetings, ...regulars.map(({pages}) => pages[1])]) {
+  for (const page of [...greetings, ...others.map(({pages}) => pages[1]), ...members.flatMap(t => t.revisit)]) {
     assert.equal(authoredPages(page).length, 1)
     for (const line of page.split('|')) assert.ok(line.length <= 18, line)
   }
 
-  for (const {pages} of regulars) {
+  for (const {pages,name,revisit} of members) {
+    assert.equal(pages.length, 1)
+    assert.equal(revisit.length, 1)
+    assert.notEqual(pages[0], revisit[0], name + ' offers a clue after defeat')
+    for (const page of [pages[0], revisit[0]]) {
+      const [speaker,text] = page.split('|')
+      assert.equal(speaker, '- ' + name + ' -')
+      assert.ok(text?.trim())
+    }
+  }
+
+  for (const {pages} of others) {
     assert.equal(pages.length, 2, 'regular trainers have a pre-fight and a post-win page')
     assert.ok(pages[0].includes('|'), 'greeting identifies the trainer and states a challenge')
     assert.ok(pages[1].length > 0, 'repeat interaction has a post-win response')

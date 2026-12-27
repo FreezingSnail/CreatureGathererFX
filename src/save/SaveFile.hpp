@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-constexpr uint8_t SAVE_VERSION = 13;
+constexpr uint8_t SAVE_VERSION = 14;
 constexpr uint8_t PARTY_MAX = 3;
 // The snapshot starts at byte 16 and ends before the store at byte 192.
 constexpr uint8_t SAVE_SNAPSHOT_BYTES = 168;

@@ -241,25 +241,19 @@ bool walk(Direction direction, uint8_t tiles) {
     return true;
 }
 
-bool walkRoute(const uint8_t *route, uint8_t count) {
+bool walkRoute(const uint8_t *route, uint8_t count, uint16_t destination) {
     for (uint8_t i = 0; i < count; ++i) {
         const uint8_t step = pgm_read_byte(route + i);
         rngSeed(MISS_SEED);
         if (!walk(static_cast<Direction>(step >> 4), step & 0x0F))
             return false;
     }
-    return true;
+    return WorldEngine::location() == destination;
 }
 #define ROUTE(a) a, static_cast<uint8_t>(sizeof(a))
 
-bool enterClub(uint8_t captainX);
-bool leaveClub(uint8_t doorX, uint8_t returnY);
-
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
-    const uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
-                      id == 15 ? 68 : id == 49 ? 84 : id == 10 ? 100 :
-                      id == 31 ? 116 : 0;
-    return (!x || enterClub(x)) && greetTrainer<pressA>() &&
+    return greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
            battleSession().state().trainerId == id &&
@@ -421,6 +415,17 @@ bool a7ScriptsOnlyExpected() {
 
 #include "journey_routes.hpp"
 
+// Check the full low flag bytes after each captain. The campaign starts
+// with gift and starter, then adds Trail and each regional win in order.
+__attribute__((noinline)) bool winClub(uint8_t lobbyX, uint8_t row, uint8_t lead,
+              uint8_t level, uint8_t peak, uint16_t outside, uint16_t flags) {
+    if (!enterClub(lobbyX) || !enterTrainer(row, lead, level)) return false;
+    winTrainer(row, peak);
+    if (gameState.flags[0] != uint8_t(flags) ||
+        gameState.flags[1] != uint8_t(flags >> 8)) return false;
+    return pressA() && leaveClub(lobbyX, uint8_t(outside), uint8_t(outside >> 8));
+}
+
 inline void test_fossil_journey(FxTest &test) {
     bool ok = true;
 
@@ -470,15 +475,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // starter
 
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TRAIL)) && WorldEngine::location() == at(44, 74);
-    face(Direction::UP);
-    ok &= enterTrainer(92, 10, 4);
-    winTrainer(92, 8);
-    ok &= getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_shellstone_complete);
-    pressA();
-    ok &= leaveClub(44, 74);
+    ok = walkRoute(ROUTE(R_TRAIL), at(44, 74));
+    ok &= winClub(20, 92, 10, 4, 8, at(44, 74), 0x0B);
     JOURNEY_CHECK(ok); // t24
 
     // The cape pier serves Market City only after its captain.
@@ -490,25 +488,14 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // Market locked
 
     // --- A2-A5 ordinary progression: captains 25, 26, 27, 28 ----------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_BAY_NEAR)) &&
-         WorldEngine::location() == at(36, 81);
+    ok = walkRoute(ROUTE(R_BAY_NEAR), at(36, 81));
     JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
-    face(Direction::DOWN);
-    ok &= enterTrainer(88, 43, 8);
-    winTrainer(88, 13);
-    ok &= getFlagById(gameState, flag_shellstone_complete) &&
-          !getFlagById(gameState, flag_huskfield_complete);
-    pressA();
-    ok &= leaveClub(36, 81);
-    ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
-          WorldEngine::location() == at(28, 37) &&
+    ok &= winClub(36, 88, 43, 8, 13, at(36, 81), 0x1B);
+    ok &= walkRoute(ROUTE(R_BAY_OUT), at(28, 37)) &&
           pressA() && WorldEngine::location() == at(28, 34);
     JOURNEY_CHECK(ok); // t25
 
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_HUSK_FORKS)) &&
-         WorldEngine::location() == at(62, 30);
+    ok = walkRoute(ROUTE(R_HUSK_FORKS), at(62, 30));
     rngSeed(MISS_SEED);
     ok &= followJourney(FORKS_LOCK) && gameState.playerLocation == at(52, 35) &&
           !getFlagById(gameState, flag_fossil_complete) && pressA() &&
@@ -516,92 +503,42 @@ inline void test_fossil_journey(FxTest &test) {
           pressA() && !dialogMenu.peek() && followJourney(FORKS_RETURN) &&
           gameState.playerLocation == at(62, 30);
     JOURNEY_CHECK(ok); // Grotto locked
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_FORKS_BOSS26)) &&
-          WorldEngine::location() == at(32, 26);
-    face(Direction::LEFT);
-    ok &= enterTrainer(38, 9, 10);
-    winTrainer(38, 15);
-    ok &= getFlagById(gameState, flag_huskfield_complete) &&
-          !getFlagById(gameState, flag_dewcap_complete);
-    pressA();
-    ok &= leaveClub(32, 26);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_BOSS26_FORKS)) &&
-          WorldEngine::location() == at(62, 30) &&
+    ok &= walkRoute(ROUTE(R_FORKS_BOSS26), at(32, 26));
+    ok &= winClub(52, 38, 9, 10, 15, at(32, 26), 0x3B);
+    ok &= walkRoute(ROUTE(R_BOSS26_FORKS), at(62, 30)) &&
           pressA() && WorldEngine::location() == at(65, 30);
     JOURNEY_CHECK(ok); // t26
 
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_DEW_WOODS)) &&
-         WorldEngine::location() == at(110, 28);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_WOODS_BOSS)) &&
-          WorldEngine::location() == at(69, 30);
+    ok = walkRoute(ROUTE(R_DEW_WOODS), at(110, 28));
+    ok &= walkRoute(ROUTE(R_WOODS_BOSS), at(69, 30));
     JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
-    face(Direction::LEFT);
-    ok &= enterTrainer(15, 35, 12);
-    winTrainer(15, 17);
-    ok &= getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete);
-    pressA();
-    ok &= leaveClub(69, 30);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_BOSS_WOODS)) &&
-          WorldEngine::location() == at(110, 28) &&
+    ok &= winClub(68, 15, 35, 12, 17, at(69, 30), 0x7B);
+    ok &= walkRoute(ROUTE(R_BOSS_WOODS), at(110, 28)) &&
           pressA() && WorldEngine::location() == at(113, 28);
     JOURNEY_CHECK(ok); // t27
 
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A5_MOSS)) &&
-         WorldEngine::location() == at(150, 38);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
-          WorldEngine::location() == at(118, 30);
-    face(Direction::RIGHT);
-    ok &= enterTrainer(49, 55, 14);
-    winTrainer(49, 19);
-    ok &= getFlagById(gameState, flag_market_complete) &&
-          !getFlagById(gameState, flag_crystal_complete);
-    pressA();
-    ok &= leaveClub(118, 30);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_BOSS_MOSS)) &&
-          WorldEngine::location() == at(150, 38) &&
+    ok = walkRoute(ROUTE(R_A5_MOSS), at(150, 38));
+    ok &= walkRoute(ROUTE(R_MOSS_BOSS), at(118, 30));
+    ok &= winClub(84, 49, 55, 14, 19, at(118, 30), 0xFB);
+    ok &= walkRoute(ROUTE(R_BOSS_MOSS), at(150, 38)) &&
           pressA() && WorldEngine::location() == at(150, 41) &&
           !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t28+A6
 
     // --- A6 approach to locked Cliff Walk crossing at (137,80) --------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A6_ENTRY_T29)) &&
-         WorldEngine::location() == at(140, 49);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
-          WorldEngine::location() == at(146, 56) &&
-          walkRoute(ROUTE(R_C_TUNNEL_CROSS)) &&
-          WorldEngine::location() == at(137, 80);
+    ok = walkRoute(ROUTE(R_A6_ENTRY_T29), at(140, 49));
+    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL), at(146, 56)) &&
+          walkRoute(ROUTE(R_C_TUNNEL_CROSS), at(137, 80));
     ok &= pressA() && WorldEngine::location() == at(137, 80) &&
           dialogMenu.peek() && !getFlagById(gameState, flag_crystal_complete);
     pressA();
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
-          WorldEngine::location() == at(140, 49);
+    ok &= walkRoute(ROUTE(R_C_CROSS_BOSS), at(140, 49));
     JOURNEY_CHECK(ok); // cliff<>
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
-    face(Direction::RIGHT);
-    ok = enterTrainer(10, 49, 18);
-    winTrainer(10, 21);
-    ok &= getFlagById(gameState, flag_crystal_complete) &&
-          WorldEngine::location() == at(100, 10);
-    pressA();
-    ok &= leaveClub(140, 49);
-    rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
-          WorldEngine::location() == at(146, 56) &&
-          walkRoute(ROUTE(R_C_TUNNEL_CROSS)) &&
-          WorldEngine::location() == at(137, 80) &&
+    ok = winClub(100, 10, 49, 18, 21, at(140, 49), 0x1FB);
+    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL), at(146, 56)) &&
+          walkRoute(ROUTE(R_C_TUNNEL_CROSS), at(137, 80)) &&
           pressA() && WorldEngine::location() == at(134, 80) &&
           getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t29+A7>>
@@ -618,9 +555,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // return+A8
 
     // --- A7 local rest and clue sign ----------------------------------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_REST)) &&
-         WorldEngine::location() == at(132, 75);
+    ok = walkRoute(ROUTE(R_A7_REST), at(132, 75));
     player.creatureHPs[0] = 1;
     face(Direction::UP);
     ok &= pressA() && player.creatureHPs[0] == player.party[0].hp &&
@@ -639,18 +574,14 @@ inline void test_fossil_journey(FxTest &test) {
     // Tool acquisition and refusals are exercised in the packed VM suite.
     setFlagById(gameState, flag_zzz_tools_rod);
     setFlagById(gameState, flag_zzz_tools_brush);
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_FISH)) &&
-         WorldEngine::location() == at(125, 80);
+    ok = walkRoute(ROUTE(R_A7_FISH), at(125, 80));
     face(Direction::UP);
     ok &= keepFieldOffer(ITEM5) && lureCount(ITEM5) == 1 &&
           lureCount(TOOTH) == 1 && lureCount(ITEM2) == 0 &&
           occupiedRecords() == 2 && recordBelongs(1, 3, 14);
     JOURNEY_CHECK(ok); // lake fish
 
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_FOSSIL)) &&
-         WorldEngine::location() == at(118, 77);
+    ok = walkRoute(ROUTE(R_A7_FOSSIL), at(118, 77));
     face(Direction::UP);
     ok &= keepFieldOffer(TOOTH) && lureCount(ITEM5) == 1 &&
           lureCount(TOOTH) == 0 && lureCount(ITEM2) == 0 &&
@@ -658,9 +589,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_BOSS)) &&
-         WorldEngine::location() == at(117, 73);
+    ok = walkRoute(ROUTE(R_A7_BOSS), at(117, 73));
     rngSeed(HIT_SEED);
     walk(Direction::RIGHT, 1);
     const battle::BattleState &wild = battleSession().state();
@@ -684,34 +613,32 @@ inline void test_fossil_journey(FxTest &test) {
     ok = enterTrainer(31, 58, 21);
     winTrainer(31, 23);
     ok &= getFlagById(gameState, flag_fossil_complete) && allRegions() &&
-          WorldEngine::location() == at(116, 10) && dialogMenu.peek() &&
+          WorldEngine::location() == at(219, 51) && dialogMenu.peek() &&
           dialogTextHasPrefix("Journey complete");
     pressA();
     ok &= dialogTextHasPrefix("Ships find home.");
     pressA();
-    ok &= leaveClub(117, 73);
+    ok &= leaveClub(116, 117, 73);
     // Trail and the six regional captains are now cleared, so
-    // the revisit enters the grotto rematch (row 99) instead
+    // the revisit enters the grotto rematch (row 110) instead
     // of the cleared reply; win it, then the cleared reply shows.
-    ok &= enterClub(116);
+    ok &= revisitCaptain(116);
     face(Direction::UP);
-    ok &= enterTrainer(99, 59, 23);
-    winTrainer(99, 24);
-    ok &= WorldEngine::location() == at(116, 10) &&
+    ok &= enterTrainer(110, 59, 23);
+    winTrainer(110, 24);
+    ok &= WorldEngine::location() == at(219, 51) &&
           getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);
-    ok &= pressA() && WorldEngine::location() == at(116, 10) &&
+    ok &= pressA() && WorldEngine::location() == at(219, 51) &&
           dialogMenu.peek() && dialogTextHasPrefix("Grotto cleared") &&
           getFlagById(gameState, flag_fossil_complete);
     pressA();
     ok &= !dialogMenu.peek();
-    ok &= leaveClub(117, 73);
+    ok &= leaveClub(116, 117, 73);
     JOURNEY_CHECK(ok); // t30+rep
 
     // --- station 6 immediate Reveal [44,84,42] ------------------------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_BOX)) &&
-         WorldEngine::location() == at(130, 75);
+    ok = walkRoute(ROUTE(R_A7_BOX), at(130, 75));
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(DOWN_BUTTON); // Gathered lure 2 sorts before the Water lure 5.
@@ -775,9 +702,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // reload restores inventory with no active visit
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
-    rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A7_WILD)) &&
-         WorldEngine::location() == at(122, 78);
+    ok = walkRoute(ROUTE(R_A7_WILD), at(122, 78));
     rngSeed(HIT_SEED);
     walk(Direction::UP, 1);
     const battle::BattleState &recover = battleSession().state();

@@ -18,6 +18,7 @@ bool progressBit(uint8_t index, bool mark) {
 #include "movement_test.hpp"
 #include "warp_test.hpp"
 #include "open_bay_test.hpp"
+#include "club_routes_test.hpp"
 
 GameState gameState;
 uint8_t sBuffer[1024];
@@ -34,6 +35,7 @@ int main() {
     ScriptMoveTest(tests);
     EventFixtureTest(tests);
     OpenBayTest(tests);
+    ClubRoutesTest(tests);
     std::cout << "Event VM suites finished" << std::endl;
 
     std::cout << "Tests Finished" << std::endl;

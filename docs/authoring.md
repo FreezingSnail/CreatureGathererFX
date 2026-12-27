@@ -90,47 +90,55 @@ missing fallback, self-locked guards, captain teams that are not exactly 3
 slots, levels outside 1..=31, empty/duplicate custom masks, and persona/rate
 out of bounds. `make gen` resolves every trainer and team-library entry into
 one packed catalog: world trainers take dense save rows in sorted-key order
-(rows 0..96 initial battles), captain rematches are appended (rows 97..103),
+(rows 0..107 initial battles), captain rematches are appended (rows 108..114),
 and team-library entries follow as packed-only rows that own no save bit.
 Presets, the arena demo, duels and market bouts bind by battle/trainer key.
 Selector/playtest saves and checkpoints are rebuilt against this catalog on
 generation, so a new save is required after the cutover (see Save below).
 
-### Flag budget (fixed shipping allocation, no lexical renumbering)
+### Captain trials
 
-Generated flag bits are pinned; new trainer flags allocate lexically from
-bit 22 and are never renumbered into the pinned range:
+Each lobby has a centre stair at (20 + 16 × club index, 9). The face
+handler shows the objective or the trial hint and later opens the captain
+shortcut. The examiner, exit and side services remain in the lobby.
 
-| Bits | Meaning |
-| --- | --- |
-| 0 | `flag_beta_complete` |
-| 1 | `flag_gift` |
-| 2 | `flag_lesson` |
-| 3 | `flag_started` |
-| 4..10 | captain-complete flags (Shellstone, Huskfield, Dewcap, Market, Crystal, Fossil, Reliquary) |
-| 11 | hook flag (reserved in the fixed allocation) |
-| 12..14 | `flag_arena_market_0/1/2` |
-| 20, 21 | `flag_signal_bell`, `flag_heartseed` (objectives) |
-| 22..47 | new trainer-authored flags (lexical allocation) |
+| Club | Trial origin | Size | Members | Puzzle |
+|---|---|---|---|---|
+| Trail | 184,18 | 16 × 8 | Pip | West medal |
+| Shellstone | 184,34 | 16 × 8 | Neri | Buoys 1, 3, 2 |
+| Huskfield | 184,50 | 16 × 8 | May, Reed | Take sacks 1 and 2 to the west and east presses |
+| Dewcap | 184,66 | 16 × 8 | Fern | Middle, west, east buds with alternating vine gates |
+| Market | 208,18 | 24 × 12 | Luz, Volt | Swap shutters to light both signs |
+| Crystal | 208,34 | 24 × 12 | Iris, Joss | Warp to both gems, then return both switches to off |
+| Fossil Grotto | 208,50 | 24 × 12 | Marl, Opal | Prints 3, 1, 2, 3 |
 
-That is 22 flags currently defined (bits 0..=21 as generated). The captain
-bits 4..10 double as the BattleFlow XP masks (bits 4..9 in the XP-mask
-table); an independent guard fails generation if any allocation would move
-them. Exhaustion past bit 47 fails naming the flag.
+Room scripts live in `maps/world_map.json`. Entering a pressure tile dispatches
+its stand event. A north gate reads the defeated rows with `if defeated <row>`
+and uses one scratch flag, cleared before each member check. Recheck those
+row numbers if the sorted trainer keys change. Member battles use the
+ordinary win path. No global script runs to poll their state.
 
-### Save layout (SAVE_VERSION 12)
+GIDs 640–651 are reserved as switch pairs. The editor shows their base
+tiles. The game resolves each pair before drawing and caching collision.
+The even tile opens when the switch is set and the odd tile opens when
+clear. The six controls use flag bits 145–150 in order, for Dewcap,
+Market, sun, moon, west gem and east gem. Only the even ID is used for
+each gem shortcut. Keep these assignments in sync with
+`src/engine/world/ClubDoors.hpp` and the generated flag tests.
 
-`SAVE_VERSION` is 12 (`src/save/SaveFile.hpp`). Trainer defeat bits live in
-the 16 `defeated[...]` bytes: rows 0..96 are the 97 initial battles and
-rows 97..103 are the seven captain rematches (crystal 97, dewcap 98,
-grotto 99, huskfield 100, market 101, shellstone 102, trail 103). Chest
-bits start at 128 (`CHEST_BIT_BASE`); row 255 is the absent-trainer
-sentinel and is never a save bit. Selector saves/checkpoints are rebuilt by
-generation. Version 12 reserves snapshot bytes 2 through 17 for 128 story flags. Gathering
-visits are transient. Start fresh with version 12 or use a regenerated
-checkpoint. Interrupted saves still recover within this version. See
-[trainer-rematch balance research](trainer-rematch-balance.md) for the
-rematch teams and measured win rates.
+Run `make testvm` for the packed route search, wrong inputs, victories
+and gates. The Ardens sketch `test_club_trials.ino` walks Trail and checks
+a Crystal door and warp using production movement and graphics.
+
+### Flags and saves
+
+The captain clear bits are 0 and 4–9. The Orrery uses bit 10. Signal Bell
+and Heartseed use 20 and 21. Check `src/flags/flags.hpp` after generation.
+The campaign now uses 166 of 192 flag positions. Version 14 reserves
+bytes 2–25 in the 168-byte snapshot for these flags. Trainer wins occupy
+rows 0–107, including the 11 club members at 97–107. Captain rematches
+use 108–114. Chest bits start at 128. Start fresh or regenerate playtest
+checkpoints with `make playtest-saves`.
 
 ## Illustrated bag
 

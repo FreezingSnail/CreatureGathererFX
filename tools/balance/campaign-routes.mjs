@@ -52,10 +52,17 @@ function trace(leg,i){
     }
   }
   const boss=fights.find(f=>f.key===['trail','shellstone','huskfield','dewcap','market','crystal','grotto'][i])
-  const door=map.scripts.find(s=>s.x===x && s.y===y-1 && s.script===`on face; warp ${boss.x} ${boss.y+1};`)
-  assert.ok(door,JSON.stringify({i,x,y}))
-  paths.push([[boss.x,boss.y+1]])
-  return {boss,steps,rolls,paths}
+  const lobby=[20+16*i,10], landing=[boss.x,boss.y+(i<4?6:10)]
+  for (const [[u,v],[tx,ty]] of [[[x,y],lobby],[lobby,landing]]) {
+    const door=map.scripts.find(s=>s.x===u && s.y===v-1 && s.script.startsWith('on face;'))
+    assert.ok(door?.script.includes(`warp ${tx} ${ty};`),boss.name+' door at '+[u,v-1])
+  }
+  // The balance route follows the journey fixture. Keep trial waypoints
+  // separate so an unmodeled puzzle walk never contributes encounter rolls.
+  paths.push([lobby],[landing],[[boss.x,boss.y+1]])
+  const members=fights.filter(f=>f.key.startsWith('zz-club-') && f.base===boss.base)
+    .sort((a,b)=>a.id-b.id)
+  return {boss,members,steps,rolls,paths}
 }
 const journey=legs.map(trace)
 export {journey,bands,fights,tiles,map,rows}

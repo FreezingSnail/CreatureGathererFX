@@ -13,6 +13,7 @@
 #include "menu/CollectionMenu.hpp"
 #include "../lib/FxRead.hpp"
 #include "world/Chunk.hpp"
+#include "world/ClubDoors.hpp"
 #include "world/TilePropertyWindow.hpp"
 #include "world/World.hpp"
 #include "world/FieldSource.hpp"
@@ -337,10 +338,9 @@ static uint8_t drawMapFast(WorldTransient &world) {
             ++rowReads;
         }
 #endif
-        propertyWindow.writeRow(i, rowbuf);
-
         const int16_t y = static_cast<int16_t>(i * 16) + yOffset;
         for (uint8_t j = 0; j < TilePropertyWindow::WINDOW_WIDTH; j++) {
+            rowbuf[j] = clubDoorTile(rowbuf[j], gameState.flags[18]);
             const uint16_t tileId = TileProps::tileId(rowbuf[j]);
             // Out-of-map cells keep the zeroed rowbuf word, so tileId 0
             // already skips them without a separate bounds check.
@@ -371,6 +371,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
             dungeonMark(mapX, mapY, x, y);
 #endif
         }
+        propertyWindow.writeRow(i, rowbuf);
     }
     return rowReads;
 }

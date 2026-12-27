@@ -13,6 +13,18 @@ test('live captain trios use the Orchard species and levels in battle order',()=
   ])
 })
 
+test('packed club members precede their regional captain in difficulty',()=>{
+  const {legs}=campaignData()
+  assert.deepEqual(legs.map(l=>l.members.map(m=>m.name)),[
+    ['Pip'],['Neri'],['May','Reed'],['Fern'],['Luz','Volt'],['Iris','Joss'],['Marl','Opal']
+  ])
+  for(const {captain,members} of legs)for(const {id,team} of members){
+    assert.ok(id>=97&&id<108,'club rows keep the existing trainers in place')
+    assert.equal(team.length,id===97?1:2)
+    assert.ok(team.every(m=>m.moves.length&&m.level>0&&m.level<captain.at(-1).level))
+  }
+})
+
 test('historical trio proposal keeps the original ace last and never reuses a partner',()=>{
   const base=originalSingleTeams(),plan=proposed()
   const partners=new Set()

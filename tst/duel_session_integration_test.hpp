@@ -58,6 +58,9 @@ namespace duel_session_test_detail {
 constexpr uint16_t kConcealTicks = 2;
 constexpr uint16_t kResultTicks = 68;
 
+// The seven library rows follow the world trainers, sorted by library key.
+constexpr uint8_t kDemoChampion = DuelFixture::trainerCount - 7;
+
 uint8_t rngDraws = 0;
 
 uint8_t scriptedRng(uint8_t bound) {
@@ -820,7 +823,7 @@ void duelGatherUnavailableRefusals(Test &test) {
     item::setBattleInventory(&player.inventory);
     battle::BattleSession trainer;
     trainer.setRng({scriptedGatherRng});
-    trainer.beginTrainer(104); // library/demo-champion (biug.10: 104 world rows packed first)
+    trainer.beginTrainer(kDemoChampion);
     resetGatherRng(0); // discard any entry-commit probes; count from here
     test.assert(trainer.submitIntent({MenuIntentKind::Gather, 0}), false,
                 "a trainer gather is refused");
@@ -985,16 +988,12 @@ void installAuthoredPersonaFixture() {
 
 void duelAuthoredPersonaRows(Test &test) {
     struct Row { uint8_t id; uint8_t persona; uint8_t rate; };
-    // Packed rows: library entries pack after the 104 world rows (97 initial
-    // battles + 7 appended rematches at 97..103, biug.10) sorted by
-    // library key (demo-champion=104, demo-fortress=105, demo-speed=106,
-    // demo-starter=107, demo-tricks=108, opening-trio=109).
-    static const Row rows[] = {
-        {109, 1, 25}, // library/opening-trio        reader 25
-        {105, 1, 50},  // library/demo-fortress       reader 50 override
-        {108, 2, 50}, // library/demo-tricks         frequency 50
-        {104, 3, 50},  // library/demo-champion       anti-repeat 50
-        {107, 0, 0},  // library/demo-starter:       random/0 (un-authored)
+    const Row rows[] = {
+        {BattlePresets::copyPreset(BattlePresets::opening).trainerId, 1, 25},
+        {kDemoChampion + 1, 1, 50}, // demo-fortress, reader override
+        {kDemoChampion + 4, 2, 50}, // demo-tricks, frequency
+        {kDemoChampion,     3, 50}, // demo-champion, anti-repeat
+        {kDemoChampion + 3, 0, 0},  // demo-starter, random
     };
     const uint8_t rowCount = sizeof(rows) / sizeof(rows[0]);
     installAuthoredPersonaFixture();
@@ -1036,7 +1035,7 @@ void duelAuthoredPersonaRows(Test &test) {
     rngDraws = 0;
     battleSession().setRng({scriptedRng});
     FxReadCounter::resetFrame();
-    battleSession().beginTrainer(104); // library/demo-champion (biug.10: 104 world rows packed first)
+    battleSession().beginTrainer(kDemoChampion);
     const uint8_t firstEntryReads = FxReadCounter::count();
     test.assert(firstEntryReads, static_cast<uint8_t>(2),
                 "the first entry reads the pair once");
@@ -1065,7 +1064,7 @@ void duelAuthoredPersonaRows(Test &test) {
     test.assert(battleSession().awaitingPlayer(), true,
                 "the repeated rounds return to a fresh choice");
     FxReadCounter::resetFrame();
-    battleSession().beginTrainer(104); // library/demo-champion (biug.10: 104 world rows packed first)
+    battleSession().beginTrainer(kDemoChampion);
     test.assert(FxReadCounter::count(), firstEntryReads,
                 "re-entry performs the same single entry read set");
     test.assert(battleSession().duelReadRate(), static_cast<uint8_t>(50),

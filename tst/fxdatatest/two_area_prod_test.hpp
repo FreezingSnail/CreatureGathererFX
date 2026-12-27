@@ -3,7 +3,7 @@
 // Shellstone Bay clue and lure station, on the actual packed cart. Verifies
 // packed reward/station rows, both crossings, clue interactions,
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
-// exact save/reload (v13 offsets, HP/progress/coins), trainer 25 and the
+// exact save/reload (v14 offsets, HP/progress/coins), trainer 25 and the
 // appended Huskfield/Dewcap/Market/Crystal/Fossil site and trainer rows.
 #include <string.h>
 #include <ArduboyFX.h>
@@ -293,7 +293,7 @@ void test_two_area_prod(FxTest &test) {
                               SPONGE) == 1;
     JOURNEY_CHECK(ok); // B cancels without spending
 
-    // --- exact save/reload (v13 offsets, HP, progress, coins) ---------
+    // --- exact save/reload (v14 offsets, HP, progress, coins) ---------
     player.basic();
     player.creatureHPs[0] = static_cast<uint8_t>(player.party[0].hp - 2);
     const uint8_t savedHP = player.creatureHPs[0];
@@ -405,15 +405,17 @@ void test_two_area_prod(FxTest &test) {
     JOURNEY_CHECK(ok); // join cue dispatch stores once
     pressA(); // dismiss authored chosen page
 
-    // --- Bay captain victory flag ---
+    // The story lock is on the lobby stair. Place directly at each captain
+    // inside the trial for these battle and victory flag checks.
     placeAt(36, 10, Direction::UP);
     ok = !getFlagById(gameState, flag_signal_bell) && pressA() &&
+         gameState.playerLocation == static_cast<uint16_t>((10U << 8) | 36U) &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(23, 216, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
-    placeAt(36, 10, Direction::UP);
+    placeAt(191, 35, Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 43 &&
          battleSession().state().active[1].level == 8;
@@ -427,7 +429,7 @@ void test_two_area_prod(FxTest &test) {
          !getFlagById(gameState, flag_huskfield_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer25 win flag preserves beta
     pressA(); // dismiss fleet news
-    placeAt(36, 10, Direction::UP);
+    placeAt(191, 35, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
@@ -435,7 +437,7 @@ void test_two_area_prod(FxTest &test) {
     pressA(); // dismiss cleared page
 
     // --- Huskfield captain victory flag ---
-    placeAt(52, 10, Direction::UP);
+    placeAt(191, 51, Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 9 &&
          battleSession().state().active[1].level == 10;
@@ -449,7 +451,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer26 win sets huskfield flag
     pressA(); // dismiss Village cleared
-    placeAt(52, 10, Direction::UP);
+    placeAt(191, 51, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_huskfield_complete);
@@ -460,12 +462,13 @@ void test_two_area_prod(FxTest &test) {
     ok = !getFlagById(gameState, flag_dewcap_complete);
     placeAt(68, 10, Direction::UP);
     ok &= !getFlagById(gameState, flag_heartseed) && pressA() &&
+         gameState.playerLocation == static_cast<uint16_t>((10U << 8) | 68U) &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     placeAt(71, 215, Direction::UP);
     ok &= pressA() && getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
-    placeAt(68, 10, Direction::UP);
+    placeAt(191, 67, Direction::UP);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().active[1].id == 35 &&
           battleSession().state().active[1].level == 12;
@@ -480,7 +483,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer27 win sets dewcap flag
     pressA(); // dismiss grove news
-    placeAt(68, 10, Direction::UP);
+    placeAt(191, 67, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_dewcap_complete);
@@ -511,7 +514,7 @@ void test_two_area_prod(FxTest &test) {
 
     // --- Market captain victory flag ---
     ok = !getFlagById(gameState, flag_market_complete);
-    placeAt(84, 10, Direction::UP);
+    placeAt(219, 19, Direction::UP);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().active[1].id == 55 &&
           battleSession().state().active[1].level == 14;
@@ -527,7 +530,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer28 win sets market flag
     pressA(); // dismiss Market cleared
-    placeAt(84, 10, Direction::UP);
+    placeAt(219, 19, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
          getFlagById(gameState, flag_market_complete) &&

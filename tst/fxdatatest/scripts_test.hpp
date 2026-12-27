@@ -192,11 +192,11 @@ inline void test_scripts(FxTest &test) {
     test.expectEq(gameState.playerLocation, uint16_t((10U << 8) | 20U), F("Trail club door"));
     releaseButtons();
 
-    // --- boss face: entry when unmet, reminder when complete ---------------
+    // Place at the Trail captain for the battle and reminder checks.
     clearFlags();
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
-    facePlayer(20, 10, Direction::UP);
+    facePlayer(191, 19, Direction::UP);
     pressInteract();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.dialogCount == 1;
     releaseButtons();
@@ -212,7 +212,7 @@ inline void test_scripts(FxTest &test) {
 
     clearFlags();
     setFlagById(gameState, flag_beta_complete);
-    facePlayer(20, 10, Direction::UP);
+    facePlayer(191, 19, Direction::UP);
     pressInteract();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek();
     releaseButtons();

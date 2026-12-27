@@ -553,16 +553,14 @@ void WorldInteractionSuite(TestRunner &runner) {
     worldInteractionFake::pickerButtons = 0;
 
     // --- jp8.11.13: fixed first-beta boss and persistent ending --------------
-    // The boss is the faced coordinate (21,9) from the only walkable approach
-    // (20,9). The three-member Trail opponent row is addressed through
-    // generated symbols, never a hardcoded packed row.
+    // Stand on the cleared Trail approach, one tile south of the captain.
     constexpr uint8_t bossTrainerId =
         static_cast<uint8_t>((opponent_seed_92 - opponent_seeds) / 9);
     auto faceBoss = []() {
-        gameState.playerLocation = static_cast<uint16_t>((9U << 8) | 20U);
+        gameState.playerLocation = static_cast<uint16_t>((19U << 8) | 191U);
         WorldEngine::init(worldState());
         worldState().motion.directionAndFlags =
-            static_cast<uint8_t>(Direction::RIGHT);
+            static_cast<uint8_t>(Direction::UP);
     };
     auto pressBoss = []() {
         worldInteractionFake::reset();
@@ -691,7 +689,7 @@ void WorldInteractionSuite(TestRunner &runner) {
         test.assert(getFlagById(gameState, flag_beta_complete), true,
                     "boss win records completion once");
         test.assert(WorldEngine::location(),
-                    static_cast<uint16_t>((9U << 8) | 20U),
+                    static_cast<uint16_t>((19U << 8) | 191U),
                     "ending dispatch needs no extra A and stays put");
     }
 

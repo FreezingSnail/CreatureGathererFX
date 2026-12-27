@@ -68,16 +68,17 @@ uint16_t inputCalls();
 
 namespace beta_flow_test_detail {
 
-// Authored landmarks (data/beta-area.toml). The runtime compares packed
-// coordinates; the native walk uses the same coordinates on a seeded window.
+// The seed window models a compact approach route. After that walk, place
+// the player on the cleared Trail gate to face the real captain coordinates.
 constexpr uint8_t START_X = 12;
 constexpr uint8_t START_Y = 4;
 constexpr uint8_t BOX_X = 9;
 constexpr uint8_t BOX_Y = 2;
 constexpr uint8_t REST_X = 10;
 constexpr uint8_t REST_Y = 4;
-constexpr uint8_t BOSS_X = 21;
-constexpr uint8_t BOSS_Y = 9;
+constexpr uint8_t BOSS_X = 191;
+constexpr uint8_t BOSS_Y = 18;
+constexpr uint16_t BOSS_APPROACH = static_cast<uint16_t>(((BOSS_Y + 1) << 8) | BOSS_X);
 constexpr uint16_t START_TILE = static_cast<uint16_t>((START_Y << 8) | START_X);
 constexpr uint8_t LURE_TIER1_TYPE0 = 1; // item::lureId(0, 1)
 constexpr uint8_t NEED_LEVEL3 = 9;      // clamp(8 + 3/2, 8, 24)
@@ -887,15 +888,16 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(collectionMenuWorldOpen(), false, "B closes the world menu");
 
     // --- boss lose/retry and the fixed ending -------------------------------
-    // Walk the authored route back to the boss approach at (20,9).
+    // Walk the seeded route. The packed VM tests cover the trial itself.
     const uint8_t healsBeforeBoss = item::inventoryCount(
         player.inventory, item::ItemKind::Consumable, 0);
     flow.assert(walk(Direction::DOWN, 2), true, "walk down to the route row");
     flow.assert(walk(Direction::RIGHT, 10), true, "walk the route east");
-    flow.assert(walk(Direction::DOWN, 4), true, "walk the route south to the boss");
-    face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
+    flow.assert(walk(Direction::DOWN, 4), true, "walk the route south to the club");
+    WorldEngine::setPos(worldState(), BOSS_X, BOSS_Y + 1);
+    face(Direction::UP, BOSS_X, BOSS_Y, 0);
     // Packet .16: the authored face record owns the boss tile; the host
-    // fake stands in for its Train 24 request (real bytes on device).
+    // fake stands in for its Train 92 request (real bytes on device).
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
     worldInteractionFake::requestA = 92; // trail dense row (biug.8)
@@ -986,7 +988,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(walk(Direction::DOWN, 1), true, "retry walk to route row");
     flow.assert(walk(Direction::RIGHT, 8), true, "retry walk east");
     flow.assert(walk(Direction::DOWN, 4), true, "retry walk south");
-    face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
+    WorldEngine::setPos(worldState(), BOSS_X, BOSS_Y + 1);
+    face(Direction::UP, BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
     worldInteractionFake::requestA = 92; // trail dense row (biug.8)
@@ -1035,13 +1038,13 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(getFlagById(gameState, flag_beta_complete), true,
                 "the boss win records the completion flag");
     flow.assert(gameState.playerLocation,
-                static_cast<uint16_t>((BOSS_Y << 8) | 20),
+                BOSS_APPROACH,
                 "the ending dispatch needs no extra A and stays put");
     flow.assert(item::inventoryCount(player.inventory,
                                      item::ItemKind::Consumable, 0),
                 healsBeforeBoss,
                 "a trainer loss and win grant no authored heal");
-    face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
+    face(Direction::UP, BOSS_X, BOSS_Y, 0);
     pressA(BOSS_X, BOSS_Y, 0);
     flow.assert(gameState.state, GameState_t::WORLD,
                 "a completed boss never restarts the fight");
@@ -1242,9 +1245,9 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     // alternation the interrupted-save proof below it depends on.
     Test defeatReload("A checkpoint after defeat reloads the recovered start");
     freshGame();
-    gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+    gameState.playerLocation = BOSS_APPROACH;
     WorldEngine::init(worldState());
-    face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
+    face(Direction::UP, BOSS_X, BOSS_Y, 0);
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Train);
     worldInteractionFake::requestA = 92; // trail dense row (biug.8)
@@ -1289,7 +1292,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     uint16_t reloadSaveFrames = 0;
     defeatReload.assert(runControllerSave(reloadSaveFrames), SaveStep::Done,
                         "the post-defeat checkpoint completes");
-    gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+    gameState.playerLocation = BOSS_APPROACH;
     player.creatureHPs[0] = 0;
     defeatReload.assert(SaveController::load(), true,
                         "the post-defeat checkpoint reloads");
@@ -1562,10 +1565,10 @@ inline void P11RouteSuite(TestRunner &runner) {
         setFlagById(gameState, flag_started);
         // Boss face: the real record gates gift->starter and returns Train
         // 92 (testvm proves the bytes; the fake supplies the request).
-        gameState.playerLocation = static_cast<uint16_t>((9 << 8) | 20);
+        gameState.playerLocation = BOSS_APPROACH;
         WorldEngine::init(worldState());
         WorldEngine::loadMap(worldState(), 0, 0);
-        face(Direction::RIGHT, BOSS_X, BOSS_Y, 0);
+        face(Direction::UP, BOSS_X, BOSS_Y, 0);
         worldInteractionFake::requestKind =
             static_cast<uint8_t>(EventRequestKind::Train);
         worldInteractionFake::requestA = 92; // trail dense row (biug.8)

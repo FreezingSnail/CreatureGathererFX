@@ -114,6 +114,8 @@ inline void assertClaimed(Test &test, const EventRequest &request,
 
 } // namespace event_fixture_detail
 
+#include "club_trials_test.hpp"
+
 inline void EventFixtureTest(TestRunner &runner) {
     using namespace event_fixture_detail;
     TestSuite suite("Event fixture VM (real compiler output)");
@@ -416,7 +418,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         ScriptVm vm = {};
         uint8_t slot[128];
         struct Club {
-            uint8_t doorX, doorY, captainX;
+            uint8_t doorX, doorY, lobbyX;
         };
         const Club rooms[] = {
             {44, 73, 20}, {36, 80, 36}, {32, 25, 52}, {69, 29, 68},
@@ -425,15 +427,15 @@ inline void EventFixtureTest(TestRunner &runner) {
         for (const Club &room : rooms) {
             const auto door = To1D(room.doorX, room.doorY);
             const auto outside = To1D(room.doorX, room.doorY + 1);
-            const auto mat = To1D(room.captainX - 1, 11);
-            const auto inside = To1D(room.captainX - 1, 10);
+            const auto mat = To1D(room.lobbyX - 1, 11);
+            const auto inside = To1D(room.lobbyX - 1, 10);
             for (bool stand : {false, true}) {
                 resetState(stand ? door : outside);
                 if (!loadSlot(clubs, Chunk::chunkOfLocation(gameState.playerLocation), slot)) break;
                 auto request = vm.runLocal(slot, gameState.playerLocation,
                                            stand ? outside : door, EventFacts());
-                assertRequest(clubs, request, EventRequestKind::Warp, room.captainX, 10, 0,
-                              "enter opposite the captain before victory");
+                assertRequest(clubs, request, EventRequestKind::Warp, room.lobbyX, 10, 0,
+                              "enter opposite the trial stairs before victory");
                 if (!loadSlot(clubs, Chunk::chunkOfLocation(mat), slot)) break;
                 resetState(stand ? mat : inside);
                 request = vm.runLocal(slot, gameState.playerLocation,
@@ -445,6 +447,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         }
     }
     suite.addTest(clubs);
+    clubTrialsTest(suite);
 
     Test wind("The long way west: report, delivery and Bay club stamp");
     {
@@ -864,11 +867,11 @@ inline void EventFixtureTest(TestRunner &runner) {
             const char *problem, *hint, *result, *aftermath;
         };
         const Objective goals[] = {
-            {23, 216, 68, 98, 36, 9, 88, 20, // shellstone dense row
+            {23, 216, 68, 98, 191, 34, 88, 20, // shellstone dense row
              "Three boats lost", "Ring the bell", "Three horns reply", "made it home"},
-            {71, 215, 79, 25, 68, 9, 15, 21, // dewcap dense row
+            {71, 215, 79, 25, 191, 66, 15, 21, // dewcap dense row
              "no leaves grew", "inside the stump", "Buds line the path", "have leaves again"},
-            {111, 165, 127, 71, 116, 9, 31, 10, // grotto dense row
+            {111, 165, 127, 71, 219, 50, 31, 10, // grotto dense row
              "star chart", "Align the Orrery", "Six islands glow", "Island boats sail"},
         };
         for (const auto &g : goals) {
@@ -951,12 +954,14 @@ inline void EventFixtureTest(TestRunner &runner) {
                           EventRequestKind::Station, 0,
                           0, 0, "started box returns the station 0 request");
         }
-        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(20, 9)), slot)) {
-            resetState(To1D(20, 10));
+        constexpr auto trailCaptain = To1D(191, 18);
+        constexpr auto approach = To1D(191, 19);
+        if (loadSlot(terminals, Chunk::chunkOfLocation(approach), slot)) {
+            resetState(approach);
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
             EventRequest request =
-                vm.runLocal(slot, To1D(20, 10), To1D(20, 9), EventFacts());
+                vm.runLocal(slot, approach, trailCaptain, EventFacts());
             assertClaimed(terminals, request,
                           "boss train consumed as typed request");
             assertRequest(terminals, request, EventRequestKind::Train, 92,
@@ -964,11 +969,11 @@ inline void EventFixtureTest(TestRunner &runner) {
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "incomplete boss queues its challenge");
 
-            resetState(To1D(20, 10));
+            resetState(approach);
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
             setFlagById(gameState, kFlagBetaComplete);
-            request = vm.runLocal(slot, To1D(20, 10), To1D(20, 9),
+            request = vm.runLocal(slot, approach, trailCaptain,
                                   EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
                           0, "complete boss stops before train");

@@ -7,7 +7,7 @@ encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
 # Wreck Cove and Starfall Crater extend the offshore chains.
-extra_bounds = [
+extra_bounds = [{min_x=184,max_x=199,min_y=66,max_y=73},
   {min_x=64,max_x=71,min_y=8,max_y=11},
   {min_x=40,max_x=63,min_y=40,max_y=67},
   {min_x=112,max_x=135,min_y=40,max_y=67},
@@ -22,8 +22,8 @@ rest_x = 72
 rest_y = 27
 box_x = 73
 box_y = 25
-boss_x = 68
-boss_y = 9
+boss_x = 191
+boss_y = 66
 
 [encounters]
 allowed_species = [0, 6, 9, 12, 13, 19, 20, 29, 35, 36, 37, 38, 60, 61, 68, 75, 77]

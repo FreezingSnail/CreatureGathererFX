@@ -26,7 +26,7 @@ encounters_source = "../fxdata/data/encounters.txt"
 # empty GID 0 blocks movement, so only cells inside these bounds are authored.
 [area]
 # Detached Gatherer’s Club interior.
-extra_bounds = [{min_x=16,max_x=23,min_y=8,max_y=11}]
+extra_bounds = [{min_x=184,max_x=199,min_y=18,max_y=25},{min_x=16,max_x=23,min_y=8,max_y=11}]
 min_x = 40
 max_x = 87
 min_y = 68
@@ -40,8 +40,8 @@ rest_x = 75
 rest_y = 76
 box_x = 78
 box_y = 73
-boss_x = 20
-boss_y = 9
+boss_x = 191
+boss_y = 18
 
 # Ordinary new games boot empty: no party records, no debug grants. The
 # guide gifts one lure and the box starter offer below is chosen into slot 1.

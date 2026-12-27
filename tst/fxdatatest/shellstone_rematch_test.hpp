@@ -12,7 +12,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     const uint8_t bayHP = setup_through_bay_reboot(test);
     (void)bayHP;
     face(Direction::UP);
-    JOURNEY_CHECK(pressA() && gameState.playerLocation == at(36, 10)); // enter from south
+    JOURNEY_CHECK(revisitCaptain(36)); // cleared lobby shortcut
     // --- biug.9 Shellstone rematch: precedence, loss/retry, win, reload ---
     // An unrelated trainer win cannot consume or set the rematch: the
     // captain still answers with the cleared reply, never a battle.
@@ -36,7 +36,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // cleared reply closed
 
     // Postgame: with all seven captain flags set the rematch stage wins
-    // precedence over the cleared reply and battles with its own row (102)
+    // precedence over the cleared reply and battles with its own row (113)
     // and harder trio (ShatterCrab 23 first).
     setFlagById(gameState, flag_huskfield_complete);
     setFlagById(gameState, flag_dewcap_complete);
@@ -49,15 +49,15 @@ inline void test_shellstone_rematch(FxTest &test) {
     face(Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 102 &&
+         battleSession().state().trainerId == 113 &&
          battleSession().state().active[1].id == 5 &&
          battleSession().state().active[1].level == 23;
-    JOURNEY_CHECK(ok); // rematch entry precedence row102
+    JOURNEY_CHECK(ok); // rematch entry precedence row113
     // Rematch loss is independent of the original battle: recovery home,
     // flags unchanged, and the rematch can be retried.
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 102, 23});
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 113, 23});
     worldFrame(0, 0);
     ok = gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
@@ -76,14 +76,14 @@ inline void test_shellstone_rematch(FxTest &test) {
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // rematch loss return crossing
-    ok = walkToBayClub() && enterClub(36);
+    ok = walkToBayClub() && revisitCaptain(36);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(36, 10) && !dialogMenu.peek();
+          gameState.playerLocation == at(191, 35) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // rematch loss return captain
     face(Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().isActive() && battleSession().state().trainer &&
-         battleSession().state().trainerId == 102 &&
+         battleSession().state().trainerId == 113 &&
          battleSession().state().active[1].id == 5 &&
          battleSession().state().active[1].level == 23;
     JOURNEY_CHECK(ok); // rematch retry entry
@@ -91,7 +91,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     const uint8_t coinsRematch = player.coins;
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 102, 23});
+    WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 113, 23});
     worldFrame(0, 0);
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_huskfield_complete) &&
@@ -102,7 +102,7 @@ inline void test_shellstone_rematch(FxTest &test) {
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_reliquary_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 35) && dialogMenu.peek() &&
          occupiedRecords() == recordsRematch && player.coins == coinsRematch;
     JOURNEY_CHECK(ok); // rematch win no duplicate progression
     pressA();
@@ -117,7 +117,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // rematch revisit closed
     // Reload after the rematch win persists its own defeat state.
-    ok = menuSave() && rebootLoad() && gameState.playerLocation == at(36, 10) &&
+    ok = menuSave() && rebootLoad() && gameState.playerLocation == at(191, 35) &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          !getFlagById(gameState, flag_reliquary_complete);

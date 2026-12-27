@@ -210,7 +210,7 @@ void setup() {
     // the same interaction shows the ending without a rematch.
     {
         auto faceBoss = []() {
-            gameState.playerLocation = static_cast<uint16_t>((10u << 8) | 20u);
+            gameState.playerLocation = static_cast<uint16_t>((19u << 8) | 191u);
             WorldEngine::init(worldState());
             worldState().motion.directionAndFlags =
                 static_cast<uint8_t>(Direction::UP);

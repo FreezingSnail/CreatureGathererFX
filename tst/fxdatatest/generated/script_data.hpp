@@ -5,7 +5,7 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 72, { 0x01, 0x43, 0x0B, 0x04 } },
+    { 439, { 0x01, 0xBF, 0x34, 0x4F } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
     { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
@@ -170,6 +170,32 @@ constexpr uint8_t flag_zzzzzzzzzzzz_guild_pass = 136;
 constexpr uint8_t flag_zzzzzzzzzzzz_guild_scale = 137;
 constexpr uint8_t flag_zzzzzzzzzzzz_guild_seal = 138;
 constexpr uint8_t flag_zzzzzzzzzzzz_guild_seed = 139;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_carry_east = 140;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_carry_west = 141;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_dewcap_1 = 142;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_dewcap_2 = 143;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_dewcap_done = 144;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_0_garden = 145;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_1_market = 146;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_2_sun = 147;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_3_moon = 148;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_4_west = 149;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_door_5_east = 150;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_grotto_1 = 151;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_grotto_2 = 152;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_grotto_3 = 153;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_grotto_done = 154;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_huskfield_1 = 155;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_huskfield_2 = 156;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_market_1 = 157;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_market_2 = 158;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_shellstone_1 = 159;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_shellstone_2 = 160;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_shellstone_done = 161;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_toggle = 162;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_trail_done = 163;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_victory = 164;
+constexpr uint8_t flag_zzzzzzzzzzzzz_club_wrong = 165;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

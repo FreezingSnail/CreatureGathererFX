@@ -23,7 +23,11 @@ seven Gatherer’s Clubs, four story dungeons, two tunnels and six offshore isla
 Walk southeast to the guide and face them with the D-pad. Press A for a lure,
 then use the box northwest of the guide to choose a starter. Head west past
 the windmill. Look for the trophy above the club door in each town. Face the
-door and press A to enter, then face the captain and press A to challenge them.
+door and press A to enter. Face the middle stair and press A for the club trial.
+Beat the members and solve the room to pass the north gate. Talk to a
+defeated member for a hint or read the sign by the exit. You can leave
+to heal and come back. Once you win, face the stair again for a shortcut
+to the captain.
 Beating the Trail captain opens the west crossing to Shellstone Bay, the two
 Starter Town buildings, the mill and the west pier.
 Stand on an arrow or doorway and press A to cross. Use the mat to leave a room.
@@ -135,15 +139,14 @@ See the [wild XP rules](docs/game-design-spec/07-progression.md) for the
 level gaps and regional limits.
 
 The level cap is 24 (13,824 XP). After level 8, each creature gains half
-its previous additional HP, rounded up. Older saves keep their creatures
-and collection progress, with XP and HP limited to the new maximums.
+its previous additional HP, rounded up.
 
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 13 saves (`SAVE_VERSION` 13 in
-`src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
-97 initial battles plus rows 97–103 for the seven captain rematches, chest
+The game loads only version 14 saves (`SAVE_VERSION` 14 in
+`src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–107 for the
+108 initial battles plus rows 108–114 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
 checkpoint matches the current format, a new game starts in Starter Town.
 Saving can overwrite older checkpoints.
@@ -156,10 +159,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `a597102` or newer to generate the journal count, field
-choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
+Build the matching CreatureGathererTools CLI with support for the local
+`if defeated <row>` guard for club gates. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-supports 192 progression flags in a 168-byte snapshot. Save version 13 starts fresh with earlier saves. To use a matching sibling checkout locally,
+supports 192 progression flags in a 168-byte snapshot. Save version 14 starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh

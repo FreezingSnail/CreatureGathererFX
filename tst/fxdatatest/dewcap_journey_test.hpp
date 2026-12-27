@@ -245,8 +245,8 @@ bool rebootLoad() {
     return true;
 }
 
-bool enterClub(uint8_t captainX);
-bool leaveClub(uint8_t doorX, uint8_t returnY);
+bool enterClub(uint8_t lobbyX);
+bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY);
 
 bool enterTrainer(FxTest &test, uint8_t id, uint8_t species, uint8_t level,
                   const __FlashStringHelper *label) {
@@ -340,9 +340,9 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_shellstone_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(20, 10) && dialogMenu.peek();
+          gameState.playerLocation == at(191, 19) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(44, 74);
+    ok &= leaveClub(20, 44, 74);
     JOURNEY_CHECK(ok); // t24 win
 
     // The cape pier serves Market City only after its captain.
@@ -369,9 +369,9 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(36, 10) && dialogMenu.peek();
+          gameState.playerLocation == at(191, 35) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(36, 81);
+    ok &= leaveClub(36, 36, 81);
     ok &= walkRoute(ROUTE(R_BAY_BOSS_OUT)) &&
           gameState.playerLocation == at(28, 37) &&
           pressA() && gameState.playerLocation == at(28, 34) &&
@@ -396,9 +396,9 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          gameState.playerLocation == at(52, 10) && dialogMenu.peek();
+          gameState.playerLocation == at(191, 51) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(32, 26);
+    ok &= leaveClub(52, 32, 26);
     JOURNEY_CHECK(ok); // t26 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BOSS26_FORKS)) &&
@@ -521,14 +521,14 @@ inline void test_dewcap_journey(FxTest &test) {
           getFlagById(gameState, flag_huskfield_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
-          gameState.playerLocation == at(68, 10) && dialogMenu.peek();
+          gameState.playerLocation == at(191, 67) && dialogMenu.peek();
     pressA();
     face(Direction::UP);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(68, 10) && dialogMenu.peek() &&
+          gameState.playerLocation == at(191, 67) && dialogMenu.peek() &&
           getFlagById(gameState, flag_dewcap_complete);
     pressA();
-    ok &= leaveClub(69, 30);
+    ok &= leaveClub(68, 69, 30);
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
     JOURNEY_CHECK(ok); // t27 win+rep
 
@@ -546,7 +546,7 @@ inline void test_dewcap_journey(FxTest &test) {
           (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[24] == 0 &&
           wire[25] == 0 && wire[26] != 255 && wire[29] == savedHP &&
           wire[79] == 37;
-    JOURNEY_CHECK(ok); // save v13
+    JOURNEY_CHECK(ok); // save v14
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&

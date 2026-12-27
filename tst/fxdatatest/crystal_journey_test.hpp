@@ -225,8 +225,8 @@ bool walkRoute(const uint8_t *route, uint8_t count) {
 }
 #define ROUTE(a) a, static_cast<uint8_t>(sizeof(a))
 
-bool enterClub(uint8_t captainX);
-bool leaveClub(uint8_t doorX, uint8_t returnY);
+bool enterClub(uint8_t lobbyX);
+bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY);
 
 bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
     uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
@@ -347,9 +347,9 @@ inline void test_crystal_journey(FxTest &test) {
     winTrainer(92, 8);
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
-          WorldEngine::location() == at(20, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(191, 19) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(44, 74);
+    ok &= leaveClub(20, 44, 74);
     JOURNEY_CHECK(ok); // t24
 
     // The cape pier serves Market City only after its captain.
@@ -377,9 +377,9 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_huskfield_complete) &&
-          WorldEngine::location() == at(36, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(191, 35) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(36, 81);
+    ok &= leaveClub(36, 36, 81);
     ok &= walkRoute(ROUTE(R_BAY_OUT)) &&
           WorldEngine::location() == at(28, 37) &&
           pressA() && WorldEngine::location() == at(28, 34);
@@ -402,9 +402,9 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
-          WorldEngine::location() == at(52, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(191, 51) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(32, 26);
+    ok &= leaveClub(52, 32, 26);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS26_FORKS)) &&
           WorldEngine::location() == at(62, 30) &&
@@ -432,9 +432,9 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_market_complete) &&
-          WorldEngine::location() == at(68, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(191, 67) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(69, 30);
+    ok &= leaveClub(68, 69, 30);
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_WOODS)) &&
           WorldEngine::location() == at(110, 28) &&
@@ -462,16 +462,16 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_shellstone_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_crystal_complete) &&
-          WorldEngine::location() == at(84, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(219, 19) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(118, 30);
+    ok &= leaveClub(84, 118, 30);
     face(Direction::UP);
-    ok &= enterClub(84) && WorldEngine::location() == at(84, 10) &&
+    ok &= revisitCaptain(84) && WorldEngine::location() == at(219, 19) &&
           pressA() && gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(84, 10) && dialogMenu.peek() &&
+          WorldEngine::location() == at(219, 19) && dialogMenu.peek() &&
           getFlagById(gameState, flag_market_complete);
     pressA();
-    ok &= leaveClub(118, 30);
+    ok &= leaveClub(84, 118, 30);
     ok &= !dialogMenu.peek();
     rngSeed(MISS_SEED);
     ok &= walkRoute(ROUTE(R_BOSS_MOSS)) &&
@@ -579,16 +579,16 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_crystal_complete) &&
           getFlagById(gameState, flag_market_complete) &&
           getFlagById(gameState, flag_beta_complete) &&
-          WorldEngine::location() == at(100, 10) && dialogMenu.peek();
+          WorldEngine::location() == at(219, 35) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(140, 49);
+    ok &= leaveClub(100, 140, 49);
     face(Direction::UP);
-    ok &= enterClub(100) && WorldEngine::location() == at(100, 10) &&
+    ok &= revisitCaptain(100) && WorldEngine::location() == at(219, 35) &&
           pressA() && gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(100, 10) && dialogMenu.peek() &&
+          WorldEngine::location() == at(219, 35) && dialogMenu.peek() &&
           getFlagById(gameState, flag_crystal_complete);
     pressA();
-    ok &= leaveClub(140, 49);
+    ok &= leaveClub(100, 140, 49);
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // t29+rep
 

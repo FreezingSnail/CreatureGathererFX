@@ -683,8 +683,12 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                               std::string("if station is only legal in on face, not on ") +
                                   triggerName(trigger));
             }
+            if (guard.kind == EventOpcode::IfDefeated &&
+                trigger != Trigger::Face && trigger != Trigger::Stand) {
+                return failAt(error, slot, guard.offset,
+                              "if defeated requires a local face or stand event");
+            }
             if ((guard.kind == EventOpcode::IfAllCaptains ||
-                 guard.kind == EventOpcode::IfDefeated ||
                  guard.kind == EventOpcode::IfAllCaptainsNotDefeated) &&
                 trigger != Trigger::Face) {
                 return failAt(error, slot, guard.offset,

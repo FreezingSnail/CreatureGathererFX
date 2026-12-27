@@ -7,7 +7,7 @@ encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
 # Detached Gatherer’s Club interior.
-extra_bounds = [{min_x=80,max_x=87,min_y=8,max_y=11}]
+extra_bounds = [{min_x=208,max_x=231,min_y=18,max_y=29},{min_x=80,max_x=87,min_y=8,max_y=11}]
 min_x = 112
 max_x = 159
 min_y = 20
@@ -18,8 +18,8 @@ rest_x = 128
 rest_y = 30
 box_x = 128
 box_y = 28
-boss_x = 84
-boss_y = 9
+boss_x = 219
+boss_y = 18
 
 [encounters]
 allowed_species = [9, 10, 11, 13, 21, 22, 23, 24, 53, 54, 55, 56, 57, 117, 125]

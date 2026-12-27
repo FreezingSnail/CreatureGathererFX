@@ -290,7 +290,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
          getFlagById(gameState, flag_gift) &&
          getFlagById(gameState, flag_started) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(20, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 19) && dialogMenu.peek() &&
          occupiedRecords() == records24 &&
          exp24After.exp == exp24Before.exp && exp24After.id == exp24Before.id;
     JOURNEY_CHECK(ok); // trainer24 win sets beta only
@@ -298,14 +298,14 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // ending closed
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(20, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 19) && dialogMenu.peek() &&
          getFlagById(gameState, flag_beta_complete);
     JOURNEY_CHECK(ok); // boss24 repeat safe
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
-    JOURNEY_CHECK(leaveClub(44, 74));
+    JOURNEY_CHECK(leaveClub(20, 44, 74));
 
-    // --- explicit SAVE on A1 shore, v13 offsets + reboot/reload -------------
+    // --- explicit SAVE on A1 shore, v14 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
     player.creatureHPs[0] = townHP;
     player.coins = 17;
@@ -319,7 +319,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
           townWire[25] == 0 && townWire[26] != 255 &&
           townWire[29] == townHP && townWire[32] == 1 &&
           townWire[79] == 17;
-    JOURNEY_CHECK(ok); // town save v13 offsets
+    JOURNEY_CHECK(ok); // town save v14 offsets
     ok = rebootLoad();
     StoreRecord townStarter = {};
     ok &= WorldEngine::location() == at(44, 74) &&
@@ -333,7 +333,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !LureStation::active() &&
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
-    JOURNEY_CHECK(ok); // town reboot restores v13
+    JOURNEY_CHECK(ok); // town reboot restores v14
 
     // The bridge requires a new press after the Trail victory.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
@@ -466,9 +466,9 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(36, 81) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Bay grass to captain 25
-    // Locked hint: facing the captain before the Signal Bell rings shows
+    // Locked hint: facing the trial stairs before the Signal Bell rings shows
     // the lighthouse hint and starts no battle (biug.9 regression leg).
-    ok = enterClub(36) && pressA();
+    ok = enterLobby(36) && pressA() && gameState.playerLocation == at(36, 10);
     JOURNEY_CHECK(ok); // locked hint press stays world
     JOURNEY_CHECK(gameState.state == GameState_t::WORLD); // locked hint world state
     JOURNEY_CHECK(dialogMenu.dialogCount == 2); // locked hint queued
@@ -529,7 +529,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok = getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 35) && dialogMenu.peek() &&
          occupiedRecords() == records25 &&
          exp25After.exp == exp25Before.exp && exp25After.id == exp25Before.id &&
          player.coins == 17;
@@ -538,16 +538,16 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // bay cleared closed
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(36, 10) && dialogMenu.peek() &&
+         gameState.playerLocation == at(191, 35) && dialogMenu.peek() &&
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) &&
          occupiedRecords() == records25;
     JOURNEY_CHECK(ok); // boss25 repeat cleared safe
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
-    JOURNEY_CHECK(leaveClub(36, 81));
+    JOURNEY_CHECK(leaveClub(36, 36, 81));
 
-    // --- explicit SAVE on Bay shore, full v13 state + reboot/reload ---------
+    // --- explicit SAVE on Bay shore, full v14 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
     player.creatureHPs[0] = bayHP;
     player.coins = 42;
@@ -562,7 +562,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
           bayWire[29] == bayHP &&
           bayWire[43 + LURE_ITEM] == 1 &&
           bayWire[79] == 42;
-    JOURNEY_CHECK(ok); // Bay save v13 offsets
+    JOURNEY_CHECK(ok); // Bay save v14 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
     ok &= WorldEngine::location() == at(36, 81) &&

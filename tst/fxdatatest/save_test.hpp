@@ -19,7 +19,7 @@
 
 // Keep snapshot-heavy device cases in separate stack frames. Inlining them
 // together can exhaust the ATmega32U4 stack with 168-byte checkpoints.
-// Device mirror of the host v13 save suite. It proves the 168-byte snapshot plus
+// Device mirror of the host v14 save suite. It proves the 168-byte snapshot plus
 // 128-slot store contract (docs/m1-storage.md) against the real FX save flash
 // backend instead of the host fake. The write limiter below swaps counting
 // wrappers into the mutable backend so the same interruption offsets that the

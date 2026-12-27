@@ -1,0 +1,128 @@
+#pragma once
+
+#include <initializer_list>
+#include "../../src/save/SaveFile.hpp"
+
+// The generated globals are defined in action_test.cpp. These six bits are
+// addressed by the door tiles in the shipping map.
+extern uint16_t flag_zzzzzzzzzzzzz_club_door_0_garden, flag_zzzzzzzzzzzzz_club_door_1_market;
+extern uint16_t flag_zzzzzzzzzzzzz_club_door_2_sun, flag_zzzzzzzzzzzzz_club_door_3_moon;
+extern uint16_t flag_zzzzzzzzzzzzz_club_door_4_west, flag_zzzzzzzzzzzzz_club_door_5_east;
+extern SaveFile saveState;
+
+inline void clubTrialsTest(TestSuite &suite) {
+    using namespace event_fixture_detail;
+    Test doors("Club door tile bindings");
+    const uint16_t flags[] = {
+        flag_zzzzzzzzzzzzz_club_door_0_garden, flag_zzzzzzzzzzzzz_club_door_1_market,
+        flag_zzzzzzzzzzzzz_club_door_2_sun, flag_zzzzzzzzzzzzz_club_door_3_moon,
+        flag_zzzzzzzzzzzzz_club_door_4_west, flag_zzzzzzzzzzzzz_club_door_5_east
+    };
+    for (unsigned i = 0; i < 6; ++i)
+        doors.assert(flags[i], 145 + i, "generated flag for door " + std::to_string(i));
+    suite.addTest(doors);
+
+    // Run the packed local scripts at their interaction points. Only the
+    // travel between points and the outcome of each battle are supplied here.
+    constexpr int west = -1, east = 1, south = 256;
+    struct Point { uint8_t x, y; int from = 0; }; // zero = stand, otherwise face
+    struct Member { uint8_t row; const char *name; Point tile; };
+    auto trial = [&suite](const char *name, Point gate, std::initializer_list<Member> members,
+                    std::initializer_list<Point> puzzle, bool ordered = false) {
+        Test test(std::string(name) + " club members and gate");
+        ScriptVm vm = {};
+        auto reset = [&]() {
+            resetState(To1D(gate.x, gate.y));
+            saveState.progress = {};
+        };
+        auto run = [&](Point target) {
+            dialogMenu.clear();
+            const uint16_t faced = To1D(target.x, target.y);
+            const uint16_t here = faced + target.from;
+            gameState.playerLocation = here;
+            uint8_t slot[128] = {};
+            if (!loadSlot(test, Chunk::chunkOfLocation(here), slot)) return EventRequest{};
+            return vm.runLocal(slot, here, faced, EventFacts());
+        };
+        auto blocked = [&]() {
+            assertRequest(test, run(gate), EventRequestKind::Warp, gate.x, gate.y + 1, 0,
+                          "gate returns the player to the south");
+            test.assert(dialogMenu.dialogCount, 1, "locked gate gives a hint");
+            return textString(dialogText(0));
+        };
+        auto interact = [&](Point action) {
+            assertRequest(test, run(action), EventRequestKind::None, 0, 0, 0,
+                          "puzzle interaction completes in place");
+            test.assert(dialogMenu.dialogCount, 1, "puzzle feedback");
+        };
+        // Ordered rooms have three or four inputs. A repeated middle
+        // control must reset the sequence, even if the rest is correct.
+        if (ordered) {
+            for (size_t repeated = 1; repeated + 1 < puzzle.size(); ++repeated) {
+                reset();
+                for (const Member &member : members) progressBit(member.row, true);
+                size_t step = 0;
+                for (Point action : puzzle) {
+                    interact(action);
+                    if (step++ == repeated) {
+                        interact(action);
+                        test.assert(textString(dialogText(0)).find("Wrong order") == 0,
+                                    true, "repeated control resets progress");
+                    }
+                }
+                blocked();
+            }
+        }
+        for (const Member &missing : members) {
+            reset();
+            for (Point action : puzzle) interact(action);
+            for (const Member &other : members)
+                if (missing.row != other.row) progressBit(other.row, true);
+            const auto refusal = blocked();
+            test.assert(refusal.find(missing.name) != std::string::npos, true,
+                        std::string("solving alone cannot skip ") + missing.name);
+        }
+
+        reset();
+        for (const Member &member : members) {
+            const auto title = std::string("- ") + member.name + " -";
+            assertRequest(test, run(member.tile), EventRequestKind::Train, member.row, 0, 0,
+                          "member requests the assigned trainer row");
+            test.assert(dialogMenu.dialogCount, 1, "member introduces the battle");
+            const auto intro = textString(dialogText(0));
+            test.assert(intro.find(title) == 0, true, title + " introduction");
+            test.assert(progressBit(member.row), false, "requesting battle is not a victory");
+            progressBit(member.row, true);
+            assertRequest(test, run(member.tile), EventRequestKind::None, 0, 0, 0,
+                          "defeated member no longer challenges");
+            test.assert(dialogMenu.dialogCount, 1, "defeated member has a clue");
+            const auto clue = textString(dialogText(0));
+            test.assert(clue.find(title) == 0 && clue != intro && clue.size() > 18,
+                        true, title + " gives a new clue");
+        }
+        for (Point action : puzzle) {
+            const auto hint = blocked();
+            test.assert(!hint.empty() && hint.find("Beat ") != 0, true,
+                        "even with every victory, unfinished puzzle blocks entry");
+            interact(action);
+        }
+        assertRequest(test, run(gate), EventRequestKind::None, 0, 0, 0,
+                      "completed puzzle and member wins allow passage");
+        test.assert(dialogMenu.dialogCount, 0, "cleared gate has no refusal");
+        suite.addTest(test);
+    };
+    trial("Trail", {191,20}, {{97,"Pip",{195,21,west}}}, {{187,21}});
+    trial("Shellstone", {191,36}, {{98,"Neri",{195,35,west}}},
+          {{186,37},{196,37},{192,38}}, true);
+    trial("Huskfield", {191,52}, {{99,"May",{189,50,south}},{100,"Reed",{193,50,south}}},
+          {{186,55},{186,50,south},{197,55},{197,50,south}});
+    trial("Dewcap", {191,68}, {{101,"Fern",{187,72,west}}},
+          {{193,70,west},{186,69,west},{197,67,east}}, true);
+    trial("Market", {219,20}, {{102,"Luz",{212,23,west}},{103,"Volt",{227,23,west}}},
+          {{211,20},{229,20}});
+    trial("Crystal", {219,36}, {{104,"Iris",{213,39,west}},{105,"Joss",{226,39,west}}},
+          {{215,37},{224,37}});
+    trial("Grotto", {219,52}, {{106,"Marl",{212,51,west}},{107,"Opal",{227,51,west}}},
+          {{227,55},{212,55},{219,55},{227,55}}, true);
+    saveState.progress = {};
+}
