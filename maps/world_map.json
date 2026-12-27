@@ -6809,10 +6809,10 @@
    330,
    330,
    28,
-   59,
+   149,
    56,
    18,
-   149,
+   14,
    14,
    56,
    59,
@@ -68170,7 +68170,7 @@
   },
   {
    "id": 493,
-   "x": 101,
+   "x": 98,
    "y": 26,
    "script": "on face; if flag_zzzzzz_story_tess say {Sails are up.|Thank you!}; if flag_zzzzzz_story_tess stop; set flag_zzzzzz_story_val; say {I am Val. Eight|spans of cloth|for the bridge.|Tell Tess in town.};"
   },

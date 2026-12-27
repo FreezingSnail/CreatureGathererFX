@@ -540,3 +540,17 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   audio smoke passed in the gate. make suite-report confirmed 60 of 63
   selected, zero failures. About 24 minutes elapsed, including the gate
   attempts, shipping probes and compile check. No separate worker.
+
+## 2026-12-27 · CreatureGathererFX-37zb · High Woods bridge
+
+- Moved Val and the sailcloth interaction from the river (101,26) to
+  the west bank (98,26). Restored water and kept the crossing open.
+  Both quest targets follow Val. Updated the VM and checkpoint routes.
+- Isolated the fix from pending plate work with a local git archive.
+  Final gate 20261227T172111Z-2723 passed 60/60 device suites and RAM
+  with local Ardens (229 s). Open Bay and world catalog 37/37. The
+  program HEX matched the previous town build. Ardens showed Val on
+  land, started the dialogue, then crossed and returned. No hardware run.
+- Regenerated the shared atlas and verified all three views and both
+  quest pointers. Cart, bridge.png and gate evidence under build/val.
+  About five minutes elapsed, no worker. Archive retained under build.

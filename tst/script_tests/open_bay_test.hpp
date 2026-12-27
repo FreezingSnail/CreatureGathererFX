@@ -530,7 +530,7 @@ inline void OpenBayTest(TestRunner &runner) {
         talk(214,121,"I am Tess.");
         talk(197,113,"Find Tess");
         story.assert(has(flag_zzzzzz_story_tess) || has(flag_zzzzzz_story_market), false, "cloth locked");
-        talk(101,26,"I am Val.");
+        talk(98,26,"I am Val.");
         story.assert(has(flag_zzzzzz_story_val), true, "measured bridge");
         talk(214,121,"Eight spans!");
         story.assert(has(flag_zzzzzz_story_tess) && !has(flag_zzzzzz_story_market), true, "clerk awards Market");
