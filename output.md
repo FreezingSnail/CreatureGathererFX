@@ -301,3 +301,26 @@ passed in build/final-gate/20261227T055304Z-34019 (215 s check, 1 s RAM),
 including 175 generated-library checks and 60 Ardens suites. The final game
 has 156 program bytes free and 615 bytes for stack and locals. Both packaged
 carts match the final HEX and FX data. Total wall time was about 21 minutes.
+
+## 2026-12-27 · CreatureGathererFX-2d08 · Market Tower exterior
+
+Replaced the shared shop frontage with a four-row, three-column tower at
+(129,23) through (131,26). The city high-rise has a stepped roof, tall
+windows, a trophy and a marquee. The street view shows the lower floors. All three
+production sheets use the same 11 previously empty tile slots (673–683).
+The original doorway at (130,26) keeps GID 208 and both entry scripts.
+
+- `node --test tools/tests/world-catalog_test.mjs` passed 4/4 checks.
+  Compared each sheet with HEAD and checked all packed map words against
+  the prior build. Exactly 11 frames and 11 cells changed. Every property
+  bit and all other graphics stayed the same.
+- `make gen build` passed at 29,540 flash and 1,945 static SRAM with audio.
+  Repacked the fresh and Market carts in `build/tower`. The Market save now
+  starts just outside the tower. Ran the real game through the Ardens library
+  from the street to the counter and into the rental draft. The initial castle
+  design passed gate 20261227T061303Z-4639 (220 s). After feedback I replaced
+  it with a downtown high-rise and repeated the walkthrough.
+  Preview and replay evidence are in `build/tower/art`. No physical device run.
+
+Final high-rise artwork passed all 60 suites with `make final-gate` and
+headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
