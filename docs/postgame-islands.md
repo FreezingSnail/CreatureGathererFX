@@ -27,3 +27,20 @@ From Orchard Hills, take the ferry to Crown Reef. Explore Gull Island
 and Starfall Crater, where a Crystal waits at (116,50). You can also
 reach Gull Island through either hatch on Saltwind Bridge. Tideway
 has a Sponge at (115,186) and Quartz Cut has an Acorn at (162,194).
+
+## Gathering Guild
+
+On Crown Reef, check the register at (94,45), five tiles north of Lark.
+The sign reviews six gathering unlocks after the seventh captain. Lark
+checks the Fossil Brush and the Reliquary win, then awards the Guild
+seal for three successful box recruitments, in any order.
+
+| Lure | Box |
+| --- | --- |
+| Old Seed | Dewcap |
+| Moonbloom | Huskfield |
+| Scale | Fossil Grotto |
+
+Choose KEEP and make sure the visitor joins your collection. Earlier
+recruits count even after release. DRAW, fishing and digging do not count.
+The Rare Finds badge still recognizes the three chests independently.

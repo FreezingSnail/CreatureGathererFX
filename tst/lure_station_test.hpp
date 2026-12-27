@@ -37,6 +37,9 @@ extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_lesson;
 extern uint16_t flag_started;
+extern uint16_t flag_zzzzzzzzzzzz_guild_seed;
+extern uint16_t flag_zzzzzzzzzzzz_guild_moon;
+extern uint16_t flag_zzzzzzzzzzzz_guild_scale;
 
 namespace lure_station_test_detail {
 
@@ -734,6 +737,9 @@ inline void LureStationCommitTest(TestSuite &suite) {
                 "re-entry stored nothing");
     test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
                 "re-entry dispatches no outcome");
+    test.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed) ||
+                getFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon) ||
+                getFlagById(gameState, flag_zzzzzzzzzzzz_guild_scale), false, "ordinary KEEP gives no Guild credit");
     suite.addTest(test);
 }
 
@@ -1036,6 +1042,87 @@ inline void LureStationRevealTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+inline void LureStationGuildTest(TestSuite &suite) {
+    using namespace lure_station_test_detail;
+    Test test(__func__);
+    offerLevelFixture();
+    const uint16_t flags[] = {flag_zzzzzzzzzzzz_guild_seed,
+                              flag_zzzzzzzzzzzz_guild_moon,
+                              flag_zzzzzzzzzzzz_guild_scale};
+    const uint8_t sites[] = {3, 2, 6};
+    const uint8_t a = LureZone::PICKER_BTN_A;
+    auto confirm = [&](uint8_t n, uint8_t visitor) {
+        // These sites are outside the two-site picker fixture. Use the
+        // picker's ordinary handoff and the full special-route fixture.
+        LureStation::placeSelected(sites[n], sites[n], 19 + n);
+        LureStation::input(a);
+        LureZone::setBoxOfferCursor(visitor);
+        LureStation::input(a);
+        test.assert(LureStation::page(), LureStation::Page::Confirm, "rare KEEP confirmation");
+    };
+    auto check = [&](uint8_t earned) {
+        uint8_t expected[sizeof(FLAG_BIT_ARRAY)] = {};
+        for (uint8_t i = 0; i < 3; ++i)
+            if (earned & (1u << i)) expected[flagByte(flags[i])] |= flagMask(flags[i]);
+        test.assert(memcmp(FLAG_BIT_ARRAY, expected, sizeof(expected)), 0, "only earned KEEP flags set");
+    };
+
+    for (uint8_t start = 0; start < 3; ++start) {
+        for (uint8_t stride = 1; stride <= 2; ++stride) {
+            resetWorld();
+            uint8_t earned = 0;
+            for (uint8_t i = 0; i <= 3; ++i) {
+                const uint8_t n = (start + stride * i) % 3;
+                item::inventoryAdd(player.inventory, item::ItemKind::Lure, 19 + n, 1);
+                confirm(n, i % 3);
+                check(earned);
+                LureStation::input(a);
+                LureStation::input(a);
+                test.assert(LureStation::takePendingResult(), LureZone::BoxResult::Stored, "rare KEEP stored");
+                earned |= 1u << n;
+                check(earned);
+            }
+            test.assert(storeRemove(0), true, "release early recruit");
+            saveController();
+            memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+            test.assert(SaveController::load(), true, "restore after release");
+            check(7);
+        }
+    }
+
+    resetWorld();
+    item::inventoryAdd(player.inventory, item::ItemKind::Lure, 19, 1);
+    LureStation::placeSelected(2, 2, 19);
+    test.assert(LureStation::active(), false, "wrong site refuses Old Seed");
+    confirm(0, 0);
+    LureStation::input(LureZone::PICKER_BTN_B);
+    LureStation::input(LureZone::PICKER_BTN_B);
+    check(0);
+    confirm(0, 0);
+    item::setHeldLure(LureStation::LURE_NONE);
+    LureStation::input(a);
+    test.assert(LureStation::takePendingResult(), LureZone::BoxResult::StaleOffer, "stale KEEP refused");
+    check(0);
+
+    StoreRecord filler = {};
+    filler.id = 29; // Obtaining an Old Seed visitor another way is insufficient.
+    filler.exp = 27;
+    filler.attackMask = 2;
+    for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
+        test.assert(storeWrite(slot, filler), true, "fill store");
+        if ((slot & 15) == 15) bareSave();
+    }
+    confirm(0, 0);
+    LureStation::input(a);
+    test.assert(LureStation::takePendingResult(), LureZone::BoxResult::CollectionFull, "full KEEP refused");
+    check(0);
+    test.assert(storeRemove(0), true, "make room");
+    confirm(0, 0);
+    LureStation::input(a);
+    check(1);
+    suite.addTest(test);
+}
+
 inline void LureStationDrawTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
@@ -1090,6 +1177,9 @@ inline void LureStationDrawTest(TestSuite &suite) {
     test.assert(item::heldLure(), LureStation::LURE_NONE, "draw releases bait");
     test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "draw queues no KEEP outcome");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0), "draw recruits nobody");
+    test.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed) ||
+                getFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon) ||
+                getFlagById(gameState, flag_zzzzzzzzzzzz_guild_scale), false, "DRAW gives no Guild credit");
     suite.addTest(test);
 }
 
@@ -1108,6 +1198,7 @@ inline void LureStationSuite(TestRunner &runner) {
     LureStationCommitTest(suite);
     LureStationRevealTest(suite);
     LureStationDrawTest(suite);
+    LureStationGuildTest(suite);
     LureStationRevalidateRefusalTest(suite);
     lure_station_test_detail::resetWorld();
     runner.addTestSuite(suite);

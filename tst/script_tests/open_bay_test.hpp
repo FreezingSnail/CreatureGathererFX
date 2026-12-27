@@ -998,6 +998,44 @@ inline void OpenBayTest(TestRunner &runner) {
         museum.assert(textString(dialogText(0)).find("Inner Grove") != std::string::npos, true, "grove clue");
         setFlagById(gameState, flag_reliquary_complete);
         inspect(To1D(52,30), To1D(52,29), "Reef Sanctuary");
+
+        // Registry and examiner occupy separate chunks. Neither consumes
+        // a lure, and both accept achievements earned before this visit.
+        extern uint16_t flag_zzz_cider_apple, flag_zzzzz_voice_pearl, flag_zzzz_moon_cutting;
+        extern uint16_t flag_zzz_tools_hook;
+        extern uint16_t flag_zzzzzzzzzzzz_guild_pass, flag_zzzzzzzzzzzz_guild_seal;
+        extern uint16_t flag_zzzzzzzzzzzz_guild_seed, flag_zzzzzzzzzzzz_guild_moon;
+        extern uint16_t flag_zzzzzzzzzzzz_guild_scale;
+        const uint16_t registry[] = {flag_fossil_complete, flag_zzz_cider_apple, flag_signal_bell,
+            flag_heartseed, flag_zzzzz_voice_pearl, flag_zzzz_moon_cutting, flag_zzz_tools_hook};
+        const uint16_t clerk[] = {flag_zzz_tools_brush, flag_reliquary_complete,
+            flag_zzzzzzzzzzzz_guild_seed, flag_zzzzzzzzzzzz_guild_moon, flag_zzzzzzzzzzzz_guild_scale};
+        const char *missing[] = {"Guild registry", "Guild registry", "Use Old Seed", "Use Moonbloom", "Use Scale"};
+        auto sign = [&](const char *hint){ inspect(To1D(94,46), To1D(94,45), hint); };
+        auto lark = [&](const char *hint){ inspect(To1D(95,50), To1D(94,50), hint); };
+        for (auto absent : registry) {
+            resetState(home);
+            for (auto id : registry) if (id != absent) setFlagById(gameState, id);
+            sign("Guild registry");
+            lark("I am Lark");
+            museum.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_pass), false, "missing unlock");
+        }
+        for (uint8_t absent=0; absent<=5; ++absent) {
+            resetState(home);
+            for (auto id : registry) setFlagById(gameState,id);
+            for (uint8_t i=0; i<5; ++i) if (i!=absent) setFlagById(gameState,clerk[i]);
+            lark("I am Lark");
+            sign("Six sites open");
+            if (absent<5) {
+                lark(missing[absent]);
+                museum.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seal), false, "no early seal");
+                setFlagById(gameState,clerk[absent]);
+            }
+            lark("Three rare KEEPs");
+            sign("Six sites open");
+            lark("Guildmaster");
+            museum.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seal), true, "seal awarded once");
+        }
     }
     suite.addTest(museum);
 

@@ -5,14 +5,12 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 230, { 0x02, 0x34, 0x1D, 0x41 } },
-    { 262, { 0x01, 0x34, 0x23, 0x10 } },
-    { 263, { 0x02, 0x37, 0x20, 0x1D } },
+    { 72, { 0x01, 0x43, 0x0B, 0x04 } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
     { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 6;
+constexpr uint16_t scriptSlotFixtureCount = 4;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -167,6 +165,11 @@ constexpr uint8_t flag_zzzzzzzzzzz_museum_fragment = 131;
 constexpr uint8_t flag_zzzzzzzzzzz_museum_idol = 132;
 constexpr uint8_t flag_zzzzzzzzzzz_museum_seed = 133;
 constexpr uint8_t flag_zzzzzzzzzzz_museum_watch = 134;
+constexpr uint8_t flag_zzzzzzzzzzzz_guild_moon = 135;
+constexpr uint8_t flag_zzzzzzzzzzzz_guild_pass = 136;
+constexpr uint8_t flag_zzzzzzzzzzzz_guild_scale = 137;
+constexpr uint8_t flag_zzzzzzzzzzzz_guild_seal = 138;
+constexpr uint8_t flag_zzzzzzzzzzzz_guild_seed = 139;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

@@ -3,6 +3,7 @@
 
 #include "LureZone.hpp"
 #include "FieldSource.hpp"
+#include "../../flags/flag_bit_array.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/FxReadCounter.hpp"
@@ -12,6 +13,10 @@
 #endif
 
 extern Player player;
+// Generated definitions live in World.cpp.
+extern uint16_t flag_zzzzzzzzzzzz_guild_seed;
+extern uint16_t flag_zzzzzzzzzzzz_guild_moon;
+extern uint16_t flag_zzzzzzzzzzzz_guild_scale;
 
 namespace LureStation {
 namespace {
@@ -56,6 +61,10 @@ void clearActive() {
     item::setHeldLure(LURE_NONE);
 }
 
+inline void markGuildKeep(uint8_t id) {
+    FLAG_BIT_ARRAY[id >> 3] |= static_cast<uint8_t>(1u << (id & 7));
+}
+
 void commitChoice() {
     uint8_t result = static_cast<uint8_t>(LureZone::BoxResult::StaleOffer);
     const uint8_t cursor = LureZone::boxOfferCursor();
@@ -74,7 +83,15 @@ void commitChoice() {
     }
     FxReadCounter::transitionCurrent();
     if (result == static_cast<uint8_t>(LureZone::BoxResult::Stored)) {
-        item::markLureRoute(LureZone::boxOfferRoute());
+        const uint8_t route = LureZone::boxOfferRoute();
+        item::markLureRoute(route);
+        // Only box offers have a validated site/lure route. A field KEEP
+        // with the same bait and a DRAW on the box both bypass this award.
+        if (route != NO_ROUTE) {
+            if (sLure == 19) markGuildKeep(flag_zzzzzzzzzzzz_guild_seed);
+            if (sLure == 20) markGuildKeep(flag_zzzzzzzzzzzz_guild_moon);
+            if (sLure == 21) markGuildKeep(flag_zzzzzzzzzzzz_guild_scale);
+        }
         // Publish Stored after the joining cue.
         clearActive();
         sTick = 0;

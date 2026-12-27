@@ -11707,7 +11707,7 @@
    28,
    435,
    435,
-   11,
+   65,
    28,
    28,
    430,
@@ -12997,7 +12997,7 @@
    14,
    13,
    85,
-   37,
+   78,
    28,
    28,
    28,
@@ -68653,6 +68653,18 @@
    "x": 93,
    "y": 145,
    "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {Curator Mara|Cases hold clues!}; if !flag_zzzzzzzzzzz_museum_compass stop; say {Mara here. Your|compass still|points north!|Try all four cases}; if !flag_zzzzzzzzzzz_museum_seed stop; if !flag_zzzzzzzzzzz_museum_idol stop; if !flag_zzzzzzzzzzz_museum_fragment stop; if !flag_zzzzzzzzzzz_museum_feather stop; if !flag_zzzzzzzzzzz_museum_fang stop; if !flag_zzzzzzzzzzz_museum_watch stop; if !flag_zzzzzzzzzzz_museum_bell stop; if !flag_signal_bell stop; if !flag_heartseed stop; if !flag_shellstone_complete stop; if !flag_huskfield_complete stop; if !flag_dewcap_complete stop; if !flag_crystal_complete stop; if !flag_fossil_complete stop; if !flag_reliquary_complete stop; say {All 16 on display!|Your name is now|carved in brass.|Master Gatherer!};"
+  },
+  {
+   "id": 574,
+   "x": 94,
+   "y": 45,
+   "script": "on face; if !flag_fossil_complete say {Guild registry|Win seven clubs.}; if !flag_fossil_complete stop; if !flag_zzz_cider_apple say {Guild registry|Find Amber Apple|in Cider Cellar.}; if !flag_zzz_cider_apple stop; if !flag_signal_bell say {Guild registry|Ring Signal Bell|in Sunken Works.}; if !flag_signal_bell stop; if !flag_heartseed say {Guild registry|Wake Heartseed|in Rootheart.}; if !flag_heartseed stop; if !flag_zzzzz_voice_pearl say {Guild registry|Find Echo Pearl|in Echo Vault.}; if !flag_zzzzz_voice_pearl stop; if !flag_zzzz_moon_cutting say {Guild registry|Get a cutting at|the Moon Garden.}; if !flag_zzzz_moon_cutting stop; if !flag_zzz_tools_hook say {Guild registry|Find Ancient Hook|in Salvage Hold.}; if !flag_zzz_tools_hook stop; set flag_zzzzzzzzzzzz_guild_pass; say {Six sites open!|For the last two,|talk to Lark five|steps south.};"
+  },
+  {
+   "id": 575,
+   "x": 94,
+   "y": 50,
+   "script": "on face; if flag_zzzzzzzzzzzz_guild_seal say {Guildmaster!|Seal on record.}; if flag_zzzzzzzzzzzz_guild_seal stop; if !flag_zzzzzzzzzzzz_guild_pass say {I am Lark. Read|the guild sign|five steps north.}; if !flag_zzzzzzzzzzzz_guild_pass stop; if !flag_zzz_tools_brush say {Guild registry|Get Fossil Brush|from Seed Bank.}; if !flag_zzz_tools_brush stop; if !flag_reliquary_complete say {Guild registry|Win at Reliquary.}; if !flag_reliquary_complete stop; if !flag_zzzzzzzzzzzz_guild_seed say {Use Old Seed at|the Dewcap box.|KEEP a visitor.}; if !flag_zzzzzzzzzzzz_guild_seed stop; if !flag_zzzzzzzzzzzz_guild_moon say {Use Moonbloom at|the Huskfield box.|KEEP a visitor.}; if !flag_zzzzzzzzzzzz_guild_moon stop; if !flag_zzzzzzzzzzzz_guild_scale say {Use Scale at the|Fossil Grotto box.|KEEP a visitor.}; if !flag_zzzzzzzzzzzz_guild_scale stop; set flag_zzzzzzzzzzzz_guild_seal; say {Three rare KEEPs!|Guild seal earned.|Welcome to the|Gathering Guild.};"
   }
  ],
  "trainers": [
