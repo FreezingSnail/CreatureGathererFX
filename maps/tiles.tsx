@@ -662,4 +662,5 @@
 <tile id="992"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="995"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="996"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="997"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 </tileset>

@@ -1022,7 +1022,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     constexpr int BOX_X = 78, BOX_Y = 73;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 192; // Includes the Meadow clinic threshold.
+    constexpr std::size_t TOWN_CELLS = 196; // Includes the clinic and the four steps out to the pier.
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1037,6 +1037,25 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         return TileProps::tileId(word) != 0 &&
                TileProps::hasTileProp(word, TileProps::PROP_WALKABLE);
     };
+
+    // Fishing uses an on-face script. Only the end of the pier should
+    // touch the fish, so a player on the bank cannot cast from the side.
+    int fishingSpots = 0;
+    for (int y = 1; y < HEIGHT - 1; ++y) {
+        for (int x = 1; x < WIDTH - 1; ++x) {
+            if (TileProps::tileId(wordAt(x, y)) != 119) continue;
+            ++fishingSpots;
+            if (TileProps::tileId(wordAt(x, y + 1)) == 998 && walkableAt(x, y + 1) &&
+                !TileProps::hasTileProp(wordAt(x, y + 1), TileProps::PROP_ENCOUNTER) &&
+                !walkableAt(x, y) && !walkableAt(x, y - 1) &&
+                !walkableAt(x - 1, y) && !walkableAt(x + 1, y))
+                report.pass();
+            else
+                report.fail("fishing pier approach", std::to_string(x) + "," + std::to_string(y));
+        }
+    }
+    if (fishingSpots == 6) report.pass();
+    else report.fail("fishing spots", "expected six fish tiles");
 
     const uint16_t spawn = wordAt(START_X, START_Y);
     if (TileProps::tileId(spawn) == 57 &&
@@ -1118,10 +1137,10 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
                     " expected " + std::to_string(TOWN_CELLS));
     const auto safe = search(START_X, START_Y, true);
     if (reached(safe, BOX_X, BOX_Y + 1) && reached(safe, SIGN_X, SIGN_Y + 1) &&
-        reached(safe, 81, 76))
+        reached(safe, 81, 76) && reached(safe, 85, 69))
         report.pass();
     else
-        report.fail("town approaches", "guide, box and clue sign must be reachable without grass");
+        report.fail("town approaches", "guide, pier, box and clue sign must be reachable without grass");
 
     if (reached(fromStart, 44, 74) && reached(fromStart, 41, 74) &&
         !reached(safe, 44, 74) && !reached(safe, 41, 74))

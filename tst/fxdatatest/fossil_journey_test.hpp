@@ -154,8 +154,9 @@ const uint8_t R_A7_REST[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::UP, 5)};
 const uint8_t R_A7_FISH[] PROGMEM = {
     mv(Direction::LEFT, 1), mv(Direction::DOWN, 2), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 3), mv(Direction::LEFT, 4)};
+    mv(Direction::DOWN, 3), mv(Direction::LEFT, 4), mv(Direction::UP, 1)};
 const uint8_t R_A7_FOSSIL[] PROGMEM = {
+    mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 5), mv(Direction::UP, 1), mv(Direction::LEFT, 2),
     mv(Direction::UP, 2)};
 const uint8_t R_A7_BOSS[] PROGMEM = {
@@ -172,7 +173,7 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 // Any A8 crossing link would compile into an additional stand/face record.
 const uint16_t A7_SCRIPTS[16] PROGMEM = {
     at(117, 72), at(130, 74), at(131, 74), at(132, 74),
-    at(118, 76), at(125, 79), at(112, 80), at(135, 80),
+    at(118, 76), at(125, 78), at(112, 80), at(135, 80),
     at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69),
     at(129, 71), at(119, 80)};
 
@@ -557,7 +558,7 @@ inline void test_fossil_journey(FxTest &test) {
     // Tool acquisition and refusals are exercised in the packed VM suite.
     setFlagById(gameState, flag_zzz_tools_rod);
     setFlagById(gameState, flag_zzz_tools_brush);
-    ok = walkRoute(ROUTE(R_A7_FISH), at(125, 80));
+    ok = walkRoute(ROUTE(R_A7_FISH), at(125, 79));
     face(Direction::UP);
     ok &= keepFieldOffer(ITEM5) && lureCount(ITEM5) == 1 &&
           lureCount(TOOTH) == 1 && lureCount(ITEM2) == 0 &&

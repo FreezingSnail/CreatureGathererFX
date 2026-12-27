@@ -247,11 +247,11 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("guide sign is not walkable"));
     test.expectEq(packedWalkableAt(81, 74), true, F("guide sign approach walkable"));
 
-    // The Open Bay town+Trail connected terrain reaches 192 walkable cells;
+    // The Open Bay town+Trail connected terrain reaches 196 walkable cells including the pier;
     // the safe-only graph still reaches the guide, box and sign approaches.
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
-    test.expectEq(fromStart, static_cast<uint8_t>(192), F("Open Bay town+Trail cell count"));
+    test.expectEq(fromStart, static_cast<uint8_t>(196), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool signReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {

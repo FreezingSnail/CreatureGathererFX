@@ -37,10 +37,10 @@ extern uint16_t flag_zzz_tools_rod, flag_zzz_tools_brush, flag_zzz_tools_hook;
 
 namespace field_prod_detail {
 
-// Face north at each site except the box on the west bridge railing.
+// Face north from each fishing pier or fossil approach.
 constexpr uint8_t APPROACH[][2] PROGMEM = {
-    {17,74}, {26,82}, {125,80}, {118,77}, {85,73}, {23,59},
-    {53,23}, {209,122}, {191,118}, {149,52}, {33,70}
+    {17,74}, {26,82}, {125,79}, {118,77}, {85,69}, {23,59},
+    {53,18}, {209,122}, {189,119}, {149,52}, {26,69}
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -605,7 +605,7 @@ void test_field_prod(FxTest &test) {
             item::inventoryClear(player.inventory);
             addLure(lure, 1);
             placeAt(pgm_read_byte(&APPROACH[site][0]), pgm_read_byte(&APPROACH[site][1]),
-                    site == 8 ? Direction::LEFT : Direction::UP);
+                    Direction::UP);
             ok = previewField(site, bait);
             const uint8_t count = LureZone::boxOfferCount();
             for (uint8_t i = 0; ok && i < count; ++i) {
@@ -647,7 +647,7 @@ void test_field_prod(FxTest &test) {
 
     freshBoot();
     addLure(bell, 2);
-    placeAt(125, 80, Direction::UP);
+    placeAt(125, 79, Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !LureZone::pickerCount() &&
          !occupiedRecords() && lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 fish missing lure"));
@@ -687,7 +687,7 @@ void test_field_prod(FxTest &test) {
     }
     addLure(bell, 2);
     addLure(sponge, 1);
-    placeAt(125, 80, Direction::UP);
+    placeAt(125, 79, Direction::UP);
     ok = keepField(2, 1, true) && filled && occupiedRecords() == STORE_CAPACITY &&
          lureCount(sponge) == 1 &&
          lureCount(bell) == 2 && journalCount() == 0;
@@ -704,7 +704,7 @@ void test_field_prod(FxTest &test) {
     pending.exp = 27;
     pending.attackMask = 2;
     for (uint8_t i = 0; i < 16; ++i) storeWrite(i, pending);
-    placeAt(125, 80, Direction::UP);
+    placeAt(125, 79, Direction::UP);
     ok = keepField(2, 1, true) && journalCount() == 16 && occupiedRecords() == 16 &&
          lureCount(sponge) == 1 &&
          lureCount(bell) == 2;
@@ -712,7 +712,7 @@ void test_field_prod(FxTest &test) {
     pressA(); // first refusal page
     pressA();
     ok = !dialogMenu.peek() && runSave() && journalCount() == 0;
-    placeAt(125, 80, Direction::UP);
+    placeAt(125, 79, Direction::UP);
     ok &= keepField(2, 1) && recordBelongsTo(16, 3, 14) &&
           lureCount(sponge) == 0 &&
           lureCount(bell) == 2;
@@ -729,7 +729,7 @@ void test_field_prod(FxTest &test) {
     ok &= SaveController::load();
     StoreRecord restored = {};
     ok &= FieldSource::dialogOpen() == false &&
-          WorldEngine::location() == at(125, 80) &&
+          WorldEngine::location() == at(125, 79) &&
           lureCount(sponge) == 0 &&
           lureCount(bell) == 2 &&
           !player.party[0].occupied() && occupiedRecords() == 17 &&

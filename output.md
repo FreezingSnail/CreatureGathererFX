@@ -396,3 +396,18 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
 - Gate 20261227T150109Z-39117 passed 12,992 host assertions and 60 device
   suites. Verified nine packed routes, the study and the Canal cart in
   Ardens through Set Lure and the Sponge animation. No hardware run.
+
+## Fishing piers (CreatureGathererFX-qw5a)
+
+- Placed all six fish (119) over water with one walkable approach from
+  the pier tip (998) immediately south. Kept all six field scripts and
+  their rod, hook and lure rules. Updated the Market expansion study.
+- Generation flagged two newly reachable shoreline chunks, 547 and 554.
+  Assigned the adjacent Shellstone and starter tables. FX grew by 20 bytes.
+  Flash remains 29,540 bytes and static RAM remains 1,945 bytes.
+- Gate 20261227T151308Z-20204 caught the four new town approach cells.
+  Updated the host and device counts and added packed fishing checks.
+  Final gate 20261227T151450Z-39787 passed all 60 suites, 182 generated
+  checks and 12,992 host assertions. Verified all nine packed routes and
+  the study controls. Walked onto the west pier and used Sponge in the
+  Canal cart in Ardens. No hardware run.

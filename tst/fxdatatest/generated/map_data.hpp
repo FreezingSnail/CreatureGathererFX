@@ -6,7 +6,7 @@
 struct MapWordFixture { uint16_t index; uint16_t word; };
 const MapWordFixture mapWordFixtures[] PROGMEM = {
     { 2064, 0x00E2 },
-    { 5232, 0x02E3 },
+    { 4661, 0x07E6 },
     { 2322, 0x04F9 },
     { 5311, 0x956B },
     { 6426, 0x230F },
