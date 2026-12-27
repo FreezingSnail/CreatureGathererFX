@@ -353,3 +353,38 @@ test('settlements and the first walk to the meadow are safe', () => {
   assert.equal(tile(68,75) & 1023, 545);
   for (let x = 68; x <= 81; x++) assert.equal(tile(x,76) & 0x4400, 0x0400);
 });
+
+test('world travel reaches interaction approaches and has walkable landings', () => {
+  // Geometry only. Treat conditional warps as available, including shortcuts.
+  const walkable = (x, y) => x >= 0 && y >= 0 && x < map.width && y < map.height &&
+    (tile(x, y) & 0x0400) !== 0;
+  const sides = (x, y) => [[x-1,y], [x+1,y], [x,y-1], [x,y+1]];
+  const links = new Map();
+  const events = [...map.scripts, ...map.npcs];
+  const start = map.npcs.find(t => t.script === '@start');
+  for (const {x,y,script} of events) {
+    const sources = script.startsWith('on face;') ? sides(x,y) : [[x,y]];
+    for (const [,u,v] of script.matchAll(/\bwarp (\d+) (\d+);/g)) {
+      assert.ok(walkable(+u,+v), 'blocked warp from ' + [x,y] + ' to ' + [u,v]);
+      for (const p of sources) {
+        const key = p.join();
+        if (!links.has(key)) links.set(key, []);
+        links.get(key).push([+u,+v]);
+      }
+    }
+  }
+  const seen = new Set();
+  const queue = [[start.x,start.y]];
+  for (const [x,y] of queue) {
+    const key = [x,y].join();
+    if (seen.has(key) || !walkable(x,y)) continue;
+    seen.add(key);
+    queue.push(...sides(x,y), ...(links.get(key) ?? []));
+  }
+  for (const {x,y,script} of events) {
+    if (script.startsWith('on stand;'))
+      assert.ok(seen.has([x,y].join()), 'unreachable stand trigger at ' + [x,y]);
+  }
+  for (const {x,y} of [...map.trainers, ...events.filter(t => t.script.startsWith('on face;'))])
+    assert.ok(sides(x,y).some(p => seen.has(p.join())), 'no reachable approach at ' + [x,y]);
+});

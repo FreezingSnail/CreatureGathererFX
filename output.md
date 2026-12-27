@@ -608,3 +608,16 @@ passed 60 suites in 202s, compile-all passed 62 builds in about 82s, and 37
 world tests passed. Ardens walked down and back. Firmware byte-identical.
 Refreshed and checked 21 study pages. About 12 minutes total including gates.
 Preview, probe, logs and seeded cart under build/trail.
+
+## 2026-12-27 · CreatureGathererFX-f9wl · World terrain pass
+
+Six edits across Orchard Hills, High Woods, Dewcap, Cliff Walk and Fossil
+Grotto. Compared the packed worlds. All 83 changes were tile art only, with
+identical flags and firmware. Added a traversal test for warp destinations,
+stand triggers, collector and face approaches. This assumes gates can open
+and does not prove quest order. Previewed all six walks in Ardens. Local
+before/after review and captures in build/map-pass/review.html and ardens.png.
+
+38 map and catalog tests passed. Isolated gate 20261227T201447Z-86601 passed
+60 device suites in 241s. Refreshed and checked 21 HTML study pages. About
+eight minutes total including review, gate and study refresh.
