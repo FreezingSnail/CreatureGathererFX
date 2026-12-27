@@ -329,7 +329,7 @@ inline void test_tiles(FxTest &test) {
                   F("trail grass is walkable"));
     test.expectEq(TileProps::hasTileProp(trailGrass, TileProps::PROP_ENCOUNTER), true,
                   F("trail grass is encounter ground"));
-    test.expectEq(TileProps::tileId(bridge), 301, F("bridge mark raw tile id"));
+    test.expectEq(TileProps::tileId(bridge), 56, F("bridge mark raw tile id"));
     test.expectEq(TileProps::hasTileProp(bridge, TileProps::PROP_WALKABLE), true,
                   F("bridge boarding mark walkable"));
     test.expectEq(TileProps::hasTileProp(bridge, TileProps::PROP_ENCOUNTER), false,

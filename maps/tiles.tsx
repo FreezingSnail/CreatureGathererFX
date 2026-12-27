@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <tileset version="1.10" tiledversion="1.11.2" name="tiles" tilewidth="16" tileheight="16" tilecount="1008" columns="16">
  <image source="../images/tiles.png" width="256" height="1008"/>
- <!-- Open bay terrain, props and directional crossings. -->
+ <!-- Route crossings, resolved against captain flags before rendering. -->
+ <tile id="651"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="652"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="653"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="654"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="655"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="656"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <tile id="657"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
+ <!-- Open bay terrain and props. -->
  <tile id="297"><properties><property name="walkable" type="bool" value="false"/></properties></tile>
  <!-- Authored device fixtures live on the sealed south border. The neighboring
       empty cells keep this region outside normal overworld movement. -->

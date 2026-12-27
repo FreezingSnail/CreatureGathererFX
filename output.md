@@ -471,3 +471,25 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   4096 × 4096 pixels monochrome and six independent region crops matched.
   No full browser run. About 20 minutes concurrent with 4vaq, same
   327-second gate, no separate worker. Build artifacts remain local.
+
+## 2026-12-27 · CreatureGathererFX-cysx · Routes and stairs
+
+- Removed the arrow markers from the playable map. Used steps up and
+  down for changes of floor, doorways for exits and ground or planks for
+  ordinary paths. The first attempt to make route boundaries pressure
+  tiles failed AREA_FOOT_CROSSING. Kept the compiler's solid boundaries
+  and resolved GIDs 652–658 alongside the club shutters. Victory opens
+  both the displayed ground and cached collision. A remains optional.
+- Combined both checks after `make gen build` first used 29,644 bytes.
+  Final firmware 29,632 bytes (+86, 64 free), static RAM unchanged at
+  1,946. No new save flags or FX space.
+- `node --test tools/tests/open-bay-contracts_test.mjs tools/tests/world-catalog_test.mjs`
+  passed 26/26. `node tools/world-atlas.mjs` exported 219 travel links
+  with the 14 redundant A shortcuts omitted. Atlas, Crystal and Market
+  study checks passed. The club path test reached 46,736 states.
+  Local Ardens probes showed the closed bridge hint before the Trail
+  victory and a D-pad round trip afterwards. No hardware run.
+- `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
+  passed 60 device suites and RAM, 20261227T161755Z-57387 (261 s).
+  `make playtest-saves` verified 19/19. Approximately 14 minutes elapsed
+  including gate, no separate worker. Carts and previews under build/tower.

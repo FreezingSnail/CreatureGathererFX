@@ -112,6 +112,20 @@ lower trail and unlocks the cliff shortcut. The west stair leads to B4,
 where the fossil seam takes a Brush and Quartz. Both routes are exercised
 by the Crystal and Fossil journey suites.
 
+### Route crossings and stairs
+
+Use terrain on both approaches to a route. The seven boundary tiles use
+GIDs 652–658 in captain order from Trail to Grotto. They are solid in
+the packed map. `worldDoorTile` shows the shutter until the matching
+captain flag is set, then draws walkable ground or bridge decking before
+the collision cache is filled. The atlas previews these crossings open.
+The existing stand handlers still provide a locked hint and an optional
+A crossing. Keep the two approaches and link coordinates together.
+
+Use 351 for steps up, 404 for steps down and 114 for a doorway. Leave
+the travel destination in the local script. These tiles alone do not
+move the player.
+
 ### Captain trials
 
 Each lobby has a centre stair at (20 + 16 × club index, 9). The face

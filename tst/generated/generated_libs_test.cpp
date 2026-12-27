@@ -1091,7 +1091,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         report.fail("town clue sign", "(81,73) sign or its (81,74) approach changed");
 
     const uint16_t boarding = wordAt(41, 74);
-    if (TileProps::tileId(boarding) == 301 &&
+    if (TileProps::tileId(boarding) == 56 &&
         TileProps::hasTileProp(boarding, TileProps::PROP_WALKABLE) &&
         !TileProps::hasTileProp(boarding, TileProps::PROP_ENCOUNTER) &&
         walkableAt(42, 74))

@@ -340,7 +340,7 @@ static uint8_t drawMapFast(WorldTransient &world) {
 #endif
         const int16_t y = static_cast<int16_t>(i * 16) + yOffset;
         for (uint8_t j = 0; j < TilePropertyWindow::WINDOW_WIDTH; j++) {
-            rowbuf[j] = clubDoorTile(rowbuf[j], gameState.flags[18]);
+            rowbuf[j] = worldDoorTile(rowbuf[j], gameState.flags);
             const uint16_t tileId = TileProps::tileId(rowbuf[j]);
             // Out-of-map cells keep the zeroed rowbuf word, so tileId 0
             // already skips them without a separate bounds check.

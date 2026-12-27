@@ -23,6 +23,27 @@ inline void ClubRoutesTest(TestRunner &runner) {
     test.assert(bool(map && scripts), true, "packed game data present");
     ScriptVm vm;
     using Flags = std::array<uint8_t, sizeof(FLAG_BIT_ARRAY)>;
+    Test crossings("Each regional path opens only with its captain flag");
+    const uint16_t paths[] = {To1D(40,74), To1D(28,36), To1D(63,30), To1D(111,28),
+                              To1D(150,39), To1D(136,80), To1D(115,74)};
+    const uint8_t wins[] = {kFlagBetaComplete, kFlagShellstoneComplete, kFlagHuskfieldComplete,
+                            kFlagDewcapComplete, kFlagMarketComplete, kFlagCrystalComplete,
+                            kFlagFossilComplete};
+    for (int i = 0; i < 7; ++i) {
+        const auto word = tiles[paths[i]];
+        Flags flags{};
+        flags.fill(0xff);
+        flags[wins[i] / 8] &= ~(1u << (wins[i] % 8));
+        crossings.assert(worldDoorTile(word, flags.data()), TileProps::packTile(363, 0),
+                         "barrier with all other flags set");
+        flags.fill(0);
+        flags[wins[i] / 8] |= 1u << (wins[i] % 8);
+        const uint16_t ground = i == 0 ? 56 : i == 6 ? 476 : 28;
+        crossings.assert(worldDoorTile(word, flags.data()),
+                         TileProps::packTile(ground, TileProps::PROP_WALKABLE),
+                         "walkable path after captain victory");
+    }
+    suite.addTest(crossings);
     using State = std::tuple<uint16_t, Flags, uint16_t>;
     const uint8_t bosses[] = {92,88,38,15,49,10,31};
     const uint8_t count[] = {1,1,2,1,2,2,2};
@@ -63,7 +84,7 @@ inline void ClubRoutesTest(TestRunner &runner) {
         bool bypass = false, outside = false, stranded = false;
         for (int j = 0; j < states.size(); ++j) {
             const auto [p, flags, wins] = states[j];
-            const auto terrain = [&](uint16_t q) { return clubDoorTile(tiles[q], flags[18]); };
+            const auto terrain = [&](uint16_t q) { return worldDoorTile(tiles[q], flags.data()); };
             const auto plate = [&](uint16_t q) {
                 return TileProps::tileProps(terrain(q)) == TileProps::PRESSURE_PLATE;
             };

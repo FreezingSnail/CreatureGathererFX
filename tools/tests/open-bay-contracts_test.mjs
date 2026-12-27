@@ -847,3 +847,25 @@ test('Crystal crossing requires the spillway and leaves the fossil floor optiona
   for (const tile of ['148,46', '151,57', '152,63'])
     assert.ok(lower.has(tile), 'lower trail blocked at ' + tile);
 });
+
+test('Regional paths use the captain flags and have clear approaches on both sides', () => {
+  const word = loadGeneratedCollision();
+  const flags = readText('src/flags/flags.hpp');
+  const routes = [
+    ['beta',40,74,1,0], ['shellstone',28,36,0,1], ['huskfield',63,30,-1,0],
+    ['dewcap',111,28,-1,0], ['market',150,39,0,-1], ['crystal',136,80,1,0],
+    ['fossil',115,74,1,0],
+  ];
+  for (const [i,[name,x,y,dx,dy]] of routes.entries()) {
+    const flag = 'flag_' + name + '_complete';
+    assert.ok(flags.includes(flag + ' = ' + (i ? i + 3 : 0) + ';'), flag);
+    assert.equal(tileIdOf(word(x,y)), 652+i);
+    assert.ok(!isWalkableWord(word(x,y)), 'raw map starts closed');
+    for (const sign of [-1,1]) assert.ok(isWalkableWord(word(x+sign*dx,y+sign*dy)), name);
+    assert.ok(worldMap.scripts.some(s => s.x === x+dx && s.y === y+dy &&
+      s.script.includes('if !' + flag + ' say')), 'locked hint for ' + name);
+  }
+  const arrows = new Set([238,301,302,304,305,307,308,310,311,313,314,316,317,
+                          318,319,320,321,322,370,371,395,396,439,440]);
+  for (const row of worldMap.tiles) assert.ok(!row.some(gid => arrows.has(gid)), 'obsolete arrow');
+});

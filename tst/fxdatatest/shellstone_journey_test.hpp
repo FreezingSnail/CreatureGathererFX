@@ -335,16 +335,16 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
     JOURNEY_CHECK(ok); // town reboot restores v14
 
-    // The bridge requires a new press after the Trail victory.
+    // After victory the bridge works with directional input alone.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
     JOURNEY_CHECK(ok); // board reachable
     worldFrame(A_BUTTON, 0); // held A is not a fresh edge
     ok = gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(41, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // board ignores held A
-    ok = pressA() && gameState.state == GameState_t::WORLD &&
+    ok = walk(Direction::LEFT, 3) && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // gated crossing quiet
+    JOURNEY_CHECK(ok); // cross without A
     pressA();
     JOURNEY_CHECK(gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(38, 74) &&
@@ -607,7 +607,7 @@ inline void test_shellstone_journey(FxTest &test) {
                !TileProps::hasTileProp(word, TileProps::PROP_ENCOUNTER);
     };
     JOURNEY_CHECK(packedSafeWalkable(41, 74) && !packedWalkable(40, 74) &&
-                  packedSafeWalkable(39, 74)); // no walking over bridge
+                  packedSafeWalkable(39, 74)); // raw bridge is closed until resolved
     JOURNEY_CHECK(packedSafeWalkable(68, 76) &&
                   TileProps::hasTileProp(packedWord(67, 76), TileProps::PROP_ENCOUNTER) &&
                   packedSafeWalkable(36, 78) &&
@@ -616,7 +616,7 @@ inline void test_shellstone_journey(FxTest &test) {
                       packedSafeWalkable(28, 35) && packedSafeWalkable(28, 38);
     for (uint8_t x = 16; x < 40; ++x)
         frontierOk &= !packedWalkable(x, 36);
-    JOURNEY_CHECK(frontierOk); // Huskfield crossing sealed
+    JOURNEY_CHECK(frontierOk); // Huskfield crossing sealed in raw data
 
     rngSeed(MISS_SEED);
     ok = walk(Direction::LEFT, 2) && walk(Direction::UP, 2) &&
@@ -625,7 +625,7 @@ inline void test_shellstone_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(39, 74) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // return tile reached
-    ok = pressA() && gameState.state == GameState_t::WORLD &&
+    ok = walk(Direction::RIGHT, 3) && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(42, 74) && !dialogMenu.peek();
     ok &= getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&

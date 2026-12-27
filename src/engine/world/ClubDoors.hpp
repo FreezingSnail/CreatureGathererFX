@@ -2,14 +2,22 @@
 
 #include "TileProps.hpp"
 
-// Each pair of shutter tiles shares one saved switch. Even IDs open
-// when set, odd IDs when clear. The two vault shortcuts use only even IDs.
-// Bits 145..150 in flags.hpp are garden, market, sun, moon, west and east.
-// Resolve before caching so the displayed door and collision always agree.
-inline uint16_t clubDoorTile(uint16_t word, uint8_t switches) {
-    const uint16_t index = TileProps::tileId(word) - 640u;
-    if (index >= 12) return word;
-    const bool raised = (switches >> (1 + (index >> 1))) & 1;
-    return raised != (index & 1) ? TileProps::packTile(252, TileProps::PROP_WALKABLE)
-                                 : TileProps::packTile(363, 0);
+// Resolve both the artwork and the cached collision before drawing a row.
+inline uint16_t worldDoorTile(uint16_t word, const uint8_t *flags) {
+    const uint16_t offset = TileProps::tileId(word) - 640u;
+    if (offset >= 19) return word;
+    const uint8_t index = offset;
+    if (index < 12) {
+        // Paired shutters use bits 145..150. Odd IDs invert the switch.
+        const bool raised = (flags[18] >> (1 + (index >> 1))) & 1;
+        if (raised != (index & 1)) return TileProps::packTile(252, TileProps::PROP_WALKABLE);
+    } else {
+        // Route thresholds 652..658 use Trail flag 0 and then flags 4..9.
+        // Only the two outer crossings are bridges.
+        const uint8_t flag = index == 12 ? 0 : index - 9;
+        if (flags[flag >> 3] & (1u << (flag & 7)))
+            return TileProps::packTile(index == 12 ? 56 : index == 18 ? 476 : 28,
+                                       TileProps::PROP_WALKABLE);
+    }
+    return TileProps::packTile(363, 0);
 }

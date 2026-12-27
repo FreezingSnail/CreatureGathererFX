@@ -15,10 +15,18 @@ fs.mkdirSync(file('journey'),{recursive:true});
 const {width,height} = world;
 assert.equal(raw.length,width*height*2);
 const props = Buffer.alloc(width*height);
+const crossings = new Set();
 for(let y=0;y<height;y++) for(let x=0;x<width;x++){
   const i=y*width+x, word=raw.readUInt16LE(i*2);
   assert.equal(word&1023,world.tiles[y][x],`Map mismatch at ${x},${y}. Run make gen.`);
-  props[i]=word>>10;
+  // Like the other travel previews, show routes after the local victory.
+  // Keep the packed-map check above against the original, closed threshold.
+  const route=(word&1023)-652;
+  if(route>=0 && route<7){
+    crossings.add([x,y].join());
+    world.tiles[y][x]=route===0?56:route===6?476:28;
+    props[i]=1;
+  }else props[i]=word>>10;
 }
 function render(name,left,top,cols,rows){
   const w=cols*16,h=rows*16,pixels=Buffer.alloc(w*h*4,255);
@@ -48,6 +56,13 @@ for(const {x,y,script} of [...world.scripts,...world.npcs]){
   for(const [,u,v] of script.matchAll(/\bwarp (\d+) (\d+);/g)){
     // A locked door can push the player one step back. This is not a travel link.
     if(Math.abs(x-u)+Math.abs(y-v)<=1)continue;
+    // The A shortcut spans the same ground as an ordinary walk. Keep it
+    // out of the doors layer and show the walking direction on approach.
+    const dx=Math.sign(u-x),dy=Math.sign(v-y);
+    if(crossings.has([x+dx,y+dy].join())){
+      notes[[x,y]]='Walk '+(dx?(dx>0?'east':'west'):(dy>0?'south':'north'))+' across the open path.';
+      continue;
+    }
     const key=[x,y,u,v].join();
     if(unique.has(key))continue;
     unique.add(key);
@@ -56,7 +71,7 @@ for(const {x,y,script} of [...world.scripts,...world.npcs]){
   const source=script.match(/\b(station|field) (\d+);/);
   if(source)sites.push([x,y,source[1]==='station'?'Lure box':world.tiles[y][x]===119?'Fishing pier':'Fossil bed']);
   const text=script.match(/say \{([^}]+)\}/);
-  if(text)notes[[x,y]]=text[1].replaceAll('|',' ');
+  if(text&&!notes[[x,y]])notes[[x,y]]=text[1].replaceAll('|',' ');
 }
 const objectives=quests.map(({title,steps,reward})=>[title,reward,steps.map(([flag,...text])=>{
   const targets=new Map();
