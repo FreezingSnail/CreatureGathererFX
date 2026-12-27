@@ -224,15 +224,13 @@ inline void test_duel_session(FxTest &test) {
     worldFrame();
     test.expectEq(dialogMenu.peek(), 0, F("ending fires once"));
 
-    // Unrelated trainer (row 0): a Win queues trainer_win with identity
-    // 0, the authored `if trainer 24` guards skip both effects, and no
-    // ordinary loot is granted. Completion stays clear, no dialog.
+    // Row 1 is an ordinary trainer. Row 0 awards the Fishing Rod.
     {
         const uint8_t lureBefore =
             item::inventoryCount(player.inventory, item::ItemKind::Lure, 0);
         const uint8_t healBefore =
             item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0);
-        beginTrainerAtTrail(0);
+        beginTrainerAtTrail(1);
         rigWin();
         for (uint16_t frame = 0;
              frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {

@@ -6,7 +6,23 @@ The Compendium goal counts every species owned at least once. There are 78 start
 
 ## Fishing and fossils
 
-Choose a lure and watch the reveal or skip it with A. Scroll with Up or Down to see the full list for that location. Reopening the same list gives the same choices. Press A to select a creature and A again to confirm KEEP. Cancelling or failing to store a creature costs nothing. A successful KEEP costs one Sponge for fishing or Shellstone fossils, or one Tooth for Grotto fossils.
+Win the Rod from Angler Kit in Shellstone. Earn the Brush from the Seed Bank in Moss Hollow. Recover the Hook from Salvage Hold in Wreck Cove to use the Rod at the Sheltered Inlet. Each tool is permanent.
+
+Face a gathering spot and press A. Choose a compatible lure from the bag. Watch the reveal or skip it with A. Use Up and Down to choose from one to four creatures. Press A to select a creature and A again to confirm KEEP. Only a successful KEEP consumes a lure. Returning with the same bait gives the same choices.
+
+| Tool | Site | Accepted bait |
+|---|---|---|
+| Rod | Starter Pond | Sponge |
+| Rod | Shellstone Jetty | Sponge or Pearl |
+| Rod | Reed Pool | Sponge or Sap |
+| Rod | Market Canal | Sponge or Battery |
+| Rod | Underground Lake | Sponge or Scale |
+| Rod and Hook | Sheltered Inlet | Pearl or Tooth |
+| Brush | Tide Fossil | Sponge |
+| Brush | Exposed Roots | Acorn |
+| Brush | Buried Workshop | Battery |
+| Brush | Ancient Strata | Quartz |
+| Brush | Ammonite Bed | Tooth |
 
 ## Releasing creatures
 

@@ -21,7 +21,7 @@ struct InventoryMenu {
         };
         uint8_t bagIds[30];
     };
-    // Keep shop state outside bagIds and the 33-byte field offer overlay.
+    // Keep shop state outside bagIds and the field offer overlay.
     // Battle Heal-only page filter: one bit per consumable id. Built on open.
     uint8_t healMask;
 };
@@ -40,16 +40,16 @@ struct LurePickerRowCache {
     uint24_t name[5];
 };
 
-// Matches one packed FieldSources::fieldChoices row. The picker closes
+// Matches one bait pool within a packed FieldSources::fieldChoices row. The picker closes
 // before this cache is displayed. The floor becomes the clamped KEEP level.
 struct FieldOfferCache {
-    uint8_t species[30];
+    uint8_t species[4];
     uint8_t count;
     uint8_t level;
     uint8_t maxLevel;
 };
-static_assert(sizeof(FieldOfferCache) == 33 && offsetof(FieldOfferCache, count) == 30 &&
-              offsetof(FieldOfferCache, level) == 31 && offsetof(FieldOfferCache, maxLevel) == 32,
+static_assert(sizeof(FieldOfferCache) == 7 && offsetof(FieldOfferCache, count) == 4 &&
+              offsetof(FieldOfferCache, level) == 5 && offsetof(FieldOfferCache, maxLevel) == 6,
               "field choices must match the packed FX layout");
 
 // Mutually exclusive world overlays share one page: the root menu's BAG page

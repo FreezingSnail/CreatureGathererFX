@@ -56,14 +56,19 @@ export function readRecruits(){
   }
   const offers=sites.map(ids=>Array.from(ids,id=>({id,lo:level,hi:level,source:'Station'})))
   // Use the exact list that the picker displays, including its level bounds.
-  const fields=[1,1,6,6].map((region,site)=>{
+  const fields=[1,1,6,6,0,1,2,4,4,5,1].flatMap((region,site)=>{
     const kind=cart[addr.fieldSourceDefs+site*4]?'Fossil':'Fishing'
-    const base=addr.fieldChoices+33*site
-    const [count,lo,hi]=cart.subarray(base+30,base+33)
-    assert.ok(count>0&&count<=30&&lo<=hi)
-    const ids=[...cart.subarray(base,base+count)]
-    for(const id of ids)offers[region].push({id,lo,hi,source:kind})
-    return {region,kind,ids,lo,hi}
+    const base=addr.fieldChoices+16*site
+    return [0,1].flatMap(i=>{
+      const bait=cart[base+i]
+      if(bait===255)return []
+      const p=base+2+i*7
+      const [count,lo,hi]=cart.subarray(p+4,p+7)
+      assert.ok(count>0&&count<=4&&lo<=hi)
+      const ids=[...cart.subarray(p,p+count)]
+      for(const id of ids)offers[region].push({id,lo,hi,source:kind})
+      return [{region,site,kind,bait,ids,lo,hi}]
+    })
   })
   const ids=new Set(offers.flat().map(o=>o.id))
   assert.equal(ids.size,99,'Regenerate the cart and review the recruit tables')

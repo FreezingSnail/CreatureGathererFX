@@ -123,9 +123,7 @@ const uint8_t R_TO_MOSS[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 11),
     mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
     mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 2), mv(Direction::LEFT, 1), mv(Direction::DOWN, 1),
-    mv(Direction::LEFT, 2), mv(Direction::DOWN, 1), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 3)};
+    mv(Direction::DOWN, 4), mv(Direction::LEFT, 4), mv(Direction::DOWN, 3)};
 const uint8_t R_MOSS_BOSS[] PROGMEM = {
     mv(Direction::UP, 2), mv(Direction::LEFT, 4), mv(Direction::UP, 2),
     mv(Direction::LEFT, 5), mv(Direction::UP, 3), mv(Direction::LEFT, 9),

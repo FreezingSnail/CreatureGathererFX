@@ -275,3 +275,19 @@ y = 28
 to = "dewcap-grove"
 arrive_x = 109
 arrive_y = 28
+
+# Buried Workshop · Battery
+[[field_source]]
+id = 7
+kind = "fossil"
+level_min = 10
+level_max = 12
+pools = [{ bait = 16, species = [113, 114, 115] }]
+
+# Market Canal · Sponge / Battery
+[[field_source]]
+id = 8
+kind = "fish"
+level_min = 10
+level_max = 12
+pools = [{ bait = 5, species = [14, 81, 40] }, { bait = 16, species = [24, 46] }]

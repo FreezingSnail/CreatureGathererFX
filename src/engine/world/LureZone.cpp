@@ -52,8 +52,9 @@ __attribute__((always_inline)) inline uint8_t lureTypeOf(uint8_t id) {
 uint8_t gBoxPage = static_cast<uint8_t>(LureZone::BoxPage::Picker);
 uint8_t gOfferLure = 0;
 uint8_t gOfferCursor = 0;
-uint8_t gOfferSpecies[LureZone::BOX_OFFER_CHOICES];
-uint24_t gOfferName[LureZone::BOX_OFFER_CHOICES];
+uint8_t gOfferCount = LureZone::BOX_OFFER_CHOICES;
+uint8_t gOfferSpecies[4];
+uint24_t gOfferName[4];
 uint8_t gOfferRoute = LureStation::NO_ROUTE;
 uint8_t gOfferDrawCursor = 0xFF;
 uint8_t gOfferDrawReward = 0xFF;
@@ -92,10 +93,16 @@ uint8_t refreshPickerRows() {
     uint8_t count = 0;
     uint8_t row = 0;
     const bool field = FieldSource::isField(gStationSite);
-    const uint8_t first = !field ? 0 : gStationSite == FieldSource::GROTTO_DIG
-                                           ? FieldSource::TOOTH : FieldSource::SPONGE;
-    const uint8_t limit = field ? first + 1 : gStationSite == STATION_NONE ? 12 : 22;
-    for (uint8_t id = first; id < limit; ++id) {
+    auto &picker = worldOverlayRows.lure;
+    if (field) {
+        FieldSource::loadBaits(gStationSite, picker.id);
+        // Compact spendable IDs in place. The original first ID distinguishes
+        // a second bait selected at cursor zero when the first is unavailable.
+        gStationRow = picker.id[0];
+    }
+    const uint8_t limit = field ? 2 : gStationSite == STATION_NONE ? 12 : 22;
+    for (uint8_t i = 0; i < limit; ++i) {
+        const uint8_t id = field ? picker.id[i] : i;
 #if defined(TEST) || defined(FX_READ_COUNTER)
         // The two-site fixture has a partial group mask. Shipped stations
         // have every common group, validated when compiling the route table.
@@ -179,6 +186,7 @@ uint24_t stationGatherHint() { return lureTextIntroGather; }
 
 static void clearStationRoute() {
     gStationSite = STATION_NONE;
+    gOfferCount = BOX_OFFER_CHOICES;
     gOfferRoute = LureStation::NO_ROUTE;
     gOfferDrawCursor = gOfferDrawReward = 0xFF;
 }
@@ -217,7 +225,7 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
     uint8_t offerLevel;
     const bool station = gStationSite != STATION_NONE;
     slotOut = 255;
-    if (lure >= item::LURE_COUNT || choice >= BOX_OFFER_CHOICES ||
+    if (lure >= item::LURE_COUNT || choice >= gOfferCount ||
         (!station && group >= BOX_OFFER_GROUPS))
         return BoxResult::InvalidOffer;
     if (gBoxDone) return BoxResult::AlreadyStored;
@@ -310,7 +318,8 @@ namespace {
 
 __attribute__((noinline)) void cacheOfferNames() {
     uint24_t *name = gOfferName;
-    for (uint8_t id : gOfferSpecies) {
+    for (uint8_t i = 0; i < gOfferCount; ++i) {
+        const uint8_t id = gOfferSpecies[i];
         recordSeen(id);
         *name++ = readCreatureNameAddress(id);
     }
@@ -374,28 +383,7 @@ void confirmBox() {
 
 } // namespace
 
-// A field page uses gStationRow for the first visible slot. Station visits
-// retain their authored row and never scroll past their three visitors.
-static void fieldWindow() {
-    uint8_t slot = gStationRow;
-    for (uint8_t &id : gOfferSpecies) {
-        id = worldOverlayRows.field.species[slot++];
-        if (slot == worldOverlayRows.field.count) slot = 0;
-    }
-}
-
-void scrollField(bool down) {
-    if (!FieldSource::isField(gStationSite)) return;
-    if (down) {
-        if (++gStationRow == worldOverlayRows.field.count) gStationRow = 0;
-    } else {
-        if (!gStationRow) gStationRow = worldOverlayRows.field.count;
-        --gStationRow;
-    }
-    fieldWindow();
-    cacheOfferNames();
-    FxReadCounter::transitionCurrent();
-}
+uint8_t boxOfferCount() { return gOfferCount; }
 
 bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
     if (FieldSource::isField(site)) {
@@ -404,9 +392,10 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
         // Sites and bait are constrained by the field picker. beginOfferPreview
         // clears DRAW and the route mark before the picker cache is reused.
         beginOfferPreview(lureId, false);
-        gStationRow = 0;
-        FieldSource::loadOffers(site);
-        fieldWindow();
+        FieldSource::loadOffers(site, lureId != gStationRow);
+        gOfferCount = worldOverlayRows.field.count;
+        for (uint8_t i = 0; i < gOfferCount; ++i)
+            gOfferSpecies[i] = worldOverlayRows.field.species[i];
     } else {
         const uint8_t routeIndex = LureStation::routeForLure(site, lureId);
         if (lureId >= item::LURE_COUNT || routeIndex == LureStation::NO_ROUTE)
@@ -512,7 +501,7 @@ bool pickerFeedback() { return false; }
 BoxPage boxPage() { return static_cast<BoxPage>(gBoxPage); }
 
 bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width) {
-    if (row >= BOX_OFFER_CHOICES || gOfferName[row] == 0) return false;
+    if (row >= gOfferCount || gOfferName[row] == 0) return false;
     species = gOfferSpecies[row];
     name = gOfferName[row];
     width = readCreatureNameWidth(species);
@@ -520,7 +509,7 @@ bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width) 
 }
 
 bool boxOfferName(uint8_t row, uint8_t &species, uint24_t &name) {
-    // Internal invariant: callers pass a clamped cursor or loop row 0..2.
+    // The joining cue can still use the fourth card after the field closes.
     species = gOfferSpecies[row];
     name = gOfferName[row];
     return name != 0;

@@ -9,10 +9,10 @@ test('collection routes cover every starting form and all descendants',()=>{
   for(const id of owned)if(d.edges[id])owned.add(d.edges[id].to)
   assert.equal(owned.size,128)
   assert.equal(d.roots.length,78)
-  assert.deepEqual(d.fields.map(f=>f.targets.length),[3,5,6,10])
+  assert.deepEqual(d.fields.map(f=>f.targets.length),[1,1,3,0,2,3,1,3,1,1,3,0,1,3,0,1])
   assert.deepEqual(d.companions,[91,67])
-  assert.deepEqual(training(d),{wins:221,evolved:48,trainees:37})
-  assert.equal(training(d,1).wins,429)
+  assert.deepEqual(training(d),{wins:220,evolved:48,trainees:37})
+  assert.equal(training(d,1).wins,427)
 })
 
 test('each secret KEEP repeats all three DRAWs and batching reduces crossings',()=>{
@@ -33,7 +33,7 @@ test('release only when the next acquisition would exceed capacity',()=>{
 })
 
 test('each field lists every distinct choice once, with one KEEP per required form',()=>{
-  assert.deepEqual(d.fields.map(f=>f.slots.length),[14,10,13,10])
+  assert.deepEqual(d.fields.map(f=>f.slots.length),[4,3,3,3,2,3,4,3,3,2,3,3,2,3,2,1])
   for(const f of d.fields){
     assert.equal(f.slots.length,new Set(f.slots).size)
     assert.ok(f.targets.every(id=>f.slots.includes(id)))
@@ -42,17 +42,27 @@ test('each field lists every distinct choice once, with one KEEP per required fo
   assert.equal(s.fieldKeeps,24)
   assert.equal(s.records,78)
   assert.equal(s.releases,0)
-  assert.equal(s.sponges,14)
-  assert.equal(s.teeth,10)
+  assert.equal(new Set(d.fields.flatMap(f=>f.targets)).size,24)
+  assert.equal(new Set(d.fields.map(f=>f.site)).size,11)
+  assert.deepEqual(Object.fromEntries(s.supplies.map(x=>[x.bait,x.count])),
+    {5:6,11:3,12:1,13:1,16:4,17:3,18:4,21:2})
 })
 
-test('each Grotto dig adds two DRAWs and consumes the resulting Tooth once',()=>{
+test('special bait costs one complete DRAW path per field recruit',()=>{
   const s=study(d)
-  assert.deepEqual(s.toothPath.map(r=>[r.site,r.visitor,r.next]),[[4,11,8],[6,63,10]])
-  assert.equal(s.fieldDraws,20)
+  assert.deepEqual(s.supplies.find(x=>x.bait===18).path.map(r=>[r.site,r.visitor,r.next]),[[4,11,8],[6,63,10]])
+  for(const {bait,path,common} of s.supplies){
+    let input=common
+    for(const step of path){
+      assert.equal(step.input,input)
+      input=step.next
+    }
+    assert.equal(input<4?3*input+2:input+8,bait)
+  }
+  assert.equal(s.fieldDraws,26)
   assert.equal(s.secretDraws,24)
   assert.equal(s.stationKeeps,51)
-  assert.equal(s.visits,95)
+  assert.equal(s.visits,101)
   assert.equal(s.common,75)
 })
 

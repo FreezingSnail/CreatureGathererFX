@@ -11,7 +11,7 @@ test('packed wild, finite stock and retired plot slots match the game',()=>{
   assert.deepEqual([2,5,8,11].map(id=>draws.filter(r=>r.item===id).length),[14,18,24,19])
   assert.deepEqual(shop.map(r=>[r.item,r.price]),[[2,5],[5,5],[8,5],[11,5]])
   assert.deepEqual(prizes,[20,30,60])
-  assert.deepEqual(gifts,[{item:2,x:81,y:77},{item:18,x:19,y:73},{item:17,x:76,y:31}])
+  assert.deepEqual(gifts,[{item:2,x:81,y:77},{item:18,x:19,y:73},{item:17,x:76,y:31},{item:19,x:57,y:133},{item:21,x:72,y:133}])
   assert.deepEqual(chests.filter(c=>c.item===5).map(c=>[c.x,c.y]),[[41,111],[18,215],[140,111],[115,186],[65,64],[103,45]])
   assert.deepEqual(Array.from({length:12},(_,i)=>chests.filter(c=>c.item===i).length),
     [0,0,4,0,0,6,0,0,3,0,0,4])
@@ -28,18 +28,19 @@ test('guide, shop and arena have walkable approaches and matching scripts',()=>{
   }
 })
 
-test('a single Sponge accesses all 21 fish and Tide Fossil without buying lures',()=>{
+test('all 16 fishing and dig pools have renewable bait without purchases',()=>{
   const live=access()
   assert.deepEqual(live.items,[2,5,8,11])
   assert.equal(live.groups.length,38)
   assert.deepEqual(live.species,Array.from({length:128},(_,i)=>i).filter(id=>id!==67&&id!==91))
   assert.deepEqual(live.fields,catches)
-  assert.deepEqual(catches.map(c=>c.ids.length),[14,10,13,10])
-  const fish=catches.filter(r=>r.kind==='Fishing')
-  assert.equal(new Set(fish.flatMap(r=>r.ids)).size,21)
-  const withoutTooth=access({blocked:catches[3].lure})
-  assert.deepEqual(withoutTooth.fields,catches.slice(0,3))
-  assert.ok(!withoutTooth.species.includes(30))
+  assert.equal(catches.length,16)
+  for(const [kind,count] of [['Fishing',20],['Fossil',15]]){
+    assert.equal(new Set(catches.filter(r=>r.kind===kind).flatMap(r=>r.ids)).size,count)
+  }
+  const withoutTooth=access({blocked:'Ancient'})
+  assert.ok(!withoutTooth.fields.some(r=>r.lure==='Ancient'))
+  assert.ok(!withoutTooth.species.includes(121))
 })
 
 test('Conelet and other wild sources give the same Sponge',()=>{

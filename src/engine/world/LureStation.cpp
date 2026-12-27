@@ -1,6 +1,7 @@
 #include "LureStation.hpp"
 
 #include "LureZone.hpp"
+#include "FieldSource.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/FxReadCounter.hpp"
@@ -19,8 +20,8 @@ uint8_t sLure = LURE_NONE;
 Page sPage = Page::Closed;
 uint8_t sPendingResult = LureZone::BOX_RESULT_NONE;
 // LS7 staging tick, advanced by idle input(0) frames (World calls input
-// once per frame): 48 frames over the three reveal fronts (~1s at 52fps);
-// the joining cue expires after the same span. A fresh edge never ticks,
+// once per frame): 16 frames for each visible visitor;
+// the joining cue expires after 48 frames. A fresh edge never ticks,
 // so a skip or dismiss edge cannot also advance/confirm on the same call.
 constexpr uint8_t REVEAL_TICKS = 48;
 uint8_t sTick = 0;
@@ -57,10 +58,10 @@ void clearActive() {
 void commitChoice() {
     uint8_t result = static_cast<uint8_t>(LureZone::BoxResult::StaleOffer);
     const uint8_t cursor = LureZone::boxOfferCursor();
-    if (active() && cursor < LureZone::BOX_OFFER_CHOICES &&
+    if (active() && cursor < LureZone::boxOfferCount() &&
         item::heldLure() == sLure && LureZone::boxOfferLure() == sLure) {
         // Offer cache was populated by openStationOffers with a generated
-        // nonzero species/name triple; the cursor is clamped to 0..2.
+        // visitor pool. Reject a stale cursor before reading the card.
         uint8_t species;
         uint24_t name;
         LureZone::boxOfferName(cursor, species, name);
@@ -205,9 +206,9 @@ void input(uint8_t buttons) {
     if (buttons == 0) {
         // Idle frame tick: watched reveal shows one front per 16 frames and
         // lands on Choice (cursor reset on preview); the joining cue
-        // (visit cleared) expires after the same span and publishes the
+        // (visit cleared) expires after 48 frames and publishes the
         // held Stored outcome once.
-        if (sPage == Page::Reveal && ++sTick >= REVEAL_TICKS) {
+        if (sPage == Page::Reveal && ++sTick >= (active() ? LureZone::boxOfferCount() * 16 : REVEAL_TICKS)) {
             if (active()) {
                 sPage = Page::Choice;
             } else {
@@ -245,16 +246,13 @@ void input(uint8_t buttons) {
         return;
     }
     if (sPage == Page::Choice) {
+        const uint8_t current = LureZone::boxOfferCursor();
+        const uint8_t last = LureZone::boxOfferCount() - 1;
+        const bool wrap = FieldSource::isField(sSite);
         if (buttons & LureZone::PICKER_BTN_UP) {
-            if (LureZone::boxOfferCursor() > 0)
-                LureZone::setBoxOfferCursor(
-                    static_cast<uint8_t>(LureZone::boxOfferCursor() - 1));
-            else LureZone::scrollField(false);
+            if (current || wrap) LureZone::setBoxOfferCursor(current ? current - 1 : last);
         } else if (buttons & LureZone::PICKER_BTN_DOWN) {
-            if (LureZone::boxOfferCursor() < 2)
-                LureZone::setBoxOfferCursor(
-                    static_cast<uint8_t>(LureZone::boxOfferCursor() + 1));
-            else LureZone::scrollField(true);
+            if (current < last || wrap) LureZone::setBoxOfferCursor(current < last ? current + 1 : 0);
         }
     }
 }
@@ -270,7 +268,7 @@ uint8_t cursor() { return LureZone::boxOfferCursor(); }
 uint8_t revealStep() { return static_cast<uint8_t>(sTick >> 4); }
 
 bool drawAvailable() {
-    // No-draw rows use 255. The cursor can only be 0..2.
+    // No-draw rows use 255. The cursor can only be 0..3.
     return LureZone::boxOfferCursor() == LureZone::boxOfferDrawCursor();
 }
 

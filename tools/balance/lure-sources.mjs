@@ -22,8 +22,8 @@ export function readLureSources(){
   });
   if(cart[stationsAddr.count]!==stations.length)throw new Error('Packed station count does not match campaign regions');
 
-  const fields=recruited.fields.map(({region,kind,ids})=>({region,kind,ids}))
-  if(cart[fieldAddr.count]!==fields.length)throw new Error('Packed field source count changed')
+  const fields=recruited.fields.map(({region,kind,ids,bait,site})=>({region,kind,ids,bait,site}))
+  if(cart[fieldAddr.count]!==new Set(fields.map(f=>f.site)).size)throw new Error('Packed field source count changed')
 
   const wild=data.legs.map((leg,region)=>leg.wild.flatMap(({id})=>{
     const itemId=cart[rewards.drawPair+2*id],chance=cart[rewards.drawPair+2*id+1];

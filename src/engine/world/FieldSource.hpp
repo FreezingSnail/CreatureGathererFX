@@ -24,10 +24,8 @@ void drawOverlay();
 // The high bit distinguishes field sites from the seven ordinary stations.
 // Authored IDs fit in four bits, so 0xff remains the ordinary picker sentinel.
 constexpr uint8_t SITE_TAG = 0x80;
-constexpr uint8_t GROTTO_DIG = SITE_TAG | 3;
-constexpr uint8_t TOOTH = 18;
-constexpr uint8_t SPONGE = 5;
 inline bool isField(uint8_t site) { return (site & 0xf0) == SITE_TAG; }
-void loadOffers(uint8_t site);
+void loadBaits(uint8_t site, uint8_t *ids);
+void loadOffers(uint8_t site, bool second);
 
 } // namespace FieldSource

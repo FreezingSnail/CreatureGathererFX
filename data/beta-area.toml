@@ -260,3 +260,11 @@ species = [0, 13, 9]
 [[station.group]]
 lure_type = 3
 species = [3, 14, 9]
+
+# Starter Pond · Sponge
+[[field_source]]
+id = 4
+kind = "fish"
+level_min = 2
+level_max = 5
+pools = [{ bait = 5, species = [6, 3, 14, 74] }]

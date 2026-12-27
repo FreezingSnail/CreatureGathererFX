@@ -87,11 +87,16 @@ and **B** or Left to go back. Related entries use catalog numbers to keep
 undiscovered names hidden. Choose Save and confirm with A to keep discoveries between sessions.
 
 Bell, Sponge, Dandelion and Acorn each use a single stack in the bag.
-Choose a Sponge to fish or to dig at Shellstone. At the Grotto dig, use a
-Tooth. Keeper Bram offers one for helping the boats return. You can also
-take a Battery to the Grotto box and DRAW from OrbitRelic.
-Use Up and Down to browse the full list. Only a successful KEEP spends a lure.
-Cancelling and reopening with the same lure shows the same choices.
+Beat Angler Kit on the Shellstone shore to earn the Fishing Rod. Solve
+the star switches in the Seed Bank at Moss Hollow for the Fossil Brush.
+The two winches in Wreck Cove's Salvage Hold unlock the Ancient Hook,
+which lets you fish in the Sheltered Inlet once you have the Rod.
+
+Face a fishing spot or dig and press **A**. Select a compatible lure from
+your bag. Try Sponge at the jetty or Tide Fossil, Acorn at Exposed Roots
+and Tooth at the Ammonite Bed. The same spot can offer a different set of
+creatures with another lure. Use Up and Down to browse up to four choices.
+Only a successful KEEP spends the lure. The tools stay with you.
 
 To free space, open Collection in town, select a creature with A and press Down
 past the third party slot. Check the name and level on the release screen.
@@ -143,7 +148,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `4e454cd` or newer to build the field
+Use CreatureGathererTools commit `f48b802` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,

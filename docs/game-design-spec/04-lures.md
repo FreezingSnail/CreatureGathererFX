@@ -4,7 +4,7 @@
 
 Use GATHER against a wild creature to collect a Bell, Sponge, Dandelion or Acorn. All seven stations accept these four objects. Each attempt uses one turn and rolls once against the species' draw chance. A hit grants one object if there is room, even if the enemy reply knocks out the gatherer. A miss can be retried. Trainer battles have no GATHER action.
 
-Each common lure has one stack in the bag and one entry in the book. Conelet supplies Sponge at 75% per attempt. Choose a Sponge to fish or dig at Shellstone. Grotto fossils require Tooth. The Grotto box offers Tooth through DRAW with Battery.
+Each common lure has one stack in the bag and one entry in the book. Conelet supplies Sponge at 75% per attempt. Use Sponge at Shellstone Jetty or Tide Fossil. Other sites take different bait. The Ammonite Bed requires Tooth. The Grotto box offers Tooth through DRAW with Battery.
 
 ## KEEP or DRAW
 

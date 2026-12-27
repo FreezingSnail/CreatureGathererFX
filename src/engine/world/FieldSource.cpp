@@ -32,16 +32,29 @@ uint8_t chestAt(uint16_t tile) {
     return chestCount;
 }
 
+struct FieldRow {
+    uint8_t baits[2];
+    FieldOfferCache pool[2];
+};
+static_assert(sizeof(FieldRow) == 16, "fieldChoices row stride");
 #if defined(TEST) || defined(FX_READ_COUNTER)
-const FieldOfferCache kFixtureChoices[] PROGMEM = {
-    {{3, 14, 15, 3, 14, 15, 9, 3, 14, 15,
-      255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-      255, 255, 255, 255, 255, 255, 255, 255, 255, 255}, 10, 4, 6},
-    {{7, 18, 24, 17, 6, 255, 255, 255, 255, 255,
-      255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
-      255, 255, 255, 255, 255, 255, 255, 255, 255, 255}, 5, 4, 6},
+const FieldRow kFixtureChoices[] PROGMEM = {
+    {{5, 13}, {{{3, 14, 15, 9}, 4, 4, 6}, {{81, 255, 255, 255}, 1, 7, 8}}},
+    {{5, 255}, {{{7, 18, 24, 255}, 3, 4, 6}, {{255, 255, 255, 255}, 0, 0, 0}}},
+    {{5, 21}, {{{6, 17, 18, 255}, 3, 14, 16}, {{100, 102, 255, 255}, 2, 14, 16}}},
 };
 #endif
+
+void readField(uint8_t site, uint8_t offset, uint8_t *dst, uint8_t size) {
+    const uint8_t id = site & 0x0f;
+#if defined(TEST) || defined(FX_READ_COUNTER)
+    FxReadCounter::record();
+    const uint8_t *src = reinterpret_cast<const uint8_t *>(&kFixtureChoices[id]);
+    for (uint8_t i = 0; i < size; ++i) dst[i] = pgm_read_byte(src + offset + i);
+#else
+    FxRead::bytes(FieldSources::fieldChoices + id * sizeof(FieldRow) + offset, dst, size);
+#endif
+}
 
 } // namespace
 
@@ -76,27 +89,23 @@ void action(uint8_t sourceId) {
     reset();
     LureStation::reset();
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    constexpr uint8_t count = sizeof(kFixtureChoices) / sizeof(FieldOfferCache);
+    constexpr uint8_t count = sizeof(kFixtureChoices) / sizeof(FieldRow);
 #else
-    constexpr uint8_t count =
-        (FieldSources::fieldSourceTables - FieldSources::fieldSourceDefs) / 4;
+    constexpr uint8_t count = 11;
+    static_assert(FieldSources::fieldSourceTables - FieldSources::fieldSourceDefs == 4 * count,
+                  "field source count must match packed descriptors");
 #endif
     if (sourceId < count) LureZone::openStationPicker(SITE_TAG | sourceId, 0, 0xFF);
 }
 
-// The compiler merges each site's catches in discovery order. One read
-// replaces the picker rows and supplies all subsequent scrolling and KEEP.
-void loadOffers(uint8_t site) {
-    const uint8_t id = site & 0x0f;
+// Read the bait IDs once on open. Selection reads only that bait's pool.
+void loadBaits(uint8_t site, uint8_t *ids) {
+    readField(site, 0, ids, 2);
+}
+
+void loadOffers(uint8_t site, bool second) {
     auto &field = worldOverlayRows.field;
-    uint8_t *dst = reinterpret_cast<uint8_t *>(&field);
-#if defined(TEST) || defined(FX_READ_COUNTER)
-    FxReadCounter::record();
-    const uint8_t *src = reinterpret_cast<const uint8_t *>(&kFixtureChoices[id]);
-    for (uint8_t i = 0; i < sizeof(field); ++i) dst[i] = pgm_read_byte(src + i);
-#else
-    FxRead::bytes(FieldSources::fieldChoices + id * sizeof(field), dst, sizeof(field));
-#endif
+    readField(site, second ? 9 : 2, reinterpret_cast<uint8_t *>(&field), sizeof(field));
     const uint8_t level = Encounter::partyAverageLevel(player.party);
     if (level > field.level) field.level = level > field.maxLevel ? field.maxLevel : level;
 }

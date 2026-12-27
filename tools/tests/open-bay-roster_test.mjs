@@ -117,25 +117,25 @@ function checkSources(data) {
   assert.equal(draws.size, 11);
   assert.equal(reachable.size, 14);
 
-  for (let source = 0; source < 4; ++source) {
+  let nextRow = 0;
+  for (const [source, baits] of [[5,13],[5],[5,21],[18],[5],[11],[5,12],[16],[5,16],[17],[13,18]].entries()) {
     approach('field ' + source);
-    const offset = addr.fieldSourceDefs + source * 4;
-    const [kind, first, count] = data.subarray(offset, offset + 3);
-    assert.equal(kind, source % 2);
-    assert.equal(count, kind === 0 ? 3 : 1);
-    const slots = [];
-    for (let row = first + count - 1; row >= first; --row) {
-      const start = addr.fieldSourceTables + row * 12;
-      for (const id of data.subarray(start, start + 10)) {
-        if (kind || !slots.includes(id)) slots.push(id);
-      }
+    const def = addr.fieldSourceDefs + source * 4;
+    const kind = Number([1,3,5,7,9].includes(source));
+    assert.deepEqual([...data.subarray(def,def+4)], [kind,nextRow,baits.length,0]);
+    const start = addr.fieldChoices + source * 16;
+    assert.deepEqual([...data.subarray(start,start+2)], [baits[0],baits[1]??255]);
+    for (const [i,bait] of baits.entries()) {
+      assert.ok(reachable.has(bait), 'renewable bait ' + bait);
+      const row = addr.fieldSourceTables + nextRow++ * 12;
+      const ids = [...new Set(data.subarray(row,row+10))];
+      assert.ok(ids.length >= 1 && ids.length <= 4);
+      const pool = start + 2 + 7*i;
+      assert.deepEqual([...data.subarray(pool,pool+7)], [
+        ...ids, ...Array(4-ids.length).fill(255), ids.length, data[row+10], data[row+11]
+      ], 'packed field choices ' + source);
+      for (const id of ids) available.add(id);
     }
-    const start = addr.fieldChoices + source * 33;
-    const levels = addr.fieldSourceTables + first * 12 + 10;
-    assert.deepEqual([...data.subarray(start, start + 33)], [
-      ...slots, ...Array(30 - slots.length).fill(255), slots.length, data[levels], data[levels + 1]
-    ], 'packed field choices ' + source);
-    for (const id of slots) available.add(id);
   }
   for (const id of data.subarray(addr.offerSpecies, addr.offerSpecies + 3)) assert.ok(available.has(id));
   for (const id of evolutionOnly) assert.ok(!available.has(id), 'direct evolution-only species ' + id);
@@ -209,10 +209,9 @@ test('a leaked evolution or missing fossil-only recruit breaks coverage', () => 
   special[addr.lureRoutes + 5 * 37] = 8;
   assert.throws(() => checkSources(special), /direct evolution-only species 8/);
   const fossils = Buffer.from(cart);
-  const start = addr.fieldSourceTables + 7 * 12;
-  fossils[start + 1] = 14;
-  assert.throws(() => checkSources(fossils), /packed field choices 3/);
-  fossils[addr.fieldChoices + 3 * 33 + 1] = 14;
+  fossils[addr.fieldSourceTables + 7 * 12 + 1] = 14;
+  assert.throws(() => checkSources(fossils), /packed field choices 5/);
+  fossils[addr.fieldChoices + 5 * 16 + 3] = 14;
   assert.throws(() => checkSources(fossils), /missing recruit 30/);
 });
 
@@ -249,10 +248,16 @@ test('the offline gallery lists the actual box, fishing and fossil choices', () 
       special.push({lure, ids: visitors(cart, 28 + i)});
     }
     assert.deepEqual(region.special, special);
-    if (site !== 1 && site !== 6) continue;
-    const row = addr.fieldChoices + (site === 1 ? 0 : 2) * 33;
-    assert.deepEqual(region.fish, [...cart.subarray(row, row + cart[row + 30])]);
-    assert.deepEqual(region.fossil, [...cart.subarray(row + 33, row + 33 + cart[row + 63])]);
+    const fields = [];
+    for (const [source,area] of [1,1,6,6,0,1,2,4,4,5,1].entries()) {
+      if (site !== area) continue;
+      const start = addr.fieldChoices + source * 16;
+      for (let i=0; i<2 && cart[start+i]!==255; ++i) {
+        const p = start + 2 + i*7;
+        fields.push({source,bait:cart[start+i],ids:[...cart.subarray(p,p+cart[p+4])]});
+      }
+    }
+    assert.deepEqual(region.fields, fields);
   }
 });
 

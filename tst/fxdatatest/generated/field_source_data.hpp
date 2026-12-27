@@ -5,7 +5,7 @@
 
 // Model fixture for the authored field-source table (FF-1).
 namespace FieldSourceFixture {
-constexpr uint8_t fieldSourceCount = 4;
+constexpr uint8_t fieldSourceCount = 11;
 constexpr uint8_t maxFieldSources = 16;
 constexpr uint8_t maxFieldSourceId = 15;
 constexpr uint8_t fieldSourceSlots = 10;
@@ -14,6 +14,6 @@ constexpr uint8_t fieldSourceDefBytes = 4;
 constexpr uint8_t fieldSourceKindFish = 0;
 constexpr uint8_t fieldSourceKindFossil = 1;
 constexpr uint8_t fieldSourceShippingSpeciesMax = 127;
-const uint8_t fieldSourceDefs[] PROGMEM = { 0, 0, 3, 0, 1, 3, 1, 0, 0, 4, 3, 0, 1, 7, 1, 0 };
-const uint8_t fieldSourceTables[] PROGMEM = { 6, 40, 3, 6, 17, 40, 17, 42, 6, 14, 4, 6, 6, 40, 17, 41, 24, 18, 6, 42, 24, 18, 4, 6, 18, 18, 41, 74, 83, 87, 87, 24, 89, 81, 4, 6, 3, 42, 70, 44, 72, 15, 96, 43, 94, 98, 4, 6, 6, 46, 17, 40, 45, 18, 6, 24, 17, 46, 14, 16, 6, 45, 18, 46, 18, 41, 47, 24, 17, 18, 14, 16, 18, 18, 45, 47, 46, 46, 99, 100, 101, 102, 14, 16, 113, 30, 114, 115, 118, 121, 123, 124, 127, 111, 14, 16 };
+const uint8_t fieldSourceDefs[] PROGMEM = { 0, 0, 2, 0, 1, 2, 1, 0, 0, 3, 2, 0, 1, 5, 1, 0, 0, 6, 1, 0, 1, 7, 1, 0, 0, 8, 2, 0, 1, 10, 1, 0, 0, 11, 2, 0, 1, 13, 1, 0, 0, 14, 2, 0 };
+const uint8_t fieldSourceTables[] PROGMEM = { 40, 17, 42, 83, 83, 83, 83, 83, 83, 83, 4, 6, 81, 41, 99, 99, 99, 99, 99, 99, 99, 99, 4, 6, 70, 96, 94, 94, 94, 94, 94, 94, 94, 94, 4, 6, 6, 17, 18, 18, 18, 18, 18, 18, 18, 18, 14, 16, 100, 102, 102, 102, 102, 102, 102, 102, 102, 102, 14, 16, 121, 123, 124, 124, 124, 124, 124, 124, 124, 124, 14, 16, 6, 3, 14, 74, 74, 74, 74, 74, 74, 74, 2, 5, 72, 30, 127, 127, 127, 127, 127, 127, 127, 127, 4, 6, 89, 17, 87, 87, 87, 87, 87, 87, 87, 87, 6, 8, 40, 101, 101, 101, 101, 101, 101, 101, 101, 101, 6, 8, 113, 114, 115, 115, 115, 115, 115, 115, 115, 115, 10, 12, 14, 81, 40, 40, 40, 40, 40, 40, 40, 40, 10, 12, 24, 46, 46, 46, 46, 46, 46, 46, 46, 46, 10, 12, 98, 111, 118, 118, 118, 118, 118, 118, 118, 118, 12, 14, 18, 41, 41, 41, 41, 41, 41, 41, 41, 41, 4, 6, 47, 47, 47, 47, 47, 47, 47, 47, 47, 47, 4, 6 };
 } // namespace FieldSourceFixture

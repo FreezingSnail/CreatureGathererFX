@@ -89,7 +89,7 @@ void drawCreatureCard(uint8_t row, uint8_t cue) {
 }
 
 // Offers and confirmation share one screen: the cost header shows the
-// one-lure cost, three offer rows follow, selection is the '>' marker,
+// one-lure cost, up to four offer rows follow, selection is the '>' marker,
 // and confirmation drops the marker as its armed state. A commits /
 // settles, B steps back one screen (lureTextFooter).
 void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Closed) {
@@ -97,14 +97,10 @@ void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Clo
     drawGlyph(0, 0, '1', Blit::OVERWRITE);
     drawText(8, 0, lureTextPrompt, 45, 0);
     const uint8_t cursor = LureZone::boxOfferCursor();
-    for (uint8_t row = 0; row < LureZone::BOX_OFFER_CHOICES; ++row) {
+    for (uint8_t row = 0; row < LureZone::boxOfferCount(); ++row) {
         const uint8_t y = static_cast<uint8_t>(12 + row * 12);
         if (!confirm && row == cursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawOfferIdentity(row, y, 8);
-    }
-    if (!confirm && FieldSource::isField(LureStation::activeSite())) {
-        drawGlyph(120, 12, '^', Blit::OVERWRITE);
-        drawGlyph(120, 36, 'v', Blit::OVERWRITE);
     }
     if (station != LureStation::Page::Closed && !confirm && LureStation::drawAvailable()) {
         const bool draw = station == LureStation::Page::DrawConfirm;

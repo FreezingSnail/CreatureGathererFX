@@ -95,7 +95,7 @@ void test_field_source(FxTest &test) {
         JOURNEY_CHECK(LureZone::pickerCount() == 1 && FxReadCounter::markUpdate());
         JOURNEY_CHECK(pressA() && LureStation::page() == Page::Reveal &&
                       LureStation::activeLure() == sponge &&
-                      FxReadCounter::exact(4) && FxReadCounter::markUpdate());
+                      FxReadCounter::exact(source ? 4 : 5) && FxReadCounter::markUpdate());
         memset(Arduboy2Base::sBuffer, 0, 1024);
         FxReadCounter::resetFrame();
         LureStation::drawOverlay();
@@ -107,10 +107,10 @@ void test_field_source(FxTest &test) {
                       !LureStation::drawAvailable() && !occupiedRecords());
         FxReadCounter::resetFrame();
         menuEdge(UP_BUTTON); // Wrap to the last slot of the packed row.
-        JOURNEY_CHECK(FxReadCounter::exact(3) && FxReadCounter::markUpdate());
+        JOURNEY_CHECK(FxReadCounter::exact(0) && FxReadCounter::markUpdate());
         uint8_t id = 255;
         uint24_t name = 0;
-        JOURNEY_CHECK(LureZone::boxOfferName(0, id, name) && id == (source ? 6 : 15));
+        JOURNEY_CHECK(LureZone::boxOfferName(LureStation::cursor(), id, name) && id == (source ? 24 : 9));
         JOURNEY_CHECK(pressA() && LureStation::page() == Page::Confirm);
         menuEdge(B_BUTTON);
         JOURNEY_CHECK(LureStation::page() == Page::Choice);

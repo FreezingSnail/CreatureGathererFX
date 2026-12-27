@@ -729,8 +729,9 @@ void WorldEngine::moveChar(WorldTransient &world) {
     if (scriptSteps == 0) {
         const uint8_t cell = currentCell(world);
         if (cell == PLATE_CELL) {
-            // Plates use stand scripts for flag changes and dialogue only.
-            localEvent(world, newLocation, newLocation);
+            // Closed gates and solved plates can redirect the arriving player.
+            // Invalidate the property window below, just as for ordinary steps.
+            applyWorldRequest(world, localEvent(world, newLocation, newLocation));
         }
         onStepCell(cell);
     }

@@ -8,6 +8,11 @@ import {campaignData} from './campaign-data.mjs'
 
 const read=path=>readFileSync(new URL('../../'+path,import.meta.url))
 const regions=['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Grotto']
+const fieldNames=['Shellstone Jetty','Tide Fossil','Underground Lake','Ammonite Bed','Starter Pond',
+  'Exposed Roots','Reed Pool','Buried Workshop','Market Canal','Ancient Strata','Sheltered Inlet']
+const lures=['Bell','Sponge','Dandelion','Acorn','Sap','Pearl','Honeycomb','Mushroom',
+  'Battery','Quartz','Tooth','Old Seed','Moonbloom','Scale']
+const design=item=>item<12?Math.floor(item/3):item-8
 const sum=xs=>xs.reduce((a,b)=>a+b,0)
 
 export function effortData(){
@@ -22,11 +27,15 @@ export function effortData(){
   })
   const roots=names.map((_,i)=>i).filter(id=>!Object.values(edges).some(e=>e.to===id))
   const station=new Set(routes.flatMap(r=>r.ids))
-  const fields=sites.map(({region:site,kind,ids:slots,hi})=>{
-    const targets=slots.filter(id=>roots.includes(id)&&!station.has(id))
-    const fish=kind==='Fishing'
-    return {site,fish,slots,targets,bait:!fish&&site===6?'Tooth':'Sponge',level:hi}
-  })
+  // Count a required form only once, preferring fewer DRAWs if pools overlap.
+  const fields=sites.map(({region,site,kind,ids:slots,hi,bait})=>({
+    region,site,fish:kind==='Fishing',slots,bait,level:hi,targets:[]
+  }))
+  const needed=new Set(roots.filter(id=>!station.has(id)&&!companions.includes(id)))
+  const draws=f=>drawPath({routes},design(f.bait)).length
+  for(const f of fields.toSorted((a,b)=>draws(a)-draws(b))){
+    f.targets=f.slots.filter(id=>needed.delete(id))
+  }
   const targets=fields.flatMap(f=>f.targets)
   assert.equal(new Set(targets).size,targets.length)
   assert.ok(roots.every(id=>station.has(id)||targets.includes(id)||companions.includes(id)))
@@ -108,20 +117,24 @@ export function training(data,slots=2){
 }
 
 export function study(data){
-  const cost=bait=>sum(data.fields.filter(f=>f.bait===bait).map(f=>f.targets.length))
-  const sponges=cost('Sponge'),teeth=cost('Tooth')
-  // Special item 18 corresponds to route input 10. The last DRAW yields
-  // the Tooth itself; the dig replaces the final station KEEP.
-  const toothPath=drawPath(data,18-8)
-  assert.equal(toothPath[0].input,1,'Tooth production starts with Sponge')
-  const fieldDraws=teeth*toothPath.length
+  // One chain per KEEP, even when several pools consume the same special bait.
+  const costs=new Map()
+  for(const {bait,targets} of data.fields){
+    if(targets.length)costs.set(bait,(costs.get(bait)??0)+targets.length)
+  }
+  const supplies=[...costs].map(([bait,count])=>{
+    const input=design(bait)
+    const path=drawPath(data,input)
+    return {bait,count,path,common:path[0]?.input??input}
+  })
+  const fieldDraws=sum(supplies.map(s=>s.count*s.path.length))
   const secretDraws=sum(chains(data).map(p=>p.batched.length-p.ids.length))
   const stationKeeps=data.ordinary.length-1+data.secrets.length
-  const fieldKeeps=sponges+teeth
+  const fieldKeeps=sum(supplies.map(s=>s.count))
   const records=1+stationKeeps+fieldKeeps+data.companions.length
   const common=stationKeeps+fieldKeeps
   const visits=stationKeeps+secretDraws+fieldDraws
-  return {sponges,teeth,toothPath,fieldDraws,secretDraws,stationKeeps,fieldKeeps,
+  return {supplies,fieldDraws,secretDraws,stationKeeps,fieldKeeps,
     records,common,visits,releases:releases(records)}
 }
 
@@ -141,18 +154,20 @@ export function report(d=effortData()){
     '## Cider Cellar','',
     'After meeting Keeper Bram and ringing the Signal Bell, visit Gil at Shellstone’s cider mill. Start both presses, collect the Amber Apple and bring it back to Gil. Offer his Caramel at the fir west of the mill to recruit SugarGlass. Like BuoyBud, SugarGlass cannot be released.','',
     '## Field choices','',
-    'Choose a compatible lure and scroll through the [fixed list](../src/engine/world/FieldSource.cpp). Choose each required species once. Cancelling, retrying or finding storage full costs nothing. A successful KEEP spends one lure. A single Sponge unlocks the full fishing list at either location.','',
-    'Source | Required species | Lures spent',
-    '--- | --- | ---',
-    ...d.fields.map(f=>regions[f.site]+' '+(f.fish?'fishing':'fossils')+' | '+f.targets.map(name).join(', ')+' | '+f.targets.length+' '+f.bait),'',
-    'The '+s.fieldKeeps+' field visits cost **'+s.sponges+' Sponges and '+s.teeth+' Teeth**. For each Tooth, start with a Sponge and use DRAW on '+s.toothPath.map(r=>name(r.visitor)+' at '+regions[r.site]).join(', then ')+'. The first exchange gives a Battery and the second gives a Tooth. That adds '+s.fieldDraws+' box visits and brings field spending to '+(s.sponges+s.teeth)+' Sponges including those exchanged.','',
-    '## Compared with random previews','',
-    'The previous sweep of 65,535 nonzero game RNG states used the previous set of 23 required field species and the Pure fishing rows. Keeping only those targets took a median of 39 fishing rolls and 50 fossil rolls, with 69 declined finds across both activities. Median counts were computed independently. Fishing spent eight Pure Sponges and fossils were free. The fixed lists eliminate the need to reroll, while charging a lure for each fossil.','',
+    'Beat Angler Kit for the Fishing Rod and recover the Fossil Brush from the Seed Bank. The Sheltered Inlet also needs the Ancient Hook from Salvage Hold. Choose compatible bait, then select from the [fixed list](../src/engine/world/FieldSource.cpp). A successful KEEP spends one lure. Only pools needed for this route appear below.','',
+    'Location | Bait | Required species | KEEP visits',
+    '---|---|---|---',
+    ...d.fields.filter(f=>f.targets.length).map(f=>fieldNames[f.site]+' | '+lures[design(f.bait)]+' | '+f.targets.map(name).join(', ')+' | '+f.targets.length),'',
+    'The '+s.fieldKeeps+' field visits require '+s.fieldDraws+' box DRAWs to supply the bait. Repeat each exchange chain once per KEEP. The counts assume no free rewards or prior stock.','',
+    'Bait | Quantity | Starting lure | DRAW visitors in order',
+    '---|---|---|---',
+    ...s.supplies.map(({bait,count,path,common})=>lures[design(bait)]+' | '+count+' | '+lures[common]+' | '+
+      (path.map(r=>name(r.visitor)+' at '+regions[r.site]).join(' → ')||'Use directly')),'',
     '## Repeat visits and travel','',
     'Old Seed and Scale each need three runs. Moonbloom needs two because Syrupip evolves into HoneyPot. Each run starts with a common lure and takes three DRAW exchanges followed by one KEEP. Together these cost '+sum(paths.map(p=>p.batched.length))+' visits. All reveals are immediate.','',
     ...paths.map((p,i)=>'- '+['Bell','Dandelion','Sponge'][i]+' — '+p.sites.map(site=>regions[site]).join(' → ')),'',
     'The Acorn branch also leads to Moonbloom. Starting and ending in Grotto, following the three routes above takes '+travel('unbatched')+' adjacent region crossings. Stocking the lures for each route and repeating each stop before moving on cuts this to '+travel('batched')+'. This comparison covers only secret routes and excludes shortcuts and local travel.','',
-    'After the free starter, the route takes '+s.stationKeeps+' box KEEP visits, '+s.secretDraws+' secret DRAWs and '+s.fieldDraws+' DRAWs for Teeth. That gives '+s.visits+' box visits plus '+s.fieldKeeps+' field visits. The '+s.common+' common lures needed for these visits take about '+Math.round(s.common/.75)+' expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.','',
+    'After the free starter, the route takes '+s.stationKeeps+' box KEEP visits, '+s.secretDraws+' secret DRAWs and '+s.fieldDraws+' DRAWs for field bait. That gives '+s.visits+' box visits plus '+s.fieldKeeps+' field visits. The '+s.common+' common lures needed for these visits take about '+Math.round(s.common/.75)+' expected GATHER turns against the 75% sources at Trail, excluding time to find the right foe, optional catches and free chest lures.','',
     '## Evolution and assumptions','',
     'A separate training estimate starts after the captains with a fully evolved level-20 SquibbleSnail line. Train the remaining '+trainingPair.trainees+' evolving lines from their base forms, even when a later form was also caught. Two surviving trainees beside the lead require '+trainingPair.wins+' Grotto wins for '+trainingPair.evolved+' evolutions. One trainee takes '+training(d,1).wins+'. This uses cubic thresholds, scaled XP, clamped average foe levels '+d.band.join('–')+', one evolution check per win, level '+d.level+' station choices and upper field levels. Higher first thresholds train first, with no KOs. Campaign XP and overlapping GATHER wins can reduce extra battles.','',
     'Regenerate with `node tools/balance/collection-effort.mjs > docs/collection-effort.md` after packing the cart.',''

@@ -88,7 +88,7 @@ uint8_t boxOfferDrawCursor();
 uint8_t boxOfferDrawReward();
 BoxResult drawStationReward(uint8_t route, uint8_t lureId, uint8_t choice);
 void setBoxOfferCursor(uint8_t cursor);
-void scrollField(bool down);
+uint8_t boxOfferCount();
 void closePicker();
 // Freeze-world input while the modal box flow is open (P10). Page order is
 // picker -> offers -> confirm. A on the picker sets the cursor lure for
@@ -106,8 +106,8 @@ bool pickerFeedback();
 enum class BoxPage : uint8_t { Picker, Offers, Confirm };
 BoxPage boxPage();
 // The lure chosen for preview, its derived offer group (lure type + 1),
-// and the cached offer identity. Row data is false outside the three
-// offer rows (0..2). Species/level/name addresses are cached on offer
+// and the cached offer identity. Row data is false outside the current
+// offer rows (three for boxes, one to four for fields). Species/level/name addresses are cached on offer
 // entry; steady frames and views read no FX metadata.
 bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width);
 // Lean view form used by the renderer (width resolved from species).

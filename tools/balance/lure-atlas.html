@@ -128,7 +128,7 @@ function profile(id){
     routes.filter(r=>r.ids.includes(id)).map(stationButton).join('')+
     (id===67?'<p>Shellstone · Offer Caramel at the fir west of Gil</p>':'')+
     (id===91?'<p>Shellstone · Offer Beacon at the lighthouse overlook</p>':'')+
-    D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+(f.kind==='Fishing'?'Fish with '+lures[1]:'Dig with '+lures[f.region===6?10:1])+'</p>').join('')+
+    D.fields.filter(f=>f.ids.includes(id)).map(f=>'<p>'+regions[f.region]+' · '+((f.kind==='Fishing'?'Fish with ':'Dig with ')+lures[f.bait<12?Math.floor(f.bait/3):f.bait-8])+'</p>').join('')+
     (from===undefined?'':button('From '+name(from)+' at Lv. '+D.edges[from].level,'species '+from))+
     (next?'<small>Evolution</small>'+button(name(next.to)+' at Lv. '+next.level,'species '+next.to):'')+
     stages.filter(r=>r.draw?.id===id).map(r=>'<small>Release as a visitor</small>'+button(visit(r)+' → '+r.draw.lure,'chain '+r.lure,'next')).join('')

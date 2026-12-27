@@ -88,7 +88,7 @@ test('field-source alternatives stay separate from station route pools', () => {
   assert.ok(regions[1].find(row => row.id === 41).fieldSources.includes('Fishing'));
   assert.equal(regions[1].find(row => row.id === 41).localStationOnly, false);
   assert.ok(regions[1].find(row => row.id === 84).localStationOnly);
-  for (const id of [45, 46, 47]) {
+  for (const id of [100, 102]) {
     assert.ok(readRecruits().offers[6].some(row => row.id === id && row.source === 'Fishing'));
     assert.ok(!regions[6].some(row => row.id === id));
   }

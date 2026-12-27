@@ -247,3 +247,35 @@ y = 137
 to = "shellstone-bay"
 arrive_x = 30
 arrive_y = 55
+
+[[link]]
+from = "market-city"
+x = 151
+y = 34
+to = "interiors"
+arrive_x = 50
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 50
+y = 137
+to = "market-city"
+arrive_x = 151
+arrive_y = 35
+
+[[link]]
+from = "dewcap-grove"
+x = 54
+y = 41
+to = "interiors"
+arrive_x = 65
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 65
+y = 137
+to = "dewcap-grove"
+arrive_x = 54
+arrive_y = 42

@@ -238,3 +238,11 @@ y = 40
 to = "market-city"
 arrive_x = 150
 arrive_y = 37
+
+# Ancient Strata · Quartz
+[[field_source]]
+id = 9
+kind = "fossil"
+level_min = 12
+level_max = 14
+pools = [{ bait = 17, species = [98, 111, 118] }]

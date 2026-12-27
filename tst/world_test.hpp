@@ -267,9 +267,16 @@ void PressurePlateTest(TestSuite &suite) {
     movementButtons = LEFT_BUTTON;
     frames(world, 16, cells);
     test.assert(scriptReads, uint8_t(1), "ordinary steps do not read scripts");
+    request.kind = static_cast<uint8_t>(EventRequestKind::Warp);
+    request.a = 3;
+    request.b = 2;
     movementButtons = RIGHT_BUTTON;
     frames(world, 16, cells);
     test.assert(scriptReads, uint8_t(2), "reentry triggers a second time");
+    test.assert(WorldEngine::location(), uint16_t(0x0203), "closed gate bounces on entry without A");
+    movementButtons = 0;
+    frames(world, 2, cells);
+    test.assert(scriptReads, uint8_t(2), "idle after bounce does not dispatch again");
     resetWorld(world, cells);
     cells[2][4] = TileProps::packTile(500, TileProps::PRESSURE_PLATE);
     place(world, cells, 3, 2);

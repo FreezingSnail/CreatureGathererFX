@@ -224,3 +224,11 @@ y = 35
 to = "shellstone-bay"
 arrive_x = 28
 arrive_y = 38
+
+# Reed Pool · Sponge / Sap
+[[field_source]]
+id = 6
+kind = "fish"
+level_min = 6
+level_max = 8
+pools = [{ bait = 5, species = [89, 17, 87] }, { bait = 12, species = [40, 101] }]

@@ -9,7 +9,7 @@
     "done": ["Your partner joined you.", "Find Nellie by the pond."]
   },
   {
-    "title": "The long way west",
+    "title": "Way out west",
     "reward": "Bay route stamp",
     "steps": [
       ["flag_started", "Choose a partner at the", "Starter Town box."],
@@ -63,7 +63,7 @@
     "done": ["Bram gave you a Tooth.", "Try the Shellstone box."]
   },
   {
-    "title": "The wandering buoy",
+    "title": "Wandering buoy",
     "reward": "BuoyBud",
     "steps": [
       ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
@@ -83,7 +83,23 @@
     "done": ["Lin gave you Quartz.", "Try the Grove box."]
   },
   {
-    "title": "Six island voices",
+    "title": "A first cast",
+    "reward": "Fishing Rod",
+    "steps": [
+      ["flag_zzz_tools_rod", "Beat Angler Kit near", "the Shellstone shore."]
+    ],
+    "done": ["Face a fishing spot.", "Try Sponge at the jetty."]
+  },
+  {
+    "title": "Ancient seeds",
+    "reward": "Fossil Brush",
+    "steps": [
+      ["flag_zzz_tools_brush", "Seed Bank, Moss Hollow.", "Try the star switches."]
+    ],
+    "done": ["Face a dig with bait.", "Try Acorn at the roots."]
+  },
+  {
+    "title": "Island voices",
     "unordered": true,
     "reward": "Island badge",
     "steps": [

@@ -1187,7 +1187,7 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
     };
     if (!inside(*encounterRows, 2048u * 16u) || !inside(*tables, 7u * 5u * 12u) ||
         !inside(*drawPair, 256) || !inside(*routes, 38 * 5) ||
-        !inside(*fieldDefs, 16) || !inside(*fieldTables, 96) || !inside(*fieldChoices, 4 * 33)) {
+        !inside(*fieldDefs, 44) || !inside(*fieldTables, 192) || !inside(*fieldChoices, 11 * 16)) {
         error = "Open Bay packed table runs past image";
         return false;
     }
@@ -1292,42 +1292,44 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
         const auto start = data.begin() + *routes + route * 5u;
         available.insert(start, start + 3);
     }
-    for (uint8_t source = 0; source < 4; ++source) {
-        const uint32_t at = *fieldDefs + static_cast<uint32_t>(source) * 4u;
-        const uint8_t kind = data[at];
-        const uint8_t first = data[at + 1];
-        const uint8_t count = data[at + 2];
-        if (kind != source % 2 || count != (kind == 0 ? 3 : 1)) {
-            error = "field source definition " + std::to_string(source) + " shape";
+    uint8_t nextTable = 0;
+    for (uint8_t source = 0; source < 11; ++source) {
+        const auto def = data.begin() + *fieldDefs + source * 4u;
+        const auto site = data.begin() + *fieldChoices + source * 16u;
+        if (def[0] > 1 || def[1] != nextTable || def[2] < 1 || def[2] > 2 ||
+            nextTable + def[2] > 16 || site[0] == site[1]) {
+            error = "invalid field definition " + std::to_string(source);
             return false;
         }
-        if (first + count > 8) {
-            error = "field source table out of range";
-            return false;
-        }
-        // Reconstruct the menu from the authored rows, independent of the
-        // compiler. Fish share one stack. Fossils keep every original slot.
-        std::array<uint8_t, 33> expected;
-        expected.fill(255);
-        uint8_t size = 0;
-        std::set<uint8_t> seen;
-        const uint32_t base = *fieldTables + first * 12u;
-        for (int row = count - 1; row >= 0; --row) {
-            for (uint8_t slot = 0; slot < 10; ++slot) {
-                const uint8_t species = data[base + row * 12u + slot];
-                if (kind == 0 && !seen.insert(species).second) continue;
-                expected[size++] = species;
+        for (unsigned i = 0; i < 2; ++i) {
+            const auto pool = site + 2 + 7 * i;
+            if (i >= def[2]) {
+                if (site[i] != 255 || pool[4] != 0) {
+                    error = "unlisted field pool";
+                    return false;
+                }
+                continue;
+            }
+            const auto row = data.begin() + *fieldTables + 12 * nextTable++;
+            const unsigned count = pool[4];
+            if (site[i] > 21 || !count || count > 4 || pool[5] != row[10] ||
+                pool[6] != row[11] || pool[5] > pool[6]) {
+                error = "invalid bait, count or field levels";
+                return false;
+            }
+            for (unsigned j = 0; j < 10; ++j) {
+                if (row[j] != pool[j < count ? j : count - 1] || row[j] >= 128 ||
+                    (j >= count && j < 4 && pool[j] != 255)) {
+                    error = "field visitors or padding differ from authored row";
+                    return false;
+                }
+                available.insert(row[j]);
             }
         }
-        expected[30] = size;
-        expected[31] = data[base + 10];
-        expected[32] = data[base + 11];
-        const auto packed = data.begin() + *fieldChoices + source * 33u;
-        if (!std::equal(expected.begin(), expected.end(), packed)) {
-            error = "merged visitor list, padding or levels differ for source " + std::to_string(source);
-            return false;
-        }
-        available.insert(packed, packed + size);
+    }
+    if (nextTable != 16) {
+        error = "missing field pool";
+        return false;
     }
     const std::set<uint8_t> trainingOnly{
         1, 2, 4, 5, 7, 8, 69, 71, 73, 76, 78, 79, 80,
@@ -1522,12 +1524,12 @@ void checkOpenBayPacked(Report &report, const std::string &image,
     {
         std::vector<uint8_t> mutated = data;
         const auto choices = resolve(addresses, "FieldSources::fieldChoices", "");
-        if (!choices || *choices + 33 > mutated.size()) {
-            report.fail("Open Bay merged fish negative", "address unavailable");
+        if (!choices || *choices + 16 > mutated.size()) {
+            report.fail("Open Bay bait pool negative", "address unavailable");
         } else {
-            mutated[*choices + 10] = mutated[*choices];
+            mutated[*choices + 3] = mutated[*choices + 2];
             if (!checkOpenBayCoverage(mutated, addresses, error)) report.pass();
-            else report.fail("Open Bay merged fish negative", "duplicate replaced a unique fish");
+            else report.fail("Open Bay bait pool negative", "duplicate replaced a unique fish");
         }
     }
     if (checkOpenBayRoster(data, addresses, error)) report.pass();

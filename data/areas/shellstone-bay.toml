@@ -208,21 +208,37 @@ species = 44
 text = "SiltSkorp"
 width = 45
 
+# Shellstone Jetty · Sponge / Pearl
 [[field_source]]
 id = 0
 kind = "fish"
 level_min = 4
 level_max = 6
-tier0 = [6, 40, 3, 6, 17, 40, 17, 42, 6, 14]
-tier1 = [6, 40, 17, 41, 24, 18, 6, 42, 24, 18]
-tier2 = [18, 18, 41, 74, 83, 87, 87, 24, 89, 81]
+pools = [{ bait = 5, species = [40, 17, 42, 83] }, { bait = 13, species = [81, 41, 99] }]
 
+# Tide Fossil · Sponge
 [[field_source]]
 id = 1
 kind = "fossil"
 level_min = 4
 level_max = 6
-tier0 = [3, 42, 70, 44, 72, 15, 96, 43, 94, 98]
+pools = [{ bait = 5, species = [70, 96, 94] }]
+
+# Exposed Roots · Acorn
+[[field_source]]
+id = 5
+kind = "fossil"
+level_min = 4
+level_max = 6
+pools = [{ bait = 11, species = [72, 30, 127] }]
+
+# Sheltered Inlet · Pearl / Tooth
+[[field_source]]
+id = 10
+kind = "fish"
+level_min = 4
+level_max = 6
+pools = [{ bait = 13, species = [18, 41] }, { bait = 18, species = [47] }]
 
 [[link]]
 from = "beta"

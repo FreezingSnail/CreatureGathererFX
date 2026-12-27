@@ -134,9 +134,9 @@ inline void FieldSourceSuite(TestRunner &runner) {
     Test test("Field picker and deterministic browsing");
     const uint8_t sponge = item::lureId(1, 2);
     const uint8_t other = item::lureId(0, 2);
-    const uint8_t expected[2][10] = {
-        {3,14,15,3,14,15,9,3,14,15},
-        {7,18,24,17,6}
+    const uint8_t expected[2][4] = {
+        {3,14,15,9},
+        {7,18,24}
     };
     for (uint8_t source : {0, 1}) {
         resetAll();
@@ -151,7 +151,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
         test.assert(lureCount(other), 2, "wrong lure left alone");
     }
     for (uint8_t source : {0, 1}) {
-        const uint8_t count = source ? 5 : 10;
+        const uint8_t count = source ? 3 : 4;
         resetAll();
         addLure(other, 2);
         addLure(sponge, 1);
@@ -204,6 +204,52 @@ inline void FieldSourceSuite(TestRunner &runner) {
     }
     suite.addTest(test);
 
+    Test pools("Field bait selects the matching pool even after filtering");
+    for (bool both : {false, true}) {
+        resetAll();
+        if (both) addLure(sponge, 1);
+        addLure(13, 1);
+        openSource(0);
+        pools.assert(LureZone::pickerCount(), both ? 2 : 1, "only owned compatible baits");
+        if (both) edge(down);
+        edge(accept);
+        pools.assert(item::heldLure(), 13, "second bait held");
+        pools.assert(LureZone::boxOfferCount(), 1, "single visitor");
+        for (uint8_t i = 0; i < 16; ++i) edge(0);
+        pools.assert(LureStation::page(), Page::Choice, "one reveal interval");
+        edge(down);
+        pools.assert(selected(), 81, "singleton cursor stays put");
+        edge(accept);
+        pools.assert(commit(), static_cast<uint8_t>(Result::Stored), "one visitor committed");
+        StoreRecord caught = {};
+        pools.assert(storeRead(0, caught) && caught.id == 81 &&
+                     caught.exp == levelExpThreshold(7), true, "second pool level and species");
+        pools.assert(lureCount(13), 0, "second bait spent once");
+        pools.assert(lureCount(sponge), both ? 1 : 0, "first bait unchanged");
+    }
+    resetAll();
+    addLure(21, 1);
+    preview(2, 1);
+    pools.assert(LureZone::boxOfferCount(), 2, "two visitors");
+    pools.assert(selected(), 102, "second visitor");
+    LureZone::setBoxOfferCursor(2);
+    pools.assert(commit(), static_cast<uint8_t>(Result::StaleOffer), "padding cannot be kept");
+    pools.assert(lureCount(21), 1, "invalid choice costs nothing");
+    resetAll();
+    addLure(sponge, 1);
+    openSource(0);
+    edge(accept);
+    for (uint8_t i = 0; i < 64; ++i) {
+        pools.assert(LureStation::revealStep(), i >> 4, "reveal follows pool length");
+        edge(0);
+    }
+    pools.assert(LureStation::page(), Page::Choice, "fourth reveal completes");
+    edge(up);
+    pools.assert(selected(), 9, "fourth visitor selected");
+    edge(accept);
+    pools.assert(commit(), static_cast<uint8_t>(Result::Stored), "fourth visitor committed");
+    suite.addTest(pools);
+
     Test refusal("Full collection and journal pressure restore bait");
     for (uint8_t source : {0, 1}) {
         for (bool full : {false, true}) {
@@ -220,7 +266,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
             }
             addLure(other, 2);
             addLure(sponge, 1);
-            const uint8_t choice = source ? 4 : 6;
+            const uint8_t choice = source ? 2 : 3;
             preview(source, choice);
             refusal.assert(commit(), static_cast<uint8_t>(full ? Result::CollectionFull : Result::JournalBlocked),
                            "precise failure");

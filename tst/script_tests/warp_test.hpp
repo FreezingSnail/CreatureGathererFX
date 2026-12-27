@@ -616,8 +616,8 @@ inline void EventFixtureTest(TestRunner &runner) {
         setFlagById(gameState, flag_wind_p2);
         talk("Keeper Bram here.", 2, false, false, 0);
         setFlagById(gameState, flag_wind_p5);
-        talk("Three boats lost", 3, true, false, 0);
-        talk("Ring the bell in", 2, true, false, 0);
+        talk("Three boats lost", 2, true, false, 0);
+        talk("Three boats lost", 2, true, false, 0);
         const auto bell = To1D(23, 216);
         uint8_t slot[128];
         if (loadSlot(harbor, Chunk::chunkOfLocation(bell), slot)) {
@@ -647,6 +647,101 @@ inline void EventFixtureTest(TestRunner &runner) {
         talk("All boats home.", 2, true, true, 1);
     }
     suite.addTest(harbor);
+    Test gear("Field tools: Kit, Seed Bank, Salvage Hold and all 11 gate checks");
+    {
+        extern uint16_t flag_zzz_tools_brush, flag_zzz_tools_hook, flag_zzz_tools_rod;
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        auto local = [&](uint16_t from, uint16_t at, const char *text = nullptr,
+                         uint16_t warp = 0) {
+            const char *label = text ? text : "tool puzzle movement";
+            gameState.playerLocation = from;
+            dialogMenu.clear();
+            if (!loadSlot(gear, Chunk::chunkOfLocation(from), slot)) return;
+            const auto r = vm.runLocal(slot, from, at, EventFacts());
+            assertRequest(gear, r, warp ? EventRequestKind::Warp : EventRequestKind::None,
+                          warp & 255, warp >> 8, 0, label);
+            if (text) gear.assert(textString(dialogText(0)).find(text) == 0, true, label);
+            else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
+        };
+        const uint8_t sites[][2] = {{17,73},{26,81},{125,79},{118,76},{85,72},
+            {23,58},{53,22},{132,26},{120,26},{149,51},{33,69}};
+        auto field = [&](uint8_t id, const char *refusal = nullptr) {
+            const auto target = To1D(sites[id][0], sites[id][1]);
+            const auto here = uint16_t(target + 256);
+            if (refusal) { local(here, target, refusal); return; }
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            if (!loadSlot(gear, Chunk::chunkOfLocation(here), slot)) return;
+            assertRequest(gear, vm.runLocal(slot, here, target, EventFacts()),
+                          EventRequestKind::Field, id, 0, 0, "tool grants field access");
+            gear.assert(dialogMenu.dialogCount, uint8_t(0), "field starts without dialogue");
+        };
+        auto chest = [&](uint16_t here, uint16_t target, uint8_t itemId, uint16_t flag,
+                         const char *full, const char *success) {
+            const auto kind = item::ItemKind::Lure;
+            item::inventoryAdd(player.inventory, kind, itemId, item::COUNT_MAX);
+            local(here, target, full);
+            gear.assert(getFlagById(gameState, flag), false, "full bag leaves the chest available");
+            item::inventoryTake(player.inventory, kind, itemId, 1);
+            local(here, target, success);
+            gear.assert(getFlagById(gameState, flag), true, "tool collected");
+            gear.assert(item::inventoryCount(player.inventory, kind, itemId),
+                        item::COUNT_MAX, "lure collected");
+            item::inventoryTake(player.inventory, kind, itemId, 1);
+            local(here, target, "Chest empty.");
+            gear.assert(item::inventoryCount(player.inventory, kind, itemId),
+                        uint8_t(item::COUNT_MAX - 1), "no duplicate lure");
+        };
+        resetState(To1D(29,82));
+        for (uint8_t i = 0; i < 11; ++i)
+            field(i, i % 2 ? "Find the Brush" : "Win a Rod");
+        if (loadSlot(gear, Chunk::GLOBAL_SCRIPT_SLOT_BASE + 3, slot)) {
+            EventFacts facts;
+            facts.trainer = 88;
+            vm.runGlobal(slot, facts);
+            gear.assert(getFlagById(gameState, flag_zzz_tools_rod), false, "Bay captain cannot give Rod");
+            dialogMenu.clear();
+            facts.trainer = 0;
+            vm.runGlobal(slot, facts);
+            gear.assert(getFlagById(gameState, flag_zzz_tools_rod), true, "Kit awards Rod on victory");
+            gear.assert(textString(dialogText(0)).find("You won the Rod!") == 0, true, "Kit explains fishing");
+        }
+        for (uint8_t i = 0; i < 10; i += 2) field(i);
+        field(10, "Find the Hook");
+        auto gate = [&](uint8_t x, uint8_t y, uint16_t bounce = 0) {
+            local(To1D(x,y), To1D(x,y), nullptr, bounce);
+        };
+        local(To1D(151,35), To1D(151,34), nullptr, To1D(50,136));
+        gate(52,134,To1D(51,134));
+        local(To1D(50,135),To1D(50,134),"Gate 1 open.");
+        gate(52,134);
+        gate(54,135,To1D(54,134));
+        local(To1D(53,134),To1D(53,133),"Gate 2 open.");
+        gate(54,135);
+        gate(56,134,To1D(56,135));
+        local(To1D(56,136),To1D(56,137),"Gate 1 open.");
+        gate(56,134);
+        chest(To1D(56,133), To1D(57,133), 19, flag_zzz_tools_brush, "Old Seed full.", "Fossil Brush!");
+        gate(50,137,To1D(151,35));
+        gate(151,34,To1D(50,136));
+        gate(52,134,To1D(51,134));
+        for (uint8_t i = 1; i < 10; i += 2) field(i);
+        gate(54,41,To1D(65,136));
+        local(To1D(70,136), To1D(70,135), "West crate first.");
+        local(To1D(72,134), To1D(72,133), "Pull both winches.");
+        local(To1D(66,136), To1D(66,135), "West crate up!");
+        gate(65,137,To1D(54,42));
+        local(To1D(54,42), To1D(54,41), nullptr, To1D(65,136));
+        local(To1D(70,136), To1D(70,135), "West crate first.");
+        local(To1D(66,136), To1D(66,135), "West crate up!");
+        local(To1D(70,136), To1D(70,135), "East crate up!");
+        chest(To1D(72,134), To1D(72,133), 21, flag_zzz_tools_hook, "Scale stack full.", "Ancient Hook!");
+        gate(65,137,To1D(54,42));
+        field(10);
+    }
+    suite.addTest(gear);
+
 
     Test shoot("A new shoot: report the Heartseed bloom for one Quartz");
     {
@@ -850,7 +945,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 break;
             resetState(To1D(78, 76));
             if (index == 2) resetState(To1D(20, 10)); // warp leaves the VM intact
-            const EventRequest request = vm.runGlobal(slot, EventFacts());
+            EventFacts unrelated;
+            unrelated.trainer = 255;
+            const EventRequest request = vm.runGlobal(slot, unrelated);
             if (index == 0) {
                 globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::Say),
                                "start gives the guide hint");

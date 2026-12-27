@@ -61,8 +61,8 @@ export function sources(){
 }
 
 // The plan uses the old design name Ancient for Tooth.
-export const catches=plan.fields.map(({region,kind,ids})=>({
-  region,kind,ids,lure:plan.lures[kind==='Fossil'&&region===6?10:1]
+export const catches=plan.fields.map(({region,kind,ids,bait})=>({
+  region,kind,ids,lure:plan.lures[bait<12?Math.floor(bait/3):bait-8]
 }))
 
 export function coneletTables(){

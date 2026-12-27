@@ -599,9 +599,9 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fishing", "Shellstone Fishing Preview",
-            "Face north and press A. Choose a Sponge, scroll through the catches and confirm KEEP. B cancels for free.",
+            "Face north and press A. Choose a Sponge, select from the catches and confirm KEEP. B cancels for free.",
             "shellstone", "field", 17, 74);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson, flag_zzz_tools_rod});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{2, 3}, {5, 3}});
@@ -611,9 +611,9 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fossil", "Shellstone Fossil Preview",
-            "Face north and press A. Choose a Sponge, scroll through the fossils and confirm KEEP. Only KEEP spends a Sponge.",
+            "Face north and press A. Choose a Sponge, select from the fossils and confirm KEEP. Only KEEP spends a Sponge.",
             "shellstone", "field", 26, 82);
-        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
+        setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson, flag_zzz_tools_brush});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
         s.lastDefeatedRow = 1; // 1 captain(s) defeated
         setLures(s, {{2, 3}, {5, 3}});

@@ -42,6 +42,7 @@ extern SaveFile saveState;
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
 extern uint16_t flag_started;
+extern uint16_t flag_zzz_tools_rod, flag_zzz_tools_brush;
 extern uint16_t flag_shellstone_complete;
 extern uint16_t flag_huskfield_complete;
 extern uint16_t flag_dewcap_complete;
@@ -634,13 +635,16 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // rest/sign and both field baits
 
     // --- lake fishing (source 2) and ammonite bed (source 3) --------
+    // Tool acquisition and refusals are exercised in the packed VM suite.
+    setFlagById(gameState, flag_zzz_tools_rod);
+    setFlagById(gameState, flag_zzz_tools_brush);
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_A7_FISH)) &&
          WorldEngine::location() == at(125, 80);
     face(Direction::UP);
     ok &= keepFieldOffer(ITEM5) && lureCount(ITEM5) == 1 &&
           lureCount(TOOTH) == 1 && lureCount(ITEM2) == 0 &&
-          occupiedRecords() == 2 && recordBelongs(1, 6, 14);
+          occupiedRecords() == 2 && recordBelongs(1, 3, 14);
     JOURNEY_CHECK(ok); // lake fish
 
     rngSeed(MISS_SEED);
@@ -649,7 +653,7 @@ inline void test_fossil_journey(FxTest &test) {
     face(Direction::UP);
     ok &= keepFieldOffer(TOOTH) && lureCount(ITEM5) == 1 &&
           lureCount(TOOTH) == 0 && lureCount(ITEM2) == 0 &&
-          occupiedRecords() == 3 && recordBelongs(2, 7, 14);
+          occupiedRecords() == 3 && recordBelongs(2, 5, 14);
     JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------
@@ -765,7 +769,7 @@ inline void test_fossil_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Phase::Empty) &&
           LureStation::boxFrameForSite(STATION6) == 4 &&
           occupiedRecords() == 3 &&
-          recordBelongs(1, 6, 14) && recordBelongs(2, 7, 14) &&
+          recordBelongs(1, 3, 14) && recordBelongs(2, 5, 14) &&
           storeRead(storePartySlot(0), lead) && lead.id == 0;
     JOURNEY_CHECK(ok); // reload restores inventory with no active visit
 
