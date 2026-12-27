@@ -324,3 +324,21 @@ The original doorway at (130,26) keeps GID 208 and both entry scripts.
 
 Final high-rise artwork passed all 60 suites with `make final-gate` and
 headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
+
+## CreatureGathererFX-t5lh — Market City streets
+
+- Updated 102 exterior cells with downtown façades, a paved plaza and a
+  waterfront boulevard. Compared the world against HEAD. No non-tile fields
+  changed and every script retained its original tile. All 65,536 packed
+  cells retained the same upper six bits as before the tower art pass.
+- `node --test tools/tests/world-catalog_test.mjs` passed 4/4.
+  `make gen build` reported 29,540 flash and 1,945 static RAM bytes.
+  `make playtest-saves` verified 19/19 checkpoints.
+- In `build/tower`, ran `node pack.cjs`, `bash probe.sh`, `node art/city.cjs`
+  and `node art/outside.cjs`. Reviewed four Ardens street views in
+  `art/City-Ardens.png`. `./boot_probe w1600 u60 w320 a100 w520 a100 w520 a100 w400`
+  opened the counter and rental draft (phase 6 then 0). Verified the packaged
+  carts with unzip and compared their FX data to dist. No physical device run.
+- `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
+  passed all 60 suites, run 20261227T062322Z-18525 (233 s check, 0 s RAM).
+  Solo work and verification before gate took about 293 s, 526 s through gate.

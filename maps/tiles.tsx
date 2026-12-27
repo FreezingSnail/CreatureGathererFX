@@ -637,4 +637,20 @@
  <tile id="648"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
  <tile id="649"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
  <tile id="650"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+ <!-- Market City paving, promenade and crossings. -->
+<tile id="711"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="712"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="713"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="714"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="715"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="716"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="717"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="718"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="719"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="720"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="721"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="722"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="735"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="736"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="737"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 </tileset>
