@@ -596,3 +596,15 @@ JS, JSON and CSV hashes. Checked 21 pages, 138 objectives, 108 collectors,
 46,736 club states and 100 Tower floors plus own-party controls. Local logs
 in build/study-full.log and build/study-repeat.log. Roughly 14 minutes wall
 including parallel workers and integration. No device gate for study-only work.
+
+## 2026-12-27 · CreatureGathererFX-k01c · Upper Grotto Trail
+
+Replaced the dark field with a rocky shelf and framed the stair at (143,71).
+Only (142,71) and (144,71) changed walkability. Both approaches connect the
+same 177 trail tiles in both directions with unchanged encounter bits. The
+first gate (230s) exposed two journey fixtures stepping through (144,71).
+Routed all three walks via the actual stair. Gate 20261227T194630Z-63186
+passed 60 suites in 202s, compile-all passed 62 builds in about 82s, and 37
+world tests passed. Ardens walked down and back. Firmware byte-identical.
+Refreshed and checked 21 study pages. About 12 minutes total including gates.
+Preview, probe, logs and seeded cart under build/trail.

@@ -128,13 +128,14 @@ const uint8_t R_A6_ENTRY_T29[] PROGMEM = {
     L(1), D(1), L(7), D(2), PORTAL(228, 148), D(4), R(7), U(1), 0xff};
 const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
     R(3), D(1), R(5), D(5), PORTAL(152, 52), D(1), L(6), D(3), 0xff};
+// Both directions use the Grotto Trail stair at (143,71).
 const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
-    D(1), R(1), D(1), R(5), D(6), L(2), D(5), L(6), D(3), R(2), D(8), L(9), 0xff};
+    D(1), R(1), D(1), R(5), D(6), L(2), D(5), L(7), D(3), R(3), D(8), L(9), 0xff};
 const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
-    R(9), U(8), L(2), U(3), R(6), U(5), R(2), U(6), L(5), U(1), L(1), U(4), R(6),
+    R(9), U(8), L(3), U(3), R(7), U(5), R(2), U(6), L(5), U(1), L(1), U(4), R(6),
     U(2), PORTAL(243, 156), U(4), L(5), U(1), L(3), 0xff};
 const uint8_t R_C_GATE_OUT[] PROGMEM = {
-    R(8), U(8), L(2), U(3), R(6), U(5), R(2), U(6), L(5), U(1), L(1), U(5), L(1),
+    R(8), U(8), L(3), U(3), R(7), U(5), R(2), U(6), L(5), U(1), L(1), U(5), L(1),
     U(2), R(3), U(4), R(2), U(6), 0xff};
 
 // From High Woods through the west gate and out the east gate to Moss Hollow.
