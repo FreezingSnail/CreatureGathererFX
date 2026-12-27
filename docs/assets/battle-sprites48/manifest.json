@@ -764,18 +764,18 @@
       "view": "front",
       "file": "48x48/21-item1-front_48x48.png",
       "source": "docs/assets/creature-roster/native48/pair-3.png",
-      "sourceFacing": "left",
-      "facing": "right",
-      "mirrored": true,
+      "sourceFacing": "front",
+      "facing": "front",
+      "mirrored": false,
       "sourceCell": {
         "x": 96,
         "y": 96,
         "width": 48,
         "height": 48
       },
-      "opaque": 563,
-      "transparent": 1741,
-      "white": 341
+      "opaque": 914,
+      "transparent": 1390,
+      "white": 433
     },
     {
       "id": 21,
@@ -790,9 +790,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 561,
-      "transparent": 1743,
-      "white": 351
+      "opaque": 878,
+      "transparent": 1426,
+      "white": 359
     },
     {
       "id": 22,
@@ -809,9 +809,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 721,
-      "transparent": 1583,
-      "white": 369
+      "opaque": 970,
+      "transparent": 1334,
+      "white": 496
     },
     {
       "id": 22,
@@ -826,9 +826,9 @@
         "width": 48,
         "height": 48
       },
-      "opaque": 722,
-      "transparent": 1582,
-      "white": 395
+      "opaque": 970,
+      "transparent": 1334,
+      "white": 562
     },
     {
       "id": 23,
