@@ -18913,8 +18913,8 @@
    776,
    45,
    46,
+   339,
    54,
-   26,
    545,
    28,
    29,
@@ -68212,7 +68212,7 @@
   },
   {
    "id": 500,
-   "x": 76,
+   "x": 77,
    "y": 73,
    "script": "on face; if flag_zzzzzz_story_dot say {Your journey is|in the archives!}; if flag_zzzzzz_story_dot stop; if !flag_zzzzzz_story_fay say {Gran Dot here.|Find Fay on the|Saltwind Bridge|after seven wins.}; if !flag_zzzzzz_story_fay stop; if !flag_started stop; if !flag_fossil_complete stop; set flag_zzzzzz_story_dot; say {Welcome home!|Expedition badge!};"
   },

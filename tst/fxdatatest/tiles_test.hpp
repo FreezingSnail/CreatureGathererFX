@@ -292,7 +292,7 @@ inline void test_tiles(FxTest &test) {
     const uint16_t floorNorth = rawTileWordAt(78, 75);
     const uint16_t floor = rawTileWordAt(78, 76);
     const uint16_t wallWest = rawTileWordAt(74, 73);
-    const uint16_t granDot = rawTileWordAt(76, 73);
+    const uint16_t granDot = rawTileWordAt(77, 73);
     const uint16_t lureBox = rawTileWordAt(78, 73);
     const uint16_t sign = rawTileWordAt(81, 73);
     const uint16_t trailGrass = rawTileWordAt(67, 76);
@@ -310,6 +310,7 @@ inline void test_tiles(FxTest &test) {
     test.expectEq(TileProps::tileId(wallWest), 45, F("west wall raw tile id"));
     test.expectEq(TileProps::hasTileProp(wallWest, TileProps::PROP_WALKABLE), false,
                   F("west wall is blocked"));
+    test.expectEq(TileProps::tileId(rawTileWordAt(76, 73)), 339, F("east wall beside Gran Dot"));
     test.expectEq(TileProps::tileId(granDot), 54, F("Gran Dot raw tile id"));
     test.expectEq(TileProps::hasTileProp(granDot, TileProps::PROP_WALKABLE), false,
                   F("Gran Dot is blocked"));
@@ -351,7 +352,7 @@ inline void test_tiles(FxTest &test) {
                   F("walkable north collision"));
     test.expectEq(WorldCollision::canEnter(74, 73, 256, 256, storage), false,
                   F("west wall collision"));
-    test.expectEq(WorldCollision::canEnter(76, 73, 256, 256, storage), false,
+    test.expectEq(WorldCollision::canEnter(77, 73, 256, 256, storage), false,
                   F("Gran Dot collision"));
     test.expectEq(WorldCollision::canEnter(78, 73, 256, 256, storage), false,
                   F("empty box cell collision"));

@@ -553,13 +553,13 @@ inline void OpenBayTest(TestRunner &runner) {
         for (uint8_t i = kFlagShellstoneComplete; i <= kFlagFossilComplete; ++i)
             setFlagById(gameState, i);
         setFlagById(gameState, kFlagStarted);
-        talk(76,73,"Gran Dot");
+        talk(77,73,"Gran Dot");
         story.assert(has(flag_zzzzzz_story_dot), false, "must bring report");
         talk(97,73,"Saltwind Bridge!");
         story.assert(has(flag_zzzzzz_story_fay), true, "Fay hands over report");
-        talk(76,73,"Welcome home!");
+        talk(77,73,"Welcome home!");
         story.assert(has(flag_zzzzzz_story_dot), true, "expedition complete");
-        talk(76,73,"Your journey");
+        talk(77,73,"Your journey");
         extern uint16_t flag_witness_stamp;
         talk(97,73,"The chart is safe!");
         story.assert(dialogMenu.dialogCount, 2, "a Bay stamp is still missing");

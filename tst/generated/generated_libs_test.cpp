@@ -983,7 +983,7 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
         {"north floor", 78, 75, 59, TileProps::PROP_WALKABLE},
         {"spawn floor", 78, 76, 57, TileProps::PROP_WALKABLE},
         {"west wall", 74, 73, 45, 0},
-        {"Gran Dot", 76, 73, 54, 0},
+        {"Gran Dot", 77, 73, 54, 0},
         {"trail grass", 67, 76, 338, TileProps::PROP_WALKABLE | TileProps::PROP_ENCOUNTER},
     };
     for (const Cell &cell : cells) {
