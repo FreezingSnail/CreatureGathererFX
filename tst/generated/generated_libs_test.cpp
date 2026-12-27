@@ -1019,10 +1019,10 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
 // be approachable safely. The Trail requires grass before the bridge.
 void checkSpawnReachability(Report &report, const std::string &image, uint32_t address) {
     constexpr int START_X = 78, START_Y = 76;
-    constexpr int BOX_X = 78, BOX_Y = 73;
+    constexpr int BOX_X = 68, BOX_Y = 75;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 196; // Includes the clinic and the four steps out to the pier.
+    constexpr std::size_t TOWN_CELLS = 202; // Includes the clinic and the four steps out to the pier.
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1080,7 +1080,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         walkableAt(BOX_X, BOX_Y + 1))
         report.pass();
     else
-        report.fail("town lure box", "(78,73) spare prop or its (78,74) approach changed");
+        report.fail("meadow lure box", "(68,75) spare prop or its (68,76) approach changed");
 
     const uint16_t sign = wordAt(SIGN_X, SIGN_Y);
     if (TileProps::tileId(sign) == 776 &&
@@ -1157,7 +1157,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     if (reached(fromBox, START_X, START_Y))
         report.pass();
     else
-        report.fail("town return path", "(78,74) cannot reach the (78,76) spawn");
+        report.fail("town return path", "(68,76) cannot reach the (78,76) spawn");
 
     // Map word ABI: GID 0 stays the empty sentinel and GID 255 stays a real id.
     const uint16_t emptyWord = TileProps::packTile(0, TileProps::PROP_WALKABLE);

@@ -195,7 +195,7 @@ function bfsReachable(word, startX, startY, exits = new Set(), started = false) 
     // regional objective is assumed here.
     const door = worldMap.scripts.find(s => s.x === x && s.y === y &&
       (/^on stand; (?:say \{[^}]*\}; )?warp \d+ \d+;$/.test(s.script) ||
-       started && /^on stand; if flag_started say \{[^}]*\}; if flag_started warp \d+ \d+;$/.test(s.script)));
+       started && /^on stand; if flag_started warp \d+ \d+;$/.test(s.script)));
     if (door) edges.push(door.script.match(/warp (\d+) (\d+);$/).slice(1).map(Number));
     for (const [nx, ny] of edges) {
       if (nx < 0 || ny < 0 || nx >= 256 || ny >= 256) continue;

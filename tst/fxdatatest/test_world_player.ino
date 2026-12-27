@@ -111,8 +111,8 @@ void setup() {
     test.expectEq(pocketPropsHeight, 16, F("pocket props height"));
     test.expectEq(pocketPropsFrames, 10, F("pocket props frame count"));
     {
-        // Player at (81,75) puts the deposit box (78,73) at screen (0,0).
-        gameState.playerLocation = static_cast<uint16_t>((75u << 8) | 81u);
+        // Player at (71,77) puts the deposit box (68,75) at screen (0,0).
+        gameState.playerLocation = static_cast<uint16_t>((77u << 8) | 71u);
         WorldEngine::init(worldState());
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         drawMapFast(worldState());

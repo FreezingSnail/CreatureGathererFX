@@ -108,7 +108,7 @@ void test_two_area_stack(FxTest &test) {
 
     // Cancel before painting the shared idle prop.
     LureStation::input(LureZone::PICKER_BTN_B);
-    placeAt(30, 76, Direction::UP);
+    placeAt(32, 63, Direction::UP);
     const uint16_t dTop = paintStack();
     runDrawFrame();
     const uint16_t dLow = lowWater(base, dTop);

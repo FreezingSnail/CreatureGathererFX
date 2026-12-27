@@ -111,8 +111,7 @@ bool walk(Direction direction, uint8_t tiles) {
 
 bool walkTrail() {
     rngSeed(MISS_SEED);
-    return walk(Direction::LEFT, 4) && walk(Direction::DOWN, 2) &&
-           walk(Direction::LEFT, 10) && walk(Direction::UP, 1) &&
+    return walk(Direction::LEFT, 4) && walk(Direction::UP, 1) &&
            walk(Direction::LEFT, 12) && walk(Direction::DOWN, 1) &&
            walk(Direction::LEFT, 4) && walk(Direction::UP, 1) &&
            walk(Direction::LEFT, 4) && walk(Direction::UP, 1);
@@ -227,9 +226,9 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // gift closed
 
     // --- box starter acquired on foot -------------------------------------
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2);
+    ok = walk(Direction::LEFT, 13);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(78, 74);
+          gameState.playerLocation == at(68, 76);
     JOURNEY_CHECK(ok); // walk to box
     face(Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
@@ -368,7 +367,8 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, LURE_ITEM, 1);
 
     ok = walk(Direction::LEFT, 2) &&
-         gameState.playerLocation == at(30, 76);
+         followJourney(SHELLSTONE_BOX_PATH) &&
+         gameState.playerLocation == at(32, 63);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active() &&
           item::inventorySpendableCount(player.inventory,
@@ -394,7 +394,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     LureZone::boxOfferName(2, s2, n2);
     ok &= s0 == 6 && s1 == 40 && s2 == 17 &&
           n0 != 0 && n1 != 0 && n2 != 0 &&
-          gameState.playerLocation == at(30, 76);
+          gameState.playerLocation == at(32, 63);
     JOURNEY_CHECK(ok); // immediate site1 offers [6,40,17]
     menuEdge(B_BUTTON); // cancel the transient session
     ok = !LureStation::openOverlay() && !LureStation::active() &&
@@ -404,10 +404,10 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(ok); // cancellation returns lure; no walking timer
 
     // --- safe bank + tidal pool wild battle, defeat recovery --------------
+    ok = followJourney(BAY_FLATS);
     rngSeed(HIT_SEED);
-    ok = walk(Direction::RIGHT, 6) && walk(Direction::DOWN, 2);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(36, 78) && !dialogMenu.peek();
+          gameState.playerLocation == at(29, 80) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // safe bank to tidal pool
     const uint8_t recordsBeforeLoss = occupiedRecords();
     StoreRecord beforeLoss = {};
@@ -415,7 +415,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     walk(Direction::LEFT, 1); // wild tile just west of the safe bank
     const battle::BattleState &wild = battleSession().state();
     ok = gameState.state == GameState_t::BATTLE &&
-         gameState.playerLocation == at(35, 78) && battleSession().isActive() &&
+         gameState.playerLocation == at(28, 80) && battleSession().isActive() &&
          !wild.trainer && wild.gatherable && wild.active[1].level >= 4 &&
          wild.active[1].level <= 6 &&
          (wild.active[1].id == 40 || wild.active[1].id == 86 ||
@@ -455,7 +455,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
                   gameState.playerLocation == at(78, 76)); // defeat say closed
 
     // Return from defeat via the same trail and unlocked crossing.
-    ok = walk(Direction::UP, 2) && walkTrail() && walk(Direction::LEFT, 3);
+    ok = walk(Direction::LEFT, 10) && walkTrail() && walk(Direction::LEFT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(41, 74);
     JOURNEY_CHECK(ok); // re-cross board
@@ -500,7 +500,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(ok); // trainer25 loss commits nothing
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // trainer25 loss say closed
-    ok = walk(Direction::UP, 2) && walkTrail() && walk(Direction::LEFT, 3);
+    ok = walk(Direction::LEFT, 10) && walkTrail() && walk(Direction::LEFT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(41, 74);
     JOURNEY_CHECK(ok); // trainer25 loss return board
@@ -610,8 +610,8 @@ inline void test_shellstone_journey(FxTest &test) {
                   packedSafeWalkable(39, 74)); // raw bridge is closed until resolved
     JOURNEY_CHECK(packedSafeWalkable(68, 76) &&
                   TileProps::hasTileProp(packedWord(67, 76), TileProps::PROP_ENCOUNTER) &&
-                  packedSafeWalkable(36, 78) &&
-                  TileProps::hasTileProp(packedWord(35, 78), TileProps::PROP_ENCOUNTER)); // Trail and Bay grass edges
+                  packedSafeWalkable(29, 80) &&
+                  TileProps::hasTileProp(packedWord(28, 80), TileProps::PROP_ENCOUNTER)); // Trail and Bay grass edges
     bool frontierOk = packedSafeWalkable(28, 37) && packedSafeWalkable(28, 34) &&
                       packedSafeWalkable(28, 35) && packedSafeWalkable(28, 38);
     for (uint8_t x = 16; x < 40; ++x)

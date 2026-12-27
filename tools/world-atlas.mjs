@@ -49,7 +49,7 @@ if(fs.existsSync(file('journey/overview.png'))&&!fs.existsSync(file('journey/pro
 render('journey/overview.png',16,20,144,70);
 render('open-bay.png',8,16,160,72);
 const hero='data:image/png;base64,'+fs.readFileSync('images/Playerchibi_16x16.png').toString('base64');
-const links=[],sites=[],notes={},quests=json('data/questbook.json');
+const links=[],sites=[],boxes=[],services=[],notes={},quests=json('data/questbook.json');
 const unique=new Set();
 for(const {x,y,script} of [...world.scripts,...world.npcs]){
   if(!/^on (stand|face);/.test(script))continue;
@@ -68,7 +68,12 @@ for(const {x,y,script} of [...world.scripts,...world.npcs]){
     unique.add(key);
     links.push([x,y,+u,+v]);
   }
+  if(/^on face; heal;/.test(script)&&y===9){
+    assert.equal(raw.readUInt16LE((y*width+x+1)*2),783|0x2000);
+    services.push([x,y,'Heal the party'],[x+1,y,'Manage the party from your collection']);
+  }
   const source=script.match(/\b(station|field) (\d+);/);
+  if(source?.[1]==='station')boxes[+source[2]]=[x,y];
   if(source)sites.push([x,y,source[1]==='station'?'Lure box':world.tiles[y][x]===119?'Fishing pier':'Fossil bed']);
   const text=script.match(/say \{([^}]+)\}/);
   if(text&&!notes[[x,y]])notes[[x,y]]=text[1].replaceAll('|',' ');
@@ -80,7 +85,7 @@ const objectives=quests.map(({title,steps,reward})=>[title,reward,steps.map(([fl
   return [text.join(' '),...targets.values()];
 })]);
 const trainers=world.trainers.map(t=>[t.x,t.y,t.name]);
-const data={width,height,props:props.toString('base64'),terrain,hero,links,sites,notes,trainers,objectives};
+const data={width,height,props:props.toString('base64'),terrain,hero,links,sites,boxes,services,notes,trainers,objectives};
 const template=fs.readFileSync(new URL('world-atlas.html',import.meta.url),'utf8');
 const page=template.replace('/* WORLD_DATA */',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
 function preserve(name,archive){

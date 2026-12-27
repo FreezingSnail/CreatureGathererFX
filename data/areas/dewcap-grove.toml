@@ -18,10 +18,10 @@ min_y = 20
 max_y = 67
 start_x = 66
 start_y = 30
-rest_x = 72
-rest_y = 27
-box_x = 73
-box_y = 25
+rest_x = 66
+rest_y = 9
+box_x = 95
+box_y = 29
 boss_x = 191
 boss_y = 66
 
@@ -137,8 +137,8 @@ victory_flag = "flag_dewcap_complete"
 
 [[station]]
 id = 3
-x = 73
-y = 25
+x = 95
+y = 29
 habitat = "grove"
 tracks = 6
 ready = 12

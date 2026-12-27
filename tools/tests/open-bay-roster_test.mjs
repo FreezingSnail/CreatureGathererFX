@@ -319,7 +319,7 @@ test('packed names, moves, HP seeds and all evolution routes match the level-24 
 });
 
 test('all seven former plots are readable, non-walkable regional clues',()=>{
-  const signs=[[81,73],[32,75],[21,28],[72,28],[127,28],[152,42],[131,74]];
+  const signs=[[81,73],[32,75],[21,28],[72,28],[213,112],[180,148],[131,74]];
   for(const [x,y] of signs){
     const face=map.scripts.filter(s=>s.x===x && s.y===y && s.script.startsWith('on face;'));
     assert.equal(face.length,1);
@@ -332,31 +332,24 @@ test('all seven former plots are readable, non-walkable regional clues',()=>{
     assert.doesNotMatch(event.script,/\b(?:plant|harvest|if stage) \d/);
 });
 
-test('each mainland station can reach its marked collection door on foot', () => {
-  const doors = [];
-  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
-    const word = tile(x, y);
-    if (!(word & 0x2000)) continue; // legacy lureBox bit now marks storage
-    assert.equal(word, 783 | 0x2000, 'only a blocked collection door carries bit 3');
-    assert.deepEqual(map.tiles[y - 1].slice(x - 1, x + 2), [779, 780, 781]);
-    assert.deepEqual(map.tiles[y].slice(x - 1, x + 3), [782, 783, 784, 776]);
-    assert.equal(tile(x, y + 1) & 0x4400, 0x0400, 'safe doorstep');
-    doors.push([x, y + 1]);
+test('all seven club lobbies offer healing and party access on the entrance row', () => {
+  for (let x = 18; x <= 114; x += 16) {
+    assert.ok(map.scripts.some(s => s.x === x && s.y === 9 && /^on face; heal;/.test(s.script)));
+    assert.equal(tile(x + 1, 9), 783 | 0x2000);
+    for (let dx = 0; dx <= 2; dx++) assert.equal(tile(x + dx, 10) & 0x4400, 0x0400);
   }
-  assert.equal(doors.length, regional.length);
-  for (const site of regional.keys()) {
-    const start = [cart[addr.siteX + site], cart[addr.siteY + site] + 1];
-    const queue = [start];
-    const seen = new Set([String(start)]);
-    for (const [x, y] of queue) {
-      for (const cell of [[x-1,y], [x+1,y], [x,y-1], [x,y+1]]) {
-        if (seen.has(String(cell)) || !(tile(...cell) & 0x0400)) continue;
-        seen.add(String(cell));
-        queue.push(cell);
-      }
-    }
-    const nearby = doors.filter(cell => seen.has(String(cell)));
-    assert.equal(nearby.length, 1, 'accessible house at site ' + site);
-    doors.splice(doors.indexOf(nearby[0]), 1);
+});
+
+test('settlements and the first walk to the meadow are safe', () => {
+  const towns = [[70,68,87,83], [27,68,39,78], [34,79,39,81], [16,20,38,29],
+    [64,20,76,32], [184,104,223,127], [233,149,238,153], [116,68,135,74]];
+  for (const [x0,y0,x1,y1] of towns) {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
+      assert.equal(tile(x,y) & 0x4000, 0, 'wild tile at ' + [x,y]);
+    for (const {x,y,script} of map.scripts)
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1)
+        assert.doesNotMatch(script, /(?:station|field) [0-9]+;|heal;/);
   }
+  assert.equal(tile(68,75) & 1023, 545);
+  for (let x = 68; x <= 81; x++) assert.equal(tile(x,76) & 0x4400, 0x0400);
 });

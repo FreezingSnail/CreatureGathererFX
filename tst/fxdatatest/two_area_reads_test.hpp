@@ -81,7 +81,7 @@ void test_two_area_reads(FxTest &test) {
 
     // Selection reads one route and the three offer names.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 1);
-    placeAt(30, 76, Direction::UP);
+    placeAt(32, 63, Direction::UP);
     pressT(test); // station 1 picker (mask group 0 -> Bell)
     ok = LureZone::pickerOpen() && !LureStation::active();
     test.expectEq(ok, true, F("reads site1 picker"));
@@ -101,12 +101,12 @@ void test_two_area_reads(FxTest &test) {
 
     // Far-shore save captures fields; reset + load restores exact site.
     player.coins = 42;
-    gameState.playerLocation = To1D(30, 76);
+    gameState.playerLocation = To1D(32, 63);
     WorldEngine::init(worldState());
     ok = runSave();
     SaveFile snap = {};
     ok &= saveFileLoad(snap);
-    ok &= snap.playerLocation == To1D(30, 76) &&
+    ok &= snap.playerLocation == To1D(32, 63) &&
           snap.coins == 42;
     test.expectEq(ok, true, F("reads save offsets"));
     LureStation::reset();
@@ -116,7 +116,7 @@ void test_two_area_reads(FxTest &test) {
     gameState.playerLocation = 0;
     dialogMenu.clear();
     ok = SaveController::load();
-    ok &= WorldEngine::location() == To1D(30, 76) &&
+    ok &= WorldEngine::location() == To1D(32, 63) &&
           getFlagById(gameState, flag_beta_complete) &&
           !LureStation::active() &&
           LureStation::boxFrameForSite(1) == 4 &&
@@ -127,7 +127,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(ok, true, F("reads reload exact site/coins"));
 
     // Reopen offers after reload and confirm steady frames read 0.
-    placeAt(30, 76, Direction::UP);
+    placeAt(32, 63, Direction::UP);
     face(Direction::UP);
     pressT(test);
     test.expectEq(LureZone::pickerOpen(), true, F("reload picker"));

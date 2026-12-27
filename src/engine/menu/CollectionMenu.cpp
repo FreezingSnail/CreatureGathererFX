@@ -231,7 +231,9 @@ uint8_t collectionMenuSelect(const CollectionMenu &m) {
     return m.rowSlot[m.view.cursor - m.view.windowStart];
 }
 
-void drawCollectionMenu(const CollectionMenu &m) {
+// Keep this switch out of main. With multiple inlined jump tables the
+// relaxed AVR link pointed into instructions before the dispatch table.
+__attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
     switch (static_cast<CollectionPage>(m.page)) {
     case CollectionPage::Root: drawMenuFrame(lurePages,m.rootCursor); break;
     case Page::Sections:

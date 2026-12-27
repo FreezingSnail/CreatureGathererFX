@@ -14,10 +14,10 @@ min_y = 68
 max_y = 83
 start_x = 134
 start_y = 80
-rest_x = 132
-rest_y = 74
-box_x = 130
-box_y = 74
+rest_x = 114
+rest_y = 9
+box_x = 127
+box_y = 79
 boss_x = 219
 boss_y = 50
 
@@ -141,8 +141,8 @@ victory_flag = "flag_fossil_complete"
 
 [[station]]
 id = 6
-x = 130
-y = 74
+x = 127
+y = 79
 habitat = "fossil"
 tracks = 6
 ready = 12

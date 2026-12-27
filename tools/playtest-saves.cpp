@@ -390,8 +390,8 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("starter_gather", "Starter & First Gather",
-            "At (78,74) with SquibbleSnail Lv3 and lure 1; challenge the first wild encounters.",
-            "starter", "starter", 78, 74);
+            "At (68,76) with SquibbleSnail Lv3 and lure 1; challenge the first wild encounters.",
+            "starter", "starter", 68, 76);
         setFlags(s, {flag_gift, flag_started});
         setParty(s, {{0, 3}});
         setLures(s, {{2, 1}});
@@ -399,7 +399,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_starter", "Starter Town Captain",
-            "At (44,74). Enter the trophy door to face the Trail trio. Try a Dandelion at the town box for Cloud.",
+            "At (44,74). Enter the trophy door to face the Trail trio. Try a Dandelion at the meadow box for Cloud.",
             "starter", "region", 44, 74);
         setFlags(s, {flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
@@ -450,7 +450,7 @@ std::vector<CheckpointSpec> buildSpecs()
     {
         CheckpointSpec s = makeSpec("region_market", "Market City",
             "Walk east through the west gate. Cross the boulevard for the docks or head northeast for the Tower.",
-            "market", "region", 114, 28);
+            "market", "region", 115, 28);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
                      flag_dewcap_complete, flag_signal_bell, flag_heartseed});

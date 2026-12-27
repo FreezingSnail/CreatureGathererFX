@@ -63,7 +63,7 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
 
 // Compact safe/wild travel routes derived from the packed collision map.
 const uint8_t R_TRAIL[] PROGMEM = {
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 10),
+    mv(Direction::LEFT, 4),
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
@@ -277,8 +277,8 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
-         WorldEngine::location() == at(78, 74);
+    ok = walk(Direction::LEFT, 13) &&
+         WorldEngine::location() == at(68, 76);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -439,11 +439,7 @@ inline void test_crystal_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = followJourney(R_C_ENTRY_REST) &&
          WorldEngine::location() == at(181, 149);
-    player.creatureHPs[0] = 1;
-    face(Direction::UP);
-    ok &= pressA() && WorldEngine::location() == at(181, 149) &&
-          player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
-    pressA();
+
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(180, 149);
     face(Direction::UP);
@@ -509,7 +505,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok = walk(Direction::RIGHT, 1) &&
          WorldEngine::location() == at(185, 156);
     rngSeed(MISS_SEED);
-    ok &= followJourney(R_C_WILD_BOSS) &&
+    ok &= followJourney(R_C_WILD_BOSS) && restAtClub(100) &&
           WorldEngine::location() == at(235, 151);
     rngSeed(MISS_SEED);
     ok &= followJourney(R_C_BOSS_TUNNEL) &&

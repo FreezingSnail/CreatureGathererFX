@@ -15,9 +15,9 @@ max_y = 83
 start_x = 38
 start_y = 74
 rest_x = 34
-rest_y = 75
-box_x = 30
-box_y = 75
+rest_y = 9
+box_x = 32
+box_y = 62
 boss_x = 191
 boss_y = 34
 
@@ -130,8 +130,8 @@ victory_flag = "flag_shellstone_complete"
 
 [[station]]
 id = 1
-x = 30
-y = 75
+x = 32
+y = 62
 habitat = "shore"
 tracks = 6
 ready = 12

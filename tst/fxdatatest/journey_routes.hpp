@@ -7,6 +7,43 @@
 #define L(n) (0x30 | (n))
 #define PORTAL(x, y) 0, (x), (y)
 
+const uint8_t SHELLSTONE_BOX_PATH[] PROGMEM = {
+    R(1), U(2), R(3), U(8), L(1), U(2), L(1), U(1), 0xff};
+const uint8_t BAY_FLATS[] PROGMEM = {
+    R(2), D(6), L(1), D(3), L(1), D(1), L(1), D(3), L(1), D(3), L(1), D(1), 0xff};
+const uint8_t HUSKFIELD_CLUB[] PROGMEM = {
+    D(1), R(7), U(2), R(3), 0xff};
+const uint8_t HUSKFIELD_CLUB_BACK[] PROGMEM = {
+    L(7), D(2), L(3), U(1), 0xff};
+const uint8_t HUSKFIELD_BOX_PATH[] PROGMEM = {
+    R(2), D(1), R(7), D(2), R(4), D(1), R(11), U(4), R(1), U(1), R(4), D(4), L(1), 0xff};
+const uint8_t HUSKFIELD_BOX_BACK[] PROGMEM = {
+    R(1), U(3), L(1), U(1), L(7), D(5), L(11), U(1), L(1), U(1), L(1), U(1), L(6), U(1), L(2), 0xff};
+const uint8_t DEWCAP_CLUB[] PROGMEM = {
+    D(3), L(2), 0xff};
+const uint8_t DEWCAP_CLUB_BACK[] PROGMEM = {
+    R(2), U(3), 0xff};
+const uint8_t DEWCAP_BOX_PATH[] PROGMEM = {
+    D(5), R(1), D(2), R(4), U(1), R(2), U(1), R(1), U(1), R(1), U(1), R(11), D(2), R(2), U(1), 0xff};
+const uint8_t DEWCAP_BOX_BACK[] PROGMEM = {
+    D(1), L(4), U(1), L(2), U(1), L(9), D(2), L(1), D(1), L(3), D(1), L(3), U(7), 0xff};
+const uint8_t MARKET_CLUB[] PROGMEM = {
+    R(3), U(1), R(2), U(2), R(1), U(1), R(2), 0xff};
+const uint8_t MARKET_CLUB_BACK[] PROGMEM = {
+    L(3), D(2), L(2), D(2), L(3), 0xff};
+const uint8_t MARKET_BOX_PATH[] PROGMEM = {
+    R(1), D(1), R(8), PORTAL(132, 29), R(3), D(1), R(7), 0xff};
+const uint8_t MARKET_BOX_BACK[] PROGMEM = {
+    L(7), U(1), L(3), U(1), PORTAL(221, 114), L(7), U(1), 0xff};
+const uint8_t FOSSIL_CLUB[] PROGMEM = {
+    L(2), D(2), L(1), D(3), L(9), U(1), L(3), U(6), 0xff};
+const uint8_t FOSSIL_CLUB_BACK[] PROGMEM = {
+    R(4), D(1), R(1), D(6), R(10), U(5), 0xff};
+const uint8_t FOSSIL_BOX_PATH[] PROGMEM = {
+    D(2), L(1), D(3), L(2), 0xff};
+const uint8_t FOSSIL_BOX_BACK[] PROGMEM = {
+    R(3), U(5), 0xff};
+
 // Start at the Shellstone club (36, 81).
 const uint8_t BELL_WALK[] PROGMEM = {
     L(2), U(2), L(3), U(5), L(8), U(1), L(2), U(1), PORTAL(67, 98),
@@ -261,6 +298,16 @@ bool revisitCaptain(uint8_t lobbyX) {
 
 bool exitLobby() {
     if (!walk(Direction::LEFT, 1)) return false;
+    face(Direction::DOWN);
+    return pressA();
+}
+
+bool restAtClub(uint8_t lobbyX) {
+    if (!enterLobby(lobbyX) || !walk(Direction::LEFT, 2)) return false;
+    player.creatureHPs[0] = 1;
+    face(Direction::UP);
+    if (!pressA() || !dialogMenu.peek() || player.creatureHPs[0] != player.party[0].hp ||
+        !pressA() || dialogMenu.peek() || !walk(Direction::RIGHT, 1)) return false;
     face(Direction::DOWN);
     return pressA();
 }

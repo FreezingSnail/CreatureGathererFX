@@ -11,18 +11,18 @@ namespace lure_station_fx_test_detail {
 using namespace beta_area_fx_test_detail;
 
 // Scripted local face records (real packed bytecode):
-//   box (78,73): if !flag_gift stop; if !flag_started picker starter;
+//   box (68,75): if !flag_gift stop; if !flag_started picker starter;
 //                if station 0 busy stop; station 0;
-//   site 1 (30,75): station 1;
+//   site 1 (32,62): station 1;
 // Generated flag operands: flag_gift = byte 0 mask 0x02, flag_started =
 // byte 0 mask 0x08; Station=27 [site], IfStation=28 [site, phase, skip].
 const uint8_t kStationSlot[128] = {
-    2, 78, 73, 18,
+    2, BOX_X, BOX_Y, 18,
     15, 0, 0x02, 1, 4,
     15, 0, 0x08, 1, 21,
     28, 0, 4, 1, 4,
     27, 0, 0,
-    2, 30, 75, 3,
+    2, 32, 62, 3,
     27, 1, 0,
     0,
 };

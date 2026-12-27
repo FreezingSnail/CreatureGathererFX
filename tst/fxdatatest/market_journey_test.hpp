@@ -64,7 +64,7 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
 
 // Compact safe/wild travel routes derived from the packed collision map.
 const uint8_t R_TRAIL[] PROGMEM = {
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 10),
+    mv(Direction::LEFT, 4),
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
@@ -294,8 +294,8 @@ inline void test_market_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
-         gameState.playerLocation == at(78, 74);
+    ok = walk(Direction::LEFT, 13) &&
+         gameState.playerLocation == at(68, 76);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -436,12 +436,12 @@ inline void test_market_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // market gate
 
     // --- mandatory wild-patch crossing + production GATHER ------------------
-    ok = walk(Direction::RIGHT, 2) && gameState.playerLocation == at(115, 28);
+    ok = gameState.playerLocation == at(113, 28);
     rngSeed(HIT_SEED);
     walk(Direction::RIGHT, 1);
     const battle::BattleState &wild = battleSession().state();
     ok &= gameState.state == GameState_t::BATTLE &&
-          gameState.playerLocation == at(116, 28) &&
+          gameState.playerLocation == at(114, 28) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 24 && wild.active[1].level == 10 &&
           wild.gather.drawItem == ITEM5 && wild.gather.drawChance == 50;
@@ -460,13 +460,10 @@ inline void test_market_journey(FxTest &test) {
 
     // --- local rest and clue sign -------------------------------------------
     rngSeed(MISS_SEED);
-    ok = followJourney(R_AFTER_WILD) &&
+    ok = walk(Direction::RIGHT, 2) && followJourney(R_AFTER_WILD) &&
          gameState.playerLocation == at(212, 113);
-    player.creatureHPs[0] = 1;
-    face(Direction::UP);
-    ok &= pressA() && gameState.playerLocation == at(212, 113) &&
-          player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
-    pressA();
+    ok &= followJourney(MARKET_CLUB) && restAtClub(84) &&
+          followJourney(MARKET_CLUB_BACK);
     JOURNEY_CHECK(ok); // rest
 
     ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(213, 113);
@@ -479,7 +476,8 @@ inline void test_market_journey(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM8, 1);
 
     // --- station 4 immediate Reveal, choice and KEEP ------------------------
-    ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(214, 113);
+    ok = walk(Direction::RIGHT, 1) && followJourney(MARKET_BOX_PATH) &&
+         gameState.playerLocation == at(142, 30);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(DOWN_BUTTON); // rows [item5,item7]: select item 7
@@ -494,7 +492,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM8) == 0;
-    ok &= gameState.playerLocation == at(214, 113) &&
+    ok &= gameState.playerLocation == at(142, 30) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
     JOURNEY_CHECK(ok); // immediate Reveal
@@ -530,7 +528,7 @@ inline void test_market_journey(FxTest &test) {
 
     // --- shop interior open/exit and return mat ------------------------------
     rngSeed(MISS_SEED);
-    ok = followJourney(R_TO_SHOP) &&
+    ok = followJourney(MARKET_BOX_BACK) && followJourney(R_TO_SHOP) &&
          gameState.playerLocation == at(195, 109);
     face(Direction::UP);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&

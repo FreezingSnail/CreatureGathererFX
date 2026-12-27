@@ -62,7 +62,7 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(dialogMenu.peek(), false, F("gift dismissed"));
 
     // --- box starter choice spends exactly one and installs slot 1 ----------
-    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 78);
+    gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 68);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);

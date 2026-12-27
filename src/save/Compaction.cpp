@@ -189,7 +189,9 @@ void saveBegin() {
     step=SaveStep::PrepareSpare;
 }
 bool saveInProgress() { return step!=SaveStep::Idle && step!=SaveStep::Done; }
-SaveStep saveStepAdvance(SaveFile &state) {
+// Keep this switch out of main. With multiple inlined jump tables the
+// relaxed AVR link pointed into instructions before the dispatch table.
+__attribute__((noinline)) SaveStep saveStepAdvance(SaveFile &state) {
     if(flash.busy()) return step;
     switch(step) {
     case SaveStep::PrepareSpare:

@@ -49,7 +49,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     face(Direction::DOWN);
 
     // --- box before the gift points at the guide ----------------------------
-    walkT(test, Direction::UP, 2);
+    walkT(test, Direction::LEFT, 10);
     face(Direction::UP);
     pressA();
     test.expectEq(LureZone::pickerOpen(), 0, F("no early box"));
@@ -76,7 +76,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     // --- drive the real box commit so the party below is the route's --------
     // No assertions here: the route's box leg owns that proof. This only
     // reproduces the authored starter/bag state for the independent cases.
-    gameState.playerLocation = static_cast<uint16_t>((74 << 8) | 78);
+    gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 68);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);

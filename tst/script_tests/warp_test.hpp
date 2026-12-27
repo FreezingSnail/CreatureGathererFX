@@ -248,7 +248,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             for (bool stand : {false, true}) {
                 const uint16_t here = stand ? kDoorOut : To1D(75, 74);
                 // Request both records in one slot to check stand priority.
-                const uint16_t target = stand ? To1D(78, 73) : kDoorOut;
+                const uint16_t target = stand ? To1D(77, 73) : kDoorOut;
                 resetState(here);
                 EventRequest request = vm.runLocal(slot, here, target, EventFacts());
                 assertClaimed(doors, request, "door claims the locked interaction");
@@ -773,8 +773,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             if (text) gear.assert(textString(dialogText(0)).find(text) == 0, true, label);
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
-        const uint8_t sites[][2] = {{17,73},{26,81},{125,78},{118,76},{85,68},
-            {23,58},{53,17},{209,121},{189,118},{218,165},{26,68}};
+        const uint8_t sites[][2] = {{17,73},{26,81},{125,78},{118,76},{68,70},
+            {23,58},{53,17},{154,36},{148,32},{218,165},{19,48}};
         auto field = [&](uint8_t id, const char *refusal = nullptr) {
             const auto target = To1D(sites[id][0], sites[id][1]);
             const auto here = uint16_t(target + 256);
@@ -965,19 +965,19 @@ inline void EventFixtureTest(TestRunner &runner) {
     {
         ScriptVm vm = {};
         uint8_t slot[128];
-        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(78, 73)), slot)) {
-            resetState(To1D(78, 74));
+        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(68, 75)), slot)) {
+            resetState(To1D(68, 76));
             EventRequest request =
-                vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
+                vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
                           0, "box without gift points at the guide");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "box without gift queues the guide hint");
             terminals.assert(dialogText(0), static_cast<uint16_t>(13),
                              "box without gift text");
-            resetState(To1D(78, 74));
+            resetState(To1D(68, 76));
             setFlagById(gameState, kFlagGift);
-            request = vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
+            request = vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
             assertClaimed(terminals, request,
                           "box starter picker consumed as typed request");
             assertRequest(terminals, request,
@@ -985,12 +985,12 @@ inline void EventFixtureTest(TestRunner &runner) {
                           "gifted box returns the starter picker request");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                              "picker queues no dialogue");
-            terminals.assert(gameState.playerLocation, To1D(78, 74),
+            terminals.assert(gameState.playerLocation, To1D(68, 76),
                              "picker leaves caller intact");
-            resetState(To1D(78, 74));
+            resetState(To1D(68, 76));
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
-            request = vm.runLocal(slot, To1D(78, 74), To1D(78, 73), EventFacts());
+            request = vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
             assertRequest(terminals, request,
                           EventRequestKind::Station, 0,
                           0, 0, "started box returns the station 0 request");

@@ -212,7 +212,7 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("Trail grass walkable"));
     test.expectEq(TileProps::hasTileProp(trail, TileProps::PROP_ENCOUNTER), true,
                   F("Trail grass encounter"));
-    const uint16_t tidal = rawTileWordAt(35, 78);
+    const uint16_t tidal = rawTileWordAt(28, 80);
     test.expectEq(TileProps::tileId(tidal), 129, F("tidal wild raw tile id"));
     test.expectEq(TileProps::hasTileProp(tidal, TileProps::PROP_WALKABLE), true,
                   F("tidal wild walkable"));
@@ -232,13 +232,13 @@ inline void test_spawn_reachability(FxTest &test) {
     test.expectEq(packedWalkableAt(78, 77), true, F("spawn south neighbour walkable"));
 
     // The box and sign are non-walkable props with walkable approaches.
-    const uint16_t box = rawTileWordAt(78, 73);
+    const uint16_t box = rawTileWordAt(68, 75);
     test.expectEq(TileProps::tileId(box), 545, F("lure box raw tile id"));
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_SPARE), true,
                   F("lure box carries spare prop"));
     test.expectEq(TileProps::hasTileProp(box, TileProps::PROP_WALKABLE), false,
                   F("lure box is not walkable"));
-    test.expectEq(packedWalkableAt(78, 74), true, F("lure box approach walkable"));
+    test.expectEq(packedWalkableAt(68, 76), true, F("lure box approach walkable"));
     const uint16_t sign = rawTileWordAt(81, 73);
     test.expectEq(TileProps::tileId(sign), 776, F("guide sign raw tile id"));
     test.expectEq(TileProps::hasTileProp(sign, TileProps::PROP_SPARE), false,
@@ -247,21 +247,21 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("guide sign is not walkable"));
     test.expectEq(packedWalkableAt(81, 74), true, F("guide sign approach walkable"));
 
-    // The Open Bay town+Trail connected terrain reaches 196 walkable cells including the pier;
+    // The Open Bay town+Trail connected terrain reaches 202 walkable cells including the pier;
     // the safe-only graph still reaches the guide, box and sign approaches.
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
-    test.expectEq(fromStart, static_cast<uint8_t>(196), F("Open Bay town+Trail cell count"));
+    test.expectEq(fromStart, static_cast<uint8_t>(202), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool signReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {
-        if (seen[at] == static_cast<uint16_t>((74u << 8) | 78u)) boxReachable = true;
+        if (seen[at] == static_cast<uint16_t>((76u << 8) | 68u)) boxReachable = true;
         if (seen[at] == static_cast<uint16_t>((74u << 8) | 81u)) signReachable = true;
     }
     test.expectEq(boxReachable, true, F("lure box approach reachable from spawn"));
     test.expectEq(signReachable, true, F("sign approach reachable from spawn"));
 
-    const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((74u << 8) | 78u), seen, 255);
+    const uint8_t fromBox = clearingBfs(static_cast<uint16_t>((76u << 8) | 68u), seen, 255);
     bool startReachable = false;
     for (uint8_t at = 0; at < fromBox; ++at)
         if (seen[at] == static_cast<uint16_t>((76u << 8) | 78u)) startReachable = true;
@@ -293,7 +293,7 @@ inline void test_tiles(FxTest &test) {
     const uint16_t floor = rawTileWordAt(78, 76);
     const uint16_t wallWest = rawTileWordAt(74, 73);
     const uint16_t granDot = rawTileWordAt(77, 73);
-    const uint16_t lureBox = rawTileWordAt(78, 73);
+    const uint16_t lureBox = rawTileWordAt(68, 75);
     const uint16_t sign = rawTileWordAt(81, 73);
     const uint16_t trailGrass = rawTileWordAt(67, 76);
     const uint16_t bridge = rawTileWordAt(41, 74);
@@ -355,7 +355,7 @@ inline void test_tiles(FxTest &test) {
     test.expectEq(WorldCollision::canEnter(77, 73, 256, 256, storage), false,
                   F("Gran Dot collision"));
     test.expectEq(WorldCollision::canEnter(78, 73, 256, 256, storage), false,
-                  F("empty box cell collision"));
+                  F("town planter collision"));
     test.expectEq(WorldCollision::canEnter(81, 73, 256, 256, storage), false,
                   F("clue sign collision"));
     test.expectEq(WorldCollision::canEnter(72, 72, 256, 256, storage), false,

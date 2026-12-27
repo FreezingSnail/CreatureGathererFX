@@ -109,8 +109,7 @@ const uint8_t R_PIP_RIVER[] PROGMEM = {
 const uint8_t R_RIVER_WILD[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::UP, 4), mv(Direction::LEFT, 4),
     mv(Direction::DOWN, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 3),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 1), mv(Direction::LEFT, 7),
-    mv(Direction::DOWN, 5), mv(Direction::LEFT, 5), mv(Direction::UP, 4)};
+    mv(Direction::LEFT, 1), mv(Direction::UP, 1), mv(Direction::LEFT, 7)};
 const uint8_t R_TOWN_BRIDGE[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::DOWN, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1), mv(Direction::LEFT, 8), mv(Direction::UP, 1),
@@ -195,8 +194,7 @@ bool walkRoute(const uint8_t *route, uint8_t count) {
 
 bool walkTrail() {
     rngSeed(MISS_SEED);
-    return walk(Direction::LEFT, 4) && walk(Direction::DOWN, 2) &&
-           walk(Direction::LEFT, 10) && walk(Direction::UP, 1) &&
+    return walk(Direction::LEFT, 4) && walk(Direction::UP, 1) &&
            walk(Direction::LEFT, 12) && walk(Direction::DOWN, 1) &&
            walk(Direction::LEFT, 4) && walk(Direction::UP, 1) &&
            walk(Direction::LEFT, 4) && walk(Direction::UP, 1);
@@ -308,8 +306,8 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // gift
 
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
-         gameState.playerLocation == at(78, 74);
+    ok = walk(Direction::LEFT, 13) &&
+         gameState.playerLocation == at(68, 76);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -415,12 +413,9 @@ inline void test_huskfield_journey(FxTest &test) {
     // --- local rest and rest house interior ---------------------------------
     ok = walkRoute(ROUTE(R_ENTRY_REST)) &&
          gameState.playerLocation == at(22, 27);
-    player.creatureHPs[0] = 1;
-    face(Direction::UP);
-    ok &= pressA() && player.creatureHPs[0] == player.party[0].hp &&
-          dialogMenu.peek();
-    JOURNEY_CHECK(ok); // rest
-    pressA();
+    ok &= followJourney(HUSKFIELD_CLUB) && restAtClub(52) &&
+          followJourney(HUSKFIELD_CLUB_BACK);
+    JOURNEY_CHECK(ok); // club rest
     ok = walkRoute(ROUTE(R_REST_DOOR)) &&
          gameState.playerLocation == at(19, 26);
     face(Direction::UP);
@@ -450,7 +445,8 @@ inline void test_huskfield_journey(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
 
     ok = walkRoute(ROUTE(R_SIGN_STATION)) &&
-         gameState.playerLocation == at(20, 27);
+         followJourney(HUSKFIELD_BOX_PATH) &&
+         gameState.playerLocation == at(48, 30);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(A_BUTTON); // select the compatible lure
@@ -470,7 +466,7 @@ inline void test_huskfield_journey(FxTest &test) {
     LureZone::boxOfferName(1, s1, n1);
     LureZone::boxOfferName(2, s2, n2);
     ok &= s0 == 33 && s1 == 39 && s2 == 26 && n0 && n1 && n2 &&
-          gameState.playerLocation == at(20, 27);
+          gameState.playerLocation == at(48, 30);
     JOURNEY_CHECK(ok); // immediate offers, no walking wait
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && !LureStation::active() &&
@@ -480,7 +476,7 @@ inline void test_huskfield_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // B returns the lure
 
     // --- practice room, Practice gear, Coach Moss; Farmhand Pip -------------
-    ok = walkRoute(ROUTE(R_STATION_ROOM)) &&
+    ok = followJourney(HUSKFIELD_BOX_BACK) && walkRoute(ROUTE(R_STATION_ROOM)) &&
          gameState.playerLocation == at(33, 30);
     face(Direction::UP);
     ok &= pressA() && gameState.playerLocation == at(115, 98) &&
@@ -538,13 +534,13 @@ inline void test_huskfield_journey(FxTest &test) {
     // --- wild-patch battle + GATHER, defeat recovery to Starter Town --------
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_RIVER_WILD)) &&
-         gameState.playerLocation == at(36, 27) &&
+         gameState.playerLocation == at(41, 26) &&
          gameState.state == GameState_t::WORLD;
     rngSeed(HIT_SEED);
-    walk(Direction::LEFT, 1);
+    walk(Direction::UP, 1);
     const battle::BattleState &wild = battleSession().state();
     ok &= gameState.state == GameState_t::BATTLE &&
-          gameState.playerLocation == at(35, 27) &&
+          gameState.playerLocation == at(41, 25) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 64 && wild.active[1].level == 6 &&
           wild.gather.drawItem == ITEM8 && wild.gather.drawChance == 50;

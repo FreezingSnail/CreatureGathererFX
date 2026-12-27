@@ -69,7 +69,7 @@ inline void test_shellstone_rematch(FxTest &test) {
     JOURNEY_CHECK(ok); // rematch loss commits nothing
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // rematch loss say closed
-    ok = walk(Direction::UP, 2) && walkTrail() && walk(Direction::LEFT, 3);
+    ok = walk(Direction::LEFT, 10) && walkTrail() && walk(Direction::LEFT, 3);
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(41, 74);
     JOURNEY_CHECK(ok); // rematch loss return board

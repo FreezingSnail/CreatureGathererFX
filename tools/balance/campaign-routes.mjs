@@ -25,7 +25,7 @@ const tiles = new Set(Array.from(read('maps/tiles.tsx').matchAll(/<tile id="(\d+
 const routes = read('tst/fxdatatest/fossil_journey_test.hpp')+read('tst/fxdatatest/journey_routes.hpp')
 // Join fixture walks at ferry landings. Skip optional locked-gate checks and test-only detours.
 const legs = [
-  [[78,74],'R_TRAIL'],
+  [[68,76],'R_TRAIL'],
   [[38,74],'R_BAY_NEAR','BELL_WALK'],
   [[36,81],'R_BAY_OUT',[28,34],'R_HUSK_FORKS','R_FORKS_BOSS26'],
   [[32,26],'R_BOSS26_FORKS',[65,30],'R_DEW_WOODS','R_WOODS_BOSS','HEARTSEED_WALK'],

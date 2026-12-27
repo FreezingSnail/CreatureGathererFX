@@ -73,7 +73,7 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
 
 // Compact safe/wild travel routes derived from the packed collision map.
 const uint8_t R_TRAIL[] PROGMEM = {
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 10),
+    mv(Direction::LEFT, 4),
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
@@ -152,8 +152,8 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[16] PROGMEM = {
-    at(117, 72), at(130, 74), at(131, 74), at(132, 74),
+const uint16_t A7_SCRIPTS[15] PROGMEM = {
+    at(117, 72), at(127, 79), at(131, 74),
     at(118, 76), at(125, 78), at(112, 80), at(135, 80),
     at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69),
     at(129, 71), at(119, 80)};
@@ -363,7 +363,7 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 16; ++i) {
+                for (uint8_t i = 0; i < 15; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
                         mask |= static_cast<uint16_t>(1u << i);
                         known = true;
@@ -375,7 +375,7 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0xFFFF;
+    return mask == 0x7FFF;
 }
 
 #include "journey_routes.hpp"
@@ -423,8 +423,8 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
-         WorldEngine::location() == at(78, 74);
+    ok = walk(Direction::LEFT, 13) &&
+         WorldEngine::location() == at(68, 76);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -521,11 +521,8 @@ inline void test_fossil_journey(FxTest &test) {
 
     // --- A7 local rest and clue sign ----------------------------------------
     ok = walkRoute(ROUTE(R_A7_REST), at(132, 75));
-    player.creatureHPs[0] = 1;
-    face(Direction::UP);
-    ok &= pressA() && player.creatureHPs[0] == player.party[0].hp &&
-          dialogMenu.peek();
-    pressA();
+    ok &= followJourney(FOSSIL_CLUB) && restAtClub(116) &&
+          followJourney(FOSSIL_CLUB_BACK);
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(131, 75);
     face(Direction::UP);
@@ -554,12 +551,12 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------
-    ok = walkRoute(ROUTE(R_A7_BOSS), at(117, 73));
+    ok = walk(Direction::RIGHT, 1) && WorldEngine::location() == at(119, 77);
     rngSeed(HIT_SEED);
     walk(Direction::RIGHT, 1);
     const battle::BattleState &wild = battleSession().state();
     ok &= gameState.state == GameState_t::BATTLE &&
-          WorldEngine::location() == at(118, 73) &&
+          WorldEngine::location() == at(120, 77) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 59 && wild.active[1].level == 14 &&
           wild.gather.drawItem == ITEM2 && wild.gather.drawChance == 50;
@@ -568,8 +565,7 @@ inline void test_fossil_journey(FxTest &test) {
           battleSession().state().drawn == 1 && lureCount(ITEM2) == 1;
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    ok &= walk(Direction::LEFT, 1) &&
-          WorldEngine::location() == at(117, 73);
+    ok &= walk(Direction::LEFT, 2) && walkRoute(ROUTE(R_A7_BOSS), at(117, 73));
     JOURNEY_CHECK(ok); // wild/gather
 
     // --- captain row 30 victory once, repeat and current completion message -
@@ -603,7 +599,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // t30+rep
 
     // --- station 6 immediate Reveal [44,84,42] ------------------------------
-    ok = walkRoute(ROUTE(R_A7_BOX), at(130, 75));
+    ok = walkRoute(ROUTE(R_A7_BOX), at(130, 75)) && followJourney(FOSSIL_BOX_PATH);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(DOWN_BUTTON); // Gathered lure 2 sorts before the Water lure 5.
@@ -615,7 +611,7 @@ inline void test_fossil_journey(FxTest &test) {
           item::heldLure() == ITEM5 && lureCount(ITEM5) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM5) == 0;
-    ok &= WorldEngine::location() == at(130, 75) &&
+    ok &= WorldEngine::location() == at(127, 80) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
@@ -641,10 +637,10 @@ inline void test_fossil_journey(FxTest &test) {
     uint8_t wire[80] = {};
     ok &= saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 80);
-    ok &= snap.playerLocation == at(130, 75) &&
+    ok &= snap.playerLocation == at(127, 80) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
           snap.coins == 37 &&
-          wire[0] == 130 && wire[1] == 75 &&
+          wire[0] == 127 && wire[1] == 80 &&
           wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
           wire[24] == 0 && wire[25] == 0 && wire[29] == savedHP &&
           wire[43 + ITEM5] == 1 &&
@@ -652,7 +648,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     StoreRecord lead = {};
-    ok &= WorldEngine::location() == at(130, 75) && allRegions() &&
+    ok &= WorldEngine::location() == at(127, 80) && allRegions() &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 && lureCount(ITEM5) == 1 &&
@@ -667,7 +663,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // reload restores inventory with no active visit
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
-    ok = walkRoute(ROUTE(R_A7_WILD), at(122, 78));
+    ok = followJourney(FOSSIL_BOX_BACK) && walkRoute(ROUTE(R_A7_WILD), at(122, 78));
     rngSeed(HIT_SEED);
     walk(Direction::UP, 1);
     const battle::BattleState &recover = battleSession().state();

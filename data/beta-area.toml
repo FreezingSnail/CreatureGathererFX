@@ -36,10 +36,10 @@ start_y = 76
 # Visible guide NPC; its map NPC script supplies the compact Msg dialog.
 npc_x = 81
 npc_y = 77
-rest_x = 75
-rest_y = 76
-box_x = 78
-box_y = 73
+rest_x = 18
+rest_y = 9
+box_x = 68
+box_y = 75
 boss_x = 191
 boss_y = 18
 
@@ -234,15 +234,15 @@ species = 14
 text = "rock"
 width = 20
 
-# LS8 first-town lure station. The pocket box face at (78,73) is site 0. The four
+# LS8 meadow lure station. The pocket box face at (68,75) is site 0. The four
 # ordered groups below define station choices independently of wild tables.
 # The immediate starter
 # offer stays on the existing `picker starter` face path. frame_base 4 matches
 # the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
 [[station]]
 id = 0
-x = 78
-y = 73
+x = 68
+y = 75
 habitat = "town"
 tracks = 6
 ready = 12

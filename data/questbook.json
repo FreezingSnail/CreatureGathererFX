@@ -4,7 +4,7 @@
     "reward": "First partner",
     "steps": [
       ["flag_gift", "Ask the guide for a lure", "in Starter Town."],
-      ["flag_started", "Pick a partner at the", "box NW of the guide."]
+      ["flag_started", "Pick a partner at the", "west meadow box."]
     ],
     "done": ["Your partner joined you.", "Find Nellie by the pond."]
   },
@@ -12,7 +12,7 @@
     "title": "Way out west",
     "reward": "Bay route stamp",
     "steps": [
-      ["flag_started", "Choose a partner at the", "Starter Town box."],
+      ["flag_started", "Choose a partner at the", "west meadow box."],
       ["flag_wind_p2", "Ask Scout Nellie about", "the pond on the Trail."],
       ["flag_wind_p5", "Warn Pella at the fish", "market in Shellstone."],
       ["flag_wind_stamp", "Visit the examiner at", "the Bay Club to the SE."]
@@ -64,7 +64,7 @@
       ["flag_signal_bell", "Ring the Signal Bell in", "Sunken Works."],
       ["flag_windwatch_paid", "See Bram by the tower.", "Full Tooth? Use one."]
     ],
-    "done": ["Bram gave you a Tooth.", "Try the Shellstone box."],
+    "done": ["Bram gave you a Tooth.", "Try the Hills box."],
     "portrait": "147-tooth"
   },
   {
@@ -86,7 +86,7 @@
       ["flag_heartseed", "Explore the hollow stump", "in Dewcap Grove."],
       ["flag_woods_seed", "Tell Lin in Dewcap Grove", "the Heartseed bloomed."]
     ],
-    "done": ["Lin gave you Quartz.", "Try the Grove box."],
+    "done": ["Lin gave you Quartz.", "Try the Woods box."],
     "portrait": "146-quartz"
   },
   {
@@ -256,7 +256,7 @@
     "steps": [
       ["flag_fossil_complete", "Beat all seven captains.", "Cross Saltwind Bridge."],
       ["flag_zzzzzz_story_fay", "Ask Fay for the report", "on Saltwind Bridge."],
-      ["flag_zzzzzz_story_dot", "Visit Gran Dot by the", "Starter Town box."]
+      ["flag_zzzzzz_story_dot", "Visit Gran Dot by the", "town green."]
     ],
     "done": ["Show Fay four stamps and", "your island badge!"],
     "portrait": "183-orchard-expedition-badge"
@@ -265,7 +265,7 @@
     "title": "A sticky seal",
     "reward": "Sap lure",
     "steps": [
-      ["flag_zzzzzzz_favor_packet", "Find Tobin east of the", "first gathering box."],
+      ["flag_zzzzzzz_favor_packet", "Find Tobin in town", "on the east side."],
       ["flag_zzz_cider_gil", "Visit Gil by the mill.", "Ask about the presses."],
       ["flag_zzzzzzz_favor_sap", "Bring the sealed parcel", "to May in Huskfield."]
     ],

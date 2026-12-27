@@ -111,14 +111,14 @@ int main() {
     tap('D');
     tap('A');
     finish();
-    walk("LLLUU");
+    walk("LLLLLLLLLLLLL");
     tap('U');
     for (int i = 0; i < 6; ++i) tap('A');
 
     // Repeat the Trail approach with ordinary encounter RNG. Defeat can
     // return the player to town before the captain. Retain FX across resets.
     for (int lap = 1; lap <= 24; ++lap) {
-        check(at(78, 74), "starter box");
+        check(at(68, 76), "starter box");
         unsigned before = erases, programmed = programBytes;
         tap('B');
         tap('D');
@@ -126,9 +126,9 @@ int main() {
         tap('A');
         check(d[0x817] == 3 && d[0x1be], "muted save");
         run('.', 1200);
-        check(at(78, 74) && d[0x1bb] && !d[0x1be] && erases > before &&
+        check(at(68, 76) && d[0x1bb] && !d[0x1be] && erases > before &&
               programBytes > programmed, "save and resume");
-        walk("LLLLDDLLLLLLLLLLULLLLLLLLLLLLDLLLLULLLLU");
+        walk("LLLLULLLLLLLLLLLLDLLLLULLLLU");
         if (at(44, 74)) {
             tap('U');
             tap('A');
@@ -149,8 +149,8 @@ int main() {
             last = gap = 0;
             a->reset();
             run('.', 1000);
-            check(at(78, 74) && d[0x1bb] && !d[0x6d5], "reload");
-        } else walk("UU");
+            check(at(68, 76) && d[0x1bb] && !d[0x6d5], "reload");
+        } else walk("LLLLLLLLLL");
     }
     printf("total_ms=%llu records=%u captain_battles=%u wild_battles=%u\n",
            (unsigned long long)((elapsed + c.cycle_count) / 16000), records, captains, battles - captains);

@@ -159,7 +159,7 @@ inline void test_scripts(FxTest &test) {
     clearFlags();
     LureZone::closePicker();
     setFlagById(gameState, flag_gift);
-    facePlayer(78, 74, Direction::UP);
+    facePlayer(68, 76, Direction::UP);
     pressInteract();
     ok = LureZone::pickerOpen() && !dialogMenu.peek();
     releaseButtons();
@@ -179,7 +179,7 @@ inline void test_scripts(FxTest &test) {
     clearFlags();
     player.basic();
     player.creatureHPs[0] = 0;
-    facePlayer(75, 75, Direction::DOWN);
+    facePlayer(18, 10, Direction::UP);
     pressInteract();
     ok = player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
     releaseButtons();

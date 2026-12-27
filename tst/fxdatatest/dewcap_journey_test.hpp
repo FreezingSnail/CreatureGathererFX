@@ -59,7 +59,7 @@ constexpr uint8_t mv(Direction d, uint8_t n) {
 
 // Compact safe/wild travel routes derived from the packed collision map.
 const uint8_t R_TRAIL[] PROGMEM = {
-    mv(Direction::LEFT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 10),
+    mv(Direction::LEFT, 4),
     mv(Direction::UP, 1), mv(Direction::LEFT, 12), mv(Direction::DOWN, 1),
     mv(Direction::LEFT, 4), mv(Direction::UP, 1), mv(Direction::LEFT, 4),
     mv(Direction::UP, 1)};
@@ -312,8 +312,8 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 3) && walk(Direction::UP, 2) &&
-         gameState.playerLocation == at(78, 74);
+    ok = walk(Direction::LEFT, 13) &&
+         gameState.playerLocation == at(68, 76);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -411,11 +411,8 @@ inline void test_dewcap_journey(FxTest &test) {
     // --- Dewcap rest house and clue sign ------------------------------------
     ok = walkRoute(ROUTE(R_ENTRY_REST)) &&
          gameState.playerLocation == at(71, 27);
-    player.creatureHPs[0] = 1;
-    face(Direction::RIGHT);
-    ok &= pressA() && gameState.playerLocation == at(71, 27) &&
-          player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
-    pressA();
+    ok &= followJourney(DEWCAP_CLUB) && restAtClub(68) &&
+          followJourney(DEWCAP_CLUB_BACK);
     ok &= walk(Direction::DOWN, 1) && gameState.playerLocation == at(71, 28);
     face(Direction::RIGHT);
     ok &= pressA() && dialogMenu.peek();
@@ -426,13 +423,13 @@ inline void test_dewcap_journey(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM2, 1);
 
     // --- mandatory reeds: wild battle + production GATHER (retained) -------
-    ok = walk(Direction::DOWN, 2) && gameState.playerLocation == at(71, 30);
+    ok = walk(Direction::DOWN, 4) && gameState.playerLocation == at(71, 32);
     rngSeed(HIT_SEED);
     walk(Direction::DOWN, 1);
     const battle::BattleState &wild = battleSession().state();
     const uint8_t foeSpecies = wild.active[1].id;
     ok &= gameState.state == GameState_t::BATTLE &&
-          gameState.playerLocation == at(71, 31) &&
+          gameState.playerLocation == at(71, 33) &&
           battleSession().isActive() && !wild.trainer &&
           wild.gatherable &&
           wild.active[1].level >= 8 && wild.active[1].level <= 10 &&
@@ -456,8 +453,9 @@ inline void test_dewcap_journey(FxTest &test) {
 
     // --- immediate station 3 offers and cancellation -----------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_REED_TO_STATION)) &&
-         gameState.playerLocation == at(73, 26);
+    ok = walk(Direction::UP, 2) && walkRoute(ROUTE(R_REED_TO_STATION)) &&
+         followJourney(DEWCAP_BOX_PATH) &&
+         gameState.playerLocation == at(95, 30);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(A_BUTTON);
@@ -479,7 +477,7 @@ inline void test_dewcap_journey(FxTest &test) {
               static_cast<uint8_t>(LureStation::Page::Reveal) &&
           s0 == 77 && s1 == 37 && s2 == 75 &&
           n0 != 0 && n1 != 0 && n2 != 0 && LureStation::active() &&
-          gameState.playerLocation == at(73, 26);
+          gameState.playerLocation == at(95, 30);
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
@@ -489,7 +487,7 @@ inline void test_dewcap_journey(FxTest &test) {
 
     // --- Ranger Fern at (80,27) starts trainer 32 --------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_STATION_RANGER)) &&
+    ok = followJourney(DEWCAP_BOX_BACK) && walkRoute(ROUTE(R_STATION_RANGER)) &&
          gameState.playerLocation == at(80, 28);
     face(Direction::UP);
     ok &= enterTrainer(test, 65, 6, 9, F("Ranger Fern"));

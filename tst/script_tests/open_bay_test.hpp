@@ -928,7 +928,7 @@ inline void OpenBayTest(TestRunner &runner) {
         inspect(To1D(154,58), To1D(154,57), "Found a");
         inspect(To1D(154,58), To1D(154,57), "A cold crystal");
         inspect(To1D(154,62), To1D(155,62), "That feather");
-        inspect(To1D(114,9), To1D(113,9), "Brush the rock");
+        inspect(To1D(113,10), To1D(113,9), "Brush the rock");
         inspect(To1D(119,79), To1D(119,80), "Beat the Fossil");
         inspect(To1D(10,138), To1D(10,137), "Still ticking");
         inspect(To1D(13,138), To1D(13,137), "Win seven clubs");
@@ -937,7 +937,7 @@ inline void OpenBayTest(TestRunner &runner) {
         setFlagById(gameState, flag_zzz_tools_brush);
         inspect(To1D(119,79), To1D(119,80), "Found an");
         inspect(To1D(119,79), To1D(119,80), "Clean bedrock");
-        inspect(To1D(114,9), To1D(113,9), "A tooth");
+        inspect(To1D(113,10), To1D(113,9), "A tooth");
         inspect(To1D(13,138), To1D(13,137), "Found a");
         inspect(To1D(13,138), To1D(13,137), "A dusty shelf");
         inspect(To1D(10,138), To1D(10,137), "Right on time");

@@ -43,28 +43,28 @@ namespace two_area_prod_detail {
 
 constexpr uint8_t TOWN_SIGN_X = 81;
 constexpr uint8_t TOWN_SIGN_Y = 73;
-constexpr uint8_t TOWN_BOX_X = 78;
-constexpr uint8_t TOWN_BOX_Y = 73;
+constexpr uint8_t TOWN_BOX_X = 68;
+constexpr uint8_t TOWN_BOX_Y = 75;
 constexpr uint8_t BAY_SIGN_X = 32;
 constexpr uint8_t BAY_SIGN_Y = 75;
-constexpr uint8_t BAY_BOX_X = 30;
-constexpr uint8_t BAY_BOX_Y = 75;
+constexpr uint8_t BAY_BOX_X = 32;
+constexpr uint8_t BAY_BOX_Y = 62;
 constexpr uint8_t SPONGE = 5;
 constexpr uint8_t SITE_BAY = 1;
-constexpr uint8_t HUSK_BOX_X = 20;
-constexpr uint8_t HUSK_BOX_Y = 26;
+constexpr uint8_t HUSK_BOX_X = 48;
+constexpr uint8_t HUSK_BOX_Y = 29;
 constexpr uint8_t SITE_HUSK = 2;
-constexpr uint8_t DEWCAP_BOX_X = 73;
-constexpr uint8_t DEWCAP_BOX_Y = 25;
+constexpr uint8_t DEWCAP_BOX_X = 95;
+constexpr uint8_t DEWCAP_BOX_Y = 29;
 constexpr uint8_t SITE_DEWCAP = 3;
-constexpr uint8_t MARKET_BOX_X = 214;
-constexpr uint8_t MARKET_BOX_Y = 112;
+constexpr uint8_t MARKET_BOX_X = 142;
+constexpr uint8_t MARKET_BOX_Y = 29;
 constexpr uint8_t SITE_MARKET = 4;
 constexpr uint8_t CRYSTAL_BOX_X = 179;
 constexpr uint8_t CRYSTAL_BOX_Y = 148;
 constexpr uint8_t SITE_CRYSTAL = 5;
-constexpr uint8_t FOSSIL_BOX_X = 130;
-constexpr uint8_t FOSSIL_BOX_Y = 74;
+constexpr uint8_t FOSSIL_BOX_X = 127;
+constexpr uint8_t FOSSIL_BOX_Y = 79;
 constexpr uint8_t SITE_FOSSIL = 6;
 
 uint8_t readByte(uint24_t address) {

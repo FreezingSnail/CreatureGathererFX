@@ -493,3 +493,50 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   passed 60 device suites and RAM, 20261227T161755Z-57387 (261 s).
   `make playtest-saves` verified 19/19. Approximately 14 minutes elapsed
   including gate, no separate worker. Carts and previews under build/tower.
+
+## 2026-12-27 · CreatureGathererFX-21mc · Towns and club services
+
+- Kept the existing town footprints. Added the Starter green and meadow
+  pond, Shellstone boardwalk, Huskfield harvest yard, Dewcap mushroom
+  paths, Market promenade and Fossil spiral stones. Crystal Hall keeps its
+  island club. The seven boxes are in the Meadow, Orchard Hills, River
+  Forks, High Woods, Moss Hollow, B1 and by the Grotto lake. Town centers
+  have no wild terrain, field interactions or outdoor heal statues.
+- Enter a club and turn north one square left of the stairs for storage,
+  two squares left for healing. Kept existing collection houses. The
+  compact stand trigger shares the stair destination with the face event.
+  Face the stairs for the trial hint. No new VM opcode or save fields.
+- Sibling cgfx-tools commits 03c2e73 and 6020d79 accept rest and station
+  landmarks in their own area's detached bounds. Used the sibling debug
+  binary. Offline cgfx-core tests passed, including bounds negatives.
+  The sibling tracker refused pending migrations. Tracked both here.
+- Failed iterations included blocked station approaches, stale coordinate
+  and script size checks, the starter checkpoint in gate 170009Z, the
+  secondary world validator in 170050Z, and the Huskfield walk, synthetic
+  station, rest and box pixel tests in 170155Z. Corrected all four
+  sketches and reran them through Ardens before the full gate.
+- A shipping probe froze on opening storage. The relaxed AVR link inlined
+  several dispatch tables into main. Disassembly showed the collection
+  table address was eight bytes early and the save table six bytes early.
+  Keeping both functions out of line added 26 bytes. All four addresses
+  now match the tables. Firmware 29,658 bytes (38 free), static RAM 1,946
+  (214 below budget), FX data 2,601,598 (+20). No hardware run.
+- Ardens playtests on the shipping cart reached both services in all
+  seven clubs. In Shellstone a reserve took the second slot and retained
+  its party mark after save and reset. On a fresh game, walked west from
+  the guide and picked a starter before entering grass. Screens in
+  build/towns, Fresh and Club carts in build/tower. All 19 playtest saves
+  verified. Open Bay and world catalog Node tests passed 37/37. Rebuilt
+  the atlas and verified its 21 town shortcuts, Market and Crystal views.
+- Final gate with local Ardens passed 60/60 device suites and RAM,
+  20261227T170653Z-20590 (206 s). Host 6,117, VM 13,200 and packed
+  library checks 182 passed. Rechecked the linked ELF dispatch tables,
+  playtested the released Club cart, and compared the HEX and data in
+  seven local playtest carts against the gate artifacts.
+- Pre-existing B1 collection facade at (180,147) has a clue sign
+  blocking its doorway. Tracked separately in CreatureGathererFX-mer3.
+  Use the B3 lobby for party access.
+- make fxtest-compile-all built 62 non-audio sketches. The separate
+  audio smoke passed in the gate. make suite-report confirmed 60 of 63
+  selected, zero failures. About 24 minutes elapsed, including the gate
+  attempts, shipping probes and compile check. No separate worker.

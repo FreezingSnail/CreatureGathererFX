@@ -14,10 +14,10 @@ min_y = 104
 max_y = 127
 start_x = 186
 start_y = 114
-rest_x = 212
-rest_y = 112
-box_x = 214
-box_y = 112
+rest_x = 82
+rest_y = 9
+box_x = 142
+box_y = 29
 boss_x = 219
 boss_y = 18
 
@@ -125,8 +125,8 @@ victory_flag = "flag_market_complete"
 
 [[station]]
 id = 4
-x = 214
-y = 112
+x = 142
+y = 29
 habitat = "market"
 tracks = 6
 ready = 12

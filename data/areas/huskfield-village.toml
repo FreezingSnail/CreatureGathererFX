@@ -14,10 +14,10 @@ min_y = 20
 max_y = 35
 start_x = 28
 start_y = 34
-rest_x = 22
-rest_y = 26
-box_x = 20
-box_y = 26
+rest_x = 50
+rest_y = 9
+box_x = 48
+box_y = 29
 boss_x = 191
 boss_y = 50
 
@@ -125,8 +125,8 @@ victory_flag = "flag_huskfield_complete"
 
 [[station]]
 id = 2
-x = 20
-y = 26
+x = 48
+y = 29
 habitat = "village"
 tracks = 6
 ready = 12
