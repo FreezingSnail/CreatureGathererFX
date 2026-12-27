@@ -43,7 +43,7 @@ constexpr std::size_t kSlotSize = 128;   // EventFixture::scriptSlotBytes
 // text-padding change from the A14/A16/A17 work; kept in both arms).
 constexpr std::size_t kTextPageBytes = 36;
 constexpr std::size_t kFlagCount = 5;    // beta_complete, door, gift, lesson, started; default/test flag count
-constexpr std::size_t kMaxFlags = 128;   // Saved story bits 0..127
+constexpr std::size_t kMaxFlags = 192;   // Saved story bits 0..191
 constexpr std::size_t kMaxStationSites = 8;   // LS1/LS2 site ids 0..7
 constexpr std::size_t kMaxFieldSources = 16;  // FF-1 source ids 0..15
 constexpr std::size_t kMaxShops = 8;          // SS-1 shop ids 0..7
@@ -64,7 +64,7 @@ static_assert(kFlagCount <= sizeof(FLAG_BIT_ARRAY) * 8,
 // main() reads the sibling generated flags.hpp so later connected areas and
 // fixed arena flags can occupy sparse appended bits (for example reserved
 // base bits 0..=8 plus arena bits 12..=14, with holes at 9..=11). The active
-// range is max index + 1 (up to the 128-bit saved capacity).
+// range is max index + 1 (up to the 192-bit saved capacity).
 std::size_t activeFlagCount = kFlagCount;
 // Packed field-source count: defaults to the FF-1 planning cap for unit
 // fixtures; main() reads the generated fieldSources.txt count so every

@@ -598,17 +598,17 @@ inline void test_crystal_journey(FxTest &test) {
     player.coins = 37;
     ok = menuSave();
     SaveFile &snap = saveState;
-    uint8_t wire[72] = {};
+    uint8_t wire[80] = {};
     ok &= saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, 72);
+    saveFileEncode(snap, 0, wire, 80);
     ok &= snap.playerLocation == at(140, 49) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x01 &&
           snap.coins == 37 &&
           wire[0] == 140 && wire[1] == 49 &&
           wire[2] == 0xFB && wire[3] == 0x01 && wire[4] == 0x30 &&
-          wire[16] == 0 && wire[17] == 0 && wire[21] == savedHP &&
-          wire[35 + ITEM11] == 1 && wire[35 + ITEM5] == 1 &&
-          wire[71] == 37;
+          wire[24] == 0 && wire[25] == 0 && wire[29] == savedHP &&
+          wire[43 + ITEM11] == 1 && wire[43 + ITEM5] == 1 &&
+          wire[79] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     ok &= WorldEngine::location() == at(140, 49) &&

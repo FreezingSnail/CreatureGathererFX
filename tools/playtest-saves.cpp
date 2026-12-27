@@ -1,4 +1,4 @@
-// Host-only generator for labeled test-only current-v12 FX save sections.
+// Host-only generator for labeled test-only current-v13 FX save sections.
 //
 // Every checkpoint is built through the real host save code (storeFresh,
 // storeAdd, storeAssign, saveBegin/saveStepAdvance) against a 32 KiB fake
@@ -809,7 +809,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     const auto &expectedFlags = spec.flags;
     const std::array<uint8_t, 16> expectedDefeated = defeatedFromLastRow(spec.lastDefeatedRow);
 
-    // Raw wire checks: committed current-version (SAVE_VERSION 12) checkpoint, all-HP records, erased journal,
+    // Raw wire checks: committed current-version (SAVE_VERSION 13) checkpoint, all-HP records, erased journal,
     // and untouched sectors/gaps.
     const uint32_t sector = static_cast<uint32_t>(save_store_a);
     if (!checkField(err, sector + 4096 <= raw.size(), spec.id + ": store_a outside save")) return false;
@@ -851,35 +851,35 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     for (size_t i = 0; i < spec.party.size(); ++i) {
         const PartyMember &member = spec.party[i];
         const uint8_t maxHP = maxHPFor(member.species, member.level);
-        if (!checkField(err, raw[snapshot + 18 + i] == static_cast<uint8_t>(i),
+        if (!checkField(err, raw[snapshot + 26 + i] == static_cast<uint8_t>(i),
                         spec.id + ": snapshot party slot mismatch")) return false;
-        if (!checkField(err, raw[snapshot + 21 + i] == maxHP,
+        if (!checkField(err, raw[snapshot + 29 + i] == maxHP,
                         spec.id + ": snapshot party HP mismatch")) return false;
     }
     for (size_t i = spec.party.size(); i < PARTY_MAX; ++i) {
-        if (!checkField(err, raw[snapshot + 18 + i] == 255 && raw[snapshot + 21 + i] == 0,
+        if (!checkField(err, raw[snapshot + 26 + i] == 255 && raw[snapshot + 29 + i] == 0,
                         spec.id + ": snapshot vacancy not encoded")) return false;
     }
     for (uint8_t i = 0; i < item::LURE_COUNT; ++i) {
-        if (!checkField(err, raw[snapshot + 35 + i] == spec.lures[i],
+        if (!checkField(err, raw[snapshot + 43 + i] == spec.lures[i],
                         spec.id + ": snapshot lure inventory mismatch")) return false;
     }
     for (uint8_t i = 0; i < item::CONSUMABLE_COUNT; ++i) {
-        if (!checkField(err, raw[snapshot + 59 + i] == spec.consumables[i],
+        if (!checkField(err, raw[snapshot + 67 + i] == spec.consumables[i],
                         spec.id + ": snapshot consumable inventory mismatch")) return false;
     }
     for (uint8_t i = 0; i < 4; ++i) {
-        if (!checkField(err, raw[snapshot + 67 + i] == 0,
+        if (!checkField(err, raw[snapshot + 75 + i] == 0,
                         spec.id + ": snapshot key items nonzero")) return false;
     }
-    if (!checkField(err, raw[snapshot + 71] == spec.coins,
+    if (!checkField(err, raw[snapshot + 79] == spec.coins,
                     spec.id + ": snapshot coins mismatch")) return false;
     for (size_t i = 0; i < expectedDefeated.size(); ++i) {
-        if (!checkField(err, raw[snapshot + 72 + i] == expectedDefeated[i],
+        if (!checkField(err, raw[snapshot + 80 + i] == expectedDefeated[i],
                         spec.id + ": snapshot defeated progress mismatch")) return false;
     }
     for (size_t i = 0; i < 8; ++i) {
-        if (!checkField(err, raw[snapshot + 88 + i] == 0,
+        if (!checkField(err, raw[snapshot + 96 + i] == 0,
                         spec.id + ": snapshot opened chest bits nonzero")) return false;
     }
 
@@ -890,7 +890,7 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
             if (member.species == id) history |= 'O';
             if (member.species == static_cast<uint8_t>(id + 64)) history |= 0x80;
         }
-        if (!checkField(err, raw[snapshot + 96 + id] == history,
+        if (!checkField(err, raw[snapshot + 104 + id] == history,
                         spec.id + ": compendium mismatch")) return false;
     }
 

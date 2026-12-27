@@ -23,7 +23,7 @@ export function echoGrant(cart,addr){
 const flags=Object.fromEntries([...readFileSync(new URL('../../fxdata/generated/flags.hpp',import.meta.url),'utf8')
   .matchAll(/uint16_t (flag_\w+) = (\d+);/g)].map(([,key,value])=>[key,Number(value)]))
 function flag(key){
-  assert.ok(flags[key]>=0&&flags[key]<128,key)
+  assert.ok(flags[key]>=0&&flags[key]<192,key)
   return [flags[key]>>3,1<<(flags[key]&7)]
 }
 

@@ -539,14 +539,14 @@ inline void test_dewcap_journey(FxTest &test) {
     ok = menuSave();
     JOURNEY_CHECK(ok); // save
     SaveFile &snap = saveState;
-    uint8_t wire[72] = {};
+    uint8_t wire[80] = {};
     ok = saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, 72);
+    saveFileEncode(snap, 0, wire, 80);
     ok &= wire[0] == 69 && wire[1] == 30 &&
-          (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[16] == 0 &&
-          wire[17] == 0 && wire[18] != 255 && wire[21] == savedHP &&
-          wire[71] == 37;
-    JOURNEY_CHECK(ok); // save v12
+          (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[24] == 0 &&
+          wire[25] == 0 && wire[26] != 255 && wire[29] == savedHP &&
+          wire[79] == 37;
+    JOURNEY_CHECK(ok); // save v13
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(69, 30) &&

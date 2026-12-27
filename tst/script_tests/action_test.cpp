@@ -860,15 +860,14 @@ void battleTextGoldenTest(TestSuite &t) {
 
 // Exhaustive sweep over every addressable saved flag bit: set, clear, a true
 // guard and a false guard, each driven by the compiler-emitted (byte, mask)
-// operand pair. The generated allocation currently fills five bits of byte 0;
-// the sweep walks all eight bits so a byte crossing is covered by the same
-// form the generator emits.
+// operand pair, including the highest bit in each saved byte.
 void everyFlagBitOperandSweepTest(TestSuite &t) {
     Test test = Test(__func__);
     ScriptVm vm = {};
     uint8_t slot[128] = {};
-    const uint8_t bits = static_cast<uint8_t>(sizeof(FLAG_BIT_ARRAY) * 8);
-    for (uint8_t id = 0; id < bits; ++id) {
+    // The generated runtime array only covers flags used by the current map.
+    constexpr uint16_t bits = STORY_FLAG_BYTES * 8;
+    for (uint16_t id = 0; id < bits; ++id) {
         const uint8_t byteIndex = flagByte(id);
         const uint8_t mask = flagMask(id);
         // say {0}; set id; if id say {1}; clear id; if !id say {2};
@@ -883,6 +882,8 @@ void everyFlagBitOperandSweepTest(TestSuite &t) {
         };
         loadBody(slot, body, sizeof(body));
         resetState();
+        uint8_t flags[STORY_FLAG_BYTES] = {};
+        gameState.flags = flags;
         vm.runBody(slot, sizeof(body), EventFacts());
         test.assert(getFlagById(gameState, id), false,
                     "set then clear leaves the flag clear");
@@ -895,11 +896,12 @@ void everyFlagBitOperandSweepTest(TestSuite &t) {
                     "false guard on the cleared flag runs its say");
         // The neighbouring bits of the same byte are untouched by the pair.
         for (uint8_t other = 0; other < 8; ++other) {
-            if (other == id % 8 || flagByte(other) != byteIndex) continue;
+            if (other == id % 8) continue;
             test.assert(gameState.getFlag(byteIndex,
                                           static_cast<uint8_t>(1u << other)),
                         false, "the operand selects exactly one saved bit");
         }
+        gameState.flags = FLAG_BIT_ARRAY;
     }
     t.addTest(test);
 }

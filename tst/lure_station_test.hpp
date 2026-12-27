@@ -104,38 +104,38 @@ inline void LureStationContractTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
     test.assert(offsetof(SaveFile, flags), static_cast<size_t>(2), "flags offset 2");
-    test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(18), "party offset 18");
-    test.assert(offsetof(SaveFile, coins), static_cast<size_t>(71), "coins offset 71");
-    test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(160), "size 160");
-    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(16), "128 story bits");
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(12), "current save version");
+    test.assert(offsetof(SaveFile, partySlots), static_cast<size_t>(26), "party offset 26");
+    test.assert(offsetof(SaveFile, coins), static_cast<size_t>(79), "coins offset 79");
+    test.assert(static_cast<uint8_t>(sizeof(SaveFile)), static_cast<uint8_t>(168), "size 168");
+    test.assert(static_cast<uint8_t>(sizeof(SaveFile::flags)), static_cast<uint8_t>(24), "192 story bits");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(13), "current save version");
 
     SaveFile snap = emptySnapshot();
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i) snap.flags[i] = static_cast<uint8_t>(0x80 | i);
-    snap.coins = 0xFE; // one-byte wallet in the snapshot byte 71
+    snap.coins = 0xFE; // one-byte wallet in the snapshot byte 79
     test.assert(saveFileValid(snap), true, "valid flags + wallet snapshot");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(snap, 0, wire, SAVE_SNAPSHOT_BYTES);
     for (uint8_t i = 0; i < STORY_FLAG_BYTES; ++i)
         test.assert(wire[2 + i], snap.flags[i], "story flag byte round-trips");
-    test.assert(wire[71], 0xFE, "wire offset 71 wallet");
+    test.assert(wire[79], 0xFE, "wire offset 79 wallet");
     SaveFile decoded = {};
     saveFileDecode(wire, decoded);
     test.assert(decoded.coins, 0xFE, "wallet decode");
     test.assert(saveFileValid(decoded), true, "decoded snapshot validates");
 
     uint8_t seen[STORY_FLAG_BYTES] = {};
-    for (uint16_t id = 0; id < 128; ++id) {
-        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 128-bit limit");
+    for (uint16_t id = 0; id < 192; ++id) {
+        test.assert(id < STORY_FLAG_BYTES * 8, true, "flag inside 192-bit limit");
         const uint8_t byte = static_cast<uint8_t>(id / 8);
-        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 16");
+        test.assert(byte < STORY_FLAG_BYTES, true, "flag byte < 24");
         test.assert((flagMask(id) & (flagMask(id) - 1)) == 0, true, "single mask");
         test.assert((seen[byte] & flagMask(id)) == 0, true, "unique story flag");
         seen[byte] |= flagMask(id);
     }
     for (uint8_t bits : seen) test.assert(bits, static_cast<uint8_t>(0xff), "all bits used");
-    test.assert(flag_beta_complete < 128 && flag_shellstone_complete < 128 && flag_gift < 128 &&
-                flag_lesson < 128 && flag_started < 128, true, "generated flags < 128");
+    test.assert(flag_beta_complete < 192 && flag_shellstone_complete < 192 && flag_gift < 192 &&
+                flag_lesson < 192 && flag_started < 192, true, "generated flags < 192");
     suite.addTest(test);
 }
 
@@ -287,8 +287,8 @@ inline void LureStationDurableStateTest(TestSuite &suite) {
     test.assert(saveFileLoad(saved), true, "visit save loads");
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(saved, 0, wire, SAVE_SNAPSHOT_BYTES);
-    test.assert(wire[16], 0, "unused high flag byte");
-    test.assert(wire[17], 0, "unused final flag byte");
+    test.assert(wire[24], 0, "unused high flag byte");
+    test.assert(wire[25], 0, "unused final flag byte");
     test.assert(saveFileValid(saved), true, "saved visit validates");
     test.assert(saved.lures[lure], 4, "held lure stays in saved total");
     test.assert(saved.consumables[4], 2, "consumables captured");

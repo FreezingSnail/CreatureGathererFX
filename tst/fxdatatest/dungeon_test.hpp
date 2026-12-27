@@ -151,8 +151,8 @@ inline void test_dungeon(FxTest &test) {
     }
 
     // Representative FX tiles + player frames draw non-empty pixels.
-    { const uint16_t ids[12] = {498, 392, 537, 248, 250, 246, 247, 565, 143, 505, 550, 500};
-      for (uint8_t i = 0; i < 12; ++i) { clearBuffer(); Blit::draw(0, 0, 16, 16, tiles, FRAME(ids[i] - 1), Blit::OVERWRITE);
+    { static const uint16_t ids[12] PROGMEM = {498, 392, 537, 248, 250, 246, 247, 565, 143, 505, 550, 500};
+      for (uint8_t i = 0; i < 12; ++i) { clearBuffer(); Blit::draw(0, 0, 16, 16, tiles, FRAME(pgm_read_word(&ids[i]) - 1), Blit::OVERWRITE);
           test.expectEq(bufferNonzero() ? 1 : 0, 1, F("fx tile draws")); }
       for (uint8_t f = 0; f < 12; f += 3) { clearBuffer(); Blit::draw(0, 0, 16, 16, worldPlayerSprites + 4, FRAME(f), Blit::PLUSMASK);
           test.expectEq(bufferNonzero() ? 1 : 0, 1, F("player frame draws")); } }

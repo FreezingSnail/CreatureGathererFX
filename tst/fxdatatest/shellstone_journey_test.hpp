@@ -170,7 +170,7 @@ bool rebootLoad() {
 }
 
 void wireBytes(const SaveFile &snap, uint8_t *wire) {
-    saveFileEncode(snap, 0, wire, 72);
+    saveFileEncode(snap, 0, wire, 80);
 }
 
 #include "journey_routes.hpp"
@@ -305,21 +305,21 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // boss24 reminder closed
     JOURNEY_CHECK(leaveClub(44, 74));
 
-    // --- explicit SAVE on A1 shore, v12 offsets + reboot/reload -------------
+    // --- explicit SAVE on A1 shore, v13 offsets + reboot/reload -------------
     const uint8_t townHP = static_cast<uint8_t>(player.party[0].hp - 2);
     player.creatureHPs[0] = townHP;
     player.coins = 17;
     ok = menuSave();
     SaveFile &town = saveState;
-    uint8_t townWire[72] = {};
+    uint8_t townWire[80] = {};
     ok &= saveFileLoad(town);
     wireBytes(town, townWire);
     ok &= townWire[0] == 44 && townWire[1] == 74 &&
-          townWire[2] == 0x0B && townWire[16] == 0 &&
-          townWire[17] == 0 && townWire[18] != 255 &&
-          townWire[21] == townHP && townWire[24] == 1 &&
-          townWire[71] == 17;
-    JOURNEY_CHECK(ok); // town save v12 offsets
+          townWire[2] == 0x0B && townWire[24] == 0 &&
+          townWire[25] == 0 && townWire[26] != 255 &&
+          townWire[29] == townHP && townWire[32] == 1 &&
+          townWire[79] == 17;
+    JOURNEY_CHECK(ok); // town save v13 offsets
     ok = rebootLoad();
     StoreRecord townStarter = {};
     ok &= WorldEngine::location() == at(44, 74) &&
@@ -333,7 +333,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !LureStation::active() &&
           storeRead(storePartySlot(0), townStarter) && townStarter.id == 0;
-    JOURNEY_CHECK(ok); // town reboot restores v12
+    JOURNEY_CHECK(ok); // town reboot restores v13
 
     // The bridge requires a new press after the Trail victory.
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74);
@@ -547,22 +547,22 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // clear line closed
     JOURNEY_CHECK(leaveClub(36, 81));
 
-    // --- explicit SAVE on Bay shore, full v12 state + reboot/reload ---------
+    // --- explicit SAVE on Bay shore, full v13 state + reboot/reload ---------
     const uint8_t bayHP = static_cast<uint8_t>(player.party[0].hp - 4);
     player.creatureHPs[0] = bayHP;
     player.coins = 42;
     ok = menuSave();
     SaveFile &bay = saveState;
-    uint8_t bayWire[72] = {};
+    uint8_t bayWire[80] = {};
     ok &= saveFileLoad(bay);
     wireBytes(bay, bayWire);
     ok &= bayWire[0] == 36 && bayWire[1] == 81 &&
-          bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[16] == 0 &&
-          bayWire[17] == 0 && bayWire[18] != 255 &&
-          bayWire[21] == bayHP &&
-          bayWire[35 + LURE_ITEM] == 1 &&
-          bayWire[71] == 42;
-    JOURNEY_CHECK(ok); // Bay save v12 offsets
+          bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[24] == 0 &&
+          bayWire[25] == 0 && bayWire[26] != 255 &&
+          bayWire[29] == bayHP &&
+          bayWire[43 + LURE_ITEM] == 1 &&
+          bayWire[79] == 42;
+    JOURNEY_CHECK(ok); // Bay save v13 offsets
     ok = rebootLoad();
     StoreRecord bayStarter = {};
     ok &= WorldEngine::location() == at(36, 81) &&

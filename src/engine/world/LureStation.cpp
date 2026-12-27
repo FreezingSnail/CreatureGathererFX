@@ -1,3 +1,4 @@
+#include <avr/pgmspace.h>
 #include "LureStation.hpp"
 
 #include "LureZone.hpp"
@@ -29,7 +30,7 @@ uint8_t sTick = 0;
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
 const uint8_t kFixtureMask[2] = {0x0F, 0x01};
-const uint8_t kFixtureSpecies[24] = {
+const uint8_t kFixtureSpecies[24] PROGMEM = {
     9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9,
     10, 13, 12, 255, 255, 255, 255, 255, 255, 255, 255, 255,
 };
@@ -141,7 +142,7 @@ void routeData(uint8_t route, uint8_t out[5]) {
         return;
     }
     const uint8_t base = static_cast<uint8_t>(site * 12u + group * 3u);
-    for (uint8_t i = 0; i < 3; ++i) out[i] = kFixtureSpecies[base + i];
+    for (uint8_t i = 0; i < 3; ++i) out[i] = pgm_read_byte(&kFixtureSpecies[base + i]);
     out[3] = out[4] = 0xFF;
     // Trail Wind: Cloud is the one visitor that can draw Amber.
     if (route == 2) { out[3] = 1; out[4] = 12; }

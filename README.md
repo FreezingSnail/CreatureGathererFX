@@ -148,10 +148,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `a5b5d1a` or newer to build the field
+Use CreatureGathererTools commit `294bbca` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
-uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
+supports 192 progression flags in a 168-byte snapshot. Save version 13 starts fresh with earlier saves. To use a matching sibling checkout locally,
 run these commands from the game root.
 
 ```sh
