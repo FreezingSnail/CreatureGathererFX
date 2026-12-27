@@ -164,7 +164,7 @@ const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
     mv(Direction::RIGHT, 4), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
     mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 1),
+    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
     mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
 // A7 Fossil Grotto routes derived from the packed collision map.
 const uint8_t R_A7_REST[] PROGMEM = {
@@ -187,10 +187,11 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[14] PROGMEM = {
+const uint16_t A7_SCRIPTS[15] PROGMEM = {
     at(117, 72), at(130, 74), at(131, 74), at(132, 74),
     at(118, 76), at(125, 79), at(112, 80), at(135, 80),
-    at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69)};
+    at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69),
+    at(129, 71)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -403,7 +404,7 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 14; ++i) {
+                for (uint8_t i = 0; i < 15; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
                         mask |= static_cast<uint16_t>(1u << i);
                         known = true;
@@ -415,7 +416,7 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0x3FFF;
+    return mask == 0x7FFF;
 }
 
 #include "journey_routes.hpp"

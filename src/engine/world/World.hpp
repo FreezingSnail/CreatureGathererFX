@@ -72,7 +72,7 @@ class WorldEngine {
 #if defined(TEST) || defined(FX_READ_COUNTER)
     // LS1 fixture seam: a test-only local slot replaces the packed cart read
     // for the station journey; shipping builds compile it out.
-    static void setInteractionScriptForTest(const uint8_t *slot);
+    static void setInteractionScriptForTest(const uint8_t *slot, uint8_t bytes = 0);
     static void clearInteractionScriptForTest();
     static void setInteractionRequestForTest(const EventRequest &request);
     // Host/device proof of the global request consumer (P13): apply one

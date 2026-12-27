@@ -156,13 +156,13 @@ const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
     mv(Direction::RIGHT, 4), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
     mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 1),
+    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
     mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
 const uint8_t R_C_GATE_OUT[] PROGMEM = {
     mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
     mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
     mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 6), mv(Direction::UP, 1),
+    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
     mv(Direction::LEFT, 1), mv(Direction::UP, 15), mv(Direction::RIGHT, 3),
     mv(Direction::UP, 1), mv(Direction::RIGHT, 1), mv(Direction::UP, 1)};
 

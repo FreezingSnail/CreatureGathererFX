@@ -1284,6 +1284,26 @@ inline void WorldProgressTest(TestSuite &suite) {
     player = Player();
     gameState.state = GameState_t::WORLD;
     {
+        const uint8_t chestX[] = {43, 51, 91};
+        const uint8_t reward[] = {13, 14, 21};
+        for (uint8_t i = 0; i < 3; ++i) {
+            const uint16_t tile = (149u << 8) | chestX[i];
+            auto &stack = player.inventory.lures[reward[i]];
+            const uint8_t before = stack;
+            stack = item::COUNT_MAX;
+            test.assert(FieldSource::tryChest(tile), true, "harvest chest present");
+            test.assert(FieldSource::chestOpened(tile), false, "full bag preserves harvest");
+            FieldSource::dismiss();
+            stack = 0;
+            FieldSource::tryChest(tile);
+            test.assert(FieldSource::chestOpened(tile), true, "harvest claimed");
+            FieldSource::dismiss();
+            FieldSource::tryChest(tile);
+            test.assert(stack, 1, "one lure after retry and repeat");
+            stack = before;
+        }
+    }
+    {
         player.inventory.consumables[0] = 0;
         const uint8_t chestX[] = {92, 93, 108, 124};
         const uint8_t reward[] = {0, 0, 1, 2};

@@ -70,9 +70,9 @@ center door and press **A** to open Collection. Select a stored creature,
 then choose the party slot it should take. **B** cancels.
 
 To open the Questbook, choose **Compendium** and press **Right** on
-the section screen. Use **Up** and **Down** to browse quests and **B**
-to return. Each card shows a reward and the next action based on saved
-progress. Six Island Voices points to a missing local in any order.
+the section screen. Use **Up** and **Down** to browse 40 quests, **Left**
+and **Right** to jump ten entries and **B** to return. Each card shows a reward and the next action based on saved
+progress. Island Voices points to a missing local in any order.
 
 The Compendium tracks 128 creatures and 14 lures. Pick a section and use
 Up and Down to scroll one entry or Left and Right to jump ten. Unknown
@@ -148,7 +148,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `ded2a35` or newer to build the field
+Use CreatureGathererTools commit `a5b5d1a` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
@@ -484,6 +484,23 @@ respective badges. The Market City examiner awards Field Medic for
 solving all three rooms in any order. You can collect medicine later.
 Crystal and Fossil clubs give gathering tips.
 
+The left stair in Huskfield Club leads to Badge Hall. Ask the five desks
+about the Seed Bank switches, Salvage winches, Moon Garden rings, rare
+lure chests and hidden habitats. After reporting to Gran Dot, revisit
+Fay on Saltwind Bridge with the route stamps and island badge.
+
+Six landmarks reward a return trip. Each has a single gather or chest.
+If the lure stack is full, spend one and try again.
+
+| Landmark | Requires | Lure |
+|---|---|---|
+| Cider press | Amber Apple | Sap |
+| Tidal pool | Signal Bell | Pearl |
+| Inner grove | Heartseed | Honeycomb |
+| Prism seam | Echo Pearl | Quartz |
+| Meteor Hollow | Moon Garden cutting | Moonbloom |
+| Reef Sanctuary | Orrery | Scale |
+
 In Dewcap, find Mycologist Lin south of the Hollow Stump at (76,31).
 Bring news of the Heartseed bloom for a Quartz lure. Lin also credits
 a bloom you witnessed before meeting her.
@@ -498,9 +515,9 @@ at (29,218) to travel from the entrance side to (15,218).
 
 The three plates use map IDs 500–502. Their exact property combination is
 walkable, plantable and spare (0x25). Give each one an `on stand` script
-using flags, guards, stop and dialogue. The game runs it on manual arrival,
-ignores A on that square and leaves scripted walks alone. Keep other actions
-on separate tiles, since a plate does not consume returned VM requests.
+using flags, guards, dialogue or a warp. The game runs it on manual arrival,
+ignores A on that square and leaves scripted walks alone. A closed Seed
+Bank gate uses a warp to send the player back to the preceding tile.
 Ordinary stand scripts still require A.
 
 Both cellar entrances initialize the two prefix bits to 11. The sequence

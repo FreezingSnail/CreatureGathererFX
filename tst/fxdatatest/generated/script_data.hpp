@@ -5,16 +5,12 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 331, { 0x02, 0x5D, 0x29, 0x28 } },
-    { 332, { 0x02, 0x5F, 0x29, 0x1D } },
+    { 947, { 0x02, 0x9A, 0x76, 0x1D } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
-    { 1122, { 0x01, 0x15, 0x8D, 0x2E } },
+    { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
-    { 1518, { 0x02, 0x77, 0xC0, 0x1D } },
-    { 1550, { 0x02, 0x77, 0xC0, 0x1D } },
-    { 1551, { 0x02, 0x77, 0xC0, 0x1D } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 8;
+constexpr uint16_t scriptSlotFixtureCount = 4;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -158,6 +154,9 @@ constexpr uint8_t flag_zzzzzzzz_trial_roots = 120;
 constexpr uint8_t flag_zzzzzzzz_trial_vine = 121;
 constexpr uint8_t flag_zzzzzzzz_trial_vine_badge = 122;
 constexpr uint8_t flag_zzzzzzzz_trial_water = 123;
+constexpr uint8_t flag_zzzzzzzzzz_pick_12 = 124;
+constexpr uint8_t flag_zzzzzzzzzz_pick_17 = 125;
+constexpr uint8_t flag_zzzzzzzzzz_pick_20 = 126;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

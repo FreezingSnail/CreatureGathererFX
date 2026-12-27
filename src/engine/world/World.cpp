@@ -83,6 +83,7 @@ void startChallenge(uint8_t row) {
 const EventFacts kNoFacts;
 #if defined(TEST) || defined(FX_READ_COUNTER)
 const uint8_t *testInteractionScript = nullptr;
+uint8_t testInteractionBytes = 0;
 EventRequest testInteractionRequest = {};
 bool testInteractionRequestArmed = false;
 #endif
@@ -207,6 +208,11 @@ void readInteractionScript(uint24_t address, uint8_t *script, uint8_t length) {
     worldInteractionReadScript(address, script, length);
 #elif defined(FX_READ_COUNTER)
     if (testInteractionScript != nullptr) {
+        // Short fixture records have implicit zero padding to a full slot.
+        if (testInteractionBytes && testInteractionBytes < length) {
+            memset(script + testInteractionBytes, 0, length - testInteractionBytes);
+            length = testInteractionBytes;
+        }
         memcpy(script, testInteractionScript, length);
         testInteractionScript = nullptr;
         FxReadCounter::record();
@@ -414,7 +420,8 @@ uint8_t pickerButtons() {
 }
 
 #if defined(TEST) || defined(FX_READ_COUNTER)
-void WorldEngine::setInteractionScriptForTest(const uint8_t *slot) {
+void WorldEngine::setInteractionScriptForTest(const uint8_t *slot, uint8_t bytes) {
+    testInteractionBytes = bytes;
     testInteractionScript = slot;
 }
 void WorldEngine::clearInteractionScriptForTest() {

@@ -228,6 +228,52 @@ inline void OpenBayTest(TestRunner &runner) {
         }
     }
     suite.addTest(cider);
+    Test harvest("Six milestone harvests");
+    {
+        extern uint16_t flag_zzz_cider_apple, flag_signal_bell, flag_heartseed;
+        extern uint16_t flag_zzzzz_voice_pearl, flag_zzzz_moon_cutting, flag_reliquary_complete;
+        const auto use = [&](uint8_t x, uint8_t y, bool face, uint8_t tx = 0, uint8_t ty = 0) {
+            const auto here = To1D(x,y+face);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto result = vm.runLocal(slot, here, To1D(x,y), EventFacts());
+            assertRequest(harvest, result, tx ? EventRequestKind::Warp : EventRequestKind::None,
+                          tx, ty, 0, "harvest access");
+        };
+        const auto room = [&](uint8_t x, uint8_t y, uint16_t flag, uint8_t landing) {
+            resetState(To1D(x,y+1));
+            use(x,y,true);
+            use(x,y,false);
+            setFlagById(gameState, flag);
+            for (bool face : {false,true}) {
+                use(x,y,face,landing,150);
+                use(landing,151,false,x,y+1);
+            }
+        };
+        room(25,81,flag_signal_bell,43);
+        room(74,25,flag_heartseed,51);
+        room(129,71,flag_reliquary_complete,91);
+        const auto pick = [&](uint8_t x, uint8_t y, uint16_t flag, uint8_t itemId) {
+            resetState(To1D(x,y+1));
+            auto &stack = player.inventory.lures[itemId];
+            stack = 0;
+            use(x,y,true);
+            harvest.assert(stack, 0, "milestone still required");
+            setFlagById(gameState, flag);
+            stack = item::COUNT_MAX;
+            use(x,y,true);
+            stack = 0;
+            use(x,y,true);
+            harvest.assert(stack, 1, "retry after making room");
+            use(x,y,true);
+            harvest.assert(stack, 1, "only one harvest");
+        };
+        pick(29,49,flag_zzz_cider_apple,12);
+        pick(153,58,flag_zzzzz_voice_pearl,17);
+        pick(123,52,flag_zzzz_moon_cutting,20);
+    }
+    suite.addTest(harvest);
     Test trials("Badge Hall: clean runs, hidden habitats, rare finds and explicit claims");
     {
         extern uint16_t flag_zzzzzzzz_trial_vine, flag_zzzzzzzz_trial_cargo;
@@ -514,6 +560,16 @@ inline void OpenBayTest(TestRunner &runner) {
         talk(76,73,"Welcome home!");
         story.assert(has(flag_zzzzzz_story_dot), true, "expedition complete");
         talk(76,73,"Your journey");
+        extern uint16_t flag_witness_stamp;
+        talk(97,73,"The chart is safe!");
+        story.assert(dialogMenu.dialogCount, 2, "a Bay stamp is still missing");
+        setFlagById(gameState, flag_wind_stamp);
+        talk(97,73,"The chart is safe!");
+        story.assert(dialogMenu.dialogCount, 3, "all four club stamps recognized");
+        setFlagById(gameState, flag_witness_stamp);
+        talk(97,73,"The chart is safe!");
+        story.assert(dialogMenu.dialogCount, 4, "Fay recognizes the six islands");
+        story.assert(textString(dialogText(3)).find("Six islands") == 0, true, "island tribute");
     }
     suite.addTest(story);
 
@@ -568,6 +624,8 @@ inline void OpenBayTest(TestRunner &runner) {
         }
         use(120,60);
         moon.assert(has(flag_zzzz_moon_dawn), true, "early cutting credited");
+        moon.assert(dialogMenu.dialogCount, 1, "no stale Heartseed reminder");
+        moon.assert(textString(dialogText(0)).find("Dawn lure!") == 0, true, "Dawn offered");
         use(152,142);
         moon.assert(has(flag_zzzz_moon_lily), false, "failed storage permits retry");
         companionAllowed = true;
@@ -711,6 +769,8 @@ inline void OpenBayTest(TestRunner &runner) {
             }
             gameState.playerLocation = To1D(105,167);
             step(104,167,151,165);
+            dispatch(To1D(152,159), To1D(152,158), To1D(53,141));
+            step(53,142,152,159); // The entry mat allows an immediate retreat.
             dispatch(To1D(152,159), To1D(152,158), To1D(53,141));
             echo.assert(reachable(To1D(53,141),To1D(54,144)),false,"no walking around the rings");
             step(55,141,58,141);

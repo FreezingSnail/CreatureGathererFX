@@ -15,7 +15,7 @@ using namespace beta_area_fx_test_detail;
 
 // Real packed local face record on chunk 1 (player at 12,4 facing up to
 // 12,3): tag 2, x 12, y 3, body length 3, [Arena=26, bout 0, End].
-const uint8_t kArenaSlot[128] = {
+const uint8_t kArenaSlot[] = {
     2, 12, 3, 3,
     static_cast<uint8_t>(EventOpcode::Arena), 0,
     static_cast<uint8_t>(EventOpcode::End),
@@ -43,7 +43,7 @@ void prepareWorld() {
 }
 
 void triggerArena() {
-    WorldEngine::setInteractionScriptForTest(kArenaSlot);
+    WorldEngine::setInteractionScriptForTest(kArenaSlot, sizeof(kArenaSlot));
     pressA();
 }
 

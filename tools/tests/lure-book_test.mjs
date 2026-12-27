@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
+import {decodePng} from '../creature-sprite-export.mjs'
 import {lurePlan} from '../balance/lure-plan.mjs'
 
 const read=path=>readFileSync(new URL('../../'+path,import.meta.url))
@@ -61,6 +62,15 @@ test('quest cards follow live flag IDs and retain a distinct completion frame',(
       const page=bank.subarray(offset,offset+1024)
       assert.equal(page.length,1024)
       assert.ok(page.some(Boolean))
+      if (j===ids.length && quest.portrait) {
+        const {width,height,pixels}=decodePng(read('images/questbook/'+quest.portrait+'.png'))
+        assert.deepEqual([width,height],[48,48])
+        for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+          const i=4*(y*width+x)
+          const on=page[((14+y)>>3)*128+79+x] & (1<<((14+y)&7))
+          assert.equal(Boolean(on),pixels[i]>=128 && pixels[i+3]>=128,quest.title)
+        }
+      }
       cards.add(page.toString('base64'))
     }
     assert.equal(cards.size,ids.length+1,quest.title)

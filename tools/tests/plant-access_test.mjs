@@ -27,11 +27,15 @@ test('packed wild, finite stock and retired plot slots match the game',()=>{
     {item:12,x:21,y:25},
     {item:14,x:125,y:26},
     {item:20,x:27,y:29},
-    {item:15,x:48,y:71}
+    {item:15,x:48,y:71},
+    {item:12,x:29,y:49},
+    {item:17,x:153,y:58},
+    {item:20,x:123,y:52}
   ])
   assert.deepEqual(chests.filter(c=>c.item===5).map(c=>[c.x,c.y]),[[41,111],[18,215],[140,111],[115,186],[65,64],[103,45]])
   assert.deepEqual(Array.from({length:12},(_,i)=>chests.filter(c=>c.item===i).length),
     [0,0,4,0,0,6,0,0,3,0,0,4])
+  assert.deepEqual(chests.slice(-3).map(c=>[c.x,c.y,c.item]),[[43,149,13],[51,149,14],[91,149,21]])
 })
 
 test('guide, shop and arena have walkable approaches and matching scripts',()=>{

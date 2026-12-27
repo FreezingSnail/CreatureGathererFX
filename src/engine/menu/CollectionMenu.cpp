@@ -337,7 +337,11 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = uint8_t(Page::Sections);
             worldMenu.slotCursor = 0;
-        } else if ((edges & INVENTORY_MENU_UP) && index) openQuest(index - 1);
+        } else if ((edges & INVENTORY_MENU_LEFT) && index)
+            openQuest(index > 10 ? index - 10 : 0);
+        else if ((edges & INVENTORY_MENU_RIGHT) && index + 1 < questCount)
+            openQuest(index + 10 < questCount ? index + 10 : questCount - 1);
+        else if ((edges & INVENTORY_MENU_UP) && index) openQuest(index - 1);
         else if ((edges & INVENTORY_MENU_DOWN) && index + 1 < questCount) openQuest(index + 1);
         return true;
     }

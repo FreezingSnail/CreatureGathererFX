@@ -36,4 +36,7 @@ static const uint8_t treasureData[][3] PROGMEM = {
     {93, 134, 128}, // Clinic - Tonic
     {108, 134, 129}, // Mill - Salve
     {124, 134, 130}, // Herbalist - Elixir
+    {43, 149, 13}, // Tidal pool - Pearl
+    {51, 149, 14}, // Inner grove - Honeycomb
+    {91, 149, 21}, // Reef Sanctuary - Scale
 };

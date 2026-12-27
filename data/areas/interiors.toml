@@ -376,3 +376,54 @@ y = 145
 to = "huskfield-village"
 arrive_x = 49
 arrive_y = 10
+
+[[link]]
+from = "shellstone-bay"
+x = 25
+y = 81
+to = "interiors"
+arrive_x = 43
+arrive_y = 150
+flag = "flag_signal_bell"
+
+[[link]]
+from = "interiors"
+x = 43
+y = 151
+to = "shellstone-bay"
+arrive_x = 25
+arrive_y = 82
+
+[[link]]
+from = "dewcap-grove"
+x = 74
+y = 25
+to = "interiors"
+arrive_x = 51
+arrive_y = 150
+flag = "flag_heartseed"
+
+[[link]]
+from = "interiors"
+x = 51
+y = 151
+to = "dewcap-grove"
+arrive_x = 74
+arrive_y = 26
+
+[[link]]
+from = "fossil-grotto"
+x = 129
+y = 71
+to = "interiors"
+arrive_x = 91
+arrive_y = 150
+flag = "flag_reliquary_complete"
+
+[[link]]
+from = "interiors"
+x = 91
+y = 151
+to = "fossil-grotto"
+arrive_x = 129
+arrive_y = 72

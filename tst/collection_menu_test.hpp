@@ -221,7 +221,13 @@ void CollectionMenuTest(TestSuite &suite) {
         gameState.flags[0] = 255;
         press(INVENTORY_MENU_RIGHT);
         test.assert(render(), first + 2UL * 1024, "quest done card");
-        for (uint8_t i = 0; i < 40; ++i) press(INVENTORY_MENU_DOWN);
+        press(INVENTORY_MENU_RIGHT);
+        test.assert(render(), first + 40UL * 1024, "jump ten quest entries");
+        press(INVENTORY_MENU_LEFT);
+        test.assert(render(), first + 2UL * 1024, "jump back to first quest");
+        for (uint8_t i = 0; i < 4; ++i) press(INVENTORY_MENU_RIGHT);
+        test.assert(render(), first + 163UL * 1024, "jump clamps at last quest");
+        press(INVENTORY_MENU_DOWN);
         test.assert(render(), first + 163UL * 1024, "last quest with all seven steps done");
         gameState.flags[0] &= ~uint8_t(8);
         press(INVENTORY_MENU_UP);
