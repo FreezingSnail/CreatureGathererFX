@@ -319,7 +319,7 @@ test('packed names, moves, HP seeds and all evolution routes match the level-24 
 });
 
 test('all seven former plots are readable, non-walkable regional clues',()=>{
-  const signs=[[81,73],[32,75],[21,28],[72,28],[213,112],[180,148],[131,74]];
+  const signs=[[81,73],[32,75],[21,28],[72,28],[213,112],[181,148],[131,74]];
   for(const [x,y] of signs){
     const face=map.scripts.filter(s=>s.x===x && s.y===y && s.script.startsWith('on face;'));
     assert.equal(face.length,1);

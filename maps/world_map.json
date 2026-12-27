@@ -38364,11 +38364,11 @@
    0,
    0,
    271,
-   2,
+   443,
    112,
    545,
+   112,
    776,
-   443,
    210,
    342,
    210,
@@ -66244,7 +66244,7 @@
   },
   {
    "id": 64,
-   "x": 180,
+   "x": 181,
    "y": 148,
    "script": "on face; say {GATHER a Bell here|for Flickerfly.|Take it to Grotto.};"
   },

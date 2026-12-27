@@ -554,3 +554,21 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
 - Regenerated the shared atlas and verified all three views and both
   quest pointers. Cart, bridge.png and gate evidence under build/val.
   About five minutes elapsed, no worker. Archive retained under build.
+
+## 2026-12-27 · CreatureGathererFX-mer3 · Crystal Cuttings collection
+
+- Cleared the approach at (180,148), moved the Bell clue one tile east
+  and put the loose crystal on the west wall. Kept the box and B3 club.
+  The atlas shows all 13 storage doors and checks the tile below each.
+  Confirmed the previous map fails that check at the B1 door.
+- Built from a git archive to isolate unrelated pressure plate changes.
+  Gate 172920Z failed the new journey check because walking invalidates
+  the cached tile properties. Redrawing the map before A, as the game
+  does, passed 27/27 in the focused journey. Final gate with Ardens
+  20261227T173309Z-49867 passed all 60 suites and RAM (203 seconds).
+  The release HEX is unchanged. All 37 Open Bay and catalog tests passed.
+- Played the B1 cart in Ardens, swapped a reserve into slot one, saved,
+  reset and checked the assignment. Also read the clue and opened the
+  lure picker. No hardware run. Cart and screenshots under build/cuttings.
+  About eight minutes elapsed including both gates. No separate worker.
+- Shared atlas, Crystal map comparison and Crystal UI checks passed.

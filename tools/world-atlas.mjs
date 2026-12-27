@@ -15,10 +15,15 @@ fs.mkdirSync(file('journey'),{recursive:true});
 const {width,height} = world;
 assert.equal(raw.length,width*height*2);
 const props = Buffer.alloc(width*height);
-const crossings = new Set();
+const crossings = new Set(), services = [];
 for(let y=0;y<height;y++) for(let x=0;x<width;x++){
   const i=y*width+x, word=raw.readUInt16LE(i*2);
   assert.equal(word&1023,world.tiles[y][x],`Map mismatch at ${x},${y}. Run make gen.`);
+  if(word&0x2000){
+    assert.equal(raw.readUInt16LE((i+width)*2)&0x4400,0x0400,
+      `Collection doorway at ${x},${y} needs a safe approach from below`);
+    services.push([x,y,'Manage the party from your collection']);
+  }
   // Like the other travel previews, show routes after the local victory.
   // Keep the packed-map check above against the original, closed threshold.
   const route=(word&1023)-652;
@@ -49,7 +54,7 @@ if(fs.existsSync(file('journey/overview.png'))&&!fs.existsSync(file('journey/pro
 render('journey/overview.png',16,20,144,70);
 render('open-bay.png',8,16,160,72);
 const hero='data:image/png;base64,'+fs.readFileSync('images/Playerchibi_16x16.png').toString('base64');
-const links=[],sites=[],boxes=[],services=[],notes={},quests=json('data/questbook.json');
+const links=[],sites=[],boxes=[],notes={},quests=json('data/questbook.json');
 const unique=new Set();
 for(const {x,y,script} of [...world.scripts,...world.npcs]){
   if(!/^on (stand|face);/.test(script))continue;
@@ -70,7 +75,7 @@ for(const {x,y,script} of [...world.scripts,...world.npcs]){
   }
   if(/^on face; heal;/.test(script)&&y===9){
     assert.equal(raw.readUInt16LE((y*width+x+1)*2),783|0x2000);
-    services.push([x,y,'Heal the party'],[x+1,y,'Manage the party from your collection']);
+    services.push([x,y,'Heal the party']);
   }
   const source=script.match(/\b(station|field) (\d+);/);
   if(source?.[1]==='station')boxes[+source[2]]=[x,y];

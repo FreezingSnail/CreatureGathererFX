@@ -3,7 +3,7 @@
 // for A6 Crystal Cavern on the Open Bay packed cart: clean boot and ordinary
 // A1-A5 gate progress, locked Crystal ferry pre-victory, locked Moss Hollow
 // and Crystal Cliff Walk crossings, unlocked entry at (150,38)->(150,41),
-// local rest, clue sign, station 5 placement/reveal, dry wild-patch
+// B1 storage, B3 rest, clue sign, station 5 placement/reveal, dry wild-patch
 // battle and production GATHER, Cliff Walk tunnel, captain row 10 at
 // (219,34) victory once and cleared repeat, explicit SAVE/reload on the far
 // side, unlocked A6->A7 crossing with ungated return, ungated return to A5,
@@ -18,6 +18,7 @@
 #include "src/GameState.hpp"
 #include "src/engine/draw.h"
 #include "src/engine/menu/MenuIntent.hpp"
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/LureStation.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/World.hpp"
@@ -435,21 +436,28 @@ inline void test_crystal_journey(FxTest &test) {
           !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t28+entry
 
-    // --- A6 local rest, clue sign and immediate station 5 Reveal ------------
+    // --- A6 clue sign, collection doorway and station 5 Reveal ------------
     rngSeed(MISS_SEED);
     ok = followJourney(R_C_ENTRY_REST) &&
          WorldEngine::location() == at(181, 149);
 
-    ok &= walk(Direction::LEFT, 1) &&
-          WorldEngine::location() == at(180, 149);
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
     pressA();
     JOURNEY_CHECK(dialogMenu.peek());
     pressA();
+    ok &= walk(Direction::LEFT, 1) && walk(Direction::UP, 1) &&
+          WorldEngine::location() == at(180, 148);
+    JOURNEY_CHECK(ok);
+    drawMapFast(worldState());
+    face(Direction::UP);
+    JOURNEY_CHECK(pressA() && collectionMenuWorldPage() == CollectionPage::List);
+    menuEdge(B_BUTTON);
+    JOURNEY_CHECK(!collectionMenuWorldOpen());
+
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
-    ok &= walk(Direction::LEFT, 1) &&
-          WorldEngine::location() == at(179, 149);
+    ok = walk(Direction::DOWN, 1) && walk(Direction::LEFT, 1) &&
+         WorldEngine::location() == at(179, 149);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(A_BUTTON);
