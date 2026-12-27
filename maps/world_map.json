@@ -2438,7 +2438,7 @@
    0,
    0,
    231,
-   248,
+   132,
    249,
    249,
    250,
@@ -5470,9 +5470,9 @@
    22,
    64,
    331,
-   337,
+   132,
    2,
-   2,
+   330,
    2,
    2,
    330,
@@ -12413,7 +12413,7 @@
    146,
    146,
    146,
-   146,
+   78,
    336,
    340,
    340,
@@ -13193,7 +13193,7 @@
    146,
    146,
    337,
-   146,
+   364,
    146,
    146,
    146,
@@ -13280,14 +13280,14 @@
    28,
    28,
    28,
-   443,
+   39,
    28,
    431,
    431,
    431,
    431,
    28,
-   443,
+   78,
    28,
    28,
    28,
@@ -14863,7 +14863,7 @@
    452,
    453,
    331,
-   331,
+   426,
    280,
    280,
    331,
@@ -16154,7 +16154,7 @@
    29,
    28,
    28,
-   331,
+   132,
    280,
    280,
    331,
@@ -20762,7 +20762,7 @@
    210,
    210,
    210,
-   331,
+   330,
    112,
    112,
    112,
@@ -35359,10 +35359,10 @@
    0,
    498,
    360,
-   360,
+   78,
    65,
    360,
-   360,
+   248,
    360,
    498,
    226,
@@ -37495,10 +37495,10 @@
    226,
    226,
    237,
+   254,
    237,
    237,
-   237,
-   237,
+   254,
    237,
    237,
    237,
@@ -37506,14 +37506,14 @@
    238,
    251,
    237,
+   269,
    237,
    237,
    237,
+   254,
    237,
    237,
-   237,
-   237,
-   237,
+   254,
    226,
    0,
    0,
@@ -38534,10 +38534,10 @@
    0,
    0,
    231,
-   233,
+   246,
    234,
    419,
-   233,
+   132,
    251,
    235,
    0,
@@ -67224,7 +67224,7 @@
    "id": 335,
    "x": 19,
    "y": 73,
-   "script": "on face; if flag_windwatch_paid say {All boats home.|Our Beacon shines|at the lamp south|of the market.}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; set flag_windwatch_bram; if !flag_signal_bell say {Three boats lost|in this fog!|Ring the bell in|Sunken Works east.}; if !flag_signal_bell stop; set flag_zz_beacon; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.|Take this Beacon|to the lamp south|of the market.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|Boats made it home|thanks to you!|Take this Beacon|to the lamp south|of the market.};"
+   "script": "on face; if flag_windwatch_paid say {All boats home.|Beacon lamp south|of market. Pearl|at tidal pool!}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; set flag_windwatch_bram; if !flag_signal_bell say {Three boats lost|in this fog!|Ring the bell in|Sunken Works east.}; if !flag_signal_bell stop; set flag_zz_beacon; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.|Take this Beacon|to the lamp south|of the market.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|Boats made it home|thanks to you!|Take this Beacon|to the lamp south|of the market.};"
   },
   {
    "id": 336,
@@ -67272,7 +67272,7 @@
    "id": 343,
    "x": 76,
    "y": 31,
-   "script": "on face; if flag_woods_seed say {The new shoot|grew overnight!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|bloomed? Take this|Quartz lure to the|Grove box!};"
+   "script": "on face; if flag_woods_seed say {The new shoot|marks Inner Grove!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|opened the grove!|Take this Quartz|to the Grove box!};"
   },
   {
    "id": 344,
@@ -68154,7 +68154,7 @@
    "id": 490,
    "x": 52,
    "y": 29,
-   "script": "on face; if flag_zzzzzz_story_miri say {Miri knows? Good.|The ferry can run.}; set flag_zzzzzz_story_odo; if !flag_zzzzzz_story_miri say {Ferryman Odo here.|The ford is dry!|Tell Miri just|inside Dewcap.}; if flag_zzzzzzz_favor_gull stop; if !flag_witness_p20 stop; if !flag_wind_p5 stop; give_lure 18; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_gull; say {Tooth lure!|Thank you!};"
+   "script": "on face; if flag_reliquary_complete say {Reef Sanctuary|north of Fossil|has a Scale now!}; if flag_zzzzzz_story_miri say {Miri knows? Good.|The ferry can run.}; set flag_zzzzzz_story_odo; if !flag_zzzzzz_story_miri say {Ferryman Odo here.|The ford is dry!|Tell Miri just|inside Dewcap.}; if flag_zzzzzzz_favor_gull stop; if !flag_witness_p20 stop; if !flag_wind_p5 stop; give_lure 18; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_gull; say {Tooth lure!|Thank you!};"
   },
   {
    "id": 491,
@@ -68268,7 +68268,7 @@
    "id": 509,
    "x": 91,
    "y": 145,
-   "script": "on face; say {Badge Hall|Left to right:|Seeds, ship, moon,|lures, habitats.|A asks for a test.};"
+   "script": "on face; say {Badge Hall north|Seeds, ship, moon,|lures, habitats.|Museum south|A checks a case.};"
   },
   {
    "id": 510,
@@ -68539,6 +68539,120 @@
    "x": 33,
    "y": 81,
    "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {I lost my compass|by the anchor|west of here.}; if flag_zzzzzzzzzzz_museum_compass say {The needle still|points north!};"
+  },
+  {
+   "id": 555,
+   "x": 32,
+   "y": 51,
+   "script": "on face; if flag_zzzzzzzzzzz_museum_seed say {Empty grain bin.}; if flag_zzzzzzzzzzz_museum_seed stop; set flag_zzzzzzzzzzz_museum_seed; say {Found a|Petrified Seed!};"
+  },
+  {
+   "id": 556,
+   "x": 26,
+   "y": 48,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_seed say {That barrel east|of the press held|our first grain.}; if flag_zzzzzzzzzzz_museum_seed say {Hard as stone!|It can rest now.};"
+  },
+  {
+   "id": 557,
+   "x": 51,
+   "y": 21,
+   "script": "on face; if flag_zzzzzzzzzzz_museum_idol say {A damp stone.}; if flag_zzzzzzzzzzz_museum_idol stop; set flag_zzzzzzzzzzz_museum_idol; say {Found a|Forgotten Idol!};"
+  },
+  {
+   "id": 558,
+   "x": 49,
+   "y": 21,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_idol say {Lift the stone|two paces east.|Mind the mud.}; if flag_zzzzzzzzzzz_museum_idol say {Old reed spirit!|Look at that grin.};"
+  },
+  {
+   "id": 559,
+   "x": 119,
+   "y": 51,
+   "script": "on face; if flag_zzzzzzzzzzz_museum_fragment say {A clouded lens.}; if flag_zzzzzzzzzzz_museum_fragment stop; set flag_zzzzzzzzzzz_museum_fragment; say {Found a|Star Fragment!};"
+  },
+  {
+   "id": 560,
+   "x": 126,
+   "y": 51,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_fragment say {One star fell|into our old lens|west of here.}; if flag_zzzzzzzzzzz_museum_fragment say {A piece of sky|in your pocket!};"
+  },
+  {
+   "id": 561,
+   "x": 154,
+   "y": 57,
+   "script": "on face; if !flag_crystal_complete say {Beat the Crystal|captain first.}; if !flag_crystal_complete stop; if flag_zzzzzzzzzzz_museum_feather say {A cold crystal.}; if flag_zzzzzzzzzzz_museum_feather stop; set flag_zzzzzzzzzzz_museum_feather; say {Found a|Crystal Feather!};"
+  },
+  {
+   "id": 562,
+   "x": 155,
+   "y": 62,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_feather say {North of here,|a blue plume by|the prism seam.}; if flag_zzzzzzzzzzz_museum_feather say {That feather|rings like glass.};"
+  },
+  {
+   "id": 563,
+   "x": 119,
+   "y": 80,
+   "script": "on face; if !flag_fossil_complete say {Beat the Fossil|captain first.}; if !flag_fossil_complete stop; if !flag_zzz_tools_brush say {Need a Brush from|the Seed Bank.}; if !flag_zzz_tools_brush stop; if flag_zzzzzzzzzzz_museum_fang say {Clean bedrock.}; if flag_zzzzzzzzzzz_museum_fang stop; set flag_zzzzzzzzzzz_museum_fang; say {Found an|Ancient Fang!};"
+  },
+  {
+   "id": 564,
+   "x": 113,
+   "y": 9,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_fang say {Brush the rock|south of the|Ammonite Bed.}; if flag_zzzzzzzzzzz_museum_fang say {A tooth that big?|I prefer snails.};"
+  },
+  {
+   "id": 565,
+   "x": 13,
+   "y": 137,
+   "script": "on face; if !flag_fossil_complete say {Win seven clubs|to claim this.}; if !flag_fossil_complete stop; if flag_zzzzzzzzzzz_museum_watch say {A dusty shelf.}; if flag_zzzzzzzzzzz_museum_watch stop; set flag_zzzzzzzzzzz_museum_watch; say {Found a|Pocketwatch!};"
+  },
+  {
+   "id": 566,
+   "x": 10,
+   "y": 137,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_watch say {Still ticking on|the east shelf.|Can you hear it?}; if flag_zzzzzzzzzzz_museum_watch say {Right on time!|The ferry waits.};"
+  },
+  {
+   "id": 567,
+   "x": 89,
+   "y": 149,
+   "script": "on face; if !flag_reliquary_complete say {Win at Reliquary|to claim this.}; if !flag_reliquary_complete stop; if flag_zzzzzzzzzzz_museum_bell say {A quiet shrine.}; if flag_zzzzzzzzzzz_museum_bell stop; set flag_zzzzzzzzzzz_museum_bell; say {Found the Original|Gathering Bell!};"
+  },
+  {
+   "id": 568,
+   "x": 92,
+   "y": 149,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_bell say {Our first bell|lies at the west|shrine.}; if flag_zzzzzzzzzzz_museum_bell say {Hear that? Even|the reef sings.};"
+  },
+  {
+   "id": 569,
+   "x": 82,
+   "y": 145,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {Check the anchor|by Tide Fossil.}; if !flag_zzzzzzzzzzz_museum_compass stop; if !flag_zzzzzzzzzzz_museum_seed say {Try a barrel near|the cider press.}; if !flag_zzzzzzzzzzz_museum_seed stop; if !flag_zzzzzzzzzzz_museum_idol say {Look under a stone|by Reed Pool.}; if !flag_zzzzzzzzzzz_museum_idol stop; if !flag_zzzzzzzzzzz_museum_fragment say {Study the lens at|Meteor Hollow.}; if !flag_zzzzzzzzzzz_museum_fragment stop; say {Coast and grove|All four found!};"
+  },
+  {
+   "id": 570,
+   "x": 85,
+   "y": 145,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_feather say {Beat Crystal. Try|the prism seam.}; if !flag_zzzzzzzzzzz_museum_feather stop; if !flag_zzzzzzzzzzz_museum_fang say {Beat Fossil. Brush|south of the bed.}; if !flag_zzzzzzzzzzz_museum_fang stop; if !flag_zzzzzzzzzzz_museum_watch say {Saltwind Bridge|Check the shelf.}; if !flag_zzzzzzzzzzz_museum_watch stop; if !flag_zzzzzzzzzzz_museum_bell say {Reef Sanctuary|Search the shrine.}; if !flag_zzzzzzzzzzz_museum_bell stop; say {Expedition case|All four found!};"
+  },
+  {
+   "id": 571,
+   "x": 97,
+   "y": 145,
+   "script": "on face; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if !flag_heartseed say {Wake the sprouts|in Rootheart.}; if !flag_heartseed stop; if !flag_shellstone_complete say {Beat the captain|at Shellstone Bay.}; if !flag_shellstone_complete stop; if !flag_huskfield_complete say {Beat the captain|in Huskfield.}; if !flag_huskfield_complete stop; say {Roots and tides|All four earned!};"
+  },
+  {
+   "id": 572,
+   "x": 100,
+   "y": 145,
+   "script": "on face; if !flag_dewcap_complete say {Beat the captain|in Dewcap.}; if !flag_dewcap_complete stop; if !flag_crystal_complete say {Beat the captain|in Crystal.}; if !flag_crystal_complete stop; if !flag_fossil_complete say {Beat the captain|in Fossil Grotto.}; if !flag_fossil_complete stop; if !flag_reliquary_complete say {Beat the captain|at Reliquary.}; if !flag_reliquary_complete stop; say {Peak and hollow|All four earned!};"
+  },
+  {
+   "id": 573,
+   "x": 93,
+   "y": 145,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {Curator Mara|Cases hold clues!}; if !flag_zzzzzzzzzzz_museum_compass stop; say {Mara here. Your|compass still|points north!|Try all four cases}; if !flag_zzzzzzzzzzz_museum_seed stop; if !flag_zzzzzzzzzzz_museum_idol stop; if !flag_zzzzzzzzzzz_museum_fragment stop; if !flag_zzzzzzzzzzz_museum_feather stop; if !flag_zzzzzzzzzzz_museum_fang stop; if !flag_zzzzzzzzzzz_museum_watch stop; if !flag_zzzzzzzzzzz_museum_bell stop; if !flag_signal_bell stop; if !flag_heartseed stop; if !flag_shellstone_complete stop; if !flag_huskfield_complete stop; if !flag_dewcap_complete stop; if !flag_crystal_complete stop; if !flag_fossil_complete stop; if !flag_reliquary_complete stop; say {All 16 on display!|Your name is now|carved in brass.|Master Gatherer!};"
   }
  ],
  "trainers": [

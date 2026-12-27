@@ -187,11 +187,11 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[15] PROGMEM = {
+const uint16_t A7_SCRIPTS[16] PROGMEM = {
     at(117, 72), at(130, 74), at(131, 74), at(132, 74),
     at(118, 76), at(125, 79), at(112, 80), at(135, 80),
     at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69),
-    at(129, 71)};
+    at(129, 71), at(119, 80)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -404,7 +404,7 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 15; ++i) {
+                for (uint8_t i = 0; i < 16; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
                         mask |= static_cast<uint16_t>(1u << i);
                         known = true;
@@ -416,7 +416,7 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0x7FFF;
+    return mask == 0xFFFF;
 }
 
 #include "journey_routes.hpp"

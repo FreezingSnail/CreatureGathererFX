@@ -5,12 +5,14 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 976, { 0x02, 0x82, 0x79, 0x1D } },
+    { 230, { 0x02, 0x34, 0x1D, 0x41 } },
+    { 262, { 0x01, 0x34, 0x23, 0x10 } },
+    { 263, { 0x02, 0x37, 0x20, 0x1D } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
     { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 4;
+constexpr uint16_t scriptSlotFixtureCount = 6;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -157,7 +159,14 @@ constexpr uint8_t flag_zzzzzzzz_trial_water = 123;
 constexpr uint8_t flag_zzzzzzzzzz_pick_12 = 124;
 constexpr uint8_t flag_zzzzzzzzzz_pick_17 = 125;
 constexpr uint8_t flag_zzzzzzzzzz_pick_20 = 126;
-constexpr uint8_t flag_zzzzzzzzzzz_museum_compass = 127;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_bell = 127;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_compass = 128;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_fang = 129;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_feather = 130;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_fragment = 131;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_idol = 132;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_seed = 133;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_watch = 134;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

@@ -452,5 +452,140 @@
     ],
     "done": ["Salt ate the", "case. The needle still points north."],
     "portrait": "159-tarnished-compass"
+  },
+  {
+    "title": "Exhibit 02",
+    "reward": "Crystal Feather",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_feather", "Past Crystal captain,", "check the prism seam."]
+    ],
+    "done": ["Light splits", "into seven colors along the quill."],
+    "portrait": "160-crystal-feather"
+  },
+  {
+    "title": "Exhibit 03",
+    "reward": "Petrified Seed",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_seed", "Check the barrel east", "of the cider press."]
+    ],
+    "done": ["A stone seed", "from the first orchard here."],
+    "portrait": "161-petrified-seed"
+  },
+  {
+    "title": "Exhibit 04",
+    "reward": "Ancient Fang",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_fang", "Brush the rock south", "of the Ammonite Bed."]
+    ],
+    "done": ["Layers of shell", "hid this tooth for ages."],
+    "portrait": "162-ancient-fang"
+  },
+  {
+    "title": "Exhibit 05",
+    "reward": "Forgotten Idol",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_idol", "Lift a stone near", "the Reed Pool."]
+    ],
+    "done": ["Water has worn", "the tiny face smooth."],
+    "portrait": "163-forgotten-idol"
+  },
+  {
+    "title": "Exhibit 06",
+    "reward": "Star Fragment",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_fragment", "Study the old lens at", "Meteor Hollow."]
+    ],
+    "done": ["It fell on the", "night the moon flowers opened."],
+    "portrait": "164-star-fragment"
+  },
+  {
+    "title": "Exhibit 07",
+    "reward": "Pocketwatch",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_watch", "Check the shelf on", "Saltwind Bridge."]
+    ],
+    "done": ["The hands stop", "at high tide each day."],
+    "portrait": "165-collectors-pocketwatch"
+  },
+  {
+    "title": "Exhibit 08",
+    "reward": "Gathering Bell",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_bell", "Search the shrine at", "Reef Sanctuary."]
+    ],
+    "done": ["A soft ring", "once called a whole reef to shore."],
+    "portrait": "166-original-gathering-bell"
+  },
+  {
+    "title": "Exhibit 09",
+    "reward": "Lighthouse Lens",
+    "steps": [
+      ["flag_signal_bell", "Restore the signal at", "Sunken Works."]
+    ],
+    "done": ["This lens once", "lit the way home through fog."],
+    "portrait": "167-lighthouse-lens"
+  },
+  {
+    "title": "Exhibit 10",
+    "reward": "Heartseed",
+    "steps": [
+      ["flag_heartseed", "Wake the sprouts in", "Rootheart."]
+    ],
+    "done": ["Its roots run", "beneath the whole grove."],
+    "portrait": "168-heartseed"
+  },
+  {
+    "title": "Exhibit 11",
+    "reward": "Bay Crest",
+    "steps": [
+      ["flag_shellstone_complete", "Beat the captain in", "Shellstone Bay Club."]
+    ],
+    "done": ["Salt crystals", "cling to its scalloped rim."],
+    "portrait": "169-shellstone-crest"
+  },
+  {
+    "title": "Exhibit 12",
+    "reward": "Harvest Emblem",
+    "steps": [
+      ["flag_huskfield_complete", "Beat the captain in", "Huskfield Club."]
+    ],
+    "done": ["Woven from the", "first sheaf of the harvest."],
+    "portrait": "170-harvest-emblem"
+  },
+  {
+    "title": "Exhibit 13",
+    "reward": "Spore Medallion",
+    "steps": [
+      ["flag_dewcap_complete", "Beat the captain in", "Dewcap Club."]
+    ],
+    "done": ["The pale spots", "glow after a shower."],
+    "portrait": "171-spore-medallion"
+  },
+  {
+    "title": "Exhibit 14",
+    "reward": "Reliquary Crown",
+    "steps": [
+      ["flag_reliquary_complete", "Beat the captain in", "Reliquary Club."]
+    ],
+    "done": ["A tiny sky", "turns inside its brass rim."],
+    "portrait": "172-reliquary-crown"
+  },
+  {
+    "title": "Exhibit 15",
+    "reward": "Crystal Emblem",
+    "steps": [
+      ["flag_crystal_complete", "Beat the captain in", "Crystal Club."]
+    ],
+    "done": ["One clean cut", "reveals the mountain inside."],
+    "portrait": "173-crystal-insignia"
+  },
+  {
+    "title": "Exhibit 16",
+    "reward": "Fossil Seal",
+    "steps": [
+      ["flag_fossil_complete", "Beat the captain in", "Fossil Club."]
+    ],
+    "done": ["The mark of a", "shell from an ancient lake."],
+    "portrait": "174-fossil-seal"
   }
 ]

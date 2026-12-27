@@ -77,6 +77,10 @@ progress. Island Voices points to a missing local in any order.
 The museum begins on card 41. In Shellstone Bay, ask the sailor east
 of Tide Fossil about a missing compass. Face the anchor and press A.
 Finds reveal illustrated cards and take no space in your bag.
+Cards 41–48 track eight hidden finds. Cards 49–56 display milestones
+from Sunken Works, Rootheart and six captain wins. Take the left stair
+in Huskfield Club and face the cases on the south wall of Badge Hall
+for clues. Show all 16 exhibits to Curator Mara there.
 
 The Compendium tracks 128 creatures and 14 lures. Pick a section and use
 Up and Down to scroll one entry or Left and Right to jump ten. Unknown

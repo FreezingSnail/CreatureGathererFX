@@ -908,7 +908,96 @@ inline void OpenBayTest(TestRunner &runner) {
         inspect(To1D(29,82), To1D(30,82), "Found a Tarnished");
         inspect(To1D(30,81), To1D(30,82), "A rusty anchor");
         inspect(To1D(34,81), To1D(33,81), "The needle");
+        inspect(To1D(26,49), To1D(26,48), "That barrel");
+        inspect(To1D(32,50), To1D(32,51), "Found a");
+        inspect(To1D(32,50), To1D(32,51), "Empty grain");
+        inspect(To1D(26,49), To1D(26,48), "Hard as stone");
+        inspect(To1D(49,22), To1D(49,21), "Lift the stone");
+        inspect(To1D(51,22), To1D(51,21), "Found a");
+        inspect(To1D(51,22), To1D(51,21), "A damp stone");
+        inspect(To1D(49,22), To1D(49,21), "Old reed spirit");
+        inspect(To1D(126,52), To1D(126,51), "One star fell");
+        inspect(To1D(119,52), To1D(119,51), "Found a");
+        inspect(To1D(119,52), To1D(119,51), "A clouded lens");
+        inspect(To1D(126,52), To1D(126,51), "A piece of sky");
+
+        extern uint16_t flag_crystal_complete, flag_fossil_complete, flag_zzz_tools_brush, flag_reliquary_complete;
+        inspect(To1D(154,62), To1D(155,62), "North of here");
+        inspect(To1D(154,58), To1D(154,57), "Beat the Crystal");
+        setFlagById(gameState, flag_crystal_complete);
+        inspect(To1D(154,58), To1D(154,57), "Found a");
+        inspect(To1D(154,58), To1D(154,57), "A cold crystal");
+        inspect(To1D(154,62), To1D(155,62), "That feather");
+        inspect(To1D(114,9), To1D(113,9), "Brush the rock");
+        inspect(To1D(119,79), To1D(119,80), "Beat the Fossil");
+        inspect(To1D(10,138), To1D(10,137), "Still ticking");
+        inspect(To1D(13,138), To1D(13,137), "Win seven clubs");
+        setFlagById(gameState, flag_fossil_complete);
+        inspect(To1D(119,79), To1D(119,80), "Need a Brush");
+        setFlagById(gameState, flag_zzz_tools_brush);
+        inspect(To1D(119,79), To1D(119,80), "Found an");
+        inspect(To1D(119,79), To1D(119,80), "Clean bedrock");
+        inspect(To1D(114,9), To1D(113,9), "A tooth");
+        inspect(To1D(13,138), To1D(13,137), "Found a");
+        inspect(To1D(13,138), To1D(13,137), "A dusty shelf");
+        inspect(To1D(10,138), To1D(10,137), "Right on time");
+        inspect(To1D(92,150), To1D(92,149), "Our first bell");
+        inspect(To1D(89,150), To1D(89,149), "Win at Reliquary");
+        setFlagById(gameState, flag_reliquary_complete);
+        inspect(To1D(89,150), To1D(89,149), "Found the Original");
+        inspect(To1D(89,150), To1D(89,149), "A quiet shrine");
+        inspect(To1D(92,150), To1D(92,149), "Hear that");
         museum.assert(memcmp(&player.inventory, &bag, sizeof(bag)), 0, "finds leave bag intact");
+
+        // Badge Hall's south cases read existing progress on demand.
+        extern uint16_t flag_zzzzzzzzzzz_museum_compass, flag_zzzzzzzzzzz_museum_seed;
+        extern uint16_t flag_zzzzzzzzzzz_museum_idol, flag_zzzzzzzzzzz_museum_fragment;
+        extern uint16_t flag_zzzzzzzzzzz_museum_feather, flag_zzzzzzzzzzz_museum_fang;
+        extern uint16_t flag_zzzzzzzzzzz_museum_watch, flag_zzzzzzzzzzz_museum_bell;
+        extern uint16_t flag_heartseed, flag_woods_seed, flag_shellstone_complete;
+        extern uint16_t flag_huskfield_complete, flag_dewcap_complete, flag_crystal_complete;
+        extern uint16_t flag_fossil_complete, flag_reliquary_complete;
+        const uint16_t exhibits[] = {
+            flag_zzzzzzzzzzz_museum_compass, flag_zzzzzzzzzzz_museum_seed,
+            flag_zzzzzzzzzzz_museum_idol, flag_zzzzzzzzzzz_museum_fragment,
+            flag_zzzzzzzzzzz_museum_feather, flag_zzzzzzzzzzz_museum_fang,
+            flag_zzzzzzzzzzz_museum_watch, flag_zzzzzzzzzzz_museum_bell,
+            flag_signal_bell, flag_heartseed, flag_shellstone_complete, flag_huskfield_complete,
+            flag_dewcap_complete, flag_crystal_complete, flag_fossil_complete, flag_reliquary_complete};
+        const char *hints[] = {"Check the anchor", "Try a barrel", "Look under", "Study the lens",
+                               "Beat Crystal", "Beat Fossil", "Saltwind Bridge", "Reef Sanctuary",
+                               "Ring the bell", "Wake the sprouts", "Beat the captain", "Beat the captain",
+                               "Beat the captain", "Beat the captain", "Beat the captain", "Beat the captain"};
+        const uint8_t cases[] = {82, 85, 97, 100};
+        const char *filled[] = {"Coast and grove", "Expedition case", "Roots and tides", "Peak and hollow"};
+        for (int missing = 0; missing <= 16; ++missing) {
+            resetState(home);
+            for (int i = 0; i < 16; ++i)
+                if (i != missing) setFlagById(gameState, exhibits[i]);
+            for (int c = 0; c < 4; ++c) {
+                const auto x = cases[c];
+                inspect(To1D(x,144), To1D(x,145), c == missing / 4 ? hints[missing] : filled[c]);
+            }
+            inspect(To1D(93,144), To1D(93,145), missing == 0 ? "Curator Mara" : "Mara here.");
+            museum.assert(dialogMenu.dialogCount, uint8_t(missing == 0 ? 1 : missing == 16 ? 4 : 2),
+                          "inscription requires all sixteen exhibits");
+            if (missing == 16)
+                museum.assert(textString(dialogText(2)).find("All 16 on display!") == 0, true,
+                              "curator credits the collection");
+            else
+                museum.assert(getFlagById(gameState, exhibits[missing]), false, "viewing never grants an exhibit");
+        }
+        resetState(home);
+        setFlagById(gameState, flag_signal_bell);
+        setFlagById(gameState, flag_windwatch_paid);
+        inspect(To1D(19,74), To1D(19,73), "All boats home.");
+        museum.assert(textString(dialogText(1)).find("tidal pool") != std::string::npos, true, "pool clue");
+        setFlagById(gameState, flag_heartseed);
+        setFlagById(gameState, flag_woods_seed);
+        inspect(To1D(76,32), To1D(76,31), "The new shoot");
+        museum.assert(textString(dialogText(0)).find("Inner Grove") != std::string::npos, true, "grove clue");
+        setFlagById(gameState, flag_reliquary_complete);
+        inspect(To1D(52,30), To1D(52,29), "Reef Sanctuary");
     }
     suite.addTest(museum);
 
