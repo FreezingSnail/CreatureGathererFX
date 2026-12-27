@@ -279,3 +279,52 @@ y = 137
 to = "dewcap-grove"
 arrive_x = 54
 arrive_y = 42
+
+[[link]]
+from = "beta"
+x = 47
+y = 70
+to = "interiors"
+arrive_x = 82
+arrive_y = 136
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 81
+y = 137
+to = "beta"
+arrive_x = 47
+arrive_y = 71
+
+[[link]]
+from = "huskfield-village"
+x = 59
+y = 24
+to = "interiors"
+arrive_x = 98
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 97
+y = 137
+to = "huskfield-village"
+arrive_x = 59
+arrive_y = 25
+
+[[link]]
+from = "dewcap-grove"
+x = 109
+y = 26
+to = "interiors"
+arrive_x = 114
+arrive_y = 136
+
+[[link]]
+from = "interiors"
+x = 113
+y = 137
+to = "dewcap-grove"
+arrive_x = 109
+arrive_y = 27

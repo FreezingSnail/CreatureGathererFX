@@ -148,7 +148,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `f48b802` or newer to build the field
+Use CreatureGathererTools commit `0688757` or newer to build the field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 uses save version 12 and starts fresh with earlier saves. To use a matching sibling checkout locally,
@@ -460,6 +460,18 @@ room, and you can finish them in either order. Open the chest in the east,
 show Gil the Amber Apple after helping Bram and take the Caramel offering
 to the fir beside the basket west of the mill. Face the fir and press A
 to recruit SugarGlass.
+
+Three roadside rooms award medicine. The Meadow Field Clinic opens after
+the Trail captain. Take the ten-step route for Swift Steps. At the River
+Forks Mill Shed, use A to work the west winch three times and the east
+winch twice for Millwright. In the High Woods Herbalist's Hut, wake the
+top, bottom and west sprouts in order for Green Thumb. Leave and return
+to retry a challenge. Medicine chests pay once.
+
+Talk to the examiners in Trail, Huskfield and Dewcap clubs to claim the
+respective badges. The Market City examiner awards Field Medic for
+solving all three rooms in any order. You can collect medicine later.
+Crystal and Fossil clubs give gathering tips.
 
 In Dewcap, find Mycologist Lin south of the Hollow Stump at (76,31).
 Bring news of the Heartseed bloom for a Quartz lure. Lin also credits

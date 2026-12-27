@@ -647,6 +647,74 @@ inline void EventFixtureTest(TestRunner &runner) {
         talk("All boats home.", 2, true, true, 1);
     }
     suite.addTest(harbor);
+    Test desks("Club desks: missing clues, prior clears, explicit requests, one badge per trial");
+    {
+        extern uint16_t flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs;
+        extern uint16_t flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best;
+        extern uint16_t flag_zzz_won_clinic, flag_zzz_won_wheel, flag_zzz_won_herbs, flag_zzz_won_medic;
+        extern uint16_t flag_zzz_tools_brush, flag_zzz_tools_hook;
+        const uint16_t evidence[] = {flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs};
+        const uint16_t best[] = {flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best};
+        const uint16_t awards[] = {flag_zzz_won_clinic, flag_zzz_won_wheel, flag_zzz_won_herbs};
+        const uint8_t branches[] = {22, 54, 70};
+        const char *names[] = {"Swift Steps", "Millwright", "Green Thumb"};
+        const char *localHints[] = {"Meadow clinic.", "Mill Shed, Forks.", "High Woods hut."};
+        const char *missing[] = {"Try Meadow clinic.", "River Forks mill.", "Hut in High Woods."};
+        ScriptVm vm = {};
+        auto inspect = [&](uint8_t x, const char *expected, bool faced = true) {
+            const auto here = To1D(x, 10);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            uint8_t slot[128];
+            if (!loadSlot(desks, Chunk::chunkOfLocation(here), slot)) return;
+            auto r = vm.runLocal(slot, here, faced ? To1D(x,9) : here, EventFacts());
+            assertRequest(desks, r, EventRequestKind::None, 0, 0, 0, "examiner dialogue");
+            if (!faced) {
+                desks.assert(dialogMenu.dialogCount, uint8_t(0), "walking past is silent");
+            } else {
+                desks.assert(dialogMenu.dialogCount > 0, true, expected);
+                if (dialogMenu.dialogCount)
+                    desks.assert(textString(dialogText(0)).find(expected) != std::string::npos,
+                                 true, expected);
+            }
+        };
+        for (uint8_t mask = 0; mask < 8; ++mask) {
+            resetState(To1D(86,10));
+            for (uint8_t i = 0; i < 3; ++i)
+                if (mask & (1 << i)) setFlagById(gameState, evidence[i]);
+            inspect(86, "", false);
+            desks.assert(getFlagById(gameState, flag_zzz_won_medic), false, "no automatic award");
+            if (mask < 7) {
+                inspect(86, missing[!(mask & 1) ? 0 : !(mask & 2) ? 1 : 2]);
+                desks.assert(getFlagById(gameState, flag_zzz_won_medic), false, "missing a room");
+                for (uint8_t i = 0; i < 3; ++i) setFlagById(gameState, evidence[i]);
+            }
+            for (uint8_t i = 0; i < 3; ++i) {
+                inspect(branches[i], localHints[i]);
+                desks.assert(getFlagById(gameState, awards[i]), false, "clear alone is not a perfect run");
+            }
+            inspect(86, "Badge awarded!");
+            desks.assert(getFlagById(gameState, flag_zzz_won_medic), true, "three clears in any order");
+            inspect(86, "already earned.");
+            for (uint8_t i = 0; i < 3; ++i) setFlagById(gameState, best[i]);
+            for (uint8_t i = 0; i < 3; ++i) {
+                inspect(branches[i], "", false);
+                desks.assert(getFlagById(gameState, awards[i]), false, "other desks do not award");
+                inspect(branches[i], names[i]);
+                desks.assert(getFlagById(gameState, awards[i]), true, "prior perfect trial credited");
+                inspect(branches[i], "already earned.");
+            }
+        }
+        resetState(To1D(102,10));
+        inspect(102, "Find the Brush");
+        inspect(118, "Wreck Cove");
+        setFlagById(gameState, flag_zzz_tools_brush);
+        setFlagById(gameState, flag_zzz_tools_hook);
+        inspect(102, "Brush ready!");
+        inspect(118, "Fish the Bay");
+    }
+    suite.addTest(desks);
+
     Test gear("Field tools: Kit, Seed Bank, Salvage Hold and all 11 gate checks");
     {
         extern uint16_t flag_zzz_tools_brush, flag_zzz_tools_hook, flag_zzz_tools_rod;

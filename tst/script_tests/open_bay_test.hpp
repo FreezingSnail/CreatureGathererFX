@@ -229,6 +229,78 @@ inline void OpenBayTest(TestRunner &runner) {
     }
     suite.addTest(cider);
 
+    Test roadside("Roadside medicine rooms, mistakes and clean retries");
+    {
+        extern uint16_t flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs;
+        extern uint16_t flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best;
+        extern uint16_t flag_zzz_visit_dirty;
+        const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
+        const auto act = [&](uint16_t here, uint16_t target, uint16_t dest, const char *line = nullptr) {
+            const auto label = line ? line : "room travel";
+            roadside.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, label);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(roadside, r, dest ? EventRequestKind::Warp : EventRequestKind::None,
+                          dest & 255, dest >> 8, 0, label);
+            roadside.assert(dialogMenu.dialogCount, line ? 1 : 0, label);
+            if (line) roadside.assert(textString(dialogText(0)).find(line) == 0, true, label);
+        };
+        const auto step = [&](uint16_t p) {
+            roadside.assert(TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE, true, "automatic");
+            act(p, p, 0);
+        };
+        resetState(home);
+        act(To1D(47,71), To1D(47,70), 0, "Beat the Trail");
+        setFlagById(gameState, kFlagBetaComplete);
+        const uint16_t doors[] = {To1D(47,70), To1D(59,24), To1D(109,26)};
+        const uint16_t done[] = {flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs};
+        const uint16_t best[] = {flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best};
+        for (uint8_t room = 0; room < 3; ++room) {
+            const uint8_t x = 80 + 16 * room;
+            for (uint8_t round = 0; round < 3; ++round) {
+                const bool clean = round == 1;
+                const auto result = clean ? "Clean run!" : "Medicine ready!";
+                const auto vault = To1D(x+13,135);
+                act(doors[room] + (clean ? 0 : 256), doors[room], To1D(x+2,136));
+                roadside.assert(has(flag_zzz_visit_dirty), false, "fresh attempt");
+                if (room == 0) {
+                    if (!clean) {
+                        step(To1D(82,135));
+                        for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
+                        act(To1D(89,133), To1D(89,133), 0, "One before two!");
+                        for (auto p : {To1D(89,134), To1D(87,134), To1D(85,134), To1D(84,135)}) step(p);
+                    }
+                    for (auto p : {To1D(83,136), To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
+                    act(To1D(89,133), To1D(89,133), vault, result);
+                } else if (room == 1) {
+                    if (!clean) act(To1D(105,135), To1D(105,134), 0, "Push east first.");
+                    for (auto line : {"East 1.", "East 2.", "East 3."})
+                        act(To1D(98,136), To1D(98,135), 0, line);
+                    if (!clean) act(To1D(98,136), To1D(98,135), 0, "East limit!");
+                    act(To1D(105,135), To1D(105,134), 0, "North 1.");
+                    act(To1D(105,135), To1D(105,134), vault, result);
+                } else {
+                    if (!clean) {
+                        act(To1D(116,136), To1D(116,137), 0, "Top first!");
+                        act(To1D(113,136), To1D(113,135), 0, "Start at the top.");
+                    }
+                    act(To1D(116,134), To1D(116,133), 0, "Top awake.");
+                    act(To1D(116,136), To1D(116,137), 0, "Bottom awake.");
+                    act(To1D(113,136), To1D(113,135), vault, result);
+                }
+                roadside.assert(has(done[room]), true, "medicine access");
+                roadside.assert(has(best[room]), round != 0, "clean result persists across later mistakes");
+                act(To1D(x+13,136), To1D(x+13,136), To1D(x+2,136));
+                if (!room) step(To1D(81,136));
+                act(To1D(x+1,137), To1D(x+1,137), doors[room]+256);
+            }
+        }
+    }
+    suite.addTest(roadside);
+
+
     resetState(home);
     suite.addTest(test);
     runner.addTestSuite(suite);

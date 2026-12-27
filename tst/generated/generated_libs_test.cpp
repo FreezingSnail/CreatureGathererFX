@@ -1016,7 +1016,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     constexpr int BOX_X = 78, BOX_Y = 73;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 191; // Trail, both piers and Saltwind gatehouse approach
+    constexpr std::size_t TOWN_CELLS = 192; // Includes the Meadow clinic threshold.
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {

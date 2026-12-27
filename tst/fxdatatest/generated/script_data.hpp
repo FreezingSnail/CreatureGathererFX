@@ -5,14 +5,9 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 359, { 0x02, 0x3B, 0x2D, 0x28 } },
-    { 1229, { 0x02, 0x6F, 0x9B, 0x1D } },
-    { 1230, { 0x02, 0x6F, 0x9B, 0x1D } },
-    { 1256, { 0x02, 0x44, 0x9D, 0x1D } },
-    { 1261, { 0x02, 0x6F, 0x9B, 0x1D } },
-    { 1385, { 0x02, 0x4A, 0xAD, 0x1D } },
+    { 78, { 0x01, 0x73, 0x0B, 0x04 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 6;
+constexpr uint16_t scriptSlotFixtureCount = 1;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -87,6 +82,22 @@ constexpr uint8_t flag_zzz_tools_open = 51;
 constexpr uint8_t flag_zzz_tools_prior = 52;
 constexpr uint8_t flag_zzz_tools_rod = 53;
 constexpr uint8_t flag_zzz_tools_west = 54;
+constexpr uint8_t flag_zzz_visit_a = 55;
+constexpr uint8_t flag_zzz_visit_b = 56;
+constexpr uint8_t flag_zzz_visit_c = 57;
+constexpr uint8_t flag_zzz_visit_clinic = 58;
+constexpr uint8_t flag_zzz_visit_clinic_best = 59;
+constexpr uint8_t flag_zzz_visit_d = 60;
+constexpr uint8_t flag_zzz_visit_dirty = 61;
+constexpr uint8_t flag_zzz_visit_e = 62;
+constexpr uint8_t flag_zzz_visit_herbs = 63;
+constexpr uint8_t flag_zzz_visit_herbs_best = 64;
+constexpr uint8_t flag_zzz_visit_wheel = 65;
+constexpr uint8_t flag_zzz_visit_wheel_best = 66;
+constexpr uint8_t flag_zzz_won_clinic = 67;
+constexpr uint8_t flag_zzz_won_herbs = 68;
+constexpr uint8_t flag_zzz_won_medic = 69;
+constexpr uint8_t flag_zzz_won_wheel = 70;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

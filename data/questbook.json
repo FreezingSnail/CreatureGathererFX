@@ -99,6 +99,45 @@
     "done": ["Face a dig with bait.", "Try Acorn at the roots."]
   },
   {
+    "title": "First aid drill",
+    "reward": "Swift Steps",
+    "steps": [
+      ["flag_zzz_visit_clinic_best", "Clear the Meadow clinic", "in ten steps."],
+      ["flag_zzz_won_clinic", "Ask the examiner at", "Trail Club."]
+    ],
+    "done": ["Ten steps. No detours.", "The ward is ready."]
+  },
+  {
+    "title": "Five good pushes",
+    "reward": "Millwright",
+    "steps": [
+      ["flag_zzz_visit_wheel_best", "River Forks mill. Push", "east 3, then north 2."],
+      ["flag_zzz_won_wheel", "Ask the examiner at", "Huskfield Club."]
+    ],
+    "done": ["Five pushes put the", "mill back to work."]
+  },
+  {
+    "title": "Careful picking",
+    "reward": "Green Thumb",
+    "steps": [
+      ["flag_zzz_visit_herbs_best", "High Woods hut. Wake", "top, bottom, west."],
+      ["flag_zzz_won_herbs", "Ask the examiner at", "Dewcap Club."]
+    ],
+    "done": ["Every sprout woke up", "on the first try."]
+  },
+  {
+    "title": "Medicine run",
+    "unordered": true,
+    "reward": "Field Medic",
+    "steps": [
+      ["flag_zzz_visit_clinic", "Solve all three rooms.", "Try the Meadow clinic."],
+      ["flag_zzz_visit_wheel", "Solve all three rooms.", "Try River Forks mill."],
+      ["flag_zzz_visit_herbs", "Solve all three rooms.", "Try the High Woods hut."],
+      ["flag_zzz_won_medic", "Claim your badge at", "the Market City Club."]
+    ],
+    "done": ["You solved all three", "medicine rooms."]
+  },
+  {
     "title": "Island voices",
     "unordered": true,
     "reward": "Island badge",

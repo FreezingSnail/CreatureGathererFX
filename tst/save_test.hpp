@@ -1283,6 +1283,28 @@ inline void WorldProgressTest(TestSuite &suite) {
     fresh();
     player = Player();
     gameState.state = GameState_t::WORLD;
+    {
+        player.inventory.consumables[0] = 0;
+        const uint8_t chestX[] = {92, 93, 108, 124};
+        const uint8_t reward[] = {0, 0, 1, 2};
+        for (uint8_t i = 0; i < 4; ++i) {
+            const uint16_t tile = (134u << 8) | chestX[i];
+            auto &stack = player.inventory.consumables[reward[i]];
+            const uint8_t before = stack;
+            stack = item::COUNT_MAX;
+            test.assert(FieldSource::tryChest(tile), true, "roadside chest present");
+            test.assert(FieldSource::chestOpened(tile), false, "no loss on full stack");
+            FieldSource::dismiss();
+            stack = before;
+            FieldSource::tryChest(tile);
+            test.assert(FieldSource::chestOpened(tile), true, "roadside chest claimed");
+            FieldSource::dismiss();
+            FieldSource::tryChest(tile);
+            test.assert(stack, before + 1, "one medicine even after repeat");
+        }
+        test.assert(player.inventory.consumables[0], 2, "both Clinic tonics");
+        player.inventory.consumables[0] = 0;
+    }
     constexpr uint16_t locker = (123u << 8) | 23;
     constexpr uint16_t pipe = (111u << 8) | 41;
     player.inventory.consumables[0] = item::COUNT_MAX;

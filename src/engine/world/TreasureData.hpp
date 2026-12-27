@@ -32,4 +32,8 @@ static const uint8_t treasureData[][3] PROGMEM = {
     {55, 58, 130}, // Keel chest - Elixir
     {122, 59, 11}, // Basalt chest - Acorn
     {116, 50, 135}, // Crater cache - Crystal
+    {92, 134, 128}, // Clinic - Tonic
+    {93, 134, 128}, // Clinic - Tonic
+    {108, 134, 129}, // Mill - Salve
+    {124, 134, 130}, // Herbalist - Elixir
 };
