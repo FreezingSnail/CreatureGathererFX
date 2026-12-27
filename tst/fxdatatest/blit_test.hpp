@@ -13,7 +13,7 @@ constexpr uint16_t lastTile = (maskedFont - tiles) / 32 - 1;
  {127,0,16,16,tiles,f,0}, {0,-7,16,16,tiles,f,0}, {0,3,16,16,tiles,f,0}, \
  {0,60,16,16,tiles,f,0}, {-15,-15,16,16,tiles,f,0}
 const DrawCase draws[] PROGMEM = {
-    TILE_CASES(0), TILE_CASES(lastTile),
+    TILE_CASES(0), TILE_CASES(847), TILE_CASES(lastTile),
     {56,24,16,16,characterSheet,0,0},
     {0,0,32,32,NewecreatureSprites,0,1}, {96,0,32,32,NewecreatureSprites,0,1},
     {-31,5,32,32,NewecreatureSprites,0,1}, {100,40,32,32,NewecreatureSprites,0,1},
@@ -37,13 +37,14 @@ inline uint16_t crc() {
     return value;
 }
 // CRC-16/Modbus, initial 0xFFFF, captured from full-buffer SpritesU parity.
-// The second seven cases draw the last sheet frame (GID 848 = pool atlas cell
-// 79 after the W0-2 library append), recomputed against the sheet's frame
-// bytes. Fractional-height glyph cases use the independent pixel reference
+// The second set draws the pool at GID 848. The third clips the final
+// white frame of the Market sheet against the screen edges.
+// Fractional-height glyph cases use the independent pixel reference
 // because the retired renderer discarded h < 8 (including the frame stride).
 const uint16_t drawCrcs[] PROGMEM = {
     54462,54462,54462,54462,54462,54462,54462,
     63019,44539,54712,28013,10907,40131,30847,
+    55553,44539,58685,37533,45721,26178,30847,
     62304,21188,13354,45998,19120,23821,29400,4863,48110,34405
 };
 const uint16_t rectCrcs[] PROGMEM = {45310,33433,2296,16460,26057};

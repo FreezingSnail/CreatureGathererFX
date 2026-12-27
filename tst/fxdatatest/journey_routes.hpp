@@ -72,11 +72,48 @@ const uint8_t CRYSTAL_REVISIT[] PROGMEM = {
     D(1), PORTAL(18, 75),
     0xff};
 
+// From High Woods through the west gate and out the east gate to Moss Hollow.
+const uint8_t R_A5_MOSS[] PROGMEM = {
+    R(6), PORTAL(186, 114),
+    R(15), R(15), R(5), U(1), PORTAL(132, 29),
+    R(3), D(2), R(2), D(1), R(2), D(4), R(5), D(1), R(1), D(1), R(5),
+    0xff};
+
+// Return from the locked Moss Hollow gate to the Market Club.
+const uint8_t R_MOSS_BOSS[] PROGMEM = {
+    U(2), L(4), U(2), L(5), U(3), L(6), U(2), L(3), U(1), PORTAL(221, 114),
+    L(4), U(5), R(3),
+    0xff};
+
+const uint8_t R_BOSS_MOSS[] PROGMEM = {
+    L(3), D(5), R(4), U(1), PORTAL(132, 29),
+    R(3), D(2), R(2), D(1), R(2), D(4), R(5), D(1), R(1), D(1), R(5),
+    0xff};
+
+// Market journey detour via rest bench, shop, tower and Courier Gale.
+const uint8_t R_AFTER_WILD[] PROGMEM = {
+    R(3), PORTAL(186, 114), R(15), R(11), U(1), 0xff};
+const uint8_t R_TO_SHOP[] PROGMEM = {
+    D(1), L(15), L(7), U(4), R(3), U(1), 0xff};
+const uint8_t R_TO_TOWER[] PROGMEM = {
+    D(1), L(3), D(4), R(15), R(8), U(3), L(1), U(1), 0xff};
+const uint8_t R_TO_COURIER[] PROGMEM = {
+    D(1), R(1), D(2), 0xff};
+const uint8_t R_TO_MOSS[] PROGMEM = {
+    D(1), R(6), U(1), PORTAL(132, 29),
+    R(3), D(2), R(2), D(1), R(2), D(4), R(5), D(1), R(1), D(1), R(5),
+    0xff};
+
 // Start at (81, 76).
 const uint8_t GROTTO_REVISIT[] PROGMEM = {
     R(2), D(4), PORTAL(124, 37),
-    // Cliff Walk ferry, then Windward, Briar and Wreck Cove.
-    U(5), R(1), U(1), R(15), R(1), D(3), R(5), D(2), R(4), D(2), PORTAL(150, 41),
+    // Check the harbour in both directions, then visit the museum.
+    U(5), PORTAL(203, 125), D(1), PORTAL(124, 33), U(1), PORTAL(203, 125),
+    U(11), R(2), U(4), L(2), U(1), PORTAL(235, 117),
+    D(2), PORTAL(203, 110),
+    // East gate, then Cliff Walk ferry to the islands.
+    R(2), D(4), R(15), R(1), U(1), PORTAL(132, 29),
+    R(3), D(2), R(2), D(1), R(2), D(4), R(5), D(1), R(1), D(1), R(5), PORTAL(150, 41),
     L(1), D(1), L(3), D(15), L(1), D(1), L(5), D(2), L(1), D(2), PORTAL(74, 64),
     U(1), L(8), D(1),
     // Turn north beside Diver Una at (67,64).
@@ -84,9 +121,10 @@ const uint8_t GROTTO_REVISIT[] PROGMEM = {
     R(3), D(1), R(1), D(4), L(2), D(2), L(2), D(2), L(2), U(1), L(6), D(1), L(5), D(1), L(6), U(8), R(1),
     L(1), D(6), R(2), D(1), R(1), D(1), R(8), U(1), R(1), U(1), R(5), D(1), R(5), D(4), R(2), D(7),
     PORTAL(139, 61), U(1), R(7), U(6), R(4), U(14), PORTAL(150, 37),
-    // Rejoin the route west at (125, 31).
-    L(6), U(1), L(5), U(4), L(2), U(1), L(12),
-    U(4), L(9), D(1), L(4), PORTAL(109, 28),
+    // Cross Market in reverse and leave through the west gate.
+    U(1), L(4), U(2), L(5), U(3), L(6), U(2), L(3), U(1), PORTAL(221, 114),
+    L(15), L(15), L(5), U(1), PORTAL(119, 29),
+    L(1), U(1), L(6), PORTAL(109, 28),
     L(1), D(2), L(5), U(3), L(6), D(4), L(6), U(1), L(2), U(1), L(9),
     D(2), L(1), D(1), L(3), D(1), L(11), U(3), L(1), PORTAL(61, 30),
     L(2), U(4), L(4), D(4), L(3), D(5), PORTAL(113, 80),

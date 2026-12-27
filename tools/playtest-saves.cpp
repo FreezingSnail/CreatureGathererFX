@@ -449,7 +449,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_market", "Market City",
-            "At (114,28). Train Billow for the Market trio. Use a Sponge for Cuircuit or DRAW a Battery.",
+            "Walk east through the west gate. Cross the boulevard for the docks or head northeast for the Tower.",
             "market", "region", 114, 28);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,

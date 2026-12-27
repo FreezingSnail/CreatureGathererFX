@@ -111,30 +111,6 @@ const uint8_t R_BOSS_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
-const uint8_t R_AFTER_WILD[] PROGMEM = {
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 9), mv(Direction::DOWN, 2),
-    mv(Direction::RIGHT, 3)};
-const uint8_t R_TO_SHOP[] PROGMEM = {
-    mv(Direction::LEFT, 3), mv(Direction::UP, 2), mv(Direction::LEFT, 2)};
-const uint8_t R_TO_COURIER[] PROGMEM = {
-    mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 2)};
-const uint8_t R_TO_MOSS[] PROGMEM = {
-    mv(Direction::UP, 3), mv(Direction::RIGHT, 6), mv(Direction::UP, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 11),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 4), mv(Direction::DOWN, 2), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 4), mv(Direction::LEFT, 4), mv(Direction::DOWN, 3)};
-const uint8_t R_MOSS_BOSS[] PROGMEM = {
-    mv(Direction::UP, 2), mv(Direction::LEFT, 4), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 5), mv(Direction::UP, 3), mv(Direction::LEFT, 9),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 15), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 2)};
-const uint8_t R_BOSS_MOSS[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 9),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 5)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -484,16 +460,16 @@ inline void test_market_journey(FxTest &test) {
 
     // --- local rest and clue sign -------------------------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_AFTER_WILD)) &&
-         gameState.playerLocation == at(128, 29);
+    ok = followJourney(R_AFTER_WILD) &&
+         gameState.playerLocation == at(212, 113);
     player.creatureHPs[0] = 1;
-    face(Direction::DOWN);
-    ok &= pressA() && gameState.playerLocation == at(128, 29) &&
+    face(Direction::UP);
+    ok &= pressA() && gameState.playerLocation == at(212, 113) &&
           player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
     pressA();
     JOURNEY_CHECK(ok); // rest
 
-    ok = walk(Direction::LEFT, 1) && gameState.playerLocation == at(127, 29);
+    ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(213, 113);
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // clue sign
@@ -503,7 +479,7 @@ inline void test_market_journey(FxTest &test) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM8, 1);
 
     // --- station 4 immediate Reveal, choice and KEEP ------------------------
-    ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(128, 29);
+    ok = walk(Direction::RIGHT, 1) && gameState.playerLocation == at(214, 113);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(DOWN_BUTTON); // rows [item5,item7]: select item 7
@@ -518,7 +494,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM8) == 0;
-    ok &= gameState.playerLocation == at(128, 29) &&
+    ok &= gameState.playerLocation == at(214, 113) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
     JOURNEY_CHECK(ok); // immediate Reveal
@@ -554,8 +530,8 @@ inline void test_market_journey(FxTest &test) {
 
     // --- shop interior open/exit and return mat ------------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TO_SHOP)) &&
-         gameState.playerLocation == at(123, 27);
+    ok = followJourney(R_TO_SHOP) &&
+         gameState.playerLocation == at(195, 109);
     face(Direction::UP);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(131, 98) && !dialogMenu.peek();
@@ -569,12 +545,12 @@ inline void test_market_journey(FxTest &test) {
     ok &= walk(Direction::DOWN, 1) &&
           gameState.playerLocation == at(131, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(123, 27) && !dialogMenu.peek();
+          gameState.playerLocation == at(195, 109) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // shop ret
 
     // --- arena lobby cancel and return mat ---------------------
-    ok = walk(Direction::RIGHT, 7) &&
-         gameState.playerLocation == at(130, 27);
+    ok = followJourney(R_TO_TOWER) &&
+         gameState.playerLocation == at(214, 110);
     face(Direction::UP);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(147, 98) && !dialogMenu.peek();
@@ -589,23 +565,23 @@ inline void test_market_journey(FxTest &test) {
     ok &= walk(Direction::DOWN, 1) &&
           gameState.playerLocation == at(147, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(130, 27) && !dialogMenu.peek();
+          gameState.playerLocation == at(214, 110) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // arena
 
     // --- Courier Gale trainer 34 ---------------------------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TO_COURIER)) &&
-         gameState.playerLocation == at(131, 34);
+    ok = followJourney(R_TO_COURIER) &&
+         gameState.playerLocation == at(215, 113);
     face(Direction::RIGHT);
     ok &= enterTrainer(8, 13, 11);
     exitBattle();
     gameState.state = GameState_t::WORLD;
-    ok &= gameState.playerLocation == at(131, 34) && !dialogMenu.peek();
+    ok &= gameState.playerLocation == at(215, 113) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Gale face
 
     // --- Moss Hollow gate (150,38) locked before captain 28 ------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_TO_MOSS)) &&
+    ok = followJourney(R_TO_MOSS) &&
          gameState.playerLocation == at(150, 38) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(150, 38) && dialogMenu.peek() &&
@@ -615,8 +591,8 @@ inline void test_market_journey(FxTest &test) {
 
     // --- captain 28 victory once, cleared repeat face ------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_MOSS_BOSS)) &&
-         gameState.playerLocation == at(118, 30);
+    ok = followJourney(R_MOSS_BOSS) &&
+         gameState.playerLocation == at(220, 109);
     face(Direction::RIGHT);
     ok &= enterTrainer(49, 55, 14);
     winTrainer(49, 19);
@@ -627,14 +603,14 @@ inline void test_market_journey(FxTest &test) {
           getFlagById(gameState, flag_beta_complete) &&
           gameState.playerLocation == at(219, 19) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(84, 118, 30);
+    ok &= leaveClub(84, 220, 109);
     ok &= revisitCaptain(84) && pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(219, 19) &&
           dialogMenu.peek() &&
           getFlagById(gameState, flag_market_complete) &&
           occupiedRecords() == 2;
     pressA();
-    ok &= leaveClub(84, 118, 30);
+    ok &= leaveClub(84, 220, 109);
     ok &= !dialogMenu.peek() && gameState.state == GameState_t::WORLD;
     JOURNEY_CHECK(ok); // t28 win+rep
 
@@ -647,16 +623,16 @@ inline void test_market_journey(FxTest &test) {
     uint8_t wire[80] = {};
     ok = saved && saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 80);
-    ok &= snap.playerLocation == at(118, 30) &&
+    ok &= snap.playerLocation == at(220, 109) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x00 &&
-          snap.coins == 37 && wire[0] == 118 && wire[1] == 30 &&
+          snap.coins == 37 && wire[0] == 220 && wire[1] == 109 &&
           wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[24] == 0 &&
           wire[25] == 0 && wire[29] == savedHP &&
           wire[79] == 37;
     JOURNEY_CHECK(ok); // save v14
     ok = rebootLoad();
     StoreRecord reloaded = {};
-    ok &= WorldEngine::location() == at(118, 30) &&
+    ok &= WorldEngine::location() == at(220, 109) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -676,7 +652,7 @@ inline void test_market_journey(FxTest &test) {
 
     // --- unlocked Moss gate arrival and ungated return -----------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_BOSS_MOSS)) &&
+    ok = followJourney(R_BOSS_MOSS) &&
          gameState.playerLocation == at(150, 38) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(150, 41) && !dialogMenu.peek();

@@ -224,8 +224,8 @@
     "reward": "Market stamp",
     "steps": [
       ["flag_zzzzzz_story_val", "Ask Val on the road", "east of Dewcap."],
-      ["flag_zzzzzz_story_tess", "Take measurements to", "Tess in east Market."],
-      ["flag_zzzzzz_story_market", "Stamp clerk just west", "of the Market Club."]
+      ["flag_zzzzzz_story_tess", "Take measurements to", "Tess by Market docks."],
+      ["flag_zzzzzz_story_market", "Find the stamp clerk", "by the Market stalls."]
     ],
     "done": ["Eight spans of cloth.", "The bridge is ready."],
     "portrait": "179-market-route-stamp"

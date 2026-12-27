@@ -342,3 +342,37 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
 - `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
   passed all 60 suites, run 20261227T062322Z-18525 (233 s check, 0 s RAM).
   Solo work and verification before gate took about 293 s, 526 s through gate.
+
+## CreatureGathererFX-uccr — gated Market City and Grand Museum
+
+- Built the 40 × 24 district at (184,104) and museum at (224,104).
+  West, east and harbour entrances warp both ways. Moved the station,
+  rest stop, shop, tower, club, fish and fossil sites, Gale, Tess, Gus
+  and stamp clerk. Updated area contracts, playtest hint, questbook,
+  balance and campaign tests. The director coordinated the map, art,
+  packing and tests. Workers prepared museum scripts and journey routes.
+- The 128-byte local slot limit ruled out checking all 16 clues at the
+  curator. Each case checks its own flag on interaction. Mara points to
+  the cases and the brass plaque checks all 16 flags. Case tiles stay
+  static. The existing Huskfield displays remain available.
+- `make gen build playtest-saves` passed 19/19 checkpoints, 29,540 bytes
+  flash, 1,945 static RAM, 2,592,628 FX data bytes (+51,706). No new flags.
+  `node --test tools/tests/open-bay-contracts_test.mjs tools/tests/world-catalog_test.mjs`
+  passed 24/24. `CHECK_RAW=1 node build/tower/check-city-routes.cjs`
+  found no route issues. Every scripted destination in the new district
+  and museum has an accessible approach from the west gate.
+- `make fxtest` with Market, Crystal and Fossil journeys passed 32/24/28
+  assertions respectively. Ran the packed game through the Ardens library
+  from the west gate and at the tower into the draft. Validated cartridges
+  in build/tower against dist. No physical device run.
+- Gate 20261227T064738Z-30462 identified stale Gus, Tess and stamp clerk
+  coordinates in the all-starters test. Updated quest and field fixtures.
+  Supplementary VM harness in build/tower/art checked each exhibit before
+  and after setting its flag, plus the plaque (13,191 passed, 0 failed).
+- Gate 20261227T064828Z-35575 passed host tests and identified three
+  device fixtures with old field approaches, station coordinates and final
+  sheet frame (218 s). Kept the pool CRCs and added independent white-frame
+  clipping CRCs. Targeted blit, field and two-area runs passed 41/53/40.
+- `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
+  passed all 60 suites, 20261227T065247Z-91307 (218 s check, 1 s RAM).
+  Implementation and validation took about 17 minutes including retries.

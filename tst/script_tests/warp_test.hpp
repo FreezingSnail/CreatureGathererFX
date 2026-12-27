@@ -422,7 +422,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         };
         const Club rooms[] = {
             {44, 73, 20}, {36, 80, 36}, {32, 25, 52}, {69, 29, 68},
-            {118, 29, 84}, {140, 48, 100}, {117, 72, 116},
+            {220, 108, 84}, {140, 48, 100}, {117, 72, 116},
         };
         for (const Club &room : rooms) {
             const auto door = To1D(room.doorX, room.doorY);
@@ -733,7 +733,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
         const uint8_t sites[][2] = {{17,73},{26,81},{125,79},{118,76},{85,72},
-            {23,58},{53,22},{132,26},{120,26},{149,51},{33,69}};
+            {23,58},{53,22},{209,121},{192,121},{149,51},{33,69}};
         auto field = [&](uint8_t id, const char *refusal = nullptr) {
             const auto target = To1D(sites[id][0], sites[id][1]);
             const auto here = uint16_t(target + 256);

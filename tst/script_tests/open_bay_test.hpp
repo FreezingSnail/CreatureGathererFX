@@ -19,7 +19,7 @@ inline void OpenBayTest(TestRunner &runner) {
     ScriptVm vm = {};
     const uint16_t home = To1D(78, 76);
     const uint16_t goals[] = {To1D(23,216), To1D(71,215), To1D(111,165)};
-    const uint16_t beyond[] = {To1D(19,26), To1D(128,29), To1D(100,74)};
+    const uint16_t beyond[] = {To1D(19,26), To1D(202,113), To1D(100,74)};
     const uint8_t chapters[] = {1,3,6};
     for (uint8_t cleared = 0; cleared <= 7; ++cleared) {
         resetState(home);
@@ -486,13 +486,13 @@ inline void OpenBayTest(TestRunner &runner) {
             favors.assert(count(),uint8_t(item::COUNT_MAX-1),"repeat visit");
         };
         check(21,25,12,"Sap lure!",flag_zzzzzzz_favor_sap,{flag_zzzzzzz_favor_packet,flag_zzz_cider_gil});
-        check(125,26,14,"Honeycomb lure!",flag_zzzzzzz_favor_stores,{flag_zzzzzzz_favor_order,flag_zzzzz_voice_reserve});
+        check(193,109,14,"Honeycomb lure!",flag_zzzzzzz_favor_stores,{flag_zzzzzzz_favor_order,flag_zzzzz_voice_reserve});
         check(27,29,20,"Moonbloom lure!",flag_zzzzzzz_favor_moon,{flag_witness_p25,flag_zzzz_moon_cutting});
         check(66,29,14,"Honeycomb lure!",flag_zzzzzzz_favor_spores,{flag_zzzzzzz_favor_letter,flag_zzzzzz_story_odo});
         check(48,71,15,"Mushroom lure!",flag_zzzzzzz_favor_herbs,{flag_zzz_visit_herbs});
         check(48,47,16,"Battery lure!",flag_zzzzzzz_favor_lamp,{flag_witness_p21,flag_zzz_tools_hook});
         check(148,45,17,"Quartz lure!",flag_zzzzzzz_favor_pattern,{flag_witness_p23,flag_witness_p22,flag_zzz_tools_brush});
-        check(136,30,13,"Pearl lure!",flag_zzzzzzz_favor_net,{flag_wind_p5,flag_zzzzzz_story_val});
+        check(214,121,13,"Pearl lure!",flag_zzzzzzz_favor_net,{flag_wind_p5,flag_zzzzzz_story_val});
         check(52,29,18,"Tooth lure!",flag_zzzzzzz_favor_gull,{flag_witness_p20,flag_wind_p5});
         check(149,57,21,"Scale lure!",flag_zzzzzzz_favor_dusk,{flag_zzzzzzz_favor_pax,flag_zzzzz_voice_refrain});
     }
@@ -527,16 +527,16 @@ inline void OpenBayTest(TestRunner &runner) {
         talk(74,30,"River route");
         story.assert(has(flag_zzzzzz_story_river), true, "river stamp");
         talk(74,30,"River route");
-        talk(136,30,"I am Tess.");
-        talk(115,27,"Find Tess");
+        talk(214,121,"I am Tess.");
+        talk(197,113,"Find Tess");
         story.assert(has(flag_zzzzzz_story_tess) || has(flag_zzzzzz_story_market), false, "cloth locked");
         talk(101,26,"I am Val.");
         story.assert(has(flag_zzzzzz_story_val), true, "measured bridge");
-        talk(136,30,"Eight spans!");
+        talk(214,121,"Eight spans!");
         story.assert(has(flag_zzzzzz_story_tess) && !has(flag_zzzzzz_story_market), true, "clerk awards Market");
-        talk(115,27,"Market route");
+        talk(197,113,"Market route");
         story.assert(has(flag_zzzzzz_story_market), true, "market stamp");
-        talk(115,27,"Market route");
+        talk(197,113,"Market route");
         talk(148,45,"Lapidary Bo");
         talk(142,48,"Show Bo");
         story.assert(has(flag_zzzzzz_story_bo) || has(flag_zzzzzz_story_seed), false, "Old Seed required");

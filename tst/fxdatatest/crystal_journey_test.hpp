@@ -120,23 +120,6 @@ const uint8_t R_BOSS_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
-const uint8_t R_A5_MOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 9),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 5)};
-const uint8_t R_MOSS_BOSS[] PROGMEM = {
-    mv(Direction::UP, 2), mv(Direction::LEFT, 4), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 5), mv(Direction::UP, 3), mv(Direction::LEFT, 9),
-    mv(Direction::UP, 4), mv(Direction::LEFT, 15), mv(Direction::LEFT, 1),
-    mv(Direction::DOWN, 3), mv(Direction::RIGHT, 2)};
-const uint8_t R_BOSS_MOSS[] PROGMEM = {
-    mv(Direction::LEFT, 2), mv(Direction::UP, 3), mv(Direction::RIGHT, 9),
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 12), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 2), mv(Direction::DOWN, 4), mv(Direction::RIGHT, 5),
-    mv(Direction::DOWN, 1), mv(Direction::RIGHT, 1), mv(Direction::DOWN, 1),
-    mv(Direction::RIGHT, 5)};
 const uint8_t R_C_ENTRY_REST[] PROGMEM = {
     mv(Direction::DOWN, 2), mv(Direction::RIGHT, 3)};
 const uint8_t R_C_BOX_WILD[] PROGMEM = {
@@ -444,15 +427,15 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- A5 Market: locked Moss gate, captain 28 once/repeat, unlocked entry
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_A5_MOSS)) &&
+    ok = followJourney(R_A5_MOSS) &&
          WorldEngine::location() == at(150, 38);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(150, 38) && dialogMenu.peek() &&
           !getFlagById(gameState, flag_market_complete);
     pressA();
     rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_MOSS_BOSS)) &&
-          WorldEngine::location() == at(118, 30);
+    ok &= followJourney(R_MOSS_BOSS) &&
+          WorldEngine::location() == at(220, 109);
     face(Direction::RIGHT);
     ok &= enterTrainer(49, 55, 14);
     winTrainer(49, 19);
@@ -464,17 +447,17 @@ inline void test_crystal_journey(FxTest &test) {
           !getFlagById(gameState, flag_crystal_complete) &&
           WorldEngine::location() == at(219, 19) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(84, 118, 30);
+    ok &= leaveClub(84, 220, 109);
     face(Direction::UP);
     ok &= revisitCaptain(84) && WorldEngine::location() == at(219, 19) &&
           pressA() && gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(219, 19) && dialogMenu.peek() &&
           getFlagById(gameState, flag_market_complete);
     pressA();
-    ok &= leaveClub(84, 118, 30);
+    ok &= leaveClub(84, 220, 109);
     ok &= !dialogMenu.peek();
     rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_BOSS_MOSS)) &&
+    ok &= followJourney(R_BOSS_MOSS) &&
           WorldEngine::location() == at(150, 38) &&
           pressA() && WorldEngine::location() == at(150, 41) &&
           !dialogMenu.peek() && getFlagById(gameState, flag_market_complete) &&

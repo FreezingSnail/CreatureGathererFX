@@ -154,8 +154,8 @@ arrive_y = 30
 
 [[link]]
 from = "market-city"
-x = 123
-y = 26
+x = 195
+y = 108
 to = "interiors"
 arrive_x = 131
 arrive_y = 98
@@ -165,13 +165,13 @@ from = "interiors"
 x = 131
 y = 99
 to = "market-city"
-arrive_x = 123
-arrive_y = 27
+arrive_x = 195
+arrive_y = 109
 
 [[link]]
 from = "market-city"
-x = 130
-y = 26
+x = 214
+y = 109
 to = "interiors"
 arrive_x = 147
 arrive_y = 98
@@ -181,8 +181,8 @@ from = "interiors"
 x = 147
 y = 99
 to = "market-city"
-arrive_x = 130
-arrive_y = 27
+arrive_x = 214
+arrive_y = 110
 
 [[link]]
 from = "dewcap-grove"

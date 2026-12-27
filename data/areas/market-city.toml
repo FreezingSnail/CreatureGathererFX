@@ -6,18 +6,18 @@ slug = "market-city"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
-# Detached Gatherer’s Club interior.
-extra_bounds = [{min_x=208,max_x=231,min_y=18,max_y=29},{min_x=80,max_x=87,min_y=8,max_y=11}]
-min_x = 112
-max_x = 159
-min_y = 20
-max_y = 39
-start_x = 114
-start_y = 28
-rest_x = 128
-rest_y = 30
-box_x = 128
-box_y = 28
+# Club, trial, gated city and Grand Museum.
+extra_bounds = [{min_x=112,max_x=159,min_y=20,max_y=39},{min_x=224,max_x=247,min_y=104,max_y=119},{min_x=208,max_x=231,min_y=18,max_y=29},{min_x=80,max_x=87,min_y=8,max_y=11}]
+min_x = 184
+max_x = 223
+min_y = 104
+max_y = 127
+start_x = 186
+start_y = 114
+rest_x = 212
+rest_y = 112
+box_x = 214
+box_y = 112
 boss_x = 219
 boss_y = 18
 
@@ -125,8 +125,8 @@ victory_flag = "flag_market_complete"
 
 [[station]]
 id = 4
-x = 128
-y = 28
+x = 214
+y = 112
 habitat = "market"
 tracks = 6
 ready = 12

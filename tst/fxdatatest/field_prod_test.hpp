@@ -40,7 +40,7 @@ namespace field_prod_detail {
 // Walkable approach one tile south of each on-face script.
 constexpr uint8_t APPROACH[][2] PROGMEM = {
     {17,74}, {26,82}, {125,80}, {118,77}, {85,73}, {23,59},
-    {53,23}, {132,27}, {120,27}, {149,52}, {33,70}
+    {53,23}, {209,122}, {192,122}, {149,52}, {33,70}
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {

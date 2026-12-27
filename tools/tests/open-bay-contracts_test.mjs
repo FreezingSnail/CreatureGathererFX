@@ -743,10 +743,12 @@ test('offshore landings lead to each chest, collector and return pad without wal
 
 test('captain clubs have trophy doors and preserve the Dewcap mushroom', () => {
   const {tiles} = readJson('maps/world_map.json');
-  for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[118,29],[140,48],[117,72]]) {
+  for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[140,48],[117,72]]) {
     assert.deepEqual(tiles[y-1].slice(x-1,x+2), [199,200,201]);
     assert.deepEqual(tiles[y].slice(x-1,x+2), [207,208,209]);
   }
+  assert.deepEqual(tiles[107].slice(219,222), [704,705,706]);
+  assert.deepEqual(tiles[108].slice(219,222), [707,208,708]);
   assert.deepEqual(tiles[30].slice(67,69), [171,172]);
   assert.deepEqual(tiles[31].slice(67,69), [180,181]);
 });
@@ -793,5 +795,33 @@ test('each trial connects the lobby to a guarded captain with no wild encounters
       if (u===min_x || u===max_x || v===min_y || v===max_y && u!==x)
         assert.ok(!isWalkableWord(cell),'unsealed trial at '+[u,v]);
     }
+  }
+});
+
+test('Market gates land on clear streets and museum cases follow the questbook', () => {
+  const word = loadGeneratedCollision();
+  const scripts = (x, y) => worldMap.scripts.filter(s => s.x === x && s.y === y).map(s => s.script);
+  for (const [x, y, u, v] of [
+    [119,28,186,114], [186,113,119,29],
+    [132,28,221,114], [221,113,132,29],
+    [124,32,203,125], [203,126,124,33],
+    [203,109,235,117], [235,119,203,110], [236,119,203,110],
+  ]) {
+    for (const event of ['stand', 'face']) {
+      assert.ok(scripts(x,y).includes(`on ${event}; warp ${u} ${v};`), `${event} at ${x},${y}`);
+    }
+    assert.ok(word(x,y) & 1024);
+    assert.ok(word(u,v) & 1024);
+    assert.ok(!scripts(u,v).some(s => s.startsWith('on stand;')));
+  }
+  const cases = worldMap.scripts.filter(s => s.x >= 224 && s.x < 248 &&
+    [110,114].includes(s.y) && worldMap.tiles[s.y][s.x] === worldMap.tiles[110][226]);
+  assert.equal(cases.length, 16);
+  const [plaque] = scripts(242,117);
+  for (const {reward, steps:[[flag]]} of readJson('data/questbook.json').slice(40,56)) {
+    const exhibit = cases.find(s => s.script.includes(`if !${flag} stop; say {${reward}|`));
+    assert.ok(exhibit, reward);
+    assert.ok(word(exhibit.x, exhibit.y + 1) & 1024);
+    assert.ok(plaque.includes(`if !${flag} stop;`));
   }
 });

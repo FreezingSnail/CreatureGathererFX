@@ -204,7 +204,7 @@ test('Open Bay editor and firmware use the same monochrome tiles', () => {
   // Compare bytes without asking the assertion reporter to diff whole images.
   const bytes = Buffer.from(sheet.pixels.buffer, sheet.pixels.byteOffset, sheet.pixels.byteLength);
   assert.ok(bytes.equals(packed.pixels), 'packed source differs from the map sheet');
-  assert.ok(bytes.subarray(768 * tile * tile * 4).equals(atlas.pixels), 'habitat atlas differs');
+  assert.ok(bytes.subarray(768 * tile * tile * 4, 848 * tile * tile * 4).equals(atlas.pixels), 'habitat atlas differs');
   for (let i = 0; i < bytes.length; i += 4) {
     const pixel = bytes.readUInt32BE(i);
     if (pixel !== 0x000000ff && pixel !== 0xffffffff) assert.fail('non-monochrome pixel ' + i / 4);
