@@ -889,6 +889,29 @@ inline void OpenBayTest(TestRunner &runner) {
     }
     suite.addTest(roadside);
 
+    Test museum("Museum discoveries and local clues");
+    {
+        const auto inspect = [&](uint16_t here, uint16_t target, const char *prefix) {
+            museum.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, prefix);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(museum, r, EventRequestKind::None, 0, 0, 0, prefix);
+            museum.assert(dialogMenu.dialogCount && textString(dialogText(0)).find(prefix) == 0,
+                          true, prefix);
+        };
+        resetState(home);
+        item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 255);
+        const auto bag = player.inventory;
+        inspect(To1D(34,81), To1D(33,81), "I lost");
+        inspect(To1D(29,82), To1D(30,82), "Found a Tarnished");
+        inspect(To1D(30,81), To1D(30,82), "A rusty anchor");
+        inspect(To1D(34,81), To1D(33,81), "The needle");
+        museum.assert(memcmp(&player.inventory, &bag, sizeof(bag)), 0, "finds leave bag intact");
+    }
+    suite.addTest(museum);
+
 
     resetState(home);
     suite.addTest(test);

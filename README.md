@@ -70,9 +70,13 @@ center door and press **A** to open Collection. Select a stored creature,
 then choose the party slot it should take. **B** cancels.
 
 To open the Questbook, choose **Compendium** and press **Right** on
-the section screen. Use **Up** and **Down** to browse 40 quests, **Left**
+the section screen. Use **Up** and **Down** to browse 40 quests and the museum catalog, **Left**
 and **Right** to jump ten entries and **B** to return. Each card shows a reward and the next action based on saved
 progress. Island Voices points to a missing local in any order.
+
+The museum begins on card 41. In Shellstone Bay, ask the sailor east
+of Tide Fossil about a missing compass. Face the anchor and press A.
+Finds reveal illustrated cards and take no space in your bag.
 
 The Compendium tracks 128 creatures and 14 lures. Pick a section and use
 Up and Down to scroll one entry or Left and Right to jump ten. Unknown
@@ -133,7 +137,7 @@ and collection progress, with XP and HP limited to the new maximums.
 Both capsule creatures appear in the wild in Market City. Try a Bell
 at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 12 saves (`SAVE_VERSION` 12 in
+The game loads only version 13 saves (`SAVE_VERSION` 13 in
 `src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–96 for the
 97 initial battles plus rows 97–103 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
@@ -148,7 +152,7 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Use CreatureGathererTools commit `294bbca` or newer to build the field
+Use CreatureGathererTools commit `a597102` or newer to generate the journal count, field
 choice lists and lure labels. Edit [lure notes](data/text/lure-flavor.md), then run
 `make gen`. This build
 supports 192 progression flags in a 168-byte snapshot. Save version 13 starts fresh with earlier saves. To use a matching sibling checkout locally,

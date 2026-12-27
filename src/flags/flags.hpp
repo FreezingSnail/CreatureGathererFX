@@ -123,3 +123,4 @@ uint16_t flag_zzzzzzzz_trial_water = 123;
 uint16_t flag_zzzzzzzzzz_pick_12 = 124;
 uint16_t flag_zzzzzzzzzz_pick_17 = 125;
 uint16_t flag_zzzzzzzzzz_pick_20 = 126;
+uint16_t flag_zzzzzzzzzzz_museum_compass = 127;

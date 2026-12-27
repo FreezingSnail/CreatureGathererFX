@@ -194,14 +194,16 @@ void CollectionMenuTest(TestSuite &suite) {
     {
         // Mirror just the directory, as the FX fake records full-frame addresses.
         const auto base = fxDataFake::dataBase;
-        uint8_t backup[320];
+        uint8_t backup[questPagesCount * 8];
         memcpy(backup, fxDataFake::dataBytes, sizeof(backup));
         fxDataFake::dataBase = questPages;
         auto *dir = fxDataFake::dataBytes;
         memset(dir, 255, sizeof(backup));
-        for (uint8_t i = 0; i < 40; ++i) dir[i * 8] = i * 4;
+        for (uint8_t i = 0; i < questPagesCount; ++i) dir[i * 8] = i + 2;
+        dir[0] = 0;
+        constexpr uint32_t lastFrame = questPagesCount + 1;
         dir[1] = 1; dir[2] = 3;
-        for (uint8_t i = 1; i <= 7; ++i) dir[312 + i] = i;
+        for (uint8_t i = 1; i <= 7; ++i) dir[sizeof(backup) - 8 + i] = i;
         const uint8_t flags = gameState.flags[0];
         gameState.flags[0] = 0;
         constexpr uint32_t first = questPages + sizeof(backup);
@@ -222,17 +224,17 @@ void CollectionMenuTest(TestSuite &suite) {
         press(INVENTORY_MENU_RIGHT);
         test.assert(render(), first + 2UL * 1024, "quest done card");
         press(INVENTORY_MENU_RIGHT);
-        test.assert(render(), first + 40UL * 1024, "jump ten quest entries");
+        test.assert(render(), first + 12UL * 1024, "jump ten quest entries");
         press(INVENTORY_MENU_LEFT);
         test.assert(render(), first + 2UL * 1024, "jump back to first quest");
-        for (uint8_t i = 0; i < 4; ++i) press(INVENTORY_MENU_RIGHT);
-        test.assert(render(), first + 163UL * 1024, "jump clamps at last quest");
+        for (uint8_t i = 0; i < (questPagesCount + 9) / 10; ++i) press(INVENTORY_MENU_RIGHT);
+        test.assert(render(), first + (lastFrame + 7) * 1024, "jump clamps at last quest");
         press(INVENTORY_MENU_DOWN);
-        test.assert(render(), first + 163UL * 1024, "last quest with all seven steps done");
+        test.assert(render(), first + (lastFrame + 7) * 1024, "last quest with all seven steps done");
         gameState.flags[0] &= ~uint8_t(8);
         press(INVENTORY_MENU_UP);
         press(INVENTORY_MENU_DOWN);
-        test.assert(render(), first + 158UL * 1024, "first unmet island despite later visits");
+        test.assert(render(), first + (lastFrame + 2) * 1024, "first unmet island despite later visits");
         press(INVENTORY_MENU_B);
         test.assert(collectionMenuWorldPage(), CollectionPage::Sections, "back to sections");
         gameState.flags[0] = flags;

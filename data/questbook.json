@@ -443,5 +443,14 @@
     ],
     "done": ["Six islanders shared", "their stories with you."],
     "portrait": "194-island-correspondent"
+  },
+  {
+    "title": "Exhibit 01",
+    "reward": "Old Compass",
+    "steps": [
+      ["flag_zzzzzzzzzzz_museum_compass", "Anchor by Tide Fossil", "in Shellstone Bay."]
+    ],
+    "done": ["Salt ate the", "case. The needle still points north."],
+    "portrait": "159-tarnished-compass"
   }
 ]

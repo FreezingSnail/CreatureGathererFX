@@ -5,7 +5,7 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 947, { 0x02, 0x9A, 0x76, 0x1D } },
+    { 976, { 0x02, 0x82, 0x79, 0x1D } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
     { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
@@ -157,6 +157,7 @@ constexpr uint8_t flag_zzzzzzzz_trial_water = 123;
 constexpr uint8_t flag_zzzzzzzzzz_pick_12 = 124;
 constexpr uint8_t flag_zzzzzzzzzz_pick_17 = 125;
 constexpr uint8_t flag_zzzzzzzzzz_pick_20 = 126;
+constexpr uint8_t flag_zzzzzzzzzzz_museum_compass = 127;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

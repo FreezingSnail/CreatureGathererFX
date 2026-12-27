@@ -20934,7 +20934,7 @@
    28,
    331,
    133,
-   331,
+   78,
    112,
    28,
    28,
@@ -21189,7 +21189,7 @@
    28,
    112,
    112,
-   331,
+   120,
    86,
    135,
    67,
@@ -68527,6 +68527,18 @@
    "x": 91,
    "y": 151,
    "script": "on stand; warp 129 72;"
+  },
+  {
+   "id": 553,
+   "x": 30,
+   "y": 82,
+   "script": "on face; if flag_zzzzzzzzzzz_museum_compass say {A rusty anchor.}; if flag_zzzzzzzzzzz_museum_compass stop; set flag_zzzzzzzzzzz_museum_compass; say {Found a Tarnished|Compass!};"
+  },
+  {
+   "id": 554,
+   "x": 33,
+   "y": 81,
+   "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {I lost my compass|by the anchor|west of here.}; if flag_zzzzzzzzzzz_museum_compass say {The needle still|points north!};"
   }
  ],
  "trainers": [

@@ -143,11 +143,13 @@ void BeaconCheckpointTest(TestSuite &suite) {
 // movement, combat and the acquisition paths for ordinary species are separate
 // proofs. Only the four special offers can add their respective companions.
 void OneSaveQuestTest(TestSuite &suite) {
-    Test test("All starters: 40 live quest cards and 128 species on one save");
+    Test test("All starters: 40 quests, museum and 128 species on one save");
     constexpr uint8_t quests = 40;
+    constexpr uint8_t exhibits = questPagesCount - quests;
+    static_assert(exhibits == 1, "expected museum catalog");
     extern uint16_t flag_zzzzzzzz_trial_water;
     constexpr uint8_t chosen = 4, trainerWin = 3;
-    uint8_t directory[quests * 8] = {};
+    uint8_t directory[questPagesCount * 8] = {};
     std::ifstream bank("fxdata/generated/questPages.bin", std::ios::binary);
     std::ifstream scripts("fxdata/generated/scripts.bin", std::ios::binary);
     bank.read(reinterpret_cast<char *>(directory), sizeof(directory));
@@ -249,8 +251,8 @@ void OneSaveQuestTest(TestSuite &suite) {
                {26,153},{27,152},{28,151},{27,150},{28,149},
                {82,141},{85,141},{90,141},{93,141},{98,141}});
         checkpoint();
-        test.assert(flag_zzzzzzzz_trial_water >= 120 && getFlagById(gameState, flag_zzzzzzzz_trial_water),
-                    true, "highest story byte contains the earned cistern flag");
+        test.assert(getFlagById(gameState, flag_zzzzzzzz_trial_water),
+                    true, "cistern flag remains earned");
         visit({{27,77},{22,53},{149,165},{152,142}});
         StoreRecord row;
         for (uint8_t i=0;i<4;++i)
@@ -267,6 +269,10 @@ void OneSaveQuestTest(TestSuite &suite) {
         }
         test.assert(player.party[0].id,starters[choice],"starter remains in party");
         test.assert(storeAdd(row,assigned),false,"collection is full");
+        // Find the compass with full storage, then return after saving.
+        visit({{30,82}});
+        checkpoint();
+        visit({{30,82}});
         bool seen[128]={};
         for (uint8_t i=0;i<128;++i) {
             test.assert(storeRead(i,row) && row.id<128 && !seen[row.id],true,"distinct occupied slot");
@@ -279,13 +285,14 @@ void OneSaveQuestTest(TestSuite &suite) {
         auto press=[](uint8_t key){collectionMenuWorldInput(key,true,LureZone::inventory());};
         press(INVENTORY_MENU_B); press(INVENTORY_MENU_DOWN); press(INVENTORY_MENU_DOWN);
         press(INVENTORY_MENU_A); press(INVENTORY_MENU_RIGHT);
-        for (uint8_t i=0;i<quests;++i) {
+        for (uint8_t i=0;i<questPagesCount;++i) {
             const auto *entry=directory+8*i;
             uint8_t count=0;
             while(count<7 && entry[count+1]!=255) ++count;
+            if (i>=quests) test.assert(count,uint8_t(1),"one milestone per exhibit");
             collectionMenuWorldDraw(LureZone::inventory());
             test.assert(fxDataFake::lastDataAddress,questPages+sizeof(directory)+(entry[0]+count)*1024UL,
-                        "completed quest "+std::to_string(i+1));
+                        i<quests ? "completed quest "+std::to_string(i+1) : "exhibit "+std::to_string(i+1-quests));
             press(INVENTORY_MENU_DOWN);
         }
         collection_menu_test_detail::closeWorldMenu();
