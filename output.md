@@ -255,3 +255,49 @@ champions, all at level 24. No physical hardware run.
 29,234/29,696 bytes, leaving 462 free. Static SRAM is 1,924/2,560, leaving
 636 for stack and locals. Total savings were 404 flash bytes and 8 static.
 Wall time was about 15 minutes including measurement, smoke tests and gate.
+
+## 2026-12-27 · CreatureGathererFX-044d · Market Tower
+
+The existing Market counter starts both challenge modes. The player's own
+party keeps its levels and learned moves. Rentals use a six-card draft with
+three picks and optional swaps after wins. Each run restores the party and
+its HP. The bag stays live. First clears of floors 1, 2 and 3 share the
+existing 20, 30 and 60 coin prizes. The 12 regular teams and four champions
+use level 24 and Frequency AI at 74, the highest accepted rate. Floor 255
+is the last champion. No snapshot changes.
+
+Subagents handled the native team library, host tests, Ardens tests and an
+independent review. The first generation rejected lowercased species keys.
+Using the roster spelling fixed it. Review identified the 255-win boundary.
+The host check now plays out all 255 floor transitions. The first integrated
+gate (20261227T055103Z-19870) ran 27 s before the playtest picker rejected
+six spare bytes at the end of the data page. Omitting five unused final
+labels reduced FX data by 640 to 2,540,922 bytes, leaving 134 padding bytes.
+`make gen build test-playtest-picker` then passed.
+
+- Parent b91929a used 29,234 program bytes and 1,924 static. The first combined
+  implementation measured 29,692 and 1,948. Reusing drawMenuFrame saved 22
+  bytes. The final version shares the global flag pointer, uses the current
+  screen to distinguish parties, and reads just the prize byte for a first
+  clear. Audio-on measured 29,540 and 1,945, up 306 and 21 from the parent.
+- `make test testvm` passed 35,594 core, 6,117 world and 12,992 VM checks.
+  With the headless Ardens build, `make fxtest-spike` passed test_arena
+  (96), test_market_arena (32) and the stack probes. The arena probe had 583
+  bytes of headroom. `make fxtest-compile-all` compiled 62 sketches.
+- `make playtest-saves` verified all 19 checkpoints. Both local cartridges in
+  `build/tower` use the same shipping program and FX data. One has a blank
+  save and the other starts at (147,98) with the Market checkpoint party.
+  In Ardens the counter opened both modes. Draft cancellation and defeat
+  restored all 18 party bytes. No physical hardware run.
+
+`cargo build --locked --offline -p cgfx-core --bin cgfx-tools` and
+`cargo test --offline --locked -p cgfx-core --quiet -- --test-threads=1` in
+the sibling Tools checkout passed with 712 tests. Both repos use the FX bead
+because the Tools tracker requires a coordinated remote schema migration.
+No tracker migration or push was attempted.
+
+`make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
+passed in build/final-gate/20261227T055304Z-34019 (215 s check, 1 s RAM),
+including 175 generated-library checks and 60 Ardens suites. The final game
+has 156 program bytes free and 615 bytes for stack and locals. Both packaged
+carts match the final HEX and FX data. Total wall time was about 21 minutes.

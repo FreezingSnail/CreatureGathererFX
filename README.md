@@ -354,6 +354,28 @@ The demo bypasses save loading and does not auto-save. The copied cart and save 
 separate from any personal Ardens save. Press A to select and accelerate feedback, B to back out of
 optional submenus, and the directions to navigate. Trainer battles refuse Gather and Escape.
 
+## Market Tower
+
+Face the Market City arena counter and press **A**. Both modes face trios at
+level 24. Every fifth floor brings a champion. The first clear of each of
+floors 1, 2 and 3 pays 20, 30 and 60 coins respectively, shared across modes.
+
+- **A** lets you rent three creatures from six offers, even with an empty
+  party. Tap a direction to cycle and **A** to pick. The letters S, W, E, F
+  and P stand for Spirit, Water, Earth, Fire and Plant. After a win, press
+  **A** to take an opponent you don't already have and choose a rental to
+  give back. **B** cancels the trade.
+- **Right** brings your current party with its own levels and moves. You need
+  at least one conscious creature. Only rentals can trade.
+- **Right** after a win starts the next floor. Everyone heals between fights.
+  **B** leaves from the lobby, draft or results. Defeat, a draw or clearing
+  floor 255 ends the run. You get your original party and HP back. Items you
+  use come from your bag. Save in the world to keep prizes and sightings.
+
+The normal build includes the Tower. Its 16 teams live in the map's team
+library under `tower-00-gus` through `tower-15-kit`. Rebuild the sibling
+`cgfx-tools` with Tower support before running `make gen` on an older setup.
+
 ## Arena demo (opt-in)
 
 The arena demo launches the current opt-in **RPS duel** engine from the existing arena bootstrap:

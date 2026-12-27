@@ -1,366 +1,188 @@
 #pragma once
+#include <string.h>
+#include <ArduboyFX.h>
 
-#include "beta_area_fixture.hpp"
 #include "fxtest.hpp"
+#include "src/creature/LevelCurve.hpp"
+#include "src/engine/ModeState.hpp"
 #include "src/engine/arena/ArenaShipping.hpp"
 #include "src/engine/battle/BattleSession.hpp"
 #include "src/engine/menu/MenuV2.hpp"
-#include "src/creature/LevelCurve.hpp"
+#include "src/flags/flag_bit_array.hpp"
+#include "src/fxdata.h"
+#include "src/lib/FxReadCounter.hpp"
 #include "src/lib/ReadData.hpp"
-#include "src/save/SaveFile.hpp"
-#include "src/vm/opcodes.hpp"
+#include "src/lib/random.hpp"
+#include "src/save/Compaction.hpp"
+#include "src/save/FlashBackend.hpp"
+#include "src/save/SaveController.hpp"
 
 namespace arena_fx_test_detail {
-using namespace beta_area_fx_test_detail;
+namespace tower = arena::shipping;
 
-// Real packed local face record on chunk 1 (player at 12,4 facing up to
-// 12,3): tag 2, x 12, y 3, body length 3, [Arena=26, bout 0, End].
-const uint8_t kArenaSlot[] = {
-    2, 12, 3, 3,
-    static_cast<uint8_t>(EventOpcode::Arena), 0,
-    static_cast<uint8_t>(EventOpcode::End),
-    0,
-};
-
-bool anyPixel() {
-    for (uint16_t i = 0; i < 1024; ++i)
-        if (Arduboy2Base::sBuffer[i] != 0) return true;
-    return false;
+bool cleanFrame() {
+    return FxReadCounter::markUpdate() && FxReadCounter::renderExact(0);
 }
 
-void cleanFrame(FxTest &test, const __FlashStringHelper *label) {
-    const bool updateOk = FxReadCounter::markUpdate();
-    const bool renderOk = FxReadCounter::renderExact(0);
-    test.expectEq(updateOk && renderOk, true, label);
+void edge(FxTest &test, uint8_t button) {
+    FxReadCounter::resetFrame();
+    tower::update(button);
+    test.expectEqIdx(cleanFrame(), true, F("tower update reads"), button);
 }
 
-void prepareWorld() {
-    gameState.playerLocation = To1D(12, 4);
-    WorldEngine::init(worldState());
-    WorldEngine::loadMap(worldState(), 0, 0);
-    seedWindow();
-    face(Direction::UP);
+void page(FxTest &test) {
+    edge(test, 0);
+    test.expectEq(FxReadCounter::count(), 0, F("idle reads"));
+    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
+    tower::draw();
+    bool any = false;
+    for (uint16_t i = 0; i < sizeof(Arduboy2Base::sBuffer); ++i)
+        if (Arduboy2Base::sBuffer[i]) any = true;
+    test.expectEq(any && FxReadCounter::renderExact(0), true, F("raster only"));
 }
 
-void triggerArena() {
-    WorldEngine::setInteractionScriptForTest(kArenaSlot, sizeof(kArenaSlot));
-    pressA();
+void enter(FxTest &test) {
+    FxReadCounter::resetFrame();
+    tower::request(0);
+    test.expectEq(cleanFrame() && gameState.state == GameState_t::ARENA &&
+                  !tower::battleActive(), true, F("lobby"));
+    page(test);
 }
 
-bool sameRecord(const StoreRecord &a, const StoreRecord &b) {
-    return a.id == b.id && a.exp == b.exp && a.attackMask == b.attackMask &&
-           a.hpEncoded == b.hpEncoded && a.reserved[0] == b.reserved[0] &&
-           a.reserved[1] == b.reserved[1] && a.reserved[2] == b.reserved[2];
+bool save() {
+    SaveController::begin(GameState_t::WORLD);
+    for (uint16_t frame = 0; frame < 4096 && saveInProgress(); ++frame) {
+        SaveController::advance();
+        FX::waitWhileBusy();
+    }
+    return gameState.state == GameState_t::WORLD;
 }
 
-// Keep the 64-byte SaveFile off the test frame: this suite runs near the
-// 2160 B static-RAM budget, so a large test frame would overflow the stack.
-__attribute__((noinline)) bool savedState(uint8_t &flags, uint8_t &coins,
-                                          uint16_t &location) {
-    SaveFile saved = {};
-    if (!saveFileLoad(saved)) return false;
-    flags = saved.flags[0];
-    coins = saved.coins;
-    location = saved.playerLocation;
-    return true;
+// Both the incoming and outgoing selection are cancellable. Select the
+// first new species actually present in the trainer's packed line-up.
+void chooseOpponent(FxTest &test, uint8_t index) {
+    edge(test, MENU_EDGE_A);
+    page(test);
+    for (uint8_t i = 0; i < index; ++i) edge(test, DOWN_BUTTON);
+    edge(test, MENU_EDGE_A);
+    page(test);
 }
 
 void test_arena(FxTest &test) {
-    freshGame();
-    pressT(test); // dismiss start cue
-    prepareWorld();
-    const uint16_t startLocation = gameState.playerLocation;
+    for (uint8_t page = 32; page <= 48; page += 16) {
+        flash.eraseSector(page);
+        while (flash.busy()) {}
+    }
+    gameState.state = GameState_t::WORLD;
+    gameState.playerLocation = 147u | (98u << 8);
+    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    SaveController::seedEmptyParty();
 
-    // Empty party refusal: world-owned page, no movement/mode/save change.
-    triggerArena();
-    test.expectEq(arena::shipping::worldOverlayOpen(), true, F("empty page"));
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD), F("empty world"));
-    test.expectEq(gameState.playerLocation, startLocation,
-                  F("empty loc"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("empty reads"));
-    cleanFrame(test, F("empty upd"));
-    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    FxReadCounter::resetFrame();
-    arena::shipping::worldOverlayDraw();
-    test.expectEq(anyPixel(), true, F("refuse px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("refuse draw reads"));
-    cleanFrame(test, F("refuse draw upd"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, B_BUTTON);
-    test.expectEq(arena::shipping::worldOverlayOpen(), false,
-                  F("refuse dismiss"));
-    test.expectEq(gameState.playerLocation, startLocation,
-                  F("refuse dismiss loc"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("refuse dismiss reads"));
-    cleanFrame(test, F("refuse dismiss upd"));
-
-    // One live level-8 species-0 member and its stable store record; species
-    // 0 evolves at level 8, so any arena XP/evolution would change the record.
-    player = Player();
-    for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
-    StoreRecord record = {};
-    record.id = 0;
-    record.exp = levelExpThreshold(8);
-    record.attackMask = readCreatureMask(0);
-    uint8_t recordSlot = 255;
-    storeAdd(record, recordSlot);
-    player.party[0].load(record);
-    player.creatureHPs[0] = player.party[0].hp;
-    storeAssign(0, recordSlot, player.creatureHPs[0]);
-
-    // All-KO party refuses with the same no-change page.
-    player.creatureHPs[0] = 0;
-    prepareWorld();
-    FxReadCounter::resetFrame();
-    triggerArena();
-    test.expectEq(arena::shipping::worldOverlayOpen(), true, F("ko page"));
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD), F("ko world"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("ko reads"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, A_BUTTON);
-    test.expectEq(arena::shipping::worldOverlayOpen(), false,
-                  F("ko dismiss"));
-    test.expectEq(gameState.playerLocation, startLocation, F("ko loc"));
-    player.creatureHPs[0] = player.party[0].hp;
-
-    // Baseline save for the no-save proof and final snapshot check.
+    // The next XP point would trigger a level and a learn check. Start
+    // with an injured member so restoring full health would also be visible.
+    StoreRecord member = {};
+    member.id = 31;
+    member.exp = levelExpThreshold(10) - 1;
+    member.attackMask = 30;
+    member.hpEncoded = 8;
+    uint8_t slot = 255;
+    test.expectEq(storeAdd(member, slot), true, F("store member"));
+    player.party[0].load(member);
+    player.creatureHPs[0] = 7;
+    storeAssign(0, slot, 7);
     player.coins = 250;
-    test.expectEq(runSave(), true, F("base save"));
-    uint8_t baselineFlags = 0;
-    uint8_t baselineCoins = 0;
-    uint16_t savedLocation = 0;
-    test.expectEq(savedState(baselineFlags, baselineCoins, savedLocation),
-                  true, F("base load"));
-    StoreRecord recordBefore = {};
-    storeRead(recordSlot, recordBefore);
+    test.expectEq(save(), true, F("baseline"));
+    uint8_t original[offsetof(Player, inventory)];
+    memcpy(original, &player, sizeof(original));
 
-    // Entry -> pre-battle: one slot-read transition, raster-only page, zero
-    // steady reads, fresh B returns to world unchanged.
-    prepareWorld();
-    FxReadCounter::resetFrame();
-    triggerArena();
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::ARENA), F("entry arena"));
-    test.expectEq(arena::shipping::worldOverlayOpen(), false,
-                  F("entry prebattle"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("entry reads"));
-    cleanFrame(test, F("entry upd"));
-    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    FxReadCounter::resetFrame();
-    arena::shipping::draw();
-    test.expectEq(anyPixel(), true, F("prebattle px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("prebattle px reads"));
-    cleanFrame(test, F("prebattle px upd"));
-    FxReadCounter::resetFrame();
-    arena::shipping::update(0);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("prebattle steady reads"));
-    cleanFrame(test, F("prebattle steady upd"));
-    FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_B);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD), F("pre-B world"));
-    test.expectEq(gameState.playerLocation, startLocation, F("pre-B loc"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("pre-B reads"));
-    cleanFrame(test, F("pre-B upd"));
+    enter(test);
+    edge(test, MENU_EDGE_B);
+    test.expectEq(gameState.state == GameState_t::WORLD &&
+                  !memcmp(original, &player, sizeof(original)), true, F("cancel lobby"));
+    enter(test);
+    edge(test, MENU_EDGE_A);
+    page(test);
+    edge(test, DOWN_BUTTON);
+    test.expectEq(FxReadCounter::count(), 0, F("cycle without reads"));
+    edge(test, MENU_EDGE_A);
+    edge(test, MENU_EDGE_B);
+    test.expectEq(gameState.state == GameState_t::WORLD &&
+                  !memcmp(original, &player, sizeof(original)), true, F("cancel draft"));
 
-    // Entry -> start battle: actual party + fixture bout 0 trainer.
-    prepareWorld();
+    enter(test);
+    edge(test, RIGHT_BUTTON);
+    test.expectEq(tower::battleActive() && battleSession().state().partyCount[0] == 1 &&
+                  battleSession().state().active[0].id == 31 &&
+                  battleSession().state().active[0].attackMask == 30 &&
+                  battleSession().state().active[0].level == 9, true, F("own member"));
     FxReadCounter::resetFrame();
-    triggerArena();
-    FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::BATTLE), F("start battle"));
-    test.expectEq(arena::shipping::battleActive(), true, F("start active"));
-    test.expectEq(battleSession().state().trainer, static_cast<uint8_t>(1),
-                  F("start trainer"));
-    test.expectEq(battleSession().state().trainerId, static_cast<uint8_t>(0),
-                  F("start row"));
-    test.expectEq(battleSession().state().partyCount[0],
-                  static_cast<uint8_t>(1), F("start party"));
-    test.expectEq(battleSession().state().active[0].id,
-                  static_cast<uint8_t>(0), F("start species"));
-    test.expectEq(battleSession().state().gather.drawItem,
-                  static_cast<uint8_t>(255), F("start no gather"));
-    test.expectEq(FxReadCounter::count() > 4, true, F("start reads"));
-    cleanFrame(test, F("start upd"));
+    tower::finishBattle(battle::Outcome::Win);
+    test.expectEq(cleanFrame() && gameState.flags[1] == 0x10 && player.coins == 255,
+                  true, F("first win clamp"));
+    page(test);
+    edge(test, MENU_EDGE_B);
+    test.expectEq(!memcmp(original, &player, sizeof(original)), true, F("no growth"));
 
-    // First Win: sets flag, clamps coins at 255, metadata-free outcome page,
-    // no XP/evolution, no save.
+    // Seed 109 selects the first packed six. Picking the first three in
+    // sequence exercises the shrinking list and its automatic cursor step.
+    uint8_t offers[6];
+    FX::readDataBytes(Tower::deck, offers, sizeof(offers));
+    rngSeed(109);
+    enter(test);
+    edge(test, MENU_EDGE_A);
+    for (uint8_t i = 0; i < 3; ++i) {
+        page(test);
+        // Frequency row 128 shares two species with the first draft.
+        if (i == 2) rngSeed(24);
+        edge(test, MENU_EDGE_A);
+        test.expectEqIdx(player.party[i].id == offers[i] &&
+                         player.party[i].level == 24, true, F("rental"), i);
+    }
+    test.expectEq(tower::battleActive() && battleSession().state().partyCount[0] == 3 &&
+                  player.party[0].id != player.party[1].id &&
+                  player.party[0].id != player.party[2].id &&
+                  player.party[1].id != player.party[2].id, true, F("distinct three"));
+    const battle::BattleState &state = battleSession().state();
+    test.expectEq(state.trainerId == 128 && state.active[1].id == offers[2] &&
+                  state.bench[1][0].id == offers[0], true, F("two duplicates offered"));
+    const uint8_t incoming = state.bench[1][1].id;
+    const uint8_t moves = state.moveUsesSpent[1][2];
     FxReadCounter::resetFrame();
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::ARENA), F("win arena"));
-    test.expectEq(gameState.getFlag(0, 0x20), true, F("win flag"));
-    test.expectEq(player.coins, static_cast<uint8_t>(255), F("win clamp"));
-    test.expectEq(arena::shipping::battleActive(), false, F("win inactive"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("win reads"));
-    cleanFrame(test, F("win upd"));
-    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    FxReadCounter::resetFrame();
-    arena::shipping::draw();
-    test.expectEq(anyPixel(), true, F("outcome px"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("outcome px reads"));
-    cleanFrame(test, F("outcome px upd"));
-    StoreRecord recordAfterWin = {};
-    storeRead(recordSlot, recordAfterWin);
-    test.expectEq(sameRecord(recordBefore, recordAfterWin), true,
-                  F("win no xp"));
-    test.expectEq(player.party[0].id, static_cast<uint8_t>(0),
-                  F("win species"));
-    test.expectEq(player.party[0].level, static_cast<uint8_t>(8),
-                  F("win level"));
-    uint8_t savedFlags = 0;
-    uint8_t savedCoins = 0;
-    uint16_t savedAt = 0;
-    test.expectEq(savedState(savedFlags, savedCoins, savedAt), true,
-                  F("win saved load"));
-    test.expectEq(savedFlags, baselineFlags, F("win saved flags"));
-    test.expectEq(savedCoins, baselineCoins, F("win saved coins"));
+    tower::finishBattle(battle::Outcome::Win);
+    test.expectEq(cleanFrame() && gameState.state == GameState_t::ARENA,
+                  true, F("trade offer reads"));
+    page(test);
+    edge(test, MENU_EDGE_A);
+    edge(test, MENU_EDGE_A); // duplicate opponent must not enter Give
+    edge(test, MENU_EDGE_A);
+    test.expectEq(gameState.state == GameState_t::ARENA && !tower::battleActive(),
+                  true, F("duplicate refused"));
+    edge(test, MENU_EDGE_B);
+    chooseOpponent(test, 2);
+    edge(test, MENU_EDGE_B);
+    test.expectEq(gameState.state == GameState_t::ARENA && player.party[1].id == offers[1],
+                  true, F("trade cancelled"));
+    chooseOpponent(test, 2);
+    edge(test, DOWN_BUTTON);
+    edge(test, MENU_EDGE_A);
+    test.expectEq(tower::battleActive() && player.party[0].id == offers[0] &&
+                  player.party[1].id == incoming && player.party[1].level == 24 &&
+                  player.party[1].attackMask == moves &&
+                  player.party[2].id == offers[2], true, F("trade and restart"));
 
-    // Outcome A returns world with map transition read only; next frame has
-    // no queued world result.
     FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD),
-                  F("out A world"));
-    test.expectEq(gameState.playerLocation, startLocation, F("out A loc"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("out A reads"));
-    cleanFrame(test, F("out A upd"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, 0);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("win no dispatch"));
-
-    // Rematch pays 0, keeps flag; explicit save persists flag + coins only.
-    player.coins = 80;
-    prepareWorld();
-    FxReadCounter::resetFrame();
-    triggerArena();
-    FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(battleSession().isActive(), true, F("rematch active"));
-    test.expectEq(player.coins, static_cast<uint8_t>(80),
-                  F("rematch no pay"));
-    FxReadCounter::resetFrame();
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.expectEq(player.coins, static_cast<uint8_t>(80),
-                  F("repeat no pay"));
-    test.expectEq(gameState.getFlag(0, 0x20), true, F("repeat flag"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("repeat reads"));
-    cleanFrame(test, F("repeat upd"));
-    FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_B);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD),
-                  F("repeat B world"));
-    test.expectEq(gameState.playerLocation, startLocation,
-                  F("repeat B loc"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("repeat B reads"));
-    test.expectEq(savedState(savedFlags, savedCoins, savedAt), true,
-                  F("repeat saved load"));
-    test.expectEq(savedFlags, baselineFlags, F("repeat saved flags"));
-    test.expectEq(savedCoins, baselineCoins, F("repeat saved coins"));
-    test.expectEq(runSave(), true, F("post save"));
-    test.expectEq(savedState(savedFlags, savedCoins, savedAt), true,
-                  F("post saved load"));
-    test.expectEq(savedCoins, static_cast<uint8_t>(80),
-                  F("post coins"));
-    test.expectEq((savedFlags & 0x20) != 0, true, F("post flag"));
-    test.expectEq(savedAt, startLocation, F("post loc"));
-    StoreRecord recordAfterSave = {};
-    storeRead(recordSlot, recordAfterSave);
-    test.expectEq(sameRecord(recordBefore, recordAfterSave), true,
-                  F("post record"));
-
-    // Defeat returns world immediately, pays nothing and dispatches the
-    // existing scripted defeat once (heal + recovery say).
-    player.coins = 40;
-    prepareWorld();
-    player.creatureHPs[0] = 1;
-    FxReadCounter::resetFrame();
-    triggerArena();
-    FxReadCounter::resetFrame();
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(arena::shipping::battleActive(), true,
-                  F("defeat battle"));
-    FxReadCounter::resetFrame();
-    arena::shipping::finishBattle(battle::Outcome::Lose);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::WORLD),
-                  F("defeat world"));
-    test.expectEq(player.coins, static_cast<uint8_t>(40),
-                  F("defeat coins"));
-    test.expectEq(gameState.getFlag(0, 0x20), true,
-                  F("defeat keeps flag"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
-                  F("defeat exit reads"));
-    cleanFrame(test, F("defeat exit upd"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, 0);
-    test.expectEq(player.creatureHPs[0], player.party[0].hp,
-                  F("defeat heal"));
-    test.expectEq(dialogMenu.peek(), true, F("defeat say"));
-    cleanFrame(test, F("defeat dispatch upd"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, A_BUTTON);
-    test.expectEq(dialogMenu.peek(), false, F("defeat dismiss"));
-    FxReadCounter::resetFrame();
-    worldFrame(0, 0);
-    test.expectEq(dialogMenu.peek(), false, F("defeat once"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("defeat steady reads"));
-
-    // GS-3: an arena win must never learn or evolve an eligible party member.
-    // Species 31 at exp 999 (level 9) with a spirit-less 4-bit mask 30 would
-    // cross level 10 and cap-4 learn spirit (-> 29) if any growth ran.
-    StoreRecord growth = {};
-    growth.id = 31;
-    growth.exp = static_cast<uint16_t>(levelExpThreshold(10) - 1);
-    growth.attackMask = 30;
-    storeWrite(recordSlot, growth);
-    player = Player();
-    for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
-    player.party[0].load(growth);
-    player.creatureHPs[0] = player.party[0].hp;
-    storeAssign(0, recordSlot, player.creatureHPs[0]);
-    const StoreRecord growthBefore = growth;
-    player.coins = 0;
-    gameState.clearFlag(0, 0x20);
-    prepareWorld();
-    triggerArena();
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(static_cast<uint8_t>(gameState.state),
-                  static_cast<uint8_t>(GameState_t::BATTLE),
-                  F("growth arena battle"));
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.expectEq(player.coins, static_cast<uint8_t>(20),
-                  F("growth arena pays"));
-    StoreRecord growthAfter = {};
-    storeRead(recordSlot, growthAfter);
-    test.expectEq(sameRecord(growthBefore, growthAfter), true,
-                  F("arena no growth record"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(30),
-                  F("arena no learn live"));
-    test.expectEq(player.party[0].id, static_cast<uint8_t>(31),
-                  F("arena no evolve live"));
-    arena::shipping::update(MENU_EDGE_B);
+    tower::finishBattle(battle::Outcome::Lose);
+    test.expectEq(cleanFrame() && !tower::battleActive(), true, F("loss reads"));
+    page(test);
+    edge(test, MENU_EDGE_B);
+    StoreRecord after = {};
+    test.expectEq(gameState.state == GameState_t::WORLD &&
+                  !memcmp(original, &player, sizeof(original)) &&
+                  storeRead(slot, after) && !memcmp(&member, &after, sizeof(member)) &&
+                  storeRead(1, after) && after.id == 255, true, F("no rental or XP stored"));
+    test.expectEq(SaveController::load() && player.coins == 250 &&
+                  gameState.flags[1] == 0 && !memcmp(original, &player, sizeof(original)),
+                  true, F("no auto save"));
 }
 
 } // namespace arena_fx_test_detail

@@ -572,7 +572,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(123, 27) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // shop ret
 
-    // --- arena interior pre-battle cancel and return mat ---------------------
+    // --- arena lobby cancel and return mat ---------------------
     ok = walk(Direction::RIGHT, 7) &&
          gameState.playerLocation == at(130, 27);
     face(Direction::UP);
@@ -580,7 +580,6 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(147, 98) && !dialogMenu.peek();
     pressA();
     ok &= gameState.state == GameState_t::ARENA &&
-          !arena::shipping::worldOverlayOpen() &&
           !arena::shipping::battleActive() &&
           gameState.playerLocation == at(147, 98);
     arena::shipping::update(MENU_EDGE_B);

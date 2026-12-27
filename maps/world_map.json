@@ -73709,6 +73709,542 @@
      ]
     }
    ]
+  },
+  "tower-00-gus": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "ReefReaper",
+     "level": 24,
+     "custom": [
+      "water",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "FurnaceBeetle",
+     "level": 24,
+     "custom": [
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "MoonVeil",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-01-neri": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "SpireSquid",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth"
+     ]
+    },
+    {
+     "creature": "HoneyPot",
+     "level": 24,
+     "custom": [
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GustTuft",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-02-marl": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "Platefin",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GeodeGuard",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GroveKeeper",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-03-volt": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "PolePair",
+     "level": 24,
+     "custom": [
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "NectarBloom",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    },
+    {
+     "creature": "Barkeft",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-04-reed": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "CrownTwig",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "StarCut",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth"
+     ]
+    },
+    {
+     "creature": "flitfly",
+     "level": 24,
+     "custom": [
+      "water",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-05-opal": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "OpalEye",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "skimray",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "fire"
+     ]
+    },
+    {
+     "creature": "SugarGlass",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-06-tess": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "SuiteClaw",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "TimeFly",
+     "level": 24,
+     "custom": [
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "cactus",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-07-pip": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "ScrambleSnail",
+     "level": 24,
+     "custom": [
+      "water",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GlowDiode",
+     "level": 24,
+     "custom": [
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "Quillcap",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-08-luz": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "DialTone",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth"
+     ]
+    },
+    {
+     "creature": "EchoPearl",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GranaryWeevil",
+     "level": 24,
+     "custom": [
+      "earth",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-09-fern": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "SporeKing",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "BiggestSquid",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    },
+    {
+     "creature": "Dripwick",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-10-joss": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "zap",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "OrbitRelic",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "ShatterCrab",
+     "level": 24,
+     "custom": [
+      "earth",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-11-iris": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "VelvetBee",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "waggleworm",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "ShadeMoth",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "fire",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-12-vera": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "Carillon",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "ReefReaper",
+     "level": 24,
+     "custom": [
+      "water",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "FurnaceBeetle",
+     "level": 24,
+     "custom": [
+      "earth",
+      "fire",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-13-alden": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "SuiteClaw",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "VelvetBee",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "BiggestSquid",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "plant"
+     ]
+    }
+   ]
+  },
+  "tower-14-rue": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "zap",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth",
+      "fire"
+     ]
+    },
+    {
+     "creature": "SporeKing",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "plant"
+     ]
+    },
+    {
+     "creature": "TimeFly",
+     "level": 24,
+     "custom": [
+      "water",
+      "earth",
+      "fire"
+     ]
+    }
+   ]
+  },
+  "tower-15-kit": {
+   "persona": "frequency",
+   "rate": 74,
+   "team": [
+    {
+     "creature": "OpalEye",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "GustTuft",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "earth",
+      "fire",
+      "plant"
+     ]
+    },
+    {
+     "creature": "SpireSquid",
+     "level": 24,
+     "custom": [
+      "spirit",
+      "water",
+      "earth"
+     ]
+    }
+   ]
   }
  },
  "collision": [

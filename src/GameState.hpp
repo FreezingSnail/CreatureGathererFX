@@ -10,9 +10,10 @@ class GameState {
     // Animator animator;
     // tile index on 1d flattened map
     uint16_t playerLocation;
-    uint8_t *flags;
+    // The VM, collection menu and Tower share one generated progress array.
+    static uint8_t *flags;
     uint8_t gameControlFlags;
-    GameState();
+    GameState() = default;
     // Saved flags are addressed by the compiler-emitted (byte, mask) pair:
     // the event compiler resolves a logical flag id to its saved byte and bit
     // mask, so the shipped bodies never derive an index at runtime. The saved

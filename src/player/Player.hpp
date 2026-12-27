@@ -35,8 +35,8 @@ class Player {
         return true;
     }
     void walletGrant(uint8_t amount) {
-        const uint16_t total = static_cast<uint16_t>(coins) + amount;
-        coins = total > 255 ? 255 : static_cast<uint8_t>(total);
+        coins += amount;
+        if (coins < amount) coins = 255;
     }
 
     // caughtCreature storedCreatures[6];

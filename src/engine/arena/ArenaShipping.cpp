@@ -3,19 +3,16 @@
 #if !defined(CGFX_ARENA_DEMO) && \
     (defined(CGFX_ARENA_SHIPPING) || defined(TEST) || defined(FX_READ_COUNTER))
 
-#include "ArenaTypes.hpp"
 #include "../ModeState.hpp"
 #include "../PpGlyph.hpp"
 #include "../menu/MenuV2.hpp"
-#include "../world/World.hpp"
+#include "../menu/CollectionMenu.hpp"
 #include "../../GameState.hpp"
 #include "../../common.hpp"
 #include "../../fxdata.h"
 #include "../../globals.hpp"
-#include "../../lib/Blit.hpp"
 #include "../../lib/FxRead.hpp"
-#include "../../lib/FxReadCounter.hpp"
-#include "../../lib/Text.hpp"
+#include "../../lib/random.hpp"
 #include "../../player/Player.hpp"
 #include <string.h>
 
@@ -23,98 +20,138 @@ namespace arena {
 namespace shipping {
 namespace {
 
-enum Phase : uint8_t { Inactive = 0, Refuse, PreBattle, InBattle, Result };
-uint8_t state = Inactive;
-uint8_t boutRow[4];
+// The first eight values index the pre-rendered Market Tower pages.
+enum Phase : uint8_t { Draft, Take, Give, Finished, Win, OwnWin, Lobby, NeedParty, Off, Fight, OwnFight };
+constexpr uint8_t firstTrainer = 122; // checked by the tower data compiler
+uint8_t phase, cursor, streak, rival;
+uint8_t ids[6];
+uint8_t backup[offsetof(Player, inventory)];
+static_assert(sizeof backup == sizeof player.party + sizeof player.creatureHPs,
+              "Tower backs up the party and live HP, leaving the bag and coins alone");
 
-#if defined(TEST) || defined(FX_READ_COUNTER)
-const uint8_t kFixtureRows[2][4] = {
-    {0, 20, 0, 0x20},
-    {1, 30, 0, 0x40},
-};
-void readBout(uint8_t id) {
-    FxReadCounter::record();
-    memcpy(boutRow, kFixtureRows[id], 4);
-}
-#else
-void readBout(uint8_t id) {
-    FxRead::bytes(ArenaBouts::rows + static_cast<uint24_t>(id) * 4u, boutRow, 4);
-}
-#endif
-
-} // namespace
-
-void reset() { state = Inactive; }
-
-void request(uint8_t boutId) {
-    if (!player.canFight()) {
-        state = Refuse;
-        return;
-    }
-    enterArena();
-    boutRow[0] = boutId;
-    state = PreBattle;
+void menu(uint8_t page) {
+    phase = page;
+    cursor = 0;
     gameState.state = GameState_t::ARENA;
 }
 
-bool worldOverlayOpen() { return state == Refuse; }
-
-void worldOverlayInput(uint8_t edges) {
-    if (edges & ((1u << 2) | (1u << 3))) state = Inactive;
+void start() {
+    player.healParty();
+    const uint8_t roll = rngNext8();
+    rival = streak % 5 == 4 ? 12 + (roll & 3) : roll % 12;
+    enterBattle();
+    battleSession().beginTrainer(firstTrainer + rival);
+    // Only Lobby and OwnWin can begin a floor with the live party.
+    phase = phase >= OwnWin ? OwnFight : Fight;
+    gameState.state = GameState_t::BATTLE;
 }
 
-void worldOverlayDraw() {
-    if (!worldOverlayOpen()) return;
-    Blit::fillScreen();
-    drawText(0, 28, battleCannotAct, 55, 0);
+void rent(uint8_t slot, uint8_t species) {
+    player.party[slot].loadSpecies(species, 24);
+    FxReadCounter::transitionExact(1);
 }
 
-void update(uint8_t edgeButtons) {
-    if ((state == PreBattle && (edgeButtons & MENU_EDGE_B)) ||
-        (state == Result && (edgeButtons & (MENU_EDGE_A | MENU_EDGE_B)))) {
+} // namespace
+
+void reset() { phase = Off; }
+bool battleActive() { return phase >= Fight; }
+
+void request(uint8_t) {
+    memcpy(backup, &player, sizeof backup);
+    streak = 0;
+    menu(NeedParty - player.canFight()); // Lobby is immediately before NeedParty.
+}
+
+void update(uint8_t edges) {
+    if (!edges) return;
+    if (edges & MENU_EDGE_B) {
+        if (phase == Give || phase == Take) {
+            menu(Win);
+            return;
+        }
+        memcpy(&player, backup, sizeof backup);
         exitBattle();
         gameState.state = GameState_t::WORLD;
         return;
     }
-    if (state != PreBattle || !(edgeButtons & MENU_EDGE_A)) return;
-    readBout(boutRow[0]);
-    FxReadCounter::transitionExact(1);
-    enterBattle();
-    battleSession().beginTrainer(boutRow[0]);
-    state = InBattle;
-    gameState.state = GameState_t::BATTLE;
+    if (phase == Finished) return;
+    if (phase >= Win) {
+        if ((edges & RIGHT_BUTTON) && phase != NeedParty) start();
+        else if (phase != OwnWin && (edges & MENU_EDGE_A)) {
+            if (phase == Win) menu(Take);
+            else {
+                FxRead::bytes(Tower::deck + 6u * (rngNext8() & 63), ids, 6);
+                FxReadCounter::transitionExact(1);
+                menu(Draft);
+            }
+        }
+        return;
+    }
+    if (edges & MENU_EDGE_A) {
+        if (phase == Give) {
+            rent(cursor, rival);
+            start();
+            return;
+        }
+        const uint8_t id = ids[cursor];
+        if (phase == Take) {
+            for (uint8_t i = 0; i < 3; ++i)
+                if (player.party[i].id == id) return;
+            rival = id; // the defeated row is no longer needed
+            menu(Give);
+            return;
+        }
+        // During the draft, streak counts picks. Remove each chosen card
+        // by moving the last available card into its place.
+        rent(streak, id);
+        ids[cursor] = ids[5 - streak];
+        if (++streak == 3) {
+            streak = 0;
+            start();
+            return;
+        }
+    }
+    const uint8_t count = phase == Draft ? 6 - streak : 3;
+    if (++cursor >= count) cursor = 0;
 }
 
 void draw() {
-    Blit::fillScreen();
-    const bool pre = state == PreBattle;
-    drawText(0, pre ? 0 : 20, pre ? arenaChooseOpponent : battleWin,
-             pre ? 80 : 20, 0);
-    if (!pre) PpGlyph::number(8, 33, boutRow[1]);
+    drawMenuFrame(Tower::pages, phase);
+    PpGlyph::number(105, 4, streak);
+    if (phase <= Give) {
+        const uint8_t id = phase == Give ? player.party[cursor].id : ids[cursor];
+        FX::readDataBytes(Tower::species + (static_cast<uint16_t>(id) << 7),
+                          Arduboy2Base::sBuffer + 384, 128);
+    }
 }
 
-bool battleActive() { return state == InBattle; }
-
 void finishBattle(battle::Outcome outcome) {
-    if (outcome == battle::Outcome::Win) {
-        if (!gameState.getFlag(boutRow[2], boutRow[3])) {
-            gameState.setFlag(boutRow[2], boutRow[3]);
-            player.walletGrant(boutRow[1]);
-        } else {
-            boutRow[1] = 0; // repeat win pays 0
-        }
-        enterArena();
-        state = Result;
-        gameState.state = GameState_t::ARENA;
+    if (outcome != battle::Outcome::Win) {
+        menu(Finished);
         return;
     }
-    exitBattle();
-    gameState.state = GameState_t::WORLD;
-    const BattleResultFacts facts = {GLOBAL_DEFEAT, 0, 0};
-    WorldEngine::queueBattleResult(facts);
+    // The packer checks that Market's three prize flags are bits 12..14.
+    // Keep the rewards themselves in the authored four-byte bout rows.
+    if (streak < 3) {
+        const uint8_t mask = 16u << streak;
+        if (!(gameState.flags[1] & mask)) {
+            gameState.flags[1] |= mask;
+            player.walletGrant(FxRead::indexed8(ArenaBouts::rows + 1, streak * 4));
+            FxReadCounter::transitionExact(1);
+        }
+    }
+    // Floor 255 is a champion and the last score the counter can show.
+    if (++streak == 255) {
+        menu(Finished);
+        return;
+    }
+    if (phase == Fight) {
+        FxRead::bytes(Tower::trades + 3u * rival, ids, 3);
+        FxReadCounter::transitionExact(1);
+    }
+    menu(phase == Fight ? Win : OwnWin);
 }
 
 } // namespace shipping
 } // namespace arena
-
 #endif

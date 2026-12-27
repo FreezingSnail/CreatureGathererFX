@@ -256,6 +256,10 @@ source = { expand = { path = "fxdata/generated/shops.txt" } }
 [[entry]]
 source = { expand = { path = "fxdata/generated/arenaBouts.txt" } }
 
+# Market Tower draft, opponents for swaps, screens and species labels.
+[[entry]]
+source = { expand = { path = "fxdata/generated/marketTower.txt" } }
+
 # Regional scores, battle and the unassigned Reliquary Steps audition.
 [[entry]]
 name = "music_shellstone_bay"

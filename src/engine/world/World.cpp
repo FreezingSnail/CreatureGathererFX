@@ -572,14 +572,6 @@ void WorldEngine::runMap(WorldTransient &world) {
 #endif
     const uint8_t edges = pickerButtons();
     syncFromLocation(world);
-#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
-    // Empty/all-fainted arena refusal page: world-owned overlay, no mode, party
-    // or save mutation; any fresh A/B dismisses it without stepping.
-    if (arena::shipping::worldOverlayOpen()) {
-        arena::shipping::worldOverlayInput(edges);
-        return;
-    }
-#endif
     // P13: an authored walk owns the world until it finishes. Queued text is
     // dismissed by the ordinary dialog branch below; once it is gone the walk
     // drives one tile per frame through the ordinary movement path. Menus,
@@ -668,9 +660,6 @@ void WorldEngine::runMap(WorldTransient &world) {
                            LureStation::openOverlay() || FieldSource::dialogOpen()
 #ifndef WORLD_TEST
                            || shopMenuWorldOpen() || collectionMenuWorldOpen()
-#endif
-#if !defined(WORLD_TEST) && !defined(CGFX_ARENA_DEMO)
-                           || arena::shipping::worldOverlayOpen()
 #endif
             ;
         if (!modal) input(world);

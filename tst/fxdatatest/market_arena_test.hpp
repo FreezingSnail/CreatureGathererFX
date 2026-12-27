@@ -1,12 +1,8 @@
 #pragma once
-// AR-3 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
-// authored A5 Market arena rows and face script on the real packed cart:
-// packed ArenaBouts::count/rows, authored (147,97) face script from the safe
-// (147,98) approach, sequential first-unbeaten bouts, first-win flag bits
-// 12/13/14 and 20/30/60 coin rewards (clamped), repeat fallback pays 0,
-// overworld return location, explicit SAVE/reload, existing defeat dispatch
-// to A1 start, and empty/all-KO refusal. AR-2's fixture suite covers the
-// remaining runtime/UI/read-counter matrix.
+
+// Enter from the real Market counter and use the packed opponents and prizes.
+// test_arena covers frame reads and trades. test_stack_arena drives the
+// terminal callback through BattleFlow.
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -25,66 +21,41 @@
 #include "src/save/Compaction.hpp"
 #include "src/save/FlashBackend.hpp"
 #include "src/save/SaveController.hpp"
-#include "src/save/SaveFile.hpp"
 
 namespace market_arena_detail {
+namespace tower = arena::shipping;
 
-constexpr uint8_t ARENA_X = 147;
-constexpr uint8_t ARENA_Y = 98;
+constexpr uint16_t COUNTER = 147u | (98u << 8);
+constexpr uint8_t PARTY_BYTES = offsetof(Player, inventory);
 
-constexpr uint16_t at(uint8_t x, uint8_t y) {
-    return static_cast<uint16_t>(x) |
-           static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
-}
-
-uint8_t readByte(uint24_t address) {
-    uint8_t value = 0;
-    FX::readDataBytes(address, &value, 1);
-    return value;
-}
-
-void setButtons(uint8_t current, uint8_t previous) {
-    arduboy.currentButtonState = current;
-    arduboy.previousButtonState = previous;
-}
-
-bool worldFrame(uint8_t held, uint8_t edge) {
-    setButtons(static_cast<uint8_t>(held | edge), held);
+void worldFrame(uint8_t edge) {
+    arduboy.currentButtonState = edge;
+    arduboy.previousButtonState = 0;
     WorldEngine::runMap(worldState());
-    setButtons(0, 0);
-    return gameState.state == GameState_t::WORLD;
+    arduboy.currentButtonState = 0;
 }
 
-bool pressA() { return worldFrame(0, A_BUTTON); }
-bool buttonFrame(uint8_t edge) { return worldFrame(0, edge); }
-
-void placeAt(uint8_t x, uint8_t y, Direction dir) {
+bool enterCounter() {
     gameState.state = GameState_t::WORLD;
-    gameState.playerLocation = at(x, y);
+    gameState.playerLocation = COUNTER;
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
-    worldState().motion.directionAndFlags = static_cast<uint8_t>(dir);
-}
-
-void eraseSaves() {
-    const uint16_t pages[] = {32, 48};
-    for (uint8_t i = 0; i < 2; ++i) {
-        flash.eraseSector(pages[i]);
-        while (flash.busy()) {}
-    }
+    worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::UP);
+    worldFrame(A_BUTTON);
+    return gameState.state == GameState_t::ARENA &&
+           !tower::battleActive() && gameState.playerLocation == COUNTER;
 }
 
 void freshBoot() {
-    eraseSaves();
+    for (uint8_t page = 32; page <= 48; page += 16) {
+        flash.eraseSector(page);
+        while (flash.busy()) {}
+    }
     player = Player();
-    item::inventoryClear(player.inventory);
-    gameState.state = GameState_t::WORLD;
-    gameState.playerLocation = 0;
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     dialogMenu.clear();
     item::setBattleInventory(&player.inventory);
     SaveController::seedEmptyParty();
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
 }
 
 bool runSave() {
@@ -97,177 +68,130 @@ bool runSave() {
     return gameState.state == GameState_t::WORLD;
 }
 
-bool anyPixel() {
-    for (uint16_t i = 0; i < 1024; ++i)
-        if (Arduboy2Base::sBuffer[i] != 0) return true;
-    return false;
+bool atCounter() {
+    return gameState.state == GameState_t::WORLD && !tower::battleActive() &&
+           gameState.playerLocation == COUNTER && !dialogMenu.peek();
+}
+
+bool fullParty() {
+    for (uint8_t i = 0; i < 3; ++i)
+        if (player.creatureHPs[i] != player.party[i].hp) return false;
+    return true;
+}
+
+bool fighting(bool champion) {
+    if (gameState.state != GameState_t::BATTLE || !tower::battleActive())
+        return false;
+    const battle::BattleState &state = battleSession().state();
+    return state.trainer && !state.over && state.partyCount[1] == 3 &&
+           (champion ? state.trainerId >= 134 && state.trainerId < 138
+                     : state.trainerId >= 122 && state.trainerId < 134) &&
+           state.active[1].level == 24 && state.bench[1][0].level == 24 &&
+           state.bench[1][1].level == 24 &&
+           battleSession().duelPersona() == duel::Persona::Frequency &&
+           battleSession().duelReadRate() == 74 &&
+           state.gather.drawItem == 255 && fullParty();
 }
 
 void test_market_arena(FxTest &test) {
-    static const uint8_t expectedRows[12] PROGMEM = {
-        // biug.8 dense rows: huskfield=38, dewcap=15, market=49.
-        38, 20, 1, 16, 15, 30, 1, 32, 49, 60, 1, 64,
-    };
-    bool ok = true;
     freshBoot();
+    uint8_t original[PARTY_BYTES];
+    memcpy(original, &player, PARTY_BYTES);
 
-    // Actual packed A5 arena descriptor (non-TEST build reads ArenaBouts).
-    ok &= readByte(ArenaBouts::count) == 3;
-    uint8_t packedRows[12] = {};
-    FX::readDataBytes(ArenaBouts::rows, packedRows, sizeof(packedRows));
-    for (uint8_t i = 0; i < sizeof(packedRows); ++i)
-        ok &= packedRows[i] == pgm_read_byte(expectedRows + i);
-    test.expectEq(ok, true, F("packed A5 arena rows"));
+    // Renting is available even without a usable party. The same visitor
+    // cannot choose the own-party challenge or leave with a rental.
+    test.expectEq(enterCounter(), true, F("empty lobby"));
+    tower::update(RIGHT_BUTTON);
+    test.expectEq(gameState.state == GameState_t::ARENA && !tower::battleActive(),
+                  true, F("empty own refused"));
+    tower::update(MENU_EDGE_A);
+    for (uint8_t i = 0; i < 3; ++i) tower::update(MENU_EDGE_A);
+    test.expectEq(fighting(false) && battleSession().state().partyCount[0] == 3,
+                  true, F("empty can rent"));
+    tower::finishBattle(battle::Outcome::Lose);
+    test.expectEq(gameState.state == GameState_t::ARENA && !tower::battleActive(),
+                  true, F("loss result"));
+    tower::update(MENU_EDGE_B);
+    worldFrame(0);
+    test.expectEq(atCounter() && memcmp(original, &player, PARTY_BYTES) == 0 &&
+                  !player.coins && !gameState.flags[1], true, F("no loss warp or rentals"));
 
-    // Empty party refusal via the authored face script; overlay never moves.
-    pressA();
-    ok = arena::shipping::worldOverlayOpen() &&
-         gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(ARENA_X, ARENA_Y) &&
-         gameState.flags[0] == 0 && gameState.flags[1] == 0 &&
-         player.coins == 0;
-    test.expectEq(ok, true, F("empty party arena refusal"));
-    buttonFrame(B_BUTTON);
-    ok = !arena::shipping::worldOverlayOpen() &&
-         gameState.playerLocation == at(ARENA_X, ARENA_Y);
-    test.expectEq(ok, true, F("empty refusal dismiss"));
-
-    // All-KO party refuses through the same authored face script.
-    player = Player();
     player.basic();
+    memset(player.creatureHPs, 0, sizeof(player.creatureHPs));
+    test.expectEq(enterCounter(), true, F("KO lobby"));
+    tower::update(RIGHT_BUTTON);
+    test.expectEq(gameState.state == GameState_t::ARENA && !player.canFight(),
+                  true, F("KO own refused"));
+    tower::update(MENU_EDGE_B);
+    test.expectEq(atCounter() && !player.canFight(), true, F("KO stays KO"));
+
+    // One injured, one KO, one healthy. The chosen party keeps its levels
+    // and move masks. Trial healing must not leak into a world save.
+    player.party[0].loadSpecies(0, 13);
+    player.party[0].attackMask = 6;
+    player.creatureHPs[0] = 7;
+    player.creatureHPs[2] = player.party[2].hp;
     SaveController::seedParty();
-    player.creatureHPs[0] = 0;
-    player.creatureHPs[1] = 0;
-    player.creatureHPs[2] = 0;
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = arena::shipping::worldOverlayOpen() &&
-         gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(ARENA_X, ARENA_Y);
-    test.expectEq(ok, true, F("all-KO arena refusal"));
-    buttonFrame(B_BUTTON);
-    ok = !arena::shipping::worldOverlayOpen() &&
-         gameState.playerLocation == at(ARENA_X, ARENA_Y);
-    test.expectEq(ok, true, F("all-KO refusal dismiss"));
-    player.basic();
+    memcpy(original, &player, PARTY_BYTES);
+    test.expectEq(enterCounter(), true, F("own lobby"));
+    tower::update(RIGHT_BUTTON);
+    test.expectEq(fighting(false) && battleSession().state().partyCount[0] == 3 &&
+                  battleSession().state().active[0].id == 0 &&
+                  battleSession().state().active[0].level == 13 &&
+                  battleSession().state().active[0].attackMask == 6,
+                  true, F("own party level and moves"));
+    player.creatureHPs[0] = 1;
+    tower::finishBattle(battle::Outcome::Win);
+    test.expectEq(gameState.state == GameState_t::ARENA &&
+                  player.coins == 20 && gameState.flags[1] == 0x10,
+                  true, F("own floor 1 pays 20"));
+    // A cannot start a trade with a permanent team. Right must still start
+    // the next fight with the same healed roster.
+    tower::update(MENU_EDGE_A);
+    tower::update(RIGHT_BUTTON);
+    test.expectEq(fighting(false) &&
+                  memcmp(original, player.party, sizeof(player.party)) == 0,
+                  true, F("own no trade"));
+    tower::finishBattle(battle::Outcome::Lose);
+    tower::update(MENU_EDGE_B);
+    test.expectEq(atCounter() && memcmp(original, &player, PARTY_BYTES) == 0 &&
+                  player.coins == 20, true, F("own loss restores party"));
 
-    // Bout 0: first-unbeaten selection, pre-battle page, trainer 26, reward 20
-    // clamped at 255, flag byte 1 mask 0x10.
-    player.coins = 250;
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::ARENA &&
-         !arena::shipping::worldOverlayOpen() &&
-         !arena::shipping::battleActive() &&
-         gameState.playerLocation == at(ARENA_X, ARENA_Y);
-    test.expectEq(ok, true, F("arena bout 0 pre-battle"));
-    memset(Arduboy2Base::sBuffer, 0, 1024);
-    arena::shipping::draw();
-    test.expectEq(anyPixel(), true, F("arena pre-battle page draws"));
-    arena::shipping::update(MENU_EDGE_A);
-    ok = gameState.state == GameState_t::BATTLE &&
-         arena::shipping::battleActive() &&
-         battleSession().state().trainer == 1 &&
-         battleSession().state().trainerId == 38 &&
-         battleSession().state().partyCount[0] > 0 &&
-         battleSession().state().active[0].id == player.party[0].id;
-    test.expectEq(ok, true, F("arena bout 0 starts trainer 26"));
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    ok = gameState.state == GameState_t::ARENA &&
-         !arena::shipping::battleActive() &&
-         gameState.flags[0] == 0 && gameState.flags[1] == 0x10 &&
-         player.coins == 255;
-    test.expectEq(ok, true, F("arena bout 0 win clamp 20"));
-    arena::shipping::update(MENU_EDGE_A);
-    test.expectEq(gameState.state == GameState_t::WORLD &&
-                  gameState.playerLocation == at(ARENA_X, ARENA_Y), true,
-                  F("arena bout 0 returns world"));
+    test.expectEq(enterCounter(), true, F("rental lobby"));
+    tower::update(MENU_EDGE_A);
+    for (uint8_t i = 0; i < 3; ++i) tower::update(MENU_EDGE_A);
+    // Both challenges share the same first-clear prizes. The fifth floor
+    // draws from the four champions and the sixth returns to regular teams.
+    for (uint8_t floor = 1; floor <= 6; ++floor) {
+        test.expectEqIdx(fighting(floor == 5), true, F("tower opponent"), floor);
+        player.creatureHPs[0] = 1;
+        tower::finishBattle(battle::Outcome::Win);
+        const uint8_t coins = floor == 1 ? 20 : floor == 2 ? 50 : 110;
+        const uint8_t flags = floor == 1 ? 0x10 : floor == 2 ? 0x30 : 0x70;
+        test.expectEqIdx(gameState.state == GameState_t::ARENA &&
+                         !tower::battleActive() && player.coins == coins &&
+                         gameState.flags[1] == flags && !gameState.flags[0],
+                         true, F("first clears only"), floor);
+        tower::update(floor == 6 ? MENU_EDGE_B : RIGHT_BUTTON);
+    }
+    test.expectEq(atCounter() && memcmp(original, &player, PARTY_BYTES) == 0,
+                  true, F("rental restores party"));
 
-    // Bout 1: guard skips bout 0, trainer 27, reward 30, flag mask 0x20.
-    player.coins = 5;
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::ARENA &&
-         !arena::shipping::worldOverlayOpen();
-    arena::shipping::update(MENU_EDGE_A);
-    ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 15;
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    ok &= gameState.flags[0] == 0 && gameState.flags[1] == 0x30 &&
-          player.coins == 35;
-    test.expectEq(ok, true, F("arena bout 1 pays 30 flag 13"));
-    arena::shipping::update(MENU_EDGE_A);
-
-    // Bout 2: trainer 28, reward 60, flag mask 0x40.
-    player.coins = 10;
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::ARENA;
-    arena::shipping::update(MENU_EDGE_A);
-    ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 49;
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    ok &= gameState.flags[0] == 0 && gameState.flags[1] == 0x70 &&
-          player.coins == 70;
-    test.expectEq(ok, true, F("arena bout 2 pays 60 flag 14"));
-    arena::shipping::update(MENU_EDGE_B);
-    test.expectEq(gameState.state == GameState_t::WORLD &&
-                  gameState.playerLocation == at(ARENA_X, ARENA_Y), true,
-                  F("arena bout 2 returns world"));
-
-    // All flags set: final fallback selects bout 2 rematch and pays 0.
-    player.coins = 70;
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::ARENA;
-    arena::shipping::update(MENU_EDGE_A);
-    ok &= battleSession().state().trainerId == 49;
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    ok &= gameState.flags[1] == 0x70 && player.coins == 70;
-    test.expectEq(ok, true, F("arena rematch fallback pays 0"));
-    arena::shipping::update(MENU_EDGE_A);
-
-    // Explicit SAVE at overworld preserves flags byte 1 and coins; reload
-    // restores them at the arena approach with reserved bits still clear.
-    ok = runSave();
-    SaveFile snap = {};
-    ok &= saveFileLoad(snap);
-    ok &= snap.coins == 70 && snap.flags[0] == 0 && snap.flags[1] == 0x70;
-    test.expectEq(ok, true, F("arena save snapshot"));
+    test.expectEq(runSave(), true, F("save after exit"));
     player = Player();
-    item::inventoryClear(player.inventory);
     memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
     gameState.playerLocation = 0;
-    gameState.state = GameState_t::WORLD;
-    ok = SaveController::load();
-    ok &= player.coins == 70 && gameState.flags[0] == 0 &&
-          gameState.flags[1] == 0x70 &&
-          (gameState.flags[1] & 0x0E) == 0 &&
-          WorldEngine::location() == at(ARENA_X, ARENA_Y) &&
-          !arena::shipping::worldOverlayOpen();
-    test.expectEq(ok, true, F("arena reload flags and coins"));
-
-    // Defeat keeps the overworld return location until the existing defeat
-    // dispatch heals/says and warps to A1 start (12,4), paying no coins.
-    placeAt(ARENA_X, ARENA_Y, Direction::UP);
-    pressA();
-    ok = gameState.state == GameState_t::ARENA && player.coins == 70;
-    arena::shipping::update(MENU_EDGE_A);
-    ok &= gameState.state == GameState_t::BATTLE &&
-          battleSession().state().trainerId == 49;
-    arena::shipping::finishBattle(battle::Outcome::Lose);
-    ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(ARENA_X, ARENA_Y) &&
-          player.coins == 70 && gameState.flags[1] == 0x70;
-    test.expectEq(ok, true, F("arena defeat keeps return location"));
-    worldFrame(0, 0);
-    ok = gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
-         player.coins == 70 && gameState.flags[1] == 0x70 &&
-         player.creatureHPs[0] == player.party[0].hp;
-    test.expectEq(ok, true, F("arena defeat dispatch to Open Bay start"));
-    worldFrame(0, A_BUTTON);
-    test.expectEq(dialogMenu.peek(), false, F("arena defeat say dismissed"));
+    test.expectEq(SaveController::load() && atCounter() &&
+                  player.coins == 110 && gameState.flags[1] == 0x70 &&
+                  memcmp(original, &player, PARTY_BYTES) == 0,
+                  true, F("reload own party and prizes"));
+    test.expectEq(enterCounter(), true, F("repeat lobby"));
+    tower::update(RIGHT_BUTTON);
+    test.expectEq(fighting(false), true, F("repeat starts on floor 1"));
+    tower::finishBattle(battle::Outcome::Win);
+    tower::update(MENU_EDGE_B);
+    test.expectEq(atCounter() && player.coins == 110 &&
+                  gameState.flags[1] == 0x70, true, F("repeat prize suppressed"));
 }
 
 } // namespace market_arena_detail

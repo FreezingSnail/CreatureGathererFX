@@ -240,13 +240,18 @@ void checkArenaCatalog(Report &report, const std::string &root, const AddressTab
         if (!mapText) return members;
         const auto at = mapText->find("\"" + key + "\"");
         if (at == std::string::npos) return members;
-        std::size_t endAt = mapText->size();
-        for (const auto &other : libraryKeys) {
-            if (other == key) continue;
-            const auto otherAt = mapText->find("\"" + other + "\"", at + 1);
-            if (otherAt != std::string::npos) endAt = std::min(endAt, otherAt);
+        // The demo teams share the library with presets and Tower opponents.
+        // Limit the member scan to this entry regardless of which team follows.
+        const auto start = mapText->find('{', at);
+        if (start == std::string::npos) return members;
+        std::size_t endAt = start + 1;
+        int depth = 1;
+        while (depth && endAt < mapText->size()) {
+            const char c = (*mapText)[endAt++];
+            if (c == '{') ++depth;
+            if (c == '}') --depth;
         }
-        const std::string slice = mapText->substr(at, endAt - at);
+        const std::string slice = mapText->substr(start, endAt - start);
         const std::regex memberRe(R"regex(\{\s*"creature"\s*:\s*"([^"]+)",\s*"level"\s*:\s*(\d+),\s*"custom"\s*:\s*\[([^\]]*)\]\s*\})regex");
         const std::regex typeRe(R"regex("([^"]+)")regex");
         std::string rest = slice;
@@ -1481,10 +1486,80 @@ bool checkOpenBayRoster(const std::vector<uint8_t> &data,
     return true;
 }
 
+// Follow the same three-byte trainer pointers as BattleSession, including
+// those above the world trainer flag range. A traded species must fight with
+// the same moves before and after it joins the player's rental team.
+bool checkTowerRoster(const std::vector<uint8_t> &data, const AddressTable &addresses,
+                      std::string &error) {
+    constexpr unsigned first = 122, teams = 16;
+    const auto opts = resolve(addresses, "opts", "");
+    const auto personas = resolve(addresses, "DuelData::duelTrainerPersona", "");
+    const auto rates = resolve(addresses, "DuelData::duelTrainerRate", "");
+    const auto masks = resolve(addresses, "AttackMasks::attackMask", "");
+    const auto trades = resolve(addresses, "Tower::trades", "");
+    const auto deck = resolve(addresses, "Tower::deck", "");
+    const auto pages = resolve(addresses, "Tower::pages", "");
+    const auto labels = resolve(addresses, "Tower::species", "");
+    const auto end = resolve(addresses, "music_shellstone_bay", "");
+    auto fits = [&](std::optional<uint32_t> at, unsigned length) {
+        return at && *at + length <= data.size();
+    };
+    if (!fits(opts, (first + teams) * 3) || !fits(personas, first + teams) ||
+        !fits(rates, first + teams) || !fits(masks, 128) ||
+        !fits(trades, teams * 3) || !fits(deck, 64 * 6) || !fits(pages, 8 * 1024) ||
+        !labels || *labels != *pages + 8 * 1024 || !end || *end > data.size()) {
+        error = "missing or incomplete Tower tables";
+        return false;
+    }
+    std::set<uint8_t> pool;
+    for (unsigned team = 0; team < teams; ++team) {
+        const unsigned row = first + team;
+        const auto at = *opts + row * 3;
+        const uint32_t seed = (uint32_t(data[at]) << 16) |
+                              (uint32_t(data[at + 1]) << 8) | data[at + 2];
+        if (seed + 9 > data.size() || data[*personas + row] != 2 ||
+            data[*rates + row] != 74) {
+            error = "invalid team pointer or AI at row " + std::to_string(row);
+            return false;
+        }
+        for (unsigned slot = 0; slot < 3; ++slot) {
+            const auto member = seed + slot * 3;
+            const uint8_t id = data[member];
+            if (id >= 128 || id != data[*trades + team * 3 + slot] ||
+                data[member + 1] != 24 || data[member + 2] != data[*masks + id]) {
+                error = "battle/trade mismatch at row " + std::to_string(row) +
+                        " slot " + std::to_string(slot);
+                return false;
+            }
+            pool.insert(id);
+        }
+    }
+    for (const auto id : pool) {
+        const auto line = *labels + 128U * id;
+        if (line + 128 > *end || std::all_of(data.begin() + line, data.begin() + line + 128,
+                                             [](uint8_t byte) { return byte == 0; })) {
+            error = "missing rental label for species " + std::to_string(id);
+            return false;
+        }
+    }
+    for (unsigned draft = 0; draft < 64; ++draft) {
+        const auto start = data.begin() + *deck + draft * 6;
+        const std::set<uint8_t> offered(start, start + 6);
+        if (offered.size() != 6 ||
+            !std::includes(pool.begin(), pool.end(), offered.begin(), offered.end())) {
+            error = "invalid or duplicate rental in draft " + std::to_string(draft);
+            return false;
+        }
+    }
+    return true;
+}
+
 void checkOpenBayPacked(Report &report, const std::string &image,
                         const AddressTable &addresses) {
     const std::vector<uint8_t> data(image.begin(), image.end());
     std::string error;
+    if (checkTowerRoster(data, addresses, error)) report.pass();
+    else report.fail("Market Tower roster", error);
     if (checkOpenBayCoverage(data, addresses, error)) report.pass();
     else report.fail("Open Bay acquisition coverage", error);
 

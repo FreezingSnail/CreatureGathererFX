@@ -6,6 +6,8 @@
 #include "../../lib/ListView.hpp"
 #include "../../lib/uint24.h"
 
+void drawMenuFrame(uint24_t base, uint16_t index);
+
 class Player;
 
 // A four-row collection page over the stable 128-slot store: the ListView

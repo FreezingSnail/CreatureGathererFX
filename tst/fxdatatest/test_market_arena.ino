@@ -3,8 +3,8 @@
 
 ScriptVm vm;
 
-// AR-3 permanent production-profile proof for the authored A5 Market arena
-// rows and face script on the real packed cart (no TEST/FX_READ_COUNTER).
+// Production-profile coverage of the authored Market Tower counter
+// and first-clear rewards on the packed cart (no TEST/FX_READ_COUNTER).
 void setup() {
     fxTestSetup();
     FxTest test;

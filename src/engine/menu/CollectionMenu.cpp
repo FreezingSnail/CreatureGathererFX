@@ -18,6 +18,13 @@
 #include "InventoryMenu.hpp"
 
 extern Player player;
+
+// Both collection and Tower pages are packed in framebuffer order.
+void drawMenuFrame(uint24_t base, uint16_t index) {
+    FX::readDataBytes(base + (static_cast<uint24_t>(index) << 10),
+                      Arduboy2Base::sBuffer, 1024);
+}
+
 namespace {
 constexpr uint8_t kVisibleRows = 4;
 constexpr uint8_t kRootItems = 4;
@@ -30,12 +37,6 @@ constexpr uint8_t kFeedbackNone = static_cast<uint8_t>(CollectionFeedback::None)
 constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::InParty);
 constexpr uint8_t kFeedbackSaveNeeded =
     static_cast<uint8_t>(CollectionFeedback::SaveNeeded);
-
-// The generated 1bpp pages use the same layout as the AVR framebuffer.
-void drawMenuFrame(uint24_t base, uint16_t index) {
-    FX::readDataBytes(base + (static_cast<uint24_t>(index) << 10),
-                      Arduboy2Base::sBuffer, 1024);
-}
 
 bool partyHasSlot(uint8_t slot) {
     return storePartySlot(0) == slot || storePartySlot(1) == slot ||

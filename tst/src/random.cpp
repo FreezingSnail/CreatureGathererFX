@@ -1,6 +1,11 @@
 #include "../../src/lib/random.hpp"
 #include <stdint.h>
 
+// Select the first offer row and first opponent of each Tower tier.
+uint8_t rngNext8() {
+    return 0;
+}
+
 bool randomRoll(uint8_t l, uint8_t r, uint8_t target) {
     return true;
 }

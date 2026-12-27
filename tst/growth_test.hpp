@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "test.hpp"
+#include "arena_test.hpp"
 #include "fxdatatest/generated/evolution_data.hpp"
 #include "src/FXDataFake.hpp"
 #include "src/fxdata.h"
@@ -510,17 +511,18 @@ void GrowthNoTrainerArenaLearnTest(TestSuite &suite) {
     WorldEngine::init(worldState());
     WorldEngine::runMap(worldState());
 
-    // Arena bout Win through the shipping callback path: coins/flag pay once,
-    // but the also-eligible party record receives no exp, evolution or learn.
+    // An own-team Tower win must route through the shipping callback while
+    // keeping this growth-eligible party member outside world progression.
     resetGame();
     seedPartyMember(0, 15, before, kFire);
     const StoreRecord arenaBefore = readRecord(0);
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = static_cast<uint16_t>((4U << 8) | 12U);
     arena::shipping::reset();
-    player.coins = 10;
+    test.assert(arena_shipping_test_detail::loadTowerCart(), true, "packed Tower prize data");
+    player.coins = 250;
     arena::shipping::request(0);
-    arena::shipping::update(MENU_EDGE_A); // fixture bout row 0 -> trainer battle
+    arena::shipping::update(RIGHT_BUTTON);
     test.assert(gameState.state, GameState_t::BATTLE,
                 "arena bout enters the trainer battle");
     configureWin(battleSession());
@@ -531,10 +533,10 @@ void GrowthNoTrainerArenaLearnTest(TestSuite &suite) {
         BattleFlow::update(0, arena::shipping::finishBattle);
     test.assert(gameState.state, GameState_t::ARENA,
                 "arena win reaches its outcome page");
-    test.assert(player.coins, static_cast<uint8_t>(30),
-                "arena win pays its first-win reward once");
-    test.assert(gameState.getFlag(0, 0x20), true,
-                "arena win sets its bout flag once");
+    test.assert(player.coins, static_cast<uint8_t>(255),
+                "Tower first prize respects the wallet cap");
+    test.assert(gameState.getFlag(1, 0x10), true,
+                "Tower win sets the first prize flag");
     const StoreRecord arenaAfter = readRecord(0);
     test.assert(sameRecord(arenaAfter, arenaBefore), true,
                 "arena victory leaves stored exp/mask/species unchanged");
@@ -542,8 +544,10 @@ void GrowthNoTrainerArenaLearnTest(TestSuite &suite) {
                 "arena victory never evolves the live member");
     test.assert(player.party[0].attackMask, kFire,
                 "arena victory awards no learn to the live member");
-    arena::shipping::reset();
     arena::shipping::update(MENU_EDGE_B);
+    test.assert(gameState.state, GameState_t::WORLD, "leave the Tower after the win");
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "Tower callback never dispatches a global trainer victory");
     suite.addTest(test);
 }
 

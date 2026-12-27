@@ -2,12 +2,12 @@
 
 #include "test.hpp"
 #include "src/WorldInteractionFake.hpp"
-#include "fxdatatest/duel_test_pair.hpp"
+#include "src/FXDataFake.hpp"
+#include "../src/fxdata.h"
 #include "../src/GameState.hpp"
 #include "../src/engine/game/Gamestate.hpp"
 #include "../src/engine/ModeState.hpp"
 #include "../src/engine/arena/ArenaShipping.hpp"
-#include "../src/engine/battle/BattleFlow.hpp"
 #include "../src/engine/battle/BattleSession.hpp"
 #include "../src/engine/menu/CollectionMenu.hpp"
 #include "../src/engine/menu/InventoryMenu.hpp"
@@ -18,9 +18,7 @@
 #include "../src/creature/LevelCurve.hpp"
 #include "../src/flags/flag_bit_array.hpp"
 #include "../src/item/Inventory.hpp"
-#include "../src/lib/FxReadCounter.hpp"
 #include "../src/lib/ReadData.hpp"
-#include "../src/lib/Type.hpp"
 #include "../src/player/Player.hpp"
 #include "../src/save/Compaction.hpp"
 #include "../src/save/FlashBackend.hpp"
@@ -30,6 +28,7 @@
 #include "../src/vm/opcodes.hpp"
 #include <Arduboy2.h>
 #include <string.h>
+#include <fstream>
 
 namespace arena_shipping_test_detail {
 
@@ -77,34 +76,22 @@ void freshFrame() {
     worldInteractionFake::pressedA = false;
 }
 
-void buttonFrame(uint8_t edges) {
-    worldInteractionFake::pickerButtons = edges;
-    worldInteractionFake::pressedA = false;
-    WorldEngine::runMap(worldState());
-    worldInteractionFake::pickerButtons = 0;
-}
-
 void saveAll() {
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 512 && gameState.state == GameState_t::SAVING; ++i)
         SaveController::advance();
 }
 
-void liveParty(uint8_t species, uint8_t level, bool assignStore) {
+void seedParty() {
     StoreRecord record = {};
-    record.id = species;
-    record.exp = levelExpThreshold(level);
-    record.attackMask = readCreatureMask(species);
-    if (assignStore) {
-        uint8_t slot = 255;
-        storeAdd(record, slot);
-        storeAssign(0, slot, 0);
-    }
+    record.id = 0;
+    record.exp = levelExpThreshold(8) + 7;
+    record.attackMask = 5;
+    record.hpEncoded = 4;
+    storeWrite(0, record);
+    storeAssign(0, 0, 3);
     player.party[0].load(record);
-    player.creatureHPs[0] = player.party[0].hp;
-    player.clearSlot(1);
-    player.clearSlot(2);
-    if (assignStore) storeAssign(0, 0, player.creatureHPs[0]);
+    player.creatureHPs[0] = 3;
 }
 
 bool sameRecord(const StoreRecord &a, const StoreRecord &b) {
@@ -119,339 +106,238 @@ bool anyPixel() {
     return false;
 }
 
+// The host reads opponent and creature fixtures via tst/src/ReadData.cpp.
+// Mirror the real cart window for the remaining Tower reads.
+bool loadTowerCart() {
+    constexpr uint24_t base = ArenaBouts::rows;
+    constexpr uint24_t end = music_shellstone_bay; // first asset after the Tower labels
+    static_assert(end - base <= sizeof(fxDataFake::dataBytes), "Tower fits the host cart window");
+    fxDataFake::dataBase = base;
+    std::ifstream cart("dist/fxdata-data.bin", std::ios::binary);
+    cart.seekg(base);
+    return static_cast<bool>(cart.read(
+        reinterpret_cast<char *>(fxDataFake::dataBytes), end - base));
+}
+
+void checkReturn(Test &test, const Player &original) {
+    test.assert(gameState.state, GameState_t::WORLD, "Tower exit returns to the world");
+    test.assert(gameState.playerLocation, (4U << 8) | 12U, "counter location unchanged");
+    test.assert(memcmp(&player, &original, offsetof(Player, inventory)), 0,
+                "party order, moves, stats, vacancies and HP return exactly");
+    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
+                "Tower exit queues no world battle result");
+}
+
+void lobbyAndDraft(Test &test) {
+    using arena::shipping::update;
+    resetAll();
+    faceArena();
+    const Player empty = player;
+    const uint8_t body[] = {static_cast<uint8_t>(EventOpcode::Arena), 2, 0};
+    ScriptVm vm = {};
+    const EventRequest request = vm.runBody(body, sizeof(body), EventFacts());
+    test.assert(request.kind, static_cast<uint8_t>(EventRequestKind::Arena),
+                "arena opcode emits the counter request");
+    test.assert(request.a, 2, "arena opcode preserves counter ID");
+    arenaRequest(request.a);
+    worldMovementFake::requestButtons(RIGHT_BUTTON);
+    freshFrame();
+    test.assert(gameState.state, GameState_t::ARENA, "the world counter opens the lobby");
+    test.assert(worldMovementFake::inputCalls(), 0, "counter input consumes the frame");
+    arena::shipping::draw();
+    test.assert(anyPixel(), true, "lobby draws even without an owned creature");
+    update(0);
+    update(RIGHT_BUTTON);
+    test.assert(gameState.state, GameState_t::ARENA, "empty team cannot start an own run");
+    update(MENU_EDGE_A);
+    update(MENU_EDGE_A);
+    test.assert(player.party[0].occupied(), true, "empty party can pick a rental");
+    update(MENU_EDGE_B);
+    checkReturn(test, empty);
+
+    seedParty();
+    player.creatureHPs[0] = 0;
+    const Player fainted = player;
+    arena::shipping::request(0);
+    update(RIGHT_BUTTON);
+    test.assert(gameState.state, GameState_t::ARENA, "all-KO party cannot start an own run");
+    update(MENU_EDGE_B);
+    checkReturn(test, fainted);
+
+    // The deterministic host RNG selects the first six-species offer.
+    const auto *offers = fxDataFake::dataBytes + (Tower::deck - fxDataFake::dataBase);
+    for (uint8_t i = 0; i <= 6; ++i) {
+        arena::shipping::request(0);
+        update(MENU_EDGE_A);
+        for (uint8_t step = 0; step < i; ++step) update(DOWN_BUTTON);
+        update(MENU_EDGE_A);
+        test.assert(player.party[0].id, offers[i % 6], "cycle through the six offers and wrap");
+        test.assert(player.party[0].level, 24, "draft loads rentals at level 24");
+        update(MENU_EDGE_B);
+        checkReturn(test, fainted);
+    }
+}
+
+void ownRun(Test &test) {
+    using arena::shipping::update;
+    resetAll();
+    faceArena();
+    seedParty();
+    const Player original = player;
+    arena::shipping::request(0);
+    update(RIGHT_BUTTON);
+    arena::shipping::finishBattle(battle::Outcome::Draw);
+    test.assert(gameState.state, GameState_t::ARENA, "draw ends the run at the summary");
+    update(RIGHT_BUTTON);
+    test.assert(gameState.state, GameState_t::ARENA, "draw cannot advance to a new fight");
+    update(MENU_EDGE_B);
+    checkReturn(test, original);
+    test.assert(player.coins, 0, "draw pays nothing");
+    saveAll();
+    StoreRecord before{};
+    test.assert(storeRead(0, before), true, "stored party member exists");
+    memcpy(savedFlash, flashFakeData(), sizeof(savedFlash));
+    arena::shipping::request(0);
+    update(RIGHT_BUTTON);
+    const uint8_t payout[] = {20, 50, 110, 110, 110, 110};
+    for (uint8_t floor = 1; floor <= 6; ++floor) {
+        test.assert(gameState.state, GameState_t::BATTLE, "own team starts each floor");
+        test.assert(arena::shipping::battleActive(), true, "Tower owns the battle callback");
+        const auto &state = battleSession().state();
+        test.assert(state.trainer, true, "Tower uses trainer battles");
+        test.assert(state.trainerId, floor == 5 ? 134 : 122, "champion only on the fifth floor");
+        test.assert(state.partyCount[1], 3, "opposing team has three creatures");
+        test.assert(state.active[1].level, 24, "opposing lead is level 24");
+        test.assert(state.partyCount[0], 1, "own run preserves empty slots");
+        test.assert(state.active[0].id, original.party[0].id, "own team keeps its lead");
+        test.assert(state.active[0].level, 8, "own team keeps its level");
+        test.assert(state.active[0].attackMask, 5, "own team keeps its learned moves");
+        test.assert(state.active[0].hp, original.party[0].hp, "each floor begins healed");
+        player.creatureHPs[0] = 1;
+        arena::shipping::finishBattle(battle::Outcome::Win);
+        test.assert(gameState.state, GameState_t::ARENA, "victory returns to the Tower");
+        test.assert(arena::shipping::battleActive(), false, "no battle callback on the win page");
+        test.assert(player.coins, payout[floor - 1], "one-time floor prizes");
+        if (floor == 1) {
+            memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
+            arena::shipping::draw();
+            test.assert(anyPixel(), true, "win page draws the streak");
+            update(MENU_EDGE_A);
+            test.assert(gameState.state, GameState_t::ARENA, "own run has no rental swaps");
+        }
+        update(RIGHT_BUTTON);
+    }
+    bool schedule = true;
+    for (uint16_t floor = 7; floor <= 255; ++floor) {
+        if (!arena::shipping::battleActive()) {
+            schedule = false;
+            break;
+        }
+        schedule &= battleSession().state().trainerId == (floor % 5 == 0 ? 134 : 122);
+        arena::shipping::finishBattle(battle::Outcome::Win);
+        update(RIGHT_BUTTON);
+    }
+    test.assert(schedule, true, "every fifth floor through 255 is a champion");
+    test.assert(arena::shipping::battleActive(), false, "final floor ends the run");
+    test.assert(gameState.state, GameState_t::ARENA, "final score stays until B");
+    update(MENU_EDGE_B);
+    checkReturn(test, original);
+    test.assert(gameState.flags[1], 0x70, "all three arena prize flags are set");
+    test.assert(memcmp(savedFlash, flashFakeData(), sizeof(savedFlash)), 0,
+                "no journal or checkpoint write during a run");
+
+    saveAll();
+    player = Player();
+    gameState.flags[1] = 0;
+    test.assert(SaveController::load(), true, "party and prizes reload from an explicit save");
+    test.assert(player.creatureHPs[0], 3, "Tower healing never leaks into a save");
+    test.assert(player.coins, 110, "saved balance includes all three prizes");
+    test.assert(gameState.flags[1], 0x70, "prize flags survive reload");
+    StoreRecord after{};
+    test.assert(storeRead(0, after) && sameRecord(before, after), true,
+                "stored HP, fractional XP and learned moves survive the run");
+}
+
+// Continue from the reloaded own run to verify prize sharing across modes.
+void rentalRun(Test &test) {
+    using arena::shipping::update;
+    // Force one duplicate of the first opponent's lead in the first offer.
+    // All six are real rental species. The trade list still comes from the cart.
+    const uint8_t offer[] = {45, 41, 46, 79, 99, 85};
+    memcpy(fxDataFake::dataBytes + (Tower::deck - fxDataFake::dataBase), offer, sizeof(offer));
+    const Player original = player;
+    memcpy(savedFlash, flashFakeData(), sizeof(savedFlash));
+    arena::shipping::request(0);
+    update(MENU_EDGE_A);
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.assert(gameState.state, GameState_t::ARENA, "draft awaits three picks");
+        update(MENU_EDGE_A);
+    }
+    test.assert(gameState.state, GameState_t::BATTLE, "third pick starts a rental battle");
+    test.assert(battleSession().state().partyCount[0], 3, "draft supplies a full party");
+    const Player rented = player;
+    for (uint8_t i = 0; i < 3; ++i) {
+        const auto &member = rented.party[i];
+        test.assert(member.level, 24, "each rental is level 24");
+        test.assert(member.attackMask, readCreatureMask(member.id), "rental has the species kit");
+        for (uint8_t j = 0; j < i; ++j)
+            test.assert(member.id != rented.party[j].id, true, "draft removes chosen species");
+    }
+    const auto &foe = battleSession().state();
+    test.assert(foe.active[1].id, rented.party[0].id, "fixture has a duplicate lead");
+    const uint8_t incoming = foe.bench[1][0].id;
+    arena::shipping::finishBattle(battle::Outcome::Win);
+    test.assert(player.coins, 110, "own and rental modes share one-time prizes");
+    update(MENU_EDGE_A); // choose opponent
+    update(MENU_EDGE_B);
+    update(MENU_EDGE_A);
+    update(DOWN_BUTTON);
+    update(MENU_EDGE_A); // choose outgoing member
+    update(MENU_EDGE_B);
+    test.assert(gameState.state, GameState_t::ARENA, "either swap screen cancels to victory");
+    test.assert(memcmp(&player, &rented, offsetof(Player, inventory)), 0,
+                "cancelling a trade changes no rental");
+
+    update(MENU_EDGE_A);
+    update(MENU_EDGE_A); // lead already rented, stay on opponent list
+    update(DOWN_BUTTON);
+    update(MENU_EDGE_A);
+    test.assert(gameState.state, GameState_t::ARENA, "duplicate opponent cannot be rented twice");
+    update(DOWN_BUTTON);
+    update(MENU_EDGE_A);
+    test.assert(gameState.state, GameState_t::BATTLE, "swapping starts the next fight");
+    test.assert(player.party[0].id, rented.party[0].id, "trade keeps slot one");
+    test.assert(player.party[1].id, incoming, "trade replaces slot two with the opponent");
+    test.assert(player.party[1].attackMask, readCreatureMask(incoming), "trade keeps the kit");
+    test.assert(player.party[2].id, rented.party[2].id, "trade keeps slot three");
+    for (uint8_t i = 0; i < 3; ++i)
+        test.assert(player.creatureHPs[i], player.party[i].hp, "post-trade party starts healed");
+    arena::shipping::finishBattle(battle::Outcome::Win);
+    update(RIGHT_BUTTON);
+    test.assert(gameState.state, GameState_t::BATTLE, "declining a trade continues the streak");
+    test.assert(player.party[1].id, incoming, "the traded rental stays until the run ends");
+    arena::shipping::finishBattle(battle::Outcome::Lose);
+    test.assert(gameState.state, GameState_t::ARENA, "loss reaches run summary");
+    update(MENU_EDGE_B);
+    checkReturn(test, original);
+    test.assert(memcmp(savedFlash, flashFakeData(), sizeof(savedFlash)), 0,
+                "renting and trading never write collection records");
+    test.assert(speciesStatus(incoming) != 'O', true, "a trade does not grant ownership");
+}
+
 } // namespace arena_shipping_test_detail
 
 inline void ArenaShippingSuite(TestRunner &runner) {
     using namespace arena_shipping_test_detail;
-    TestSuite suite("AR-2 arena shipping runtime");
-    Test test("AR-2 arena runtime outcomes");
-
-    // Opcode/request decode plus World transition through the shared World
-    // request seam: the world location survives entry and pre-battle B exit.
-    resetAll();
-    faceArena();
-    liveParty(0, 8, false);
-    {
-        const uint8_t body[] = {
-            static_cast<uint8_t>(EventOpcode::Arena), 3, 0};
-        ScriptVm vm = {};
-        EventRequest request = vm.runBody(body, sizeof(body), EventFacts());
-        test.assert(request.kind, static_cast<uint8_t>(EventRequestKind::Arena),
-                    "arena opcode decodes to Arena request");
-        test.assert(request.a, static_cast<uint8_t>(3),
-                    "arena request carries bout id");
-        test.assert(request.b, static_cast<uint8_t>(0),
-                    "arena request b zero");
-        test.assert(request.c, static_cast<uint8_t>(0),
-                    "arena request c zero");
+    TestSuite suite("Market Tower");
+    Test test("Counter, rental swaps and own team streaks");
+    const bool loaded = loadTowerCart();
+    test.assert(loaded, true, "packed Tower tables are readable");
+    if (loaded) {
+        lobbyAndDraft(test);
+        ownRun(test);
+        rentalRun(test);
     }
-    const uint16_t entryLocation = gameState.playerLocation;
-    const uint8_t entryCoins = player.coins;
-    const uint8_t entryFlags = gameState.flags[0];
-    arenaRequest(0);
-    freshFrame();
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::ARENA),
-                "world arena request enters ARENA");
-    test.assert(arena::shipping::worldOverlayOpen(), false,
-                "accepted arena request is pre-battle, not refusal");
-    test.assert(gameState.playerLocation, entryLocation,
-                "arena entry keeps overworld location");
-    arena::shipping::update(MENU_EDGE_B);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "pre-battle B returns to world");
-    test.assert(gameState.playerLocation, entryLocation,
-                "pre-battle B keeps overworld location");
-    test.assert(player.coins, entryCoins, "pre-battle B keeps coins");
-    test.assert(gameState.flags[0], entryFlags, "pre-battle B keeps flags");
-    test.assert(player.party[0].id, static_cast<uint8_t>(0),
-                "pre-battle B keeps party");
-    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "pre-battle B queues no battle result");
-
-    // Empty and all-KO parties refuse with a world-owned page and no state,
-    // movement, mode or save mutation. A held direction cannot leak through
-    // the request frame, and a fresh A/B dismisses the page.
-    resetAll();
-    faceArena();
-    const uint16_t refusalLocation = gameState.playerLocation;
-    const uint8_t refusalFlags = gameState.flags[0];
-    const uint8_t refusalCoins = player.coins;
-    worldMovementFake::requestButtons(RIGHT_BUTTON);
-    arenaRequest(0);
-    freshFrame();
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "empty party refusal stays in WORLD");
-    test.assert(arena::shipping::worldOverlayOpen(), true,
-                "empty party shows refusal page");
-    test.assert(worldMovementFake::inputCalls(), static_cast<uint16_t>(0),
-                "refusal frame consumes no movement input");
-    test.assert(gameState.playerLocation, refusalLocation,
-                "empty party refusal keeps location");
-    test.assert(player.coins, refusalCoins, "empty party refusal keeps coins");
-    test.assert(gameState.flags[0], refusalFlags,
-                "empty party refusal keeps flags");
-    test.assert(player.canFight(), false, "refusal leaves party empty");
-    arena::shipping::worldOverlayDraw();
-    buttonFrame(LureZone::PICKER_BTN_B);
-    test.assert(arena::shipping::worldOverlayOpen(), false,
-                "fresh A/B dismisses refusal page");
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "dismissed refusal stays in WORLD");
-    test.assert(gameState.playerLocation, refusalLocation,
-                "dismissed refusal keeps location");
-
-    resetAll();
-    faceArena();
-    liveParty(0, 8, false);
-    for (uint8_t i = 0; i < 3; ++i) player.creatureHPs[i] = 0;
-    arenaRequest(0);
-    freshFrame();
-    test.assert(arena::shipping::worldOverlayOpen(), true,
-                "all-KO party shows refusal page");
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "all-KO refusal stays in WORLD");
-    test.assert(gameState.playerLocation, refusalLocation,
-                "all-KO refusal keeps location");
-    buttonFrame(LureZone::PICKER_BTN_A);
-    test.assert(arena::shipping::worldOverlayOpen(), false,
-                "all-KO refusal dismisses");
-
-    // Start uses the player's actual party and the fixture bout's trainer row;
-    // first Win sets its flag and pays reward clamped at 255; repeat rematch is
-    // allowed, pays 0 and leaves the flag set; no XP/evolution or save occurs.
-    resetAll();
-    faceArena();
-    liveParty(0, 8, true);
-    SaveController::seedParty();
-    player.coins = 250;
-    saveAll();
-    SaveFile beforeSave = {};
-    test.assert(saveFileLoad(beforeSave), true, "arena baseline save loads");
-    StoreRecord storedBefore = {};
-    storeRead(0, storedBefore);
-    memcpy(savedFlash, flashFakeData(), sizeof(savedFlash));
-    const uint16_t arenaReturnLocation = gameState.playerLocation;
-    arena::shipping::request(0);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::ARENA),
-                "arena request enters ARENA");
-    arena::shipping::update(MENU_EDGE_A);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::BATTLE),
-                "pre-battle A starts battle");
-    test.assert(battleSession().state().trainer, static_cast<uint8_t>(1),
-                "arena duel is a trainer battle");
-    test.assert(battleSession().state().trainerId, static_cast<uint8_t>(0),
-                "bout 0 uses fixture trainer row 0");
-    test.assert(battleSession().state().partyCount[0], static_cast<uint8_t>(1),
-                "arena uses actual player party");
-    test.assert(battleSession().state().active[0].id, static_cast<uint8_t>(0),
-                "arena active member is live party species");
-    test.assert(arena::shipping::battleActive(), true,
-                "arena owns the active battle callback");
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::ARENA),
-                "first win shows arena outcome page");
-    test.assert(gameState.getFlag(0, 0x20), true,
-                "first win sets bout flag");
-    test.assert(player.coins, static_cast<uint8_t>(255),
-                "first win clamps reward at 255");
-    test.assert(arena::shipping::battleActive(), false,
-                "outcome page is not battle-active");
-    memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
-    arena::shipping::draw();
-    test.assert(anyPixel(), true, "outcome page draws pixels");
-    test.assert(memcmp(savedFlash, flashFakeData(), sizeof(savedFlash)), 0,
-                "no save write inside ARENA outcome");
-    test.assert(static_cast<uint8_t>(gameState.state) !=
-                    static_cast<uint8_t>(GameState_t::SAVING),
-                true, "ARENA never enters SAVING");
-    StoreRecord storedAfterWin = {};
-    storeRead(0, storedAfterWin);
-    test.assert(sameRecord(storedBefore, storedAfterWin), true,
-                "arena win grants no XP and no evolution");
-    test.assert(player.party[0].id, static_cast<uint8_t>(0),
-                "arena win leaves species unchanged");
-    test.assert(player.party[0].level, static_cast<uint8_t>(8),
-                "arena win leaves level unchanged");
-    arena::shipping::update(MENU_EDGE_A);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "outcome A returns to world");
-    test.assert(memcmp(savedFlash, flashFakeData(), sizeof(savedFlash)), 0,
-                "return to world performs no save");
-    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "arena win queues no world result");
-
-    // Rematch: flag already set, pays 0 and leaves flag/state unchanged.
-    player.coins = 80;
-    arena::shipping::request(0);
-    arena::shipping::update(MENU_EDGE_A);
-    test.assert(battleSession().isActive(), true,
-                "arena rematch starts a new duel");
-    test.assert(player.coins, static_cast<uint8_t>(80),
-                "rematch start pays nothing");
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.assert(player.coins, static_cast<uint8_t>(80),
-                "repeat win pays zero");
-    test.assert(gameState.getFlag(0, 0x20), true,
-                "repeat win keeps bout flag set");
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::ARENA),
-                "repeat win shows outcome page");
-    test.assert(memcmp(savedFlash, flashFakeData(), sizeof(savedFlash)), 0,
-                "repeat win performs no save");
-    arena::shipping::update(MENU_EDGE_B);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::WORLD),
-                "repeat outcome B returns to world");
-    test.assert(gameState.playerLocation, arenaReturnLocation,
-                "arena return keeps overworld location");
-
-    // Explicit world save after arena reflects exactly flags, coins and
-    // the fixture lead opponent's seen-status byte.
-    saveAll();
-    SaveFile afterSave = {};
-    test.assert(saveFileLoad(afterSave), true, "post-arena save loads");
-    uint8_t beforeBytes[SAVE_SNAPSHOT_BYTES];
-    uint8_t afterBytes[SAVE_SNAPSHOT_BYTES];
-    saveFileEncode(beforeSave, 0, beforeBytes, SAVE_SNAPSHOT_BYTES);
-    saveFileEncode(afterSave, 0, afterBytes, SAVE_SNAPSHOT_BYTES);
-    uint8_t diffs = 0;
-    bool onlyExpected = true;
-    for (uint8_t i = 0; i < SAVE_SNAPSHOT_BYTES; ++i) {
-        if (beforeBytes[i] == afterBytes[i]) continue;
-        ++diffs;
-        // Check species[6] seen-status: the fixture bout's lead
-        // opponent (packed row 0 lead) is recorded seen on entry.
-        if (i != 2 && i != offsetof(SaveFile, coins) &&
-            i != offsetof(SaveFile, progress) + offsetof(WorldProgress, species) + 6) onlyExpected = false;
-    }
-    test.assert(onlyExpected, true,
-                "post-arena save changes only flags byte 0, coins and lead seen-status");
-    test.assert(diffs, static_cast<uint8_t>(3),
-                "flags, coins and seen-status are the snapshot diffs");
-    test.assert(beforeBytes[2], static_cast<uint8_t>(0),
-                "baseline flag byte clear");
-    test.assert(afterBytes[2], static_cast<uint8_t>(0x20),
-                "saved flag byte has bout bit");
-    test.assert(beforeBytes[offsetof(SaveFile, coins)], static_cast<uint8_t>(250),
-                "baseline coins snapshot");
-    test.assert(afterBytes[offsetof(SaveFile, coins)], static_cast<uint8_t>(80),
-                "saved coins snapshot");
-    StoreRecord storedAfterSave = {};
-    storeRead(0, storedAfterSave);
-    test.assert(sameRecord(storedBefore, storedAfterSave), true,
-                "explicit save keeps arena-untouched store record");
-
-    // Second fixture bout pays its own 30 coins and sets its own bit; repeat
-    // flag bits stay independent.
-    resetAll();
-    faceArena();
-    liveParty(0, 8, true);
-    player.coins = 5;
-    arena::shipping::request(1);
-    arena::shipping::update(MENU_EDGE_A);
-    test.assert(battleSession().state().trainerId, static_cast<uint8_t>(1),
-                "bout 1 uses fixture trainer row 1");
-    arena::shipping::finishBattle(battle::Outcome::Win);
-    test.assert(player.coins, static_cast<uint8_t>(35),
-                "bout 1 pays its own reward");
-    test.assert(gameState.getFlag(0, 0x40), true,
-                "bout 1 sets its own flag bit");
-    test.assert(gameState.getFlag(0, 0x20), false,
-                "bout 1 leaves bout 0 flag clear");
-    arena::shipping::update(MENU_EDGE_B);
-
-    // Defeat and Draw dispatch through the existing world defeat result with
-    // no coin reward and no flag change; dispatch consumes exactly once.
-    for (uint8_t draw = 0; draw < 2; ++draw) {
-        resetAll();
-        faceArena();
-        liveParty(0, 8, true);
-        player.coins = 40;
-        arenaRequest(0);
-        freshFrame();
-        arena::shipping::update(MENU_EDGE_A);
-        test.assert(static_cast<uint8_t>(gameState.state),
-                    static_cast<uint8_t>(GameState_t::BATTLE),
-                    "loss setup enters battle");
-        arena::shipping::finishBattle(draw ? battle::Outcome::Draw
-                                           : battle::Outcome::Lose);
-        test.assert(static_cast<uint8_t>(gameState.state),
-                    static_cast<uint8_t>(GameState_t::WORLD),
-                    "arena loss returns to world immediately");
-        test.assert(player.coins, static_cast<uint8_t>(40),
-                    "arena loss pays no coins");
-        test.assert(gameState.getFlag(0, 0x20), false,
-                    "arena loss sets no bout flag");
-        const BattleResultFacts *facts =
-            WorldEngine::pendingBattleResultForTest();
-        test.assert(facts != nullptr, true, "arena loss queues defeat result");
-        if (facts != nullptr) {
-            test.assert(facts->globalSlot, static_cast<uint8_t>(GLOBAL_DEFEAT),
-                        "arena loss queues GLOBAL_DEFEAT");
-            test.assert(facts->identity, static_cast<uint8_t>(0),
-                        "arena loss defeat identity");
-            test.assert(facts->level, static_cast<uint8_t>(0),
-                        "arena loss defeat level");
-        }
-        const uint16_t readBefore = worldInteractionFake::readCount;
-        WorldEngine::runMap(worldState());
-        test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                    "defeat dispatch consumes the queued result");
-        test.assert(worldInteractionFake::readCount > readBefore, true,
-                    "defeat dispatch reads the global slot once");
-        const uint16_t readAfter = worldInteractionFake::readCount;
-        worldInteractionFake::pressedA = false;
-        WorldEngine::runMap(worldState());
-        test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                    "defeat result stays consumed");
-        test.assert(worldInteractionFake::readCount, readAfter,
-                    "defeat fires once");
-    }
-
-    // BattleFlow terminal callback path: a real trainer duel driven to Win
-    // invokes the arena callback, pays once, and queues no world result/XP.
-    resetAll();
-    faceArena();
-    liveParty(0, 8, true);
-    StoreRecord flowBefore = {};
-    storeRead(0, flowBefore);
-    arena::shipping::request(0);
-    arena::shipping::update(MENU_EDGE_A);
-    battle::BattleState &state = battleSession().stateForTest();
-    state.active[0].duelTypes = duelPairFromAuthored(Type::FIRE);
-    state.active[0].attackMask = static_cast<uint8_t>(
-        1u << duel::foldType(static_cast<uint8_t>(Type::SPIRIT)));
-    state.active[0].hp = state.active[0].maxHp = 100;
-    state.active[1].hp = 1;
-    state.partyCount[1] = 1;
-    BattleFlow::update(0, arena::shipping::finishBattle);
-    BattleFlow::update(MENU_EDGE_A, arena::shipping::finishBattle);
-    for (uint16_t frame = 0;
-         frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame)
-        BattleFlow::update(0, arena::shipping::finishBattle);
-    test.assert(static_cast<uint8_t>(gameState.state),
-                static_cast<uint8_t>(GameState_t::ARENA),
-                "BattleFlow terminal reaches arena outcome");
-    test.assert(gameState.getFlag(0, 0x20), true,
-                "BattleFlow arena win sets flag once");
-    test.assert(player.coins, static_cast<uint8_t>(20),
-                "BattleFlow arena win pays reward once");
-    test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "BattleFlow arena win queues no world result");
-    StoreRecord flowAfter = {};
-    storeRead(0, flowAfter);
-    test.assert(sameRecord(flowBefore, flowAfter), true,
-                "BattleFlow arena win awards no XP/evolution");
-
     suite.addTest(test);
     runner.addTestSuite(suite);
 }

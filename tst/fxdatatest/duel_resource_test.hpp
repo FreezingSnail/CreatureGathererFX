@@ -111,9 +111,6 @@ inline void renderCurrent()
         LureStation::drawOverlay();
         FieldSource::drawOverlay();
         drawShopMenu();
-#if defined(CGFX_ARENA_SHIPPING)
-        arena::shipping::worldOverlayDraw();
-#endif
 #if CGFX_DIALOG_QUEUE_ENABLED
         if (dialogMenu.peek()) dialogMenu.drawPopMenu();
 #endif

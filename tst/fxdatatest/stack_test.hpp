@@ -263,23 +263,40 @@ __attribute__((noinline)) inline void runStationChain()
     LureStation::input(LureZone::PICKER_BTN_A);
 }
 
-// AR-2: paint the arena entry/pre-battle page, A start (fixture bout row,
-// enterBattle, beginTrainer), Win finish/outcome page and result exit back to
-// world through the real shipping arena seam. Paint-only, like the other
-// relocated depth segments; test_arena owns the functional oracles.
-__attribute__((noinline)) inline void runArenaChain()
+// Paint both Tower paths. The rental win is injected so the trade page
+// is always painted. Drive a real, under-levelled own-party battle all the
+// way to the callback, including the concealed and result frames.
+__attribute__((noinline)) inline bool runArenaChain()
 {
     player = Player();
     for (uint8_t i = 0; i < 3; ++i) player.clearSlot(i);
-    player.basic();
+    player.party[0].loadSpecies(0, 1);
+    player.creatureHPs[0] = 1;
     gameState.state = GameState_t::WORLD;
-    gameState.playerLocation = static_cast<uint16_t>((4U << 8) | 12U);
+    gameState.playerLocation = static_cast<uint16_t>((98U << 8) | 147U);
     arena::shipping::request(0);
-    arena::shipping::draw();
-    arena::shipping::update(MENU_EDGE_A);
+    for (uint8_t i = 0; i < 4; ++i) {
+        arena::shipping::draw();
+        arena::shipping::update(MENU_EDGE_A);
+    }
+    if (!arena::shipping::battleActive()) return false;
     arena::shipping::finishBattle(battle::Outcome::Win);
     arena::shipping::draw();
+    arena::shipping::update(MENU_EDGE_A);
+    arena::shipping::draw();
     arena::shipping::update(MENU_EDGE_B);
+    arena::shipping::update(MENU_EDGE_B);
+    if (gameState.state != GameState_t::WORLD) return false;
+    arena::shipping::request(0);
+    arena::shipping::update(RIGHT_BUTTON);
+    if (!arena::shipping::battleActive()) return false;
+    for (uint16_t i = 0; i < 2048 && gameState.state == GameState_t::BATTLE; ++i)
+        BattleFlow::update(i & 1 ? MENU_EDGE_A : 0, arena::shipping::finishBattle);
+    if (gameState.state != GameState_t::ARENA || arena::shipping::battleActive())
+        return false;
+    arena::shipping::draw();
+    arena::shipping::update(MENU_EDGE_B);
+    return gameState.state == GameState_t::WORLD && player.creatureHPs[0] == 1;
 }
 
 // GS-3: paint the growth/evolve/learn transition depth on the real packed cart
@@ -497,9 +514,10 @@ inline void test_stack_arena(FxTest &test)
 {
     const uint16_t base = reinterpret_cast<uint16_t>(&__bss_end);
     const uint16_t top = paintStack();
-    runArenaChain();
+    const bool completed = runArenaChain();
     const uint16_t low = lowWater(base, top);
     const uint16_t headroom = low - base;
+    test.expectEq(completed, true, F("tower BattleFlow callback"));
     printAddress(F("arena chain low"), low);
     printAddress(F("arena chain headroom"), headroom);
     test.expectEq(headroom >= MIN_HEADROOM, true,
