@@ -435,3 +435,26 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   and build/tower respectively.
 - 29,546 firmware bytes (150 free), 1,946 static RAM bytes, 2,599,338
   FX bytes. Changes from a2742b6 are +6 flash, +1 RAM and +6,690 FX.
+
+## 2026-12-27 · CreatureGathererFX-4vaq · Crystal crossing
+
+- Reused the lift flag for a step-triggered cliff lock. The west bridge,
+  B1, the B2 winches and the B3 lift lead to lower Cliff Walk. B4 is
+  optional. Field 9 moved to the eastern fossil seam, opposite the wild
+  beds. Both skull facades are now rock arches.
+- The first B3 stair and sign cut off the ferry. Moved the sign north.
+  Gate 20261227T155514Z-96944 caught a two-page ladder prompt. Shortened
+  it. Gate 20261227T155628Z-6585 caught two journey fixtures walking
+  through the relocated sign. Routed Crystal via B4 and Fossil past it.
+- `node --test tools/tests/open-bay-contracts_test.mjs tools/tests/world-catalog_test.mjs`
+  passed 25/25 including the no-bypass and optional detour assertions.
+  The local study's `node crystal-check.cjs` and `node crystal-ui-test.cjs`
+  passed. Ardens boot probes verified the blocked shortcut, B4 stairs
+  and Quartz picker. No hardware run.
+- 29,546 firmware bytes, 150 free. 1,946 static RAM. 2,601,578 FX data
+  bytes (+2,240). 169 flags. No separate worker. Gate shared with qvwt.
+- `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
+  passed 60 device suites plus RAM, run 20261227T160131Z-66075
+  (326 + 1 seconds). `make playtest-saves` verified 19/19. Walked
+  the bridge into B1 in the packaged Crystal cart. About 18 minutes
+  elapsed including overlapping atlas work and gate retries.

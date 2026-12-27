@@ -40,7 +40,7 @@ namespace field_prod_detail {
 // Face north from each fishing pier or fossil approach.
 constexpr uint8_t APPROACH[][2] PROGMEM = {
     {17,74}, {26,82}, {125,79}, {118,77}, {85,69}, {23,59},
-    {53,18}, {209,122}, {189,119}, {191,155}, {26,69}
+    {53,18}, {209,122}, {189,119}, {218,166}, {26,69}
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {

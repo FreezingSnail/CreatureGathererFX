@@ -825,3 +825,25 @@ test('Market gates land on clear streets and museum cases follow the questbook',
     assert.ok(plaque.includes(`if !${flag} stop;`));
   }
 });
+
+test('Crystal crossing requires the spillway and leaves the fossil floor optional', () => {
+  const word = loadGeneratedCollision();
+  // The VM bounces the player back here until the B3 exit releases the ladder.
+  assert.equal(word(148,47) >> 10, 37, 'ladder must trigger on movement');
+  const upper = bfsReachable(word, 150, 41, new Set(['148,47', '150,40']));
+  for (const tile of ['141,44', '187,157', '196,149', '220,148', '203,148', '220,154'])
+    assert.ok(upper.has(tile), 'missing approach to ' + tile);
+  assert.ok(!upper.has('152,52'), 'cliff bypasses the crossing');
+  assert.ok(!upper.has('228,148'), 'unlocked route bypasses the spillway plates');
+
+  const hall = bfsReachable(word, 228, 148, new Set(['229,154', '228,147']));
+  for (const tile of ['229,153', '227,157', '235,151', '243,157'])
+    assert.ok(hall.has(tile), 'B3 approach blocked at ' + tile);
+  const beds = bfsReachable(word, 211, 173, new Set(['211,174']));
+  assert.ok(beds.has('218,166'), 'facing the fossil seam');
+  assert.ok(beds.has('204,163') && (word(204,163) & 0x4000), 'western wild beds');
+  assert.ok(worldMap.scripts.some(s => s.x === 218 && s.y === 165 && s.script.includes('field 9;')));
+  const lower = bfsReachable(word, 152, 52);
+  for (const tile of ['148,46', '151,57', '152,63'])
+    assert.ok(lower.has(tile), 'lower trail blocked at ' + tile);
+});

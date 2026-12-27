@@ -432,6 +432,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         for (bool eastFirst : {false, true}) {
             resetState(To1D(152, 51));
             stand(152, 51, "Bolted inside");
+            stand(148, 47, "No ladder here", 148, 46);
             stand(212, 156, "West chain tight", 212, 155);
             if (eastFirst) {
                 stand(220, 154, "East chain loose");
@@ -446,6 +447,9 @@ inline void EventFixtureTest(TestRunner &runner) {
             stand(212, 157, nullptr, 228, 148);
             stand(243, 157, nullptr, 152, 52);
             stand(152, 51, nullptr, 243, 156);
+            stand(148, 47, nullptr);
+            stand(229, 154, nullptr, 211, 173);
+            stand(211, 174, nullptr, 229, 153);
         }
     }
     suite.addTest(spillway);
@@ -770,7 +774,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
         const uint8_t sites[][2] = {{17,73},{26,81},{125,78},{118,76},{85,68},
-            {23,58},{53,17},{209,121},{189,118},{191,154},{26,68}};
+            {23,58},{53,17},{209,121},{189,118},{218,165},{26,68}};
         auto field = [&](uint8_t id, const char *refusal = nullptr) {
             const auto target = To1D(sites[id][0], sites[id][1]);
             const auto here = uint16_t(target + 256);

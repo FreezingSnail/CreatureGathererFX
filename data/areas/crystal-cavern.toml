@@ -6,8 +6,8 @@ slug = "crystal-cavern"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
-# Club, lobby and three adjacent 24 by 16 cavern floors.
-extra_bounds = [{min_x=208,max_x=231,min_y=34,max_y=45},{min_x=96,max_x=103,min_y=8,max_y=11},{min_x=136,max_x=159,min_y=40,max_y=83}]
+# Club, lobby and three crossing floors and the optional Crystal Beds.
+extra_bounds = [{min_x=200,max_x=223,min_y=160,max_y=175},{min_x=208,max_x=231,min_y=34,max_y=45},{min_x=96,max_x=103,min_y=8,max_y=11},{min_x=136,max_x=159,min_y=40,max_y=83}]
 min_x = 176
 max_x = 247
 min_y = 144

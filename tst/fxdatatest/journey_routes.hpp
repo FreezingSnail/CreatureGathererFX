@@ -81,13 +81,14 @@ const uint8_t R_C_BOX_WILD[] PROGMEM = {
 const uint8_t R_C_WILD_BOSS[] PROGMEM = {
     U(2), L(1), U(4), R(12), U(1), PORTAL(220, 148), D(1), L(1), D(6), L(13), U(1),
     L(2), U(6), L(1), PORTAL(203, 148), R(1), D(6), R(2), D(1), R(13), U(1), R(1),
-    PORTAL(220, 154), L(1), D(1), L(7), D(2), PORTAL(228, 148), R(1), D(4), R(6),
+    PORTAL(220, 154), L(1), D(1), L(7), D(2), PORTAL(228, 148), D(4), R(1),
+    D(2), PORTAL(211, 173), D(1), PORTAL(229, 153), U(1), R(6),
     U(1), 0xff};
 const uint8_t R_A6_ENTRY_T29[] PROGMEM = {
     D(4), L(8), U(1), L(1), PORTAL(187, 157), U(3), L(3), U(4), R(12), U(1),
     PORTAL(220, 148), D(1), L(1), D(6), L(13), U(1), L(2), U(6), L(1),
     PORTAL(203, 148), R(1), D(6), R(2), D(1), R(13), U(1), R(1), PORTAL(220, 154),
-    L(1), D(1), L(7), D(2), PORTAL(228, 148), R(1), D(4), R(6), U(1), 0xff};
+    L(1), D(1), L(7), D(2), PORTAL(228, 148), D(4), R(7), U(1), 0xff};
 const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
     R(3), D(1), R(5), D(5), PORTAL(152, 52), D(1), L(6), D(3), 0xff};
 const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
