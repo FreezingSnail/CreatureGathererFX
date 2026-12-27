@@ -225,7 +225,9 @@ still consumes one of the journal's 256 entries.
 4. If neither page is valid, initialize a fresh store: reset the RAM directory
    and party arrays, erase the journal, and return `false`.
 5. If a page is valid, **erase the journal unconditionally**, then read the
-   168-byte snapshot and copy the party slot/HP bytes into the RAM party arrays.
+   168-byte snapshot. Its party slots and HP arrays serve as the live store
+   mapping. Player loads each occupied record and caps its HP at the current
+   maximum.
 
 That step 5 is the important policy: the checkpoint is the sole authority.
 Nothing that was journaled in a previous session can mix into the booted state.
@@ -238,13 +240,20 @@ The player starts alone and chooses a starter later at the box.
 
 The player triggers a save from the collection root menu. `SaveController::begin()`
 pauses audio, captures live RAM into the 168-byte snapshot buffer, sets the game
-state to `SAVING`, and starts the save sequence.
+state to `SAVING`, and starts the save sequence. Battles have already copied
+HP back into Player before the menu can open.
+
+The store owns each creature’s species, exact XP and learned moves. Growth
+writes the record before updating the party. If the journal refuses a write,
+both keep their previous values. Saving only updates the mapped HP and clears
+vacant slots in the party arrays. It never reconstructs XP from a displayed
+level or needs a free journal entry to capture the party.
 
 One step runs per frame, and each step first checks `flash.busy()`:
 
 | Step | Work |
 |---|---|
-| `PrepareSpare` | copy party slots/HP into the snapshot; erase the spare 4 KB sector |
+| `PrepareSpare` | erase the spare 4 KB sector with the party already in the snapshot |
 | `CopySnapshot` | write the 168-byte snapshot in one transfer |
 | `CopyStore` | write 8 records per frame; 16 frames for 128 records |
 | `StoreHeader` | write the first 14 header bytes with magic, version 14, header size 16, generation + 1, capacity 128, snapshot size 168 and six zero bytes |

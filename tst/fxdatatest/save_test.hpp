@@ -772,7 +772,10 @@ inline __attribute__((noinline)) void test_savePlayerStore(FxTest &test)
     StoreRecord stored = {};
     test.expectEq(storeRead(slot0, stored), true, F("stored instance readable"));
     test.expectEq(stored.exp, 126, F("non-threshold XP preserved when level unchanged"));
-    player.party[0].level = 6;
+    stored.exp = levelExpThreshold(6) + 7;
+    stored.attackMask = 5;
+    test.expectEq(storeWrite(slot0, stored), true, F("journal growth before save"));
+    player.party[0].load(stored);
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
         SaveController::advance();
@@ -782,7 +785,9 @@ inline __attribute__((noinline)) void test_savePlayerStore(FxTest &test)
     player = Player();
     test.expectEq(SaveController::load(), true, F("level-change checkpoint reloads"));
     test.expectEq(storeRead(slot0, stored), true, F("leveled instance readable"));
-    test.expectEq(stored.exp, levelExpThreshold(6), F("level change rewrites only its threshold"));
+    test.expectEq(stored.exp, levelExpThreshold(6) + 7, F("fractional XP after growth"));
+    test.expectEq(player.party[0].level, 6, F("level from XP"));
+    test.expectEq(player.party[0].attackMask, 5, F("learned moves"));
     test.expectEq(storeRead(slot1, stored), true, F("duplicate readable"));
     test.expectEq(stored.exp, 130, F("duplicate keeps its exact fractional XP"));
     // Reuse the one 168-byte checkpoint buffer: this suite's painted stack has

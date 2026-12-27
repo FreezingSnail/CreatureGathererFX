@@ -591,13 +591,19 @@ inline void PlayerStoreIntegrationTest(TestSuite &suite) {
     player=Player();test.assert(SaveController::load(),true,"baseline checkpoint reloads");
     test.assert(storeRead(slot0,stored),true,"leveled instance readable");
     test.assert(stored.exp,126,"baseline fractional XP survives reload");
-    player.party[0].level=6;
+    // As in awardWildXp, publish the live member only after the store accepts it.
+    stored.exp=levelExpThreshold(6)+7;
+    stored.attackMask=5;
+    test.assert(storeWrite(slot0,stored),true,"journal level and kit before saving");
+    player.party[0].load(stored);
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
     test.assert(gameState.state==GameState_t::WORLD,true,"level-change save completes");
     player=Player();test.assert(SaveController::load(),true,"level-change checkpoint reloads");
     test.assert(storeRead(slot0,stored),true,"leveled instance readable after reload");
-    test.assert(stored.exp,levelExpThreshold(6),"level change rewrites only its threshold");
+    test.assert(stored.exp,levelExpThreshold(6)+7,"level change preserves fractional XP");
+    test.assert(player.party[0].level,6,"live level restored from XP");
+    test.assert(player.party[0].attackMask,5,"learned moves restored");
     test.assert(storeRead(slot1,stored),true,"duplicate readable");
     test.assert(stored.exp,130,"duplicate keeps its exact fractional XP");
     fresh();

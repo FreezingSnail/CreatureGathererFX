@@ -6,13 +6,17 @@
 #include "../creature/LevelCurve.hpp"
 #include "../creature/Evolution.hpp"
 
+extern SaveFile saveState;
+
 namespace {
 constexpr uint16_t STORE_A = 8192, STORE_B = 12288;
 struct Pending { uint8_t slot, journal; };
 Pending pending[16];
 uint8_t pendingCount = 0;
-uint8_t partySlots[3] = {255,255,255};
-uint8_t partyHP[3] = {};
+// Keep the live party mapping in the snapshot alongside world progress.
+// Boot and compaction only need a copy when given a separate snapshot.
+auto &partySlots = saveState.partySlots;
+auto &partyHP = saveState.partyHP;
 uint8_t scratch[64];
 uint16_t active = 0, destination = STORE_A, generation = 0, offset = 0;
 SaveStep step = SaveStep::Idle;
@@ -87,7 +91,10 @@ bool storeBoot(SaveFile &state) {
     // AVR and host harness are little endian. The snapshot's wire offsets
     // are asserted in SaveFile.hpp.
     flash.readBytes(active+16,reinterpret_cast<uint8_t *>(&state),SAVE_SNAPSHOT_BYTES);
-    memcpy(partySlots,state.partySlots,3);memcpy(partyHP,state.partyHP,3);
+    if (&state != &saveState) {
+        memcpy(partySlots, state.partySlots, sizeof(partySlots));
+        memcpy(partyHP, state.partyHP, sizeof(partyHP));
+    }
     return true;
 }
 bool storeRead(uint8_t slot, StoreRecord &out) {
@@ -186,7 +193,10 @@ SaveStep saveStepAdvance(SaveFile &state) {
     if(flash.busy()) return step;
     switch(step) {
     case SaveStep::PrepareSpare:
-        memcpy(state.partySlots,partySlots,3);memcpy(state.partyHP,partyHP,3);
+        if (&state != &saveState) {
+            memcpy(state.partySlots, partySlots, sizeof(partySlots));
+            memcpy(state.partyHP, partyHP, sizeof(partyHP));
+        }
         flash.eraseSector(destination>>8);offset=0;step=SaveStep::CopySnapshot;break;
     case SaveStep::CopySnapshot: {
         flash.writeBytes(destination+16,reinterpret_cast<const uint8_t *>(&state),SAVE_SNAPSHOT_BYTES);offset=0;

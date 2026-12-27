@@ -15,16 +15,13 @@ void applyWorldStart(bool restored);
 void seedParty();
 // Empty-party initializer: every live slot becomes a canonical vacancy and
 // the store resets to three 255 party slots with zero HP, so a following
-// checkpoint publishes an empty party. Ordinary boot does not call this yet
-// (deferred to the P11 boot switch); the bag is left untouched.
+// checkpoint publishes an empty party. The bag is left untouched.
 void seedEmptyParty();
 
-// Snapshots live RAM and enters the multi-frame save sequence. returnState is
-// the state to restore once the sequence finishes.
+// Start a save from the collection menu after battle HP has returned to Player.
 void begin(GameState_t returnState);
 
-// Advances the save one step per frame and restores the pre-save state when the
-// sequence completes. Starts a WORLD-returning save if none is in progress.
+// Run once per SAVING frame after begin(). On completion restore returnState.
 void advance();
 
 // The save sequence runs without a status screen; the render hook stays so the

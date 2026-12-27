@@ -64,7 +64,7 @@ uint8_t getEffectRateFX(uint8_t id) {
     return 100;
 }
 OpponentSeed readOpponentSeed(uint8_t index) {
-    OpponentSeed seed = OpponentSeed{0, 0, 1};
+    OpponentSeed seed;
     uint24_t rowAddress = FxRead::indexed24(opts, index);
     FxRead::object(rowAddress, seed);
     return seed;

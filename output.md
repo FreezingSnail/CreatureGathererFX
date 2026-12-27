@@ -221,3 +221,37 @@ During iteration, moved controls to fit 128-byte script slots, opened the isolat
 - `make final-gate` with Ardens passed 60 suites in build/final-gate/20261227T042139Z-68088 (209 s check, 1 s RAM). VM passed 12,992 assertions. Route search checked 25,516 packed states assuming battle wins. The Trail device harness enters both battles, supplies Pip's win, and checks the medal and gate. Crystal checks warp and shutter art and collision. Club probe measured 524 bytes headroom.
 - `make fxtest-compile-all` built 62 sketches. `make playtest-saves` verified 19 checkpoints and `make verify-generated` passed. Opened the fresh and seven seeded builds in Ardens and checked all lobby hints. No physical hardware run.
 - Audio build uses 29,638/29,696 bytes (+84) and 1,932 bytes static (+3). Uses 166/192 flags. Local playtests live in build/club-port/play. Wall time about 26 min from 04:02 UTC with member, terrain, fixture and review work overlapping the first 20 min, final gate 3m30s and compile-all about 90s.
+
+## 2026-12-27 · CreatureGathererFX-3858 · Firmware space for the Rental Tower
+
+Audio on, same AVR options and d59fddd content throughout. The control used
+29,638 bytes of flash and 1,932 bytes of static SRAM. Removing the second pass
+over party growth during a save brought flash to 29,482. Relying on the full
+opponent row read brought it to 29,466. Dropping battle capture and automatic
+save startup brought it to 29,380. Reusing the calculated level reached
+29,378. Sharing the snapshot party arrays with the store and checking for
+vacancies before loading stats reached 29,234 and 1,924 static. Kept the
+unmapped slot check for 8 bytes. Twenty compiler options failed to improve
+on the same source with existing flags. Measurements are in
+`build/rental-fit/opt/sizes`. Only current checkpoints are supported.
+
+- `make test testvm` passed 35,485 core, 6,117 world and 12,992 VM checks.
+- `make fxtest-spike FXTEST_SPIKE_INO=tst/fxdatatest/test_save.ino ARDENS="$ARDENS"` passed 529 save checks and three stack suites in 9 s. The stack probe reported 340 bytes of headroom.
+- `make fxtest-compile-all` compiled all 62 sketches in 78 s.
+
+The paid arena stays in the game. In the local `build/rental-fit` sketch,
+`node opt.cjs official tower` used 29,286 bytes and `node opt.cjs official trade swap`
+used 29,498. Both used 1,947 bytes of static SRAM. The trade prototype has
+198 bytes of flash free. With the Ardens library, `bash opt/check.sh` verified
+that cancelling and losing restore all 18 party bytes. `bash opt/swap-test.sh`
+used separate level-one opponents to force a win and checked declining a trade,
+duplicate refusal, cancellation, swapping slot two and healing for the next fight.
+The playable `Rental-Tower-Trades.arduboy` keeps 12 regular teams and four
+champions, all at level 24. No physical hardware run.
+
+`make final-gate ARDENS="$ARDENS"` passed all 60 device suites in
+`build/final-gate/20261227T053134Z-10372` (219 s check, 0 s RAM), including
+10,709 interrupted-save checks and 19 paid-arena checks. Shipping flash is
+29,234/29,696 bytes, leaving 462 free. Static SRAM is 1,924/2,560, leaving
+636 for stack and locals. Total savings were 404 flash bytes and 8 static.
+Wall time was about 15 minutes including measurement, smoke tests and gate.

@@ -37,56 +37,21 @@ static_assert(offsetof(Player, keyItems) ==
                   offsetof(Player, savePad) + sizeof(player.savePad),
               "Player tail must be contiguous");
 GameState_t stateBeforeSaving = GameState_t::WORLD;
-bool savingStarted = false;
 
-// SaveFile is a compaction buffer, not a second authoritative game state.
-// Snapshot RAM immediately before saveBegin; the current party and other
-// RAM-resident fields remain in this snapshot.
+// Growth and swaps journal species, XP and moves before publishing the live
+// member. At a menu save only party HP and vacancies still need capturing.
 void captureLiveSaveState()
 {
-    if (gameState.state == GameState_t::BATTLE) {
-        // BattleState owns current HP while the battle union is active. Copy it
-        // back before SaveFile snapshots Player, then leave the session live.
-        battleSession().syncPlayerHp();
-    }
-    // The capture overwrites every prefix field except unused flag bytes.
+    // Keep unused flag bytes zero.
     memset(saveState.flags, 0, sizeof(saveState.flags));
     saveState.playerLocation = gameState.playerLocation;
     memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     for (uint8_t i = 0; i < 3; ++i) {
-        // A live vacancy publishes as an empty slot even if a stale store
-        // mapping survived; never rewrite a record under species 255.
-        const uint8_t slot = player.party[i].occupied() ? storePartySlot(i) : 255;
-        if (slot == 255) {
-            // Publish the vacancy into the compaction party arrays too:
-            // PrepareSpare overwrites saveState.partySlots from them, so a
-            // stale mapping here would resurrect the record at HP 0 on the
-            // next reload and zero its boxed HP in CopyStore.
+        // Clear stale mappings so CopyStore cannot zero a boxed creature's HP.
+        if (!player.party[i].occupied() || storePartySlot(i) == 255)
             storeAssign(i, 255, 0);
-            continue;
-        }
-        const uint8_t hp = player.creatureHPs[i];
-        storeSetPartyHP(i, hp);
-        StoreRecord record;
-        if (!storeRead(slot, record)) continue;
-        bool changed = record.id != player.party[i].id;
-        record.id = player.party[i].id;
-        if (levelFromExp(record.exp) != player.party[i].level) {
-            record.exp = levelExpThreshold(player.party[i].level);
-            changed = true;
-        }
-        {
-            const uint8_t mask = static_cast<uint8_t>(player.party[i].attackMask & 0x1F);
-            if (record.attackMask != mask) changed = true;
-            record.attackMask = mask;
-        }
-        // HP-only changes belong to the checkpoint snapshot. Avoid consuming
-        // journal capacity before commit; the compaction pass mirrors HP into
-        // the matching StoreRecord in the same checkpoint publication.
-        if (changed) {
-            record.hpEncoded = hp + 1;
-            storeWrite(slot, record);
-        }
+        else
+            storeSetPartyHP(i, player.creatureHPs[i]);
     }
 
     // The one Player bag tail (inventory + keyItems + pad + coins) is the
@@ -101,24 +66,17 @@ void captureLiveSaveState()
 
 void begin(GameState_t returnState)
 {
-    // Mute and unregister the music timer before the snapshot mutates the
-    // journal/store, so no audio FX fetch overlaps a save flash operation.
+    // Stop music FX reads before beginning any flash operations.
     audio::pause();
     captureLiveSaveState();
     stateBeforeSaving = returnState;
-    savingStarted = true;
     saveBegin();
     gameState.state = GameState_t::SAVING;
 }
 
 void advance()
 {
-    if (!savingStarted) {
-        begin(GameState_t::WORLD);
-    }
-
     if (saveStepAdvance(saveState) == SaveStep::Done) {
-        savingStarted = false;
         audio::resume();
         gameState.state = stateBeforeSaving;
     }
@@ -173,18 +131,13 @@ bool load()
     for (uint8_t i = 0; i < 3; ++i) {
         StoreRecord record;
         const uint8_t slot = saveState.partySlots[i];
-        if (slot == 255 || !storeRead(slot, record)) {
+        if (!storeRead(slot, record) || record.id == 255) {
             // Full vacancy invariant: a stale level/moves/HP from the
             // previous live occupant must not survive into the empty slot.
             player.clearSlot(i);
             continue;
         }
         player.party[i].load(record);
-        if (!player.party[i].occupied()) {
-            // Tombstone record at a live slot: restore as a vacancy.
-            player.clearSlot(i);
-            continue;
-        }
         const uint8_t maxHP = player.party[i].hp;
         player.creatureHPs[i] = saveState.partyHP[i] > maxHP ? maxHP : saveState.partyHP[i];
         storeSetPartyHP(i, player.creatureHPs[i]);

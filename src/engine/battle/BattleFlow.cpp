@@ -222,7 +222,7 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
                 record.id = target;
                 record.attackMask = readCreatureMask(target);
             }
-            grown.load(record);
+            grown.loadSpecies(record.id, newLevel);
             const uint8_t newMax = grown.hp;
             newHP = missing >= newMax ? 0 : static_cast<uint8_t>(newMax - missing);
             record.attackMask =
