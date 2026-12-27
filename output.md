@@ -458,3 +458,16 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   (326 + 1 seconds). `make playtest-saves` verified 19/19. Walked
   the bridge into B1 in the packaged Crystal cart. About 18 minutes
   elapsed including overlapping atlas work and gate retries.
+
+## 2026-12-27 · CreatureGathererFX-qvwt · Production world atlas
+
+- `node tools/world-atlas.mjs` rebuilt the Orchard study home, layout,
+  full map and mainland from the packed map and project tiles. Preserved
+  the old study separately. Preview links ignore progression. 233 travel
+  links, 18 gathering sites, 108 collectors and 56 quest entries.
+- In build/orchard-route/study, `node atlas-check.cjs` passed navigation
+  checks for the three views and all seven club pins under jsdom. The
+  original filter missed northern clubs and was corrected. Verified all
+  4096 × 4096 pixels monochrome and six independent region crops matched.
+  No full browser run. About 20 minutes concurrent with 4vaq, same
+  327-second gate, no separate worker. Build artifacts remain local.

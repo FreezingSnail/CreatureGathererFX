@@ -96,6 +96,22 @@ Presets, the arena demo, duels and market bouts bind by battle/trainer key.
 Selector/playtest saves and checkpoints are rebuilt against this catalog on
 generation, so a new save is required after the cutover (see Save below).
 
+### World map study
+
+Run `make gen` followed by `node tools/world-atlas.mjs` from the game
+root. Open `build/orchard-route/study/index.html` locally. World layout
+shows individual maps. Full map shows the 256 × 256 storage grid, including
+the detached floors. The PNG uses 16 pixels per tile. The exporter verifies
+tile IDs against the packed map and uses its collision and encounter bits.
+Travel links preview script destinations with locks open. Use the game to
+test progression, encounters and inventory.
+
+The Crystal checkpoint starts on upper Cliff Walk. Cross the west bridge,
+enter B1 and release both chains on B2. In B3 the east lift opens the
+lower trail and unlocks the cliff shortcut. The west stair leads to B4,
+where the fossil seam takes a Brush and Quartz. Both routes are exercised
+by the Crystal and Fossil journey suites.
+
 ### Captain trials
 
 Each lobby has a centre stair at (20 + 16 × club index, 9). The face

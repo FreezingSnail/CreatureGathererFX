@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en" id="game-atlas" data-start="walk">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · Creature Gatherer FX</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#111;background:#fff;font:15px/1.4 system-ui,sans-serif}
+main{max-width:1660px;margin:auto;padding:0 3vw 28px}
+a,button,select{color:inherit;font:inherit}a{text-underline-offset:4px}
+header,nav,.row,.options,footer,.actions,#jump,#nearby,#travel,.tabs{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header,footer,.row{justify-content:space-between}header,footer{padding:15px 0;border-bottom:1px solid;font-size:14px}nav{gap:16px}
+small,output,.cap{font:600 12px/1.45 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(36px,4vw,54px)/1.1 Georgia,serif;letter-spacing:-.04em}
+h2{font-size:28px}h3{font-size:16px}button,select,.tabs a{font:600 14px system-ui;background:white;border:1px solid black;border-radius:6px;padding:8px 11px;cursor:pointer;text-decoration:none;max-width:100%}
+button:hover,.tabs a:hover{text-decoration:underline;text-underline-offset:3px}
+button[aria-pressed=true],.tabs a[aria-current=true],#use{background:black;color:white}
+.heading{margin:20px 0 16px}#jump{margin-bottom:12px}.options{gap:14px;margin:8px 0 14px;font-size:14px}label{display:flex;gap:4px;align-items:center;cursor:pointer}
+input{accent-color:black}#workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,25%);gap:24px;align-items:start}
+#pane{overflow:auto;max-height:76vh;background:black;border:3px solid black;overscroll-behavior:contain}
+#surface{position:relative;margin:auto;isolation:isolate}canvas{display:block;image-rendering:pixelated;width:100%;height:auto}#terrain{cursor:crosshair}
+#pins,#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#pins button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;border-radius:2px;background:black;color:white;border:1px solid white;padding:2px 5px;font:600 12px/1.25 system-ui;box-shadow:0 0 0 1px #000}
+#pins .dot{border-radius:50%;width:19px;height:19px;padding:0;display:grid;place-items:center;background:white;color:black;border:2px solid black;box-shadow:0 0 0 1px white;font:bold 12px monospace}
+#surface{container-type:inline-size}
+@container (max-width:800px){#pins button:not(.dot){font-size:10px;padding:1px 2px}}
+@container (max-width:550px){#pins button:not(.dot){font-size:8px;max-width:14%;overflow:hidden;text-overflow:ellipsis}}
+#pins .player{position:absolute;transform:translate(-50%,-110%);font-size:21px;color:white;text-shadow:1px 1px black,-1px -1px black,1px -1px black,-1px 1px black}
+#pins .dot:hover,#pins button:hover{z-index:5;scale:1.08}
+#below{margin:10px 0}#zoom{display:flex;gap:5px}#zoom button{padding:6px 11px}
+.device{padding:12px 16px 17px;background:#000;color:#fff;border-radius:10px 10px 24px 10px;margin-bottom:14px}
+.device .row{margin:0 0 10px}#camera{outline:1px solid white}#keys{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.pad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,34px);gap:3px}.pad button:first-child{grid-column:2}.pad button:nth-child(2){grid-column:1}
+#keys button{background:black;border:1px solid white;color:white;padding:0;font:600 18px monospace;touch-action:manipulation}
+.actions button{width:43px;height:43px;border-radius:50%}
+#keys button:active{background:white;color:black}aside p{margin:6px 0 12px}#nearby button,#travel button,.mini{font-size:13px;padding:6px 9px}#travel{margin-top:8px}
+#msg{min-height:44px}details{border-top:1px solid;padding:12px 0;margin-top:12px}summary{cursor:pointer;font-weight:600}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:20px 0}
+#cards button{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;font-size:16px;border-radius:0}
+#cards span{padding:10px 12px;display:flex;justify-content:space-between;width:100%;gap:4px;align-items:center}#cards canvas{margin:auto;background:black;max-height:340px;object-fit:contain}
+#quests{margin:10px 0}#steps{display:grid;gap:6px}#steps button{font-weight:400;text-align:left;font-size:13px}#steps p{font-size:13px;margin:0}
+#legend{margin:10px 0;font-size:13px}footer{border-top:1px solid;border-bottom:none;gap:18px;margin-top:22px}
+[hidden]{display:none!important}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px double currentColor;outline-offset:3px}
+@media(max-width:950px){#workspace{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:18px}#cards{grid-template-columns:repeat(2,1fr)}#pins button{font-size:10px}}
+@media(max-width:630px){.heading{margin-top:14px}nav{gap:10px}header small{display:none}#cards,aside{grid-template-columns:1fr}.options{gap:7px}#jump button,.tabs a{padding:7px 9px;font-size:13px}.tabs{gap:4px}#pins button{font-size:10px}#pane{max-height:58vh}}
+</style>
+<main>
+<header><small>Creature Gatherer FX &nbsp; / &nbsp; Orchard study</small><nav>
+<a href="market-city.html">Market City</a><a href="crystal.html">Crystal Cavern</a><a href="clubs.html">Captain rooms</a><a href="rental.html">Tower</a><a href="questbook.html">Questbook</a><a href="visual-guide.html">Visual guide</a><a href="orchard-prototype.html#walk">Original study</a>
+</nav></header>
+<div class="row heading"><h1 id="title">Open Bay</h1><div class="tabs">
+<a href="#walk">Walk the map</a><a href="#plan">World layout</a><a href="#full">Full map</a></div></div>
+<section id="layout" hidden>
+<p>Choose a map to explore it. Gates connect Market City to the mainland. From Cliff Walk, cross the bridge and descend through B1 and B2. The east lift in B3 opens the lower trail. Take the west stairs for an optional trip to the Crystal Beds on B4.</p>
+<div id="cards"></div>
+</section>
+<section id="explore">
+<div id="jump"><select id="places" aria-label="Jump to a region"></select></div>
+<div class="options">
+<label><input id="names" type="checkbox" checked>Names</label>
+<label><input id="warps" type="checkbox">Doors &amp; stairs</label>
+<label><input id="ferries" type="checkbox">Ferry routes</label>
+<label><input id="gather" type="checkbox">Gathering</label>
+<label><input id="clubs" type="checkbox">Captain rooms</label>
+<label><input id="people" type="checkbox">Collectors</label>
+<label><input id="wild" type="checkbox">Wild tiles</label>
+<label><input id="player" type="checkbox" checked>Player</label>
+</div>
+<div id="workspace"><section>
+<div id="pane"><div id="surface"><canvas id="terrain" aria-label="Game map" tabindex="0"></canvas><svg id="lines" aria-hidden="true"></svg><div id="pins"></div></div></div>
+<div id="below" class="row"><output id="position"></output><div id="zoom"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button><button id="native">Actual size</button></div></div>
+<div id="nearby"></div><p id="legend"></p>
+<details id="crossings"><summary>Ferries and gates</summary><div id="travel"></div></details>
+</section>
+<aside>
+<div class="device"><div class="row cap"><span>Arduboy FX</span><span>128 × 64</span></div>
+<canvas id="camera" width="128" height="64" aria-label="Player view"></canvas>
+<div id="keys"><div class="pad"><button data-dir="0" aria-label="Up">↑</button><button data-dir="3" aria-label="Left">←</button><button data-dir="2" aria-label="Down">↓</button><button data-dir="1" aria-label="Right">→</button></div>
+<div class="actions"><button id="back" aria-label="Back">B</button><button id="use" aria-label="Interact">A</button></div></div></div>
+<div><h2 id="region"></h2><p id="msg" aria-live="polite"></p><div id="dest"></div>
+<details><summary>Quest locations</summary><select id="quests" aria-label="Quest"></select><div id="steps"></div></details>
+<details><summary>Map controls</summary><p>Click a tile to jump there. Walk with the arrow keys, face an entrance and press A. B returns to the previous jump. Travel links preview destinations without checking story flags.</p><p>Map study only. Battles, inventory, puzzle state and quest progress run in the game.</p></details>
+</div></aside></div></section>
+<footer><nav><a href="gameworld.png">Full 4096 × 4096 PNG ↗</a><a href="open-bay.png">Mainland PNG ↗</a><a href="quests.html">Quest guide</a><a href="quest-graph.html">Quest graph</a><a href="collectibles.html">Collectibles</a><a href="collectors.html">Collectors</a><a href="economy.html">Gathering atlas</a><a href="expansion.html">Living bay</a><a href="world-review.html">World review</a><a href="index.html?gather=1">Gatherer’s Guild</a></nav></footer>
+</main>
+<script>
+'use strict';
+const data=/* WORLD_DATA */;
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search);
+if(query.has('quest')||query.has('gather')||location.hash.startsWith('#quest-'))
+  location.replace('orchard-prototype.html'+location.search+location.hash);
+const props=atob(data.props),cell=(x,y)=>x<0||x>=256||y<0||y>=256?0:props.charCodeAt(y*256+x);
+const walk=(x,y)=>cell(x,y)&1;
+const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
+// Name, crop, preferred landing. All coordinates are global tiles.
+const regions=[
+ ['Starter Town',72,64,16,20,78,76],['Meadow',40,68,32,16,69,76],
+ ['Shellstone Bay',16,68,24,16,30,76],['Orchard Hills',16,36,24,32,34,66],
+ ['Huskfield Village',16,20,24,16,20,27],['River Forks',40,16,24,20,53,18],
+ ['Dewcap Grove',64,20,24,16,73,26],['High Woods',88,20,24,16,92,29],
+ ['Market gates',112,20,24,20,119,29],['Moss Hollow',136,20,24,20,150,37],
+ ['Cliff Walk',136,40,24,24,150,41],['Grotto trail',136,64,24,20,138,80],
+ ['Fossil Grotto',112,68,24,16,134,80],['Western islands',40,36,48,32,74,64],
+ ['Eastern islands',88,40,48,28,99,50],['Saltwind Bridge',88,68,24,16,90,74],
+ ['Market City',184,104,40,24,186,114],['Grand Museum',224,104,24,16,235,117],
+ ['B1 · The Cuttings',176,144,24,16,187,157],['B2 · The Spillway',200,144,24,16,220,148],
+ ['B3 · Crystal Hall',224,144,24,16,228,148],
+ ['B4 · Crystal Beds',200,160,24,16,211,173],
+ ['Market Tower',144,96,8,4,147,98],['Market shop',128,96,8,4,131,98],
+ ['Sunken Works · Intake',8,106,36,20,13,124],['Sunken Works · Sluices',8,156,44,14,12,160],
+ ['Sunken Works · Bell chamber',8,201,32,23,31,220],
+ ['Rootheart · Taproot Fork',56,106,32,24,71,124],['Rootheart · Spore Galleries',64,138,16,48,75,142],
+ ['Rootheart · Heartwood',56,201,32,23,61,218],
+ ['Reliquary · Hall of Ribs',96,112,38,14,111,124],['Reliquary · Split Vault',136,106,34,23,162,123],
+ ['Reliquary · Orrery',96,154,32,25,100,171],
+ ['Echo Vault',128,132,26,6,132,136],
+ ['Club lobbies',16,8,104,4,20,10],['Building interiors',16,96,136,4,19,98],
+ ['Roadside rooms',8,128,160,32,17,136],['Geode chamber',144,154,16,14,151,165],['Side chambers',96,180,80,36,100,196],
+ ['Trial rooms',184,16,48,60,191,24]
+];
+const bay=['Open Bay',8,16,160,72,78,76],full=['Full game world',0,0,256,256,78,76];
+const find=name=>regions.find(r=>r[0]===name);
+const contains=([,l,t,w,h],u,v)=>u>=l&&u<l+w&&v>=t&&v<t+h;
+const area=(u,v)=>regions.find(r=>contains(r,u,v));
+const named=(u,v)=>area(u,v)?.[0]||('Tile '+u+', '+v);
+const clubs=data.links.filter(([x,y,u,v])=>v===10&&!contains(find('Trial rooms'),x,y)&&u%16===4)
+ .map(([x,y,u])=>[x,y,'Club · '+named(x,y)]);
+const departures=stops=>stops.map(([x,y])=>data.links.find(([a,b])=>a===x&&b===y)).filter(Boolean);
+const ferries=departures([[83,80],[18,76],[52,35],[37,53],[139,62],[76,82]]);
+const gates=departures([[119,28],[132,28],[124,32],[203,109],[141,44],[196,149],[212,157],[243,157],[229,154]]);
+const art=new Image(),hero=new Image(),canvas=$('terrain'),ctx=canvas.getContext('2d');
+const stack=[];
+let view=bay,x=78,y=76,f=2,zoom=1,ready=false,quest=[],route=null,mode='';
+const button=(parent,text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;parent.append(b);return b};
+function nearest(u,v){
+ if(walk(u,v))return [u,v];
+ for(let d=1;d<12;d++)for(let j=-d;j<=d;j++)for(let i=-d;i<=d;i++)
+   if(Math.abs(i)+Math.abs(j)===d&&walk(u+i,v+j))return [u+i,v+j];
+}
+function select(r,u=r[5],v=r[6],remember=true){
+ if(remember)stack.push([view,x,y,f]);
+ view=r;[x,y]=nearest(u,v)||[x,y];f=2;zoom=1;route=null;
+ $('places').value=view[0];paint();center();
+}
+function focus(u,v){
+ const target=area(u,v)||full;
+ select(target,u,v);
+ const dir=dirs.findIndex(([a,b])=>x+a===u&&y+b===v);
+ if(dir>=0)f=dir;
+ cursor();
+}
+function inspect(u,v){
+ const exits=data.links.filter(([a,b])=>a===u&&b===v);
+ const feature=[...data.sites,...data.trainers].find(([a,b])=>a===u&&b===v);
+ return {exits,feature,note:data.notes[[u,v]]};
+}
+function action(){
+ const [a,b]=dirs[f],here=inspect(x,y),front=inspect(x+a,y+b);
+ return here.exits.length?here:front.exits.length||front.feature||front.note?front:here;
+}
+function use(){
+ const {exits}=action();
+ if(exits.length===1)focus(...exits[0].slice(2));
+ else if(!exits.length)$('msg').textContent=action().note||action().feature?.[2]||'Face a door, sign or stair and press A.';
+}
+function back(){
+ const prev=stack.pop();if(!prev)return;
+ select(prev[0],prev[1],prev[2],false);f=prev[3];cursor();
+}
+function move(d){
+ f=d;const [a,b]=dirs[d];
+ if(walk(x+a,y+b)){x+=a;y+=b}
+ if(!contains(view,x,y)){view=area(x,y)||full;zoom=1;route=null;paint();center()}
+ cursor();
+ const pane=$('pane'),[_,l,t,w,h]=view;
+ const u=(x-l+.5)*$('surface').offsetWidth/w,v=(y-t+.5)*$('surface').offsetHeight/h;
+ if(u<pane.scrollLeft||v<pane.scrollTop||u>pane.scrollLeft+pane.clientWidth||v>pane.scrollTop+pane.clientHeight)center();
+}
+function center(){
+ const [,l,t,w,h]=view,p=$('pane'),s=$('surface');
+ p.scrollLeft=(x-l+.5)*s.offsetWidth/w-p.clientWidth/2;
+ p.scrollTop=(y-t+.5)*s.offsetHeight/h-p.clientHeight/2;
+}
+function fitWidth(){
+ const pane=$('pane');
+ return Math.min(pane.clientWidth,parseFloat(getComputedStyle(pane).maxHeight)*canvas.width/canvas.height)||pane.clientWidth||1;
+}
+function size(z){
+ zoom=Math.max(.25,Math.min(Math.max(20,canvas.width/fitWidth()),z));
+ $('surface').style.width=Math.round(zoom*fitWidth())+'px';
+ center();
+}
+function paint(){
+ if(!ready)return;
+ const [name,l,t,w,h]=view;
+ $('title').textContent=name;
+ $('places').value=name;
+ canvas.width=w*16;canvas.height=h*16;
+ ctx.drawImage(art,l*16,t*16,w*16,h*16,0,0,w*16,h*16);
+ if($('wild').checked)for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   if(!(cell(l+i,t+j)&16))continue;
+   ctx.fillStyle='white';ctx.fillRect(i*16+4,j*16+4,8,8);
+   ctx.fillStyle='black';ctx.fillRect(i*16+5,j*16+5,6,6);
+ }
+ const pins=$('pins'),lines=$('lines');
+ pins.replaceChildren();lines.replaceChildren();
+ lines.setAttribute('viewBox',[l,t,w,h].join(' '));
+ function pin(u,v,label,fn,tip){
+   if(!contains(view,u,v))return;
+   const b=button(pins,label,fn);
+   b.style.left=(u-l+.5)*100/w+'%';b.style.top=(v-t+.5)*100/h+'%';
+   if(tip){b.title=tip;b.className='dot';b.setAttribute('aria-label',tip)}
+ }
+ if($('names').checked&&(view===bay||view===full)){
+   for(const r of regions){
+     const [name,a,b,c,d]=r;
+     if(view===full&&['Market Tower','Market shop','Echo Vault'].includes(name))continue;
+     if(view===full&&name==='Roadside rooms')continue;
+     const short=view===full&&name.includes(' · ')?name.split(' · ')[name.startsWith('B')?0:1]:name;
+     pin(a+c/2-.5,b+d/2-.5,short,()=>select(r));
+   }
+ }
+ for(const [key,items,mark] of [['warps',data.links,'↗'],['clubs',clubs,'♛'],['people',data.trainers,'C'],['gather',data.sites,'G'],['',quest,'★']]){
+   if(key&&!$(key).checked)continue;
+   for(const [u,v,label,d] of items){
+     const door=key==='warps';
+     pin(u,v,mark,()=>door?focus(label,d):focus(u,v),door?'To '+named(label,d):label);
+   }
+ }
+ for(const [a,b,c,d] of route?[route]:[...($('ferries').checked?ferries:[]),...($('warps').checked?gates:[])]){
+   if(!contains(view,a,b)||!contains(view,c,d))continue;
+   for(const stroke of ['white','black']){
+     const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+     for(const [k,v] of Object.entries({x1:a+.5,y1:b+.5,x2:c+.5,y2:d+.5,stroke,'stroke-width':stroke==='white'?1:.6,'stroke-dasharray':'2 1'}))line.setAttribute(k,v);
+     lines.append(line);
+   }
+   pin(a,b,'→',()=>focus(c,d),'To '+named(c,d));pin(c,d,'←',()=>focus(a,b),'To '+named(a,b));
+ }
+ $('legend').textContent=view===full?'256 × 256 tiles at their stored coordinates. Doors connect separate maps. Click a region to zoom in.':'Click to move. Use the arrows to walk and A to travel. Story locks are open for review.';
+ $('nearby').replaceChildren();
+ const destinations=new Set();
+ for(const [a,b,c,d] of data.links){
+   if(!contains(view,a,b)||contains(view,c,d))continue;
+   const to=area(c,d);
+   if(!to||destinations.has(to))continue;
+   destinations.add(to);
+   button($('nearby'),'→ '+to[0],()=>focus(c,d));
+ }
+ for(const b of $('jump').querySelectorAll('button'))b.setAttribute('aria-pressed',b.textContent===name.split(' · ')[0]);
+ size(zoom);cursor();
+}
+function cursor(){
+ if(!ready)return;
+ const [,l,t,w,h]=view;
+ const cam=$('camera').getContext('2d');
+ cam.fillStyle='black';cam.fillRect(0,0,128,64);
+ cam.drawImage(art,56-x*16,24-y*16);
+ $('pins').querySelector('.player')?.remove();
+ if($('player').checked){
+   cam.drawImage(hero,(f%2)*48,Math.floor(f/2)*16,16,16,56,24,16,16);
+   const p=document.createElement('span');p.className='player';p.textContent='▼';
+   p.style.left=(x-l+.5)*100/w+'%';p.style.top=(y-t+.5)*100/h+'%';$('pins').append(p);
+ }
+ $('position').textContent=x+', '+y+'  /  '+w+' × '+h+' tiles';
+ $('region').textContent=named(x,y);
+ const {feature,note,exits}=action();
+ $('dest').replaceChildren();
+ $('msg').textContent=exits.length?'Travel to '+exits.map(([, ,a,b])=>named(a,b)).join(' or '):feature?.[2]||note||'Face a sign, door or stair to inspect it.';
+ for(const [,,a,b] of exits)button($('dest'),'→ '+named(a,b),()=>focus(a,b));
+ $('back').disabled=!stack.length;
+}
+function show(r){
+ if(mode==='plan'){location.hash='walk';display('walk')}
+ select(r);
+}
+function display(which){
+ if(!ready||mode===which)return;
+ mode=which;
+ const plan=mode==='plan';
+ $('layout').hidden=!plan;$('explore').hidden=plan;
+ for(const a of document.querySelectorAll('.tabs a'))a.setAttribute('aria-current',a.hash==='#'+mode);
+ if(plan){$('title').textContent='World layout';return}
+ select(mode==='full'?full:bay,undefined,undefined,false);
+}
+for(const r of [bay,full,...regions])$('places').add(new Option(r[0],r[0]));
+$('places').onchange=e=>select([bay,full,...regions].find(r=>r[0]===e.target.value));
+for(const i of [-1,16,10,18,19,20,21,12]){
+ const r=i<0?bay:regions[i];button($('jump'),r[0].split(' · ')[0],()=>select(r));
+}
+for(const link of [...gates,...ferries]){
+ const [u,v,a,b]=link;
+ button($('travel'),named(u,v)+' → '+named(a,b),()=>{
+   select(contains(bay,u,v)&&contains(bay,a,b)?bay:full,u,v);route=link;paint();
+ });
+}
+$('quests').add(new Option('Choose a quest',''));
+data.objectives.forEach(([title],i)=>$('quests').add(new Option(title,i)));
+$('quests').onchange=()=>{
+ const panel=$('steps'),id=$('quests').value;
+ panel.replaceChildren();quest=[];
+ if(id!==''){
+   const [,reward,steps]=data.objectives[id];
+   for(const [text,...points] of steps){
+     if(!points.length){const p=document.createElement('p');p.textContent=text;panel.append(p)}
+     for(const [a,b] of points){quest.push([a,b,text]);button(panel,text+' · '+named(a,b),()=>focus(a,b))}
+   }
+   const p=document.createElement('p');p.textContent='Reward · '+reward;panel.append(p);
+ }
+ paint();
+};
+canvas.onclick=e=>{
+ const rect=canvas.getBoundingClientRect(),[,l,t,w,h]=view;
+ const u=l+Math.floor((e.clientX-rect.left)*w/rect.width),v=t+Math.floor((e.clientY-rect.top)*h/rect.height);
+ if(!nearest(u,v))return;
+ if(view===full||view===bay||!walk(u,v))focus(u,v);
+ else{stack.push([view,x,y,f]);x=u;y=v;cursor()}
+};
+for(const b of document.querySelectorAll('[data-dir]'))b.onclick=()=>move(+b.dataset.dir);
+$('back').onclick=back;$('use').onclick=use;
+$('minus').onclick=()=>size(zoom/1.5);$('plus').onclick=()=>size(zoom*1.5);
+$('fit').onclick=()=>size(1);$('native').onclick=()=>size(canvas.width/fitWidth());
+window.onresize=()=>{if(ready&&mode!=='plan')size(zoom)};
+for(const box of document.querySelectorAll('.options input'))box.onchange=()=>{route=null;paint()};
+window.onkeydown=e=>{
+ if(!ready||mode==='plan'||e.target.tagName==='SELECT'||e.metaKey||e.ctrlKey||e.altKey)return;
+ const dir=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);
+ if(dir>=0){e.preventDefault();move(dir)}
+ else if(e.key.toLowerCase()==='a')use();
+ else if(e.key.toLowerCase()==='b')back();
+};
+for(const a of document.querySelectorAll('.tabs a'))a.onclick=()=>{
+ if(a.hash===location.hash&&mode!=='plan')select(mode==='full'?full:bay);
+};
+window.onhashchange=()=>display(location.hash.slice(1)||document.documentElement.dataset.start);
+function loaded(){
+ if(ready||!art.naturalWidth||!hero.naturalWidth)return;
+ ready=true;
+ for(const r of [bay,...regions]){
+   const [name,l,t,w,h]=r,b=button($('cards'),'',()=>show(r));
+   const label=document.createElement('span'),c=document.createElement('canvas');
+   label.textContent=name+'  ↗';c.width=w*16;c.height=h*16;
+   c.getContext('2d').drawImage(art,l*16,t*16,w*16,h*16,0,0,w*16,h*16);
+   b.append(label,c);
+ }
+ window.onhashchange();
+}
+art.onload=hero.onload=loaded;art.src=data.terrain;hero.src=data.hero;
+</script>
+</html>

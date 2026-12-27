@@ -1,0 +1,85 @@
+// Run from the game root after make gen. The standalone pages work over file://.
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {decodePng,encodePng} from './creature-sprite-export.mjs';
+
+const json = file => JSON.parse(fs.readFileSync(file,'utf8'));
+const project = json('cgfx-project.json');
+const world = json(project.map_json);
+const sheet = decodePng(fs.readFileSync(project.tileset_png));
+const raw = fs.readFileSync(path.join(project.output_dir,'raw_map.bin'));
+const out = process.argv[2] || 'build/orchard-route/study';
+const file = name => path.join(out,name);
+fs.mkdirSync(file('journey'),{recursive:true});
+const {width,height} = world;
+assert.equal(raw.length,width*height*2);
+const props = Buffer.alloc(width*height);
+for(let y=0;y<height;y++) for(let x=0;x<width;x++){
+  const i=y*width+x, word=raw.readUInt16LE(i*2);
+  assert.equal(word&1023,world.tiles[y][x],`Map mismatch at ${x},${y}. Run make gen.`);
+  props[i]=word>>10;
+}
+function render(name,left,top,cols,rows){
+  const w=cols*16,h=rows*16,pixels=Buffer.alloc(w*h*4,255);
+  for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){
+    const frame=world.tiles[top+y][left+x]-1;
+    const offset=16*(frame%(sheet.width/16))+16*sheet.width*Math.floor(frame/(sheet.width/16));
+    for(let j=0;j<16;j++){
+      const dst=((16*y+j)*w+x*16)*4,src=(offset+j*sheet.width)*4;
+      if(frame>=0) pixels.set(sheet.pixels.subarray(src,src+64),dst);
+      else for(let k=0;k<64;k+=4) pixels.fill(0,dst+k,dst+k+3);
+    }
+  }
+  const png=encodePng({width:w,height:h,pixels});
+  fs.writeFileSync(file(name),png);
+  return 'data:image/png;base64,'+png.toString('base64');
+}
+const terrain=render('gameworld.png',0,0,width,height);
+if(fs.existsSync(file('journey/overview.png'))&&!fs.existsSync(file('journey/prototype-overview.png')))
+  fs.copyFileSync(file('journey/overview.png'),file('journey/prototype-overview.png'));
+render('journey/overview.png',16,20,144,70);
+render('open-bay.png',8,16,160,72);
+const hero='data:image/png;base64,'+fs.readFileSync('images/Playerchibi_16x16.png').toString('base64');
+const links=[],sites=[],notes={},quests=json('data/questbook.json');
+const unique=new Set();
+for(const {x,y,script} of [...world.scripts,...world.npcs]){
+  if(!/^on (stand|face);/.test(script))continue;
+  for(const [,u,v] of script.matchAll(/\bwarp (\d+) (\d+);/g)){
+    // A locked door can push the player one step back. This is not a travel link.
+    if(Math.abs(x-u)+Math.abs(y-v)<=1)continue;
+    const key=[x,y,u,v].join();
+    if(unique.has(key))continue;
+    unique.add(key);
+    links.push([x,y,+u,+v]);
+  }
+  const source=script.match(/\b(station|field) (\d+);/);
+  if(source)sites.push([x,y,source[1]==='station'?'Lure box':world.tiles[y][x]===119?'Fishing pier':'Fossil bed']);
+  const text=script.match(/say \{([^}]+)\}/);
+  if(text)notes[[x,y]]=text[1].replaceAll('|',' ');
+}
+const objectives=quests.map(({title,steps,reward})=>[title,reward,steps.map(([flag,...text])=>{
+  const targets=new Map();
+  for(const {x,y,script} of [...world.scripts,...world.npcs])
+    if(script.includes('set '+flag+';')&&(x||y)&&world.tiles[y][x])targets.set([x,y].join(),[x,y]);
+  return [text.join(' '),...targets.values()];
+})]);
+const trainers=world.trainers.map(t=>[t.x,t.y,t.name]);
+const data={width,height,props:props.toString('base64'),terrain,hero,links,sites,notes,trainers,objectives};
+const template=fs.readFileSync(new URL('world-atlas.html',import.meta.url),'utf8');
+const page=template.replace('/* WORLD_DATA */',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
+function preserve(name,archive){
+  if(!fs.existsSync(file(name)))return;
+  const old=fs.readFileSync(file(name),'utf8');
+  if(old.includes('id="game-atlas"'))return;
+  if(!fs.existsSync(file(archive)))fs.writeFileSync(file(archive),old.replaceAll('journey/overview.png','journey/prototype-overview.png'));
+  else throw new Error('Custom page and archive both exist for '+name);
+}
+preserve('index.html','orchard-prototype.html');
+preserve('gameworld.html','original-gameworld.html');
+preserve('world.html','original-world.html');
+preserve('world-plan.html','original-plan.html');
+for(const [name,view] of Object.entries({'index.html':'walk','world.html':'walk','gameworld.html':'full','world-plan.html':'plan'})){
+  fs.writeFileSync(file(name),page.replace('data-start="walk"', 'data-start="'+view+'"'));
+}
+console.log(width+' × '+height,links.length+' travel links',sites.length+' sites',trainers.length+' collectors');
