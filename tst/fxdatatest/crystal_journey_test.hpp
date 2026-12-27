@@ -4,8 +4,8 @@
 // A1-A5 gate progress, locked Crystal ferry pre-victory, locked Moss Hollow
 // and Crystal Cliff Walk crossings, unlocked entry at (150,38)->(150,41),
 // local rest, clue sign, station 5 placement/reveal, dry wild-patch
-// battle and production GATHER, Cliff Walk tunnel, captain row 29 at
-// (140,50) victory once and cleared repeat, explicit SAVE/reload on the far
+// battle and production GATHER, Cliff Walk tunnel, captain row 10 at
+// (219,34) victory once and cleared repeat, explicit SAVE/reload on the far
 // side, unlocked A6->A7 crossing with ungated return, ungated return to A5,
 // defeat recovery to Starter Town (78,76), intact A1-A5 flags/guide and the
 // Crystal ferry destination unlocking only after victory.
@@ -120,35 +120,6 @@ const uint8_t R_BOSS_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
-const uint8_t R_C_ENTRY_REST[] PROGMEM = {
-    mv(Direction::DOWN, 2), mv(Direction::RIGHT, 3)};
-const uint8_t R_C_BOX_WILD[] PROGMEM = {
-    mv(Direction::DOWN, 3), mv(Direction::LEFT, 2)};
-const uint8_t R_C_WILD_BOSS[] PROGMEM = {
-    mv(Direction::DOWN, 1), mv(Direction::LEFT, 2), mv(Direction::DOWN, 2),
-    mv(Direction::LEFT, 7)};
-const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 2)};
-const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 7), mv(Direction::DOWN, 4),
-    mv(Direction::LEFT, 3), mv(Direction::DOWN, 5), mv(Direction::LEFT, 6),
-    mv(Direction::DOWN, 8), mv(Direction::RIGHT, 2), mv(Direction::DOWN, 3),
-    mv(Direction::LEFT, 9)};
-const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 4), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
-    mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
-const uint8_t R_C_GATE_OUT[] PROGMEM = {
-    mv(Direction::RIGHT, 3), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
-    mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 15), mv(Direction::RIGHT, 3),
-    mv(Direction::UP, 1), mv(Direction::RIGHT, 1), mv(Direction::UP, 1)};
-
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
     arduboy.previousButtonState = previous;
@@ -466,15 +437,15 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- A6 local rest, clue sign and immediate station 5 Reveal ------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_C_ENTRY_REST)) &&
-         WorldEngine::location() == at(153, 43);
+    ok = followJourney(R_C_ENTRY_REST) &&
+         WorldEngine::location() == at(181, 149);
     player.creatureHPs[0] = 1;
     face(Direction::UP);
-    ok &= pressA() && WorldEngine::location() == at(153, 43) &&
+    ok &= pressA() && WorldEngine::location() == at(181, 149) &&
           player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek();
     pressA();
     ok &= walk(Direction::LEFT, 1) &&
-          WorldEngine::location() == at(152, 43);
+          WorldEngine::location() == at(180, 149);
     face(Direction::UP);
     ok &= pressA() && dialogMenu.peek();
     pressA();
@@ -482,7 +453,7 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, ITEM11, 1);
     ok &= walk(Direction::LEFT, 1) &&
-          WorldEngine::location() == at(151, 43);
+          WorldEngine::location() == at(179, 149);
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
     menuEdge(A_BUTTON);
@@ -495,7 +466,7 @@ inline void test_crystal_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           item::inventorySpendableCount(player.inventory, item::ItemKind::Lure,
                                         ITEM11) == 0;
-    ok &= WorldEngine::location() == at(151, 43) &&
+    ok &= WorldEngine::location() == at(179, 149) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
     uint8_t s0 = 0, s1 = 0, s2 = 0;
@@ -515,13 +486,13 @@ inline void test_crystal_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // cancellation leaves no held lure
 
     // --- Crystal encounter ground: wild battle and production GATHER -------
-    ok = walkRoute(ROUTE(R_C_BOX_WILD)) &&
-         WorldEngine::location() == at(149, 46);
+    ok = followJourney(R_C_BOX_WILD) &&
+         WorldEngine::location() == at(185, 156);
     rngSeed(HIT_SEED);
     walk(Direction::LEFT, 1);
     const battle::BattleState &wild = battleSession().state();
     ok &= gameState.state == GameState_t::BATTLE &&
-          WorldEngine::location() == at(148, 46) &&
+          WorldEngine::location() == at(184, 156) &&
           battleSession().isActive() && !wild.trainer && wild.gatherable &&
           wild.active[1].id == 92 && wild.active[1].level == 12 &&
           wild.gather.drawItem == ITEM5 && wild.gather.drawChance == 50;
@@ -536,14 +507,14 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- Cliff Walk tunnel and locked A6->A7 crossing at (137,80) -----------
     ok = walk(Direction::RIGHT, 1) &&
-         WorldEngine::location() == at(149, 46);
+         WorldEngine::location() == at(185, 156);
     rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_WILD_BOSS)) &&
-          WorldEngine::location() == at(140, 49);
+    ok &= followJourney(R_C_WILD_BOSS) &&
+          WorldEngine::location() == at(235, 151);
     rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
+    ok &= followJourney(R_C_BOSS_TUNNEL) &&
           WorldEngine::location() == at(146, 56);
-    ok &= walkRoute(ROUTE(R_C_TUNNEL_CROSS)) &&
+    ok &= followJourney(R_C_TUNNEL_CROSS) &&
           WorldEngine::location() == at(137, 80);
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(137, 80) && dialogMenu.peek() &&
@@ -551,11 +522,11 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     rngSeed(MISS_SEED);
-    ok &= walkRoute(ROUTE(R_C_CROSS_BOSS)) &&
-          WorldEngine::location() == at(140, 49);
+    ok &= followJourney(R_C_CROSS_BOSS) &&
+          WorldEngine::location() == at(235, 151);
     JOURNEY_CHECK(ok); // tunnel/cross<>
 
-    // --- captain 29 (140,50) row 29 victory once and cleared repeat --------
+    // --- Crystal captain (219,34) row 10 victory once and cleared repeat --------
     face(Direction::RIGHT);
     ok = enterTrainer(10, 49, 18);
     winTrainer(10, 21);
@@ -564,14 +535,14 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_beta_complete) &&
           WorldEngine::location() == at(219, 35) && dialogMenu.peek();
     pressA();
-    ok &= leaveClub(100, 140, 49);
+    ok &= leaveClub(100, 235, 151);
     face(Direction::UP);
     ok &= revisitCaptain(100) && WorldEngine::location() == at(219, 35) &&
           pressA() && gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(219, 35) && dialogMenu.peek() &&
           getFlagById(gameState, flag_crystal_complete);
     pressA();
-    ok &= leaveClub(100, 140, 49);
+    ok &= leaveClub(100, 235, 151);
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // t29+rep
 
@@ -584,17 +555,17 @@ inline void test_crystal_journey(FxTest &test) {
     uint8_t wire[80] = {};
     ok &= saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, 80);
-    ok &= snap.playerLocation == at(140, 49) &&
+    ok &= snap.playerLocation == at(235, 151) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x01 &&
           snap.coins == 37 &&
-          wire[0] == 140 && wire[1] == 49 &&
+          wire[0] == 235 && wire[1] == 151 &&
           wire[2] == 0xFB && wire[3] == 0x01 && wire[4] == 0x30 &&
-          wire[24] == 0 && wire[25] == 0 && wire[29] == savedHP &&
+          wire[23] == 1 && wire[24] == 0 && wire[25] == 0 && wire[29] == savedHP &&
           wire[43 + ITEM11] == 1 && wire[43 + ITEM5] == 1 &&
           wire[79] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
-    ok &= WorldEngine::location() == at(140, 49) &&
+    ok &= WorldEngine::location() == at(235, 151) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
           getFlagById(gameState, flag_beta_complete) &&
@@ -618,9 +589,9 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- unlocked crossing (137,80)->(134,80), ungated return (135,80) ------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_C_BOSS_TUNNEL)) &&
+    ok = followJourney(R_C_BOSS_TUNNEL) &&
          WorldEngine::location() == at(146, 56) &&
-         walkRoute(ROUTE(R_C_TUNNEL_CROSS)) &&
+         followJourney(R_C_TUNNEL_CROSS) &&
          WorldEngine::location() == at(137, 80) &&
          pressA() && gameState.state == GameState_t::WORLD &&
          WorldEngine::location() == at(134, 80) && !dialogMenu.peek() &&
@@ -633,7 +604,7 @@ inline void test_crystal_journey(FxTest &test) {
 
     // --- ungated return to A5 and prior flags intact ------------------------
     rngSeed(MISS_SEED);
-    ok = walkRoute(ROUTE(R_C_GATE_OUT)) &&
+    ok = followJourney(R_C_GATE_OUT) &&
          WorldEngine::location() == at(150, 40) &&
          pressA() && WorldEngine::location() == at(150, 37) &&
          !dialogMenu.peek() &&

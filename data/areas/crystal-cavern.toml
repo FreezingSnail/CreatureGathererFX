@@ -6,18 +6,18 @@ slug = "crystal-cavern"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
-# Detached Gatherer’s Club interior.
-extra_bounds = [{min_x=208,max_x=231,min_y=34,max_y=45},{min_x=96,max_x=103,min_y=8,max_y=11}]
-min_x = 136
-max_x = 159
-min_y = 40
-max_y = 83
-start_x = 150
-start_y = 41
-rest_x = 153
-rest_y = 42
-box_x = 151
-box_y = 42
+# Club, lobby and three adjacent 24 by 16 cavern floors.
+extra_bounds = [{min_x=208,max_x=231,min_y=34,max_y=45},{min_x=96,max_x=103,min_y=8,max_y=11},{min_x=136,max_x=159,min_y=40,max_y=83}]
+min_x = 176
+max_x = 247
+min_y = 144
+max_y = 159
+start_x = 187
+start_y = 157
+rest_x = 181
+rest_y = 148
+box_x = 179
+box_y = 148
 boss_x = 219
 boss_y = 34
 
@@ -129,8 +129,8 @@ victory_flag = "flag_crystal_complete"
 
 [[station]]
 id = 5
-x = 151
-y = 42
+x = 179
+y = 148
 habitat = "crystal"
 tracks = 6
 ready = 12

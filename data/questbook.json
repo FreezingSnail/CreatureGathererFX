@@ -235,8 +235,8 @@
     "reward": "Seed Bank stamp",
     "steps": [
       ["flag_zzz_tools_brush", "Ask Sen in Moss Hollow.", "Open the Seed Bank."],
-      ["flag_zzzzzz_story_bo", "Tell Bo in Crystal", "about your Old Seed."],
-      ["flag_zzzzzz_story_seed", "Stamp clerk east of", "the Crystal Club."]
+      ["flag_zzzzzz_story_bo", "Tell Bo at the B1 camp", "about your Old Seed."],
+      ["flag_zzzzzz_story_seed", "See the clerk east of", "Crystal Club on B3."]
     ],
     "done": ["Bo logged the sample.", "Seeds grow in crystal."],
     "portrait": "180-crystal-stamp"
@@ -334,7 +334,7 @@
       ["flag_witness_p23", "Ask Pia for a sketch", "on Crown Reef."],
       ["flag_witness_p22", "Show it to Eli on", "Briar Isle."],
       ["flag_zzz_tools_brush", "Take the Brush from", "Moss Hollow Seed Bank."],
-      ["flag_zzzzzzz_favor_pattern", "Show Bo the pattern", "in Crystal Cavern."]
+      ["flag_zzzzzzz_favor_pattern", "Show Bo the pattern", "at Crystal Camp on B1."]
     ],
     "done": ["Quartz received.", "Bo finished the carving."],
     "portrait": "146-quartz"
@@ -574,7 +574,7 @@
     "title": "Exhibit 15",
     "reward": "Crystal Emblem",
     "steps": [
-      ["flag_crystal_complete", "Beat the captain in", "Crystal Club."]
+      ["flag_crystal_complete", "Beat the captain at", "Crystal Club on B3."]
     ],
     "done": ["One clean cut", "reveals the mountain inside."],
     "portrait": "173-crystal-insignia"

@@ -5,13 +5,20 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
+    { 364, { 0x02, 0x64, 0x2E, 0x1D } },
     { 439, { 0x01, 0xBF, 0x34, 0x4F } },
-    { 940, { 0x02, 0x66, 0x75, 0x1D } },
+    { 884, { 0x02, 0xA5, 0x6F, 0x1D } },
+    { 916, { 0x02, 0xA5, 0x6F, 0x1D } },
     { 1072, { 0x01, 0x81, 0x85, 0x28 } },
     { 1123, { 0x01, 0x18, 0x8D, 0x35 } },
     { 1125, { 0x01, 0x2C, 0x8D, 0x22 } },
+    { 1487, { 0x02, 0x80, 0xBB, 0x1D } },
+    { 1488, { 0x02, 0x80, 0xBB, 0x1D } },
+    { 1520, { 0x02, 0x80, 0xBB, 0x1D } },
+    { 1665, { 0x02, 0x0C, 0xD2, 0x05 } },
+    { 1697, { 0x02, 0x0B, 0xD4, 0x1D } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 5;
+constexpr uint16_t scriptSlotFixtureCount = 12;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -197,6 +204,9 @@ constexpr uint8_t flag_zzzzzzzzzzzzz_club_toggle = 162;
 constexpr uint8_t flag_zzzzzzzzzzzzz_club_trail_done = 163;
 constexpr uint8_t flag_zzzzzzzzzzzzz_club_victory = 164;
 constexpr uint8_t flag_zzzzzzzzzzzzz_club_wrong = 165;
+constexpr uint8_t flag_zzzzzzzzzzzzzz_crystal_east = 166;
+constexpr uint8_t flag_zzzzzzzzzzzzzz_crystal_lift = 167;
+constexpr uint8_t flag_zzzzzzzzzzzzzz_crystal_west = 168;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

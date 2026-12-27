@@ -269,7 +269,7 @@ inline void test_scripts(FxTest &test) {
     expectReturn(test, 112, 80, 52, 34, F("river return"));
     expectGate(test, 83, 80, Direction::UP, 124, 37, flag_market_complete,
                F("Market ferry gate"));
-    expectGate(test, 18, 76, Direction::UP, 139, 51, flag_crystal_complete,
+    expectGate(test, 18, 76, Direction::UP, 227, 157, flag_crystal_complete,
                F("Crystal ferry gate"));
     expectGate(test, 52, 35, Direction::UP, 113, 80, flag_fossil_complete,
                F("Fossil ferry gate"));

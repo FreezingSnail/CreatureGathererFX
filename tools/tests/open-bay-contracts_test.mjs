@@ -743,7 +743,7 @@ test('offshore landings lead to each chest, collector and return pad without wal
 
 test('captain clubs have trophy doors and preserve the Dewcap mushroom', () => {
   const {tiles} = readJson('maps/world_map.json');
-  for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[140,48],[117,72]]) {
+  for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[235,150],[117,72]]) {
     assert.deepEqual(tiles[y-1].slice(x-1,x+2), [199,200,201]);
     assert.deepEqual(tiles[y].slice(x-1,x+2), [207,208,209]);
   }

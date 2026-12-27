@@ -463,7 +463,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_crystal", "Crystal Cavern",
-            "At (150,41). Try Cuircuit against the Crystal trio. Set a Bell for Flickerfly or a Pearl for Quartz.",
+            "Cross the west bridge into Crystal Cavern. Step on both plates on B2 and take the south stair to the club.",
             "crystal", "region", 150, 41);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,

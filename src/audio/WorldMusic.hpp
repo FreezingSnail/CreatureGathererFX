@@ -21,6 +21,7 @@ inline MusicTrack worldMusic(uint16_t location) {
         if (x < 96) return MusicTrack_ShellstoneBay;
         return x < 128 ? MusicTrack_HuskfieldVillage : MusicTrack_MarketCity;
     }
+    if (x >= 176 && y >= 144 && y < 160) return MusicTrack_CrystalCavern;
     if (y == 138) return MusicTrack_Overworld; // Starter Town bridge deck
     if (x < 56) return MusicTrack_ShellstoneBay;
     if (x < 96) return MusicTrack_DewcapGrove;

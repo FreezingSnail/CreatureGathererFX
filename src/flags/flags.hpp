@@ -162,3 +162,6 @@ uint16_t flag_zzzzzzzzzzzzz_club_toggle = 162;
 uint16_t flag_zzzzzzzzzzzzz_club_trail_done = 163;
 uint16_t flag_zzzzzzzzzzzzz_club_victory = 164;
 uint16_t flag_zzzzzzzzzzzzz_club_wrong = 165;
+uint16_t flag_zzzzzzzzzzzzzz_crystal_east = 166;
+uint16_t flag_zzzzzzzzzzzzzz_crystal_lift = 167;
+uint16_t flag_zzzzzzzzzzzzzz_crystal_west = 168;

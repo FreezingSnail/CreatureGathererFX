@@ -40,7 +40,7 @@ namespace field_prod_detail {
 // Face north from each fishing pier or fossil approach.
 constexpr uint8_t APPROACH[][2] PROGMEM = {
     {17,74}, {26,82}, {125,79}, {118,77}, {85,69}, {23,59},
-    {53,18}, {209,122}, {189,119}, {149,52}, {26,69}
+    {53,18}, {209,122}, {189,119}, {191,155}, {26,69}
 };
 
 constexpr uint16_t at(uint8_t x, uint8_t y) {
@@ -331,7 +331,7 @@ void test_crystal_site5_roster(FxTest &test) {
         bool ok = row == SITE5 && item::lureTypeOf(lure) == type &&
                   triple[choice] == species &&
                   countBefore >= 1 && spendableBefore == countBefore;
-        placeAt(151, 43, Direction::UP);
+        placeAt(179, 149, Direction::UP);
         ok &= pressA() && LureZone::pickerOpen() && !LureStation::active();
         uint8_t picked = 0;
         uint24_t n0 = 0;
@@ -414,7 +414,7 @@ void test_crystal_site5_roster(FxTest &test) {
     LureStation::reset();
     LureStation::close();
     ok &= SaveController::load();
-    ok &= WorldEngine::location() == at(151, 43) &&
+    ok &= WorldEngine::location() == at(179, 149) &&
           occupiedRecords() == 5 && !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&

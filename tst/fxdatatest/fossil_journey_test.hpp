@@ -130,25 +130,6 @@ const uint8_t R_BOSS_WOODS[] PROGMEM = {
     mv(Direction::RIGHT, 2), mv(Direction::DOWN, 1), mv(Direction::RIGHT, 6),
     mv(Direction::UP, 4), mv(Direction::RIGHT, 6), mv(Direction::DOWN, 3),
     mv(Direction::RIGHT, 5), mv(Direction::UP, 2), mv(Direction::RIGHT, 2)};
-// A6 entry (150,41) to the Crystal captain face (139,50), then the Cliff Walk
-// tunnel to the A6->A7 arrow (137,80).
-const uint8_t R_A6_ENTRY_T29[] PROGMEM = {
-    mv(Direction::DOWN, 6), mv(Direction::LEFT, 3), mv(Direction::DOWN, 2),
-    mv(Direction::LEFT, 7)};
-const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
-    mv(Direction::RIGHT, 5), mv(Direction::DOWN, 5), mv(Direction::RIGHT, 1),
-    mv(Direction::DOWN, 2)};
-const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
-    mv(Direction::DOWN, 4), mv(Direction::RIGHT, 7), mv(Direction::DOWN, 4),
-    mv(Direction::LEFT, 3), mv(Direction::DOWN, 5), mv(Direction::LEFT, 6),
-    mv(Direction::DOWN, 8), mv(Direction::RIGHT, 2), mv(Direction::DOWN, 3),
-    mv(Direction::LEFT, 9)};
-const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
-    mv(Direction::RIGHT, 4), mv(Direction::UP, 1), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 7), mv(Direction::LEFT, 2), mv(Direction::UP, 5),
-    mv(Direction::RIGHT, 4), mv(Direction::UP, 5), mv(Direction::RIGHT, 5),
-    mv(Direction::UP, 3), mv(Direction::LEFT, 6), mv(Direction::UP, 2),
-    mv(Direction::LEFT, 1), mv(Direction::UP, 8), mv(Direction::LEFT, 6)};
 // A7 Fossil Grotto routes derived from the packed collision map.
 const uint8_t R_A7_REST[] PROGMEM = {
     mv(Direction::LEFT, 2), mv(Direction::UP, 5)};
@@ -510,19 +491,19 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // t28+A6
 
     // --- A6 approach to locked Cliff Walk crossing at (137,80) --------------
-    ok = walkRoute(ROUTE(R_A6_ENTRY_T29), at(140, 49));
-    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL), at(146, 56)) &&
-          walkRoute(ROUTE(R_C_TUNNEL_CROSS), at(137, 80));
+    ok = followJourney(R_A6_ENTRY_T29) && WorldEngine::location() == at(235, 151);
+    ok &= followJourney(R_C_BOSS_TUNNEL) && WorldEngine::location() == at(146, 56) &&
+          followJourney(R_C_TUNNEL_CROSS) && WorldEngine::location() == at(137, 80);
     ok &= pressA() && WorldEngine::location() == at(137, 80) &&
           dialogMenu.peek() && !getFlagById(gameState, flag_crystal_complete);
     pressA();
-    ok &= walkRoute(ROUTE(R_C_CROSS_BOSS), at(140, 49));
+    ok &= followJourney(R_C_CROSS_BOSS) && WorldEngine::location() == at(235, 151);
     JOURNEY_CHECK(ok); // cliff<>
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
-    ok = winClub(100, 10, 49, 18, 21, at(140, 49), 0x1FB);
-    ok &= walkRoute(ROUTE(R_C_BOSS_TUNNEL), at(146, 56)) &&
-          walkRoute(ROUTE(R_C_TUNNEL_CROSS), at(137, 80)) &&
+    ok = winClub(100, 10, 49, 18, 21, at(235, 151), 0x1FB);
+    ok &= followJourney(R_C_BOSS_TUNNEL) && WorldEngine::location() == at(146, 56) &&
+          followJourney(R_C_TUNNEL_CROSS) && WorldEngine::location() == at(137, 80) &&
           pressA() && WorldEngine::location() == at(134, 80) &&
           getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t29+A7>>

@@ -378,14 +378,14 @@ from = "shellstone-bay"
 x = 18
 y = 76
 to = "crystal-cavern"
-arrive_x = 139
-arrive_y = 51
+arrive_x = 227
+arrive_y = 157
 flag = "flag_crystal_complete"
 
 [[link]]
 from = "crystal-cavern"
-x = 139
-y = 52
+x = 227
+y = 158
 to = "shellstone-bay"
 arrive_x = 18
 arrive_y = 75

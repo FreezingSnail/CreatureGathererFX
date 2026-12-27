@@ -68,9 +68,36 @@ const uint8_t GROVE_REVISIT[] PROGMEM = {
 // Start at (81, 76).
 const uint8_t CRYSTAL_REVISIT[] PROGMEM = {
     L(5), D(6), PORTAL(21, 74),
-    L(3), D(2), PORTAL(139, 51),
+    L(3), D(2), PORTAL(227, 157),
     D(1), PORTAL(18, 75),
     0xff};
+
+// Cliff Walk, the three cavern floors and the lift back to the Grotto trail.
+// Each numbered plate displays a message dismissed by A at the same tile.
+const uint8_t R_C_ENTRY_REST[] PROGMEM = {
+    D(4), L(8), U(1), L(1), PORTAL(187, 157), U(3), L(3), U(5), L(3), 0xff};
+const uint8_t R_C_BOX_WILD[] PROGMEM = {
+    R(5), D(5), R(1), D(2), 0xff};
+const uint8_t R_C_WILD_BOSS[] PROGMEM = {
+    U(2), L(1), U(4), R(12), U(1), PORTAL(220, 148), D(1), L(1), D(6), L(13), U(1),
+    L(2), U(6), L(1), PORTAL(203, 148), R(1), D(6), R(2), D(1), R(13), U(1), R(1),
+    PORTAL(220, 154), L(1), D(1), L(7), D(2), PORTAL(228, 148), R(1), D(4), R(6),
+    U(1), 0xff};
+const uint8_t R_A6_ENTRY_T29[] PROGMEM = {
+    D(4), L(8), U(1), L(1), PORTAL(187, 157), U(3), L(3), U(4), R(12), U(1),
+    PORTAL(220, 148), D(1), L(1), D(6), L(13), U(1), L(2), U(6), L(1),
+    PORTAL(203, 148), R(1), D(6), R(2), D(1), R(13), U(1), R(1), PORTAL(220, 154),
+    L(1), D(1), L(7), D(2), PORTAL(228, 148), R(1), D(4), R(6), U(1), 0xff};
+const uint8_t R_C_BOSS_TUNNEL[] PROGMEM = {
+    R(3), D(1), R(5), D(5), PORTAL(152, 52), D(1), L(6), D(3), 0xff};
+const uint8_t R_C_TUNNEL_CROSS[] PROGMEM = {
+    D(1), R(1), D(1), R(5), D(6), L(2), D(5), L(6), D(3), R(2), D(8), L(9), 0xff};
+const uint8_t R_C_CROSS_BOSS[] PROGMEM = {
+    R(9), U(8), L(2), U(3), R(6), U(5), R(2), U(6), L(5), U(1), L(1), U(4), R(6),
+    U(2), PORTAL(243, 156), U(4), L(5), U(1), L(3), 0xff};
+const uint8_t R_C_GATE_OUT[] PROGMEM = {
+    R(8), U(8), L(2), U(3), R(6), U(5), R(2), U(6), L(5), U(1), L(1), U(5), L(1),
+    U(2), R(3), U(4), R(2), U(6), 0xff};
 
 // From High Woods through the west gate and out the east gate to Moss Hollow.
 const uint8_t R_A5_MOSS[] PROGMEM = {
@@ -114,13 +141,14 @@ const uint8_t GROTTO_REVISIT[] PROGMEM = {
     // East gate, then Cliff Walk ferry to the islands.
     R(2), D(4), R(15), R(1), U(1), PORTAL(132, 29),
     R(3), D(2), R(2), D(1), R(2), D(4), R(5), D(1), R(1), D(1), R(5), PORTAL(150, 41),
-    L(1), D(1), L(3), D(15), L(1), D(1), L(5), D(2), L(1), D(2), PORTAL(74, 64),
+    D(5), L(2), D(4), L(3), D(2), R(1), D(7), L(6), D(1), L(1), D(2), PORTAL(74, 64),
     U(1), L(8), D(1),
     // Turn north beside Diver Una at (67,64).
     U(1), R(6), U(9), R(1), U(8), L(2), U(1), L(2),
     R(3), D(1), R(1), D(4), L(2), D(2), L(2), D(2), L(2), U(1), L(6), D(1), L(5), D(1), L(6), U(8), R(1),
     L(1), D(6), R(2), D(1), R(1), D(1), R(8), U(1), R(1), U(1), R(5), D(1), R(5), D(4), R(2), D(7),
-    PORTAL(139, 61), U(1), R(7), U(6), R(4), U(14), PORTAL(150, 37),
+    PORTAL(139, 61), U(1), R(1), U(1), R(6), U(7), L(1), U(2), R(3), U(4), R(2), U(6),
+    PORTAL(150, 37),
     // Cross Market in reverse and leave through the west gate.
     U(1), L(4), U(2), L(5), U(3), L(6), U(2), L(3), U(1), PORTAL(221, 114),
     L(15), L(15), L(5), U(1), PORTAL(119, 29),

@@ -411,3 +411,27 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
   checks and 12,992 host assertions. Verified all nine packed routes and
   the study controls. Walked onto the west pier and used Sponge in the
   Canal cart in Ardens. No hardware run.
+
+## Crystal Cavern and Cliff Walk (CreatureGathererFX-3xyw)
+
+- Moved the cavern to three detached 24 by 16 floors at (176,144),
+  (200,144) and (224,144). The upper switchback leads to the camp.
+  Cross B2 by stepping on both numbered plates in either order. The
+  western chain guards the landing and the eastern chain guards the
+  stair. Unbolt the lower cliff entrance by riding the B3 lift out.
+- Reused the Crystal encounter tables and moved the box, healer, Bo,
+  field 9, club entrance, stamp and Shellstone boat. Preserved the Echo
+  Vault entrance, Dewcap ferry and Grotto gate. Added floor directions
+  and selected the existing Crystal track on the detached floors.
+- The first map build needed primary bounds around the new camp and
+  walkable stair triggers for the traversal proof. Device journeys caught
+  old save and return route expectations. Gate 20261227T153259Z-36603
+  caught a stale box coordinate in two_area_prod. Corrected the fixtures.
+- Final gate 20261227T153713Z-95445 passed all 60 Ardens suites (247 s).
+  24 contract/catalog tests, all 19 playtest saves, the packed route
+  checks and the HTML study layout and interaction checks passed.
+  Verified west bridge to B1 on the Crystal playtest cart in Ardens.
+  No hardware run. Local study and cart under build/orchard-route/study
+  and build/tower respectively.
+- 29,546 firmware bytes (150 free), 1,946 static RAM bytes, 2,599,338
+  FX bytes. Changes from a2742b6 are +6 flash, +1 RAM and +6,690 FX.

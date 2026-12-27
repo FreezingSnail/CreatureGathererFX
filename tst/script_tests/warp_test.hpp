@@ -351,7 +351,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         }
         const Gate ferries[] = {
             {83, 80, 124, 37, kFlagMarketComplete, "Clear Market City"},
-            {18, 76, 139, 51, kFlagCrystalComplete, "Clear the Cavern"},
+            {18, 76, 227, 157, kFlagCrystalComplete, "Clear the Cavern"},
             {52, 35, 113, 80, kFlagFossilComplete, "Finish journey"},
             {37, 53, 99, 50, kFlagFossilComplete, "Finish journey"},
             {139, 62, 74, 64, kFlagFossilComplete, "Finish journey"},
@@ -385,7 +385,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             {35, 99, 83, 73, 0, ""},
             {51, 99, 53, 75, 0, ""},
             {124, 38, 83, 79, 0, ""},
-            {139, 52, 18, 75, 0, ""},
+            {227, 158, 18, 75, 0, ""},
             {112, 80, 52, 34, 0, ""},
             {99, 51, 37, 52, 0, ""},
             {74, 65, 139, 61, 0, ""},
@@ -413,6 +413,43 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(gates);
 
+    Test spillway("Crystal lift and both orders of the spillway plates");
+    {
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        auto stand = [&](uint8_t x, uint8_t y, const char *message, uint8_t wx = 0, uint8_t wy = 0) {
+            const auto here = To1D(x, y);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            if (!loadSlot(spillway, Chunk::chunkOfLocation(here), slot)) return;
+            const auto req = vm.runLocal(slot, here, here, EventFacts());
+            assertRequest(spillway, req, wx ? EventRequestKind::Warp : EventRequestKind::None,
+                          wx, wy, 0, "spillway destination");
+            spillway.assert(dialogMenu.dialogCount, uint8_t(message ? 1 : 0), "chain feedback");
+            if (message)
+                spillway.assert(textString(dialogText(0)).find(message) == 0, true, message);
+        };
+        for (bool eastFirst : {false, true}) {
+            resetState(To1D(152, 51));
+            stand(152, 51, "Bolted inside");
+            stand(212, 156, "West chain tight", 212, 155);
+            if (eastFirst) {
+                stand(220, 154, "East chain loose");
+                stand(212, 156, "West chain tight", 212, 155);
+            }
+            stand(203, 148, "West chain loose");
+            stand(212, 156, nullptr);
+            if (!eastFirst) {
+                stand(212, 157, "East chain tight");
+                stand(220, 154, "East chain loose");
+            }
+            stand(212, 157, nullptr, 228, 148);
+            stand(243, 157, nullptr, 152, 52);
+            stand(152, 51, nullptr, 243, 156);
+        }
+    }
+    suite.addTest(spillway);
+
     Test clubs("all seven club doors and exit mats");
     {
         ScriptVm vm = {};
@@ -422,7 +459,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         };
         const Club rooms[] = {
             {44, 73, 20}, {36, 80, 36}, {32, 25, 52}, {69, 29, 68},
-            {220, 108, 84}, {140, 48, 100}, {117, 72, 116},
+            {220, 108, 84}, {235, 150, 100}, {117, 72, 116},
         };
         for (const Club &room : rooms) {
             const auto door = To1D(room.doorX, room.doorY);
@@ -733,7 +770,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
         const uint8_t sites[][2] = {{17,73},{26,81},{125,78},{118,76},{85,68},
-            {23,58},{53,17},{209,121},{189,118},{149,51},{26,68}};
+            {23,58},{53,17},{209,121},{189,118},{191,154},{26,68}};
         auto field = [&](uint8_t id, const char *refusal = nullptr) {
             const auto target = To1D(sites[id][0], sites[id][1]);
             const auto here = uint16_t(target + 256);
