@@ -376,3 +376,11 @@ headless Ardens in 20261227T061717Z-58814 (220 s check, 1 s RAM).
 - `make final-gate ARDENS="$HOME/code/arduboy/Ardens/build/Ardens.app/Contents/MacOS/Ardens"`
   passed all 60 suites, 20261227T065247Z-91307 (218 s check, 1 s RAM).
   Implementation and validation took about 17 minutes including retries.
+
+## Market City roofs (CreatureGathererFX-w3s0)
+
+- Replaced the black sky and leftover wave marks with outlined rooflines on
+  20 existing frames. Checked the editor, game and expansion study pixels
+  against one another and rendered the district at 1:1.
+- Rebuilt the FX data and playtest carts. All 60 Ardens suites passed in
+  final-gate 20261227T145518Z-66230. No physical hardware run.
