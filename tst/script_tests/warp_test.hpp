@@ -438,6 +438,27 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(gates);
 
+    Test counter("Bay fish counter directions");
+    {
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        const auto sign = To1D(81, 97);
+        resetState(To1D(81, 98));
+        if (loadSlot(counter, Chunk::chunkOfLocation(sign), slot)) {
+            assertRequest(counter, vm.runLocal(slot, To1D(81,98), sign, EventFacts()),
+                          EventRequestKind::None, 0, 0, 0, "fish market offers directions");
+            std::string text;
+            for (uint8_t i = 0; i < dialogMenu.dialogCount; ++i) text += textString(dialogText(i));
+            for (const char *hint : {"Market City", "arena wins", "Angler Kit", "west of Bram", "Sponge", "Pearl"})
+                counter.assert(text.find(hint) != std::string::npos, true, hint);
+        }
+        const auto door = To1D(131,97);
+        if (loadSlot(counter, Chunk::chunkOfLocation(door), slot))
+            assertRequest(counter, vm.runLocal(slot, To1D(131,98), door, EventFacts()),
+                          EventRequestKind::Shop, 0, 0, 0, "Market City opens shop zero");
+    }
+    suite.addTest(counter);
+
     Test spillway("Crystal lift and both orders of the spillway plates");
     {
         ScriptVm vm = {};

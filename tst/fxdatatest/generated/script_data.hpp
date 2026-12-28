@@ -5,12 +5,13 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 312, { 0x01, 0xC4, 0x25, 0x2E } },
-    { 466, { 0x01, 0x97, 0x39, 0x10 } },
-    { 567, { 0x01, 0xBF, 0x44, 0x28 } },
-    { 1281, { 0x02, 0x0A, 0x9F, 0x05 } },
+    { 311, { 0x01, 0xBF, 0x24, 0x28 } },
+    { 962, { 0x02, 0x0F, 0x7A, 0x06 } },
+    { 994, { 0x02, 0x15, 0x7B, 0x1D } },
+    { 1138, { 0x01, 0x90, 0x8D, 0x0B } },
+    { 1139, { 0x02, 0x9A, 0x8D, 0x07 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 4;
+constexpr uint16_t scriptSlotFixtureCount = 5;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },

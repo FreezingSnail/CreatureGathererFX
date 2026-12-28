@@ -153,6 +153,18 @@ void test_market_shop(FxTest &test) {
          shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 consumable purchase"));
 
+    // Fresh purchase, held input and moving the cursor must each have a
+    // distinct effect. Compare the exact bottom-page status raster.
+    auto statusMatches = [](uint24_t label) {
+        drawShopMenu();
+        for (uint8_t x = 0; x < 95; ++x)
+            if (Arduboy2Base::sBuffer[7 * 128 + x] != readByte(label + x)) return false;
+        return true;
+    };
+    ok = statusMatches(shopBought) && worldFrame(A_BUTTON, 0) &&
+         player.coins == 45 && player.inventory.consumables[0] == 1;
+    test.expectEq(ok, true, F("purchase shown once on held A"));
+
     // Scroll from 7 rows to the bottom window (rows 3..6 visible).
     for (uint8_t i = 0; i < 6; ++i) buttonFrame(DOWN_BUTTON);
     ok = worldOverlayRows.bag.view.cursor == 6 &&
@@ -170,8 +182,8 @@ void test_market_shop(FxTest &test) {
     test.expectEq(ok, true, F("shop 0 lure purchase"));
 
     // Insufficient coins refuse without wallet/bag changes.
-    player.coins = 4;
-    ok = buttonFrame(A_BUTTON) && player.coins == 4 &&
+    player.coins = 0;
+    ok = buttonFrame(A_BUTTON) && statusMatches(shopPoor) && player.coins == 0 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1 &&
          shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 insufficient refused"));
@@ -179,14 +191,19 @@ void test_market_shop(FxTest &test) {
     // Full stack refuses without wallet/stack changes.
     player.coins = 255;
     player.inventory.lures[11] = item::COUNT_MAX;
-    ok = buttonFrame(A_BUTTON) && player.coins == 255 &&
+    ok = buttonFrame(A_BUTTON) && statusMatches(shopFull) && player.coins == 255 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) ==
              item::COUNT_MAX;
     test.expectEq(ok, true, F("shop 0 full stack refused"));
 
+    player.inventory.lures[11] = 0;
+    player.coins = 5;
+    ok = buttonFrame(A_BUTTON) && statusMatches(shopBought) && player.coins == 0 &&
+         player.inventory.lures[11] == 1 && worldFrame(A_BUTTON, 0) &&
+         player.inventory.lures[11] == 1;
+    test.expectEq(ok, true, F("exact wallet grants once"));
     // Fresh B exits to the quiet approach tile, never opening the root menu.
-    player.coins = 40;
-    player.inventory.lures[11] = 1;
+
     ok = buttonFrame(B_BUTTON) && !shopMenuWorldOpen() &&
          !collectionMenuWorldOpen() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(SHOP_X, SHOP_Y);
@@ -196,7 +213,7 @@ void test_market_shop(FxTest &test) {
     ok = runSave();
     SaveFile snap = {};
     ok &= saveFileLoad(snap);
-    ok &= snap.coins == 40 && snap.consumables[0] == 1 && snap.lures[11] == 1;
+    ok &= snap.coins == 0 && snap.consumables[0] == 1 && snap.lures[11] == 1;
     test.expectEq(ok, true, F("shop 0 save snapshot"));
     player = Player();
     item::inventoryClear(player.inventory);
@@ -204,7 +221,7 @@ void test_market_shop(FxTest &test) {
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     ok = SaveController::load();
-    ok &= player.coins == 40 &&
+    ok &= player.coins == 0 &&
           item::inventoryCount(player.inventory, item::ItemKind::Consumable, 0) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1 &&
           WorldEngine::location() == at(SHOP_X, SHOP_Y) && !shopMenuWorldOpen();

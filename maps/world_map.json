@@ -66330,7 +66330,7 @@
    "id": 95,
    "x": 81,
    "y": 97,
-   "script": "on face; say {West jetty: Sponge|Up/Down to scroll.};"
+   "script": "on face; say {Fishing tips here.|Supplies for sale|in Market City.|First arena wins|pay coins.|Beat Angler Kit|for the Rod.|Jetty west of Bram|by the lighthouse.|Face north there.|Use Sponge or|Pearl as bait.};"
   },
   {
    "id": 96,

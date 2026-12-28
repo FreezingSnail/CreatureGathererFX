@@ -18,6 +18,13 @@ extern Player player;
 
 namespace {
 constexpr uint8_t kVisibleRows = 4;
+enum ShopFeedback : uint8_t { ShopHint, ShopBought, ShopPoor, ShopFull };
+ShopFeedback shopFeedback;
+constexpr uint8_t shopStatusWidth = 95; // 18 characters and one leading blank
+constexpr uint8_t shopStatusStride = 2 * shopStatusWidth;
+static_assert(shopBought - shopHint == shopStatusStride &&
+              shopPoor - shopBought == shopStatusStride &&
+              shopFull - shopPoor == shopStatusStride, "shop caption frame stride");
 
 
 #ifdef __AVR__
@@ -143,8 +150,10 @@ void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
                   bool shop) {
     Blit::fillScreen();
     if (shop) {
-        drawGlyph(0, 0, 'C', Blit::OVERWRITE);
-        PpGlyph::number(8, 1, player.coins);
+        drawText(0, 0, shopWallet, 30, 0);
+        PpGlyph::number(32, 1, player.coins);
+        drawText(0, 56, shopHint + uint16_t(shopFeedback) * shopStatusStride,
+                 shopStatusWidth, 0);
     }
     uint8_t y = 8;
     for (uint8_t row = 0; row < kVisibleRows; ++row, y += 13) {
@@ -273,6 +282,7 @@ void shopRefresh() {
 } // namespace
 
 void shopMenuOpen(uint8_t shopId) {
+    shopFeedback = ShopHint;
     uint8_t total = 0;
     readShopCount(total);
     uint8_t first = 0;
@@ -306,10 +316,16 @@ void shopMenuInput(uint8_t edges) {
         const uint8_t row =
             static_cast<uint8_t>(m.view.cursor - m.view.windowStart);
         const uint8_t price = m.rowPrice[row];
-        if (player.coins < price) return;
-        const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
-        if (item::inventoryAdd(player.inventory, kind, m.rowId[row], 1) != 1)
+        if (player.coins < price) {
+            shopFeedback = ShopPoor;
             return;
+        }
+        const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
+        if (item::inventoryAdd(player.inventory, kind, m.rowId[row], 1) != 1) {
+            shopFeedback = ShopFull;
+            return;
+        }
+        shopFeedback = ShopBought;
         player.coins = static_cast<uint8_t>(player.coins - price);
         return;
     }
@@ -320,6 +336,7 @@ void shopMenuInput(uint8_t edges) {
         listViewMove(m.view, 1);
     else
         return;
+    shopFeedback = ShopHint;
     if (before != m.view.windowStart) {
         shopRefresh();
         FxReadCounter::transitionCurrent();

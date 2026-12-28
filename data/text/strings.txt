@@ -319,3 +319,11 @@ namespace FieldText {
     fieldRetry = "Save then retry"
     fieldNeedLure = "Need a Sponge"
 }
+
+namespace ShopText {
+    shopHint = "Prices left. A buy"
+    shopBought = "Bought one        "
+    shopPoor = "Need more coins   "
+    shopFull = "Item stack full   "
+    shopWallet = "Coins"
+}

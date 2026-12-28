@@ -64,7 +64,8 @@ order = [
   "duelRpsWin", "duelRpsLose", "duelTrade", "duelDefaultWin",
   "duelSwap", "duelWait", "duelDraw", "duelVs", "duelRound",
   "items",
-  "fieldStored", "fieldFull", "fieldRetry", "fieldNeedLure"
+  "fieldStored", "fieldFull", "fieldRetry", "fieldNeedLure",
+  "shopHint", "shopBought", "shopPoor", "shopFull", "shopWallet"
 ]
 
 [strings.duel_hud]
