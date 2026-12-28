@@ -316,7 +316,7 @@ bool restAtClub(uint8_t lobbyX) {
 bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY) {
     if (gameState.playerLocation != captainApproach(lobbyX)) return false;
     gameState.playerLocation = trialLanding(lobbyX);
-    return walk(Direction::DOWN, 1) && pressA() &&
+    return walk(Direction::DOWN, 1) && (lobbyX == 20 || pressA()) &&
            gameState.playerLocation == at(lobbyX, 10) &&
            exitLobby() && gameState.playerLocation == at(doorX, returnY);
 }

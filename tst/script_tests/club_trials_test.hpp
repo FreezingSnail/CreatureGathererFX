@@ -22,6 +22,29 @@ inline void clubTrialsTest(TestSuite &suite) {
         doors.assert(flags[i], 145 + i, "generated flag for door " + std::to_string(i));
     suite.addTest(doors);
 
+    Test stairs("Trail stair arrival and return");
+    {
+        uint8_t slot[128];
+        ScriptVm vm = {};
+        const uint16_t stair = To1D(20, 9);
+        resetState(stair);
+        if (loadSlot(stairs, Chunk::chunkOfLocation(stair), slot)) {
+            const auto arrive = [&]() { return vm.runLocal(slot, stair, stair, EventFacts()); };
+            assertRequest(stairs, arrive(), EventRequestKind::Warp, 20, 10, 0, "denied landing");
+            stairs.assert(dialogMenu.dialogCount, uint8_t(1), "attendant directions");
+            dialogMenu.clear();
+            setFlagById(gameState, kFlagGift);
+            assertRequest(stairs, arrive(), EventRequestKind::Warp, 20, 10, 0, "gift still needs partner");
+            dialogMenu.clear();
+            setFlagById(gameState, kFlagStarted);
+            assertRequest(stairs, arrive(), EventRequestKind::Warp, 191, 24, 0, "trial landing");
+            setFlagById(gameState, kFlagBetaComplete);
+            assertRequest(stairs, arrive(), EventRequestKind::Warp, 191, 19, 0, "captain shortcut");
+            stairs.assert(dialogMenu.dialogCount, uint8_t(0), "movement needs no confirmation");
+        }
+    }
+    suite.addTest(stairs);
+
     // Run the packed local scripts at their interaction points. Only the
     // travel between points and the outcome of each battle are supplied here.
     constexpr int west = -1, east = 1, south = 256;

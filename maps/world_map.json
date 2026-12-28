@@ -2345,7 +2345,7 @@
    248,
    342,
    783,
-   351,
+   501,
    249,
    78,
    235,
@@ -2860,7 +2860,7 @@
    226,
    236,
    237,
-   114,
+   907,
    237,
    237,
    239,
@@ -6644,7 +6644,7 @@
    337,
    337,
    337,
-   114,
+   907,
    270,
    337,
    337,
@@ -18881,7 +18881,7 @@
    26,
    28,
    207,
-   208,
+   907,
    209,
    338,
    338,
@@ -66078,7 +66078,7 @@
    "id": 14,
    "x": 18,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; heal; say {Party rested.|Bring a partner up};"
   },
   {
    "id": 15,
@@ -68670,13 +68670,13 @@
    "id": 576,
    "x": 20,
    "y": 9,
-   "script": "on stand; if flag_started warp 191 24;"
+   "script": "on stand; if flag_beta_complete warp 191 19; if flag_started warp 191 24; say {Ask guide for lure|Pick at meadow box}; warp 20 10;"
   },
   {
    "id": 577,
    "x": 20,
    "y": 9,
-   "script": "on face; if flag_beta_complete warp 191 19; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started say {Choose at the box|first}; if !flag_started stop; say {Beat Pip and step|on the medal by|the west hedge.|Gate to the north.}; warp 191 24;"
+   "script": "on face; if flag_beta_complete warp 191 19; if flag_started say {Beat Pip and step|on the medal by|the west hedge.|Gate to the north.}; if flag_started warp 191 24; say {Ask guide for lure|Pick at meadow box};"
   },
   {
    "id": 578,

@@ -671,4 +671,6 @@
 <tile id="995"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="996"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="997"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
+ <!-- Trail Club uses this existing copy of the door artwork as a pressure tile. -->
+ <tile id="906"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/></properties></tile>
 </tileset>

@@ -696,3 +696,15 @@ playtest tag. Aligned the final badge block and reran the full check.
 Gate 20261228T222745Z-6780 passed with sound, 61 suites and 29,098 program
 bytes, 1,928 static bytes. Suite report and compile-all passed. Only scoped
 changes staged. Existing local map, guide, editor and trainer work remain.
+
+## Open Bay save format and Trail Club stairs
+
+Save v15 extends the snapshot to 176 bytes, ending at store offset 192.
+Fixed two stale native fixture assertions for 30 flag bytes. The editor
+verified all 19 generated checkpoints. Tested interrupted saves, journal
+recovery, flags, trial access, held directions and the captain shortcut.
+Conditional stairs previously hid a reachable boss from the compiler and
+caused a downstream Shellstone reachability diagnostic. Following ordered
+guard branches restored validation without relaxing the field check.
+Gate 20261228T223938Z-80831, suite report and compile-all passed. Sound-on AVR
+program 29,100 bytes and static RAM 1,936 bytes.

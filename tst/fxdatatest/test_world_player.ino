@@ -178,6 +178,20 @@ void setup() {
         budget.expectWithinBudget(test, F("worst world frame <= 19230 us"));
     }
 
+    // Walking within the Trail lobby only consults the rendered property cache.
+    WorldEngine::setPos(worldState(), 20, 10);
+    drawMapFast(worldState());
+    FxReadCounter::resetFrame();
+    WorldEngine::inputFromButtons(worldState(), LEFT_BUTTON);
+    for (uint8_t frame = 0; frame < 16; ++frame)
+        WorldEngine::moveChar(worldState());
+    test.expectEq(gameState.playerLocation, To1D(19, 10), F("walk across lobby"));
+    test.expectEq(FxReadCounter::count(), 0, F("ordinary lobby step metadata"));
+    drawMapFast(worldState());
+    const uint8_t mat = TilePropertyWindow(worldState().propertyWindow).cell(19, 11);
+    test.expectEq(mat, TilePropertyWindow::OCCUPIED_BIT | TileProps::PRESSURE_PLATE,
+                  F("lobby exit cached as pressure tile"));
+
     // Drive the real A edge at the authored clue sign from its west neighbor.
     {
         dialogMenu.clear();

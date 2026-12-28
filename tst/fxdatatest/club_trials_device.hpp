@@ -13,11 +13,29 @@ bool enterTrial(uint8_t x) {
 }
 
 __attribute__((noinline)) bool trail() {
-    // Start in the lobby with an eligible party. Walk every step of the trial.
+    // Each call holds the direction for one tile. An idle frame on the
+    // landing must not dispatch a second transition.
+    WorldEngine::setPos(worldState(), 44, 74);
+    if (!walk(Direction::UP, 1) || gameState.playerLocation != at(20, 10) ||
+        !worldFrame(0, 0) || gameState.playerLocation != at(20, 10)) return false;
+    clearFlagById(gameState, flag_beta_complete);
+    clearFlagById(gameState, flag_started);
+    if (walk(Direction::UP, 1) || gameState.playerLocation != at(20, 10) ||
+        !dialogMenu.peek() || !pressA() || dialogMenu.peek()) return false;
     player.basic();
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
-    if (!enterTrial(20) || !walk(Direction::RIGHT, 1) ||
+    if (!walk(Direction::UP, 1) || gameState.playerLocation != at(191, 24) ||
+        !walk(Direction::DOWN, 1) || gameState.playerLocation != at(20, 10) ||
+        !walk(Direction::LEFT, 1) || !walk(Direction::DOWN, 1) ||
+        gameState.playerLocation != at(44, 74)) return false;
+    setFlagById(gameState, flag_beta_complete);
+    if (!walk(Direction::UP, 1) || !walk(Direction::UP, 1) ||
+        gameState.playerLocation != at(191, 19)) return false;
+    clearFlagById(gameState, flag_beta_complete);
+    WorldEngine::setPos(worldState(), 44, 74);
+    if (!walk(Direction::UP, 1) || !walk(Direction::UP, 1) ||
+        gameState.playerLocation != at(191, 24) || !walk(Direction::RIGHT, 1) ||
         !walk(Direction::UP, 3) || !walk(Direction::RIGHT, 2) ||
         gameState.playerLocation != at(194, 21)) return false;
     face(Direction::RIGHT);
