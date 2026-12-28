@@ -572,6 +572,17 @@ inline void EventFixtureTest(TestRunner &runner) {
         setFlagById(gameState, kFlagStarted);
         talk(pella, "I am Pella. Ask", 2);
         talk(clerk, "Find Scout Nellie", 1);
+        // Leave the counter, use the healer and return before accepting.
+        gameState.playerLocation = To1D(34, 10);
+        uint8_t baySlot[128];
+        if (loadSlot(wind, Chunk::chunkOfLocation(gameState.playerLocation), baySlot)) {
+            dialogMenu.clear();
+            const auto rest = vm.runLocal(baySlot, gameState.playerLocation, To1D(34, 9), EventFacts());
+            assertRequest(wind, rest, EventRequestKind::None, 0, 0, 0, "Bay healer");
+            wind.assert(textString(dialogText(0)).find("Stamp at star") != std::string::npos,
+                        true, "examiner sign");
+        }
+        talk(clerk, "Find Scout Nellie", 1);
         progress(false, false, false);
         talk(nellie, "I am Scout Nellie.", 3);
         talk(nellie, "Find Pella at the", 2);
