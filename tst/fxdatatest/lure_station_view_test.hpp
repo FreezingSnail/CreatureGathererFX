@@ -31,6 +31,20 @@ inline bool matchesExpected(const uint8_t *expected) {
     return true;
 }
 
+inline bool matchesChoice() {
+    for (uint16_t i = 128; i < 896; ++i)
+        if (Arduboy2Base::sBuffer[i] != pgm_read_byte(kExpectedChoice + i))
+            return false;
+    for (uint8_t offset = 0; offset < 128; offset += 16) {
+        uint8_t bytes[16];
+        FX::readDataBytes(lureDrawLabels + 21u * 128 + offset, bytes, 16);
+        if (memcmp(bytes, Arduboy2Base::sBuffer + offset, 16)) return false;
+        FX::readDataBytes(lureDrawLabels + 20u * 128 + offset, bytes, 16);
+        if (memcmp(bytes, Arduboy2Base::sBuffer + 896 + offset, 16)) return false;
+    }
+    return true;
+}
+
 // One full render+display frame of the visible card (full-screen fill, 48px
 // front, LS4 cue) timed with the shared 52 fps micros() seam.
 inline void timeCardFrame(FxTest &test, const __FlashStringHelper *label) {
@@ -75,7 +89,7 @@ inline void run(FxTest &test) {
                   static_cast<uint8_t>(LureStation::Page::Choice),
                   F("skip to choice"));
     paint();
-    test.expectEq(matchesExpected(kExpectedChoice), true,
+    test.expectEq(matchesChoice(), true,
                   F("skip choice exact framebuffer"));
     // B cancels the session. Selecting again restarts the watch.
     LureStation::input(LureZone::PICKER_BTN_B);
@@ -104,15 +118,11 @@ inline void run(FxTest &test) {
                   static_cast<uint8_t>(LureStation::Page::Choice),
                   F("watched reveal lands on choice"));
     paint();
-    test.expectEq(matchesExpected(kExpectedChoice), true,
+    test.expectEq(matchesChoice(), true,
                   F("watched choice exact framebuffer"));
-    // Third row: select, separate confirm, commit -> joining cue.
+    // Third row: select, commit -> joining cue.
     LureStation::input(LureZone::PICKER_BTN_DOWN);
     LureStation::input(LureZone::PICKER_BTN_DOWN);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::Confirm),
-                  F("confirm page"));
     LureStation::input(LureZone::PICKER_BTN_A);
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal),

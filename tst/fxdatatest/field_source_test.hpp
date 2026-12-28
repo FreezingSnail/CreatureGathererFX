@@ -74,7 +74,6 @@ bool keep(uint8_t source) {
     beginSource(source);
     return LureZone::pickerOpen() && pressA() && LureStation::page() == Page::Reveal &&
            pressA() && LureStation::page() == Page::Choice &&
-           pressA() && LureStation::page() == Page::Confirm &&
            pressA() && !LureStation::active() && item::heldLure() == LureStation::LURE_NONE;
 }
 
@@ -111,8 +110,7 @@ void test_field_source(FxTest &test) {
         uint8_t id = 255;
         uint24_t name = 0;
         JOURNEY_CHECK(LureZone::boxOfferName(LureStation::cursor(), id, name) && id == (source ? 24 : 9));
-        JOURNEY_CHECK(pressA() && LureStation::page() == Page::Confirm);
-        menuEdge(B_BUTTON);
+        menuEdge(RIGHT_BUTTON);
         JOURNEY_CHECK(LureStation::page() == Page::Choice);
         menuEdge(B_BUTTON);
         JOURNEY_CHECK(!LureStation::openOverlay() && !collectionMenuWorldOpen() &&

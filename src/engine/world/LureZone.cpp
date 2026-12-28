@@ -182,6 +182,7 @@ item::Inventory &inventory() { return player.inventory; }
 
 bool pickerOpen() { return gPickerOpen; }
 
+uint8_t pickerSite() { return gStationSite; }
 uint24_t stationGatherHint() { return lureTextIntroGather; }
 
 static void clearStationRoute() {

@@ -673,25 +673,15 @@ inline void LureStationCommitTest(TestSuite &suite) {
                 "skip enters choice without selecting");
     test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(0),
                 "skip keeps cursor at first row");
-    // Select third offer (species 6 at site 0 group 0), B backs to choice
-    // without spending, then re-select and confirm.
+    // Select third offer (species 6 at site 0 group 0).
     LureStation::input(LureZone::PICKER_BTN_DOWN);
     LureStation::input(LureZone::PICKER_BTN_DOWN);
     test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(2),
                 "choice cursor moves to third offer");
-    LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::page(), LureStation::Page::Confirm,
-                "choice A opens separate confirmation");
-    LureStation::input(LureZone::PICKER_BTN_B);
-    test.assert(LureStation::page(), LureStation::Page::Choice,
-                "confirm B backs to choice");
-    test.assert(LureStation::active(), true, "confirm B keeps visit");
-    test.assert(item::heldLure(), lure, "confirm B keeps hold");
-    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
-                "confirm B stores nothing");
-    test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(2),
-                "confirm B keeps selection");
-    LureStation::input(LureZone::PICKER_BTN_A);
+    LureStation::input(LureZone::PICKER_BTN_RIGHT);
+    test.assert(LureStation::page(), LureStation::Page::Choice, "no DRAW on this visitor");
+    test.assert(item::heldLure(), lure, "Right keeps hold");
+    test.assert(occupiedRecordCount(), static_cast<uint8_t>(0), "Right stores nothing");
     LureStation::input(LureZone::PICKER_BTN_A);
     // LS7: success stages the joining cue; the Stored outcome publishes
     // only when the cue closes (fresh edge here), exactly once.
@@ -703,7 +693,7 @@ inline void LureStationCommitTest(TestSuite &suite) {
     LureStation::input(LureZone::PICKER_BTN_A);
     const uint8_t result = LureStation::takePendingResult();
     test.assert(result, static_cast<uint8_t>(LureZone::BoxResult::Stored),
-                "confirm stores once");
+                "KEEP stores once");
     test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE,
                 "outcome consumed once");
     test.assert(LureStation::active(), false, "success clears visit");
@@ -747,9 +737,8 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     using namespace lure_station_test_detail;
     Test test(__func__);
     const uint8_t lure = item::lureId(0, 1);
-    auto toConfirm = []() {
+    auto toChoice = []() {
         LureStation::input(LureZone::PICKER_BTN_A); // reveal skip
-        LureStation::input(LureZone::PICKER_BTN_A); // choice select
     };
 
     // Stale cursor: cursor outside 0..2 is rejected without spending.
@@ -757,7 +746,6 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     placeLure(0, lure);
     LureStation::input(LureZone::PICKER_BTN_A);
     LureZone::setBoxOfferCursor(3);
-    LureStation::input(LureZone::PICKER_BTN_A); // Confirm with bad cursor
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::StaleOffer),
@@ -770,13 +758,13 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
                 "stale cursor stores nothing");
 
-    // Reload during confirmation invalidates both the choice and the hold.
+    // Reload during choice invalidates both the choice and the hold.
     resetWorld();
     placeLure(0, lure);
-    toConfirm();
+    toChoice();
     LureStation::reset();
     LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::openOverlay(), false, "restore closes confirmation");
+    test.assert(LureStation::openOverlay(), false, "restore closes choice");
     test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "no stale outcome");
     test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, lure), 1, "restore releases bait");
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0), "restore stores nothing");
@@ -784,7 +772,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     // Stale reserved identity: held lure lost.
     resetWorld();
     placeLure(0, lure);
-    toConfirm();
+    toChoice();
     item::setHeldLure(LureStation::LURE_NONE);
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
@@ -798,7 +786,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     // Stale offer cache: cache identity replaced after reveal.
     resetWorld();
     placeLure(0, lure);
-    toConfirm();
+    toChoice();
     test.assert(LureZone::openStationOffers(0, 0, item::lureId(1, 0)), true,
                 "replace station offer cache");
     LureStation::input(LureZone::PICKER_BTN_A);
@@ -851,7 +839,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     const uint16_t pendingCount = journalCount();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 1);
     placeLure(0, lure);
-    toConfirm();
+    toChoice();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::JournalBlocked),
@@ -882,7 +870,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
                 static_cast<uint8_t>(2), "reload frees stack");
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    toConfirm();
+    toChoice();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
                 "retry success stages joining cue");
@@ -915,7 +903,7 @@ inline void LureStationRevalidateRefusalTest(TestSuite &suite) {
     }
     test.assert(journalCount(), static_cast<uint16_t>(0), "full store saved clean");
     placeLure(0, lure);
-    toConfirm();
+    toChoice();
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::takePendingResult(),
                 static_cast<uint8_t>(LureZone::BoxResult::CollectionFull),
@@ -1012,9 +1000,6 @@ inline void LureStationRevealTest(TestSuite &suite) {
     test.assert(occupiedRecordCount(), static_cast<uint8_t>(0),
                 "watching spends nothing");
     LureStation::input(LureZone::PICKER_BTN_A);
-    test.assert(LureStation::page(), LureStation::Page::Confirm,
-                "choice A opens confirmation");
-    LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
                 "watched commit stages join cue");
     test.assert(LureStation::active(), false, "join cue visit cleared");
@@ -1051,14 +1036,13 @@ inline void LureStationGuildTest(TestSuite &suite) {
                               flag_zzzzzzzzzzzz_guild_scale};
     const uint8_t sites[] = {3, 2, 6};
     const uint8_t a = LureZone::PICKER_BTN_A;
-    auto confirm = [&](uint8_t n, uint8_t visitor) {
+    auto selectVisitor = [&](uint8_t n, uint8_t visitor) {
         // These sites are outside the two-site picker fixture. Use the
         // picker's ordinary handoff and the full special-route fixture.
         LureStation::placeSelected(sites[n], sites[n], 19 + n);
         LureStation::input(a);
         LureZone::setBoxOfferCursor(visitor);
-        LureStation::input(a);
-        test.assert(LureStation::page(), LureStation::Page::Confirm, "rare KEEP confirmation");
+        test.assert(LureStation::page(), LureStation::Page::Choice, "rare KEEP ready");
     };
     auto check = [&](uint8_t earned) {
         uint8_t expected[sizeof(saveState.flags)] = {};
@@ -1074,7 +1058,7 @@ inline void LureStationGuildTest(TestSuite &suite) {
             for (uint8_t i = 0; i <= 3; ++i) {
                 const uint8_t n = (start + stride * i) % 3;
                 item::inventoryAdd(player.inventory, item::ItemKind::Lure, 19 + n, 1);
-                confirm(n, i % 3);
+                selectVisitor(n, i % 3);
                 check(earned);
                 LureStation::input(a);
                 LureStation::input(a);
@@ -1094,11 +1078,10 @@ inline void LureStationGuildTest(TestSuite &suite) {
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 19, 1);
     LureStation::placeSelected(2, 2, 19);
     test.assert(LureStation::active(), false, "wrong site refuses Old Seed");
-    confirm(0, 0);
-    LureStation::input(LureZone::PICKER_BTN_B);
+    selectVisitor(0, 0);
     LureStation::input(LureZone::PICKER_BTN_B);
     check(0);
-    confirm(0, 0);
+    selectVisitor(0, 0);
     item::setHeldLure(LureStation::LURE_NONE);
     LureStation::input(a);
     test.assert(LureStation::takePendingResult(), LureZone::BoxResult::StaleOffer, "stale KEEP refused");
@@ -1112,12 +1095,12 @@ inline void LureStationGuildTest(TestSuite &suite) {
         test.assert(storeWrite(slot, filler), true, "fill store");
         if ((slot & 15) == 15) bareSave();
     }
-    confirm(0, 0);
+    selectVisitor(0, 0);
     LureStation::input(a);
     test.assert(LureStation::takePendingResult(), LureZone::BoxResult::CollectionFull, "full KEEP refused");
     check(0);
     test.assert(storeRemove(0), true, "make room");
-    confirm(0, 0);
+    selectVisitor(0, 0);
     LureStation::input(a);
     check(1);
     suite.addTest(test);
@@ -1128,10 +1111,21 @@ inline void LureStationDrawTest(TestSuite &suite) {
     Test test(__func__);
     resetWorld();
     const uint8_t lure = item::lureId(2, 1); // Trail Wind route 2
+    for (uint8_t row = 0; row < 3; ++row) {
+        resetWorld();
+        placeLure(0, lure);
+        LureStation::input(LureZone::PICKER_BTN_A);
+        LureZone::setBoxOfferCursor(row);
+        LureStation::input(LureZone::PICKER_BTN_B);
+        test.assert(LureStation::openOverlay(), false, "B cancels every row");
+        test.assert(item::heldLure(), LureStation::LURE_NONE, "B releases bait");
+        test.assert(player.inventory.lures[lure], 1, "B spends nothing");
+    }
+    resetWorld();
     placeLure(0, lure);
     LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::input(LureZone::PICKER_BTN_DOWN);
-    LureStation::input(LureZone::PICKER_BTN_B);
+    LureStation::input(LureZone::PICKER_BTN_RIGHT);
     test.assert(LureStation::page(), LureStation::Page::DrawConfirm, "full-stack test reaches DRAW preview");
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 12, item::COUNT_MAX);
     test.assert(LureStation::drawFull(), true, "reward stack filled before confirmation");
@@ -1155,16 +1149,16 @@ inline void LureStationDrawTest(TestSuite &suite) {
     LureStation::input(LureZone::PICKER_BTN_A); // Reveal -> Choice
     LureZone::setBoxOfferCursor(1);
     test.assert(LureStation::drawAvailable(), true, "matched visitor can draw");
-    LureStation::input(LureZone::PICKER_BTN_B); // matched visitor -> DRAW
+    LureStation::input(LureZone::PICKER_BTN_RIGHT); // matched visitor -> DRAW
     test.assert(LureStation::page(), LureStation::Page::DrawConfirm,
-                "B opens draw only on matched visitor");
+                "Right opens draw only on matched visitor");
     test.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 12),
                 static_cast<uint8_t>(0), "preview does not grant reward");
     LureStation::input(LureZone::PICKER_BTN_B);
     test.assert(LureStation::page(), LureStation::Page::Choice,
                 "B cancels draw preview");
     test.assert(item::lureRouteUsed(2), false, "cancel does not mark route");
-    LureStation::input(LureZone::PICKER_BTN_B);
+    LureStation::input(LureZone::PICKER_BTN_RIGHT);
     test.assert(LureStation::page(), LureStation::Page::DrawConfirm,
                 "draw preview can reopen");
     LureStation::input(LureZone::PICKER_BTN_A);

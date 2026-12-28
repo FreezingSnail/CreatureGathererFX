@@ -66,6 +66,8 @@ constexpr uint8_t PICKER_BTN_UP = 1u << 0;
 constexpr uint8_t PICKER_BTN_DOWN = 1u << 1;
 constexpr uint8_t PICKER_BTN_A = 1u << 2;
 constexpr uint8_t PICKER_BTN_B = 1u << 3;
+constexpr uint8_t PICKER_BTN_RIGHT = 1u << 5;
+uint8_t pickerSite();
 
 bool pickerOpen();
 // LS6 empty-compatible-list hint address (generated LureText GATHER copy).

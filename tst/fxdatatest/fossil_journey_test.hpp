@@ -322,7 +322,6 @@ bool keepFieldOffer(uint8_t lure) {
            pressA() && LureStation::page() == LureStation::Page::Reveal &&
            item::heldLure() == lure &&
            pressA() && LureStation::page() == LureStation::Page::Choice &&
-           pressA() && LureStation::page() == LureStation::Page::Confirm &&
            pressA() && !LureStation::active() && LureStation::openOverlay() &&
            pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
 }

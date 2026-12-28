@@ -459,9 +459,11 @@ test('station DRAW and confirmation labels start at the raw cart address', () =>
   assert.equal(drawText(full, 'LureText.lureTextFull', 0, 56), 45);
   assert.ok(lit(full, 0, 56, 45, 8) > 0, 'refusal replaces the station footer');
   assert.equal(lit(full, 0, 36, 128, 8), 0, 'refusal leaves the third row clear');
-  for (let i = 0; i < 20; i++) {
+  const extra = ['A KEEP', '1 LURE             B BACK', 'Pearl: Bell > EchoPearl'];
+  for (let i = 0; i < 23; i++) {
     const name = itemLabels[12 + i % 10];
-    const label = i < 10 ? `A KEEP   B DRAW ${name}` : `A DRAW ${name}   B BACK`;
+    const label = i < 10 ? `A KEEP  > DRAW ${name}` :
+      i < 20 ? `A DRAW ${name}   B BACK` : extra[i - 20];
     const actual = frame0(), expected = frame0();
     blit(actual, 0, 56, 128, 8, addressOf('lureDrawLabels'), i);
     drawLabel(expected, 0, 57, label);

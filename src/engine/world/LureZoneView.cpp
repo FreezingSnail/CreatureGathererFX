@@ -54,8 +54,9 @@ void drawPicker() {
             drawLureRow(id, labelAddr, y, frame);
         }
     }
-    // No footer on the picker (flash reclaim): the offers screen carries
-    // the A/B footer; B here simply backs out.
+    // Shellstone's Pearl clue is visible even without compatible bait.
+    if (LureZone::pickerSite() == 1)
+        Blit::draw(0, 56, 128, 8, lureDrawLabels, FRAME(22), Blit::OVERWRITE);
 }
 
 // One cached offer identity at (nameX,y): the <=80px name cell (authored
@@ -88,23 +89,27 @@ void drawCreatureCard(uint8_t row, uint8_t cue) {
     Blit::draw(72, 24, 16, 16, pocketProps + 4, FRAME(cue), Blit::OVERWRITE);
 }
 
-// Offers and confirmation share one screen: the cost header shows the
-// one-lure cost, up to four offer rows follow, selection is the '>' marker,
-// and confirmation drops the marker as its armed state. A commits /
-// settles, B steps back one screen (lureTextFooter).
+// The starter picker retains its own confirmation. Station and field
+// choices commit KEEP immediately, with a separate preview for DRAW.
 void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Closed) {
     Blit::fillScreen();
-    drawGlyph(0, 0, '1', Blit::OVERWRITE);
-    drawText(8, 0, lureTextPrompt, 45, 0);
+    const bool visit = station != LureStation::Page::Closed;
+    if (visit) {
+        Blit::draw(0, 0, 128, 8, lureDrawLabels, FRAME(21), Blit::OVERWRITE);
+    } else {
+        drawGlyph(0, 0, '1', Blit::OVERWRITE);
+        drawText(8, 0, lureTextPrompt, 45, 0);
+    }
     const uint8_t cursor = LureZone::boxOfferCursor();
     for (uint8_t row = 0; row < LureZone::boxOfferCount(); ++row) {
         const uint8_t y = static_cast<uint8_t>(12 + row * 12);
         if (!confirm && row == cursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawOfferIdentity(row, y, 8);
     }
-    if (station != LureStation::Page::Closed && !confirm && LureStation::drawAvailable()) {
+    if (visit) {
         const bool draw = station == LureStation::Page::DrawConfirm;
-        const uint8_t frame = LureStation::drawReward() - 12 + (draw ? 10 : 0);
+        const uint8_t frame = LureStation::drawAvailable()
+            ? LureStation::drawReward() - 12 + (draw ? 10 : 0) : 20;
         if (draw && LureStation::drawFull())
             drawText(0, 56, lureTextFull, 45, 0);
         else
@@ -135,7 +140,7 @@ void drawOverlay() {
     if (!openOverlay()) return;
     const Page p = page();
     if (p != Page::Reveal) {
-        drawOffers(p == Page::Confirm, p);
+        drawOffers(false, p);
         return;
     }
     const bool join = !active();

@@ -234,8 +234,7 @@ bool keepField(uint8_t site, uint8_t choice = 0, bool refusal = false,
                uint8_t bait = 0, bool both = false) {
     if (!previewField(site, bait, both)) return false;
     while (choice--) menuEdge(DOWN_BUTTON);
-    if (!pressA() || LureStation::page() != LureStation::Page::Confirm ||
-        !pressA() || LureStation::active() || item::heldLure() != LureStation::LURE_NONE)
+    if (!pressA() || LureStation::active() || item::heldLure() != LureStation::LURE_NONE)
         return false;
     if (!refusal && (LureStation::page() != LureStation::Page::Reveal || !pressA()))
         return false;
@@ -293,7 +292,7 @@ void test_station_roster(FxTest &test) {
 
 // Site 5 (Crystal Cavern) lure-group runtime roster proof: place every
 // offered lure type at the authored station through the World box/station
-// picker, immediately open Reveal/Choice/Confirm and commit
+// picker, immediately open Reveal/Choice and commit
 // species 48..51 and 92 through the production box transaction, verify the
 // chosen global dialog and stored records/attack masks, then save/reload.
 void test_crystal_site5_roster(FxTest &test) {
@@ -365,10 +364,7 @@ void test_crystal_site5_roster(FxTest &test) {
         for (uint8_t cursor = 0; cursor < choice; ++cursor)
             menuEdge(DOWN_BUTTON);
         ok &= LureZone::boxOfferCursor() == choice;
-        menuEdge(A_BUTTON); // Choice -> Confirm
-        ok &= static_cast<uint8_t>(LureStation::page()) ==
-              static_cast<uint8_t>(LureStation::Page::Confirm);
-        menuEdge(A_BUTTON); // Confirm -> boxCommit/Stored
+        menuEdge(A_BUTTON); // Choice -> boxCommit/Stored
         ok &= !LureStation::active() &&
               item::heldLure() == LureStation::LURE_NONE &&
               LureStation::openOverlay() &&
@@ -431,7 +427,7 @@ void test_crystal_site5_roster(FxTest &test) {
 
 // Site 6 (Fossil Grotto) lure-group runtime roster proof: place every offered
 // lure type at the authored station through the World box/station picker,
-// immediately open Reveal/Choice/Confirm and commit all
+// immediately open Reveal/Choice and commit all
 // seven visitors (58,105,63 / 44,84,42 / 62) plus the wind group
 // representative 31 through the production box transaction, verify the chosen
 // global dialog and stored records/attack masks, then save/reload.
@@ -507,10 +503,7 @@ void test_fossil_site6_roster(FxTest &test) {
         for (uint8_t cursor = 0; cursor < choice; ++cursor)
             menuEdge(DOWN_BUTTON);
         ok &= LureZone::boxOfferCursor() == choice;
-        menuEdge(A_BUTTON); // Choice -> Confirm
-        ok &= static_cast<uint8_t>(LureStation::page()) ==
-              static_cast<uint8_t>(LureStation::Page::Confirm);
-        menuEdge(A_BUTTON); // Confirm -> boxCommit/Stored
+        menuEdge(A_BUTTON); // Choice -> boxCommit/Stored
         ok &= !LureStation::active() &&
               item::heldLure() == LureStation::LURE_NONE &&
               LureStation::openOverlay() &&

@@ -189,14 +189,6 @@ void test_lure_station(FxTest &test) {
                   static_cast<uint8_t>(LureStation::Page::Choice), F("choice"));
     test.expectEq(countRecords(), 1, F("skip no spend"));
     menuEdge(A_BUTTON);
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::Confirm), F("confirm"));
-    menuEdge(B_BUTTON);
-    test.expectEq(static_cast<uint8_t>(LureStation::page()),
-                  static_cast<uint8_t>(LureStation::Page::Choice), F("confirm back"));
-    test.expectEq(countRecords(), 1, F("cancel no spend"));
-    menuEdge(A_BUTTON);
-    menuEdge(A_BUTTON);
     test.expectEq(LureStation::active(), false, F("recruited"));
     // LS7: success stages the joining cue; a fresh edge dismisses it and
     // only then does World's chosen dispatch queue.

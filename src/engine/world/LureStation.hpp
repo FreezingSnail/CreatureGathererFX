@@ -27,7 +27,6 @@ enum class Page : uint8_t {
     Closed = 0,
     Reveal, // active: staged arrival; active cleared: brief joining cue
     Choice,
-    Confirm,
     DrawConfirm,
 };
 

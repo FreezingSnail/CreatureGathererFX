@@ -254,11 +254,6 @@ __attribute__((noinline)) inline void runStationChain()
     }
     LureStation::drawOverlay();
     LureStation::input(LureZone::PICKER_BTN_A);
-    LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_B);
-    LureStation::input(LureZone::PICKER_BTN_A);
-    LureStation::drawOverlay();
-    LureStation::input(LureZone::PICKER_BTN_A);
     LureStation::drawOverlay(); // LS7 joining cue paint
     LureStation::input(LureZone::PICKER_BTN_A);
 }

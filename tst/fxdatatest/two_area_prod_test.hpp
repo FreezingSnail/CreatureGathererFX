@@ -389,10 +389,7 @@ void test_two_area_prod(FxTest &test) {
     pressA();
     worldFrame(0, A_BUTTON); // select -> Reveal
     worldFrame(0, A_BUTTON); // Reveal -> Choice
-    worldFrame(0, A_BUTTON); // Choice -> Confirm
-    ok &= static_cast<uint8_t>(LureStation::page()) ==
-          static_cast<uint8_t>(LureStation::Page::Confirm);
-    worldFrame(0, A_BUTTON); // confirm KEEP
+    worldFrame(0, A_BUTTON); // KEEP
     ok &= !LureStation::active();
     ok &= item::heldLure() == static_cast<uint8_t>(LureStation::LURE_NONE);
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure,

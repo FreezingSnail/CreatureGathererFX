@@ -191,7 +191,6 @@ void test_two_area_reads(FxTest &test) {
     worldFrame(0, 0);
     ok &= FxReadCounter::exact(0) && FxReadCounter::markUpdate();
     ok &= pressA() && LureStation::page() == LureStation::Page::Choice &&
-          pressA() && LureStation::page() == LureStation::Page::Confirm &&
           pressA() && !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0 &&
           pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();

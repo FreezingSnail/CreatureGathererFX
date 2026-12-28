@@ -414,6 +414,8 @@ uint8_t pickerButtons() {
     if (collectionMenuWorldOpen()) {
         if (edges & LEFT_BUTTON) buttons |= INVENTORY_MENU_LEFT;
         if (edges & RIGHT_BUTTON) buttons |= INVENTORY_MENU_RIGHT;
+    } else if ((edges & RIGHT_BUTTON) && LureStation::openOverlay()) {
+        buttons |= LureZone::PICKER_BTN_RIGHT;
     }
 #endif
     if (edges & UP_BUTTON) buttons |= LureZone::PICKER_BTN_UP;

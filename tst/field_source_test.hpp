@@ -114,7 +114,6 @@ void preview(uint8_t source, uint8_t slot) {
     edge(accept);
     edge(accept);
     while (slot--) edge(down);
-    edge(accept);
 }
 
 // Stop at the station result so the host can verify the exact refusal code.
@@ -176,10 +175,8 @@ inline void FieldSourceSuite(TestRunner &runner) {
             test.assert(selected(), expected[source][i % count], "DOWN visits every authored slot and wraps");
             test.assert(FxReadCounter::markUpdate(), true, "scroll uses transition reads only");
         }
-        edge(accept);
-        test.assert(LureStation::page(), Page::Confirm, "confirm before spend");
-        edge(cancel);
-        test.assert(LureStation::page(), Page::Choice, "back from confirm");
+        edge(LureZone::PICKER_BTN_RIGHT);
+        test.assert(LureStation::page(), Page::Choice, "field has no DRAW");
         edge(cancel);
         test.assert(LureStation::openOverlay(), false, "cancel closes visit");
         test.assert(collectionMenuWorldOpen(), false, "cancel does not leak to menu");
@@ -220,7 +217,6 @@ inline void FieldSourceSuite(TestRunner &runner) {
         pools.assert(LureStation::page(), Page::Choice, "one reveal interval");
         edge(down);
         pools.assert(selected(), 81, "singleton cursor stays put");
-        edge(accept);
         pools.assert(commit(), static_cast<uint8_t>(Result::Stored), "one visitor committed");
         StoreRecord caught = {};
         pools.assert(storeRead(0, caught) && caught.id == 81 &&
@@ -247,7 +243,6 @@ inline void FieldSourceSuite(TestRunner &runner) {
     pools.assert(LureStation::page(), Page::Choice, "fourth reveal completes");
     edge(up);
     pools.assert(selected(), 9, "fourth visitor selected");
-    edge(accept);
     pools.assert(commit(), static_cast<uint8_t>(Result::Stored), "fourth visitor committed");
     suite.addTest(pools);
 

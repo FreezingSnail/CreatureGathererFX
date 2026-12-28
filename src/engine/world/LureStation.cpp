@@ -246,24 +246,21 @@ void input(uint8_t buttons) {
     const uint8_t a = LureZone::PICKER_BTN_A;
     const uint8_t b = LureZone::PICKER_BTN_B;
     if (buttons & b) {
-        if (sPage == Page::DrawConfirm || sPage == Page::Confirm)
-            sPage = Page::Choice;
-        else if (sPage == Page::Choice && drawAvailable())
-            sPage = Page::DrawConfirm;
-        else
-            close();
+        if (sPage == Page::DrawConfirm) sPage = Page::Choice;
+        else close();
         return;
     }
     if (buttons & a) {
-        if (sPage == Page::Confirm)
-            commitChoice();
-        else if (sPage == Page::DrawConfirm)
-            commitDraw();
-        else
-            sPage = sPage == Page::Reveal ? Page::Choice : Page::Confirm;
+        if (sPage == Page::Reveal) sPage = Page::Choice;
+        else if (sPage == Page::DrawConfirm) commitDraw();
+        else commitChoice();
         return;
     }
     if (sPage == Page::Choice) {
+        if ((buttons & LureZone::PICKER_BTN_RIGHT) && drawAvailable()) {
+            sPage = Page::DrawConfirm;
+            return;
+        }
         const uint8_t current = LureZone::boxOfferCursor();
         const uint8_t last = LureZone::boxOfferCount() - 1;
         const bool wrap = FieldSource::isField(sSite);

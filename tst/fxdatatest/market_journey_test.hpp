@@ -511,9 +511,6 @@ inline void test_market_journey(FxTest &test) {
           LureZone::boxOfferCursor() == 0;
     menuEdge(DOWN_BUTTON);
     ok &= LureZone::boxOfferCursor() == 1;
-    menuEdge(A_BUTTON); // Choice -> Confirm
-    ok &= static_cast<uint8_t>(LureStation::page()) ==
-          static_cast<uint8_t>(LureStation::Page::Confirm);
     menuEdge(A_BUTTON); // commit cursor 1 -> species 56
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
