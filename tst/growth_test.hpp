@@ -186,6 +186,14 @@ void GrowthLearnMaskTest(TestSuite &suite) {
     setLearnRow(3, 13, 5, kPlant);
     setLearnRow(4, 13, 5, kSpirit);
 
+    test.assert(CreatureEvolution::targetFor(128, 23), CreatureEvolution::NO_TARGET,
+                "out-of-range species cannot borrow a later level's evolution");
+    test.assert(CreatureEvolution::targetFor(255, 24), CreatureEvolution::NO_TARGET,
+                "vacancy cannot read past the last target row");
+    test.assert(CreatureEvolution::learnMaskFor(128, 24, 5), 5,
+                "out-of-range species retains its original kit");
+    test.assert(CreatureEvolution::learnMaskFor(127, 24, 32), 32,
+                "invalid mask cannot read past the last learn row");
     test.assert(CreatureEvolution::learnMaskFor(20, 4, 0), 0,
                 "below the authored level no row applies");
     test.assert(CreatureEvolution::learnMaskFor(20, 5, 0), kFire,

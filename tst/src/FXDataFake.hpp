@@ -6,6 +6,7 @@
 
 // Let the generated AVR header publish its real symbols in host tests.
 using __uint24 = uint32_t;
+#include "../../src/fxdata.h"
 
 namespace fxDataFake {
 inline uint32_t readCount = 0;
@@ -16,6 +17,38 @@ inline size_t lastDataLength = 0;
 // span every authored chunk, so the window covers the full 2048-chunk row
 // block; other suites still use the first bytes.
 inline uint8_t dataBytes[2048 * 16 + 16] = {};
+
+// Growth tests edit the original packed columns, including synthetic rows
+// with tied levels. Resolve only the requested cell from that live window.
+inline uint8_t growthByte(uint24_t address) {
+    const bool learn = address >= growthMasks;
+    const uint32_t offset = address - (learn ? growthMasks : growthTargets);
+    const uint32_t cell = learn ? offset / 32 : offset;
+    const uint8_t species = cell % 128;
+    const uint8_t level = cell / 128;
+    uint8_t result = learn ? offset % 32 : 255;
+    if (dataBase != Evolution::evolutionSource) return result;
+    const auto column = [](uint24_t base) { return dataBytes + (base - dataBase); };
+    if (!learn) {
+        for (unsigned i = 0; i < Evolution::evolutionTarget - Evolution::evolutionSource; ++i) {
+            if (column(Evolution::evolutionSource)[i] != species) continue;
+            const uint8_t threshold = column(Evolution::evolutionLevel)[i];
+            return threshold && level >= threshold ? column(Evolution::evolutionTarget)[i] : 255;
+        }
+        return 255;
+    }
+    for (unsigned i = 0; i < Evolution::learnLevel - Evolution::learnSpecies; ++i) {
+        if (column(Evolution::learnSpecies)[i] != species ||
+            column(Evolution::learnLevel)[i] > level) continue;
+        const uint8_t added = column(Evolution::learnMask)[i] & ~result;
+        if (!added) continue;
+        uint8_t bits = result;
+        for (unsigned j = 0; j < 3; ++j) bits &= bits - 1;
+        if (bits) result &= result - 1;
+        result |= added;
+    }
+    return result;
+}
 }
 
 namespace FX {
@@ -32,6 +65,10 @@ inline void readDataBytes(uint24_t address, uint8_t *buffer, size_t length)
     ++fxDataFake::readCount;
     fxDataFake::lastDataAddress = address;
     fxDataFake::lastDataLength = length;
+    if (length == 1 && address >= growthTargets && address < growthMasks + 102400UL) {
+        *buffer = fxDataFake::growthByte(address);
+        return;
+    }
     const uint32_t offset = address >= fxDataFake::dataBase
         ? address - fxDataFake::dataBase
         : UINT32_MAX;

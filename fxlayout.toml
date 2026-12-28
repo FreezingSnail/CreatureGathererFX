@@ -353,3 +353,12 @@ directory = [
     "music_feint_and_pounce",
     "music_reliquary_steps",
 ]
+
+# Level-major growth outcomes, generated from the evolution and learn rows.
+[[entry]]
+name = "growthTargets"
+source = { raw = "fxdata/generated/growthTargets.bin" }
+
+[[entry]]
+name = "growthMasks"
+source = { raw = "fxdata/generated/growthMasks.bin" }

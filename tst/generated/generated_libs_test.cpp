@@ -1573,10 +1573,69 @@ bool checkTowerRoster(const std::vector<uint8_t> &data, const AddressTable &addr
     return true;
 }
 
+// Exhaustively replay the former native rules against packed columns. The
+// lookup banks must agree for every species, level and initial five-bit kit.
+bool checkGrowthOutcomes(const std::vector<uint8_t> &data,
+                         const AddressTable &addresses, std::string &error) {
+    auto address = [&](const char *name) { return resolve(addresses, name, ""); };
+    const auto source = address("Evolution::evolutionSource");
+    const auto target = address("Evolution::evolutionTarget");
+    const auto threshold = address("Evolution::evolutionLevel");
+    const auto species = address("Evolution::learnSpecies");
+    const auto level = address("Evolution::learnLevel");
+    const auto bit = address("Evolution::learnMask");
+    const auto targets = address("growthTargets");
+    const auto masks = address("growthMasks");
+    if (!source || !target || !threshold || !species || !level || !bit || !targets || !masks ||
+        *target <= *source || *threshold <= *target || *species <= *threshold ||
+        *level <= *species || *bit <= *level || *threshold - *target != *target - *source ||
+        *species - *threshold != *target - *source || *bit - *level != *level - *species ||
+        *bit + (*level - *species) > data.size() || *masks != *targets + 25 * 128 ||
+        *masks + 25 * 128 * 32 > data.size()) {
+        error = "invalid growth columns or bank extents";
+        return false;
+    }
+    for (unsigned id = 0; id < 128; ++id) {
+        for (unsigned lv = 0; lv < 25; ++lv) {
+            const unsigned cell = lv * 128 + id;
+            unsigned expected = 255;
+            for (unsigned i = 0; i < *target - *source; ++i) {
+                if (data[*source + i] == id && lv >= data[*threshold + i])
+                    expected = data[*target + i];
+            }
+            if (data[*targets + cell] != expected) {
+                error = "wrong evolution for species " + std::to_string(id) +
+                        " level " + std::to_string(lv);
+                return false;
+            }
+            for (unsigned initial = 0; initial < 32; ++initial) {
+                unsigned mask = initial;
+                for (unsigned i = 0; i < *level - *species; ++i) {
+                    if (data[*species + i] != id || data[*level + i] > lv) continue;
+                    const unsigned added = data[*bit + i] & ~mask;
+                    if (!added) continue;
+                    unsigned bits = mask;
+                    for (unsigned j = 0; j < 3; ++j) bits &= bits - 1;
+                    if (bits) mask &= mask - 1;
+                    mask |= added;
+                }
+                if (data[*masks + cell * 32 + initial] != mask) {
+                    error = "wrong learn result for species " + std::to_string(id) +
+                            " level " + std::to_string(lv) + " mask " + std::to_string(initial);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 void checkOpenBayPacked(Report &report, const std::string &image,
                         const AddressTable &addresses) {
     const std::vector<uint8_t> data(image.begin(), image.end());
     std::string error;
+    if (checkGrowthOutcomes(data, addresses, error)) report.pass();
+    else report.fail("growth outcome parity", error);
     if (checkTowerRoster(data, addresses, error)) report.pass();
     else report.fail("Market Tower roster", error);
     if (checkOpenBayCoverage(data, addresses, error)) report.pass();

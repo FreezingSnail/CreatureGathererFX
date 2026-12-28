@@ -129,6 +129,24 @@ bool sameRecord(const StoreRecord &a, const StoreRecord &b) {
 void test_growth(FxTest &test) {
     checkLearnTable(test);
 
+    // A level-24 bank lies 98,304 bytes into the mask table. Exercise the
+    // AVR address calculation above 64 KiB with both changed and unchanged kits.
+    FxReadCounter::resetFrame();
+    const uint32_t started = micros();
+    const uint8_t late = CreatureEvolution::learnMaskFor(31, 24, 30);
+    const uint8_t finalMask = CreatureEvolution::learnMaskFor(127, 24, 31);
+    const uint8_t below = CreatureEvolution::targetFor(15, 13);
+    const uint8_t at = CreatureEvolution::targetFor(15, 14);
+    const uint32_t elapsed = micros() - started;
+    test.expectEq(late, 29, F("high bank cap"));
+    test.expectEq(finalMask, 31, F("last mask"));
+    test.expectEq(below, 255, F("below threshold"));
+    test.expectEq(at, 16, F("at threshold"));
+    test.expectEq(FxReadCounter::count(), 4, F("one read per outcome"));
+    Serial.print(F("growth four reads us="));
+    Serial.println(elapsed);
+    FxReadCounter::resetFrame();
+
     // --- real wild-win transition: evolve kit + cap-4 + multi-row learn -----
     // slot0: 15 level 13 -> 14 evolves to 16, source mask 8 -> target kit 15;
     // slot1: 31 level 9 -> 10 cap-4 learns spirit (mask 30 -> 29);
