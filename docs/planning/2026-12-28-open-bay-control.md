@@ -94,3 +94,54 @@ shipping ELF hash above was captured from `make ram` before that).
   — ELF/HEX identity makes it non-blocking for .2+).
 - Shipping-ELF painted stack on exercised menu/swap paths (test_stack is the
   available proxy; .2 handlers removal should re-run it).
+
+## Verified integrated control (CreatureGathererFX-fsgc.5)
+
+December 28, 2026 · Status: ready-for-review (no code change; verification only)
+
+Commits integrated: .1 `c6e6a82` 29,674/1,947 → .2 `89530d3` (−100) →
+.3 `4fab9da` (−26/−23 static) → .4 `db82af5` (−104/+5 static) = **29,444 flash / 1,929 static**.
+
+Fresh sound-on `make ram` (BUILD_DIR=build, AUDIO=1 default, music catalog
+178 passed) on the current working tree — including pre-existing dirty hunks
+(quest flags 169–183 in `src/flags/*`, `GiveLure` random draw in
+`src/vm/ScriptVM.cpp`, regenerated `src/fxdata.h`; none added by .5) —
+measures exactly the expected integrated numbers:
+
+| Measure | Value |
+|---|---:|
+| Program flash | **29,444 / 29,696 B** (≤29,546 acceptance ✓) |
+| Static SRAM | **1,929 / 2,160 B** project limit (≤2,160 ✓); 631 B below 2,560 physical |
+| Flash free | **252 B** = **102 B above the 150 B reserve** |
+| Static free (project limit) | 231 B |
+| ELF SHA-256 | `3dbb341a0244f6b571e7b19346efab7437f774c1fb87a4099a4c3f15a8539193` (255,784 B) |
+| HEX SHA-256 | `756e2f7872cc0f466ddccfc91ea51204719cd3266cd1dabf8b4b4dbfbf0311bd` (82,834 B) |
+| FX data SHA-256 | `af143ebdbfa795cbcd96aca62cf52c4bab6f928bb3defd2f83dea7a35fb8c539` (`dist/fxdata.bin`, 2,692,864 B — unchanged since .1; `make ram` does not repack) |
+| Profile | sound-on shipping FX, arduino-cli 1.2.0, cgfx-tools 0.3.0+g65d5e80c, BUILD_DIR=build |
+
+No placeholder FX ranges: .2–.4 shipped no generated-data changes, and the
+cart hash above is byte-identical to the .1 reproduction. Scripted walks
+kept: `Move` handler preserved by .2's shipping profile (only Picker,
+PickerRegular, IfStation, ClearLure, Heals omitted; profile check rejects
+any live use of an omitted command).
+
+Checks run on this tree (logs `build/studies/fsgc5/`):
+
+- `make test` PASS 6,117/0; `make testvm` PASS 13,745/0
+- `make world-script-profile-check`: 2060 slots, 184 flags, valid
+- `make test-open-bay` PASS (static routes: start→box/rest/boss reachable)
+- Device (Ardens headless, captureserial verified): test_save 529/0,
+  test_save_flags 74/0, test_save_cuts 10,709/0, test_journal_boot 288/0,
+  test_fossil_journey 28/0, test_scripts 104/0
+- `make audio-smoke` PASS: test_readcounter_audio 379/0, ticks=107
+  serviced=100 underruns=0 error=0 (plus music catalog 178/0 inside `make ram`)
+- Painted stack (test_stack + arena/shop companions, every spike):
+  mode 353 B (low=2583), station 408 B, growth/menu 446 B, arena 599 B,
+  shop 758 B — all improved vs .1 baseline except shop (−5 B); min headroom 353 B
+- `../Open-Bay-Review/play.sh --check` OK ×4 both before and after (untouched)
+
+Limits: stack numbers are the test_stack sketch profile, not the shipping
+ELF; shipping-ELF painted stack on menu/swap paths remains unmeasured
+(paths only shrank in .2–.4). SAVE_VERSION stays 14, on-disk layout
+unchanged by .3. No physical-hardware run; Ardens serial only. Disk:
+16 GiB free, `build/` 7.2 GiB retained lane (user-authorised).
