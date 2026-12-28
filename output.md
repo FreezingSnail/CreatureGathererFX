@@ -621,3 +621,18 @@ before/after review and captures in build/map-pass/review.html and ardens.png.
 38 map and catalog tests passed. Isolated gate 20261227T201447Z-86601 passed
 60 device suites in 241s. Refreshed and checked 21 HTML study pages. About
 eight minutes total including review, gate and study refresh.
+## 2026-12-28 · CreatureGathererFX-fsgc.1 · Open Bay control reproduced
+
+Ready-for-review (not closed; producer closes). Doc:
+`docs/planning/2026-12-28-open-bay-control.md`; logs
+`build/studies/fsgc1/{play-check,ram,world-script-profile,stack}.log`.
+`play.sh --check` OK x4; `make ram` (AUDIO=1) 29,674 flash / 1,947 static
+SRAM, 22 B free — zero drift; ELF+HEX SHA-256 identical to
+`../Open-Bay-Review` (183760e5…/425aa33f…). `make world-script-profile-check`:
+2060 slots (2048+12), 184 flags, 11 field sources; SAVE_VERSION=14; text
+bank 1022 pages. Zero live uses: Picker, PickerRegular, IfStation,
+ClearLure, Heals, Move (+Plant/Harvest/IfStage). `fxtest-spike test_stack`
+PASS: painted headroom mode 335 B, station 388, growth/menu 428, arena 581,
+shop 763 (test-sketch profile). Limit: full `dist/fxdata.bin` differs in tail
+(2,659,926 B prefix matches review); disk 16 GiB free, build/ 7.2 GiB
+(user-authorised over-budget). ~8 min active.
