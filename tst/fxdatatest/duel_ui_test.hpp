@@ -108,7 +108,7 @@ __attribute__((noinline)) void renderBattle() {
     battle::BattleScene::draw(battleSession().state(),
                               modeState.battle.ui.menu.duelCursor(),
                               battleSession().duelResultTick(),
-                              battleSession().result().flags);
+                              battleSession().result().flags, battleSession().resultSpecies());
     if (battleSession().state().feedback == 0 &&
         modeState.battle.ui.menu.initialized())
         modeState.battle.ui.menu.draw();
@@ -534,6 +534,21 @@ __attribute__((noinline)) void duelDeviceTargetReaction(FxTest &test) {
     test.expectEq(ok && foe0 == foe4 && player0 == player4 &&
                   hp0 == duelRegionHash(48, 79, 20, 39), 1,
                   F("KO promotion suppresses recoil and drain"));
+
+    // The last four frames above still show the defeated creature. The
+    // replacement is already authoritative, but its art appears at tick 16.
+    const uint8_t outgoing = battleSession().resultSpecies()[0];
+    const uint16_t exitHash = player4;
+    for (uint8_t i = 0; i < 4; ++i) battleSession().advance();
+    renderBattle();
+    duelReactionHashes(foe2, player2);
+    for (uint8_t i = 0; i < 8; ++i) battleSession().advance();
+    renderBattle();
+    duelReactionHashes(foe4, player4);
+    test.expectEq(outgoing != promo.active[0].id && exitHash != player2 &&
+                  player2 != player4 && promo.active[0].hp == 50 &&
+                  battleSession().duelResultTick() == 16, true,
+                  F("KO clears before replacement appears"));
 
     // KO with no living bench: player faint suppresses recoil and drain.
     preparePlayer();

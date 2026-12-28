@@ -94,7 +94,7 @@ inline void renderCurrent()
         battle::BattleScene::draw(battleSession().state(),
                                   mode.ui.menu.duelCursor(),
                                   battleSession().duelResultTick(),
-                                  battleSession().result().flags);
+                                  battleSession().result().flags, battleSession().resultSpecies());
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
 #if CGFX_DIALOG_QUEUE_ENABLED

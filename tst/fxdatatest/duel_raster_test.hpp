@@ -164,6 +164,38 @@ inline void checkDuelRasterFrames(FxTest &test) {
         parity &= actual == rasterHash();
     }
     duel::clearDrawLure();
+    const uint8_t fallen[2] = {7, 8};
+    // Native frame snapshots: outgoing -> empty -> living replacement.
+    // Use the settled scene itself as the independent sprite reference.
+    for (uint8_t flags = 8; flags <= 24; flags += 8) {
+        for (uint8_t side = 0; side < 2; ++side) {
+            if (!(flags & (8 << side))) continue;
+            const uint8_t x = side == 0 ? 80 : 0;
+            auto artHash = [x]() {
+                uint32_t hash = 2166136261UL;
+                for (uint8_t page = 0; page < 4; ++page)
+                    for (uint8_t col = 0; col < 48; ++col)
+                        hash = (hash ^ Arduboy2Base::sBuffer[128u * page + x + col]) * 16777619UL;
+                return hash;
+            };
+            for (uint8_t terminal = 0; terminal < 2; ++terminal) {
+                state.feedback = static_cast<uint8_t>(duel::Feedback::Gathered);
+                state.active[0].level = state.active[1].level = 1;
+                state.active[0].hp = state.active[1].hp = terminal ? 0 : 9;
+                state.damage[0] = state.damage[1] = 0;
+                for (uint8_t tick = 0; tick <= 16; tick += 8) {
+                    battle::BattleScene::draw(state, -1, tick, flags, fallen);
+                    const uint32_t actual = artHash();
+                    const auto original = state.active[side];
+                    if (tick == 0) state.active[side].id = fallen[side];
+                    if (tick == 8 || (terminal && tick == 16)) state.active[side].level = 0;
+                    battle::BattleScene::draw(state, -1, tick, 0);
+                    parity &= actual == artHash();
+                    state.active[side] = original;
+                }
+            }
+        }
+    }
     test.expectEq(parity, true, F("128x64 raster parity and zero metadata reads"));
     Serial.print(F("Worst duel raster us "));
     Serial.println(worst);

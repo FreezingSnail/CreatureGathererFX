@@ -13,7 +13,8 @@ namespace BattleScene {
 // carries the round's faint flags; both drive the optional compact recoil and
 // HP-drain treatments and default to resting/final rendering.
 void draw(const BattleState &state, int8_t duelCursor = -1,
-          uint8_t resultTick = 255, uint8_t resultFlags = 0);
+          uint8_t resultTick = 255, uint8_t resultFlags = 0,
+          const uint8_t *resultSpecies = nullptr);
 
 // Packet .14 lesson sequence, choice-page leg: the resident guided bit
 // (deposit lesson battle only, reset at every battle entry) on a

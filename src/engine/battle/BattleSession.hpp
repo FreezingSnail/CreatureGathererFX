@@ -91,7 +91,12 @@ class BattleSession {
     // empty filtered, original slot order), so no duplicate option maps are
     // stored; only the concealed opponent pick and the revealed history are
     // resident.
-    duel::Action duelCommittedOpponent_; // committed once on Choice entry
+    // The opponent pick has already been copied before either combatant can
+    // faint. The result dwell reuses its two bytes for the outgoing artwork.
+    union {
+        duel::Action duelCommittedOpponent_;
+        uint8_t resultSpecies_[2];
+    };
     uint8_t duelHistory_[duel::HISTORY_CAP];
     uint8_t duelHistoryCount_;
     // Authored heal amount of the UseItem committed for the pending round. The
@@ -120,6 +125,7 @@ class BattleSession {
     // True once when the duel result dwell begins, so the flow can prepare the
     // feedback captions on the transition rather than per frame.
     bool consumeResultEntry();
+    const uint8_t *resultSpecies() const { return resultSpecies_; }
     bool isResultDwell() const { return cursor_.phase == SessionPhase::Result; }
     // Elapsed Result-dwell frames (0..67), or 255 outside the dwell, for the
     // optional compact result presentation. Resident only.

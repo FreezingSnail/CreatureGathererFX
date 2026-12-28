@@ -37,7 +37,7 @@ void renderBattle() {
     battle::BattleScene::draw(battleSession().state(),
                               modeState.battle.ui.menu.duelCursor(),
                               battleSession().duelResultTick(),
-                              battleSession().result().flags);
+                              battleSession().result().flags, battleSession().resultSpecies());
     if (battleSession().state().feedback == 0 &&
         modeState.battle.ui.menu.initialized())
         modeState.battle.ui.menu.draw();

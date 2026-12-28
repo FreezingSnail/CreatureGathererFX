@@ -79,11 +79,11 @@ void drawDuelIcon(uint8_t x, uint8_t y, uint8_t frame) {
 // Type badges pinned to each creature art: white 12x12 frame, black 10x10 inner,
 // 8x8 type icon. The player creature sits at the right (Side::Player == 0), so
 // player chips read bottom-right and foe chips bottom-left (mock).
-void drawBadges(const BattleState &state) {
+void drawBadges(const BattleState &state, uint8_t hiddenSides) {
     for (uint8_t side = 0; side < 2; ++side) {
         // An empty active slot (level 0) has no real types; skip its badge so a
         // drained side never renders a fold-of-NONE (type 255) chip.
-        if (state.active[side].level == 0) continue;
+        if (state.active[side].level == 0 || (hiddenSides & (1 << side))) continue;
         const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
         uint8_t types[2];
         const uint8_t count = duel::activeTypes(state.active[side].duelTypes, types);
@@ -173,7 +173,7 @@ void drawDuelFeedback(const BattleState &state) {
     drawDamage(66, 56, state.damage[0]);
 }
 
-void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
+void drawCreature(uint8_t species, uint8_t side, uint8_t inset) {
     const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
     const uint8_t base = isPlayer ? battle_layout::playerX : 0;
     // A target reaction shifts the sprite inward by at most 2px; clear the
@@ -185,10 +185,9 @@ void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
     // level 0 is the empty-active sentinel (empty or exhausted party). Draw no
     // sprite, so a drained slot never renders species 0 as an occupied creature.
     // Species 0 at a real level is a normal creature and still draws.
-    if (creature.level == 0) return;
-    if (creature.id >= Creature::SPECIES_COUNT) return;
+    if (species >= Creature::SPECIES_COUNT) return;
 
-    const uint16_t frame = static_cast<uint16_t>(creature.id) * 2u +
+    const uint16_t frame = static_cast<uint16_t>(species) * 2u +
         (isPlayer ? 1u : 0u);
     const uint8_t x = static_cast<uint8_t>(
         isPlayer ? base - inset : base + inset);
@@ -199,9 +198,10 @@ void drawCreature(const Combatant &creature, uint8_t side, uint8_t inset) {
 } // namespace
 
 __attribute__((noinline)) void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
-          uint8_t resultFlags) {
+          uint8_t resultFlags, const uint8_t *resultSpecies) {
     // Index only the two active slots. This renderer does not construct a
     // BattleView or scan the party and move tables.
+    uint8_t hiddenBadges = 0;
     const uint8_t reactTick = resultTick < 4 ? resultTick : 4;
     uint8_t hp[2] = {
         state.active[static_cast<uint8_t>(Side::Player)].hp,
@@ -215,7 +215,18 @@ __attribute__((noinline)) void draw(const BattleState &state, int8_t duelCursor,
         uint8_t inset = 0;
         if (state.damage[side] != 0 && !faint)
             inset = reactTick < 2 ? 2 : (reactTick < 4 ? 1 : 0);
-        drawCreature(state.active[side], side, inset);
+        const Combatant &active = state.active[side];
+        uint8_t species = active.level ? active.id : 255;
+        if (faint && resultSpecies && resultTick != 255) {
+            // Show the actual KO target for eight frames, then clear its
+            // position for eight frames before revealing a living replacement.
+            if (resultTick < 16 || active.hp == 0) {
+                hiddenBadges |= 1 << side;
+                hp[side] = 0;
+                species = resultTick < 8 ? resultSpecies[side] : 255;
+            }
+        }
+        drawCreature(species, side, inset);
         // Optional compact HP drain: displayed numbers and bars interpolate
         // from clamped pre-hit HP at tick 0 to exact final HP by tick 16, then
         // settle for the remaining 52 Result frames. Resident HP is final
@@ -235,7 +246,7 @@ __attribute__((noinline)) void draw(const BattleState &state, int8_t duelCursor,
     // The canonical duel HUD shows numeric HP and a bar on both sides.
     drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0, hp[1]);
     drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20, hp[0]);
-    drawBadges(state);
+    drawBadges(state, hiddenBadges);
     // The native HUD keeps three-digit HP numerals (up to x77) and the pips both
     // visible: the pips move below the foe numerals (y13) and above the player
     // numerals, right of the YOU label (y21). Documented layout accommodation;

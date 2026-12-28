@@ -654,6 +654,7 @@ bool BattleSession::duelResolveRound()
     const uint8_t roundIndex = playerAction.index;
     for (uint8_t side = 0; side < 2; ++side) {
         Combatant &active = state_.active[side];
+        resultSpecies_[side] = active.id;
         active.hp = damage[side] >= active.hp
             ? 0 : static_cast<uint8_t>(active.hp - damage[side]);
     }
