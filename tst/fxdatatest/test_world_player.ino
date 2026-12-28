@@ -75,12 +75,15 @@ void setup() {
     test.expectEq(worldPlayerSpritesHeight, 16, F("player height"));
     test.expectEq(worldPlayerSpritesFrames, 12, F("four directions times three poses"));
     uint16_t minimumHeadroom = 65535;
+    // The source PNG is row-major with three horizontally adjacent poses per
+    // row group: UP, RIGHT, DOWN, LEFT. Probe every rendered direction/pose.
+    constexpr uint8_t sourceBase[] = {0, 3, 6, 9};
     for (uint8_t d = 0; d < 4; ++d) for (uint8_t pose = 0; pose < 3; ++pose) {
         WorldTransient &world = worldState();
         world.activateMotion(); world.motion.directionAndFlags = d;
-        world.motion.step = pose == 0 ? 0 : pose == 1 ? 1 : 8;
-        const uint8_t frame = d * 3 + pose;
-        test.expectEq(WorldEngine::playerFrame(world), frame, F("direction and pose select packed frame"));
+        world.motion.step = pose == 0 ? 0 : pose == 1 ? 4 : 12;
+        const uint8_t frame = sourceBase[d] + pose;
+        test.expectEq(WorldEngine::playerFrame(world), frame, F("direction and phase select ordered source frame"));
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         const uint16_t base = reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
         const uint16_t top = stack_fx_test_detail::paintStack();

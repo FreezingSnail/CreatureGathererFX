@@ -140,19 +140,37 @@ void WorldCollisionTest(TestSuite &suite) {
 
 void WorldPlayerFrameTest(TestSuite &suite) {
     Test test("World player frame selection");
+    // The 6x2 source sheet is row-major: UP, RIGHT, DOWN, LEFT, three
+    // consecutive poses per direction (idle, first half-step, second half-step).
+    constexpr uint8_t sourceBase[] = {0, 3, 6, 9};
+    constexpr uint8_t poses[] = {0,0,0,0, 1,1,1,1, 0,0,0,0, 2,2,2,2};
     WorldTransient world{};
     for (uint8_t d = 0; d < 4; ++d) {
         const Direction facing = static_cast<Direction>(d);
+        const uint8_t base = sourceBase[d];
         world.motion.directionAndFlags = d;
-        test.assert(WorldEngine::playerFrame(world), static_cast<uint8_t>(d * 3), "idle follows facing");
+        test.assert(WorldEngine::playerFrame(world), base, "idle follows source facing order");
         WorldEngine::setPos(world, 10, 10);
         WorldEngine::beginMoveForTest(world, facing);
         for (uint8_t step = 1; step < 16; ++step) {
             WorldEngine::moveChar(world);
-            test.assert(WorldEngine::playerFrame(world), static_cast<uint8_t>(d * 3 + (step < 8 ? 1 : 2)), "gait follows actual camera step");
+            test.assert(WorldEngine::playerFrame(world),
+                        static_cast<uint8_t>(base + poses[step]),
+                        "every half-step selects its deterministic source pose");
         }
         WorldEngine::moveChar(world);
-        test.assert(WorldEngine::playerFrame(world), static_cast<uint8_t>(d * 3), "completed step resumes directional idle");
+        test.assert(WorldEngine::playerFrame(world), base,
+                    "tile boundary resumes directional idle");
+
+        const Direction turned = static_cast<Direction>((d + 1) & 3);
+        WorldEngine::beginMoveForTest(world, turned);
+        for (uint8_t i = 0; i < 4; ++i) WorldEngine::moveChar(world);
+        test.assert(WorldEngine::playerFrame(world),
+                    static_cast<uint8_t>(sourceBase[(d + 1) & 3] + 1),
+                    "turning selects the new facing step pose");
+        WorldEngine::setPos(world, static_cast<uint8_t>(20 + d), 20);
+        test.assert(WorldEngine::playerFrame(world), sourceBase[(d + 1) & 3],
+                    "warp interruption resets to facing idle");
     }
     suite.addTest(test);
 }

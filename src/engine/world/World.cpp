@@ -499,8 +499,10 @@ uint8_t WorldEngine::playerFrame(const WorldTransient &world) {
 #ifdef CGFX_DUNGEON_DEMO
     if (motion.directionAndFlags & GLIDE) return base;
 #endif
-    return static_cast<uint8_t>(
-        base + (motion.step != 0) + (motion.step >= 8));
+    // Four equal beats per tile. A one-tick idle pose flashes visibly
+    // between consecutive tiles, especially on the side-facing sprites.
+    if (!(motion.step & 4)) return base;
+    return static_cast<uint8_t>(base + 1 + (motion.step >= 8));
 }
 
 void WorldEngine::syncFromLocation(WorldTransient &world) {
