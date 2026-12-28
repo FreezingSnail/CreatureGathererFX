@@ -15,6 +15,8 @@ void pause();
 void resume();
 void stop();
 bool isPaused();
+void setMuted(bool muted);
+bool isMuted();
 // No-op until begin() has run, so state routing calls placed in ModeState are
 // harmless during setup.
 void playWorld();
@@ -34,6 +36,8 @@ inline void pause() {}
 inline void resume() {}
 inline void stop() {}
 inline bool isPaused() { return false; }
+inline void setMuted(bool) {}
+inline bool isMuted() { return false; }
 inline void playWorld() {}
 inline void playTrack(MusicTrack) {}
 inline void playResult(MusicTrack, uint8_t) {}

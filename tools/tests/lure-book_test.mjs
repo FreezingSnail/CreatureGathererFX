@@ -30,7 +30,7 @@ test('packed station visitors and DRAW rewards exactly match the reachability mo
 
 test('packed guide rows conceal undiscovered entries and every detail fits',()=>{
   assert.equal(nav.length,142)
-  assert.equal(frames.length,851*1024)
+  assert.equal(frames.length,855*1024)
   for(let i=0;i<142;i++){
     assert.ok(nav[i]>0 && nav[i]<128)
     const row=bank=>frames.subarray(706*1024+(bank*142+i)*256,706*1024+(bank*142+i+1)*256)
@@ -82,5 +82,15 @@ test('wild guide agrees with campaign encounters, canonical items and chances',(
   for(const [type,rows] of common.entries()){
     assert.deepEqual(rows,plan.wild.flatMap((list,i)=>list.filter(r=>r.type===type)
       .map(({id,chance})=>[i,id,chance,2])))
+  }
+})
+
+test('music toggle preserves every field menu choice including Save',()=>{
+  for(let cursor=0;cursor<4;cursor++){
+    const on=page(cursor), off=page(851+cursor)
+    assert.notDeepEqual(on,off)
+    for(let i=0;i<1024;i++){
+      if(i%128<80 || i>=4*128)assert.equal(on[i],off[i])
+    }
   }
 })

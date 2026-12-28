@@ -14,6 +14,7 @@
 #include "../../player/Player.hpp"
 #include "../../save/Compaction.hpp"
 #include "../../save/SaveController.hpp"
+#include "../../audio/Audio.hpp"
 #include "../PpGlyph.hpp"
 #include "InventoryMenu.hpp"
 
@@ -77,7 +78,7 @@ uint8_t refreshRows(CollectionMenu &m) {
 // Packed by cgfx-tools in lure_book.rs. Each detail bank has 128
 // creatures followed by 14 lure designs. A row is two display pages.
 constexpr uint8_t entries = 142;
-static_assert(lureItemLabels - lurePages == 851UL * 1024,
+static_assert(lureItemLabels - lurePages == 855UL * 1024,
               "Rebuild cgfx-tools and regenerate the illustrated journal");
 // Independent windows survive leaving a section, including a trip to storage.
 ListView guides[] = {{128,3,0,0}, {14,3,0,0}, {3,3,0,0}};
@@ -201,6 +202,7 @@ void openRoot() {
     worldMenu.choiceParty = 0;
     worldMenu.feedback = kFeedbackNone;
 }
+
 } // namespace
 
 void collectionMenuOpenStorage() {
@@ -235,7 +237,9 @@ uint8_t collectionMenuSelect(const CollectionMenu &m) {
 // relaxed AVR link pointed into instructions before the dispatch table.
 __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
     switch (static_cast<CollectionPage>(m.page)) {
-    case CollectionPage::Root: drawMenuFrame(lurePages,m.rootCursor); break;
+    case CollectionPage::Root:
+        drawMenuFrame(lurePages, m.rootCursor + (audio::isMuted() ? 851 : 0));
+        break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
         else drawMenuFrame(lurePages, 849 + m.feedback);
@@ -396,6 +400,8 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
     case CollectionPage::Root:
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Closed);
+        } else if (edges & INVENTORY_MENU_RIGHT) {
+            audio::setMuted(!audio::isMuted());
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.rootCursor > 0) --worldMenu.rootCursor;
         } else if (edges & INVENTORY_MENU_DOWN) {

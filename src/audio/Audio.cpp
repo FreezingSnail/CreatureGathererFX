@@ -34,16 +34,24 @@ namespace {
 MusicTrack current = MusicTrack_Overworld;
 uint8_t resultFrames = 0;
 bool ready = false;
+bool muted = false;
+bool savePaused = false;
 
 } // namespace
 
 void begin() {
     atm_synth_setup();
     ready = true;
+    savePaused = false;
+    if (muted) {
+        atm_fx_compact_pause();
+        return;
+    }
     playTrack(worldMusic(gameState.playerLocation));
 }
 
 void service() {
+    if (muted || savePaused) return;
     atm_fx_compact_service();
     // A defeat can warp home while the result cue plays. Resolve the live
     // location after the countdown, including on a warp or restored save.
@@ -53,24 +61,51 @@ void service() {
 }
 
 void playWorld() {
+    if (muted || savePaused) return;
     const MusicTrack next = worldMusic(gameState.playerLocation);
     if (next != current) playTrack(next);
 }
 
-void pause() { atm_fx_compact_pause(); }
+void pause() {
+    savePaused = true;
+    if (!muted) atm_fx_compact_pause();
+}
 
-void resume() { atm_fx_compact_resume(); }
+void resume() {
+    savePaused = false;
+    if (muted) return;
+    atm_fx_compact_resume();
+}
 
 void stop() {
     ready = false;
+    savePaused = false;
     resultFrames = 0;
     atm_fx_compact_stop();
 }
 
-bool isPaused() { return atm_fx_compact_is_paused() != 0; }
+bool isPaused() { return muted || savePaused || atm_fx_compact_is_paused() != 0; }
+bool isMuted() { return muted; }
+
+void setMuted(bool value) {
+    if (muted == value) return;
+    muted = value;
+    if (muted) {
+        // Victory and defeat cues are music streams too; muting cuts them.
+        resultFrames = 0;
+        if (ready && !savePaused) atm_fx_compact_pause();
+        return;
+    }
+    if (ready && !savePaused) {
+        atm_fx_compact_resume();
+        // Start the current region even if its id matches the last unmuted one:
+        // begin() may have happened while muted and intentionally skipped reads.
+        playTrack(worldMusic(gameState.playerLocation));
+    }
+}
 
 void playTrack(MusicTrack track) {
-    if (!ready) return;
+    if (!ready || muted || savePaused) return;
     resultFrames = 0;
     current = track;
     struct {
@@ -84,7 +119,7 @@ void playTrack(MusicTrack track) {
 }
 
 void playResult(MusicTrack track, uint8_t frames) {
-    if (!ready) return;
+    if (!ready || muted || savePaused) return;
     playTrack(track);
     resultFrames = frames;
 }

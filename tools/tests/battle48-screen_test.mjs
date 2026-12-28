@@ -255,7 +255,7 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(collection, /fillRectInBounds\(8, y, kNameMaxWidth, 8, WHITE\)/);
   assert.match(collection, /FRAME\(selected\)/);
   assert.match(collection, /kRootItems = 4;/);
-  assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor\)/);
+  assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor \+ \(audio::isMuted\(\) \? 851 : 0\)\)/);
   assert.match(collection, /drawMenuFrame\(menuPages, m.feedback\)/);
   // Feedback captions: every hard-coded character count equals the authored
   // string, so a rename cannot silently strip the tail of a message.
