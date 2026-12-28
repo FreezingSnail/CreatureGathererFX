@@ -65,7 +65,7 @@ AVR_FXTEST_DUNGEON_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flag
 # -fno-gcse compile-wide for shipping C++ (biug.12): measured whole-image
 # 29,532 -> 29,408 B program flash, SRAM unchanged 1,905 B; link flag below
 # retained so device-test links keep their matched profile.
-AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
+AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING -DCGFX_VM_CART_PROFILE
 # Measured on the full FX campaign with AVR GCC 7.3. Keep the Mini and
 # diagnostic profiles independent of the FX C++ size experiment.
 AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp -fno-shrink-wrap -fno-tree-loop-ivcanon
@@ -450,7 +450,7 @@ ARENA_DEMO_BUILD_DIR ?= build/arena-demo
 ARENA_DEMO_CART_DIR ?= $(ARENA_DEMO_BUILD_DIR)/isolated
 # Full shipping defaults plus the arena UI and the opt-in duel engine, so the
 # arena demo launches the current RPS duel spike from the existing bootstrap.
-ARENA_DEMO_CPP_FLAGS ?= $(filter-out -DCGFX_ARENA_SHIPPING,$(AVR_SHIPPING_CPP_FLAGS)) -DCGFX_ARENA_DEMO -DCGFX_DUEL_BATTLE
+ARENA_DEMO_CPP_FLAGS ?= $(filter-out -DCGFX_ARENA_SHIPPING -DCGFX_VM_CART_PROFILE,$(AVR_SHIPPING_CPP_FLAGS)) -DCGFX_ARENA_DEMO -DCGFX_DUEL_BATTLE
 ARENA_DEMO_FLASH_BUDGET ?= 29184
 
 arena-demo:

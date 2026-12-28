@@ -1238,6 +1238,94 @@ int main() {
                 "descending flag ids accepted");
     }
 
+    // Shipping cart profile (fsgc.2): Picker, PickerRegular, IfStation,
+    // ClearLure and Heals have no handler in the CGFX_VM_CART_PROFILE
+    // shipping VM, so the packed cart must fail closed at build time even
+    // in contexts where the full profile accepts them. The preserved
+    // commands (PickerStarter, Station, Heal, Xp, Move) stay usable.
+    {
+        auto cartValid = [](const Bytes& image, const Bytes& text,
+                            std::string& error) {
+            return validateWorldScriptProfile(image, text, error, kFlagCount,
+                                              kMaxFieldSources, true);
+        };
+        std::string cartError;
+        auto cartRejects = [&](const Bytes& image, const Bytes& text,
+                               const char* needle) {
+            require(!cartValid(image, text, cartError),
+                    "cart profile accepted a disabled opcode");
+            require(cartError.find(needle) != std::string::npos,
+                    "cart-profile rejection diagnostic mismatch");
+            std::cout << "  rejects (cart): " << cartError << '\n';
+        };
+        // Disabled commands in otherwise legal contexts (and behind a guard).
+        Bytes image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                                       {oc(EventOpcode::Picker),
+                                        oc(EventOpcode::End)})});
+        require(accepts(image), "full profile rejected picker fixture");
+        cartRejects(image, {0, 0}, "picker is disabled in the shipping cart profile");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                                       {oc(EventOpcode::PickerRegular),
+                                        oc(EventOpcode::End)})});
+        cartRejects(image, {0, 0},
+                    "picker regular is disabled in the shipping cart profile");
+        image = templateImage();
+        putLocal(image, 5,
+                 {makeRecord(2, 41, 1,
+                             {oc(EventOpcode::IfStation), 0, 4, 1,
+                              oc(EventOpcode::Stop), oc(EventOpcode::Station), 0,
+                              oc(EventOpcode::End)})});
+        cartRejects(image, {0, 0},
+                    "if station is disabled in the shipping cart profile");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                                       {oc(EventOpcode::ClearLure),
+                                        oc(EventOpcode::End)})});
+        cartRejects(image, {0, 0},
+                    "clear_lure is disabled in the shipping cart profile");
+        image = templateImage();
+        putBody(image, 2049,
+                {oc(EventOpcode::Heals), oc(EventOpcode::Xp),
+                 oc(EventOpcode::End)});
+        require(accepts(image), "full profile rejected wild_win heals/xp");
+        cartRejects(image, {0, 0},
+                    "heals is disabled in the shipping cart profile");
+        image = templateImage();
+        putBody(image, 2049,
+                {oc(EventOpcode::IfFlag), 0, 1, 1, oc(EventOpcode::Heals),
+                 oc(EventOpcode::Xp), oc(EventOpcode::End)});
+        cartRejects(image, {0, 0},
+                    "heals is disabled in the shipping cart profile");
+        // Preserved commands remain usable under the cart profile.
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                                       {oc(EventOpcode::PickerStarter),
+                                        oc(EventOpcode::End)})});
+        require(cartValid(image, {0, 0}, cartError),
+                "cart profile rejected picker starter");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1,
+                                       {oc(EventOpcode::Station), 0,
+                                        oc(EventOpcode::End)})});
+        require(cartValid(image, {0, 0}, cartError),
+                "cart profile rejected station");
+        image = templateImage();
+        putLocal(image, 5, {makeRecord(2, 41, 1, healEnd)});
+        require(cartValid(image, {0, 0}, cartError),
+                "cart profile rejected heal");
+        image = templateImage();
+        putBody(image, 2049, {oc(EventOpcode::Xp), oc(EventOpcode::End)});
+        require(cartValid(image, {0, 0}, cartError),
+                "cart profile rejected xp");
+        image = templateImage();
+        putBody(image, 2058,
+                {oc(EventOpcode::Move), 1, 8, oc(EventOpcode::End)});
+        require(cartValid(image, {0, 0}, cartError),
+                "cart profile rejected move");
+    }
+
     std::cout << "world-script-profile-test: event records, guards, contexts, "
                  "references, padding and text framing cases passed\n";
 }

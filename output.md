@@ -636,3 +636,36 @@ PASS: painted headroom mode 335 B, station 388, growth/menu 428, arena 581,
 shop 763 (test-sketch profile). Limit: full `dist/fxdata.bin` differs in tail
 (2,659,926 B prefix matches review); disk 16 GiB free, build/ 7.2 GiB
 (user-authorised over-budget). ~8 min active.
+
+## fsgc.2 VM cart-profile specialization (2026-12-28, ready-for-review)
+
+Changed: `src/vm/ScriptVM.cpp` (gate Picker/PickerRegular/IfStation/ClearLure/Heals
+cases under `#if !defined(CGFX_VM_CART_PROFILE)`; disabled opcode falls to default
+and ends body), `src/engine/world/World.cpp` (gate Picker/PickerRegular
+`LureZone::openPicker()` consumer), `Makefile` (`-DCGFX_VM_CART_PROFILE` in
+`AVR_SHIPPING_CPP_FLAGS`; filtered back out of `ARENA_DEMO_CPP_FLAGS`),
+`tools/check-world-script-profile.cpp` (cartProfile mode rejects the five opcodes;
+standalone checker always on), `tools/tests/world-script-profile_test.cpp`
+(cart-profile reject cases + preserved-command accept cases, in `make
+test-world-script-profile`). Preserved Move/PickerStarter/Station/Heal/Xp.
+Pre-existing dirty hunks untouched (incl. ScriptVM GiveLure-random).
+
+Numbers (sound-on, BUILD_DIR=build): control `make ram` 29,674 flash / 1,947 SRAM
+(reproduces c6e6a82 baseline on dirty tree) -> candidate 29,574 / 1,947.
+Net -100 B flash, 0 SRAM. Flash free 122 B; still 28 B short of 150 B reserve —
+needs sibling savings (.3/.4/.6/.7) to pass combined.
+runBody symbol 0x2d2 -> 0x26c in candidate ELF.
+
+Checks:
+- `make test-world-script-profile` PASS (incl. 6 new cart rejects)
+- `make world-script-profile-check` PASS on current generated cart (2060 slots, zero disabled uses)
+- `make testvm` PASS 13,745/0 (full fixtures, un-gated VM)
+- `make test` PASS 6,117/0 (incl. WORLD_TEST World.cpp compile)
+- `make ram` control/candidate above. No `make test_scripts` target exists; script_tests run via `testvm`.
+
+Limits: shipping-specialized VM proven by whole-image link + build-time profile
+rejection; fxtest profiles intentionally do not define CGFX_VM_CART_PROFILE, so
+no device suite exercises the gated binary and test_stack was not run (paths only
+shrank, no new calls/locals). No map/data/RNG/input substitution. Mini inherits the
+define via shipping flags against the same validated scripts.bin; not separately built.
+Wall time ~12 min active. Control ELF kept at build/fsgc2-control.elf.

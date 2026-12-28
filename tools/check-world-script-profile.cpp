@@ -70,6 +70,12 @@ std::size_t activeFlagCount = kFlagCount;
 // fixtures; main() reads the generated fieldSources.txt count so every
 // compiled Field operand names an actually packed source (not merely <= 15).
 std::size_t activeFieldSourceCount = kMaxFieldSources;
+// Shipping cart profile (CreatureGathererFX-fsgc.2): the shipping FX/Mini
+// VM is built with CGFX_VM_CART_PROFILE and omits Picker, PickerRegular,
+// IfStation, ClearLure and Heals, so the packed cart must not use them at
+// all. The standalone checker always runs in this mode; host fixtures call
+// validateWorldScriptProfile with cartProfile=false to keep full coverage.
+bool activeCartProfile = false;
 
 enum class Trigger : uint8_t {
     Stand,
@@ -389,6 +395,17 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                           "unsupported opcode " + std::to_string(raw));
         }
         const EventOpcode opcode = static_cast<EventOpcode>(raw);
+        if (activeCartProfile &&
+            (opcode == EventOpcode::Picker ||
+             opcode == EventOpcode::PickerRegular ||
+             opcode == EventOpcode::IfStation ||
+             opcode == EventOpcode::ClearLure ||
+             opcode == EventOpcode::Heals)) {
+            return failAt(error, slot, commandOffset,
+                          std::string(opcodeName(opcode)) +
+                              " is disabled in the shipping cart profile "
+                              "(no handler in the shipping VM)");
+        }
         if (opcode == EventOpcode::End) {
             if (hasPending) {
                 return failAt(error, slot, pending.offset,
@@ -1330,7 +1347,8 @@ bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
                                 const std::vector<uint8_t>& text,
                                 std::string& error,
                                 std::size_t flagCount = kFlagCount,
-                                std::size_t fieldSourceCount = kMaxFieldSources) {
+                                std::size_t fieldSourceCount = kMaxFieldSources,
+                                bool cartProfile = false) {
     if (flagCount == 0 || flagCount > kMaxFlags) {
         error = "declared flag count " + std::to_string(flagCount) +
                 " is outside 1.." + std::to_string(kMaxFlags);
@@ -1344,6 +1362,7 @@ bool validateWorldScriptProfile(const std::vector<uint8_t>& image,
     }
     activeFlagCount = flagCount;
     activeFieldSourceCount = fieldSourceCount;
+    activeCartProfile = cartProfile;
     if (image.size() != kSlotCount * kSlotSize) {
         if (image.size() < kSlotCount * kSlotSize) {
             const std::size_t slot = image.size() / kSlotSize;
@@ -1527,7 +1546,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     if (!validateWorldScriptProfile(image, text, error, flagCount,
-                                    fieldSourceCount)) {
+                                    fieldSourceCount, true)) {
         std::cerr << "world-script-profile: " << error << '\n';
         return 1;
     }

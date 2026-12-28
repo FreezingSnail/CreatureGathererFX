@@ -61,11 +61,19 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::IfTrainer:
             passes = facts.trainer == *p++;
             break;
+// CGFX_VM_CART_PROFILE (shipping FX/Mini only): the packed cart is
+// re-decoded by tools/check-world-script-profile.cpp, which rejects
+// Picker/PickerRegular/IfStation/ClearLure/Heals outright, so those cases
+// are compiled out. A disabled opcode reaching this switch anyway falls
+// to default and ends the body (fails closed, no request/effect). Host
+// and device-test builds keep every handler for the full fixtures.
+#if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::IfStation:
             passes = LureStation::phase(p[0]) == p[1];
             FxReadCounter::transitionCurrent();
             p += 2;
             break;
+#endif
         case EventOpcode::IfAllCaptains:
             passes = allCaptainsCleared();
             break;
@@ -101,12 +109,16 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             return pending;
         case EventOpcode::Warp:
             return makeRequest(EventRequestKind::Warp, p[0], p[1]);
+#if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::Picker:
             return makeRequest(EventRequestKind::Picker);
+#endif
         case EventOpcode::PickerStarter:
             return makeRequest(EventRequestKind::PickerStarter);
+#if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::PickerRegular:
             return makeRequest(EventRequestKind::PickerRegular);
+#endif
         case EventOpcode::Train:
             return makeRequest(EventRequestKind::Train, *p);
         case EventOpcode::Field:
@@ -132,15 +144,19 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
         case EventOpcode::Heal:
             player.healParty();
             continue;
+#if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::Heals:
             BattleFlow::awardWildHeals();
             continue;
+#endif
         case EventOpcode::Xp:
             BattleFlow::awardWildXp(facts.foeLevel);
             continue;
+#if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::ClearLure:
             LureZone::clear();
             continue;
+#endif
         default:
             return pending;
         }

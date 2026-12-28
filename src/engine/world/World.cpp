@@ -858,13 +858,16 @@ void WorldEngine::interact() {
     // are deleted). Defeat recovery is script-owned since packet .11:
     // the native heal/start sequencing is deleted.
     const EventRequest request = localEvent(world, playerTile, targetTile);
+#if !defined(CGFX_VM_CART_PROFILE)
     if (request.kind == static_cast<uint8_t>(EventRequestKind::Picker) ||
                request.kind ==
                    static_cast<uint8_t>(EventRequestKind::PickerRegular)) {
         // Open the box on the selected lure's authored offer group; the P11
         // starter mode below picks the starter triple instead.
         LureZone::openPicker();
-    } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Station)) {
+    } else
+#endif
+    if (request.kind == static_cast<uint8_t>(EventRequestKind::Station)) {
         LureStation::open(request.a);
     } else if (request.kind == static_cast<uint8_t>(EventRequestKind::Field)) {
         FieldSource::action(request.a);
