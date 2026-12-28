@@ -682,3 +682,17 @@ Limits: host chest test exercises the byte path only; AVR word path proven on de
 
 ### CreatureGathererFX-fsgc.5 — verified integrated control (ready-for-review, verification only, no code change)
 Fresh sound-on `make ram` (BUILD_DIR=build) on current dirty tree (pre-existing flag/give-lure/fxdata hunks accounted, none added): **29,444 flash / 1,929 static** (acceptance ≤29,546/≤2,160 ✓); 252 B flash free = **102 B above 150 reserve**; music catalog 178/0. Hashes: ELF `3dbb341a…9193`, HEX `756e2f78…31bd`, FX `af143ebd…c539` (unchanged since .1, no placeholder ranges). Checks: make test 6,117/0, testvm 13,745/0, world-script-profile-check valid (2060 slots/184 flags), test-open-bay PASS; device: test_save 529/0, test_save_flags 74/0, test_save_cuts 10,709/0, test_journal_boot 288/0, test_fossil_journey 28/0, test_scripts 104/0; audio-smoke 379/0 (underruns=0); painted stack min 353 B (mode), station 408, menu/growth 446, arena 599, shop 758. `../Open-Bay-Review/play.sh --check` OK ×4 before/after. Scripted walks kept (Move preserved in .2 profile). Limits: test_stack sketch profile not shipping ELF; Ardens only, no hardware. Doc: docs/planning/2026-12-28-open-bay-control.md §fsgc.5. Logs/ELF: build/studies/fsgc5/. Bead left open, uncommitted.
+
+## 2026-12-28 Open Bay takeover and packed savings
+
+Direct subagents prepared changes in isolation. Integrated early healing,
+ferry return gates, Trail Club music, baked dialogue, music lookup, growth,
+XP, duel assets, Seen Habitat, the Shellstone path and walking cadence.
+See docs/planning/2026-12-28-packed-savings.md and the walk profile.
+Stale door-size and sign expectations were corrected. Ran cache tests with
+the native executable on PATH because overriding CGFX_TOOLS bypassed the
+test shim. The first packed run left three padding bytes for a 34-byte
+playtest tag. Aligned the final badge block and reran the full check.
+Gate 20261228T222745Z-6780 passed with sound, 61 suites and 29,098 program
+bytes, 1,928 static bytes. Suite report and compile-all passed. Only scoped
+changes staged. Existing local map, guide, editor and trainer work remain.
