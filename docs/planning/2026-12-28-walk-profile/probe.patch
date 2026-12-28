@@ -1,0 +1,245 @@
+diff --git a/src/engine/world/World.cpp b/src/engine/world/World.cpp
+index e936000..f6af045 100644
+--- a/src/engine/world/World.cpp
++++ b/src/engine/world/World.cpp
+@@ -387,6 +387,8 @@ void stepScriptMove(WorldTransient &world) {
+ uint8_t movementButtons() {
+ #ifdef TEST
+     return worldMovementButtons();
++#elif defined(CGFX_WORLD_WALK_PROFILE)
++    return arduboy.currentButtonState;
+ #else
+     return static_cast<uint8_t>(
+         Arduboy2Core::buttonsState() &
+diff --git a/tst/fxdatatest/test_world_player.ino b/tst/fxdatatest/test_world_player.ino
+index 880fcc3..5b31583 100644
+--- a/tst/fxdatatest/test_world_player.ino
++++ b/tst/fxdatatest/test_world_player.ino
+@@ -12,6 +12,9 @@
+ #include "fxtest.hpp"
+ #include "frame_budget_test.hpp"
+ #include "stack_test.hpp"
++#if defined(CGFX_WORLD_WALK_PROFILE)
++#include "world_walk_profile_test.hpp"
++#endif
+
+ // WorldEngine::runMap reaches the world VM; the shipping sketch defines this
+ // global, so this suite must too once it drives a world frame.
+@@ -71,6 +74,11 @@ uint8_t countRng(uint8_t, uint8_t) {
+ void setup() {
+     fxTestSetup();
+     FxTest test;
++#if defined(CGFX_WORLD_WALK_PROFILE)
++    world_walk_profile_detail::run(test);
++    test.report(F("test_world_player"));
++    return;
++#endif
+     test.expectEq(worldPlayerSpritesWidth, 16, F("player width"));
+     test.expectEq(worldPlayerSpritesHeight, 16, F("player height"));
+     test.expectEq(worldPlayerSpritesFrames, 12, F("four directions times three poses"));
+--- /dev/null
++++ b/tst/fxdatatest/world_walk_profile_test.hpp
+@@ -0,0 +1,203 @@
++#pragma once
++
++// Opt-in matched world-frame profiler for fsgc.33. Compile only with
++// CGFX_WORLD_WALK_PROFILE and FXTEST_AUDIO=1. Each pass streams one metric
++// during frame slack and retains a worst-case sample per phase.
++#include "src/audio/Audio.hpp"
++#include "src/engine/menu/InventoryMenu.hpp"
++#include "src/engine/world/FieldSource.hpp"
++#include "src/engine/world/LureStation.hpp"
++#include "src/lib/FxReadCounter.hpp"
++
++namespace world_walk_profile_detail {
++
++constexpr uint8_t SAMPLE_COUNT = 64;
++enum Metric : uint8_t { WholeFrame, Update, Raster, DisplaySpi, AudioService };
++
++static uint16_t phaseWorst[16];
++
++inline void waitForFrame() {
++    while (!arduboy.nextFrame()) {}
++}
++
++inline void setupWorld(uint16_t position) {
++    gameState.state = GameState_t::WORLD;
++    gameState.playerLocation = position;
++    dialogMenu.clear();
++    WorldEngine::init(worldState());
++    WorldEngine::loadMap(worldState(), 0, 0);
++    arduboy.currentButtonState = 0;
++    arduboy.previousButtonState = 0;
++}
++
++inline void warmAudio() {
++    audio::stop();
++    audio::begin();
++    for (uint8_t i = 0; i < 16; ++i) {
++        waitForFrame();
++        FX::display(CLEAR_BUFFER);
++        audio::service();
++    }
++}
++
++inline uint8_t drawWorld() {
++    const uint8_t rowsRead = drawMapFast(worldState());
++    drawPlayer(worldState());
++    LureZone::drawOverlay();
++    LureStation::drawOverlay();
++    FieldSource::drawOverlay();
++    drawShopMenu();
++#if CGFX_DIALOG_QUEUE_ENABLED
++    if (dialogMenu.peek()) dialogMenu.drawPopMenu();
++#endif
++    return rowsRead;
++}
++
++inline const __FlashStringHelper *metricName(Metric metric) {
++    switch (metric) {
++    case WholeFrame: return F("frame");
++    case Update: return F("update");
++    case Raster: return F("render_incl_blit");
++    case DisplaySpi: return F("display_spi");
++    case AudioService: return F("audio_service");
++    }
++    return F("unknown");
++}
++
++inline uint16_t delta(uint32_t start, uint32_t end) {
++    return static_cast<uint16_t>(end - start);
++}
++
++inline void measure(FxTest &test, const __FlashStringHelper *mode,
++                    uint8_t buttons, uint16_t start, uint16_t expectedEnd,
++                    Metric selected) {
++    uint8_t phaseBins[16] = {};
++    uint8_t maskBins[5] = {}; // view masks 0, 8, 32, 64, 128
++    uint8_t rows4 = 0, rows5 = 0, metadataMax = 0, audioMax = 0;
++    uint16_t missed = 0;
++    uint32_t wholeTotal = 0, selectedTotal = 0;
++    memset(phaseWorst, 0, sizeof(phaseWorst));
++
++    setupWorld(start);
++    warmAudio();
++    setupWorld(start);
++    drawMapFast(worldState());
++    FX::display(CLEAR_BUFFER);
++    for (uint8_t i = 0; i < SAMPLE_COUNT; ++i) {
++        waitForFrame();
++        arduboy.currentButtonState = buttons;
++        arduboy.previousButtonState = buttons;
++        FxReadCounter::resetFrame();
++
++        const uint32_t wholeStart = micros();
++        const uint32_t updateStart = micros();
++        WorldEngine::runMap(worldState());
++        const uint32_t updateEnd = micros();
++#if defined(FX_READ_COUNTER) || defined(DEBUG)
++        FxReadCounter::markUpdate();
++#endif
++
++        const uint32_t rasterStart = micros();
++        const uint8_t rowsRead = drawWorld();
++        const uint32_t rasterEnd = micros();
++#if defined(FX_READ_COUNTER) || defined(DEBUG)
++        FxReadCounter::renderExact(rowsRead);
++#endif
++
++        const uint32_t displayStart = micros();
++        FX::display(CLEAR_BUFFER);
++        const uint32_t displayEnd = micros();
++        const uint32_t audioStart = micros();
++        audio::service();
++        const uint32_t audioEnd = micros();
++        const uint32_t wholeEnd = audioEnd;
++
++        const uint16_t wholeUs = delta(wholeStart, wholeEnd);
++        const uint16_t updateUs = delta(updateStart, updateEnd);
++        const uint16_t rasterUs = delta(rasterStart, rasterEnd);
++        const uint16_t displayUs = delta(displayStart, displayEnd);
++        const uint16_t audioUs = delta(audioStart, audioEnd);
++        uint16_t observed = wholeUs;
++        if (selected == Update) observed = updateUs;
++        else if (selected == Raster) observed = rasterUs;
++        else if (selected == DisplaySpi) observed = displayUs;
++        else if (selected == AudioService) observed = audioUs;
++
++        // Stream outside the measured interval, during frame slack.
++        if (!i) Serial.print(F("walk_profile_samples="));
++        else Serial.print(',');
++        Serial.print(observed);
++        if (i + 1 == SAMPLE_COUNT) Serial.println();
++        wholeTotal += wholeUs;
++        selectedTotal += observed;
++        if (wholeUs > frame_budget_test_detail::FRAME_BUDGET_US) ++missed;
++
++        const uint8_t phase = worldState().motion.step & 15;
++        ++phaseBins[phase];
++        if (observed > phaseWorst[phase]) phaseWorst[phase] = observed;
++        const uint8_t mask = WorldEngine::view(worldState()).mask;
++        if (mask == 0) ++maskBins[0];
++        else if (mask == 8) ++maskBins[1];
++        else if (mask == 32) ++maskBins[2];
++        else if (mask == 64) ++maskBins[3];
++        else if (mask == 128) ++maskBins[4];
++        if (rowsRead == 4) ++rows4;
++        if (rowsRead == 5) ++rows5;
++        if (FxReadCounter::count() > metadataMax) metadataMax = FxReadCounter::count();
++        if (FxReadCounter::audioCount() > audioMax) audioMax = FxReadCounter::audioCount();
++#if defined(FX_READ_COUNTER) || defined(DEBUG)
++        test.expectEq(FxReadCounter::framePassed(), true, F("profile frame read accounting"));
++#endif
++    }
++
++    uint8_t phasesSeen = 0;
++    for (uint8_t i = 0; i < 16; ++i) if (phaseBins[i]) ++phasesSeen;
++    const uint8_t expectedPhases = buttons ? 16 : 1;
++    test.expectEq(phasesSeen, expectedPhases, F("profile covers expected scroll phases"));
++    test.expectEq(WorldEngine::location(), expectedEnd, F("profile follows the matched route"));
++
++    Serial.print(F("walk_profile mode=")); Serial.print(mode);
++    Serial.print(F(" metric=")); Serial.print(metricName(selected));
++    Serial.print(F(" start=")); Serial.print(static_cast<uint8_t>(start));
++    Serial.print(','); Serial.print(static_cast<uint8_t>(start >> 8));
++    Serial.print(F(" end=")); Serial.print(static_cast<uint8_t>(WorldEngine::location()));
++    Serial.print(','); Serial.print(static_cast<uint8_t>(WorldEngine::location() >> 8));
++    Serial.print(F(" frames=")); Serial.print(SAMPLE_COUNT);
++    Serial.print(F(" missed_52fps=")); Serial.print(selected == WholeFrame ? missed : 0);
++    Serial.print(F(" rows4=")); Serial.print(rows4);
++    Serial.print(F(" rows5=")); Serial.print(rows5);
++    Serial.print(F(" phase_counts="));
++    for (uint8_t i = 0; i < 16; ++i) { if (i) Serial.print(','); Serial.print(phaseBins[i]); }
++    Serial.print(F(" masks="));
++    for (uint8_t i = 0; i < 5; ++i) { if (i) Serial.print(','); Serial.print(maskBins[i]); }
++    Serial.print(F(" metadata_max=")); Serial.print(metadataMax);
++    Serial.print(F(" audio_reads_max=")); Serial.println(audioMax);
++
++    Serial.print(F("walk_profile_phase_worst="));
++    for (uint8_t i = 0; i < 16; ++i) {
++        if (i) Serial.print(',');
++        Serial.print(phaseWorst[i]);
++    }
++    Serial.println();
++    const uint32_t shareTenths = wholeTotal ? (selectedTotal * 1000u) / wholeTotal : 0;
++    Serial.print(F("walk_profile_share_pct="));
++    Serial.print(static_cast<uint16_t>(shareTenths / 10u));
++    Serial.print('.'); Serial.println(static_cast<uint8_t>(shareTenths % 10u));
++}
++
++inline void run(FxTest &test) {
++    // The five cells in both directions are walkable in the authored map.
++    // RIGHT crosses the x=80 chunk/camera row; DOWN crosses y=80. Every metric
++    // pass restarts at the same (76,76) tile and uses the same held input.
++    const uint16_t start = To1D(76, 76);
++    const Metric metrics[] = {WholeFrame, Update, Raster, DisplaySpi, AudioService};
++    const __FlashStringHelper *modes[] = {F("idle"), F("horizontal-right"), F("vertical-down")};
++    const uint8_t buttons[] = {0, RIGHT_BUTTON, DOWN_BUTTON};
++    const uint16_t ends[] = {start, To1D(80, 76), To1D(76, 80)};
++    for (uint8_t mode = 0; mode < 3; ++mode)
++        for (uint8_t metric = 0; metric < sizeof(metrics) / sizeof(metrics[0]); ++metric)
++            measure(test, modes[mode], buttons[mode], start, ends[mode], metrics[metric]);
++    audio::stop();
++}
++
++} // namespace world_walk_profile_detail
