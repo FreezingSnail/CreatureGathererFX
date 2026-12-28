@@ -375,13 +375,18 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
             if (edges & INVENTORY_MENU_LEFT) edges |= INVENTORY_MENU_B;
             if (edges & INVENTORY_MENU_RIGHT) edges |= INVENTORY_MENU_A;
         }
-        if (edges & INVENTORY_MENU_B) {
-            if (depth) --depth;
-            else worldMenu.page = uint8_t(party ? Page::Root : Page::Sections);
-        } else if (edges & INVENTORY_MENU_A) {
-            if (party ? player.party[i].occupied() :
-                discovery(i + (worldMenu.feedback ? 128 : 0)) == 2)
+        if (edges & (INVENTORY_MENU_A | INVENTORY_MENU_B)) {
+            const uint8_t access = party ? (player.party[i].occupied() ? 2 : 0) :
+                discovery(i + (worldMenu.feedback ? 128 : 0));
+            if (edges & INVENTORY_MENU_B) {
+                if (!depth) worldMenu.page = uint8_t(party ? Page::Root : Page::Sections);
+                else depth = access == 1 ? 0 : depth - 1;
+            } else if (access == 1) {
+                // Seen creatures can only toggle the Habitat and recruit hint.
+                depth = depth ? 0 : 2;
+            } else if (access) {
                 depth = depth == (party ? 1 : 4) ? 0 : depth + 1;
+            }
         } else if (!depth && (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT)))
             listViewMove(view, edges & INVENTORY_MENU_RIGHT ? 10 : -10);
         else if (!depth && (edges & (INVENTORY_MENU_UP | INVENTORY_MENU_DOWN)))

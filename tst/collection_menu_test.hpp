@@ -251,8 +251,14 @@ void CollectionMenuTest(TestSuite &suite) {
     recordSeen(2);
     press(INVENTORY_MENU_DOWN);
     press(INVENTORY_MENU_DOWN);
-    press(INVENTORY_MENU_A);
-    test.assert(render(), rows + (entries + 2) * 256, "seen species shows only the seen row");
+    const uint8_t exitKeys[] = {INVENTORY_MENU_A, INVENTORY_MENU_B,
+                                INVENTORY_MENU_LEFT, INVENTORY_MENU_RIGHT};
+    for (uint8_t key : exitKeys) {
+        press(INVENTORY_MENU_A);
+        test.assert(render(), profiles + (entries + 2) * 1024, "seen opens only Habitat");
+        press(key);
+        test.assert(render(), rows + (entries + 2) * 256, "seen exits directly to row");
+    }
     press(INVENTORY_MENU_DOWN);
     test.assert(render(), rows + (2 * entries + 3) * 256, "scroll reveals owned fourth species");
     for (uint8_t page = 0; page < 4; ++page) {

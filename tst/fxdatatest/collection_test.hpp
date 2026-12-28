@@ -568,10 +568,16 @@ void test_collection(FxTest &test) {
     test.expectEq(frameSum(), swappedSum,
                   F("post-swap list frame pixels carry the new party mark"));
 
+    // Lower and upper species share each status byte in the checkpoint.
+    recordSeen(41);
+    recordSeen(127);
     // Save the swap, reload it, and the party page shows the saved trio.
     test.expectEq(static_cast<uint8_t>(save(saveState)),
                   static_cast<uint8_t>(SaveStep::Done), F("picker swap saves"));
+    worldProgress() = {};
     test.expectEq(storeBoot(saveState), true, F("picker swap reboots"));
+    test.expectEq(speciesStatus(41), 'S', F("seen 42"));
+    test.expectEq(speciesStatus(127), 'S', F("seen 128"));
     test.expectEq(saveState.partySlots[0], sA, F("reloaded slot 1 is dup A"));
     test.expectEq(saveState.partySlots[1], sB, F("reloaded slot 2 is dup B"));
     test.expectEq(saveState.partySlots[2], sC, F("reloaded slot 3 is the incoming"));

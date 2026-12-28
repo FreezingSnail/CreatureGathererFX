@@ -4,6 +4,8 @@
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/lib/FxRead.hpp"
 #include "src/save/SaveFile.hpp"
+#include "src/save/Compaction.hpp"
+#include "src/creature/LevelCurve.hpp"
 
 extern SaveFile saveState;
 
@@ -26,6 +28,7 @@ static bool sameFrame(uint16_t frame) {
 void setup() {
     fxTestSetup();
     FxTest test;
+    storeFresh();
     pressMenu(INVENTORY_MENU_B);
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Status,true,F("party status"));
@@ -35,17 +38,68 @@ void setup() {
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Sections,true,F("sections"));
     pressMenu(INVENTORY_MENU_A);
+    // #042 is zero-based ID 41. Also check ID 42 and the shared progress
+    // bytes at the 63/64 boundary and the last species.
+    const uint8_t ids[] = {0, 41, 42, 63, 64, 127};
+    const uint8_t exits[] = {INVENTORY_MENU_A, INVENTORY_MENU_B,
+                             INVENTORY_MENU_LEFT, INVENTORY_MENU_RIGHT};
+    uint8_t cursor = 0;
+    for (uint8_t id : ids) {
+        while (cursor < id) {
+            collectionMenuWorldInput(INVENTORY_MENU_DOWN, true, player.inventory);
+            ++cursor;
+        }
+        pressMenu(INVENTORY_MENU_A);
+        test.expectEq(sameFrame(9 + id) || sameFrame(151 + id), false, F("unknown hidden"));
+        recordSeen(id);
+        for (uint8_t key : exits) {
+            pressMenu(INVENTORY_MENU_A);
+            test.expectEq(sameFrame(151 + id), true, F("seen habitat"));
+            pressMenu(key);
+            test.expectEq(sameFrame(9 + id) || sameFrame(151 + id) ||
+                          sameFrame(293 + id) || sameFrame(435 + id), false, F("seen returns"));
+        }
+    }
+    // Both chains retain the source and target after evolution and release.
+    for (uint8_t id = 0; id <= 64; id += 64) {
+        StoreRecord source = {};
+        source.id = id;
+        source.exp = LEVEL_EXP_CAP;
+        source.attackMask = 1;
+        test.expectEq(storeWrite(0, source) && storeEvolve(0) && storeRemove(0),
+                      true, F("evolve and release"));
+    }
+    saveBegin();
+    for (uint16_t step = 0; step < 256 && saveInProgress(); ++step) {
+        saveStepAdvance(saveState);
+        FX::waitWhileBusy();
+    }
+    worldProgress() = {};
+    test.expectEq(storeBoot(saveState), true, F("journal reboot"));
+    for (uint8_t id : ids) {
+        const bool owned = id == 0 || id == 64;
+        test.expectEq(speciesStatus(id), owned ? 'O' : 'S', F("history restored"));
+        if (owned) test.expectEq(speciesStatus(id + 1), 'O', F("released target owned"));
+    }
     pressMenu(INVENTORY_MENU_A);
-    test.expectEq(sameFrame(9),false,F("unknown locked"));
-    recordSeen(0);
-    pressMenu(INVENTORY_MENU_A);
-    test.expectEq(sameFrame(9),false,F("seen locked"));
-    recordOwned(0);
-    pressMenu(INVENTORY_MENU_A);
-    test.expectEq(sameFrame(9),true,F("owned note"));
-    pressMenu(INVENTORY_MENU_A);
-    test.expectEq(sameFrame(151),true,F("habitat"));
-    for (uint8_t i=0;i<3;++i) pressMenu(INVENTORY_MENU_B);
+    test.expectEq(sameFrame(151 + 127), true, F("reloaded seen habitat"));
+    pressMenu(INVENTORY_MENU_B);
+    for (uint8_t i = 0; i < 127; ++i)
+        collectionMenuWorldInput(INVENTORY_MENU_UP, true, player.inventory);
+    cursor = 0;
+    for (uint8_t id : ids) {
+        while (cursor < id) {
+            collectionMenuWorldInput(INVENTORY_MENU_DOWN, true, player.inventory);
+            ++cursor;
+        }
+        recordOwned(id);
+        for (uint8_t tab = 0; tab < 4; ++tab) {
+            pressMenu(tab ? INVENTORY_MENU_RIGHT : INVENTORY_MENU_A);
+            test.expectEq(sameFrame(9 + 142 * tab + id), true, F("owned tabs"));
+        }
+        pressMenu(INVENTORY_MENU_A);
+    }
+    pressMenu(INVENTORY_MENU_B);
     pressMenu(INVENTORY_MENU_DOWN);
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Lures,true,F("lures"));
