@@ -65,6 +65,14 @@ inline void OpenBayTest(TestRunner &runner) {
             todo.pop();
             for (auto q : incoming[p]) if (!back[q]) { back[q] = true; todo.push(q); }
         }
+        // The north side of the beacon connects to Pella's approach.
+        // The shoreline west and south of the former bush stays solid.
+        for (const auto cell : {To1D(38,74), To1D(26,76), To1D(29,76), To1D(36,81)})
+            test.assert(bool(seen[cell] && back[cell]), cleared >= 1,
+                        "Shellstone crossing, waterfront and club round trip");
+        for (const auto cell : {To1D(25,76), To1D(26,77), To1D(27,77)})
+            test.assert(TileProps::hasTileProp(tiles[cell], TileProps::PROP_WALKABLE), false,
+                        "shoreline and beacon remain solid");
         if (cleared >= 1)
             test.assert(bool(back[To1D(21,74)]), true, "west ferry landing has a route home");
         if (cleared >= 5)
