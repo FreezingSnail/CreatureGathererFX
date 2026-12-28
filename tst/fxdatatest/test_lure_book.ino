@@ -16,10 +16,10 @@ static void pressMenu(uint8_t button) {
 }
 
 // Compare against the packed frame without keeping a second framebuffer.
-static bool sameFrame(uint16_t frame) {
+static bool sameFrame(uint16_t frame, uint24_t bank = lurePages) {
     uint8_t bytes[16];
     for (uint16_t start=0; start<1024; start+=sizeof(bytes)) {
-        FX::readDataBytes(lurePages + (static_cast<uint24_t>(frame)<<10) + start, bytes, sizeof(bytes));
+        FX::readDataBytes(bank + (static_cast<uint24_t>(frame)<<10) + start, bytes, sizeof(bytes));
         if (memcmp(bytes, Arduboy2Base::sBuffer + start, sizeof(bytes))) return false;
     }
     return true;
@@ -37,6 +37,15 @@ void setup() {
     pressMenu(INVENTORY_MENU_DOWN);
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Sections,true,F("sections"));
+    pressMenu(INVENTORY_MENU_RIGHT);
+    test.expectEq(sameFrame(0, questEmpty), true, F("empty questbook"));
+    pressMenu(INVENTORY_MENU_B);
+    saveState.flags[questStartBit >> 3] |= 1u << (questStartBit & 7);
+    pressMenu(INVENTORY_MENU_RIGHT);
+    test.expectEq(sameFrame(0, questPages + questPagesCount * 8), true, F("started quest"));
+    pressMenu(INVENTORY_MENU_RIGHT);
+    test.expectEq(sameFrame(0, questPages + questPagesCount * 8), true, F("single quest"));
+    pressMenu(INVENTORY_MENU_B);
     pressMenu(INVENTORY_MENU_A);
     // #042 is zero-based ID 41. Also check ID 42 and the shared progress
     // bytes at the 63/64 boundary and the last species.

@@ -410,3 +410,7 @@ source = { raw = "fxdata/generated/duelBadges.bin" }
 [[entry]]
 name = "questStarts"
 source = { raw = "fxdata/generated/questStarts.bin" }
+
+[[entry]]
+name = "questEmpty"
+source = { raw = "fxdata/generated/questEmpty.bin" }

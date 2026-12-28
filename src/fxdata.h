@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xa591;
-constexpr uint24_t FX_DATA_BYTES = 5893808;
+constexpr uint16_t FX_DATA_PAGE  = 0xa58d;
+constexpr uint24_t FX_DATA_BYTES = 5894832;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -955,5 +955,6 @@ constexpr uint24_t duelChoices = 0x2CE542;
 constexpr uint24_t trainerReplies = 0x59E542;
 constexpr uint24_t duelBadges = 0x59EE00;
 constexpr uint24_t questStarts = 0x59EE78;
+constexpr uint24_t questEmpty = 0x59EEB0;
 constexpr uint8_t questStartBit = 184;
 constexpr uint8_t questPagesCount = 56;

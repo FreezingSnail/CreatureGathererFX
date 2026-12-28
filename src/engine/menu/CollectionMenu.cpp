@@ -178,20 +178,33 @@ CollectionMenu worldMenu;
 constexpr uint8_t questCount = questPagesCount;
 constexpr uint8_t questStride = 8;
 constexpr uint24_t questCards = questPages + questCount * questStride;
-void openQuest(uint8_t index) {
+bool openQuest(uint8_t index) {
     uint8_t row[questStride];
     FxRead::bytes(questPages + index * questStride, row, sizeof(row));
     FxReadCounter::transitionCurrent();
+    bool completed = row[1] != 255;
     uint8_t card = row[0];
     for (uint8_t i = 1; i < questStride; ++i) {
         const uint8_t id = row[i];
-        if (id >= STORY_FLAG_BYTES * 8 ||
-            !(saveState.flags[id >> 3] & (1u << (id & 7)))) break;
+        if (id == 255) break;
+        if (id >= STORY_FLAG_BYTES * 8 || !(saveState.flags[id >> 3] & (1u << (id & 7)))) {
+            completed = false;
+            break;
+        }
         ++card;
     }
+    const uint8_t start = questStartBit + index;
+    if (!completed && !(saveState.flags[start >> 3] & (1u << (start & 7)))) return false;
     worldMenu.page = uint8_t(Page::Quests);
     worldMenu.view.cursor = index;
     worldMenu.slotCursor = card;
+    return true;
+}
+
+void seekQuest(int8_t index, int8_t direction, uint8_t remaining) {
+    for (; index >= 0 && index < questCount; index += direction) {
+        if (openQuest(index) && --remaining == 0) break;
+    }
 }
 
 void openRoot() {
@@ -244,7 +257,8 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
         if (m.rootCursor == kRootBook) drawSections(m);
         else drawMenuFrame(lurePages, 849 + m.feedback);
         break;
-    case Page::Quests: drawMenuFrame(questCards, m.slotCursor); break;
+    case Page::Quests: if (m.view.cursor == 255) drawMenuFrame(questEmpty, 0);
+        else drawMenuFrame(questCards, m.slotCursor); break;
     case Page::Party:
     case Page::Status:
     case Page::Lures:
@@ -344,19 +358,22 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = uint8_t(Page::Sections);
             worldMenu.slotCursor = 0;
-        } else if ((edges & INVENTORY_MENU_LEFT) && index)
-            openQuest(index > 10 ? index - 10 : 0);
-        else if ((edges & INVENTORY_MENU_RIGHT) && index + 1 < questCount)
-            openQuest(index + 10 < questCount ? index + 10 : questCount - 1);
-        else if ((edges & INVENTORY_MENU_UP) && index) openQuest(index - 1);
-        else if ((edges & INVENTORY_MENU_DOWN) && index + 1 < questCount) openQuest(index + 1);
+        } else if (index != 255) {
+            if (edges & INVENTORY_MENU_LEFT) seekQuest(index - 1, -1, 10);
+            else if (edges & INVENTORY_MENU_RIGHT) seekQuest(index + 1, 1, 10);
+            else if (edges & INVENTORY_MENU_UP) seekQuest(index - 1, -1, 1);
+            else if (edges & INVENTORY_MENU_DOWN) seekQuest(index + 1, 1, 1);
+        }
         return true;
     }
     case Page::Sections:
         if (edges & INVENTORY_MENU_B) worldMenu.page = uint8_t(Page::Root);
         else if (worldMenu.rootCursor == kRootBook && (edges & INVENTORY_MENU_RIGHT))
-            openQuest(0);
-        else if (edges & INVENTORY_MENU_A) {
+        {
+            worldMenu.page = uint8_t(Page::Quests);
+            worldMenu.view.cursor = 255;
+            seekQuest(0, 1, 1);
+        } else if (edges & INVENTORY_MENU_A) {
             if (worldMenu.rootCursor == kRootBook)
                 worldMenu.page = uint8_t(Page::Book) + worldMenu.feedback;
             else if (worldMenu.feedback)
