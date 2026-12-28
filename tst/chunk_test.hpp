@@ -56,7 +56,7 @@ void ChunkTest(TestSuite &suite) {
     test.assert(Chunk::scriptSlotAddr(base, 65), static_cast<uint24_t>(base + 8320),
                 "blob65 slot");
     // The bridge gate precedes the guide in the same chunk.
-    test.assert(sizeof(blob585), static_cast<size_t>(90), "town door and hints size");
+    test.assert(sizeof(blob585) <= Chunk::SCRIPT_SLOT_BYTES, true, "town door and hints fit");
     test.assert(sizeof(blob618), static_cast<size_t>(112), "bridge gate and guide size");
     test.assert(sizeof(blob611) <= Chunk::SCRIPT_SLOT_BYTES, true, "market and overlook fit");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),

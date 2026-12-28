@@ -66090,7 +66090,7 @@
    "id": 16,
    "x": 81,
    "y": 73,
-   "script": "on face; say {GATHER in grass.|Try a Dandelion|at the west box.|Cloud helps at Bay};"
+   "script": "on face; say {Rest house west.|Face the door: A.|Healer is inside,|on the left.}; say {GATHER in grass.|Try a Dandelion|at the west box.|Cloud helps at Bay};"
   },
   {
    "id": 20,
@@ -66354,13 +66354,13 @@
    "id": 99,
    "x": 75,
    "y": 73,
-   "script": "on stand; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 19 98;"
+   "script": "on stand; warp 19 98;"
   },
   {
    "id": 100,
    "x": 75,
    "y": 73,
-   "script": "on face; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 19 98;"
+   "script": "on face; warp 19 98;"
   },
   {
    "id": 101,
@@ -66378,13 +66378,13 @@
    "id": 103,
    "x": 83,
    "y": 72,
-   "script": "on stand; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 35 98;"
+   "script": "on stand; warp 35 98;"
   },
   {
    "id": 104,
    "x": 83,
    "y": 72,
-   "script": "on face; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 35 98;"
+   "script": "on face; warp 35 98;"
   },
   {
    "id": 105,
@@ -66402,13 +66402,13 @@
    "id": 107,
    "x": 53,
    "y": 74,
-   "script": "on stand; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 51 98;"
+   "script": "on stand; warp 51 98;"
   },
   {
    "id": 108,
    "x": 53,
    "y": 74,
-   "script": "on face; if !flag_beta_complete say {Beat the Trail|captain first}; if flag_beta_complete warp 51 98;"
+   "script": "on face; warp 51 98;"
   },
   {
    "id": 109,

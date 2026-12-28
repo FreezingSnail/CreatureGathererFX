@@ -52,8 +52,12 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(dialogMenu.peek(), true, F("clue0 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue0 empty bag"));
+    test.expectEq(dialogMenu.dialogCount, uint8_t(4), F("rest and recruitment pages"));
+    pressT(test); // rest house directions
+    pressT(test); // healer location
     pressT(test); // recruitment hint
     pressT(test); // dismiss
+    test.expectEq(dialogMenu.peek(), false, F("town sign dismissed"));
     Serial.print(F("clue0=")); Serial.println(readsClue0);
 
     // --- fresh-A crossing: quiet arrival ------------------------------------

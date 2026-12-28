@@ -236,41 +236,69 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(guide);
 
-    // The town building opens after the Trail captain. Both standing on
-    // the door and facing it should return the same warp.
-    Test doors("town building lock, stand priority and return");
+    Test doors("Starter buildings admit visitors before and after Trail");
     {
         ScriptVm vm = {};
         uint8_t slot[128];
-        if (loadSlot(doors, Chunk::chunkOfLocation(kDoorOut), slot)) {
-            uint8_t before[128];
-            std::memcpy(before, slot, sizeof(slot));
-            for (bool stand : {false, true}) {
-                const uint16_t here = stand ? kDoorOut : To1D(75, 74);
-                // Request both records in one slot to check stand priority.
-                const uint16_t target = stand ? To1D(77, 73) : kDoorOut;
-                resetState(here);
-                EventRequest request = vm.runLocal(slot, here, target, EventFacts());
-                assertClaimed(doors, request, "door claims the locked interaction");
-                assertRequest(doors, request, EventRequestKind::None, 0, 0, 0,
-                              "locked door has no warp");
-                doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
-                             "locked door explains the requirement");
-                doors.assert(textString(dialogText(0)).find("Beat the Trail") == 0,
-                             true, "locked door names the Trail");
-                dialogMenu.clear();
-                setFlagById(gameState, kFlagBetaComplete);
-                request = vm.runLocal(slot, here, target, EventFacts());
-                assertClaimed(doors, request, "unlocked door claims the interaction");
-                assertRequest(doors, request, EventRequestKind::Warp, 19, 98, 0,
-                              "door opens into the town interior");
-                doors.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
-                             "door priority suppresses the box hint");
-                doors.assert(gameState.playerLocation, here,
-                             "world applies the warp after dispatch");
+        struct Building { uint8_t x, y, insideX; };
+        for (const Building &door : {Building{75, 73, 19}, Building{83, 72, 35},
+                                     Building{53, 74, 51}}) {
+            const uint16_t outside = To1D(door.x, door.y);
+            const uint16_t mat = To1D(door.insideX, 99);
+            for (bool cleared : {false, true}) {
+                for (bool stand : {false, true}) {
+                    const uint16_t here = stand ? outside : To1D(door.x, door.y + 1);
+                    resetState(here);
+                    if (cleared) setFlagById(gameState, kFlagBetaComplete);
+                    if (!loadSlot(doors, Chunk::chunkOfLocation(outside), slot)) break;
+                    uint8_t before[128];
+                    std::memcpy(before, slot, sizeof(slot));
+                    // Gran Dot is another face record in the rest house door's chunk.
+                    const uint16_t face = stand && door.insideX == 19 ? To1D(77,73) : outside;
+                    const auto enter = vm.runLocal(slot, here, face, EventFacts());
+                    assertClaimed(doors, enter, "door claims interaction");
+                    assertRequest(doors, enter, EventRequestKind::Warp, door.insideX, 98, 0,
+                                  "enter from the street");
+                    doors.assert(dialogMenu.dialogCount, uint8_t(0), "door takes priority");
+                    doors.assert(std::memcmp(before, slot, sizeof(slot)), 0, "slot stays intact");
+                    if (!loadSlot(doors, Chunk::chunkOfLocation(mat), slot)) break;
+                    const auto exit = vm.runLocal(slot, stand ? mat : To1D(door.insideX, 98),
+                                                  mat, EventFacts());
+                    assertRequest(doors, exit, EventRequestKind::Warp, door.x, door.y + 1, 0,
+                                  "exit to the street");
+                }
             }
-            doors.assert(std::memcmp(before, slot, sizeof(slot)), 0,
-                         "door execution leaves the slot intact");
+        }
+        for (uint8_t starter : {0, 3, 6}) {
+            for (const uint16_t healer : {To1D(17,97), To1D(18,9)}) {
+                resetState(healer + 256);
+                player = Player();
+                player.party[0].id = starter;
+                player.party[0].level = 3;
+                player.party[0].hp = 12;
+                setFlagById(gameState, kFlagGift);
+                setFlagById(gameState, kFlagStarted);
+                saveState.progress = {};
+                for (bool afterWren : {false, true}) {
+                    if (afterWren) {
+                        const uint16_t wren = To1D(61, 73);
+                        if (!loadSlot(doors, Chunk::chunkOfLocation(wren), slot)) break;
+                        dialogMenu.clear();
+                        const auto battle = vm.runLocal(slot, wren + 256, wren, EventFacts());
+                        doors.assert(battle.kind, uint8_t(EventRequestKind::Train), "Wren encounter");
+                        if (battle.kind != uint8_t(EventRequestKind::Train)) break;
+                        progressBit(battle.a, true);
+                    }
+                    for (uint8_t hp : {0, 4}) {
+                        player.creatureHPs[0] = hp;
+                        if (!loadSlot(doors, Chunk::chunkOfLocation(healer), slot)) break;
+                        dialogMenu.clear();
+                        vm.runLocal(slot, healer + 256, healer, EventFacts());
+                        doors.assert(player.creatureHPs[0], uint8_t(12), "restore starter at healer");
+                    }
+                }
+                saveState.progress = {};
+            }
         }
         if (loadSlot(doors, Chunk::chunkOfLocation(kDoorIn), slot)) {
             for (bool stand : {false, true}) {
@@ -318,9 +346,6 @@ inline void EventFixtureTest(TestRunner &runner) {
             const char *prefix;
         };
         const Gate betaGates[] = {
-            {75, 73, 19, 98, kFlagBetaComplete, "Beat the Trail"},
-            {83, 72, 35, 98, kFlagBetaComplete, "Beat the Trail"},
-            {53, 74, 51, 98, kFlagBetaComplete, "Beat the Trail"},
             {76, 82, 21, 74, kFlagBetaComplete, "Win on the Trail"},
         };
         for (const Gate &g : betaGates) {
@@ -1067,7 +1092,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped start queues its cue");
-                globals.assert(dialogText(0), static_cast<uint16_t>(16),
+                globals.assert(textString(dialogText(0)).find("Guide southeast") == 0, true,
                                "shipped start cue text");
                 continue;
             }
@@ -1099,7 +1124,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(26),
+                globals.assert(textString(dialogText(0)).find("Party recovered") == 0, true,
                                "shipped defeat recovery text");
                 globals.assert(gameState.playerLocation, To1D(20, 10),
                                "defeat warp is the caller's to apply");
@@ -1264,9 +1289,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(dialogText(0), static_cast<uint16_t>(21),
+                globals.assert(textString(dialogText(0)).find("Your starter waits") == 0, true,
                                "shipped chosen first prompt text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(22),
+                globals.assert(textString(dialogText(1)).find("Wild foes") == 0, true,
                                "shipped chosen second prompt text");
                 dialogMenu.clear();
                 const EventRequest later = vm.runGlobal(slot, EventFacts());
@@ -1275,7 +1300,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "later chosen queues one page");
-                globals.assert(dialogText(0), static_cast<uint16_t>(20),
+                globals.assert(textString(dialogText(0)).find("Your friend joins") == 0, true,
                                "later chosen text");
                 continue;
             }
@@ -1290,9 +1315,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped refused queues its message");
-                globals.assert(dialogText(0), static_cast<uint16_t>(23),
+                globals.assert(textString(dialogText(0)).find("Could not store") == 0, true,
                                "shipped refused text");
-                globals.assert(dialogText(1), static_cast<uint16_t>(24),
+                globals.assert(textString(dialogText(1)).find("Make room or SAVE") == 0, true,
                                "shipped refused second text");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");
@@ -1315,7 +1340,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                               0, "shipped battle_open returns no request");
                 globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                                "shipped battle_open queues its lesson pages");
-                globals.assert(dialogText(0), static_cast<uint16_t>(17),
+                globals.assert(textString(dialogText(0)).find("B opens actions") == 0, true,
                                "shipped battle_open first lesson text");
                 globals.assert(getFlagById(gameState, kFlagLesson), true,
                                "shipped battle_open records the lesson");
@@ -1326,7 +1351,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             if (index == 7 || index == 8 || index == 9) {
-                const uint16_t head = index == 7 ? 27 : index == 8 ? 25 : 30;
+                const char *head = index == 7 ? "Drew a lure" : index == 8 ? "Missed the draw" : "Lure stack is full";
                 const uint8_t pages = index == 7 ? 3 : 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
@@ -1335,14 +1360,14 @@ inline void EventFixtureTest(TestRunner &runner) {
                               0, "shipped draw global returns no request");
                 globals.assert(dialogMenu.dialogCount, pages,
                                "shipped draw global queues its pages");
-                globals.assert(dialogText(0), head,
+                globals.assert(textString(dialogText(0)).find(head) == 0, true,
                                "shipped draw global head text");
                 if (index == 7) {
-                    globals.assert(dialogText(1), static_cast<uint16_t>(28),
+                    globals.assert(textString(dialogText(1)).find("Pick a visitor") == 0, true,
                                    "shipped draw_hit visitor text");
                     globals.assert(textString(dialogText(1)).find("Pick a visitor") == 0,
                                    true, "draw hint explains immediate choice");
-                    globals.assert(dialogText(2), static_cast<uint16_t>(29),
+                    globals.assert(textString(dialogText(2)).find("Kept even if you") == 0, true,
                                    "shipped draw_hit retained-lure text");
                 }
                 continue;

@@ -6,6 +6,12 @@ slug = "interiors"
 encounters_source = "../../fxdata/data/encounters.txt"
 
 [area]
+# Rest house, east house and mill have ungated doors from Starter Town.
+fresh_bounds = [
+    {min_x=16,max_x=23,min_y=96,max_y=99},
+    {min_x=32,max_x=39,min_y=96,max_y=99},
+    {min_x=48,max_x=55,min_y=96,max_y=99},
+]
 min_x = 8
 max_x = 175
 min_y = 96
@@ -44,7 +50,6 @@ y = 73
 to = "interiors"
 arrive_x = 19
 arrive_y = 98
-flag = "flag_beta_complete"
 
 [[link]]
 from = "interiors"
@@ -61,7 +66,6 @@ y = 72
 to = "interiors"
 arrive_x = 35
 arrive_y = 98
-flag = "flag_beta_complete"
 
 [[link]]
 from = "interiors"
@@ -78,7 +82,6 @@ y = 74
 to = "interiors"
 arrive_x = 51
 arrive_y = 98
-flag = "flag_beta_complete"
 
 [[link]]
 from = "interiors"

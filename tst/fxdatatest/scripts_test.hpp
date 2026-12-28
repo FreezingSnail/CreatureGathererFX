@@ -239,27 +239,24 @@ inline void test_scripts(FxTest &test) {
     releaseButtons();
     test.expectEq(player.inventory.consumables[7], 1, F("no repeat loot"));
 
-    // --- flag_beta_complete doors: town building, mill, house and ferry ----
-    expectGate(test, 75, 74, Direction::UP, 19, 98, flag_beta_complete,
-               F("town door gate"));
-    expectGate(test, 83, 73, Direction::UP, 35, 98, flag_beta_complete,
-               F("mill door gate"));
-    expectGate(test, 53, 75, Direction::UP, 51, 98, flag_beta_complete,
-               F("transit house gate"));
-    clearFlags();
-    facePlayer(75, 73, Direction::DOWN);
-    pressInteract();
-    ok = gameState.playerLocation == static_cast<uint16_t>((73 << 8) | 75) &&
-         dialogMenu.peek();
-    releaseButtons();
-    dialogMenu.clear();
-    setFlagById(gameState, flag_beta_complete);
-    facePlayer(75, 73, Direction::DOWN);
-    pressInteract();
-    ok &= gameState.playerLocation == static_cast<uint16_t>((98 << 8) | 19) &&
-          !dialogMenu.peek();
-    releaseButtons();
-    test.expectEq(ok, true, F("door stand record gate"));
+    // Ordinary buildings open on a fresh save and stay open after Trail.
+    for (uint8_t cleared = 0; cleared < 2; ++cleared) {
+        clearFlags();
+        if (cleared) setFlagById(gameState, flag_beta_complete);
+        for (uint8_t i = 0; i < 3; ++i) {
+            facePlayer(i == 0 ? 75 : i == 1 ? 83 : 53,
+                       i == 0 ? 74 : i == 1 ? 73 : 75, Direction::UP);
+            pressInteract();
+            ok = gameState.playerLocation == To1D(19 + 16 * i, 98) && !dialogMenu.peek();
+            releaseButtons();
+            test.expectEq(ok, true, F("ordinary door entry"));
+        }
+        facePlayer(75, 73, Direction::DOWN);
+        pressInteract();
+        ok = gameState.playerLocation == To1D(19, 98) && !dialogMenu.peek();
+        releaseButtons();
+        test.expectEq(ok, true, F("door stand record"));
+    }
     expectGate(test, 76, 82, Direction::UP, 21, 74, flag_beta_complete,
                F("ferry gate"));
 
