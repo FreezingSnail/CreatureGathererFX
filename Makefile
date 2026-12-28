@@ -302,7 +302,7 @@ TEST_SOURCES = src/lib/Blit.cpp \
 # Common source files for VM tests. GiveItem executes against the one shared
 # Player bag, so the VM test links the Player/Inventory/key sources plus the
 # creature/read-data chain the Player constructor pulls in.
-TESTVM_SOURCES = src/vm/ScriptVM.cpp \
+TESTVM_SOURCES = src/lib/random.cpp src/save/SaveFile.cpp src/save/Compaction.cpp src/save/Journal.cpp tst/src/FlashBackendFake.cpp src/vm/ScriptVM.cpp \
 	src/engine/menu/DialogQueue.cpp \
 	src/item/Inventory.cpp \
 	src/item/KeyItems.cpp \

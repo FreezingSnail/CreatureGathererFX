@@ -88,10 +88,10 @@ void BeaconCheckpointTest(TestSuite &suite) {
     auto start = [&]() {
         fresh();
         gameState = GameState();
-        memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+        memset(gameState.flags, 0, sizeof(saveState.flags));
         setFlagById(gameState, flag_zz_beacon);
         auto state = snapshot(To1D(27, 76));
-        memcpy(state.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
+        memcpy(state.flags, gameState.flags, sizeof(saveState.flags));
         test.assert(save(state), SaveStep::Done, "issued checkpoint");
         return state;
     };
@@ -107,12 +107,12 @@ void BeaconCheckpointTest(TestSuite &suite) {
     for (auto cut : cuts) {
         auto state = start();
         test.assert(offer(), true, "first claim");
-        memcpy(state.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
+        memcpy(state.flags, gameState.flags, sizeof(saveState.flags));
         flashFakeSetWriteLimit(cut);
         save(state);
         flashFakeSetWriteLimit(-1);
         test.assert(storeBoot(state), true, "reboot");
-        memcpy(gameState.flags, state.flags, sizeof(FLAG_BIT_ARRAY));
+        memcpy(gameState.flags, state.flags, sizeof(saveState.flags));
         StoreRecord record;
         const bool committed = cut >= SAVE_COMMIT_CUT;
         test.assert(getFlagById(gameState, flag_zz_buoy), committed, "claim follows commit");
@@ -132,7 +132,7 @@ void BeaconCheckpointTest(TestSuite &suite) {
     test.assert(storeRemove(127), true, "make room");
     test.assert(offer(), true, "retry after making room");
     dialogMenu.clear();
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     fresh();
     suite.addTest(test);
 }
@@ -176,7 +176,7 @@ void OneSaveQuestTest(TestSuite &suite) {
         }
     };
     auto checkpoint = [&]() {
-        uint8_t flags[sizeof(FLAG_BIT_ARRAY)];
+        uint8_t flags[sizeof(saveState.flags)];
         memcpy(flags,gameState.flags,sizeof(flags));
         SaveController::begin(GameState_t::WORLD);
         for (int i=0; i<256 && gameState.state==GameState_t::SAVING; ++i) SaveController::advance();
@@ -193,7 +193,7 @@ void OneSaveQuestTest(TestSuite &suite) {
         save_test_detail::fresh();
         player = Player();
         gameState.state = GameState_t::WORLD;
-        memset(gameState.flags,0,sizeof(FLAG_BIT_ARRAY));
+        memset(gameState.flags,0,sizeof(saveState.flags));
         memset(&worldProgress(),0,sizeof(WorldProgress));
         SaveController::seedEmptyParty();
         LureZone::boxReset();
@@ -298,7 +298,7 @@ void OneSaveQuestTest(TestSuite &suite) {
     }
     fxDataFake::dataBase=oldBase;
     memcpy(fxDataFake::dataBytes,backup,sizeof(backup));
-    memset(gameState.flags,0,sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags,0,sizeof(saveState.flags));
     dialogMenu.clear();
     player = Player();
     LureZone::boxReset();

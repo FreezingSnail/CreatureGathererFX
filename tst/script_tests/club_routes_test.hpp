@@ -22,7 +22,7 @@ inline void ClubRoutesTest(TestRunner &runner) {
     scripts.read(reinterpret_cast<char *>(slots.data()), slots.size());
     test.assert(bool(map && scripts), true, "packed game data present");
     ScriptVm vm;
-    using Flags = std::array<uint8_t, sizeof(FLAG_BIT_ARRAY)>;
+    using Flags = std::array<uint8_t, sizeof(saveState.flags)>;
     Test crossings("Each regional path opens only with its captain flag");
     const uint16_t paths[] = {To1D(40,74), To1D(28,36), To1D(63,30), To1D(111,28),
                               To1D(150,39), To1D(136,80), To1D(115,74)};

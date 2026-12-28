@@ -47,7 +47,7 @@ inline uint16_t lowWater(uint16_t base, uint16_t top) {
 
 void clearState() {
     player = Player();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     LureZone::clear();
     LureZone::closePicker();

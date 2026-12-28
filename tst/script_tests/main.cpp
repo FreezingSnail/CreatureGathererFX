@@ -1,16 +1,8 @@
 #include "../test.hpp"
 #include "../../src/save/SaveFile.hpp"
-SaveFile saveState = {};
-// testvm does not link SaveFile.cpp; this mirrors its progressBit body over
-// the fixture saveState above so the VM guard leg can be exercised on host.
-// The real implementation is proven by the host-full and device suites.
-bool progressBit(uint8_t index, bool mark) {
-    const uint8_t byte = index >> 3;
-    uint8_t &bits = reinterpret_cast<uint8_t *>(&saveState.progress)[byte];
-    const uint8_t mask = 1u << (index & 7);
-    if (mark) bits |= mask;
-    return (bits & mask) != 0;
-}
+// saveState and progressBit come from the real src/save/SaveFile.cpp, which
+// TESTVM_SOURCES now links: GameState::flags points into saveState.flags, so
+// the VM suites exercise the shipping unified store, not a fixture copy.
 #include "../../src/GameState.hpp"
 #include "../../src/globals.hpp"
 

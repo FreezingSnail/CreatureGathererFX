@@ -50,7 +50,7 @@ constexpr uint16_t kDoorIn = To1D(19, 99);
 
 inline void resetState(uint16_t location) {
     gameState = GameState();
-    std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    std::memset(saveState.flags, 0, sizeof(saveState.flags));
     item::inventoryClear(player.inventory);
     dialogMenu.clear();
     gameState.playerLocation = location;
@@ -1474,6 +1474,6 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(globals);
 
-    std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    std::memset(saveState.flags, 0, sizeof(saveState.flags));
     runner.addTestSuite(suite);
 }

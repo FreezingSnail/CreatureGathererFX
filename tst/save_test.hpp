@@ -460,37 +460,33 @@ inline void ShippingSaveRestoreTest(TestSuite &suite) {
 }
 inline void SaveFlagExtentTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();player.basic();SaveController::seedParty();
-    uint8_t flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY) + 8] = {};
-    flagsAndNeighbor[0] = 0x5a;
+    // Live flags are the snapshot bytes: set first and last generated
+    // bytes in place and prove capture/load round-trip with no copy.
     constexpr auto lastFlag = sizeof(FLAG_BIT_ARRAY) - 1;
-    flagsAndNeighbor[lastFlag] = 0x81;
-    flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)] = 0xc7;
-    uint8_t *originalFlags = gameState.flags;
-    gameState.flags = flagsAndNeighbor;
+    saveState.flags[0] = 0x5a;
+    saveState.flags[lastFlag] = 0x81;
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
     SaveFile stored = {};
     test.assert(saveFileLoad(stored),true,"flag snapshot commits with adjacent byte set");
     test.assert(stored.flags[0],0x5a,"generated flag byte is captured");
+    test.assert(stored.flags[lastFlag],0x81,"last generated flag byte is captured");
     for(uint8_t i=sizeof(FLAG_BIT_ARRAY);i<sizeof(stored.flags);++i)
         test.assert(stored.flags[i],0,"unused save flag bytes stay canonical zero");
-    flagsAndNeighbor[0] = flagsAndNeighbor[lastFlag] = 0;
+    saveState.flags[0] = saveState.flags[lastFlag] = 0;
     test.assert(SaveController::load(),true,"flag snapshot loads");
-    test.assert(flagsAndNeighbor[0],0x5a,"generated flag byte is restored");
-    test.assert(flagsAndNeighbor[lastFlag],0x81,"last generated flag byte is restored");
-    test.assert(flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)],0xc7,
-                "neighbor byte is unchanged by restore");
-    gameState.flags = originalFlags;
+    test.assert(saveState.flags[0],0x5a,"generated flag byte is restored");
+    test.assert(saveState.flags[lastFlag],0x81,"last generated flag byte is restored");
 
-    FLAG_BIT_ARRAY[0] = 0x69;
+    saveState.flags[0] = 0x69;
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i) SaveController::advance();
     test.assert(saveFileLoad(stored),true,"generated flag pointer snapshot commits");
     for(uint8_t i=sizeof(FLAG_BIT_ARRAY);i<sizeof(stored.flags);++i)
         test.assert(stored.flags[i],0,"generated pointer leaves reserved flag bytes zero");
-    FLAG_BIT_ARRAY[0] = 0;
+    saveState.flags[0] = 0;
     test.assert(SaveController::load(),true,"generated flag pointer snapshot loads");
-    test.assert(FLAG_BIT_ARRAY[0],0x69,"real generated flag byte round-trips");
+    test.assert(saveState.flags[0],0x69,"real generated flag byte round-trips");
     suite.addTest(test);
 }
 // A loaded checkpoint may carry nonzero reserved flag padding; the next
@@ -503,7 +499,7 @@ inline void StaleFlagPaddingTest(TestSuite &suite) {
         stale.flags[i] = static_cast<uint8_t>(0xa5 + i);
     test.assert(save(stale), SaveStep::Done, "stale-padding checkpoint commits");
     test.assert(SaveController::load(), true, "stale-padding checkpoint loads");
-    FLAG_BIT_ARRAY[0] = 0x5a;
+    saveState.flags[0] = 0x5a;
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) SaveController::advance();
     SaveFile stored = {};
@@ -512,7 +508,7 @@ inline void StaleFlagPaddingTest(TestSuite &suite) {
     for (uint8_t i = sizeof(FLAG_BIT_ARRAY); i < sizeof(stored.flags); ++i)
         test.assert(stored.flags[i], static_cast<uint8_t>(0),
                     "stale upper flag byte cleared to canonical zero");
-    FLAG_BIT_ARRAY[0] = 0;
+    saveState.flags[0] = 0;
     suite.addTest(test);
 }
 // Force the committed generation to 0xFFFF on a real, valid current-format

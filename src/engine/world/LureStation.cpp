@@ -3,7 +3,7 @@
 
 #include "LureZone.hpp"
 #include "FieldSource.hpp"
-#include "../../flags/flag_bit_array.hpp"
+#include "../../save/SaveFile.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/FxReadCounter.hpp"
@@ -62,7 +62,7 @@ void clearActive() {
 }
 
 inline void markGuildKeep(uint8_t id) {
-    FLAG_BIT_ARRAY[id >> 3] |= static_cast<uint8_t>(1u << (id & 7));
+    saveState.flags[id >> 3] |= static_cast<uint8_t>(1u << (id & 7));
 }
 
 void commitChoice() {

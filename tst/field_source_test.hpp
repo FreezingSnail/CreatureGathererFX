@@ -43,7 +43,7 @@ void resetAll() {
     LureZone::closePicker();
     LureZone::clear();
     dialogMenu.clear();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState = GameState();
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = static_cast<uint16_t>((7U << 8) | 64U);

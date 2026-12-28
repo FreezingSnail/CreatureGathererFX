@@ -45,6 +45,7 @@ static_assert(offsetof(SaveFile, flags) == 2 && offsetof(SaveFile, partySlots) =
               offsetof(SaveFile, lures) == 43 && offsetof(SaveFile, consumables) == 67 &&
               offsetof(SaveFile, keyItems) == 75 && offsetof(SaveFile, coins) == 79,
               "snapshot wire offsets");
+extern SaveFile saveState;
 void saveFileEncode(const SaveFile &in, uint8_t offset, uint8_t *out, uint8_t count);
 void saveFileDecode(const uint8_t *in, SaveFile &out);
 bool saveFileLoad(SaveFile &out);

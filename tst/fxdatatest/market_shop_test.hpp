@@ -80,7 +80,7 @@ void freshBoot() {
     item::inventoryClear(player.inventory);
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     item::setBattleInventory(&player.inventory);
     SaveController::seedEmptyParty();
@@ -200,7 +200,7 @@ void test_market_shop(FxTest &test) {
     test.expectEq(ok, true, F("shop 0 save snapshot"));
     player = Player();
     item::inventoryClear(player.inventory);
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.playerLocation = 0;
     gameState.state = GameState_t::WORLD;
     ok = SaveController::load();

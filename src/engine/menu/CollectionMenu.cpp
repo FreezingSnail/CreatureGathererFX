@@ -5,7 +5,7 @@
 #include "../../common.hpp"
 #include "../../creature/LevelCurve.hpp"
 #include "../../creature/QuestCompanion.hpp"
-#include "../../flags/flag_bit_array.hpp"
+#include "../../save/SaveFile.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/FxRead.hpp"
@@ -184,8 +184,8 @@ void openQuest(uint8_t index) {
     uint8_t card = row[0];
     for (uint8_t i = 1; i < questStride; ++i) {
         const uint8_t id = row[i];
-        if (id >= sizeof(FLAG_BIT_ARRAY) * 8 ||
-            !(FLAG_BIT_ARRAY[id >> 3] & (1u << (id & 7)))) break;
+        if (id >= STORY_FLAG_BYTES * 8 ||
+            !(saveState.flags[id >> 3] & (1u << (id & 7)))) break;
         ++card;
     }
     worldMenu.page = uint8_t(Page::Quests);

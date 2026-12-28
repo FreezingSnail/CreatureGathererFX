@@ -4,6 +4,7 @@
 #include "../src/GameState.hpp"
 #include "../src/macros.hpp"
 #include "../src/flags/flag_bit_array.hpp"
+#include "../src/save/SaveFile.hpp"
 
 // The saved-flag accessors take the compiler-emitted (byte, mask) pair, so
 // this suite drives that API directly. The saved layout itself is unchanged:
@@ -13,8 +14,8 @@
 void GameStateFlagTest(TestSuite &t) {
     Test test = Test(__func__);
     GameState gs = GameState();
-    for (uint8_t i = 0; i < sizeof(FLAG_BIT_ARRAY); ++i) {
-        FLAG_BIT_ARRAY[i] = 0;
+    for (uint8_t i = 0; i < sizeof(saveState.flags); ++i) {
+        saveState.flags[i] = 0;
     }
 
     // Test initial state - flags should be cleared
@@ -90,7 +91,7 @@ void GameStateBitManipulationTest(TestSuite &t) {
     gs.setFlag(0, 0x40);   // Set again - should remain true
     test.assert(gs.getFlag(0, 0x40), true, "mask still true after double set");
 
-    gs.flags = FLAG_BIT_ARRAY;
+    gs.flags = saveState.flags;
     t.addTest(test);
 }
 

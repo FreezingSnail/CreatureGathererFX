@@ -27,7 +27,7 @@ inline void resetWorldForRematch() {
     if (battleSession().isActive()) exitBattle();
     dialogMenu.clear();
     memset(&saveState.progress, 0, sizeof(saveState.progress));
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.state = GameState_t::WORLD;
     player.coins = 7;
 }

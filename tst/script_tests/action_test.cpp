@@ -41,7 +41,7 @@ uint8_t stubStationQueries = 0;
 namespace {
 uint8_t op(EventOpcode value) { return static_cast<uint8_t>(value); }
 
-void clearFlags() { std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY)); }
+void clearFlags() { std::memset(saveState.flags, 0, sizeof(saveState.flags)); }
 
 // Packet .12 testvm seam: the reward helpers live in BattleFlow.cpp, which
 // the testvm binary does not link. These recording stubs stand in for them
@@ -901,7 +901,7 @@ void everyFlagBitOperandSweepTest(TestSuite &t) {
                                           static_cast<uint8_t>(1u << other)),
                         false, "the operand selects exactly one saved bit");
         }
-        gameState.flags = FLAG_BIT_ARRAY;
+        gameState.flags = saveState.flags;
     }
     t.addTest(test);
 }

@@ -104,7 +104,7 @@ inline void test_trainerrow0(FxTest &test) {
         EventFacts winFacts = {};
         winFacts.trainer = 1;
         vm.runBody(win, sizeof(win), winFacts); // declared flag 22
-        test.expectEq(FLAG_BIT_ARRAY[2], static_cast<uint8_t>(0x50),
+        test.expectEq(saveState.flags[2], static_cast<uint8_t>(0x50),
                       F("reload: bell+declared flags set before save"));
         gameState.state = GameState_t::WORLD;
         SaveController::begin(GameState_t::WORLD);

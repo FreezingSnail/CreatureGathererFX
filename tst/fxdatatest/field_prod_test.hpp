@@ -121,7 +121,7 @@ void freshBoot() {
     item::inventoryClear(player.inventory);
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     FieldSource::reset();
     LureZone::clear();
@@ -405,7 +405,7 @@ void test_crystal_site5_roster(FxTest &test) {
     player = Player();
     item::inventoryClear(player.inventory);
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     FieldSource::reset();
     LureZone::clear();
@@ -547,7 +547,7 @@ void test_fossil_site6_roster(FxTest &test) {
     player = Player();
     item::inventoryClear(player.inventory);
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     FieldSource::reset();
     LureZone::clear();
@@ -723,7 +723,7 @@ void test_field_prod(FxTest &test) {
     player = Player();
     item::inventoryClear(player.inventory);
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     FieldSource::reset();
     dialogMenu.clear();
     ok &= SaveController::load();

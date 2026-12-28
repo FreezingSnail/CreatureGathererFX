@@ -59,7 +59,7 @@ inline void resetWorld() {
     LureStation::reset();
     dialogMenu.clear();
     gameState.state = GameState_t::WORLD;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     worldInteractionFake::reset();
 }
 
@@ -1061,10 +1061,10 @@ inline void LureStationGuildTest(TestSuite &suite) {
         test.assert(LureStation::page(), LureStation::Page::Confirm, "rare KEEP confirmation");
     };
     auto check = [&](uint8_t earned) {
-        uint8_t expected[sizeof(FLAG_BIT_ARRAY)] = {};
+        uint8_t expected[sizeof(saveState.flags)] = {};
         for (uint8_t i = 0; i < 3; ++i)
             if (earned & (1u << i)) expected[flagByte(flags[i])] |= flagMask(flags[i]);
-        test.assert(memcmp(FLAG_BIT_ARRAY, expected, sizeof(expected)), 0, "only earned KEEP flags set");
+        test.assert(memcmp(saveState.flags, expected, sizeof(expected)), 0, "only earned KEEP flags set");
     };
 
     for (uint8_t start = 0; start < 3; ++start) {
@@ -1084,7 +1084,7 @@ inline void LureStationGuildTest(TestSuite &suite) {
             }
             test.assert(storeRemove(0), true, "release early recruit");
             saveController();
-            memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+            memset(saveState.flags, 0, sizeof(saveState.flags));
             test.assert(SaveController::load(), true, "restore after release");
             check(7);
         }

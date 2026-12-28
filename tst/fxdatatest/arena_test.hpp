@@ -75,7 +75,7 @@ void test_arena(FxTest &test) {
     }
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 147u | (98u << 8);
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     SaveController::seedEmptyParty();
 
     // The next XP point would trigger a level and a learn check. Start

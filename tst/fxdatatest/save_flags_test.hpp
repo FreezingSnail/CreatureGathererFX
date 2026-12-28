@@ -23,6 +23,9 @@ extern uint16_t flag_heartseed;
 extern uint16_t flag_gift;
 extern uint16_t flag_witness_stamp;
 extern uint16_t flag_lesson;
+extern uint16_t flag_zzzzzzzzzzzz_guild_seed;
+extern uint16_t flag_zzzzzzzzzzzz_guild_moon;
+extern uint16_t flag_zzzzzzzzzzzz_guild_scale;
 
 inline void saveFlagsRunSave()
 {
@@ -83,10 +86,9 @@ inline void test_save_flags(FxTest &test)
     FX::eraseSaveBlock(48);
     FX::waitWhileBusy();
     storeFresh();
-    uint8_t flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY) + 1] = {0x5a};
-    flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)] = 0xc7;
-    uint8_t *originalFlags = gameState.flags;
-    gameState.flags = flagsAndNeighbor;
+    // Live flags are the snapshot bytes themselves: write byte 0 in place.
+    memset(saveState.flags, 0, sizeof(saveState.flags));
+    saveState.flags[0] = 0x5a;
     Arduboy2Base::sBuffer[0] = 0xa5;
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
@@ -101,15 +103,13 @@ inline void test_save_flags(FxTest &test)
         test.expectEq(snapshot.flags[i], 0, F("unused save flag bytes stay zero"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0xa5, F("save preserves framebuffer byte zero"));
 
-    flagsAndNeighbor[0] = 0;
+    saveState.flags[0] = 0;
     Arduboy2Base::sBuffer[0] = 0x3c;
     test.expectEq(SaveController::load(), true, F("shipping save loads"));
-    test.expectEq(flagsAndNeighbor[0], 0x5a, F("generated flag byte is restored"));
-    test.expectEq(flagsAndNeighbor[sizeof(FLAG_BIT_ARRAY)], 0xc7, F("neighbor byte is unchanged by restore"));
+    test.expectEq(saveState.flags[0], 0x5a, F("generated flag byte is restored"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0x3c, F("load preserves framebuffer byte zero"));
-    gameState.flags = originalFlags;
 
-    FLAG_BIT_ARRAY[0] = 0x69;
+    saveState.flags[0] = 0x69;
     setFlagById(gameState, flag_witness_stamp);
     Arduboy2Base::sBuffer[0] = 0xa5;
     SaveController::begin(GameState_t::WORLD);
@@ -124,12 +124,49 @@ inline void test_save_flags(FxTest &test)
     test.expectEq(Arduboy2Base::sBuffer[0], 0xa5, F("generated flag save preserves framebuffer"));
 
     clearFlagById(gameState, flag_witness_stamp);
-    FLAG_BIT_ARRAY[0] = 0;
+    saveState.flags[0] = 0;
     Arduboy2Base::sBuffer[0] = 0x3c;
     test.expectEq(SaveController::load(), true, F("generated flag pointer save loads"));
     test.expectEq(getFlagById(gameState, flag_witness_stamp), true, F("island award survives reload"));
-    test.expectEq(FLAG_BIT_ARRAY[0], 0x69, F("real generated flag byte round-trips"));
+    test.expectEq(saveState.flags[0], 0x69, F("real generated flag byte round-trips"));
     test.expectEq(Arduboy2Base::sBuffer[0], 0x3c, F("generated flag load preserves framebuffer"));
+
+    // Unified-store edges (fsgc.3): first allocated flag (0), last generated
+    // bit, and the three guild KEEP flags round-trip through SAVE+reload;
+    // a failed boot decodes nothing and leaves live flags untouched, and
+    // the new-game path is the only clear.
+    {
+        const uint16_t lastBit = static_cast<uint16_t>(sizeof(FLAG_BIT_ARRAY) * 8 - 1);
+        memset(saveState.flags, 0, sizeof(saveState.flags));
+        setFlagById(gameState, 0);
+        setFlagById(gameState, lastBit);
+        setFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed);
+        setFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon);
+        setFlagById(gameState, flag_zzzzzzzzzzzz_guild_scale);
+        test.expectEq(getFlagById(gameState, 0), true, F("first flag set live"));
+        test.expectEq(saveState.flags[0] & 1, 1, F("first flag is snapshot byte 0"));
+        saveFlagsRunSave();
+        memset(saveState.flags, 0, sizeof(saveState.flags));
+        test.expectEq(SaveController::load(), true, F("edge reload"));
+        test.expectEq(getFlagById(gameState, 0), true, F("first flag survives reload"));
+        test.expectEq(getFlagById(gameState, lastBit), true, F("last generated bit survives reload"));
+        test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), true, F("guild seed survives reload"));
+        test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon), true, F("guild moon survives reload"));
+        test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_scale), true, F("guild scale survives reload"));
+        // Failed boot (both checkpoints erased): no partial decode.
+        FX::eraseSaveBlock(32);
+        FX::waitWhileBusy();
+        FX::eraseSaveBlock(48);
+        FX::waitWhileBusy();
+        storeFresh();
+        test.expectEq(SaveController::load(), false, F("erased store fails load"));
+        test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), true,
+                      F("failed load leaves live flags untouched"));
+        SaveController::applyWorldStart(false);
+        test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), false,
+                      F("new game clears live flags"));
+        test.expectEq(saveState.flags[0], 0, F("new game clears snapshot flags"));
+    }
 
     // Packet .15 lesson checkpoint matrix on the real save flash: an older
     // boxed species-9 record (slot 3) and the new species-9 record (slot 4)
@@ -142,8 +179,8 @@ inline void test_save_flags(FxTest &test)
     FX::eraseSaveBlock(48);
     FX::waitWhileBusy();
     storeFresh();
-    gameState.flags = FLAG_BIT_ARRAY;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    gameState.flags = saveState.flags;
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.state = GameState_t::WORLD;
     player = Player();
     StoreRecord r0 = saveFlagsRecord(9, 100, 8, 0x02);   // party lead, 7 HP

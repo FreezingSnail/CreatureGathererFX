@@ -129,7 +129,7 @@ void resetGame() {
     player = Player();
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) player.clearSlot(i);
     gameState = GameState();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
 }
 
 // Seed one living occupied party/store instance at the same stable slot.

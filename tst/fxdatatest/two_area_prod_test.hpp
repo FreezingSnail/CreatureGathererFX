@@ -110,7 +110,7 @@ void freshBoot() {
     player = Player();
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = 0;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     LureZone::clear();
     LureZone::closePicker();
@@ -318,7 +318,7 @@ void test_two_area_prod(FxTest &test) {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     LureZone::clear();
     LureZone::closePicker();

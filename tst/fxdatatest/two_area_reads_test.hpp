@@ -112,7 +112,7 @@ void test_two_area_reads(FxTest &test) {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     gameState.playerLocation = 0;
     dialogMenu.clear();
     ok = SaveController::load();

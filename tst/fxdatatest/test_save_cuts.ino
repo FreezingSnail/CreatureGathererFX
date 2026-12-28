@@ -39,8 +39,8 @@ StoreRecord lessonRecord(uint16_t exp, uint8_t hpEncoded, uint8_t mask)
 inline __attribute__((noinline)) void test_save_cuts_lesson(FxTest &test)
 {
     fresh();
-    gameState.flags = FLAG_BIT_ARRAY;
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    gameState.flags = saveState.flags;
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.state = GameState_t::WORLD;
     player = Player();
     player.party[1].id = 255;

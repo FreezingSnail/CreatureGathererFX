@@ -87,9 +87,9 @@ void ItemSuite(TestRunner &runner) {
     item::keyItemUnlock(keyItems, 8);
     item::keyItemUnlock(keyItems, 255);
     test.assert(keyItems.bits[0], keyBitsBeforeInvalid, "unlock ignores invalid ids");
-    FLAG_BIT_ARRAY[0] = 0;
+    saveState.flags[0] = 0;
     item::keyItemUnlock(keyItems, 0);
-    test.assert(FLAG_BIT_ARRAY[0], static_cast<uint8_t>(0),
+    test.assert(saveState.flags[0], static_cast<uint8_t>(0),
                 "key item unlock leaves script flags untouched");
 
     item::Inventory inventory;

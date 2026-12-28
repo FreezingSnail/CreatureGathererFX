@@ -42,10 +42,11 @@ GameState_t stateBeforeSaving = GameState_t::WORLD;
 // member. At a menu save only party HP and vacancies still need capturing.
 void captureLiveSaveState()
 {
-    // Keep unused flag bytes zero.
-    memset(saveState.flags, 0, sizeof(saveState.flags));
+    // Story flags are live in saveState.flags (GameState::flags points
+    // there); only the unused tail past the generated array stays zero.
+    memset(saveState.flags + sizeof(FLAG_BIT_ARRAY), 0,
+           sizeof(saveState.flags) - sizeof(FLAG_BIT_ARRAY));
     saveState.playerLocation = gameState.playerLocation;
-    memcpy(saveState.flags, gameState.flags, sizeof(FLAG_BIT_ARRAY));
     for (uint8_t i = 0; i < 3; ++i) {
         // Clear stale mappings so CopyStore cannot zero a boxed creature's HP.
         if (!player.party[i].occupied() || storePartySlot(i) == 255)
@@ -115,6 +116,9 @@ void seedParty()
 void applyWorldStart(bool restored)
 {
     if (!restored) {
+        // New game only: clear the live/snapshot flags before any script,
+        // guild or quest reader can observe a previous session's bytes.
+        memset(saveState.flags, 0, sizeof(saveState.flags));
         memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
         memset(&saveState.progress, 0, sizeof(saveState.progress));
         LureStation::reset();
@@ -126,7 +130,9 @@ bool load()
 {
     if (!saveFileLoad(saveState)) return false;
     gameState.playerLocation = saveState.playerLocation;
-    memcpy(gameState.flags, saveState.flags, sizeof(FLAG_BIT_ARRAY));
+    // Flags were decoded straight into saveState.flags by storeBoot, which
+    // is the live store; nothing to copy. A failed boot never reaches here
+    // and never touches the flag bytes (no checkpoint was decoded).
     LureStation::reset();
     for (uint8_t i = 0; i < 3; ++i) {
         StoreRecord record;

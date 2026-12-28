@@ -52,7 +52,7 @@ void freshBoot() {
         while (flash.busy()) {}
     }
     player = Player();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     item::setBattleInventory(&player.inventory);
     SaveController::seedEmptyParty();
@@ -179,7 +179,7 @@ void test_market_arena(FxTest &test) {
 
     test.expectEq(runSave(), true, F("save after exit"));
     player = Player();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.playerLocation = 0;
     test.expectEq(SaveController::load() && atCounter() &&
                   player.coins == 110 && gameState.flags[1] == 0x70 &&

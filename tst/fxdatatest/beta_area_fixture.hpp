@@ -218,7 +218,7 @@ void freshGame() {
     storeFresh();
     player = Player();
     gameState.playerLocation = 0;
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     gameState.state = GameState_t::WORLD;
     menu.clear();
     dialogMenu.clear();

@@ -1,7 +1,10 @@
 #include "GameState.hpp"
-#include "flags/flag_bit_array.hpp"
+#include "save/SaveFile.hpp"
 
-uint8_t *GameState::flags = FLAG_BIT_ARRAY;
+// One live backing store: the story flags ARE the snapshot's flag bytes, so
+// script/guild/quest writes are what the next save publishes and a load is
+// visible without a copy. New games clear them in SaveController.
+uint8_t *GameState::flags = saveState.flags;
 
 void GameState::setFlag(uint8_t byteIndex, uint8_t mask) {
     uint8_t &byte = flags[byteIndex];

@@ -487,7 +487,7 @@ void freshGame() {
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = START_TILE;
     gameState.flags[0] = 0;
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     menu.clear();
     dialogMenu.clear();
     worldInteractionFake::reset();
@@ -540,7 +540,7 @@ void freshEmptyGame() {
     player = Player();
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = START_TILE;
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     menu.clear();
     dialogMenu.clear();
     worldInteractionFake::reset();
@@ -1071,7 +1071,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
 
     player = Player();
     gameState.playerLocation = 0;
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     flow.assert(SaveController::load(), true, "the explicit checkpoint reloads");
     flow.assert(gameState.playerLocation, savedLocation,
                 "the reload restores the live location");
@@ -1335,7 +1335,7 @@ inline void P11RouteSuite(TestRunner &runner) {
     uint16_t bootFrames = 0;
     boot.assert(runControllerSave(bootFrames), SaveStep::Done, "gift checkpoint");
     item::inventoryClear(player.inventory);
-    memset(gameState.flags, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(gameState.flags, 0, sizeof(saveState.flags));
     boot.assert(SaveController::load(), true, "gift reload");
     boot.assert(getFlagById(gameState, flag_gift), 1, "reload keeps the gift flag");
     boot.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,

@@ -217,7 +217,7 @@ bool rebootLoad() {
     LureStation::reset();
     LureStation::close();
     player = Player();
-    memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
     LureZone::clear();
     LureZone::closePicker();

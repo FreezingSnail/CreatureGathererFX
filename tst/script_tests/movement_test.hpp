@@ -22,7 +22,7 @@ constexpr uint8_t kMove = static_cast<uint8_t>(EventOpcode::Move);
 
 inline void resetState() {
     gameState = GameState();
-    std::memset(FLAG_BIT_ARRAY, 0, sizeof(FLAG_BIT_ARRAY));
+    std::memset(saveState.flags, 0, sizeof(saveState.flags));
     dialogMenu.clear();
 }
 
