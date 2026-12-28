@@ -383,7 +383,9 @@ void GrowthWildWinRefusalRetryTest(TestSuite &suite) {
     const uint8_t liveLevel = player.party[0].level;
     const uint8_t liveHp = player.creatureHPs[0];
 
+    dialogMenu.clear();
     BattleFlow::awardWildXp(10); // refused: accepted state must stay byte-identical
+    test.assert(dialogMenu.peek(), false, "no report on refusal");
     const StoreRecord afterRefusal = readRecord(0);
     test.assert(sameRecord(afterRefusal, accepted), true,
                 "refused wild growth leaves stored record unchanged");
@@ -397,7 +399,9 @@ void GrowthWildWinRefusalRetryTest(TestSuite &suite) {
                 "refused wild growth keeps live HP");
 
     drainSave(); // persists the accepted pre-growth record and clears pending
+    dialogMenu.clear();
     BattleFlow::awardWildXp(10); // retry recomputes and applies evolve+learn
+    test.assert(dialogMenu.dialogCount, 1, "retry reports the occupied survivor once");
     test.assert(storedSpecies(0), static_cast<uint8_t>(16),
                 "retry applies the pending evolution");
     test.assert(storedMask(0), static_cast<uint8_t>(0x0F),

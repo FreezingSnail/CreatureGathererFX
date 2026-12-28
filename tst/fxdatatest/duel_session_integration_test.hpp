@@ -392,8 +392,10 @@ inline void test_duel_session(FxTest &test) {
                       F("gatherable KO grants no item (XP only)"));
         test.expectEq(gameState.playerLocation,
                       static_cast<uint16_t>((76 << 8) | 78), F("gatherable KO stays"));
-        test.expectEq(dialogMenu.peek(), 0,
-                      F("gatherable KO queues no draw_miss say (P05)"));
+        while (dialogMenu.peek()) {
+            test.expectEq(dialogMenu.pageIndex[0] >> 15, 1, F("only XP reports after KO"));
+            dialogMenu.popMenu();
+        }
     }
 
     // P12 relocation: the P04 ordinary-hit device leg (species 9 pair:

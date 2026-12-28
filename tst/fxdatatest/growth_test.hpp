@@ -176,6 +176,11 @@ void test_growth(FxTest &test) {
     Serial.println(FxReadCounter::count());
     test.expectEq(FxReadCounter::markUpdate(), true, F("trans decl"));
     test.expectEq(FxReadCounter::count() > 0, true, F("trans reads"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("XP summaries"));
+    while (dialogMenu.peek()) {
+        dialogMenu.drawPopMenu();
+        dialogMenu.popMenu();
+    }
     test.expectEq(FxReadCounter::renderExact(0), true, F("trans rnd"));
 
     StoreRecord r0 = readRecord(0);
@@ -272,7 +277,9 @@ void test_growth(FxTest &test) {
     player.party[0].load(accepted);
     player.creatureHPs[0] = player.party[0].hp;
     storeAssign(0, 0, player.creatureHPs[0]);
+    dialogMenu.clear();
     BattleFlow::awardWildXp(24);
+    test.expectEq(dialogMenu.peek(), false, F("no refused XP report"));
     test.expectEq(sameRecord(readRecord(0), accepted), true, F("XP refused"));
     test.expectEq(player.party[0].id, accepted.id, F("live refused"));
     test.expectEq(storeEvolve(0), false, F("se refuse"));

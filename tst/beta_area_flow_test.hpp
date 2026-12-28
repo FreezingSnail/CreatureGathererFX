@@ -402,6 +402,7 @@ void ordinaryWin(uint8_t foeSpecies, uint8_t foeLevel) {
         const BattleResultFacts facts = *pending;
         BattleFlow::awardWildXp(facts.level);
         worldFrame();
+        while (dialogMenu.peek()) dialogMenu.popMenu();
     }
 }
 

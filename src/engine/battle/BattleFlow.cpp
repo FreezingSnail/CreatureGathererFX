@@ -197,7 +197,8 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         const uint8_t currentLevel = player.party[i].level;
         const uint16_t gain = FxRead::indexed16(awards, currentLevel);
         // storeRead caps XP at 13,824 and the largest award is 1,536.
-        record.exp = clampLevelExp(record.exp + gain);
+        const uint16_t before = record.exp;
+        record.exp = clampLevelExp(before + gain);
         const uint8_t newLevel = levelFromExp(record.exp);
         const uint8_t target = CreatureEvolution::targetFor(record.id, newLevel);
         const bool evolved = target != CreatureEvolution::NO_TARGET &&
@@ -220,6 +221,12 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         if (!storeWrite(slot, record)) continue;
         player.party[i] = grown;
         player.creatureHPs[i] = newHP;
+        // One queued page per successful write, even for capped survivors.
+        // Bit 15 tags a report, bits 14..13 name the party slot, bits 12..11
+        // select progress/level-up/evolution, and bits 10..0 hold 0..1536 XP.
+        const uint8_t kind = evolved ? 2 : levelRose;
+        dialogMenu.pushScriptPage(0x8000u | (uint16_t(i) << 13) |
+                                  (uint16_t(kind) << 11) | (record.exp - before));
     }
     FxReadCounter::transitionCurrent();
 }

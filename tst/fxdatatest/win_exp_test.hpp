@@ -110,10 +110,17 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 1),
                   static_cast<uint8_t>(0), F("no ordinary win item 2"));
-    test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("three committed XP reports"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
                   F("one level"));
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.expectEq(dialogMenu.pageIndex[0], 0x8800u | (uint16_t(i) << 13) | 37,
+                      F("level report identifies the slot and exact gain"));
+        dialogMenu.drawPopMenu();
+        dialogMenu.popMenu();
+    }
     for (uint8_t i = 0; i < 8; ++i) wildWinToWorld();
+    test.expectEq(dialogMenu.peek(), false, F("no duplicate report"));
     test.expectEq(storedExp(1), static_cast<uint16_t>(start + 37),
                   F("no re-award later"));
 
@@ -123,6 +130,7 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     seedPartyInstances(bounds, missing);
     beginWildWinSession(1, false); // +18
     wildWinToWorld();
+    test.expectEq(dialogMenu.pageIndex[0], 0x8000u | 18, F("progress without level"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(63),
                   F("below thresh exp"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
@@ -143,6 +151,9 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     setFlagById(gameState, flag_fossil_complete);
     beginWildWinSession(24, false);
     wildWinToWorld();
+    test.expectEq(dialogMenu.dialogCount, 2, F("KO gets no report"));
+    test.expectEq(dialogMenu.pageIndex[0] & 0xe7ffu, 0x8001u, F("only one XP fit"));
+    test.expectEq(dialogMenu.pageIndex[1] & 0xe7ffu, 0xa000u, F("cap reports zero"));
     test.expectEq(storedExp(0), cap, F("exp caps at lvl-24"));
     test.expectEq(player.party[0].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
                   F("lvl caps at 24"));
@@ -163,6 +174,8 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
     beginWildWinSession(3, false); // gain 33 crosses the level-8 edge
     wildWinToWorld();
 
+    test.expectEq(dialogMenu.pageIndex[0], 0x9000u | 33, F("first evolves"));
+    test.expectEq(dialogMenu.pageIndex[1], 0xb000u | 33, F("second evolves"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(1), F("0 evolves to 1"));
     test.expectEq(player.party[1].id, static_cast<uint8_t>(4), F("3 evolves to 4"));
     StoreRecord evolved = {};
@@ -212,7 +225,7 @@ __attribute__((noinline)) void duelDeviceWildWinEvolution(FxTest &test) {
 }
 
 // P05: repeated plain wins grant XP only and no lure at any
-// bag count (full stack included); no won say queues.
+// bag count (full stack included); only growth reports queue.
 __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     const uint16_t start = levelExpThreshold(3);
     const uint16_t exps[PARTY_SIZE] = {start, start, start};
@@ -231,7 +244,7 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
                   F("plain win grants no item"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 37),
                   F("xp still grants"));
-    test.expectEq(dialogMenu.peek(), 0, F("no won say (P05)"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("three committed XP reports"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);
@@ -239,7 +252,7 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 1),
                   F("below cap no lure"));
-    test.expectEq(dialogMenu.peek(), 0, F("repeat: no won say"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("fresh reports for repeat win"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);

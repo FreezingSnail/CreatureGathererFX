@@ -1,4 +1,7 @@
 #include "DialogMenu.hpp"
+#include "../../player/Player.hpp"
+#include "../../lib/Blit.hpp"
+#include "../PpGlyph.hpp"
 #include "../../common.hpp"
 #include "../../fxdata.h"
 #include "../draw.h"
@@ -6,7 +9,6 @@
 #include <ArduboyFX.h>
 #include "../battle/BattlePanels.hpp"
 #include "../battle/DuelView.hpp"
-#include "../PpGlyph.hpp"
 
 namespace {
 // A panel is 128x24 at y=40: exactly three framebuffer pages, so one aligned
@@ -19,6 +21,19 @@ constexpr uint16_t kPanelBytes = 384;
 
 void DialogMenu::drawPopMenu() {
     if (!peek()) return;
+    const uint16_t report = pageIndex[0];
+    if (report & 0x8000u) {
+        // The dialogue queue blocks party edits until the last report closes.
+        // Use the committed slot so duplicate species keep distinct levels.
+        extern Player player;
+        const uint8_t slot = (report >> 13) & 3;
+        const uint8_t frame = (report >> 11) & 15;
+        FX::readDataBytes(xpPanels + uint24_t(frame) * kPanelBytes,
+                          Arduboy2Base::sBuffer + kPanelFirstPage * 128u, kPanelBytes);
+        Blit::draw(80, 45, 20, 8, xpAmounts, report & 0x7ff, Blit::OVERWRITE);
+        PpGlyph::number(44, 53, player.party[slot].level);
+        return;
+    }
     const uint24_t address =
         dialogPanels + static_cast<uint24_t>(pageIndex[0]) * kPanelBytes;
     // Raster streaming stays outside the metadata budget, like the previous
