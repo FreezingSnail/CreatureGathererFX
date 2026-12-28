@@ -7,7 +7,8 @@
 // so a save loaded indoors needs no remembered entry point.
 inline MusicTrack worldMusic(uint16_t location) {
     const uint8_t x = location, y = location >> 8;
-    if (y < 20) return MusicTrack_Overworld; // unset position and demo maps
+    // The detached Trail Club trial occupies x=184..199, y=18..25.
+    if (y < 20 || (y < 26 && uint8_t(x - 184) < 16)) return MusicTrack_Overworld;
     if (y < 96) {
         if (y < 36 && x < 64) return MusicTrack_HuskfieldVillage;
         if (y < 40 && x >= 112) return MusicTrack_MarketCity;

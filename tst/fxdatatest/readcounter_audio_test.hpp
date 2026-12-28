@@ -44,6 +44,10 @@ inline void expectStreamBase(FxTest &test, MusicTrack track,
 // decoder itself, including revisiting each boundary in reverse order.
 struct Stop { uint8_t x, y; MusicTrack track; };
 const Stop route[] PROGMEM = {
+    {191, 36, MusicTrack_MarketCity}, {219, 20, MusicTrack_MarketCity},
+    {44, 74, MusicTrack_Overworld}, {20, 10, MusicTrack_Overworld},
+    {191, 24, MusicTrack_Overworld}, {194, 21, MusicTrack_Overworld},
+    {195, 20, MusicTrack_Overworld}, {191, 19, MusicTrack_Overworld},
     {78, 76, MusicTrack_Overworld}, {19, 98, MusicTrack_Overworld},
     {41, 74, MusicTrack_Overworld}, {38, 74, MusicTrack_ShellstoneBay},
     {67, 98, MusicTrack_ShellstoneBay}, {13, 124, MusicTrack_ShellstoneBay},
@@ -68,6 +72,19 @@ const Stop route[] PROGMEM = {
     {90, 74, MusicTrack_FossilGrotto}, {100, 196, MusicTrack_FossilGrotto},
     {91, 57, MusicTrack_DewcapGrove}, {149, 184, MusicTrack_FossilGrotto},
 };
+
+// Cross y=20 in both directions along the Pip and captain columns.
+inline void checkTrailWalk(FxTest &test) {
+    const uint16_t before = atm_fx_compact_state.serviced;
+    for (uint8_t i = 0; i < 16; ++i) {
+        const uint8_t y = i < 8 ? 25 - i : 18 + (i - 8);
+        gameState.playerLocation = To1D(i < 8 ? 195 : 191, y);
+        audio::service();
+        delay(19);
+    }
+    test.expectEq(atm_fx_compact_state.serviced, before + 16, F("Trail walk keeps stream"));
+    expectStreamBase(test, MusicTrack_Overworld, F("Trail walk theme"));
+}
 
 inline void checkRoute(FxTest &test) {
     constexpr uint8_t count = sizeof(route) / sizeof(route[0]);
@@ -174,14 +191,14 @@ inline void run(FxTest &test) {
     audio::playWorld();
 #endif
     checkRoute(test);
-    gameState.playerLocation = To1D(67, 98);
+    gameState.playerLocation = To1D(194, 21);
     audio::service();
     // Blank save sectors: partySlots are 255, so capture needs no store setup.
     gameState.state = GameState_t::WORLD;
     SaveController::begin(GameState_t::WORLD);
     test.expectEq(audio::isPaused(), true, F("save begin pauses audio"));
     test.expectEq(atm_fx_compact_state.active, 1, F("pause keeps player armed"));
-    expectStreamBase(test, MusicTrack_ShellstoneBay, F("pause retains lighthouse music"));
+    expectStreamBase(test, MusicTrack_Overworld, F("pause retains Trail Club music"));
     for (uint16_t i = 0; i < 256 && gameState.state == GameState_t::SAVING; ++i) {
         SaveController::advance();
         FX::waitWhileBusy();
@@ -190,7 +207,7 @@ inline void run(FxTest &test) {
                   F("save sequence completes"));
     test.expectEq(audio::isPaused(), false, F("save completion resumes audio"));
     test.expectEq(atm_fx_compact_state.active, 1, F("save resume keeps player armed"));
-    expectStreamBase(test, MusicTrack_ShellstoneBay, F("save resumes lighthouse music"));
+    expectStreamBase(test, MusicTrack_Overworld, F("save resumes Trail Club music"));
     const uint16_t ticksAfterSave = atm_fx_compact_state.ticks;
     for (uint8_t i = 0; i < 3; ++i) {
         audio::service();
@@ -207,9 +224,10 @@ inline void run(FxTest &test) {
     gameState.playerLocation = To1D(78, 76);
     test.expectEq(SaveController::load(), true, F("reload saved interior"));
     audio::begin();
-    expectStreamBase(test, MusicTrack_ShellstoneBay, F("reboot in lighthouse"));
+    expectStreamBase(test, MusicTrack_Overworld, F("reboot in Trail Club"));
 
     audio::service();
+    checkTrailWalk(test);
     const uint16_t beforeExit = atm_fx_compact_state.serviced;
     exitBattle(); // cancelling an arena lobby also uses this edge
     test.expectEq(atm_fx_compact_state.serviced, beforeExit, F("world reentry keeps music"));
@@ -229,10 +247,17 @@ inline void run(FxTest &test) {
     test.expectEq(atm_fx_compact_state.error, 0, F("combat stream stays accepted"));
     test.expectEq(atm_fx_compact_state.underruns, 0, F("combat stream has no underruns"));
     exitBattle();
-    expectStreamBase(test, MusicTrack_ShellstoneBay, F("direct exit returns to lighthouse"));
+    expectStreamBase(test, MusicTrack_Overworld, F("direct exit returns to Trail Club"));
 
+    checkTrailWalk(test);
     const MusicTrack resultTracks[2] = {MusicTrack_Victory, MusicTrack_Defeat};
     for (uint8_t i = 0; i < 2; ++i) {
+        if (i == 1) {
+            checkTrailWalk(test);
+            gameState.playerLocation = To1D(67, 98);
+            audio::service();
+            expectStreamBase(test, MusicTrack_ShellstoneBay, F("defeat origin"));
+        }
         audio::playResult(resultTracks[i], kResultCueFrames);
         if (i == 1) {
             WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 0, 0});
@@ -253,7 +278,7 @@ inline void run(FxTest &test) {
         test.expectEq(atm_fx_compact_state.underruns, 0,
                       F("result stream has no underruns"));
         audio::service();
-        expectStreamBase(test, i ? MusicTrack_Overworld : MusicTrack_ShellstoneBay,
+        expectStreamBase(test, MusicTrack_Overworld,
                          F("frame 104 selects current region"));
         test.expectEq(atm_fx_compact_state.error, 0, F("overworld stream accepted"));
     }
