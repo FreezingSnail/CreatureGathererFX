@@ -318,6 +318,10 @@ void drainFrames(uint16_t limit) {
 void edge(uint8_t buttons) {
     if (gameState.state != GameState_t::BATTLE) return;
     BattleFlow::update(buttons);
+    if (!buttons && dialogMenu.peek()) {
+        while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
+        BattleFlow::update(0);
+    }
     ++hud.battleFrames;
 }
 
@@ -326,7 +330,7 @@ void drainToChoiceOrWorld() {
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         if (battleSession().awaitingPlayer()) return;
-        BattleFlow::update(0);
+        BattleFlow::update(dialogMenu.peek() ? MENU_EDGE_A : 0);
         ++hud.battleFrames;
     }
 }

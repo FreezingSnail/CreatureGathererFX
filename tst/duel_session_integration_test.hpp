@@ -55,6 +55,12 @@ extern uint8_t pendingButtons;
 
 namespace duel_session_test_detail {
 
+inline bool openWildChoice() {
+    if (BattleFlow::update(0)) return true;
+    while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
+    return BattleFlow::update(0);
+}
+
 // Frozen duel timing owned by BattleSession (see its DUEL_*_TICKS).
 constexpr uint16_t kConcealTicks = 2;
 constexpr uint16_t kResultTicks = 68;
@@ -207,7 +213,7 @@ void duelConcealAndDwellFlow(Test &test) {
     configureMatchup(battleSession(), FireAuthored, SpiritAuthored, FireAuthored,
                      FireAuthored, 100, 100);
 
-    test.assert(BattleFlow::update(0), false, "choice frame stays in battle");
+    test.assert(openWildChoice(), false, "choice frame stays in battle");
     test.assert(modeState.battle.ui.menu.initialized(), true, "pick row opens");
     BattleFlow::update(MENU_EDGE_A); // pick row: commit the selected attack cell
     test.assert(battleSession().isResultDwell(), false,
@@ -281,7 +287,7 @@ void duelEntryFlagsConsumedSameFrame(Test &test) {
     configureMatchup(battleSession(), FireAuthored, SpiritAuthored, FireAuthored,
                      FireAuthored, 100, 100);
 
-    BattleFlow::update(0);            // choice entry -> pick row
+    openWildChoice();            // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_A);  // commit the selected attack cell
     uint16_t conceal = 0;
     while (!battleSession().isResultDwell() && conceal < 200) {
@@ -319,7 +325,7 @@ void duelEscapeEntryConsumedSameFrame(Test &test) {
 
     // Species 4 has no authored draw pair, so the foe rule (P05) offers no
     // GATHER row here: the action page is ITEMS -> ESCAPE.
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // open the wild action page
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> immediate Result
@@ -1301,7 +1307,7 @@ void drainBattleResultFrame();
 
 // Submit GATHER through the live B action page.
 void submitGatherFlow() {
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // open the wild action page (GATHER first)
     BattleFlow::update(MENU_EDGE_A);    // submit GATHER
 }
@@ -1311,6 +1317,7 @@ void settleToChoiceFlow() {
     for (uint16_t f = 0; f < 4096 && !battleSession().awaitingPlayer() &&
                          gameState.state == GameState_t::BATTLE; ++f)
         BattleFlow::update(0);
+    if (dialogMenu.peek()) openWildChoice();
 }
 
 // Escape through the live wild action page (GATHER, ITEMS, ESCAPE) to the world.
@@ -1560,7 +1567,7 @@ void duelDrawQueuesDefeatOnce(Test &test) {
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, SpiritAuthored,
                      SpiritAuthored, 5, 5);
 
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     bool queuedDuringDwell = false;
     for (uint16_t f = 0; f < 4096 && gameState.state == GameState_t::BATTLE; ++f) {
@@ -1607,6 +1614,7 @@ void duelCallbackOwnsTerminal(Test &test) {
     BattleFlow::update(0, recordingTerminalCallback);            // choice entry
     BattleFlow::update(MENU_EDGE_B, recordingTerminalCallback);  // action page
     BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);  // GATHER (hit)
+    test.assert(dialogMenu.peek(), false, "callback battle skips the wild intro");
     test.assert(lureCount(8), static_cast<uint8_t>(1),
                 "the hit grants at acceptance, before any terminal");
     for (uint16_t f = 0; f < 4096 && !battleSession().awaitingPlayer(); ++f)
@@ -1644,7 +1652,7 @@ void duelInterruptedBattleQueuesNothing(Test &test) {
     beginCommitSession();
     configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, FireAuthored,
                      SpiritAuthored, 100, 100);
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page (GATHER first)
     BattleFlow::update(MENU_EDGE_A);    // submit GATHER (scripted hit)
     for (uint16_t f = 0; f < 4096 && !battleSession().isResultDwell(); ++f)
@@ -1727,7 +1735,7 @@ void beginWildKoSession(uint8_t foeSpecies, bool gatherable) {
 
 // Drive the live flow through the Win dwell to the world terminal.
 void wildKoToWorld() {
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
@@ -1799,7 +1807,7 @@ void duelGatherableKoIsOrdinaryWin(Test &test) {
     beginWildKoSession(0, true); // gatherable: a lure zone was deposited
     // Drive the KO without wildKoToWorld's mirror drain so the queued
     // classification is observable: it must be wild_win, never missed.
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
@@ -1839,7 +1847,7 @@ void duelNonWinTerminalAwardsNothing(Test &test) {
     beginWildKoSession(0, true); // gatherable wild offers Escape
     // The host fake draw pair is chance 0, so the foe rule (P05) offers no
     // GATHER row here: ITEMS -> ESCAPE is one DOWN.
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> terminal
@@ -2055,7 +2063,7 @@ void duelWildWinQueuesScriptResultOnce(Test &test) {
     seedPartyInstances(exps, kFull);
     item::inventoryClear(player.inventory);
     beginWildWinSession(4, false);
-    BattleFlow::update(0);
+    openWildChoice();
     BattleFlow::update(MENU_EDGE_A);
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
@@ -2158,7 +2166,7 @@ void duelNonWinAwardsNoExp(Test &test) {
     // (Host fake pair chance 0 -> no GATHER row under the foe rule.)
     seedPartyInstances(exps, kFull);
     beginWildWinSession(4, true);
-    BattleFlow::update(0);              // choice entry -> pick row
+    openWildChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B);    // wild action page
     BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape -> terminal
@@ -2813,7 +2821,7 @@ void duelItemPageFlow(Test &test) {
                      SpiritAuthored, 30, 100);
     battle::BattleState &state = battleSession().stateForTest();
     state.active[0].hp = 20;
-    BattleFlow::update(0); // choice entry constructs the pick menu
+    openWildChoice(); // choice entry constructs the pick menu
     BattleFlow::update(0); // steady pick row
     const uint8_t round = state.round;
     const uint8_t draws = rngDraws;

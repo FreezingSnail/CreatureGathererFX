@@ -426,6 +426,7 @@ inline void test_stack(FxTest &test)
                   static_cast<uint8_t>(3), F("battle text entry"));
     dialogMenu.clear();
     BattleFlow::update(0);
+    dialogMenu.drawPopMenu();
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);

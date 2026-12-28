@@ -12,6 +12,7 @@
 #include "fxtest.hpp"
 #include "src/engine/battle/DuelView.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
+#include "src/engine/battle/BattlePanels.hpp"
 #include "src/engine/battle/BattlePresets.hpp"
 #include "src/engine/battle/BattleScene.hpp"
 #include "src/engine/battle/BattleSession.hpp"
@@ -24,7 +25,7 @@
 #include "src/player/Player.hpp"
 
 // Packet P08/P12/P11 adjacency: HUD fixtures mark the battle_open lesson
-// already seen (flag_lesson set, so entry queues no pages), keeping these
+// already seen (flag_lesson set, so entry queues just the name), keeping these
 // frame-exact HUD sequences on their pre-P08 pick-row timing. Entry-text
 // and lesson behavior itself is proven by test_mode_state and
 // test_duel_session.
@@ -32,6 +33,13 @@ extern uint16_t flag_gift;
 extern uint16_t flag_lesson;
 
 namespace duel_ui_test_detail {
+
+bool enterHudChoice() {
+    if (BattleFlow::update(0)) return true;
+    if (!dialogMenu.peek()) return false;
+    BattleFlow::update(MENU_EDGE_A); // named encounter, lesson already seen
+    return BattleFlow::update(0);
+}
 
 // Self-contained framebuffer fixtures. The boss-focused device session header
 // owns only its own proof, so this suite carries the framing helpers it needs.
@@ -57,7 +65,7 @@ void preparePlayer() {
 void beginWildDuel(bool gatherable, uint8_t tierRate, bool guided = false,
                    uint8_t species = 4, uint8_t level = 1) {
     setFlagById(gameState, flag_gift);
-    setFlagById(gameState, flag_lesson); // lesson already seen: no entry pages
+    setFlagById(gameState, flag_lesson); // only the encounter name
     menu.clear();
     dialogMenu.clear();
     enterBattle();
@@ -203,7 +211,7 @@ void duelDeviceFleeCaption(FxTest &test) {
 void duelDeviceBadgeAndHp(FxTest &test) {
     duelPrep(SpiritAuthored, SpiritAuthored, static_cast<uint8_t>(Type::WATER),
              SpiritAuthored, 52, 52);
-    BattleFlow::update(0); // choice entry -> pick row
+    enterHudChoice(); // choice entry -> pick row
     duelClearBuffer();
     renderBattle();
 
@@ -234,7 +242,7 @@ void duelDeviceThreeDigitHp(FxTest &test) {
     state.bench[0][1].hp = 10;
     state.bench[1][0].hp = 10;
     state.bench[1][1].hp = 10;
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
 
@@ -257,7 +265,7 @@ void duelDevicePickRowGeometry(FxTest &test) {
     state.bench[0][1].hp = 10;
     // All five set mask bits -> five attack cells plus the SWAP cell.
     state.active[0].attackMask = 0x1F;
-    BattleFlow::update(0); // choice entry -> pick row
+    enterHudChoice(); // choice entry -> pick row
     duelClearBuffer();
     renderBattle();
 
@@ -289,7 +297,7 @@ __attribute__((noinline)) void duelDeviceGatherCue(FxTest &test) {
     state.bench[0][0].hp = 10;
     state.bench[0][1].hp = 10;
     state.active[0].attackMask = 0x1F; // six-cell worst case
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
 
@@ -306,7 +314,7 @@ __attribute__((noinline)) void duelDeviceGatherCue(FxTest &test) {
     gatherable.active[0].attackMask = 0x1F; // six-cell worst case
     gatherable.gather.need = 8; // render-only: draw pair aliased need to 0
     gatherable.gather.progress = 0; // render-only: pair aliased progress to item 255
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelAnyPixel(48, 77, 41, 46), 1, F("centre cue"));
@@ -330,7 +338,7 @@ __attribute__((noinline)) void duelDeviceGatherActionPage(FxTest &test) {
     beginWildDuel(true, 0, false, 9, 3); // species 9: item 2 at 75%
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
-    test.expectEq(BattleFlow::update(0), 0, F("choice frame stays in battle"));
+    test.expectEq(enterHudChoice(), 0, F("choice frame stays in battle"));
     test.expectEq(BattleFlow::update(MENU_EDGE_B), 0,
                   F("B opens the action page without resolving"));
     test.expectEq(BattleFlow::update(MENU_EDGE_A), 0,
@@ -802,7 +810,7 @@ void duelDeviceDualBadges(FxTest &test) {
     // chip frame alone can light up (the sprite mask would otherwise set pixels).
     state.active[0].id = 255;
     state.active[0].duelTypes = duelPairFromAuthored(Type::SPIRIT, Type::WATER);
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelPixel(100, 36), 1, F("dual type draws a second player chip"));
@@ -823,7 +831,7 @@ void duelDeviceKoPips(FxTest &test) {
     state.partyCount[0] = 3;
     state.bench[0][0].hp = 0; // KO'd original slot 1
     state.bench[0][1].hp = 10;
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
 
@@ -844,7 +852,7 @@ void duelDeviceWaitRow(FxTest &test) {
     state.bench[0][0].hp = 10;
     state.bench[0][1].hp = 10;
     state.active[0].attackMask = 0; // no usable attack -> SWAP + WAIT
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
 
@@ -923,7 +931,7 @@ __attribute__((noinline)) void duelDevicePartyStripColors(FxTest &test) {
     state.bench[0][1].level = player.party[2].level;
     state.bench[0][1].hp = 10;
 
-    BattleFlow::update(0);              // choice entry -> pick row
+    enterHudChoice();              // choice entry -> pick row
     BattleFlow::update(MENU_NAV_RIGHT); // cursor -> SWAP cell (one attack + SWAP)
     BattleFlow::update(MENU_EDGE_A);    // SWAP -> the two-row bench picker
     duelClearBuffer();
@@ -944,7 +952,7 @@ __attribute__((noinline)) void duelDeviceActionStripColors(FxTest &test) {
     beginWildDuel(true, 1, false, 0); // species 0 pair present -> GATHER + ITEMS + ESCAPE rows (P05 foe rule)
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
-    BattleFlow::update(0);           // choice entry -> pick row
+    enterHudChoice();           // choice entry -> pick row
     BattleFlow::update(MENU_EDGE_B); // open the action page (cursor on GATHER)
     duelClearBuffer();
     renderBattle();
@@ -975,7 +983,7 @@ __attribute__((noinline)) void duelDeviceItemPage(FxTest &test) {
     state.active[0].maxHp = 30;
     state.active[0].hp = 20;
 
-    BattleFlow::update(0);           // choice entry
+    enterHudChoice();           // choice entry
     BattleFlow::update(MENU_EDGE_B); // action page (ITEMS first)
     FxReadCounter::resetFrame();
     test.expectEq(BattleFlow::update(MENU_EDGE_A), 0,
@@ -1015,7 +1023,7 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
     beginWildDuel(true, 1, true, 9, 3); // species 9: gatherable draw pair present
     configureMatchup(SpiritAuthored, SpiritAuthored, FireAuthored, SpiritAuthored, 52, 52);
 
-    bool ok = BattleFlow::update(0) == 0;
+    bool ok = enterHudChoice() == 0;
     duelClearBuffer();
     renderBattle();
     ok = ok && !modeState.battle.ui.menu.cueB() && !duelCueBShown();
@@ -1082,7 +1090,7 @@ __attribute__((noinline)) void duelDeviceGuidedCueMatrix(FxTest &test) {
 }
 
 // Packet P12 ordinary draw results on the real cart pair (species 9:
-// item 2 at 75%): the hit footer names the lure and its new count, the
+// item 2 at 75%): one dialog names the lure and its new count, the
 // miss footer keeps the in-progress caption with the foe reply figure,
 // and a full stack refuses without spending the turn. Deterministic RNG
 // seams: zero always hits, bound-1 always misses at these chances.
@@ -1090,7 +1098,7 @@ uint8_t duelHitRng(uint8_t) { return 0; }
 uint8_t duelMissRng(uint8_t bound) { return bound == 0 ? 0 : static_cast<uint8_t>(bound - 1); }
 
 __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
-    // --- Hit: named lure + new count in the caption row -------------------
+    // --- Hit: named lure and new count in dialogue -------------------
     preparePlayer();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
@@ -1099,7 +1107,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     battleSession().setRng({duelHitRng});
     configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
                      SpiritAuthored, 52, 52);
-    BattleFlow::update(0); // choice entry (lesson flag set by the fixture)
+    enterHudChoice(); // choice entry (lesson flag set by the fixture)
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelAnyPixel(48, 77, 41, 46), 1,
@@ -1117,15 +1125,9 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     test.expectEq(lure.itemId, static_cast<uint8_t>(2), F("cache names item 2"));
     test.expectEq(lure.count, static_cast<uint8_t>(1),
                   F("cache holds the post-grant count"));
-    test.expectEq(lure.addr == lureItemLabels + 2 * 160,
-                  true, F("cache holds one fixed-width lure label"));
-
     duelClearBuffer();
     renderBattle();
-    test.expectEq(duelAnyPixel(39, 119, 48, 55), 1,
-                  F("fixed lure label drawn in the caption row"));
-    test.expectEq(duelAnyPixel(119, 127, 48, 55), 1,
-                  F("lure count drawn after the label"));
+    test.expectEq(duelAnyPixel(39, 127, 48, 55), 0, F("no duplicate label"));
     test.expectEq(duelAnyPixel(42, 65, 56, 63), 0,
                   F("no zero damage figure on a gather round"));
     test.expectEq(battleSession().state().damage[0] > 0, true,
@@ -1133,13 +1135,19 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
 
     bool sawHitPages = false;
     for (uint16_t frame = 0; frame < 600; ++frame) {
-        if (dialogMenu.peek() && dialogMenu.dialogCount == 2) sawHitPages = true;
+        if (dialogMenu.peek()) {
+            test.expectEq(sawHitPages, false, F("single notification"));
+            sawHitPages = dialogMenu.dialogCount == 1 &&
+                          dialogMenu.pageIndex[0] == BattlePanels::Hit + 2;
+            dialogMenu.drawPopMenu();
+            test.expectEq(duelAnyPixel(56, 58, 53, 57), 1, F("bag count"));
+        }
         if (battleSession().awaitingPlayer() &&
             modeState.battle.ui.menu.duelCursor() >= 0 && !dialogMenu.peek())
             break;
         BattleFlow::update(dialogMenu.peek() ? MENU_EDGE_A : 0);
     }
-    test.expectEq(sawHitPages, true, F("draw_hit queues its two pages"));
+    test.expectEq(sawHitPages, true, F("one named hit page"));
     test.expectEq(duelPump(false), true, F("choice returns after the ack"));
 
     // --- Miss: caption kept, cache invalid, retry page --------------------
@@ -1151,7 +1159,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     battleSession().setRng({duelMissRng});
     configureMatchup(FireAuthored, FireAuthored, static_cast<uint8_t>(Type::WATER),
                      SpiritAuthored, 52, 52);
-    BattleFlow::update(0);
+    enterHudChoice();
     BattleFlow::update(MENU_EDGE_B);
     BattleFlow::update(MENU_EDGE_A); // committed GATHER, bound-1 misses
     test.expectEq(duelPump(true), true, F("the miss round reveals"));
@@ -1185,7 +1193,7 @@ __attribute__((noinline)) void duelDeviceDrawResults(FxTest &test) {
     player.party[0].duelTypes = duelPairFromAuthored(Type::FIRE);
     beginWildDuel(true, 0, false, 9, 3);
     battleSession().setRng({duelHitRng});
-    BattleFlow::update(0);
+    enterHudChoice();
     BattleFlow::update(MENU_EDGE_B);
     BattleFlow::update(MENU_EDGE_A); // GATHER refused: stack full
     test.expectEq(battleSession().state().round, static_cast<uint8_t>(1),
@@ -1213,7 +1221,7 @@ __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
         const_cast<battle::BattleState &>(battleSession().state());
     ordinary.gather.need = 8;
     ordinary.gather.progress = 4; // render-only stale byte: banks none in play
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
     // Tail only: the centre type icon legitimately lights y47 at x48..65
@@ -1228,7 +1236,7 @@ __attribute__((noinline)) void duelDeviceGatherTrack(FxTest &test) {
     gatherable.active[0].level = 0; // and the player badge frame at y47
     gatherable.gather.need = 8; // render-only: entry's draw pair aliased need to chance 0
     gatherable.gather.progress = 4;
-    BattleFlow::update(0);
+    enterHudChoice();
     duelClearBuffer();
     renderBattle();
     test.expectEq(duelAnyPixel(48, 79, 47, 47), 0,

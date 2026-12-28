@@ -226,7 +226,7 @@ inline void DuelViewContractSuite(TestSuite &suite)
     duel::clearDrawLure();
     test.assert(duel::drawLureCache().itemId, 255,
                 "the lure cache starts empty");
-    test.assert(duel::drawLureCache().addr, 0, "clearing drops the label address");
+    test.assert(duel::drawLureCache().count, 0, "clearing drops the quantity");
 
     // --- caption classification ----------------------------------------------
     test.assert(duel::attackFeedback(duel::REL_WIN, duel::MOD_BONUS, duel::MOD_SAME),

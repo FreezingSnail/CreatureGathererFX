@@ -60,6 +60,8 @@ __attribute__((noinline)) void beginWildWinSession(uint8_t foeLevel, bool gather
     rngDraws = 0;
     battleSession().setRng({scriptedRng});
     battleSession().beginWild(0, foeLevel, gatherable, gatherable ? 1 : 0);
+    BattleFlow::update(0);
+    while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
     configureMatchup(FireAuthored, SpiritAuthored, FireAuthored, FireAuthored,
                      player.party[0].hp, 1);
 }

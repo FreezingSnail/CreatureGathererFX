@@ -140,9 +140,8 @@ inline uint8_t gatherTrackWidth(const battle::BattleState &state)
          state.gather.need / 2) / state.gather.need);
 }
 
-// BattleFlow caches the fixed label on entry. Item 255 means no hit.
+// Snapshot the committed draw until its dialogue closes. Item 255 means no hit.
 struct DrawLureResult {
-    uint24_t addr;
     uint8_t count;
     uint8_t itemId;
 };
@@ -156,7 +155,6 @@ inline DrawLureResult &drawLureCache()
 inline void clearDrawLure()
 {
     DrawLureResult &cache = drawLureCache();
-    cache.addr = 0;
     cache.count = 0;
     cache.itemId = 255;
 }

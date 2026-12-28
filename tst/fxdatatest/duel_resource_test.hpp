@@ -332,7 +332,11 @@ inline void duel_resource_test(FxTest &test)
         preparePlayer();
         beginWildDuel(false, 0);
         configureMatchup(FireAuthored, SpiritAuthored, FireAuthored, FireAuthored, 100, 5);
-        timeFlowFrame(0);           // Choice entry builds the pick row
+        timeFlowFrame(0);
+        if (dialogMenu.peek()) {
+            timeFlowFrame(MENU_EDGE_A);
+            timeFlowFrame(0);
+        }
         timeFlowFrame(MENU_EDGE_A); // submit the lowest usable move
         const bool submitted =
             gameState.state == GameState_t::BATTLE &&

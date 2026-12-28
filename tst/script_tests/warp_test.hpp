@@ -1364,8 +1364,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             // Packet P12 authored battle texts: battle_open is the
-            // lesson-gated three-page teaching body; draw_hit queues two
-            // pages, draw_miss/draw_full one each; moved/blocked stay stops.
+            // lesson-gated three-page teaching body. A hit uses one direct
+            // panel, miss and full retain their authored replies.
             if (index == 6) {
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::IfFlag),
@@ -1388,9 +1388,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "taught battle_open queues no lesson again");
                 continue;
             }
-            if (index == 7 || index == 8 || index == 9) {
-                const char *head = index == 7 ? "Drew a lure" : index == 8 ? "Missed the draw" : "Lure stack is full";
-                const uint8_t pages = index == 7 ? 3 : 1;
+            if (index == 8 || index == 9) {
+                const char *head = index == 8 ? "Missed the draw" : "Lure stack is full";
+                const uint8_t pages = 1;
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Say),
                                "shipped draw global starts with say");
@@ -1400,14 +1400,6 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped draw global queues its pages");
                 globals.assert(textString(dialogText(0)).find(head) == 0, true,
                                "shipped draw global head text");
-                if (index == 7) {
-                    globals.assert(textString(dialogText(1)).find("Pick a visitor") == 0, true,
-                                   "shipped draw_hit visitor text");
-                    globals.assert(textString(dialogText(1)).find("Pick a visitor") == 0,
-                                   true, "draw hint explains immediate choice");
-                    globals.assert(textString(dialogText(2)).find("Kept even if you") == 0, true,
-                                   "shipped draw_hit retained-lure text");
-                }
                 continue;
             }
             // moved and blocked are stop stubs until P13 authors them.

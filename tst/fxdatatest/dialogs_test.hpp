@@ -9,6 +9,8 @@
 #include "src/fxdata.h"
 #include "src/engine/draw.h"
 #include "src/engine/menu/DialogMenu.hpp"
+#include "src/engine/battle/BattlePanels.hpp"
+#include "src/engine/battle/DuelView.hpp"
 
 namespace dialogs_test_detail {
 constexpr uint16_t kPanelBytes = 384;
@@ -148,6 +150,29 @@ inline void test_dialogs(FxTest &test) {
         test.expectEq(panelMismatches(last), static_cast<uint8_t>(0),
                       F("last page matches its baked panel"));
         dialogMenu.clear();
+    }
+
+    // Recompose both direct panels from the original font and popup.
+    {
+        test.expectEq(BattlePanels::Wild, count, F("names follow script pages"));
+        const char *wild = "Wild encounter    SquibbleSnail";
+        const char *hit = "Drew Bell         In bag:";
+        for (uint8_t draw = 0; draw < 2; ++draw) {
+            const char *text = draw ? hit : wild;
+            const uint16_t id = draw ? BattlePanels::Hit + 2 : BattlePanels::Wild;
+            arduboy.clear();
+            Blit::draw(0, 40, 128, 24, battleMenu, FRAME(0), Blit::NEGATIVE);
+            drawRawReference(reinterpret_cast<const uint8_t *>(text), strlen(text),
+                             Blit::OVERWRITE);
+            test.expectEq(panelMismatches(id), 0, F("direct panel matches glyphs"));
+            dialogMenu.pushScriptPage(id);
+            duel::drawLureCache().count = 99;
+            arduboy.clear();
+            dialogMenu.drawPopMenu();
+            test.expectEq(panelMismatches(id) != 0, draw, F("only draw adds count"));
+            dialogMenu.popMenu();
+        }
+        duel::clearDrawLure();
     }
 
     // Queue edge: page ID 1535 is a live u16 entry (the host profile bounds

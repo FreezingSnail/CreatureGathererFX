@@ -7,6 +7,7 @@
 #include "fxtest.hpp"
 #include "src/engine/ModeState.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
+#include "src/engine/battle/BattlePanels.hpp"
 #include "src/engine/battle/DuelView.hpp"
 #include "src/engine/battle/BattlePresets.hpp"
 #include "src/engine/battle/BattleState.hpp"
@@ -171,7 +172,7 @@ void rigFaintToReply() {
 inline void testBattleText(FxTest &test) {
     using namespace battle_text_test_detail;
 
-    // --- Entry lesson (P12): three pages, frozen, no turn spent ---------
+    // --- Entry name followed by three lessons, frozen, no turn spent ---------
     beginEligibleWild(hitRng);
     {
         const battle::BattleState &state = battleSession().state();
@@ -181,8 +182,9 @@ inline void testBattleText(FxTest &test) {
         BattleFlow::update(0); // entry dispatch transition
         test.expectEq(FxReadCounter::markUpdate(), true,
                       F("entry dispatch reads are transition reads"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
-                      F("battle_open queues its three lesson pages"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
+                      F("intro and three lessons"));
+        test.expectEq(dialogMenu.pageIndex[0], BattlePanels::Wild + 9, F("wild species"));
         test.expectEq(getFlagById(gameState, flag_lesson), true,
                       F("battle_open records the lesson flag"));
         test.expectEq(modeState.battle.ui.menu.initialized(), false,
@@ -200,18 +202,19 @@ inline void testBattleText(FxTest &test) {
                           F("frozen battle frame reads nothing"));
         }
         BattleFlow::update(MENU_EDGE_B);
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
                       F("B cannot skip lesson pages"));
         test.expectEq(battleSession().awaitingPlayer(), true,
                       F("lesson pages keep the fresh choice pending"));
         BattleFlow::update(MENU_EDGE_A); // fresh A pops exactly one page
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                       F("one fresh A pops one lesson page"));
         test.expectEq(battleSession().isResultDwell(), false,
                       F("page pop selects no action"));
         BattleFlow::update(0); // held A (no edge) pops nothing more
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(2),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
                       F("held A cannot advance lesson pages"));
+        BattleFlow::update(MENU_EDGE_A);
         BattleFlow::update(MENU_EDGE_A);
         BattleFlow::update(MENU_EDGE_A);
         test.expectEq(dialogMenu.peek(), false, F("last lesson page acked"));
@@ -309,8 +312,10 @@ inline void testBattleText(FxTest &test) {
         setFlagById(gameState, flag_lesson);
         beginEligibleWild(hitRng, false);
         BattleFlow::update(0);
-        test.expectEq(dialogMenu.peek(), false,
-                      F("taught battle_open queues no lesson again"));
+        test.expectEq(dialogMenu.dialogCount, 1, F("no repeated lesson"));
+        test.expectEq(dialogMenu.pageIndex[0], BattlePanels::Wild + 9, F("repeat wild"));
+        BattleFlow::update(MENU_EDGE_A);
+        BattleFlow::update(0);
         test.expectEq(modeState.battle.ui.menu.initialized(), true,
                       F("taught entry builds the choice menu"));
         finishByLoop();
@@ -356,8 +361,10 @@ inline void testBattleText(FxTest &test) {
             }
         }
         test.expectEq(showedHit, true, F("draw_hit pages show after the round"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
-                      F("draw_hit queues its three pages"));
+        test.expectEq(dialogMenu.dialogCount, 1, F("one hit panel"));
+        test.expectEq(dialogMenu.pageIndex[0], BattlePanels::Hit + 2, F("KO hit lure"));
+        BattleFlow::update(0);
+        test.expectEq(dialogMenu.dialogCount, 1, F("held A keeps hit panel"));
         finishByLoop();
         test.expectEq(gameState.state, GameState_t::WORLD, F("hit+KO exits"));
         test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
@@ -417,7 +424,19 @@ inline void testBattleText(FxTest &test) {
     test.expectEq(dialogMenu.peek(), false, F("draw_full page acked"));
     test.expectEq(battleSession().state().round, static_cast<uint8_t>(1),
                   F("draw_full ack spends no turn"));
+    BattleFlow::update(MENU_EDGE_B); // leave GATHER instead of repeatedly retrying the full stack
     finishByLoop();
+
+    for (uint8_t i = 0; i < 2; ++i) {
+        beginEligibleWild(hitRng);
+        const_cast<battle::BattleState &>(battleSession().state()).gatherable = 0;
+        BattleFlow::update(0);
+        test.expectEq(dialogMenu.dialogCount, 1, F("plain encounter"));
+        test.expectEq(dialogMenu.pageIndex[0], BattlePanels::Wild + 9, F("plain name"));
+        test.expectEq(battleSession().state().round, 1, F("entry takes no turn"));
+        test.expectEq(getFlagById(gameState, flag_lesson), false, F("lesson deferred"));
+        finishByLoop();
+    }
 
     // --- Trainer battles never dispatch battle text (even unseen) -------
     battle::applyPlayerPreset(player, BattlePresets::opening);

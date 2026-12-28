@@ -91,6 +91,8 @@ __attribute__((noinline)) void beginWin(uint8_t foeLevel) {
     rngDraws = 0;
     battleSession().setRng({scriptedRng});
     battleSession().beginWild(0, foeLevel, false, 0);
+    BattleFlow::update(0);
+    while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
     configureMatchup(FireAuthored, SpiritAuthored, FireAuthored, FireAuthored,
                      player.party[0].hp, 1);
 }

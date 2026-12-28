@@ -4,6 +4,9 @@
 #include "../draw.h"
 #include <Arduboy2.h>
 #include <ArduboyFX.h>
+#include "../battle/BattlePanels.hpp"
+#include "../battle/DuelView.hpp"
+#include "../PpGlyph.hpp"
 
 namespace {
 // A panel is 128x24 at y=40: exactly three framebuffer pages, so one aligned
@@ -23,4 +26,6 @@ void DialogMenu::drawPopMenu() {
     FX::readDataBytes(address,
                       Arduboy2Base::sBuffer + kPanelFirstPage * 128u,
                       kPanelBytes);
+    if (pageIndex[0] >= BattlePanels::Hit)
+        PpGlyph::number(56, 53, duel::drawLureCache().count);
 }

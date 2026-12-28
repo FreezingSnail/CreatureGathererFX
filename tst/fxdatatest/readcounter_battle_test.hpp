@@ -9,6 +9,7 @@
 #include "src/lib/FxRead.hpp"
 #include "src/engine/ModeState.hpp"
 #include "src/engine/battle/BattleFlow.hpp"
+#include "src/engine/battle/BattlePanels.hpp"
 #include "src/engine/battle/BattlePresets.hpp"
 #include "src/engine/battle/BattleScene.hpp"
 #include "src/engine/battle/DuelView.hpp"
@@ -47,6 +48,7 @@ bool frame(uint8_t edge) {
     BattleFlow::update(edge);
     const bool updateOk = FxReadCounter::markUpdate();
     renderBattle();
+    if (dialogMenu.peek()) dialogMenu.drawPopMenu();
     return updateOk && FxReadCounter::renderExact(0);
 }
 
@@ -63,7 +65,10 @@ inline void run(FxTest &test) {
     battleSession().setRng({scriptedRng});
     battleSession().beginWild(9, 3, true, 4); // species 9: item 2 at 75%
 
-    bool ok = frame(0);
+    bool ok = frame(0) && dialogMenu.dialogCount == 1 &&
+              dialogMenu.pageIndex[0] == BattlePanels::Wild + 9;
+    ok = frame(MENU_EDGE_A) && ok;
+    ok = frame(0) && ok;
     ok = frame(MENU_EDGE_B) && ok;
     ok = frame(MENU_EDGE_A) && ok; // gather commit: deterministic hit
     for (uint16_t frames = 0; frames < 400 && !battleSession().isResultDwell();
@@ -73,7 +78,10 @@ inline void run(FxTest &test) {
          battleSession().state().feedback ==
              static_cast<uint8_t>(duel::Feedback::Gathered) &&
          battleSession().state().drawn == 1;
-    test.expectEq(ok, 1, F("ordinary gather battle frames read 0"));
+    for (uint8_t i = 0; i < 80 && !dialogMenu.peek(); ++i) ok = frame(0) && ok;
+    ok = ok && dialogMenu.dialogCount == 1 && dialogMenu.pageIndex[0] == BattlePanels::Hit + 2;
+    ok = frame(MENU_EDGE_A) && ok;
+    test.expectEq(ok && !dialogMenu.peek(), 1, F("gather and report read 0"));
 }
 
 } // namespace readcounter_battle_detail

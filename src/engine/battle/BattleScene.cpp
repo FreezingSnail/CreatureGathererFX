@@ -7,7 +7,6 @@
 #include "../../lib/Text.hpp"
 #include "../../fxdata.h"
 #include "DuelView.hpp"
-#include "../../item/ItemNames.hpp"
 
 #include <Arduboy2.h>
 #ifdef TEST
@@ -164,11 +163,6 @@ void drawDuelFeedback(const BattleState &state) {
         drawDuelIcon(30, 50, state.reveal[1]);
     if (state.reveal[0] != duel::NO_TYPE || state.reveal[1] != duel::NO_TYPE)
         drawDuelLabel(18, 51, duelVs, 10, false);
-
-    if (namedHit) {
-        drawText(39, 48, lure.addr, item::ITEM_LABEL_WIDTH, 0);
-        PpGlyph::number(119, 48, lure.count);
-    }
 
     // A gather round deals no move damage to the foe, so its figure would
     // only print a misleading "-0"; the foe's reply figure stays.

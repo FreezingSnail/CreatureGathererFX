@@ -231,6 +231,8 @@ inline void test_save_flags(FxTest &test)
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, false, 0);
+    saveFlagsBattleFrame(0);
+    saveFlagsBattleFrame(MENU_EDGE_A); // acknowledge the wild name
     test.expectEq(battleSession().state().active[0].id, 9, F("new lead id"));
     test.expectEq(battleSession().state().active[0].level,
                   levelFromExp(300), F("new lead level"));
@@ -271,6 +273,8 @@ inline void test_save_flags(FxTest &test)
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, false, 0);
+    saveFlagsBattleFrame(0);
+    saveFlagsBattleFrame(MENU_EDGE_A); // acknowledge the wild name
     const uint8_t foeMax2 = battleSession().state().active[1].maxHp;
     for (uint8_t round = 0; round < 3; ++round) {
         saveFlagsBattleFrame(0);

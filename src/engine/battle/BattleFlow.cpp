@@ -12,7 +12,7 @@
 #include "../../creature/Evolution.hpp"
 #include "../../save/Compaction.hpp"
 #include "../../item/Inventory.hpp"
-#include "../../item/ItemNames.hpp"
+#include "BattlePanels.hpp"
 #include "DuelView.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/ReadData.hpp"
@@ -37,25 +37,14 @@ bool allowGather(const battle::BattleState &state) {
            state.gather.drawChance != 0;
 }
 
-// Packet P08 battle text (FB-1/5/10): the compiled text-only subset runs at
-// battle entry and after a committed draw. Eligibility is the copied battle
-// fact (plan SS2): world-owned ordinary battles only — never callback-owned
-// arena battles or trainer fights (GATHER is withheld and IfTrainer cannot
-// exist in a battle body, so no guidance there) — and entry text only where
-// the foe rule actually offers GATHER.
+// Only world-owned wild encounters use battle dialogue.
 constexpr uint8_t kBattleOpenGlobal = 6;
-constexpr uint8_t kDrawHitGlobal = 7;
 constexpr uint8_t kDrawMissGlobal = 8;
 constexpr uint8_t kDrawFullGlobal = 9;
 
 bool battleTextEligible(const battle::BattleState &state,
                         bool callbackOwned) {
     return !callbackOwned && !state.trainer;
-}
-
-bool battleEntryEligible(const battle::BattleState &state,
-                         bool callbackOwned) {
-    return battleTextEligible(state, callbackOwned) && allowGather(state);
 }
 
 // Entry text for the next battle is pending from boot and re-armed by every
@@ -89,12 +78,7 @@ uint8_t dispatchBattleText(uint8_t globalIndex) {
 // arm was built this frame (the caller then consumes no button edge).
 bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
     if (session.consumeResultEntry()) {
-        // Packet P12: a committed draw hit names its lure in the result
-        // footer. Resolve the label address and the post-grant
-        // stack count here, at the result-entry transition only (the grant
-        // itself happened at acceptance); steady dwell frames rasterize the
-        // resident cache metadata-read free. Any other round invalidates
-        // it below, so a stale lure can never ride into the next footer.
+        // Snapshot the granted item and spendable count before the dwell ends.
         duel::drawLureCache().itemId = 255;
         const battle::ActionResult &result = session.result();
         if (result.gatherAttempt == battle::GatherAttempt::Hit &&
@@ -102,7 +86,6 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
             item::Inventory *bag = item::battleInventory();
             if (bag != nullptr) {
                 duel::DrawLureResult &cache = duel::drawLureCache();
-                cache.addr = item::itemNameAddr(item::ItemKind::Lure, result.index);
                 // The id was bounded above; the held lure stays reserved.
                 cache.count = item::inventorySpendableCount(
                     *bag, item::ItemKind::Lure, result.index);
@@ -352,15 +335,20 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
         finishBattle(session, onFinished);
         return true;
     }
-    // Battle entry text (packet P08): dispatch battle_open on the first
-    // update of an eligible battle, before the Choice menu is built. A
-    // dispatch that queues no page (lesson flag already seen) falls through
-    // and builds the menu this same frame, exactly as before this packet.
     if (battleEntryPending) {
         battleEntryPending = false;
-        if (battleEntryEligible(session.state(), onFinished != nullptr) &&
-            dispatchBattleText(kBattleOpenGlobal) != 0)
+        const auto &state = session.state();
+        if (battleTextEligible(state, onFinished != nullptr) && session.awaitingPlayer()) {
+            dialogMenu.clear();
+            dialogMenu.pushScriptPage(BattlePanels::Wild + state.active[1].id);
+            // Append the guarded first lesson only for a usable GATHER rule.
+            if (allowGather(state)) {
+                ScriptVm vm;
+                vm.runBattleSlot(scripts, kBattleOpenGlobal);
+            }
+            battleTextShowing = true;
             return false;
+        }
     }
     // Construct any pending duel UI arm (result feedback or a fresh Choice
     // menu) in this same update; consume no edge on a freshly built arm.
@@ -407,22 +395,22 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     // Drive the duel timing phases (concealed interval / result dwell). In the
     // duel this never returns true: the dwell's terminal exit is detected by
     // exitReady() above on the following frame.
-    // Packet P08: capture the committed draw attempt before advance(); the
-    // frame the result dwell settles (next Choice or Terminal), dispatch
-    // draw_hit/draw_miss before any menu build or terminal return above can
-    // consume it. A zero-page body (the draw_hit stub) falls through
-    // unchanged; queued pages freeze until acknowledged.
+    // Capture the attempt before advance can replace the action result.
     const bool wasResultDwell = session.isResultDwell();
     const battle::GatherAttempt drawAttempt = session.result().gatherAttempt;
     session.advance();
     if (wasResultDwell && !session.isResultDwell() &&
-        battleTextEligible(session.state(), onFinished != nullptr) &&
-        (drawAttempt == battle::GatherAttempt::Hit ||
-         drawAttempt == battle::GatherAttempt::Miss) &&
-        dispatchBattleText(drawAttempt == battle::GatherAttempt::Hit
-                               ? kDrawHitGlobal
-                               : kDrawMissGlobal) != 0)
-        return false;
+        battleTextEligible(session.state(), onFinished != nullptr)) {
+        if (drawAttempt == battle::GatherAttempt::Hit) {
+            dialogMenu.clear();
+            battleTextShowing = dialogMenu.pushScriptPage(
+                BattlePanels::Hit + duel::drawLureCache().itemId);
+            return false;
+        }
+        if (drawAttempt == battle::GatherAttempt::Miss &&
+            dispatchBattleText(kDrawMissGlobal) != 0)
+            return false;
+    }
     // advance() may have entered the result dwell this frame; build its arm now
     // (unless the dwell already finalized to terminal, whose feedback arm is
     // still the active one).

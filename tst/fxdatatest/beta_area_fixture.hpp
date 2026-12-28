@@ -175,6 +175,10 @@ void pressT(FxTest &test) { test.expectEq(pressA(), true, F("world")); }
 bool battleFrame(uint8_t edge) {
     setButtons(edge, 0);
     BattleFlow::update(edge);
+    if (!edge && dialogMenu.peek()) {
+        while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
+        BattleFlow::update(0);
+    }
     setButtons(0, 0);
     return gameState.state == GameState_t::BATTLE;
 }

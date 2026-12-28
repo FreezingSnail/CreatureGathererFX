@@ -230,6 +230,11 @@ source = { raw = "fxdata/generated/encounterRows.bin" }
 name = "dialogPanels"
 source = { raw = "fxdata/generated/dialogPanels.bin" }
 
+# Direct dialogue indices continue with species, then drawn lure IDs.
+[[entry]]
+name = "wildPanels"
+source = { raw = "fxdata/generated/wildPanels.bin" }
+
 # LS1/LS2 lure-station rows: bounded site/group mapping emitted by cgfx-tools
 # from the area contract. Append-only: every earlier address stays fixed.
 [[entry]]

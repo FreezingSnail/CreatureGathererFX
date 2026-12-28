@@ -427,9 +427,9 @@ inline void LureStationHeldDisplayTest(TestSuite &suite) {
                 static_cast<uint8_t>(2), "gather granted raw second unit");
     test.assert(item::inventorySpendableCount(player.inventory, item::ItemKind::Lure, 2),
                 static_cast<uint8_t>(1), "granted unit remains spendable");
-    test.assert(duel::drawLureCache().itemId, static_cast<uint8_t>(2), "footer lure id cached");
+    test.assert(duel::drawLureCache().itemId, static_cast<uint8_t>(2), "dialogue lure id cached");
     test.assert(duel::drawLureCache().count, static_cast<uint8_t>(1),
-                "footer count subtracts held lure");
+                "dialogue count subtracts held lure");
     LureStation::reset();
     item::setHeldLure(LureStation::LURE_NONE);
     suite.addTest(test);
