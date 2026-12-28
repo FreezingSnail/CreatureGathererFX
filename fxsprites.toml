@@ -68,6 +68,9 @@ order = [
 ]
 
 [strings.duel_hud]
+chart = "data/duelchart.bin"
+actions = "fxdata/generated/duelActions.bin"
+choices = "fxdata/generated/duelChoices.bin"
 icons = "images/DuelIcons_8x8.png"
 badges = "fxdata/generated/duelBadges.bin"
 footers = "fxdata/generated/duelFooters.bin"

@@ -212,17 +212,6 @@ test('pinned label widths match authored text and source constants', () => {
   }
   assert.equal(symbols.has('items'), true, 'generated items symbol exists after make gen');
 
-  // BattleMenu: action-row constants are authored widths, and the bag row uses
-  // its own plural label rather than a creature-name sentinel.
-  const menu = read('src/engine/battle/BattleMenu.cpp');
-  assert.match(menu, /constexpr uint8_t gatherWidth = \(6 \+ 1\) \* 5;/);
-  assert.match(menu, /constexpr uint8_t escapeWidth = \(6 \+ 1\) \* 5;/);
-  assert.match(menu, /constexpr uint8_t itemWidth = \(5 \+ 1\) \* 5;/);
-  assert.match(menu, /constexpr uint24_t itemLabel = items;/);
-  assert.match(menu, /const uint8_t width = rows == 3 \? 80 : 128;/);
-  assert.match(menu, /const uint8_t firstY = rows == 3 \? 40 : 48;/);
-  assert.match(menu, /Blit::fillRectInBounds\(0, y, width, 8, WHITE\);/);
-  assert.match(menu, /drawText\(4, y, address, labelWidth, selected \? 1 : 0\);/);
   assert.equal(textWidth(authored('BattleActionText.items')), 30);
 
   // Raw item labels use two adjacent 80-byte frames per inventory ID.
@@ -324,7 +313,7 @@ test('pinned label widths match authored text and source constants', () => {
     const value = symbol === 'gather' ? authored('MenuStrings.gather') : entryOf(symbol)[1];
     assert.ok(42 + textWidth(value) <= WIDTH, `${symbol} fits the strip`);
   }
-  assert.match(scene, /drawDuelLabel\(labelX, 53, duelSwap, 20, selected\);/);
+
   assert.match(scene, /drawDuelLabel\(48, 41, gather, 30, false\);/);
   assert.match(scene, /drawDuelLabel\(18, 51, duelVs, 10, false\);/);
   assert.match(scene, /drawDuelLabel\(48, 41, duelRound, 5, false\);/);
@@ -605,6 +594,63 @@ test('illustrated bag has 30 zoom cards with the corresponding file-backed notes
         x += GLYPH;
       }
       x += GLYPH;
+    }
+  }
+});
+
+test('every baked action panel matches its legacy text and selection', () => {
+  for (let flags = 0; flags < 4; ++flags) {
+    const labels = [];
+    if (flags & 1) labels.push('MenuStrings.gather');
+    labels.push('BattleActionText.items');
+    if (flags & 2) labels.push('MenuStrings.escape');
+    const width = labels.length === 3 ? 80 : 128;
+    const y = labels.length === 3 ? 40 : 48;
+    for (let cursor = 0; cursor < labels.length; ++cursor) {
+      const expected = frame0(), actual = frame0();
+      fillRect(expected, 0, y + 8 * cursor, width, 8, 1);
+      labels.forEach((name, i) => drawText(expected, name, 4, y + 8 * i, +(i === cursor)));
+      blit(actual, 0, y, width, labels.length * 8,
+        addressOf('duelActions') + 256 * (flags * 2 + cursor));
+      assert.deepEqual(actual, expected, `actions ${flags}/${cursor}`);
+    }
+  }
+});
+
+test('every baked choice strip matches the old move, marker, swap and wait geometry', () => {
+  const chart = addressOf('duelChartFixture'), icons = addressOf('duelIcons') + 4;
+  const win = (move, type) => fx[chart + move * 5 + type];
+  const strips = addressOf('duelChoices');
+  assert.ok(strips + 30 * 64 * 6 * 256 <= Math.min(fx.length, 0x1000000));
+  for (let first = 0; first < 5; ++first) {
+    for (let second = -1; second < 5; ++second) {
+      for (let mask = 0; mask < 64; ++mask) {
+        const types = [0, 1, 2, 3, 4].filter(t => mask & (1 << t));
+        const count = Math.max(1, types.length) + Number(!!(mask & 32));
+        const w = 120 / count;
+        for (let cursor = 0; cursor < count; ++cursor) {
+          const expected = frame0(), actual = frame0();
+          for (let i = 0; i < count; ++i) {
+            const x = 4 + i * w, selected = i === cursor;
+            if (selected) fillRect(expected, x, 48, w - 2, 14, 1);
+            if (i < types.length) {
+              const t = types[i], base = selected ? 7 : 0;
+              blit(expected, x + (w - 10) / 2, 50, 8, 8, icons, base + t, true);
+              const mods = [win(t, first)];
+              if (second >= 0) mods.push(win(t, second));
+              const marker = mods.includes(2) ? 5 : mods.includes(0) ? 6 : null;
+              if (marker) blit(expected, x + w - 10, 50, 8, 8, icons, base + marker, true);
+            } else {
+              const swap = (mask & 32) && i === types.length;
+              drawDuelLabel(expected, swap ? 'DuelText.duelSwap' : 'DuelText.duelWait',
+                x + (w - 22) / 2, 53, 20, selected);
+            }
+          }
+          const index = ((first * 6 + second + 1) * 64 + mask) * 6 + cursor;
+          blit(actual, 0, 48, 128, 16, strips, index);
+          assert.deepEqual(actual, expected, `strip ${first}/${second}/${mask}/${cursor}`);
+        }
+      }
     }
   }
 });

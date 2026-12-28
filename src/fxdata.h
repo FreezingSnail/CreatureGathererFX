@@ -6,8 +6,8 @@ using uint24_t = __uint24;
 
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
-constexpr uint16_t FX_DATA_PAGE  = 0xd54f;
-constexpr uint24_t FX_DATA_BYTES = 2764920;
+constexpr uint16_t FX_DATA_PAGE  = 0xa836;
+constexpr uint24_t FX_DATA_BYTES = 5720440;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -927,14 +927,16 @@ constexpr uint24_t lureSites = 0x1461D4;
 constexpr uint24_t lureDrawLabels = 0x1461DE;
 constexpr uint24_t lureNav = 0x146BDE;
 constexpr uint24_t lurePages = 0x146C6C;
-constexpr uint24_t lureItemLabels = 0x21B86C;
-constexpr uint24_t menuPages = 0x22832C;
-constexpr uint24_t fieldPages = 0x229B5E;
-constexpr uint24_t questPages = 0x24AF5E;
-constexpr uint24_t musicDirectory = 0x27B91E;
-constexpr uint24_t growthTargets = 0x27B97D;
-constexpr uint24_t growthMasks = 0x27C5FD;
-constexpr uint24_t wildXp = 0x2955FD;
-constexpr uint24_t duelFooters = 0x2A1DFD;
-constexpr uint24_t duelBadges = 0x2A3000;
+constexpr uint24_t lureItemLabels = 0x21C86C;
+constexpr uint24_t menuPages = 0x22932C;
+constexpr uint24_t fieldPages = 0x22AB5E;
+constexpr uint24_t questPages = 0x24BF5E;
+constexpr uint24_t musicDirectory = 0x27C91E;
+constexpr uint24_t growthTargets = 0x27C97D;
+constexpr uint24_t growthMasks = 0x27D5FD;
+constexpr uint24_t wildXp = 0x2965FD;
+constexpr uint24_t duelFooters = 0x2A2DFD;
+constexpr uint24_t duelActions = 0x2A3FFD;
+constexpr uint24_t duelChoices = 0x2A48FD;
+constexpr uint24_t duelBadges = 0x574900;
 constexpr uint8_t questPagesCount = 56;

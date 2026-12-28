@@ -70,15 +70,6 @@ void drawPips(const BattleState &state, uint8_t side, uint8_t y) {
     }
 }
 
-// Icon sheet frames (tools/export-duel-icons.mjs): white-ink 0..6, black-ink
-// 7..13. A white-ink PLUSMASK stencil paints white; a black-ink frame clears to
-// black, so the selected (white) cell shows the mock's inverted black glyph.
-constexpr uint8_t DUEL_ICON_DARK = 7;
-constexpr uint8_t DUEL_MARK_UP_WHITE = 5;
-constexpr uint8_t DUEL_MARK_DOWN_WHITE = 6;
-constexpr uint8_t DUEL_MARK_UP_DARK = 12;
-constexpr uint8_t DUEL_MARK_DOWN_DARK = 13;
-
 #ifdef __AVR__
 __attribute__((noinline))
 #endif
@@ -105,12 +96,6 @@ void drawBadges(const BattleState &state) {
     }
 }
 
-void drawTypeIcon(uint8_t x, uint8_t y, uint8_t type, bool selected) {
-    const uint8_t frame = selected
-        ? static_cast<uint8_t>(DUEL_ICON_DARK + type) : type;
-    drawDuelIcon(x, y, frame);
-}
-
 // A text string raster retains one leading blank glyph slot (5 bytes for the
 // 5x6 font), and each frame is (chars+1)*5 bytes wide. Draw only the authored
 // glyphs so labels fit their cells: skip the leading blank (frame 0) or the
@@ -122,41 +107,15 @@ void drawDuelLabel(uint8_t x, uint8_t y, uint24_t address, uint8_t visibleWidth,
     Blit::draw(x, y, visibleWidth, 8, base, 0, Blit::OVERWRITE);
 }
 
-void drawMarker(uint8_t x, uint8_t y, uint8_t marker, bool selected) {
-    const uint8_t frame = marker == 1
-        ? (selected ? DUEL_MARK_UP_DARK : DUEL_MARK_UP_WHITE)
-        : (selected ? DUEL_MARK_DOWN_DARK : DUEL_MARK_DOWN_WHITE);
-    drawDuelIcon(x, y, frame);
-}
-
-// Compact pick row + centre strip (mock drawDuelMoveRow / choice centre).
+// One 256-byte strip per folded defender pair, available moves and cursor.
+// A missing secondary (15) maps to zero, types 0..4 map to 1..5.
 void drawDuelChoice(const BattleState &state, int8_t cursor) {
-    duel::Cells cells;
-    duel::buildCells(state, 0, cells);
-    static const uint8_t kCellWidths[7] PROGMEM = {
-        0, 120, 60, 40, 30, 24, 20
-    };
-    const uint8_t count = cells.count;
-    const uint8_t cell = pgm_read_byte(kCellWidths + count);
-    uint8_t x = 4;
-    for (uint8_t index = 0; index < count; ++index) {
-        const bool selected = cursor >= 0 && static_cast<uint8_t>(cursor) == index;
-        if (selected) Blit::fillRectInBounds(x, 48, static_cast<uint8_t>(cell - 2), 14, WHITE);
-        if (index < cells.options) {
-            drawTypeIcon(static_cast<uint8_t>(x + (cell - 2 - 8) / 2), 50,
-                         cells.types[index], selected);
-            if (cells.markers[index] != 0)
-                drawMarker(static_cast<uint8_t>(x + cell - 10), 50,
-                           cells.markers[index], selected);
-        } else if (cells.swap && index == cells.options) {
-            const uint8_t labelX = static_cast<uint8_t>(x + (cell - 2 - 20) / 2);
-            drawDuelLabel(labelX, 53, duelSwap, 20, selected);
-        } else {
-            const uint8_t labelX = static_cast<uint8_t>(x + (cell - 2 - 20) / 2);
-            drawDuelLabel(labelX, 53, duelWait, 20, selected);
-        }
-        x = static_cast<uint8_t>(x + cell);
-    }
+    const uint8_t pair = state.active[1].duelTypes;
+    const uint8_t defender = (pair & 15) * 6 + (((pair >> 4) + 1) & 15);
+    const uint8_t moves = state.active[0].attackMask | (duel::livingBench(state, 0) ? 32 : 0);
+    const uint16_t row = (uint16_t(defender) * 64 + moves) * 6 + cursor;
+    FX::readDataBytes(duelChoices + (uint24_t(row) << 8),
+                      Arduboy2Base::sBuffer + 6 * 128, 256);
 
     // Centre: R# then the selected cell's type icon (or SWAP label). The visible
     // glyphs keep the strip within x48..79 (R 5px, digits, then content). A
@@ -173,14 +132,13 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
         return;
     }
     drawDuelLabel(48, 41, duelRound, 5, false);
-    const uint8_t numberEnd = PpGlyph::number(53, 41, cells.round);
+    const uint8_t numberEnd = PpGlyph::number(53, 41, state.round);
     const uint8_t contentX = numberEnd > 60 ? 60 : numberEnd;
-    const bool onSwap = cells.swap && cursor >= 0 &&
-                        static_cast<uint8_t>(cursor) == cells.options;
-    if (onSwap) {
+    const uint8_t options = duel::usableOptionCount(state, 0);
+    if (cursor < options) {
+        drawDuelIcon(contentX, 40, duel::optionType(state, 0, cursor));
+    } else if ((moves & 32) && cursor == options) {
         drawDuelLabel(contentX, 41, duelSwap, 20, false);
-    } else if (cursor >= 0 && static_cast<uint8_t>(cursor) < cells.options) {
-        drawDuelIcon(contentX, 40, cells.types[cursor]);
     }
 }
 

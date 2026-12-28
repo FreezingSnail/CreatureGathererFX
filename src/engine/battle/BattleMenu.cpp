@@ -68,21 +68,6 @@ uint8_t actionItemRow(uint8_t flags) {
 // exclusive with the live world overlay and never aliases the save buffer.
 // Names are cached on open/scroll only.
 
-// Caption widths for the re-homed action labels (5x6 glyphs with a retained
-// leading blank cell). ITEMS is its own authored plural: the bag row opens a
-// multi-item list, so the singular creature-name sentinel no longer labels it.
-constexpr uint8_t gatherWidth = (6 + 1) * 5;
-constexpr uint8_t escapeWidth = (6 + 1) * 5;
-constexpr uint8_t itemWidth = (5 + 1) * 5;
-constexpr uint24_t itemLabel = items;
-
-// One action row: selected cells invert, matching the pick-row convention.
-void drawActionRow(uint8_t y, uint8_t width, uint24_t address,
-                   uint8_t labelWidth, bool selected) {
-    if (selected) Blit::fillRectInBounds(0, y, width, 8, WHITE);
-    drawText(4, y, address, labelWidth, selected ? 1 : 0);
-}
-
 } // namespace
 
 BattleMenu::BattleMenu() : payload_{}, cursor_(0), flags_(0) {}
@@ -288,29 +273,12 @@ void BattleMenu::draw() const {
     }
 
     if (page == PAGE_DUEL_ACTION) {
-        // BLACK strip; the selected row is a WHITE cell with dark text. The
-        // three-row gatherable page narrows to the free left column so the
-        // player sprite (x80..127, y0..47) and HP bar stay visible.
+        // Two cursor slots per flag combination. The final combination
+        // has a third slot and leaves x80..127 of the scene undisturbed.
         const uint8_t rows = actionRowCount(flags_);
-        const uint8_t width = rows == 3 ? 80 : 128;
-        const uint8_t firstY = rows == 3 ? 40 : 48;
-        Blit::fillRectInBounds(0, firstY, width, static_cast<uint8_t>(rows * 8), BLACK);
-        uint8_t row = 0;
-        if (flags_ & ALLOW_GATHER) {
-            drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, gather,
-                          gatherWidth, cursor_ == row);
-            ++row;
-        }
-        drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, itemLabel,
-                      itemWidth, cursor_ == row);
-        ++row;
-        if (flags_ & ALLOW_ESCAPE)
-            drawActionRow(static_cast<uint8_t>(firstY + row * 8), width, escape,
-                          escapeWidth, cursor_ == row);
-        // Packet P12: the packet-.14 guided A-glyph prompt is retired with
-        // the guided gauge presentation (no production guided entry since
-        // P11; the flash reserve cannot carry it). The GATHER row itself
-        // remains the discoverable cue on the action page.
+        const uint8_t frame = ((flags_ & (ALLOW_GATHER | ALLOW_ESCAPE)) >> 1) + cursor_;
+        Blit::draw(0, rows == 3 ? 40 : 48, rows == 3 ? 80 : 128, rows * 8,
+                   duelActions + (uint16_t(frame) << 8), 0, Blit::OVERWRITE);
         return;
     }
 
