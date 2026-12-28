@@ -66096,7 +66096,7 @@
    "id": 20,
    "x": 0,
    "y": 0,
-   "script": "on start; say {Guide southeast|Face and press A};"
+   "script": "on start; set flag_quest_start_00; say {Guide southeast|Face and press A};"
   },
   {
    "id": 21,
@@ -66270,7 +66270,7 @@
    "id": 38,
    "x": 17,
    "y": 73,
-   "script": "on face; if !flag_zzz_tools_rod say {Win a Rod from|Angler Kit in Bay.}; if !flag_zzz_tools_rod stop; field 0;"
+   "script": "on face; set flag_quest_start_08; if !flag_zzz_tools_rod say {Win a Rod from|Angler Kit in Bay.}; if !flag_zzz_tools_rod stop; field 0;"
   },
   {
    "id": 39,
@@ -67188,13 +67188,13 @@
    "id": 332,
    "x": 63,
    "y": 78,
-   "script": "on face; if !flag_started say {Scout Nellie here.|Get a partner at|the meadow box.|Then come see me.}; if !flag_started stop; if flag_wind_p5 say {Pella got word?|The stalls are OK!}; if flag_wind_p5 stop; if flag_wind_p2 say {Find Pella at the|Bay fish market.|Warn her about|the west wind.}; if flag_wind_p2 stop; set flag_wind_p2; say {I am Scout Nellie.|The pond flooded!|Tell Pella at the|Bay fish market:|A west wind is up.|Head west to Bay.};"
+   "script": "on face; set flag_quest_start_01; if !flag_started say {Scout Nellie here.|Get a partner at|the meadow box.|Then come see me.}; if !flag_started stop; if flag_wind_p5 say {Pella got word?|The stalls are OK!}; if flag_wind_p5 stop; if flag_wind_p2 say {Find Pella at the|Bay fish market.|Warn her about|the west wind.}; if flag_wind_p2 stop; set flag_wind_p2; say {I am Scout Nellie.|The pond flooded!|Tell Pella at the|Bay fish market:|A west wind is up.|Head west to Bay.};"
   },
   {
    "id": 333,
    "x": 29,
    "y": 75,
-   "script": "on face; if !flag_started say {Get a partner at|the meadow box.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {Bram needs help.|By the lighthouse.}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
+   "script": "on face; set flag_quest_start_02; if !flag_started say {Get a partner at|the meadow box.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {Bram needs help.|By the lighthouse.}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
   },
   {
    "id": 334,
@@ -67206,19 +67206,19 @@
    "id": 335,
    "x": 19,
    "y": 73,
-   "script": "on face; if flag_windwatch_paid say {All boats home.|Beacon lamp south|of market. Pearl|at tidal pool!}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; if flag_signal_bell set flag_windwatch_bram; set flag_windwatch_bram; if !flag_signal_bell say {Three boats lost|in this fog!|Ring the bell in|Sunken Works east.}; if !flag_signal_bell stop; set flag_zz_beacon; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.|Take this Beacon|to the lamp south|of the market.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|Boats made it home|thanks to you!|Take this Beacon|to the lamp south|of the market.};"
+   "script": "on face; set flag_quest_start_05; if flag_windwatch_paid say {All boats home.|Beacon lamp south|of market. Pearl|at tidal pool!}; if flag_windwatch_paid stop; if !flag_wind_p5 say {Keeper Bram here.|Ask Pella at the|fish market about|the west wind.}; if !flag_wind_p5 stop; set flag_windwatch_bram; if !flag_signal_bell say {Three boats lost|in this fog!|Ring the bell in|Sunken Works east.}; if !flag_signal_bell stop; set flag_zz_beacon; give_lure 18; if !ok say {Tooth stack full.|Use one and retry.|Take this Beacon|to the lamp south|of the market.}; if !ok stop; set flag_windwatch_paid; say {Take a Tooth lure.|Boats made it home|thanks to you!|Take this Beacon|to the lamp south|of the market.};"
   },
   {
    "id": 336,
    "x": 99,
    "y": 57,
-   "script": "on face; set flag_witness_p20; say {Birdwatcher Ivo|One gull limps.|Ask Pella, then|Odo at the ford.};"
+   "script": "on face; set flag_quest_start_32; set flag_witness_p20; say {Birdwatcher Ivo|One gull limps.|Ask Pella, then|Odo at the ford.};"
   },
   {
    "id": 337,
    "x": 67,
    "y": 64,
-   "script": "on face; set flag_witness_p21; say {Diver Una|A lamp went dark.|Try Salvage Hold.|Moss has a cell.};"
+   "script": "on face; set flag_quest_start_29; set flag_witness_p21; say {Diver Una|A lamp went dark.|Try Salvage Hold.|Moss has a cell.};"
   },
   {
    "id": 338,
@@ -67230,7 +67230,7 @@
    "id": 339,
    "x": 102,
    "y": 46,
-   "script": "on face; set flag_witness_p23; say {Carver Pia|My wave pattern!|Ask Eli on Briar|for the sketch.};"
+   "script": "on face; set flag_quest_start_30; set flag_witness_p23; say {Carver Pia|My wave pattern!|Ask Eli on Briar|for the sketch.};"
   },
   {
    "id": 340,
@@ -67242,31 +67242,31 @@
    "id": 341,
    "x": 120,
    "y": 60,
-   "script": "on face; set flag_witness_p25; if !flag_zzzz_moon_cutting say {Star reader Soli|Beat 7 captains.|Moon Garden is NE.|Bring a cutting.}; if !flag_zzzz_moon_cutting stop; if !flag_zzz_visit_herbs say {Wake the sprouts.|High Woods hut.}; if !flag_zzz_visit_herbs stop; if !flag_heartseed say {Seek the Heartseed|in Dewcap Grove.}; if !flag_heartseed stop; if !flag_fossil_complete stop; say {Dawn lure!|Offer at shrine.}; if flag_zzzz_moon_dawn stop; set flag_zzzz_moon_dawn;"
+   "script": "on face; set flag_quest_start_14; set flag_witness_p25; if !flag_zzzz_moon_cutting say {Star reader Soli|Beat 7 captains.|Moon Garden is NE.|Bring a cutting.}; if !flag_zzzz_moon_cutting stop; if !flag_zzz_visit_herbs say {Wake the sprouts.|High Woods hut.}; if !flag_zzz_visit_herbs stop; if !flag_heartseed say {Seek the Heartseed|in Dewcap Grove.}; if !flag_heartseed stop; if !flag_fossil_complete stop; say {Dawn lure!|Offer at shrine.}; set flag_zzzz_moon_dawn;"
   },
   {
    "id": 342,
    "x": 44,
    "y": 77,
-   "script": "on face; if flag_witness_stamp say {Island badge|already earned.}; if flag_witness_stamp stop; if !flag_witness_p20 say {Find Ivo on|Gull Island.}; if !flag_witness_p20 stop; if !flag_witness_p21 say {Find Una on|Windward Shoals.}; if !flag_witness_p21 stop; if !flag_witness_p22 say {Find Eli on|Briar Isle.}; if !flag_witness_p22 stop; if !flag_witness_p23 say {Find Pia on|Crown Reef.}; if !flag_witness_p23 stop; if !flag_witness_p24 say {Find Moss in|Wreck Cove.}; if !flag_witness_p24 stop; if !flag_witness_p25 say {Find Soli at|Starfall Crater.}; if !flag_witness_p25 stop; set flag_witness_stamp; say {Island badge|Correspondent!};"
+   "script": "on face; set flag_quest_start_39; if flag_witness_stamp say {Island badge|already earned.}; if flag_witness_stamp stop; if !flag_witness_p20 say {Find Ivo on|Gull Island.}; if !flag_witness_p20 stop; if !flag_witness_p21 say {Find Una on|Windward Shoals.}; if !flag_witness_p21 stop; if !flag_witness_p22 say {Find Eli on|Briar Isle.}; if !flag_witness_p22 stop; if !flag_witness_p23 say {Find Pia on|Crown Reef.}; if !flag_witness_p23 stop; if !flag_witness_p24 say {Find Moss in|Wreck Cove.}; if !flag_witness_p24 stop; if !flag_witness_p25 say {Find Soli at|Starfall Crater.}; if !flag_witness_p25 stop; set flag_witness_stamp; say {Island badge|Correspondent!};"
   },
   {
    "id": 343,
    "x": 76,
    "y": 31,
-   "script": "on face; if flag_woods_seed say {The new shoot|marks Inner Grove!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|opened the grove!|Take this Quartz|to High Woods!};"
+   "script": "on face; set flag_quest_start_07; set flag_quest_start_19; if flag_woods_seed say {The new shoot|marks Inner Grove!}; if flag_woods_seed stop; if !flag_heartseed say {I am Lin. Look for|the hollow stump|north of here.|Did the Heartseed|bloom down there?}; if !flag_heartseed stop; give_lure 17; if !ok say {Quartz stack full.|Use one and retry.}; if !ok stop; set flag_woods_seed; say {The Heartseed|opened the grove!|Take this Quartz|to High Woods!};"
   },
   {
    "id": 344,
    "x": 27,
    "y": 77,
-   "script": "on face; if flag_zz_buoy say {BuoyBud followed|your Beacon home.}; if flag_zz_buoy stop; if !flag_zz_beacon say {A drifting light.|Ask Keeper Bram.}; if !flag_zz_beacon stop; grant_companion 91; if ok set flag_zz_buoy; if ok say {Beacon offered!|BuoyBud joins!}; if !ok say {Make room or SAVE.|Try again.};"
+   "script": "on face; set flag_quest_start_06; if flag_zz_buoy say {BuoyBud followed|your Beacon home.}; if flag_zz_buoy stop; if !flag_zz_beacon say {A drifting light.|Ask Keeper Bram.}; if !flag_zz_beacon stop; grant_companion 91; if ok set flag_zz_buoy; if ok say {Beacon offered!|BuoyBud joins!}; if !ok say {Make room or SAVE.|Try again.};"
   },
   {
    "id": 345,
    "x": 29,
    "y": 55,
-   "script": "on face; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Take Caramel west.|Face the fir tree|by the basket.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Check the signs.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|Cider Cellar here.|Start both presses|before harvest!};"
+   "script": "on face; set flag_quest_start_03; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Take Caramel west.|Face the fir tree|by the basket.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Check the signs.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|Cider Cellar here.|Start both presses|before harvest!};"
   },
   {
    "id": 346,
@@ -67356,7 +67356,7 @@
    "id": 360,
    "x": 40,
    "y": 133,
-   "script": "on face; if flag_zzz_cider_apple say {Chest empty.}; if flag_zzz_cider_apple stop; if !flag_zzz_cider_first say {Wake press one.|Back down the mat.}; if !flag_zzz_cider_first stop; if !flag_zzz_cider_second say {Wake press two.|Read the sign.}; if !flag_zzz_cider_second stop; set flag_zzz_cider_apple; say {Amber Apple!|Tell Gil outside.};"
+   "script": "on face; set flag_quest_start_04; if flag_zzz_cider_apple say {Chest empty.}; if flag_zzz_cider_apple stop; if !flag_zzz_cider_first say {Wake press one.|Back down the mat.}; if !flag_zzz_cider_first stop; if !flag_zzz_cider_second say {Wake press two.|Read the sign.}; if !flag_zzz_cider_second stop; set flag_zzz_cider_apple; say {Amber Apple!|Tell Gil outside.};"
   },
   {
    "id": 361,
@@ -67680,31 +67680,31 @@
    "id": 414,
    "x": 22,
    "y": 9,
-   "script": "on face; if flag_zzz_won_clinic say {Swift Steps|already earned.}; if flag_zzz_won_clinic stop; if !flag_zzz_visit_clinic_best say {Meadow clinic.|Win in ten steps.}; if !flag_zzz_visit_clinic_best stop; set flag_zzz_won_clinic; say {Swift Steps|Badge awarded!};"
+   "script": "on face; set flag_quest_start_10; if flag_zzz_won_clinic say {Swift Steps|already earned.}; if flag_zzz_won_clinic stop; if !flag_zzz_visit_clinic_best say {Meadow clinic.|Win in ten steps.}; if !flag_zzz_visit_clinic_best stop; set flag_zzz_won_clinic; say {Swift Steps|Badge awarded!};"
   },
   {
    "id": 415,
    "x": 54,
    "y": 9,
-   "script": "on face; if flag_zzz_won_wheel say {Millwright|already earned.}; if flag_zzz_won_wheel stop; if !flag_zzz_visit_wheel_best say {Mill Shed, Forks.|Push east 3, up 2.}; if !flag_zzz_visit_wheel_best stop; set flag_zzz_won_wheel; say {Millwright|Badge awarded!};"
+   "script": "on face; set flag_quest_start_11; if flag_zzz_won_wheel say {Millwright|already earned.}; if flag_zzz_won_wheel stop; if !flag_zzz_visit_wheel_best say {Mill Shed, Forks.|Push east 3, up 2.}; if !flag_zzz_visit_wheel_best stop; set flag_zzz_won_wheel; say {Millwright|Badge awarded!};"
   },
   {
    "id": 416,
    "x": 70,
    "y": 9,
-   "script": "on face; if flag_zzz_won_herbs say {Green Thumb|already earned.}; if flag_zzz_won_herbs stop; if !flag_zzz_visit_herbs_best say {High Woods hut.|No wrong sprouts.}; if !flag_zzz_visit_herbs_best stop; set flag_zzz_won_herbs; say {Green Thumb|Badge awarded!};"
+   "script": "on face; set flag_quest_start_12; if flag_zzz_won_herbs say {Green Thumb|already earned.}; if flag_zzz_won_herbs stop; if !flag_zzz_visit_herbs_best say {High Woods hut.|No wrong sprouts.}; if !flag_zzz_visit_herbs_best stop; set flag_zzz_won_herbs; say {Green Thumb|Badge awarded!};"
   },
   {
    "id": 417,
    "x": 86,
    "y": 9,
-   "script": "on face; if flag_zzz_won_medic say {Field Medic|already earned.}; if flag_zzz_won_medic stop; if !flag_zzz_visit_clinic say {Solve 3 for Medic.|Try Meadow clinic.}; if !flag_zzz_visit_clinic stop; if !flag_zzz_visit_wheel say {Solve 3 for Medic.|River Forks mill.}; if !flag_zzz_visit_wheel stop; if !flag_zzz_visit_herbs say {Solve 3 for Medic.|Hut in High Woods.}; if !flag_zzz_visit_herbs stop; set flag_zzz_won_medic; say {Field Medic|Badge awarded!};"
+   "script": "on face; set flag_quest_start_13; if flag_zzz_won_medic say {Field Medic|already earned.}; if flag_zzz_won_medic stop; if !flag_zzz_visit_clinic say {Solve 3 for Medic.|Try Meadow clinic.}; if !flag_zzz_visit_clinic stop; if !flag_zzz_visit_wheel say {Solve 3 for Medic.|River Forks mill.}; if !flag_zzz_visit_wheel stop; if !flag_zzz_visit_herbs say {Solve 3 for Medic.|Hut in High Woods.}; if !flag_zzz_visit_herbs stop; set flag_zzz_won_medic; say {Field Medic|Badge awarded!};"
   },
   {
    "id": 418,
    "x": 102,
    "y": 9,
-   "script": "on face; if flag_zzzzz_voice_key say {Cellar Key|already earned.}; if flag_zzzzz_voice_key stop; if !flag_zzzzz_voice_reserve say {Cider Reserve is|past press two.}; if !flag_zzzzz_voice_reserve stop; if !flag_zzzzz_voice_refrain say {Last Refrain is|above Echo Vault.}; if !flag_zzzzz_voice_refrain stop; set flag_zzzzz_voice_key; say {Cellar Key|Badge awarded!};"
+   "script": "on face; set flag_quest_start_17; if flag_zzzzz_voice_key say {Cellar Key|already earned.}; if flag_zzzzz_voice_key stop; if !flag_zzzzz_voice_reserve say {Cider Reserve is|past press two.}; if !flag_zzzzz_voice_reserve stop; if !flag_zzzzz_voice_refrain say {Last Refrain is|above Echo Vault.}; if !flag_zzzzz_voice_refrain stop; set flag_zzzzz_voice_key; say {Cellar Key|Badge awarded!};"
   },
   {
    "id": 419,
@@ -67836,7 +67836,7 @@
    "id": 440,
    "x": 156,
    "y": 142,
-   "script": "on face; if flag_zzzz_moon_cutting say {The stem regrows.}; if flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Moonbloom full.|Use one first.}; if !ok stop; set flag_zzzz_moon_cutting; say {Moonbloom lure!|Take the cutting|to Soli outside.};"
+   "script": "on face; set flag_quest_start_26; if flag_zzzz_moon_cutting say {The stem regrows.}; if flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Moonbloom full.|Use one first.}; if !ok stop; set flag_zzzz_moon_cutting; say {Moonbloom lure!|Take the cutting|to Soli outside.};"
   },
   {
    "id": 441,
@@ -67848,7 +67848,7 @@
    "id": 442,
    "x": 149,
    "y": 57,
-   "script": "on face; set flag_zzzzz_voice_ada; if flag_zzzzz_voice_pearl say {The Echo Pearl!|Ask Pax near the|Grotto ruins.}; if !flag_zzzzz_voice_pearl say {Climber Ada here.|The cliff replies!|Try arch 3, then|1, then 2.}; if flag_zzzzzzz_favor_dusk stop; if !flag_zzzzzzz_favor_pax stop; if !flag_zzzzz_voice_refrain stop; give_lure 21; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_dusk; say {Scale lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_15; set flag_zzzzz_voice_ada; if flag_zzzzz_voice_pearl say {The Echo Pearl!|Ask Pax near the|Grotto ruins.}; if !flag_zzzzz_voice_pearl say {Climber Ada here.|The cliff replies!|Try arch 3, then|1, then 2.}; if flag_zzzzzzz_favor_dusk stop; if !flag_zzzzzzz_favor_pax stop; if !flag_zzzzz_voice_refrain stop; give_lure 21; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_dusk; say {Scale lure!|Thank you!};"
   },
   {
    "id": 443,
@@ -68124,7 +68124,7 @@
    "id": 488,
    "x": 124,
    "y": 69,
-   "script": "on face; set flag_zzzzzzz_favor_pax; if flag_zzzzz_voice_song say {The eighth note!}; if flag_zzzzz_voice_song stop; if flag_zzzzz_voice_chime say {Offer Chime by|the star stairs.}; if flag_zzzzz_voice_chime stop; if !flag_zzzzz_voice_ada say {Ask Climber Ada|on the cliff.}; if !flag_zzzzz_voice_ada stop; if !flag_zzzzz_voice_pearl say {Find Echo Pearl|in Echo Vault.}; if !flag_zzzzz_voice_pearl stop; if !flag_zzzzz_voice_stars say {Find hidden stars.|West stair in the|Reliquary.}; if !flag_zzzzz_voice_stars stop; set flag_zzzzz_voice_chime; say {Take this Chime!|At the west stair|in the Reliquary,|face the pedestal.};"
+   "script": "on face; set flag_quest_start_16; set flag_quest_start_33; set flag_zzzzzzz_favor_pax; if flag_zzzzz_voice_song say {The eighth note!}; if flag_zzzzz_voice_song stop; if flag_zzzzz_voice_chime say {Offer Chime by|the star stairs.}; if flag_zzzzz_voice_chime stop; if !flag_zzzzz_voice_ada say {Ask Climber Ada|on the cliff.}; if !flag_zzzzz_voice_ada stop; if !flag_zzzzz_voice_pearl say {Find Echo Pearl|in Echo Vault.}; if !flag_zzzzz_voice_pearl stop; if !flag_zzzzz_voice_stars say {Find hidden stars.|West stair in the|Reliquary.}; if !flag_zzzzz_voice_stars stop; set flag_zzzzz_voice_chime; say {Take this Chime!|At the west stair|in the Reliquary,|face the pedestal.};"
   },
   {
    "id": 489,
@@ -68136,7 +68136,7 @@
    "id": 490,
    "x": 52,
    "y": 29,
-   "script": "on face; if flag_reliquary_complete say {Reef Sanctuary|north of Fossil|has a Scale now!}; if flag_zzzzzz_story_miri say {Miri knows? Good.|The ferry can run.}; set flag_zzzzzz_story_odo; if !flag_zzzzzz_story_miri say {Ferryman Odo here.|The ford is dry!|Tell Miri just|inside Dewcap.}; if flag_zzzzzzz_favor_gull stop; if !flag_witness_p20 stop; if !flag_wind_p5 stop; give_lure 18; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_gull; say {Tooth lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_18; if flag_reliquary_complete say {Reef Sanctuary|north of Fossil|has a Scale now!}; if flag_zzzzzz_story_miri say {Miri knows? Good.|The ferry can run.}; set flag_zzzzzz_story_odo; if !flag_zzzzzz_story_miri say {Ferryman Odo here.|The ford is dry!|Tell Miri just|inside Dewcap.}; if flag_zzzzzzz_favor_gull stop; if !flag_witness_p20 stop; if !flag_wind_p5 stop; give_lure 18; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_gull; say {Tooth lure!|Thank you!};"
   },
   {
    "id": 491,
@@ -68154,13 +68154,13 @@
    "id": 493,
    "x": 98,
    "y": 26,
-   "script": "on face; if flag_zzzzzz_story_tess say {Sails are up.|Thank you!}; if flag_zzzzzz_story_tess stop; set flag_zzzzzz_story_val; say {I am Val. Eight|spans of cloth|for the bridge.|Tell Tess in town.};"
+   "script": "on face; set flag_quest_start_20; if flag_zzzzzz_story_tess say {Sails are up.|Thank you!}; if flag_zzzzzz_story_tess stop; set flag_zzzzzz_story_val; say {I am Val. Eight|spans of cloth|for the bridge.|Tell Tess in town.};"
   },
   {
    "id": 494,
    "x": 214,
    "y": 121,
-   "script": "on face; if !flag_zzzzzz_story_val say {I am Tess. Find|Val west of town.}; if !flag_zzzzzz_story_val stop; set flag_zzzzzz_story_tess; say {Eight spans!|I have just that.|Claim your stamp|by the stalls.}; if flag_zzzzzzz_favor_net stop; if !flag_wind_p5 stop; if !flag_zzzzzz_story_val stop; give_lure 13; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_net; say {Pearl lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_31; if !flag_zzzzzz_story_val say {I am Tess. Find|Val west of town.}; if !flag_zzzzzz_story_val stop; set flag_zzzzzz_story_tess; say {Eight spans!|I have just that.|Claim your stamp|by the stalls.}; if flag_zzzzzzz_favor_net stop; if !flag_wind_p5 stop; if !flag_zzzzzz_story_val stop; give_lure 13; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_net; say {Pearl lure!|Thank you!};"
   },
   {
    "id": 495,
@@ -68172,7 +68172,7 @@
    "id": 496,
    "x": 147,
    "y": 35,
-   "script": "on face; if flag_zzz_tools_brush say {Bo studies seeds|at Crystal Camp|on B1.}; if flag_zzz_tools_brush stop; say {Gardener Sen here.|Check the bank NE.|Tap the stars for|an Old Seed.};"
+   "script": "on face; set flag_quest_start_09; set flag_quest_start_21; if flag_zzz_tools_brush say {Bo studies seeds|at Crystal Camp|on B1.}; if flag_zzz_tools_brush stop; say {Gardener Sen here.|Check the bank NE.|Tap the stars for|an Old Seed.};"
   },
   {
    "id": 497,
@@ -68190,7 +68190,7 @@
    "id": 499,
    "x": 97,
    "y": 73,
-   "script": "on face; if !flag_fossil_complete say {I am Fay. Finish|the seven clubs.}; if !flag_fossil_complete stop; if !flag_beta_complete stop; if !flag_shellstone_complete stop; if !flag_huskfield_complete stop; if !flag_dewcap_complete stop; if !flag_market_complete stop; if !flag_crystal_complete stop; if !flag_zzzzzz_story_dot set flag_zzzzzz_story_fay; if !flag_zzzzzz_story_dot say {Saltwind Bridge!|Fay here. Show my|report to Gran Dot|on the green.}; if !flag_zzzzzz_story_dot stop; say {The chart is safe!|Masters await you.|Try the captains|again, too.}; if !flag_wind_stamp stop; if !flag_zzzzzz_story_river stop; if !flag_zzzzzz_story_market stop; if !flag_zzzzzz_story_seed stop; say {Four stamps!|Every road mapped.}; if flag_witness_stamp say {Six islands, too!|I knew you could.};"
+   "script": "on face; set flag_quest_start_23; if !flag_fossil_complete say {I am Fay. Finish|the seven clubs.}; if !flag_fossil_complete stop; if !flag_beta_complete stop; if !flag_shellstone_complete stop; if !flag_huskfield_complete stop; if !flag_dewcap_complete stop; if !flag_market_complete stop; if !flag_crystal_complete stop; if !flag_zzzzzz_story_dot set flag_zzzzzz_story_fay; if !flag_zzzzzz_story_dot say {Saltwind Bridge!|Fay here. Show my|report to Gran Dot|on the green.}; if !flag_zzzzzz_story_dot stop; say {The chart is safe!|Masters await you.|Try the captains|again, too.}; if !flag_wind_stamp stop; if !flag_zzzzzz_story_river stop; if !flag_zzzzzz_story_market stop; if !flag_zzzzzz_story_seed stop; say {Four stamps!|Every road mapped.}; if flag_witness_stamp say {Six islands, too!|I knew you could.};"
   },
   {
    "id": 500,
@@ -68202,13 +68202,13 @@
    "id": 501,
    "x": 85,
    "y": 75,
-   "script": "on face; set flag_zzzzzzz_favor_packet; say {Tobin here.|Seal this parcel|at the mill. Bring|it to Weaver May.};"
+   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; say {Tobin here.|Seal this parcel|at the mill. Bring|it to Weaver May.};"
   },
   {
    "id": 502,
    "x": 21,
    "y": 25,
-   "script": "on face; set flag_zzzzzzz_favor_order; say {Weaver May here.|Gus needs cider.|Open the reserve.|Tell Gus in town.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_25; set flag_zzzzzzz_favor_order; say {Weaver May here.|Gus needs cider.|Open the reserve.|Tell Gus in town.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure!|Thank you!};"
   },
   {
    "id": 503,
@@ -68220,13 +68220,13 @@
    "id": 504,
    "x": 27,
    "y": 29,
-   "script": "on face; set flag_zzzzzzz_favor_letter; say {Kit Reed here.|Take my spores|to Miri. Keep|the letter dry.}; if flag_zzzzzzz_favor_moon stop; if !flag_witness_p25 stop; if !flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_moon; say {Moonbloom lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_27; set flag_zzzzzzz_favor_letter; say {Kit Reed here.|Take my spores|to Miri. Keep|the letter dry.}; if flag_zzzzzzz_favor_moon stop; if !flag_witness_p25 stop; if !flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_moon; say {Moonbloom lure!|Thank you!};"
   },
   {
    "id": 505,
    "x": 48,
    "y": 71,
-   "script": "on face; set flag_zzzzzzz_favor_rue; say {Medic Rue here.|Bring me herbs|from High Woods.}; if flag_zzzzzzz_favor_herbs stop; if !flag_zzzzzzz_favor_rue stop; if !flag_zzz_visit_herbs stop; give_lure 15; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_herbs; say {Mushroom lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_28; set flag_zzzzzzz_favor_rue; say {Medic Rue here.|Bring me herbs|from High Woods.}; if flag_zzzzzzz_favor_herbs stop; if !flag_zzzzzzz_favor_rue stop; if !flag_zzz_visit_herbs stop; give_lure 15; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_herbs; say {Mushroom lure!|Thank you!};"
   },
   {
    "id": 506,
@@ -68256,31 +68256,31 @@
    "id": 510,
    "x": 82,
    "y": 141,
-   "script": "on face; if flag_zzzzzzzz_trial_vine_badge say {Root Runner|already earned.}; if flag_zzzzzzzz_trial_vine_badge stop; if !flag_zzzzzzzz_trial_vine say {Seed Bank chest.|Only three swaps.}; if !flag_zzzzzzzz_trial_vine stop; set flag_zzzzzzzz_trial_vine_badge; say {Root Runner|Badge awarded!};"
+   "script": "on face; set flag_quest_start_34; if flag_zzzzzzzz_trial_vine_badge say {Root Runner|already earned.}; if flag_zzzzzzzz_trial_vine_badge stop; if !flag_zzzzzzzz_trial_vine say {Seed Bank chest.|Only three swaps.}; if !flag_zzzzzzzz_trial_vine stop; set flag_zzzzzzzz_trial_vine_badge; say {Root Runner|Badge awarded!};"
   },
   {
    "id": 511,
    "x": 85,
    "y": 141,
-   "script": "on face; if flag_zzzzzzzz_trial_cargo_badge say {Dockmaster|already earned.}; if flag_zzzzzzzz_trial_cargo_badge stop; if !flag_zzzzzzzz_trial_cargo say {Wreck Cove hold.|West, east. Once.}; if !flag_zzzzzzzz_trial_cargo stop; set flag_zzzzzzzz_trial_cargo_badge; say {Dockmaster|Badge awarded!};"
+   "script": "on face; set flag_quest_start_35; if flag_zzzzzzzz_trial_cargo_badge say {Dockmaster|already earned.}; if flag_zzzzzzzz_trial_cargo_badge stop; if !flag_zzzzzzzz_trial_cargo say {Wreck Cove hold.|West, east. Once.}; if !flag_zzzzzzzz_trial_cargo stop; set flag_zzzzzzzz_trial_cargo_badge; say {Dockmaster|Badge awarded!};"
   },
   {
    "id": 512,
    "x": 90,
    "y": 141,
-   "script": "on face; if flag_zzzzzzzz_trial_moon_badge say {Moon Walker|already earned.}; if flag_zzzzzzzz_trial_moon_badge stop; if !flag_zzzz_moon_best say {Moon Garden.|Eight rings total.}; if !flag_zzzz_moon_best stop; set flag_zzzzzzzz_trial_moon_badge; say {Moon Walker|Badge awarded!};"
+   "script": "on face; set flag_quest_start_36; if flag_zzzzzzzz_trial_moon_badge say {Moon Walker|already earned.}; if flag_zzzzzzzz_trial_moon_badge stop; if !flag_zzzz_moon_best say {Moon Garden.|Eight rings total.}; if !flag_zzzz_moon_best stop; set flag_zzzzzzzz_trial_moon_badge; say {Moon Walker|Badge awarded!};"
   },
   {
    "id": 513,
    "x": 93,
    "y": 141,
-   "script": "on face; if flag_zzzzzzzz_trial_rare_badge say {Rare Finds|already earned.}; if flag_zzzzzzzz_trial_rare_badge stop; if !flag_zzz_tools_brush say {Old Seed chest in|Moss Hollow bank.}; if !flag_zzz_tools_brush stop; if !flag_zzz_tools_hook say {Scale chest in|Wreck Cove hold.}; if !flag_zzz_tools_hook stop; if !flag_zzzz_moon_cutting say {Moonbloom chest|in Moon Garden.}; if !flag_zzzz_moon_cutting stop; set flag_zzzzzzzz_trial_rare_badge; say {Rare Finds|Badge awarded!};"
+   "script": "on face; set flag_quest_start_37; if flag_zzzzzzzz_trial_rare_badge say {Rare Finds|already earned.}; if flag_zzzzzzzz_trial_rare_badge stop; if !flag_zzz_tools_brush say {Old Seed chest in|Moss Hollow bank.}; if !flag_zzz_tools_brush stop; if !flag_zzz_tools_hook say {Scale chest in|Wreck Cove hold.}; if !flag_zzz_tools_hook stop; if !flag_zzzz_moon_cutting say {Moonbloom chest|in Moon Garden.}; if !flag_zzzz_moon_cutting stop; set flag_zzzzzzzz_trial_rare_badge; say {Rare Finds|Badge awarded!};"
   },
   {
    "id": 514,
    "x": 98,
    "y": 141,
-   "script": "on face; if flag_zzzzzzzz_trial_haven_badge say {Habitat Keeper|already earned.}; if flag_zzzzzzzz_trial_haven_badge stop; if !flag_zzzzzzzz_trial_water say {Sunken Works.|West stair, pumps.}; if !flag_zzzzzzzz_trial_water stop; if !flag_zzzzzzzz_trial_roots say {Rootheart.|East stair, vines.}; if !flag_zzzzzzzz_trial_roots stop; if !flag_zzzzz_voice_stars say {Reliquary stairs.|Find hidden stars.}; if !flag_zzzzz_voice_stars stop; set flag_zzzzzzzz_trial_haven_badge; say {Habitat Keeper|Badge awarded!};"
+   "script": "on face; set flag_quest_start_38; if flag_zzzzzzzz_trial_haven_badge say {Habitat Keeper|already earned.}; if flag_zzzzzzzz_trial_haven_badge stop; if !flag_zzzzzzzz_trial_water say {Sunken Works.|West stair, pumps.}; if !flag_zzzzzzzz_trial_water stop; if !flag_zzzzzzzz_trial_roots say {Rootheart.|East stair, vines.}; if !flag_zzzzzzzz_trial_roots stop; if !flag_zzzzz_voice_stars say {Reliquary stairs.|Find hidden stars.}; if !flag_zzzzz_voice_stars stop; set flag_zzzzzzzz_trial_haven_badge; say {Habitat Keeper|Badge awarded!};"
   },
   {
    "id": 515,
@@ -69042,7 +69042,7 @@
    "id": 641,
    "x": 116,
    "y": 9,
-   "script": "on face; if flag_fossil_complete warp 219 51; if !flag_reliquary_complete say {Our star chart|has gone dark.|Align the Orrery|past the arch.}; if !flag_reliquary_complete stop; say {Beat Marl & Opal.|Walk the print|pattern they teach|to open the gate.}; warp 219 60;"
+   "script": "on face; set flag_quest_start_22; if flag_fossil_complete warp 219 51; if !flag_reliquary_complete say {Our star chart|has gone dark.|Align the Orrery|past the arch.}; if !flag_reliquary_complete stop; say {Beat Marl & Opal.|Walk the print|pattern they teach|to open the gate.}; warp 219 60;"
   },
   {
    "id": 642,
@@ -69354,97 +69354,97 @@
    "id": 693,
    "x": 226,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_compass say {Empty case|Anchor by Tide|Fossil in|Shellstone Bay.}; if !flag_zzzzzzzzzzz_museum_compass stop; say {Old Compass|Salt ate the case.|The needle still|points north.};"
+   "script": "on face; set flag_quest_start_40; if !flag_zzzzzzzzzzz_museum_compass say {Empty case|Anchor by Tide|Fossil in|Shellstone Bay.}; if !flag_zzzzzzzzzzz_museum_compass stop; say {Old Compass|Salt ate the case.|The needle still|points north.};"
   },
   {
    "id": 694,
    "x": 228,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_feather say {Empty case|Past Crystal|captain, check the|prism seam.}; if !flag_zzzzzzzzzzz_museum_feather stop; say {Crystal Feather|Light splits into|seven colors along|the quill.};"
+   "script": "on face; set flag_quest_start_41; if !flag_zzzzzzzzzzz_museum_feather say {Empty case|Past Crystal|captain, check the|prism seam.}; if !flag_zzzzzzzzzzz_museum_feather stop; say {Crystal Feather|Light splits into|seven colors along|the quill.};"
   },
   {
    "id": 695,
    "x": 230,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_seed say {Empty case|Check the barrel|east of the cider|press.}; if !flag_zzzzzzzzzzz_museum_seed stop; say {Petrified Seed|A stone seed from|the first orchard|here.};"
+   "script": "on face; set flag_quest_start_42; if !flag_zzzzzzzzzzz_museum_seed say {Empty case|Check the barrel|east of the cider|press.}; if !flag_zzzzzzzzzzz_museum_seed stop; say {Petrified Seed|A stone seed from|the first orchard|here.};"
   },
   {
    "id": 696,
    "x": 232,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_fang say {Empty case|Brush the rock|south of the|Ammonite Bed.}; if !flag_zzzzzzzzzzz_museum_fang stop; say {Ancient Fang|Layers of shell|hid this tooth for|ages.};"
+   "script": "on face; set flag_quest_start_43; if !flag_zzzzzzzzzzz_museum_fang say {Empty case|Brush the rock|south of the|Ammonite Bed.}; if !flag_zzzzzzzzzzz_museum_fang stop; say {Ancient Fang|Layers of shell|hid this tooth for|ages.};"
   },
   {
    "id": 697,
    "x": 239,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_idol say {Empty case|Lift a stone near|the Reed Pool.}; if !flag_zzzzzzzzzzz_museum_idol stop; say {Forgotten Idol|Water has worn the|tiny face smooth.};"
+   "script": "on face; set flag_quest_start_44; if !flag_zzzzzzzzzzz_museum_idol say {Empty case|Lift a stone near|the Reed Pool.}; if !flag_zzzzzzzzzzz_museum_idol stop; say {Forgotten Idol|Water has worn the|tiny face smooth.};"
   },
   {
    "id": 698,
    "x": 241,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_fragment say {Empty case|Study the old lens|at Meteor Hollow.}; if !flag_zzzzzzzzzzz_museum_fragment stop; say {Star Fragment|It fell on the|night the moon|flowers opened.};"
+   "script": "on face; set flag_quest_start_45; if !flag_zzzzzzzzzzz_museum_fragment say {Empty case|Study the old lens|at Meteor Hollow.}; if !flag_zzzzzzzzzzz_museum_fragment stop; say {Star Fragment|It fell on the|night the moon|flowers opened.};"
   },
   {
    "id": 699,
    "x": 243,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_watch say {Empty case|Check the shelf on|Saltwind Bridge.}; if !flag_zzzzzzzzzzz_museum_watch stop; say {Pocketwatch|The hands stop at|high tide each|day.};"
+   "script": "on face; set flag_quest_start_46; if !flag_zzzzzzzzzzz_museum_watch say {Empty case|Check the shelf on|Saltwind Bridge.}; if !flag_zzzzzzzzzzz_museum_watch stop; say {Pocketwatch|The hands stop at|high tide each|day.};"
   },
   {
    "id": 700,
    "x": 245,
    "y": 110,
-   "script": "on face; if !flag_zzzzzzzzzzz_museum_bell say {Empty case|Search the shrine|at Reef Sanctuary.}; if !flag_zzzzzzzzzzz_museum_bell stop; say {Gathering Bell|A soft ring once|called a whole|reef to shore.};"
+   "script": "on face; set flag_quest_start_47; if !flag_zzzzzzzzzzz_museum_bell say {Empty case|Search the shrine|at Reef Sanctuary.}; if !flag_zzzzzzzzzzz_museum_bell stop; say {Gathering Bell|A soft ring once|called a whole|reef to shore.};"
   },
   {
    "id": 701,
    "x": 226,
    "y": 114,
-   "script": "on face; if !flag_signal_bell say {Empty case|Restore the signal|at Sunken Works.}; if !flag_signal_bell stop; say {Lighthouse Lens|This lens once lit|the way home|through fog.};"
+   "script": "on face; set flag_quest_start_48; if !flag_signal_bell say {Empty case|Restore the signal|at Sunken Works.}; if !flag_signal_bell stop; say {Lighthouse Lens|This lens once lit|the way home|through fog.};"
   },
   {
    "id": 702,
    "x": 228,
    "y": 114,
-   "script": "on face; if !flag_heartseed say {Empty case|Wake the sprouts|in Rootheart.}; if !flag_heartseed stop; say {Heartseed|Its roots run|beneath the whole|grove.};"
+   "script": "on face; set flag_quest_start_49; if !flag_heartseed say {Empty case|Wake the sprouts|in Rootheart.}; if !flag_heartseed stop; say {Heartseed|Its roots run|beneath the whole|grove.};"
   },
   {
    "id": 703,
    "x": 230,
    "y": 114,
-   "script": "on face; if !flag_shellstone_complete say {Empty case|Beat the captain|in Shellstone Bay|Club.}; if !flag_shellstone_complete stop; say {Bay Crest|Salt crystals|cling to its|scalloped rim.};"
+   "script": "on face; set flag_quest_start_50; if !flag_shellstone_complete say {Empty case|Beat the captain|in Shellstone Bay|Club.}; if !flag_shellstone_complete stop; say {Bay Crest|Salt crystals|cling to its|scalloped rim.};"
   },
   {
    "id": 704,
    "x": 232,
    "y": 114,
-   "script": "on face; if !flag_huskfield_complete say {Empty case|Beat the captain|in Huskfield Club.}; if !flag_huskfield_complete stop; say {Harvest Emblem|Woven from the|first sheaf of the|harvest.};"
+   "script": "on face; set flag_quest_start_51; if !flag_huskfield_complete say {Empty case|Beat the captain|in Huskfield Club.}; if !flag_huskfield_complete stop; say {Harvest Emblem|Woven from the|first sheaf of the|harvest.};"
   },
   {
    "id": 705,
    "x": 239,
    "y": 114,
-   "script": "on face; if !flag_dewcap_complete say {Empty case|Beat the captain|in Dewcap Club.}; if !flag_dewcap_complete stop; say {Spore Medallion|The pale spots|glow after a|shower.};"
+   "script": "on face; set flag_quest_start_52; if !flag_dewcap_complete say {Empty case|Beat the captain|in Dewcap Club.}; if !flag_dewcap_complete stop; say {Spore Medallion|The pale spots|glow after a|shower.};"
   },
   {
    "id": 706,
    "x": 241,
    "y": 114,
-   "script": "on face; if !flag_reliquary_complete say {Empty case|Beat the captain|in Reliquary Club.}; if !flag_reliquary_complete stop; say {Reliquary Crown|A tiny sky turns|inside its brass|rim.};"
+   "script": "on face; set flag_quest_start_53; if !flag_reliquary_complete say {Empty case|Beat the captain|in Reliquary Club.}; if !flag_reliquary_complete stop; say {Reliquary Crown|A tiny sky turns|inside its brass|rim.};"
   },
   {
    "id": 707,
    "x": 243,
    "y": 114,
-   "script": "on face; if !flag_crystal_complete say {Empty case|Beat the captain|in Crystal Club.}; if !flag_crystal_complete stop; say {Crystal Emblem|One clean cut|reveals the|mountain inside.};"
+   "script": "on face; set flag_quest_start_54; if !flag_crystal_complete say {Empty case|Beat the captain|in Crystal Club.}; if !flag_crystal_complete stop; say {Crystal Emblem|One clean cut|reveals the|mountain inside.};"
   },
   {
    "id": 708,
    "x": 245,
    "y": 114,
-   "script": "on face; if !flag_fossil_complete say {Empty case|Beat the captain|in Fossil Club.}; if !flag_fossil_complete stop; say {Fossil Seal|The mark of a|shell from an|ancient lake.};"
+   "script": "on face; set flag_quest_start_55; if !flag_fossil_complete say {Empty case|Beat the captain|in Fossil Club.}; if !flag_fossil_complete stop; say {Fossil Seal|The mark of a|shell from an|ancient lake.};"
   },
   {
    "id": 709,

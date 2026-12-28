@@ -57,7 +57,7 @@ void ChunkTest(TestSuite &suite) {
                 "blob65 slot");
     // The bridge gate precedes the guide in the same chunk.
     test.assert(sizeof(blob585) <= Chunk::SCRIPT_SLOT_BYTES, true, "town door and hints fit");
-    test.assert(sizeof(blob618), static_cast<size_t>(112), "bridge gate and guide size");
+    test.assert(sizeof(blob618), static_cast<size_t>(115), "bridge gate and guide size");
     test.assert(sizeof(blob611) <= Chunk::SCRIPT_SLOT_BYTES, true, "market and overlook fit");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "town door stand");
@@ -187,6 +187,36 @@ void OneSaveQuestTest(TestSuite &suite) {
         test.assert(SaveController::load(),true,"reload committed save");
         test.assert(memcmp(gameState.flags,flags,sizeof(flags)),0,"all story bytes round-trip");
     };
+    // Exercise every discovery against its actual packed handler before the full campaign.
+    const Point discoveries[] = {
+        {0,0}, {63,78}, {29,75}, {29,55}, {40,133}, {19,73}, {27,77}, {76,31},
+        {17,73}, {147,35}, {22,9}, {54,9}, {70,9}, {86,9}, {120,60}, {149,57},
+        {124,69}, {102,9}, {52,29}, {76,31}, {98,26}, {147,35}, {116,9}, {97,73},
+        {85,75}, {21,25}, {156,142}, {27,29}, {48,71}, {67,64}, {102,46}, {214,121},
+        {99,57}, {124,69}, {82,141}, {85,141}, {90,141}, {93,141}, {98,141}, {44,77},
+        {226,110}, {228,110}, {230,110}, {232,110}, {239,110}, {241,110}, {243,110}, {245,110},
+        {226,114}, {228,114}, {230,114}, {232,114}, {239,114}, {241,114}, {243,114}, {245,114}
+    };
+    static_assert(sizeof(discoveries) / sizeof(Point) == questPagesCount, "every quest has a start");
+    save_test_detail::fresh();
+    gameState.state = GameState_t::WORLD;
+    memset(gameState.flags, 0, sizeof(saveState.flags));
+    for (uint8_t i = 0; i < questPagesCount; ++i) {
+        const uint8_t bit = questStartBit + i;
+        const uint8_t mask = 1u << (bit & 7);
+        gameState.flags[bit >> 3] &= ~mask;
+        for (uint8_t attempt = 0; attempt < 2; ++attempt) {
+            if (i == 0) vm.runGlobal(slot(Chunk::GLOBAL_SCRIPT_SLOT_BASE), EventFacts());
+            else {
+                const auto target = To1D(discoveries[i].x, discoveries[i].y);
+                const auto from = To1D(discoveries[i].x, discoveries[i].y + 1);
+                gameState.playerLocation = from;
+                vm.runLocal(slot(Chunk::chunkOfLocation(from)), from, target, EventFacts());
+            }
+            test.assert(bool(gameState.flags[bit >> 3] & mask), true, "discovery " + std::to_string(i));
+        }
+    }
+    checkpoint();
     const uint8_t starters[] = {0,3,6};
     const uint8_t companions[] = {91,67,116,104};
     for (uint8_t choice=0; choice<3; ++choice) {

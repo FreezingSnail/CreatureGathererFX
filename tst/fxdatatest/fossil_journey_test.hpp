@@ -642,7 +642,7 @@ inline void test_fossil_journey(FxTest &test) {
           snap.coins == 37 &&
           wire[0] == 127 && wire[1] == 80 &&
           wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
-          wire[24] == 0 && wire[25] == 0 && wire[35] == savedHP &&
+          wire[24] == 0 && wire[25] == 1 && wire[35] == savedHP &&
           wire[49 + ITEM5] == 1 &&
           wire[49 + ITEM2] == 1 && wire[85] == 37;
     JOURNEY_CHECK(ok); // save

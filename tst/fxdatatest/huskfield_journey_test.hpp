@@ -260,7 +260,7 @@ __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP) {
     bool ok = saveFileLoad(snap);
     saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
     ok &= wire[0] == 32 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
-          wire[24] == 0 && wire[25] == 0 && wire[32] != 255 &&
+          wire[24] == 0 && wire[25] == 1 && wire[32] != 255 &&
           wire[35] == savedHP &&
           wire[49 + ITEM11] == 1 && wire[49 + ITEM8] == 1 && wire[85] == 37;
     return ok;

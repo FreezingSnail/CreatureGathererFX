@@ -1,5 +1,6 @@
 [
   {
+    "discovery": {"flag": "flag_quest_start_00", "event": "start", "x": 0, "y": 0},
     "title": "First companion",
     "reward": "First partner",
     "steps": [
@@ -9,6 +10,7 @@
     "done": ["Your partner joined you.", "Find Nellie by the pond."]
   },
   {
+    "discovery": {"flag": "flag_quest_start_01", "event": "face", "x": 63, "y": 78},
     "title": "Way out west",
     "reward": "Bay route stamp",
     "steps": [
@@ -21,6 +23,7 @@
     "portrait": "175-bay-route-stamp"
   },
   {
+    "discovery": {"flag": "flag_quest_start_02", "event": "face", "x": 29, "y": 75},
     "title": "Bring them home",
     "reward": "Signal Bell",
     "steps": [
@@ -32,6 +35,7 @@
     "portrait": "176-signal-bell"
   },
   {
+    "discovery": {"flag": "flag_quest_start_03", "event": "face", "x": 29, "y": 55},
     "title": "Harvest time",
     "reward": "Amber Apple",
     "steps": [
@@ -46,6 +50,7 @@
     "portrait": "177-amber-apple"
   },
   {
+    "discovery": {"flag": "flag_quest_start_04", "event": "face", "x": 40, "y": 133},
     "title": "The last drop",
     "reward": "SugarGlass",
     "steps": [
@@ -57,6 +62,7 @@
     "portrait": "068-sugarglass"
   },
   {
+    "discovery": {"flag": "flag_quest_start_05", "event": "face", "x": 19, "y": 73},
     "title": "Harbor watch",
     "reward": "Tooth lure",
     "steps": [
@@ -68,6 +74,7 @@
     "portrait": "147-tooth"
   },
   {
+    "discovery": {"flag": "flag_quest_start_06", "event": "face", "x": 27, "y": 77},
     "title": "Wandering buoy",
     "reward": "BuoyBud",
     "steps": [
@@ -80,6 +87,7 @@
     "portrait": "092-buoybud"
   },
   {
+    "discovery": {"flag": "flag_quest_start_07", "event": "face", "x": 76, "y": 31},
     "title": "A new shoot",
     "reward": "Quartz lure",
     "steps": [
@@ -90,6 +98,7 @@
     "portrait": "146-quartz"
   },
   {
+    "discovery": {"flag": "flag_quest_start_08", "event": "face", "x": 17, "y": 73},
     "title": "A first cast",
     "reward": "Fishing Rod",
     "steps": [
@@ -98,6 +107,7 @@
     "done": ["Face a fishing spot.", "Try Sponge at the jetty."]
   },
   {
+    "discovery": {"flag": "flag_quest_start_09", "event": "face", "x": 147, "y": 35},
     "title": "Ancient seeds",
     "reward": "Fossil Brush",
     "steps": [
@@ -107,6 +117,7 @@
     "portrait": "204-fossil-brush"
   },
   {
+    "discovery": {"flag": "flag_quest_start_10", "event": "face", "x": 22, "y": 9},
     "title": "First aid drill",
     "reward": "Swift Steps",
     "steps": [
@@ -117,6 +128,7 @@
     "portrait": "184-swift-steps"
   },
   {
+    "discovery": {"flag": "flag_quest_start_11", "event": "face", "x": 54, "y": 9},
     "title": "Five good pushes",
     "reward": "Millwright",
     "steps": [
@@ -127,6 +139,7 @@
     "portrait": "185-millwright"
   },
   {
+    "discovery": {"flag": "flag_quest_start_12", "event": "face", "x": 70, "y": 9},
     "title": "Careful picking",
     "reward": "Green Thumb",
     "steps": [
@@ -137,6 +150,7 @@
     "portrait": "186-green-thumb"
   },
   {
+    "discovery": {"flag": "flag_quest_start_13", "event": "face", "x": 86, "y": 9},
     "title": "Medicine run",
     "unordered": true,
     "reward": "Field Medic",
@@ -150,6 +164,7 @@
     "portrait": "190-field-medic"
   },
   {
+    "discovery": {"flag": "flag_quest_start_14", "event": "face", "x": 120, "y": 60},
     "title": "Dawn bloom",
     "reward": "LilyStar",
     "steps": [
@@ -164,6 +179,7 @@
     "portrait": "105-lilystar"
   },
   {
+    "discovery": {"flag": "flag_quest_start_15", "event": "face", "x": 149, "y": 57},
     "title": "Across the cliff",
     "reward": "Echo Pearl",
     "steps": [
@@ -175,6 +191,7 @@
     "portrait": "181-echo-pearl"
   },
   {
+    "discovery": {"flag": "flag_quest_start_16", "event": "face", "x": 124, "y": 69},
     "title": "The eighth note",
     "reward": "Carillon",
     "steps": [
@@ -188,6 +205,7 @@
     "portrait": "117-carillon"
   },
   {
+    "discovery": {"flag": "flag_quest_start_17", "event": "face", "x": 102, "y": 9},
     "title": "Twin echoes",
     "reward": "Cellar Key",
     "unordered": true,
@@ -200,6 +218,7 @@
     "portrait": "192-cellar-key"
   },
   {
+    "discovery": {"flag": "flag_quest_start_18", "event": "face", "x": 52, "y": 29},
     "title": "A dry crossing",
     "reward": "River stamp",
     "steps": [
@@ -211,6 +230,7 @@
     "portrait": "178-river-route-stamp"
   },
   {
+    "discovery": {"flag": "flag_quest_start_19", "event": "face", "x": 76, "y": 31},
     "title": "Wake the grove",
     "reward": "Heartseed",
     "steps": [
@@ -220,6 +240,7 @@
     "portrait": "168-heartseed"
   },
   {
+    "discovery": {"flag": "flag_quest_start_20", "event": "face", "x": 98, "y": 26},
     "title": "Market bridge",
     "reward": "Market stamp",
     "steps": [
@@ -231,6 +252,7 @@
     "portrait": "179-market-route-stamp"
   },
   {
+    "discovery": {"flag": "flag_quest_start_21", "event": "face", "x": 147, "y": 35},
     "title": "Old roots",
     "reward": "Seed Bank stamp",
     "steps": [
@@ -242,6 +264,7 @@
     "portrait": "180-crystal-stamp"
   },
   {
+    "discovery": {"flag": "flag_quest_start_22", "event": "face", "x": 116, "y": 9},
     "title": "Turn the sky",
     "reward": "Orrery",
     "steps": [
@@ -251,6 +274,7 @@
     "portrait": "182-orrery"
   },
   {
+    "discovery": {"flag": "flag_quest_start_23", "event": "face", "x": 97, "y": 73},
     "title": "The field report",
     "reward": "Expedition seal",
     "steps": [
@@ -262,6 +286,7 @@
     "portrait": "183-orchard-expedition-badge"
   },
   {
+    "discovery": {"flag": "flag_quest_start_24", "event": "face", "x": 85, "y": 75},
     "title": "A sticky seal",
     "reward": "Sap lure",
     "steps": [
@@ -273,6 +298,7 @@
     "portrait": "141-sap"
   },
   {
+    "discovery": {"flag": "flag_quest_start_25", "event": "face", "x": 21, "y": 25},
     "title": "Winter stores",
     "reward": "Honeycomb lure",
     "steps": [
@@ -284,6 +310,7 @@
     "portrait": "143-honeycomb"
   },
   {
+    "discovery": {"flag": "flag_quest_start_26", "event": "face", "x": 156, "y": 142},
     "title": "Moonwater",
     "reward": "Moonbloom lure",
     "steps": [
@@ -295,6 +322,7 @@
     "portrait": "149-moonbloom"
   },
   {
+    "discovery": {"flag": "flag_quest_start_27", "event": "face", "x": 27, "y": 29},
     "title": "Paper envelope",
     "reward": "Honeycomb lure",
     "steps": [
@@ -306,6 +334,7 @@
     "portrait": "143-honeycomb"
   },
   {
+    "discovery": {"flag": "flag_quest_start_28", "event": "face", "x": 48, "y": 71},
     "title": "The night shift",
     "reward": "Mushroom lure",
     "steps": [
@@ -317,6 +346,7 @@
     "portrait": "144-mushroom"
   },
   {
+    "discovery": {"flag": "flag_quest_start_29", "event": "face", "x": 67, "y": 64},
     "title": "Shoal light",
     "reward": "Battery lure",
     "steps": [
@@ -328,6 +358,7 @@
     "portrait": "145-battery"
   },
   {
+    "discovery": {"flag": "flag_quest_start_30", "event": "face", "x": 102, "y": 46},
     "title": "Lost pattern",
     "reward": "Quartz lure",
     "steps": [
@@ -340,6 +371,7 @@
     "portrait": "146-quartz"
   },
   {
+    "discovery": {"flag": "flag_quest_start_31", "event": "face", "x": 214, "y": 121},
     "title": "A torn net",
     "reward": "Pearl lure",
     "steps": [
@@ -351,6 +383,7 @@
     "portrait": "142-pearl"
   },
   {
+    "discovery": {"flag": "flag_quest_start_32", "event": "face", "x": 99, "y": 57},
     "title": "A limping gull",
     "reward": "Tooth lure",
     "steps": [
@@ -362,6 +395,7 @@
     "portrait": "147-tooth"
   },
   {
+    "discovery": {"flag": "flag_quest_start_33", "event": "face", "x": 124, "y": 69},
     "title": "The final chime",
     "reward": "Scale lure",
     "steps": [
@@ -373,6 +407,7 @@
     "portrait": "150-scale"
   },
   {
+    "discovery": {"flag": "flag_quest_start_34", "event": "face", "x": 82, "y": 141},
     "title": "Thread the vines",
     "reward": "Root Runner",
     "steps": [
@@ -383,6 +418,7 @@
     "portrait": "187-root-runner"
   },
   {
+    "discovery": {"flag": "flag_quest_start_35", "event": "face", "x": 85, "y": 141},
     "title": "A steady hand",
     "reward": "Dockmaster",
     "steps": [
@@ -393,6 +429,7 @@
     "portrait": "188-dockmaster"
   },
   {
+    "discovery": {"flag": "flag_quest_start_36", "event": "face", "x": 90, "y": 141},
     "title": "Short orbit",
     "reward": "Moon Walker",
     "steps": [
@@ -403,6 +440,7 @@
     "portrait": "189-moon-walker"
   },
   {
+    "discovery": {"flag": "flag_quest_start_37", "event": "face", "x": 93, "y": 141},
     "title": "Lure collector",
     "reward": "Rare Finds",
     "steps": [
@@ -416,6 +454,7 @@
     "portrait": "191-rare-finds"
   },
   {
+    "discovery": {"flag": "flag_quest_start_38", "event": "face", "x": 98, "y": 141},
     "title": "Habitat survey",
     "reward": "Habitat Keeper",
     "steps": [
@@ -429,6 +468,7 @@
     "portrait": "193-habitat-keeper"
   },
   {
+    "discovery": {"flag": "flag_quest_start_39", "event": "face", "x": 44, "y": 77},
     "title": "Island voices",
     "unordered": true,
     "reward": "Island badge",
@@ -445,6 +485,7 @@
     "portrait": "194-island-correspondent"
   },
   {
+    "discovery": {"flag": "flag_quest_start_40", "event": "face", "x": 226, "y": 110},
     "title": "Exhibit 01",
     "reward": "Old Compass",
     "steps": [
@@ -454,6 +495,7 @@
     "portrait": "159-tarnished-compass"
   },
   {
+    "discovery": {"flag": "flag_quest_start_41", "event": "face", "x": 228, "y": 110},
     "title": "Exhibit 02",
     "reward": "Crystal Feather",
     "steps": [
@@ -463,6 +505,7 @@
     "portrait": "160-crystal-feather"
   },
   {
+    "discovery": {"flag": "flag_quest_start_42", "event": "face", "x": 230, "y": 110},
     "title": "Exhibit 03",
     "reward": "Petrified Seed",
     "steps": [
@@ -472,6 +515,7 @@
     "portrait": "161-petrified-seed"
   },
   {
+    "discovery": {"flag": "flag_quest_start_43", "event": "face", "x": 232, "y": 110},
     "title": "Exhibit 04",
     "reward": "Ancient Fang",
     "steps": [
@@ -481,6 +525,7 @@
     "portrait": "162-ancient-fang"
   },
   {
+    "discovery": {"flag": "flag_quest_start_44", "event": "face", "x": 239, "y": 110},
     "title": "Exhibit 05",
     "reward": "Forgotten Idol",
     "steps": [
@@ -490,6 +535,7 @@
     "portrait": "163-forgotten-idol"
   },
   {
+    "discovery": {"flag": "flag_quest_start_45", "event": "face", "x": 241, "y": 110},
     "title": "Exhibit 06",
     "reward": "Star Fragment",
     "steps": [
@@ -499,6 +545,7 @@
     "portrait": "164-star-fragment"
   },
   {
+    "discovery": {"flag": "flag_quest_start_46", "event": "face", "x": 243, "y": 110},
     "title": "Exhibit 07",
     "reward": "Pocketwatch",
     "steps": [
@@ -508,6 +555,7 @@
     "portrait": "165-collectors-pocketwatch"
   },
   {
+    "discovery": {"flag": "flag_quest_start_47", "event": "face", "x": 245, "y": 110},
     "title": "Exhibit 08",
     "reward": "Gathering Bell",
     "steps": [
@@ -517,6 +565,7 @@
     "portrait": "166-original-gathering-bell"
   },
   {
+    "discovery": {"flag": "flag_quest_start_48", "event": "face", "x": 226, "y": 114},
     "title": "Exhibit 09",
     "reward": "Lighthouse Lens",
     "steps": [
@@ -526,6 +575,7 @@
     "portrait": "167-lighthouse-lens"
   },
   {
+    "discovery": {"flag": "flag_quest_start_49", "event": "face", "x": 228, "y": 114},
     "title": "Exhibit 10",
     "reward": "Heartseed",
     "steps": [
@@ -535,6 +585,7 @@
     "portrait": "168-heartseed"
   },
   {
+    "discovery": {"flag": "flag_quest_start_50", "event": "face", "x": 230, "y": 114},
     "title": "Exhibit 11",
     "reward": "Bay Crest",
     "steps": [
@@ -544,6 +595,7 @@
     "portrait": "169-shellstone-crest"
   },
   {
+    "discovery": {"flag": "flag_quest_start_51", "event": "face", "x": 232, "y": 114},
     "title": "Exhibit 12",
     "reward": "Harvest Emblem",
     "steps": [
@@ -553,6 +605,7 @@
     "portrait": "170-harvest-emblem"
   },
   {
+    "discovery": {"flag": "flag_quest_start_52", "event": "face", "x": 239, "y": 114},
     "title": "Exhibit 13",
     "reward": "Spore Medallion",
     "steps": [
@@ -562,6 +615,7 @@
     "portrait": "171-spore-medallion"
   },
   {
+    "discovery": {"flag": "flag_quest_start_53", "event": "face", "x": 241, "y": 114},
     "title": "Exhibit 14",
     "reward": "Reliquary Crown",
     "steps": [
@@ -571,6 +625,7 @@
     "portrait": "172-reliquary-crown"
   },
   {
+    "discovery": {"flag": "flag_quest_start_54", "event": "face", "x": 243, "y": 114},
     "title": "Exhibit 15",
     "reward": "Crystal Emblem",
     "steps": [
@@ -580,6 +635,7 @@
     "portrait": "173-crystal-insignia"
   },
   {
+    "discovery": {"flag": "flag_quest_start_55", "event": "face", "x": 245, "y": 114},
     "title": "Exhibit 16",
     "reward": "Fossil Seal",
     "steps": [

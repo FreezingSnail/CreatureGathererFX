@@ -23,7 +23,7 @@ export function echoGrant(cart,addr){
 const flags=Object.fromEntries([...readFileSync(new URL('../../fxdata/generated/flags.hpp',import.meta.url),'utf8')
   .matchAll(/uint16_t (flag_\w+) = (\d+);/g)].map(([,key,value])=>[key,Number(value)]))
 function flag(key){
-  assert.ok(flags[key]>=0&&flags[key]<192,key)
+  assert.ok(flags[key]>=0&&flags[key]<240,key)
   return [flags[key]>>3,1<<(flags[key]&7)]
 }
 
@@ -38,6 +38,12 @@ function companionGrant(cart,addr,x0,y0,id,required,claimed,label){
     const body=cart.subarray(at+4,at+4+length)
     // Skip optional hints and require both stops before the grant.
     let start=0
+    if(body[0]===2){
+      const discovery=Object.keys(flags).find(key=>key.startsWith('flag_quest_start_') &&
+        flag(key)[0]===body[1] && flag(key)[1]===body[2])
+      assert.ok(discovery,label+' discovery flag')
+      start=3
+    }
     for(const guard of [[14,...flag(claimed)],[15,...flag(required)]]){
       if(body[start+4]===1)start+=4+body[start+3]
       assert.deepEqual([...body.subarray(start,start+5)],[...guard,1,4],label+' grant guard')

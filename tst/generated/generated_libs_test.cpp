@@ -1397,6 +1397,12 @@ bool checkOpenBayCoverage(const std::vector<uint8_t> &data,
             if (end > slot + 128) return false;
             if (data[at] == 2 && data[at + 1] == x && data[at + 2] == y) {
                 auto pos = at + 4;
+                if (id == 91) {
+                    const uint8_t start = flag_quest_start_06;
+                    if (pos + 3 > end || data[pos] != 2 || data[pos + 1] != (start >> 3) ||
+                        data[pos + 2] != (1 << (start & 7))) return false;
+                    pos += 3;
+                }
                 auto guard = [&](uint8_t op, uint8_t flag) {
                     if (pos + 5 <= end && data[pos + 4] == 1)
                         pos += 4 + data[pos + 3]; // optional hint

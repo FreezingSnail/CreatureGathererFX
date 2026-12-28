@@ -543,7 +543,7 @@ inline void test_dewcap_journey(FxTest &test) {
     saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
     ok &= wire[0] == 69 && wire[1] == 30 &&
           (wire[2] & 0x7B) == 0x7B && wire[4] == 0x30 && wire[24] == 0 &&
-          wire[25] == 0 && wire[32] != 255 && wire[35] == savedHP &&
+          wire[25] == 1 && wire[32] != 255 && wire[35] == savedHP &&
           wire[85] == 37;
     JOURNEY_CHECK(ok); // save v15
     ok = rebootLoad();

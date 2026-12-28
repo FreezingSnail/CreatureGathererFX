@@ -602,7 +602,7 @@ inline void test_market_journey(FxTest &test) {
           snap.flags[0] == 0xFB && snap.flags[1] == 0x00 &&
           snap.coins == 37 && wire[0] == 220 && wire[1] == 109 &&
           wire[2] == 0xFB && wire[3] == 0x00 && wire[4] == 0x30 && wire[24] == 0 &&
-          wire[25] == 0 && wire[35] == savedHP &&
+          wire[25] == 1 && wire[35] == savedHP &&
           wire[85] == 37;
     JOURNEY_CHECK(ok); // save v15
     ok = rebootLoad();

@@ -315,7 +315,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     wireBytes(town, townWire);
     ok &= townWire[0] == 44 && townWire[1] == 74 &&
           townWire[2] == 0x0B && townWire[24] == 0 &&
-          townWire[25] == 0 && townWire[32] != 255 &&
+          townWire[25] == 1 && townWire[32] != 255 &&
           townWire[35] == townHP && townWire[38] == 1 &&
           townWire[85] == 17;
     JOURNEY_CHECK(ok); // town save v15 offsets
@@ -558,7 +558,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     wireBytes(bay, bayWire);
     ok &= bayWire[0] == 36 && bayWire[1] == 81 &&
           bayWire[2] == 0x1B && bayWire[4] == 0x10 && bayWire[24] == 0 &&
-          bayWire[25] == 0 && bayWire[32] != 255 &&
+          bayWire[25] == 1 && bayWire[32] != 255 &&
           bayWire[35] == bayHP &&
           bayWire[49 + LURE_ITEM] == 1 &&
           bayWire[85] == 42;

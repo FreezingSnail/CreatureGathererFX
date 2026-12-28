@@ -23,6 +23,7 @@ extern uint8_t stubClearLureCalls;
 
 // Defined by the generated flags.hpp included in action_test.cpp.
 extern uint16_t flag_wind_p2;
+extern uint16_t flag_quest_start_00;
 extern uint16_t flag_wind_p5;
 extern uint16_t flag_wind_stamp;
 extern uint16_t flag_signal_bell;
@@ -1212,7 +1213,9 @@ inline void EventFixtureTest(TestRunner &runner) {
             unrelated.trainer = 255;
             const EventRequest request = vm.runGlobal(slot, unrelated);
             if (index == 0) {
-                globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::Say),
+                globals.assert(slot[0], static_cast<uint8_t>(EventOpcode::SetFlag), "start discovers first quest");
+                globals.assert(getFlagById(gameState, flag_quest_start_00), true, "first quest discovered");
+                globals.assert(slot[3], static_cast<uint8_t>(EventOpcode::Say),
                                "start gives the guide hint");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped start returns no request");
