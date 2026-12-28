@@ -28,7 +28,7 @@ inline void testBattleText(FxTest &test);
 
 inline void test_mode_state(FxTest &test)
 {
-    test.expectEq(sizeof(WorldTransient), 193, F("world payload size"));
+    test.expectEq(sizeof(WorldTransient), 198, F("world payload size"));
     test.expectEq(sizeof(ModeState), sizeof(WorldTransient), F("AVR mode union size"));
     test.expectEq(alignof(WorldTransient), 1, F("world payload alignment"));
     // A15: the battle-only bag page cache lives in the battle arm, not in

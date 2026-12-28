@@ -13,11 +13,9 @@ class TilePropertyWindow {
     static constexpr uint8_t WINDOW_HEIGHT = 5;
     static constexpr uint8_t PROPERTY_BITS = 6;
     static constexpr uint8_t CELL_BITS = PROPERTY_BITS + 1;
-    // Each row uses eight bytes. Columns 0..7 occupy the low seven bits;
-    // the seven bits of column 8 ride in the high bits of bytes 0..6.
-    static constexpr uint8_t ROW_BYTES = 8;
-    static_assert(WINDOW_WIDTH == ROW_BYTES + 1 && CELL_BITS == 7,
-                  "row packing uses one spare bit per byte");
+    // One byte per cell: simpler access than packing the ninth column into
+    // the spare high bits of the first eight, at a cost of five storage bytes.
+    static constexpr uint8_t ROW_BYTES = WINDOW_WIDTH;
     static constexpr uint8_t DATA_BYTES = WINDOW_HEIGHT * ROW_BYTES;
     static constexpr uint8_t ORIGIN_X_OFFSET = DATA_BYTES;
     static constexpr uint8_t ORIGIN_Y_OFFSET = DATA_BYTES + 1;
@@ -47,11 +45,7 @@ class TilePropertyWindow {
             (storage_[VALID_ROWS_OFFSET] & ORIGIN_VALID_BIT) == 0)
             return;
         uint8_t *out = storage_ + row * ROW_BYTES;
-        uint8_t last = pack(words[8]);
-        for (uint8_t col = 0; col < ROW_BYTES; ++col) {
-            out[col] = pack(words[col]) | static_cast<uint8_t>(last << 7);
-            last >>= 1;
-        }
+        for (uint8_t col = 0; col < ROW_BYTES; ++col) out[col] = pack(words[col]);
         storage_[VALID_ROWS_OFFSET] |= static_cast<uint8_t>(1u << row);
     }
 
@@ -79,12 +73,7 @@ class TilePropertyWindow {
             return MISSING;
         }
 
-        const uint8_t *cells = storage_ + row * ROW_BYTES;
-        if (col < ROW_BYTES) return cells[col] & 0x7f;
-        uint8_t last = 0;
-        for (uint8_t i = CELL_BITS; i; --i)
-            last = static_cast<uint8_t>((last << 1) | (cells[i - 1] >> 7));
-        return last;
+        return (storage_ + row * ROW_BYTES)[col] & 0x7f;
     }
 
   private:
@@ -95,7 +84,7 @@ class TilePropertyWindow {
     }
 };
 
-static_assert(TilePropertyWindow::DATA_BYTES == 40,
-              "tile properties and GID presence need 40 packed bytes");
-static_assert(TilePropertyWindow::STORAGE_BYTES == 43,
+static_assert(TilePropertyWindow::DATA_BYTES == 45,
+              "one byte per cached terrain cell");
+static_assert(TilePropertyWindow::STORAGE_BYTES == 48,
               "tile property window includes two origin bytes and a row mask");

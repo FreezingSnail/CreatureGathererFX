@@ -26,8 +26,15 @@ static_assert(chestCount <= 64, "Too many saved chests");
 
 uint8_t chestAt(uint16_t tile) {
     for (uint8_t i = 0; i < chestCount; ++i) {
+#ifdef __AVR__
+        // Rows are 3 bytes, so this word read is unaligned in address terms;
+        // AVR pgm_read_word tolerates it byte-wise, and one 16-bit compare
+        // replaces two byte compares. Host keeps portable byte reads below.
+        if (pgm_read_word(&treasureData[i][0]) == tile) return i;
+#else
         if (pgm_read_byte(&treasureData[i][0]) == static_cast<uint8_t>(tile) &&
             pgm_read_byte(&treasureData[i][1]) == (tile >> 8)) return i;
+#endif
     }
     return chestCount;
 }

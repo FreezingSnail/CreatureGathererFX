@@ -5,6 +5,7 @@
 #include "src/FXDataFake.hpp"
 #include "../src/GameState.hpp"
 #include "../src/engine/world/FieldSource.hpp"
+#include "../src/engine/world/TreasureData.hpp"
 #include "../src/engine/world/LureStation.hpp"
 #include "../src/engine/world/LureZone.hpp"
 #include "../src/engine/world/World.hpp"
@@ -359,5 +360,30 @@ inline void FieldSourceSuite(TestRunner &runner) {
     memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
 
     suite.addTest(regress);
+
+    // fsgc.4: every authored chest coordinate resolves to its own row
+    // (progress bit CHEST_BIT_BASE+i, reward = treasureData[i][2]) with the
+    // byte-wise host lookup; the AVR word-compare path is exercised on
+    // device by test_scripts. A non-chest tile must not match.
+    Test chests("Every chest ID resolves its coordinate and reward");
+    resetAll();
+    memset(saveState.flags, 0, sizeof(saveState.flags));
+    chests.assert(FieldSource::tryChest(0), false, "non-chest tile opens nothing");
+    chests.assert(FieldSource::chestOpened(0), false, "non-chest tile is not opened");
+    constexpr uint8_t chestRows = sizeof(treasureData) / sizeof(treasureData[0]);
+    for (uint8_t i = 0; i < chestRows; ++i) {
+        const uint16_t tile = static_cast<uint16_t>(
+            pgm_read_byte(&treasureData[i][0]) |
+            (static_cast<uint16_t>(pgm_read_byte(&treasureData[i][1])) << 8));
+        const uint8_t reward = pgm_read_byte(&treasureData[i][2]);
+        chests.assert(FieldSource::chestOpened(tile), false, "chest starts unopened");
+        chests.assert(FieldSource::tryChest(tile), true, "chest coordinate found");
+        chests.assert(FieldSource::outcome(),
+                      static_cast<uint8_t>(FieldSource::Treasure + reward),
+                      "chest reward matches its row");
+        chests.assert(FieldSource::chestOpened(tile), true, "chest marked opened");
+        FieldSource::dismiss();
+    }
+    suite.addTest(chests);
     runner.addTestSuite(suite);
 }
