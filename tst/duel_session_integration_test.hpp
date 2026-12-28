@@ -168,6 +168,17 @@ bool runToBoundary(battle::BattleSession &session, uint16_t &ticks) {
 // its own roll(100) -- and never rerolls the concealed pick.
 void duelCommitBeforeSubmission(Test &test) {
     preparePlayer();
+    for (uint8_t i = 0; i < 3; ++i) {
+        player.party[i] = player.party[0];
+        player.party[i].id = i + 1;
+        player.creatureHPs[i] = 0;
+    }
+    battle::BattleState exhausted = {};
+    battle::beginWild(exhausted, 0, 1, false, 0);
+    test.assert(exhausted.over, true, "three KO members cannot start a battle");
+    test.assert(exhausted.partyCount[0], uint8_t(3), "still counts the last KO member");
+    test.assert(exhausted.bench[1][0].id, uint8_t(0), "no overflow into opposing bench");
+    preparePlayer();
     item::inventoryClear(player.inventory);
     item::setBattleInventory(&player.inventory);
     installDrawPairFixture(0, 8, 75);

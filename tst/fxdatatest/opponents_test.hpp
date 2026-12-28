@@ -3,9 +3,14 @@
 #include "fxtest.hpp"
 #include "generated/opponent_data.hpp"
 #include "src/lib/ReadData.hpp"
+#include "src/lib/FxRead.hpp"
+#include "src/fxdata.h"
 
 void DGF test_opponents(FxTest &t) {
     for (uint8_t index = 0; index < opponentSeedCount; ++index) {
+        t.expectEqIdx(FxRead::indexed24(opts, index),
+                      opponent_seeds + index * sizeof(OpponentSeed),
+                      F("dense trainer address"), index);
         OpponentSeed fixture;
         memcpy_P(&fixture, opponentSeeds + index, sizeof(fixture));
         const OpponentSeed actual = readOpponentSeed(index);

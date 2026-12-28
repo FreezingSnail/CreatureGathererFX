@@ -66,8 +66,8 @@ void verify(FxTest &test, const BattlePresets::Preset &stored)
              sizeof(sourceTrainer));
     FxReadCounter::resetFrame();
     const OpponentSeed actualTrainer = readOpponentSeed(preset.trainerId);
-    test.expectEq(FxReadCounter::count(), 2, F("trainer row exact FX reads"));
-    test.expectEq(FxReadCounter::transitionExact(2), true,
+    test.expectEq(FxReadCounter::count(), 1, F("trainer row exact FX reads"));
+    test.expectEq(FxReadCounter::transitionExact(1), true,
                   F("trainer row transition accounted"));
     for (uint8_t slot = 0; slot < 3; ++slot) {
         const CreatureSeed &expected = trainerMember(sourceTrainer, slot);

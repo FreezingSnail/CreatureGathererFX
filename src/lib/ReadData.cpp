@@ -65,7 +65,8 @@ uint8_t getEffectRateFX(uint8_t id) {
 }
 OpponentSeed readOpponentSeed(uint8_t index) {
     OpponentSeed seed;
-    uint24_t rowAddress = FxRead::indexed24(opts, index);
+    static_assert(sizeof(OpponentSeed) == 9, "packed trainer stride");
+    const uint24_t rowAddress = opponent_seeds + sizeof(OpponentSeed) * index;
     FxRead::object(rowAddress, seed);
     return seed;
 }

@@ -726,3 +726,13 @@ keep the field checks independent. The first gate exposed five outdated
 journey home expectations. Verified clinic exits and split revisit setup. Gate 20261228T230519Z-24725, suite report and compile-all
 passed with 29034 program and 1939 static bytes. Local logs are under
 build/studies/fsgc40, fsgc46 and fsgc12.
+
+## Open Bay battle feedback
+
+Packed encounter and draw panels, XP reports and post-win lines. Retained
+outgoing art during the result dwell. Fixed a mode fixture repeatedly retrying
+a full stack and updated three route fixtures to acknowledge trainer replies.
+The initial build left only 132 program bytes free. Dense trainer access and
+bounded three-KO handling recovered 56 bytes. All 138 addresses matched.
+Gate 20261228T231729Z-767, suite report and compile-all passed with 29508 program and
+1936 static bytes. Focused logs live under build/studies/fsgc-battle.

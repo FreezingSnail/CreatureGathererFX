@@ -4,9 +4,11 @@
 #include "MoveUses.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../lib/FxReadCounter.hpp"
+#include "../../lib/FxRead.hpp"
 #include "../../player/Player.hpp"
 #include "DuelKernel.hpp"
 #include <string.h>
+#include <stddef.h>
 
 extern Player player;
 
@@ -115,6 +117,12 @@ bool initializePlayer(BattleState &state)
             copyCreature(state.active[playerSide], player.party[slot],
                          player.creatureHPs[slot]);
         } else {
+            // With three occupied KO slots no lead was selected. Keep the
+            // party count for the terminal result without a third bench write.
+            if (benchSlot == PARTY_SIZE - 1) {
+                ++count;
+                break;
+            }
             state.bench[playerSide][benchSlot].id = player.party[slot].id;
             state.bench[playerSide][benchSlot].level = player.party[slot].level;
             state.bench[playerSide][benchSlot].hp = player.creatureHPs[slot];
@@ -151,6 +159,13 @@ uint8_t speciesCreatureReads(const Creature &creature)
     // One species record carries the authored attack mask; no move-table read.
     return 1;
 }
+
+// The native fixture models the legacy pointer lookup. Cart rows are dense.
+#ifdef __AVR__
+constexpr uint8_t trainerReads = 1;
+#else
+constexpr uint8_t trainerReads = 2;
+#endif
 
 uint8_t trainerCreatureReads(const CreatureSeed &seed)
 {
@@ -241,6 +256,20 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
 #endif
 
     Creature creature;
+#if defined(__AVR__) && !defined(CGFX_TRAINER_DEMO_EXPANSION)
+    // The resident bench already owns the accepted species and level.
+    // Only the original trainer slot's kit can differ from the species kit.
+    creature.loadSpecies(slot.id, slot.level);
+    reads = 1;
+    if (side == Side::Opponent && state.trainer) {
+        static_assert(sizeof(OpponentSeed) == 9 && sizeof(CreatureSeed) == 3 &&
+                      offsetof(CreatureSeed, attackMask) == 2, "trainer row layout");
+        const uint24_t row = opponent_seeds + uint16_t(state.trainerId) * 9;
+        creature.attackMask = FxRead::indexed8(row, originalSlot * 3 + 2);
+        ++reads;
+    }
+    copyCreature(incoming, creature, slot.hp);
+#else
     if (side == Side::Opponent && state.trainer) {
         const OpponentSeed trainer = readOpponentSeed(state.trainerId);
         const CreatureSeed &authored = trainerSeed(trainer, originalSlot);
@@ -254,7 +283,7 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
         }
 #endif
         loadTrainerCreature(creature, authored, originalSlot);
-        reads = static_cast<uint8_t>(2 + trainerCreatureReads(authored));
+        reads = static_cast<uint8_t>(trainerReads + trainerCreatureReads(authored));
         copyCreature(incoming, creature, slot.hp);
         return true;
     }
@@ -262,6 +291,7 @@ bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
     creature.loadSpecies(slot.id, slot.level);
     reads = speciesCreatureReads(creature);
     copyCreature(incoming, creature, slot.hp);
+#endif
     return true;
 }
 
@@ -334,7 +364,7 @@ void beginTrainer(BattleState &state, uint8_t opponentId)
     state.activeSlot[static_cast<uint8_t>(Side::Opponent)] = 0;
     const uint8_t reads = fillTrainer(state, seed, count);
     recordSeen(state.active[static_cast<uint8_t>(Side::Opponent)].id);
-    FxReadCounter::transitionExact(static_cast<uint8_t>(2 + reads));
+    FxReadCounter::transitionExact(static_cast<uint8_t>(trainerReads + reads));
 }
 
 bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
@@ -391,15 +421,10 @@ bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
     state.activeSlot[sideIndex] = originalSlot;
     const uint8_t outgoingBenchSlot = activeSlot < originalSlot
         ? activeSlot : static_cast<uint8_t>(activeSlot - 1);
-    if (targetBenchSlot < outgoingBenchSlot) {
-        for (uint8_t slot = targetBenchSlot; slot < outgoingBenchSlot; ++slot) {
-            state.bench[sideIndex][slot] = state.bench[sideIndex][slot + 1];
-        }
-    } else {
-        for (uint8_t slot = targetBenchSlot; slot > outgoingBenchSlot; --slot) {
-            state.bench[sideIndex][slot] = state.bench[sideIndex][slot - 1];
-        }
-    }
+    // At most one member lies between the outgoing and incoming slots.
+    static_assert(PARTY_SIZE == 3, "two-member bench");
+    if (targetBenchSlot != outgoingBenchSlot)
+        state.bench[sideIndex][targetBenchSlot] = state.bench[sideIndex][outgoingBenchSlot];
     state.bench[sideIndex][outgoingBenchSlot] = outgoing;
     const uint8_t usedBenchSlots = static_cast<uint8_t>(state.partyCount[sideIndex] - 1);
     if (usedBenchSlots < PARTY_SIZE - 1)
