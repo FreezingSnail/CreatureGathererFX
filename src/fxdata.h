@@ -7,7 +7,7 @@ using uint24_t = __uint24;
 // Initialize FX hardware using  FX::begin(FX_DATA_PAGE); in the setup() function.
 
 constexpr uint16_t FX_DATA_PAGE  = 0xd7cd;
-constexpr uint24_t FX_DATA_BYTES = 2601598;
+constexpr uint24_t FX_DATA_BYTES = 2601693;
 
 constexpr uint16_t FX_SAVE_PAGE  = 0xFF80;
 constexpr uint24_t FX_SAVE_BYTES = 32768;
@@ -931,4 +931,5 @@ constexpr uint24_t lureItemLabels = 0x21B1CC;
 constexpr uint24_t menuPages = 0x227C8C;
 constexpr uint24_t fieldPages = 0x2294BE;
 constexpr uint24_t questPages = 0x24A8BE;
+constexpr uint24_t musicDirectory = 0x27B27E;
 constexpr uint8_t questPagesCount = 56;

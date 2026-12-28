@@ -1978,7 +1978,32 @@ int main(int argc, char **argv) {
         const uint32_t address = published->second;
 
         std::vector<uint8_t> expected;
-        if (entry.kind == "raw") {
+        if (entry.key() == "musicDirectory") {
+            // Reconstruct the packed index independently from the catalog,
+            // so layout omissions and enum-order changes fail the host gate.
+            const auto catalog = readFile(root + "/data/music/catalog.tsv");
+            if (!catalog) {
+                report.fail(label, "missing music catalog");
+                continue;
+            }
+            std::istringstream rows(*catalog);
+            std::string heading, theme, symbol, path;
+            std::getline(rows, heading);
+            uint32_t bytes;
+            while (rows >> theme >> symbol >> bytes >> path) {
+                const auto field = addresses.qualified.find(symbol);
+                if (field == addresses.qualified.end() || bytes == 0 || bytes > 65535) {
+                    report.fail(label, "invalid track " + symbol);
+                    break;
+                }
+                const uint32_t offset = field->second;
+                for (unsigned shift : {0u, 8u, 16u})
+                    expected.push_back(uint8_t(offset >> shift));
+                expected.push_back(uint8_t(bytes));
+                expected.push_back(uint8_t(bytes >> 8));
+            }
+            if (!rows.eof()) report.fail(label, "malformed music catalog");
+        } else if (entry.kind == "raw") {
             const auto contents = readFile(root + "/" + entry.path);
             if (!contents) {
                 report.fail(label, "raw source " + entry.path + " is missing");

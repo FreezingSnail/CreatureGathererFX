@@ -328,3 +328,28 @@ source = { raw = "fxdata/generated/fieldPages.bin" }
 [[entry]]
 name = "questPages"
 source = { raw = "fxdata/generated/questPages.bin" }
+
+[[entry]]
+name = "musicDirectory"
+[entry.source]
+directory = [
+    "music_overworld",
+    "music_combat",
+    "music_victory",
+    "music_defeat",
+    "music_opening",
+    "music_village",
+    "music_forest",
+    "music_coast",
+    "music_marsh",
+    "music_ruins",
+    "music_exploration",
+    "music_shellstone_bay",
+    "music_huskfield_village",
+    "music_dewcap_grove",
+    "music_market_city",
+    "music_crystal_cavern",
+    "music_fossil_grotto",
+    "music_feint_and_pounce",
+    "music_reliquary_steps",
+]

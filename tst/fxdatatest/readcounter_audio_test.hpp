@@ -138,6 +138,14 @@ inline void checkLoop(FxTest &test, MusicTrack track) {
 inline void run(FxTest &test) {
     gameState.playerLocation = To1D(78, 76);
     audio::begin();
+    for (uint8_t id = 0; id < MusicTrack_Count; ++id) {
+        MusicTrackEntry expected, packed;
+        memcpy_P(&expected, &kMusicTracks[id], sizeof expected);
+        atm_fx_compact_fetch(musicDirectory + id * sizeof packed,
+                             reinterpret_cast<uint8_t *>(&packed), sizeof packed);
+        test.expectEq(uint32_t(packed.address), uint32_t(expected.address), F("directory address"));
+        test.expectEq(packed.length, expected.length, F("directory length"));
+    }
     const uint16_t startTicks = atm_fx_compact_state.ticks;
     const uint16_t startServiced = atm_fx_compact_state.serviced;
 

@@ -4,7 +4,6 @@
 #if CGFX_AUDIO && !defined(TEST)
 
 #include <ArduboyFX.h>
-#include <avr/pgmspace.h>
 
 // The vendored engine is C; both headers are C++-safe but only atm_fx_compact.h
 // supplies its own extern "C" block.
@@ -13,7 +12,7 @@ extern "C" {
 #include "atm/atm_fx_compact.h"
 }
 
-#include "MusicCatalog.hpp"
+#include "../fxdata.h"
 #include "WorldMusic.hpp"
 #include "../globals.hpp"
 #include "../lib/FxReadCounter.hpp"
@@ -74,8 +73,13 @@ void playTrack(MusicTrack track) {
     if (!ready) return;
     resultFrames = 0;
     current = track;
-    MusicTrackEntry entry;
-    memcpy_P(&entry, &kMusicTracks[track], sizeof entry);
+    struct {
+        uint24_t address;
+        uint16_t length;
+    } entry;
+    static_assert(sizeof entry == 5, "FX music directory row");
+    atm_fx_compact_fetch(musicDirectory + uint8_t(track) * sizeof entry,
+                         reinterpret_cast<uint8_t *>(&entry), sizeof entry);
     atm_fx_compact_play(entry.address, entry.length);
 }
 
