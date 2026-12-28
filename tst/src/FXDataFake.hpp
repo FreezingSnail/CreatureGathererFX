@@ -7,6 +7,7 @@
 // Let the generated AVR header publish its real symbols in host tests.
 using __uint24 = uint32_t;
 #include "../../src/fxdata.h"
+#include "../../src/creature/LevelCurve.hpp"
 
 namespace fxDataFake {
 inline uint32_t readCount = 0;
@@ -52,6 +53,17 @@ inline uint8_t growthByte(uint24_t address) {
 }
 
 namespace FX {
+// Decode the selected cart row so the campaign and store tests exercise
+// the same addressing as the firmware with the native formula as oracle.
+inline uint16_t readIndexedUInt16(uint24_t base, uint8_t index) {
+    ++fxDataFake::readCount;
+    fxDataFake::lastDataAddress = base + 2u * index;
+    fxDataFake::lastDataLength = 2;
+    const uint32_t offset = base - wildXp;
+    if (offset >= 51200 || offset % 64 || index > LEVEL_MAX) return UINT16_MAX;
+    return scaledWildXpGain((offset / 64) % 32, index, offset / 2048);
+}
+
 // Return the requested table byte address so callers' table selection and
 // on-cart three-byte stride can be asserted independently of pixel data.
 inline uint24_t readIndexedUInt24(uint24_t address, uint8_t index)

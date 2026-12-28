@@ -362,3 +362,8 @@ source = { raw = "fxdata/generated/growthTargets.bin" }
 [[entry]]
 name = "growthMasks"
 source = { raw = "fxdata/generated/growthMasks.bin" }
+
+# Wild XP by frontier, foe and current level, 32 x 32 words per frontier.
+[[entry]]
+name = "wildXp"
+source = { raw = "fxdata/generated/wildXp.bin" }

@@ -47,12 +47,12 @@ inline uint8_t indexed8(uint24_t address, uint16_t index) {
 #endif
 }
 
-#ifndef TEST
-
-inline uint16_t indexed16(uint24_t address, uint16_t index) {
+inline uint16_t indexed16(uint24_t address, uint8_t index) {
     FxReadCounter::record();
     return FX::readIndexedUInt16(address, index);
 }
+
+#ifndef TEST
 
 inline uint32_t indexed32(uint24_t address, uint16_t index) {
     FxReadCounter::record();

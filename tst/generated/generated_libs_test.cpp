@@ -34,6 +34,7 @@
 #include <vector>
 
 #include "../../src/engine/world/Chunk.hpp"
+#include "../../src/creature/LevelCurve.hpp"
 #include "../../src/engine/world/TileProps.hpp"
 
 namespace {
@@ -1630,10 +1631,42 @@ bool checkGrowthOutcomes(const std::vector<uint8_t> &data,
     return true;
 }
 
+bool checkWildXp(const std::vector<uint8_t> &data, const AddressTable &addresses,
+                 std::string &error) {
+    const auto base = resolve(addresses, "wildXp", "");
+    if (!base || *base + 25u * 32u * 32u * 2u > data.size()) {
+        error = "invalid wild XP bank";
+        return false;
+    }
+    // All legal tuples, every padded cell and each endpoint beyond the cap.
+    for (unsigned frontier = 0; frontier <= 32; ++frontier) {
+        for (unsigned foe = 0; foe <= 32; ++foe) {
+            for (unsigned level = 0; level <= 32; ++level) {
+                const uint8_t f = frontier == 32 ? 255 : frontier;
+                const uint8_t opponent = foe == 32 ? 255 : foe;
+                const uint8_t current = level == 32 ? 255 : level;
+                const uint32_t row = clampLevel(f) * 32u + (foe == 32 ? clampLevel(opponent) : foe);
+                const uint32_t cell = row * 32u + (level == 32 ? clampLevel(current) : level);
+                const uint32_t at = *base + cell * 2u;
+                const uint16_t gain = (data[at] << 8) | data[at + 1];
+                if (gain != scaledWildXpGain(opponent, current, f)) {
+                    error = "mismatch for frontier " + std::to_string(f) +
+                            " foe " + std::to_string(opponent) +
+                            " current " + std::to_string(current);
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 void checkOpenBayPacked(Report &report, const std::string &image,
                         const AddressTable &addresses) {
     const std::vector<uint8_t> data(image.begin(), image.end());
     std::string error;
+    if (checkWildXp(data, addresses, error)) report.pass();
+    else report.fail("wild XP parity", error);
     if (checkGrowthOutcomes(data, addresses, error)) report.pass();
     else report.fail("growth outcome parity", error);
     if (checkTowerRoster(data, addresses, error)) report.pass();

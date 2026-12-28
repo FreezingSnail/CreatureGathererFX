@@ -13,7 +13,7 @@
 
 #include "fxtest.hpp"
 #include "flag_operand.hpp"
-extern uint16_t flag_dewcap_complete;
+extern uint16_t flag_dewcap_complete, flag_fossil_complete;
 #include "duel_session_fixture.hpp"
 #include "generated/evolution_data.hpp"
 #include "src/creature/LevelCurve.hpp"
@@ -165,7 +165,13 @@ void test_growth(FxTest &test) {
     // The transition frame executes the authored wild_win body: its reads must
     // all be declared as transitions (no per-frame metadata leak).
     FxReadCounter::resetFrame();
+    const uint32_t transitionStart = micros();
     WorldEngine::runMap(worldState());
+    const uint32_t transitionTime = micros() - transitionStart;
+    Serial.print(F("wild win three survivors us="));
+    Serial.print(transitionTime);
+    Serial.print(F(" reads="));
+    Serial.println(FxReadCounter::count());
     test.expectEq(FxReadCounter::markUpdate(), true, F("trans decl"));
     test.expectEq(FxReadCounter::count() > 0, true, F("trans reads"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("trans rnd"));
@@ -176,6 +182,7 @@ void test_growth(FxTest &test) {
     test.expectEq(r0.id, static_cast<uint8_t>(16), F("15->16"));
     test.expectEq(r0.exp, static_cast<uint16_t>(exps[0] + 360), F("exp kept"));
     test.expectEq(r0.attackMask, static_cast<uint8_t>(15), F("kit mask"));
+    test.expectEq(r1.exp, 999 + 271, F("level step capped"));
     test.expectEq(r1.id, static_cast<uint8_t>(31), F("31 id"));
     test.expectEq(r1.attackMask, static_cast<uint8_t>(29), F("cap4 29"));
     test.expectEq(r2.attackMask, static_cast<uint8_t>(26), F("multi mask"));
@@ -196,6 +203,21 @@ void test_growth(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true, F("steady upd"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("steady 0"));
+
+    // A foe six levels behind pays zero. A KO member stays untouched and
+    // a level-24 member cannot exceed the cumulative experience ceiling.
+    const uint16_t limits[] = {levelExpThreshold(10), 400, LEVEL_EXP_CAP};
+    seedParty(species, masks, limits, 3);
+    player.creatureHPs[1] = 0;
+    const StoreRecord knockedOut = readRecord(1);
+    BattleFlow::awardWildXp(4);
+    test.expectEq(readRecord(0).exp, limits[0], F("zero gain"));
+    setFlagById(gameState, flag_fossil_complete);
+    BattleFlow::awardWildXp(255);
+    clearFlagById(gameState, flag_fossil_complete);
+    test.expectEq(sameRecord(readRecord(1), knockedOut), true, F("KO unchanged"));
+    test.expectEq(readRecord(2).exp, LEVEL_EXP_CAP, F("ceiling"));
+    test.expectEq(readRecord(0).exp, 1331, F("foe clamped"));
 
     // --- level-up learn without evolve; none without a level rise -----------
     const uint8_t s10[1] = {10};
@@ -244,6 +266,13 @@ void test_growth(FxTest &test) {
     filler.attackMask = 1;
     for (uint8_t i = 1; i <= 16; ++i) storeWrite(i, filler);
     const StoreRecord accepted = readRecord(0);
+    player = Player();
+    player.party[0].load(accepted);
+    player.creatureHPs[0] = player.party[0].hp;
+    storeAssign(0, 0, player.creatureHPs[0]);
+    BattleFlow::awardWildXp(24);
+    test.expectEq(sameRecord(readRecord(0), accepted), true, F("XP refused"));
+    test.expectEq(player.party[0].id, accepted.id, F("live refused"));
     test.expectEq(storeEvolve(0), false, F("se refuse"));
     const StoreRecord refused = readRecord(0);
     test.expectEq(sameRecord(refused, accepted), true, F("se same"));

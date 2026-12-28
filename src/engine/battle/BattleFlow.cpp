@@ -197,7 +197,11 @@ __attribute__((noinline)) uint8_t mainlandXpMax() {
 // A refused write leaves the accepted record intact for the next attempt.
 __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
     foeLevel = clampLevel(foeLevel);
-    const uint8_t mainlandMax = mainlandXpMax();
+    // The row is shared by all survivors. Only its displacement fits in
+    // 16 bits, the cart base stays 24-bit and the member level is 0..24.
+    const uint16_t row = (static_cast<uint16_t>(mainlandXpMax()) << 11) |
+                         (static_cast<uint16_t>(foeLevel) << 6);
+    const uint24_t awards = wildXp + row;
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         if (player.creatureHPs[i] == 0 || !player.party[i].occupied())
             continue; // vacancy or KO: no reward, no species-255 lookup
@@ -208,7 +212,7 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         uint8_t newHP = player.creatureHPs[i];
         const uint8_t missing = static_cast<uint8_t>(oldMax - newHP);
         const uint8_t currentLevel = player.party[i].level;
-        const uint16_t gain = scaledWildXpGain(foeLevel, currentLevel, mainlandMax);
+        const uint16_t gain = FxRead::indexed16(awards, currentLevel);
         // storeRead caps XP at 13,824 and the largest award is 1,536.
         record.exp = clampLevelExp(record.exp + gain);
         const uint8_t newLevel = levelFromExp(record.exp);
