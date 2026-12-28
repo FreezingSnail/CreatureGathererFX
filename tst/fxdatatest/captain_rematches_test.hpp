@@ -145,7 +145,8 @@ inline void test_captain_rematches(FxTest &test) {
              progressBit(c.row) && occupiedRecords() == records &&
              player.coins == coins;
         JOURNEY_CHECK(ok); // rematch win: no duplicate progression
-        drainDialog(); // close any win say (silent rematches queue none)
+        JOURNEY_CHECK(dialogMenu.peek()); // scripted or authored rematch reply
+        drainDialog();
         // Revisit: dialog queued, no second battle.
         gameState.playerLocation = at(c.x, static_cast<uint8_t>(c.y + 1));
         drawMapFast(worldState());

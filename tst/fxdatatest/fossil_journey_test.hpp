@@ -587,6 +587,7 @@ inline void test_fossil_journey(FxTest &test) {
     face(Direction::UP);
     ok &= enterTrainer(110, 59, 23);
     winTrainer(110, 24);
+    ok &= dialogMenu.dialogCount == 1 && pressA() && !dialogMenu.peek();
     ok &= WorldEngine::location() == at(219, 51) &&
           getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);

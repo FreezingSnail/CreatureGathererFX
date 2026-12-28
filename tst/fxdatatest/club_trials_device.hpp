@@ -47,7 +47,8 @@ __attribute__((noinline)) bool trail() {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 97, 3});
-    if (!worldFrame(0, 0) || !progressBit(97) || getFlagById(gameState, flag_beta_complete))
+    if (!worldFrame(0, 0) || dialogMenu.dialogCount != 1 || !pressA() || dialogMenu.peek() ||
+        !progressBit(97) || getFlagById(gameState, flag_beta_complete))
         return false;
 
     // The still-locked gate sends us back to the tile we stepped from.

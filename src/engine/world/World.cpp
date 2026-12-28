@@ -333,6 +333,15 @@ void dispatchBattleResult(WorldTransient &world) {
     eventFacts.foeLevel = facts.level;
     const EventRequest request =
         runGlobalSlot(world, facts.globalSlot, eventFacts);
+    if (facts.globalSlot == GLOBAL_TRAINER_WIN && facts.identity < 128 && !dialogMenu.peek()) {
+        // The generated row carries six little-endian direct IDs and their
+        // count. The world owns the dialog again, and the script gets priority.
+        static_assert(offsetof(DialogMenu, pageIndex) == 0 &&
+                      offsetof(DialogMenu, dialogCount) == 12, "trainer reply queue layout");
+        FxRead::bytes(trainerReplies + (uint16_t(facts.identity) << 4),
+                      reinterpret_cast<uint8_t *>(&dialogMenu), 13);
+        FxReadCounter::transitionExact(1);
+    }
     if (request.kind == static_cast<uint8_t>(EventRequestKind::Warp)) {
         // Defeat body: rebuild motion/property state at the authored start
         // before the caller returns, so no stale window survives the warp.

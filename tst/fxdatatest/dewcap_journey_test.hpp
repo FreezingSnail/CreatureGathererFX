@@ -492,6 +492,7 @@ inline void test_dewcap_journey(FxTest &test) {
     face(Direction::UP);
     ok &= enterTrainer(test, 65, 6, 9, F("Ranger Fern"));
     winTrainer(65, 9);
+    ok &= dialogMenu.dialogCount == 2 && pressA() && dialogMenu.dialogCount == 1 && pressA();
     ok &= gameState.playerLocation == at(80, 28) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // fern return
     face(Direction::UP);

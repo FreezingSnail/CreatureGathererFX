@@ -88,6 +88,24 @@ inline void test_trainerrow0(FxTest &test) {
         exitBattle();
     }
 
+    {
+        resetState();
+        gameState.state = GameState_t::WORLD;
+        WorldEngine::init(worldState());
+        WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 0, 1});
+        arduboy.previousButtonState = 0;
+        arduboy.currentButtonState = A_BUTTON;
+        WorldEngine::runMap(worldState());
+        const uint8_t pages = dialogMenu.dialogCount;
+        test.expectEq(pages > 0 && progressBit(0), true, F("row0: victory queues its reply"));
+        arduboy.previousButtonState = A_BUTTON;
+        WorldEngine::runMap(worldState());
+        test.expectEq(dialogMenu.dialogCount, pages, F("row0: held win edge keeps reply"));
+        test.expectEq(gameState.state, GameState_t::WORLD, F("row0: no repeat fight"));
+        arduboy.previousButtonState = arduboy.currentButtonState = 0;
+        dialogMenu.clear();
+    }
+
     // Reload leg (finding 4): commit a win through the real save path
     // (SaveController snapshot -> flash -> SaveController::load), wipe
     // RAM, reload, and confirm the lowered face revisits with no Train

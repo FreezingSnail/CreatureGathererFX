@@ -393,6 +393,10 @@ source = { raw = "fxdata/generated/duelActions.bin" }
 name = "duelChoices"
 source = { raw = "fxdata/generated/duelChoices.bin" }
 
+
+[[entry]]
+name = "trainerReplies"
+source = { raw = "fxdata/generated/trainerReplies.bin" }
 [[entry]]
 name = "duelBadges"
 # Leave 136 trailing bytes for isolated playtest save tags.

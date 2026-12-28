@@ -242,7 +242,10 @@ inline void test_duel_session(FxTest &test) {
         worldFrame();
         test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
                       F("unrelated win sets no completion"));
-        test.expectEq(dialogMenu.peek(), 0, F("unrelated win is quiet"));
+        test.expectEq(dialogMenu.peek(), 1, F("ordinary win shows collector reply"));
+        const uint8_t remaining = dialogMenu.dialogCount;
+        worldFrame();
+        test.expectEq(dialogMenu.dialogCount, remaining, F("win response queued once"));
         test.expectEq(item::inventoryCount(player.inventory,
                                            item::ItemKind::Lure, 0),
                       lureBefore, F("unrelated win grants no material"));
