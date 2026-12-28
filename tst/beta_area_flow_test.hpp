@@ -860,6 +860,11 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     const int16_t doorX = static_cast<uint8_t>(gameState.playerLocation);
     const int16_t doorY = (gameState.playerLocation >> 8) - 1;
     face(Direction::UP, doorX, doorY, TileProps::PROP_COLLECTION_DOOR);
+    flow.assert(collectionMenuWorldPage(), CollectionPage::List,
+                "walk into storage");
+    menuFrame(INVENTORY_MENU_B);
+    face(Direction::UP, doorX, doorY, TileProps::PROP_COLLECTION_DOOR);
+    flow.assert(collectionMenuWorldOpen(), false, "held direction cannot reopen storage");
     pressA(doorX, doorY, TileProps::PROP_COLLECTION_DOOR);
     flow.assert(collectionMenuWorldPage(), CollectionPage::List,
                 "A at a marked door opens the collection page");

@@ -96,6 +96,13 @@ void placeAt(uint8_t x, uint8_t y, Direction dir) {
     worldState().motion.directionAndFlags = static_cast<uint8_t>(dir);
 }
 
+void stepOntoObjective(uint8_t x, uint8_t y) {
+    placeAt(x, y + 1, Direction::UP);
+    drawMapFast(worldState());
+    WorldEngine::inputFromButtons(worldState(), UP_BUTTON);
+    for (uint8_t frame = 0; frame < 16; ++frame) WorldEngine::moveChar(worldState());
+}
+
 void eraseSaves() {
     const uint16_t pages[] = {32, 48};
     for (uint8_t i = 0; i < 2; ++i) {
@@ -411,8 +418,8 @@ void test_two_area_prod(FxTest &test) {
     ok = !getFlagById(gameState, flag_signal_bell) && pressA() &&
          gameState.playerLocation == static_cast<uint16_t>((10U << 8) | 36U) &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
-    placeAt(23, 216, Direction::UP);
-    ok &= pressA() && getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
+    stepOntoObjective(23, 216);
+    ok &= getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
     placeAt(191, 35, Direction::UP);
@@ -464,8 +471,8 @@ void test_two_area_prod(FxTest &test) {
     ok &= !getFlagById(gameState, flag_heartseed) && pressA() &&
          gameState.playerLocation == static_cast<uint16_t>((10U << 8) | 68U) &&
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
-    placeAt(71, 215, Direction::UP);
-    ok &= pressA() && getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
+    stepOntoObjective(71, 215);
+    ok &= getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
     for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
     JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
     placeAt(191, 67, Direction::UP);

@@ -654,7 +654,7 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
-    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && walk(Direction::DOWN, 1) &&
                   !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(235, 151));
     // The independent revisit route starts in Starter Town.

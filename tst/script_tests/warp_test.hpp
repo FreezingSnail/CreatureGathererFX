@@ -526,6 +526,9 @@ inline void EventFixtureTest(TestRunner &runner) {
                                            stand ? outside : door, EventFacts());
                 assertRequest(clubs, request, EventRequestKind::Warp, room.lobbyX, 10, 0,
                               "enter opposite the trial stairs before victory");
+                // Shellstone, Market and Fossil reserve script space for
+                // the stair and examiner. Walk-out records are required.
+                if (!stand && (room.lobbyX == 36 || room.lobbyX == 84 || room.lobbyX == 116)) continue;
                 if (!loadSlot(clubs, Chunk::chunkOfLocation(mat), slot)) break;
                 resetState(stand ? mat : inside);
                 request = vm.runLocal(slot, gameState.playerLocation,

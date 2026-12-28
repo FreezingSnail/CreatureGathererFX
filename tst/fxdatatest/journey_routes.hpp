@@ -1,5 +1,5 @@
 // Included within each journey namespace after its real walk/pressA helpers.
-// Directions are run lengths. PORTAL presses A on a stand trigger, then
+// Directions are run lengths. PORTAL accepts an automatic landing or presses A at an explicit crossing, then
 // checks the expected destination before walking the next floor.
 #define U(n) (n)
 #define R(n) (0x10 | (n))
@@ -241,7 +241,8 @@ __attribute__((noinline)) bool followJourney(const uint8_t *route) {
         if (code == 0) {
             const uint8_t x = pgm_read_byte(route++);
             const uint8_t y = pgm_read_byte(route++);
-            if (!pressA() || gameState.playerLocation != at(x, y)) return false;
+            if (gameState.playerLocation != at(x, y) &&
+                (!pressA() || gameState.playerLocation != at(x, y))) return false;
             for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page)
                 if (!pressA()) return false;
             if (dialogMenu.peek()) return false;
@@ -269,7 +270,7 @@ uint16_t trialLanding(uint8_t lobbyX) {
 bool enterLobby(uint8_t lobbyX) {
     face(Direction::UP);
     if (gameState.playerLocation == at(lobbyX, 10)) return true;
-    if (!pressA() || gameState.playerLocation != at(lobbyX, 10)) return false;
+    if (!walk(Direction::UP, 1) || gameState.playerLocation != at(lobbyX, 10)) return false;
     face(Direction::UP);
     return true;
 }
@@ -299,8 +300,7 @@ bool revisitCaptain(uint8_t lobbyX) {
 
 bool exitLobby() {
     if (!walk(Direction::LEFT, 1)) return false;
-    face(Direction::DOWN);
-    return pressA();
+    return walk(Direction::DOWN, 1);
 }
 
 bool restAtClub(uint8_t lobbyX) {
@@ -309,14 +309,13 @@ bool restAtClub(uint8_t lobbyX) {
     face(Direction::UP);
     if (!pressA() || !dialogMenu.peek() || player.creatureHPs[0] != player.party[0].hp ||
         !pressA() || dialogMenu.peek() || !walk(Direction::RIGHT, 1)) return false;
-    face(Direction::DOWN);
-    return pressA();
+    return walk(Direction::DOWN, 1);
 }
 
 bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY) {
     if (gameState.playerLocation != captainApproach(lobbyX)) return false;
     gameState.playerLocation = trialLanding(lobbyX);
-    return walk(Direction::DOWN, 1) && (lobbyX == 20 || pressA()) &&
+    return walk(Direction::DOWN, 1) &&
            gameState.playerLocation == at(lobbyX, 10) &&
            exitLobby() && gameState.playerLocation == at(doorX, returnY);
 }

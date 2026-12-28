@@ -49,6 +49,16 @@ extern uint16_t flag_heartseed;
 
 namespace market_journey_detail {
 
+// Keep the same five progression assertions at each milestone without
+// repeating their generated bit tests throughout this device sketch.
+__attribute__((noinline)) bool captainsCleared(uint8_t count) {
+    return getFlagById(gameState, flag_beta_complete) == (count >= 1) &&
+           getFlagById(gameState, flag_shellstone_complete) == (count >= 2) &&
+           getFlagById(gameState, flag_huskfield_complete) == (count >= 3) &&
+           getFlagById(gameState, flag_dewcap_complete) == (count >= 4) &&
+           getFlagById(gameState, flag_market_complete) == (count >= 5);
+}
+
 constexpr uint16_t at(uint8_t x, uint8_t y) {
     return static_cast<uint16_t>(x) |
            static_cast<uint16_t>(static_cast<uint16_t>(y) << 8);
@@ -272,11 +282,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(78, 76) &&
           !getFlagById(gameState, flag_gift) &&
           !getFlagById(gameState, flag_started) &&
-          !getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_shellstone_complete) &&
-          !getFlagById(gameState, flag_huskfield_complete) &&
-          !getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete) &&
+          captainsCleared(0) &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           !player.party[0].occupied() && dialogMenu.peek();
     JOURNEY_CHECK(ok); // boot
@@ -318,11 +324,7 @@ inline void test_market_journey(FxTest &test) {
     face(Direction::UP);
     ok &= enterTrainer(92, 10, 4);
     winTrainer(92, 8);
-    ok &= getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_shellstone_complete) &&
-          !getFlagById(gameState, flag_huskfield_complete) &&
-          !getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete) &&
+    ok &= captainsCleared(1) &&
           gameState.playerLocation == at(191, 19) && dialogMenu.peek();
     pressA();
     ok &= leaveClub(20, 44, 74);
@@ -340,11 +342,7 @@ inline void test_market_journey(FxTest &test) {
     face(Direction::DOWN);
     ok &= enterTrainer(88, 43, 8);
     winTrainer(88, 13);
-    ok &= getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_huskfield_complete) &&
-          !getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete) &&
+    ok &= captainsCleared(2) &&
           gameState.playerLocation == at(191, 35) && dialogMenu.peek();
     pressA();
     ok &= leaveClub(36, 36, 81);
@@ -364,11 +362,7 @@ inline void test_market_journey(FxTest &test) {
     face(Direction::LEFT);
     ok &= enterTrainer(38, 9, 10);
     winTrainer(38, 15);
-    ok &= getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete) &&
+    ok &= captainsCleared(3) &&
           gameState.playerLocation == at(191, 51) && dialogMenu.peek();
     pressA();
     ok &= leaveClub(52, 32, 26);
@@ -398,11 +392,7 @@ inline void test_market_journey(FxTest &test) {
     face(Direction::LEFT);
     ok &= enterTrainer(15, 35, 12);
     winTrainer(15, 17);
-    ok &= getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          !getFlagById(gameState, flag_market_complete) &&
+    ok &= captainsCleared(4) &&
           gameState.playerLocation == at(191, 67) && dialogMenu.peek();
     pressA();
     ok &= leaveClub(68, 69, 30);
@@ -424,11 +414,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(112, 28) &&
           pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(109, 28) && !dialogMenu.peek() &&
-          getFlagById(gameState, flag_beta_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          !getFlagById(gameState, flag_market_complete);
+          captainsCleared(4);
     ok &= walk(Direction::RIGHT, 1) &&
           gameState.playerLocation == at(110, 28) && pressA() &&
           gameState.state == GameState_t::WORLD &&
@@ -538,7 +524,6 @@ inline void test_market_journey(FxTest &test) {
     ok = !shopMenuWorldOpen() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(131, 98);
     ok &= walk(Direction::DOWN, 1) &&
-          gameState.playerLocation == at(131, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(195, 109) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // shop ret
@@ -558,7 +543,6 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(147, 98) &&
           !arena::shipping::battleActive();
     ok &= walk(Direction::DOWN, 1) &&
-          gameState.playerLocation == at(147, 99) && pressA() &&
           gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(214, 110) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // arena
@@ -591,11 +575,7 @@ inline void test_market_journey(FxTest &test) {
     face(Direction::RIGHT);
     ok &= enterTrainer(49, 55, 14);
     winTrainer(49, 19);
-    ok &= getFlagById(gameState, flag_market_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_beta_complete) &&
+    ok &= captainsCleared(5) &&
           gameState.playerLocation == at(219, 19) && dialogMenu.peek();
     pressA();
     ok &= leaveClub(84, 220, 109);
@@ -630,11 +610,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= WorldEngine::location() == at(220, 109) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_market_complete) &&
+          captainsCleared(5) &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 &&
@@ -680,11 +656,7 @@ inline void test_market_journey(FxTest &test) {
           player.creatureHPs[0] == player.party[0].hp &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_market_complete) &&
+          captainsCleared(5) &&
           player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
@@ -693,7 +665,7 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
-    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && walk(Direction::DOWN, 1) &&
                   !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(220, 109));
     // The independent revisit route starts in Starter Town.

@@ -428,8 +428,7 @@ inline void test_huskfield_journey(FxTest &test) {
           dialogMenu.peek();
     pressA();
     ok &= !dialogMenu.peek() && walk(Direction::RIGHT, 2) &&
-          walk(Direction::DOWN, 1) && gameState.playerLocation == at(99, 99) &&
-          pressA() && gameState.playerLocation == at(19, 26) &&
+          walk(Direction::DOWN, 1) && gameState.playerLocation == at(19, 26) &&
           !dialogMenu.peek();
     JOURNEY_CHECK(ok); // house
 
@@ -497,7 +496,6 @@ inline void test_huskfield_journey(FxTest &test) {
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(116, 98) &&
           walk(Direction::LEFT, 1) && walk(Direction::DOWN, 1) &&
-          gameState.playerLocation == at(115, 99) && pressA() &&
           gameState.playerLocation == at(33, 30) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // room
 
@@ -570,7 +568,7 @@ inline void test_huskfield_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // closed
-    JOURNEY_CHECK(walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1) && pressA() &&
+    JOURNEY_CHECK(walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1) &&
                   !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(19, 26));
     // The independent revisit route starts in Starter Town.

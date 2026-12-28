@@ -92,6 +92,18 @@ __attribute__((noinline)) bool crystal() {
     return sunDoor(false) && !walk(Direction::UP, 1) && gameState.playerLocation == at(219, 42);
 }
 
+__attribute__((noinline)) bool bayDoors() {
+    WorldEngine::setPos(worldState(), 36, 81);
+    clearFlagById(gameState, flag_signal_bell);
+    if (!walk(Direction::UP, 1) || gameState.playerLocation != at(36, 10) ||
+        walk(Direction::UP, 1) || gameState.playerLocation != at(36, 10) ||
+        dialogMenu.dialogCount != 2 || !pressA() || !pressA() || dialogMenu.peek()) return false;
+    setFlagById(gameState, flag_signal_bell);
+    return walk(Direction::UP, 1) && gameState.playerLocation == at(191, 40) &&
+           walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 10) &&
+           exitLobby() && gameState.playerLocation == at(36, 81);
+}
+
 inline void run(FxTest &test) {
     using namespace two_area_stack_detail;
     enterBattle();
@@ -104,10 +116,12 @@ inline void run(FxTest &test) {
     if (gameState.state == GameState_t::BATTLE) exitBattle();
     gameState.state = GameState_t::WORLD;
     dialogMenu.clear();
+    const bool bay = bayDoors();
     WorldEngine::setPos(worldState(), 100, 10);
     const bool switched = crystal();
     const uint16_t headroom = lowWater(base, top) - base;
     JOURNEY_CHECK(walked);
+    JOURNEY_CHECK(bay);
     JOURNEY_CHECK(switched);
     Serial.print(F("club headroom="));
     Serial.println(headroom);

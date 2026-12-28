@@ -541,6 +541,12 @@ static uint8_t currentCell(const WorldTransient &world) {
 #endif
 
 void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
+#if !defined(WORLD_TEST) && !defined(CGFX_DUNGEON_DEMO)
+    // Storage has no interior map. Leave the player at the approach and
+    // require a release or direction change before another walk-in.
+    static bool enteredStorage;
+    if (!(buttons & UP_BUTTON)) enteredStorage = false;
+#endif
     Direction requested;
     bool hasRequest = true;
     if (buttons & LEFT_BUTTON) {
@@ -564,6 +570,15 @@ void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
     if (moveable(world)) {
         setMoving(motion, true);
         setWalkMask(motion, walkMaskFor(requested));
+#if !defined(WORLD_TEST) && !defined(CGFX_DUNGEON_DEMO)
+    } else if (requested == Direction::UP && !enteredStorage) {
+        const uint16_t door = gameState.playerLocation - 256;
+        if (TilePropertyWindow(world.propertyWindow).cell(
+                static_cast<uint8_t>(door), door >> 8) & TileProps::PROP_COLLECTION_DOOR) {
+            enteredStorage = true;
+            collectionMenuOpenStorage();
+        }
+#endif
     }
 }
 

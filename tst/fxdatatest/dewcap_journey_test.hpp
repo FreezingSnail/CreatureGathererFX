@@ -610,7 +610,7 @@ inline void test_dewcap_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // recover closed
-    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && walk(Direction::DOWN, 1) &&
                   !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
                   gameState.playerLocation == at(69, 30));
     // The independent revisit route starts in Starter Town.

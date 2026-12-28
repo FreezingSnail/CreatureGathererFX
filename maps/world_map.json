@@ -10473,7 +10473,7 @@
    2,
    2,
    2,
-   351,
+   28,
    2,
    2,
    2,
@@ -12535,7 +12535,7 @@
    280,
    331,
    331,
-   351,
+   28,
    280,
    280,
    331,
@@ -13305,8 +13305,8 @@
    280,
    331,
    331,
-   351,
-   351,
+   28,
+   28,
    331,
    331,
    280,
@@ -14081,7 +14081,7 @@
    331,
    88,
    88,
-   351,
+   28,
    88,
    88,
    88,
@@ -14339,7 +14339,7 @@
    280,
    280,
    280,
-   351,
+   28,
    331,
    280,
    331,
@@ -14597,7 +14597,7 @@
    280,
    280,
    280,
-   351,
+   28,
    2,
    280,
    280,
@@ -15893,8 +15893,8 @@
    280,
    331,
    331,
-   351,
-   351,
+   28,
+   28,
    280,
    331,
    17,
@@ -18464,7 +18464,7 @@
    280,
    280,
    280,
-   351,
+   28,
    280,
    280,
    280,
@@ -19184,7 +19184,7 @@
    498,
    498,
    498,
-   476,
+   351,
    476,
    476,
    476,
@@ -19698,7 +19698,7 @@
    29,
    476,
    476,
-   476,
+   351,
    17,
    13,
    333,
@@ -19765,7 +19765,7 @@
    280,
    280,
    280,
-   351,
+   28,
    280,
    280,
    280,
@@ -67077,12 +67077,6 @@
    "script": "on stand; warp 36 81;"
   },
   {
-   "id": 311,
-   "x": 35,
-   "y": 11,
-   "script": "on face; warp 36 81;"
-  },
-  {
    "id": 312,
    "x": 32,
    "y": 25,
@@ -67149,12 +67143,6 @@
    "script": "on stand; warp 220 109;"
   },
   {
-   "id": 323,
-   "x": 83,
-   "y": 11,
-   "script": "on face; warp 220 109;"
-  },
-  {
    "id": 324,
    "x": 235,
    "y": 150,
@@ -67195,12 +67183,6 @@
    "x": 115,
    "y": 11,
    "script": "on stand; warp 117 73;"
-  },
-  {
-   "id": 331,
-   "x": 115,
-   "y": 11,
-   "script": "on face; warp 117 73;"
   },
   {
    "id": 332,
@@ -68712,7 +68694,7 @@
    "id": 583,
    "x": 36,
    "y": 9,
-   "script": "on stand; if flag_signal_bell warp 191 40;"
+   "script": "on stand; if flag_signal_bell warp 191 40; say {Three boats lost|in the fog!|Lighthouse cellar!|Ring the bell!}; warp 36 10;"
   },
   {
    "id": 584,
@@ -68766,7 +68748,7 @@
    "id": 592,
    "x": 52,
    "y": 9,
-   "script": "on stand; warp 191 56;"
+   "script": "on stand; if flag_huskfield_complete warp 191 51; warp 191 56;"
   },
   {
    "id": 593,
@@ -68826,7 +68808,7 @@
    "id": 602,
    "x": 68,
    "y": 9,
-   "script": "on stand; if flag_heartseed warp 191 72;"
+   "script": "on stand; if flag_heartseed warp 191 72; say {Spring came, but|no leaves grew.|Wake the Heartseed|inside the stump.}; warp 68 10;"
   },
   {
    "id": 603,
@@ -68880,7 +68862,7 @@
    "id": 611,
    "x": 84,
    "y": 9,
-   "script": "on stand; warp 219 28;"
+   "script": "on stand; if flag_market_complete warp 219 19; warp 219 28;"
   },
   {
    "id": 612,
@@ -68946,7 +68928,7 @@
    "id": 622,
    "x": 100,
    "y": 9,
-   "script": "on stand; warp 219 44;"
+   "script": "on stand; if flag_crystal_complete warp 219 35; warp 219 44;"
   },
   {
    "id": 623,
@@ -69054,7 +69036,7 @@
    "id": 640,
    "x": 116,
    "y": 9,
-   "script": "on stand; if flag_reliquary_complete warp 219 60;"
+   "script": "on stand; if flag_reliquary_complete warp 219 60; say {Our star chart|has gone dark.|Align the Orrery|past the arch.}; warp 116 10;"
   },
   {
    "id": 641,

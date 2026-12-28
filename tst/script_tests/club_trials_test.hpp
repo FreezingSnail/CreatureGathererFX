@@ -45,6 +45,37 @@ inline void clubTrialsTest(TestSuite &suite) {
     }
     suite.addTest(stairs);
 
+    Test arrivals("Walk-in trial gates and captain shortcuts");
+    {
+        extern uint16_t flag_signal_bell, flag_heartseed, flag_reliquary_complete;
+        const uint16_t keys[] = {flag_signal_bell, 0, flag_heartseed, 0, 0, flag_reliquary_complete};
+        const uint16_t wins[] = {kFlagShellstoneComplete,kFlagHuskfieldComplete,kFlagDewcapComplete,
+                                 kFlagMarketComplete,kFlagCrystalComplete,kFlagFossilComplete};
+        ScriptVm vm = {};
+        for (uint8_t i=0; i<6; ++i) {
+            const uint8_t x = 36 + i * 16;
+            const uint8_t tx = i < 3 ? 191 : 219;
+            const uint8_t ty = i < 3 ? 40 + i * 16 : 28 + (i-3)*16;
+            const uint16_t stair = To1D(x,9);
+            resetState(stair);
+            uint8_t slot[128];
+            if (!loadSlot(arrivals, Chunk::chunkOfLocation(stair), slot)) continue;
+            const auto step = [&]() { return vm.runLocal(slot, stair, stair, EventFacts()); };
+            if (keys[i]) {
+                assertRequest(arrivals, step(), EventRequestKind::Warp, x,10,0,"locked landing");
+                arrivals.assert(dialogMenu.dialogCount,uint8_t(2),"two-page objective");
+                dialogMenu.clear();
+                setFlagById(gameState, keys[i]);
+            }
+            assertRequest(arrivals, step(), EventRequestKind::Warp, tx,ty,0,"walk in");
+            arrivals.assert(dialogMenu.dialogCount,uint8_t(0),"no redundant confirmation");
+            setFlagById(gameState,wins[i]);
+            const auto revisit=vm.runLocal(slot,To1D(x,10),stair,EventFacts());
+            assertRequest(arrivals,revisit,EventRequestKind::Warp,tx,i<3?ty-5:ty-9,0,"A shortcut");
+        }
+    }
+    suite.addTest(arrivals);
+
     // Run the packed local scripts at their interaction points. Only the
     // travel between points and the outcome of each battle are supplied here.
     constexpr int west = -1, east = 1, south = 256;
