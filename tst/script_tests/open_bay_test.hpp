@@ -883,12 +883,13 @@ inline void OpenBayTest(TestRunner &runner) {
             const auto r = vm.runLocal(slot, here, target, EventFacts());
             assertRequest(roadside, r, dest ? EventRequestKind::Warp : EventRequestKind::None,
                           dest & 255, dest >> 8, 0, label);
-            roadside.assert(dialogMenu.dialogCount, line ? 1 : 0, label);
+            const uint8_t pages = here == To1D(83,136) ? 2 : here == To1D(89,133) && dest ? (has(flag_zzz_visit_dirty) ? 2 : 3) : line ? 1 : 0;
+            roadside.assert(dialogMenu.dialogCount, pages, label);
             if (line) roadside.assert(textString(dialogText(0)).find(line) == 0, true, label);
         };
         const auto step = [&](uint16_t p) {
             roadside.assert(TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE, true, "automatic");
-            act(p, p, 0);
+            act(p, p, 0, p == To1D(83,136) ? "Five marked pads." : nullptr);
         };
         resetState(home);
         act(To1D(47,71), To1D(47,70), 0, "Beat the Trail");
@@ -908,10 +909,14 @@ inline void OpenBayTest(TestRunner &runner) {
                     if (!clean) {
                         step(To1D(82,135));
                         for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
-                        act(To1D(89,133), To1D(89,133), 0, "One before two!");
+                        act(To1D(89,133), To1D(89,133), 0, "Five pads in order");
+                        if (round == 0) roadside.assert(has(done[room]), false, "wrong order gives no medicine");
                         for (auto p : {To1D(89,134), To1D(87,134), To1D(85,134), To1D(84,135)}) step(p);
                     }
-                    for (auto p : {To1D(83,136), To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
+                    step(To1D(83,136));
+                    if (!clean) act(To1D(89,133), To1D(89,133), 0, "Five pads in order");
+                    if (round == 0) roadside.assert(has(best[room]), false, "first circle alone gives no badge");
+                    for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
                     act(To1D(89,133), To1D(89,133), vault, result);
                 } else if (room == 1) {
                     if (!clean) act(To1D(105,135), To1D(105,134), 0, "Push east first.");

@@ -67584,37 +67584,37 @@
    "id": 398,
    "x": 82,
    "y": 137,
-   "script": "on face; say {Field Clinic|Touch 1, then 2.|Follow the beats.|Ten steps for gold|No 3 or repeats.|Exit to retry.};"
+   "script": "on face; say {Field Clinic|Five pads in order|give medicine.|Avoid diamonds|and repeats for|Swift Steps.};"
   },
   {
    "id": 399,
    "x": 83,
    "y": 136,
-   "script": "on stand; if flag_zzz_visit_a set flag_zzz_visit_dirty; set flag_zzz_visit_a;"
+   "script": "on stand; if flag_zzz_visit_a set flag_zzz_visit_dirty; if !flag_zzz_visit_a say {Five marked pads.|Follow them east.|Avoid diamonds|for Swift Steps.}; set flag_zzz_visit_a;"
   },
   {
    "id": 400,
    "x": 84,
    "y": 135,
-   "script": "on stand; if flag_zzz_visit_b set flag_zzz_visit_dirty; set flag_zzz_visit_b;"
+   "script": "on stand; if !flag_zzz_visit_a set flag_zzz_visit_dirty; if !flag_zzz_visit_a stop; if flag_zzz_visit_b set flag_zzz_visit_dirty; set flag_zzz_visit_b;"
   },
   {
    "id": 401,
    "x": 85,
    "y": 134,
-   "script": "on stand; if flag_zzz_visit_c set flag_zzz_visit_dirty; set flag_zzz_visit_c;"
+   "script": "on stand; if !flag_zzz_visit_b set flag_zzz_visit_dirty; if !flag_zzz_visit_b stop; if flag_zzz_visit_c set flag_zzz_visit_dirty; set flag_zzz_visit_c;"
   },
   {
    "id": 402,
    "x": 87,
    "y": 134,
-   "script": "on stand; if flag_zzz_visit_d set flag_zzz_visit_dirty; set flag_zzz_visit_d;"
+   "script": "on stand; if !flag_zzz_visit_c set flag_zzz_visit_dirty; if !flag_zzz_visit_c stop; if flag_zzz_visit_d set flag_zzz_visit_dirty; set flag_zzz_visit_d;"
   },
   {
    "id": 403,
    "x": 89,
    "y": 134,
-   "script": "on stand; if flag_zzz_visit_e set flag_zzz_visit_dirty; set flag_zzz_visit_e;"
+   "script": "on stand; if !flag_zzz_visit_d set flag_zzz_visit_dirty; if !flag_zzz_visit_d stop; if flag_zzz_visit_e set flag_zzz_visit_dirty; set flag_zzz_visit_e;"
   },
   {
    "id": 404,
@@ -67626,13 +67626,13 @@
    "id": 405,
    "x": 82,
    "y": 135,
-   "script": "on stand; set flag_zzz_visit_dirty; clear flag_zzz_visit_a;"
+   "script": "on stand; set flag_zzz_visit_dirty;"
   },
   {
    "id": 406,
    "x": 89,
    "y": 133,
-   "script": "on stand; if !flag_zzz_visit_a say {One before two!}; if !flag_zzz_visit_a stop; set flag_zzz_visit_clinic; if !flag_zzz_visit_dirty set flag_zzz_visit_clinic_best; if !flag_zzz_visit_dirty say {Clean run!|Claim medicine!}; if flag_zzz_visit_dirty say {Medicine ready!|Exit to retry.}; warp 93 135;"
+   "script": "on stand; if !flag_zzz_visit_e set flag_zzz_visit_dirty; if !flag_zzz_visit_e say {Five pads in order|Start at circle.}; if !flag_zzz_visit_e stop; set flag_zzz_visit_clinic; if !flag_zzz_visit_dirty set flag_zzz_visit_clinic_best; if !flag_zzz_visit_dirty say {Clean run!|Take the medicine.|For Swift Steps,|see Trail Club|examiner.}; if flag_zzz_visit_dirty say {Medicine ready!|Take the medicine.|Retry clean for|Swift Steps.}; warp 93 135;"
   },
   {
    "id": 407,
@@ -67680,7 +67680,7 @@
    "id": 414,
    "x": 22,
    "y": 9,
-   "script": "on face; set flag_quest_start_10; if flag_zzz_won_clinic say {Swift Steps|already earned.}; if flag_zzz_won_clinic stop; if !flag_zzz_visit_clinic_best say {Meadow clinic.|Win in ten steps.}; if !flag_zzz_visit_clinic_best stop; set flag_zzz_won_clinic; say {Swift Steps|Badge awarded!};"
+   "script": "on face; set flag_quest_start_10; if flag_zzz_won_clinic say {Swift Steps|already earned.}; if flag_zzz_won_clinic stop; if !flag_zzz_visit_clinic_best say {Meadow clinic.|Clean 5-pad run.}; if !flag_zzz_visit_clinic_best stop; set flag_zzz_won_clinic; say {Swift Steps|Badge awarded!};"
   },
   {
    "id": 415,

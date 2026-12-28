@@ -121,10 +121,10 @@
     "title": "First aid drill",
     "reward": "Swift Steps",
     "steps": [
-      ["flag_zzz_visit_clinic_best", "Clear the Meadow clinic", "in ten steps."],
+      ["flag_zzz_visit_clinic_best", "Touch five pads in order", "No diamonds or repeats."],
       ["flag_zzz_won_clinic", "Ask the examiner at", "Trail Club."]
     ],
-    "done": ["Ten steps. No detours.", "The ward is ready."],
+    "done": ["Five pads. Clean run.", "The ward is ready."],
     "portrait": "184-swift-steps"
   },
   {

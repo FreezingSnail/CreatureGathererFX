@@ -506,7 +506,9 @@ is a separate bonus in Echo Vault. Clear it and Cider Reserve to earn
 the Cellar Key badge from Crystal Club.
 
 Three roadside rooms award medicine. The Meadow Field Clinic opens after
-the Trail captain. Take the ten-step route for Swift Steps. At the River
+the Trail captain. Touch the five marked pads in order to open the medicine room. Diamonds,
+repeated pads and out-of-order touches spoil Swift Steps for this attempt.
+A clean run earns the badge at the Trail Club examiner. At the River
 Forks Mill Shed, use A to work the west winch three times and the east
 winch twice for Millwright. In the High Woods Herbalist's Hut, wake the
 top, bottom and west sprouts in order for Green Thumb. Leave and return
