@@ -634,17 +634,17 @@ inline void test_fossil_journey(FxTest &test) {
     player.coins = 37;
     ok = menuSave();
     SaveFile &snap = saveState;
-    uint8_t wire[80] = {};
+    uint8_t wire[86] = {};
     ok &= saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, 80);
+    saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
     ok &= snap.playerLocation == at(127, 80) &&
           snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
           snap.coins == 37 &&
           wire[0] == 127 && wire[1] == 80 &&
           wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
-          wire[24] == 0 && wire[25] == 0 && wire[29] == savedHP &&
-          wire[43 + ITEM5] == 1 &&
-          wire[43 + ITEM2] == 1 && wire[79] == 37;
+          wire[24] == 0 && wire[25] == 0 && wire[35] == savedHP &&
+          wire[49 + ITEM5] == 1 &&
+          wire[49 + ITEM2] == 1 && wire[85] == 37;
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     StoreRecord lead = {};

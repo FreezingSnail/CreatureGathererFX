@@ -1,0 +1,53 @@
+--- a/tools/save-editor/Editor.hpp
++++ b/tools/save-editor/Editor.hpp
+@@ -328,6 +328,9 @@
+     }
+     void world() {
+         auto &pos = current.s.playerLocation;
++        Text("Last healer   %s", xy(current.s.lastHealer).c_str());
++        if (editing && Button("Set last healer to current tile") && current.walk(pos))
++            current.s.lastHealer = pos;
+         Text("Tile %s    Select a walkable destination", xy(pos).c_str());
+         auto origin = GetCursorScreenPos();
+         auto *d = GetWindowDrawList();
+--- a/tools/save-editor/Model.hpp
++++ b/tools/save-editor/Model.hpp
+@@ -96,7 +96,13 @@
+         for (auto region : {"beta", "shellstone", "huskfield", "dewcap", "market", "crystal", "fossil"})
+             captains.push_back(ids.at(string("flag_") + region + "_complete"));
+         auto questsFile = jsonFile("data/questbook.json");
++        check(questsFile.Size() == 56, "Quest count differs from reserved discovery bits");
+         for (auto &q : questsFile.GetArray()) {
++            const auto index = quests.size();
++            const auto key = string("flag_quest_start_") + (index < 10 ? "0" : "") + to_string(index);
++            const auto bit = ids.at(key);
++            check(bit == 184 + index, "Quest discovery ID differs from save schema");
++            flags[bit] = string("Discovered: ") + q["title"].GetString();
+             Quest entry{q["title"].GetString(), q["reward"].GetString()};
+             for (auto &s : q["steps"].GetArray())
+                 entry.steps.emplace_back(ids.at(s[0].GetString()), string(s[1].GetString()) + " " + s[2].GetString());
+--- a/tools/save-editor/Review.hpp
++++ b/tools/save-editor/Review.hpp
+@@ -26,6 +26,7 @@
+     };
+     auto &x = a.s;
+     auto &y = b.s;
++    change("Last healer", xy(x.lastHealer), xy(y.lastHealer));
+     change("Location", xy(x.playerLocation), xy(y.playerLocation));
+     number("Coins", x.coins, y.coins);
+     for (int i = 0; i < PARTY_MAX; i++)
+--- a/tools/save-editor/main.cpp
++++ b/tools/save-editor/main.cpp
+@@ -97,7 +97,12 @@
+         check(d.encoded(s, false) == bytes(file.path()), "No-op changed bytes");
+         s.s.coins ^= 1;
+         s.s.flags[0] ^= 1;
++        s.s.flags[29] ^= 0x80;
++        s.s.lastHealer = 19 | (98 << 8);
+         auto raw = d.render(s);
++        auto roundTrip = readState(raw);
++        check(roundTrip.s.flags[29] == s.s.flags[29] && roundTrip.s.lastHealer == s.s.lastHealer,
++              "Discovery bit or healer lost on editor round trip");
+         d.container = repack("", d.image);
+         check(unpack(d.encoded(s, true)) == raw, "Container mismatch");
+         for (int i = 0; i < STORE_CAPACITY; i++)

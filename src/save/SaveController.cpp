@@ -42,10 +42,6 @@ GameState_t stateBeforeSaving = GameState_t::WORLD;
 // member. At a menu save only party HP and vacancies still need capturing.
 void captureLiveSaveState()
 {
-    // Story flags are live in saveState.flags (GameState::flags points
-    // there); only the unused tail past the generated array stays zero.
-    memset(saveState.flags + sizeof(FLAG_BIT_ARRAY), 0,
-           sizeof(saveState.flags) - sizeof(FLAG_BIT_ARRAY));
     saveState.playerLocation = gameState.playerLocation;
     for (uint8_t i = 0; i < 3; ++i) {
         // Clear stale mappings so CopyStore cannot zero a boxed creature's HP.
@@ -122,7 +118,7 @@ void applyWorldStart(bool restored)
         memset(saveState.lureBookReserved, 0, sizeof(saveState.lureBookReserved));
         memset(&saveState.progress, 0, sizeof(saveState.progress));
         LureStation::reset();
-        gameState.playerLocation = 78u | (76u << 8);
+        gameState.playerLocation = saveState.lastHealer = STARTER_HOME;
     }
 }
 

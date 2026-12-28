@@ -136,19 +136,22 @@ inline void test_save_flags(FxTest &test)
     // a failed boot decodes nothing and leaves live flags untouched, and
     // the new-game path is the only clear.
     {
-        const uint16_t lastBit = static_cast<uint16_t>(sizeof(FLAG_BIT_ARRAY) * 8 - 1);
+        const uint16_t lastBit = static_cast<uint16_t>(sizeof(saveState.flags) * 8 - 1);
         memset(saveState.flags, 0, sizeof(saveState.flags));
         setFlagById(gameState, 0);
         setFlagById(gameState, lastBit);
+        saveState.lastHealer = 0x6213;
         setFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed);
         setFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon);
         setFlagById(gameState, flag_zzzzzzzzzzzz_guild_scale);
         test.expectEq(getFlagById(gameState, 0), true, F("first flag set live"));
         test.expectEq(saveState.flags[0] & 1, 1, F("first flag is snapshot byte 0"));
         saveFlagsRunSave();
+        saveState.lastHealer = 0;
         memset(saveState.flags, 0, sizeof(saveState.flags));
         test.expectEq(SaveController::load(), true, F("edge reload"));
         test.expectEq(getFlagById(gameState, 0), true, F("first flag survives reload"));
+        test.expectEq(saveState.lastHealer, 0x6213, F("restore last healer"));
         test.expectEq(getFlagById(gameState, lastBit), true, F("last generated bit survives reload"));
         test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), true, F("guild seed survives reload"));
         test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_moon), true, F("guild moon survives reload"));
@@ -163,6 +166,7 @@ inline void test_save_flags(FxTest &test)
         test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), true,
                       F("failed load leaves live flags untouched"));
         SaveController::applyWorldStart(false);
+        test.expectEq(saveState.lastHealer, STARTER_HOME, F("fresh healer is home"));
         test.expectEq(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seed), false,
                       F("new game clears live flags"));
         test.expectEq(saveState.flags[0], 0, F("new game clears snapshot flags"));

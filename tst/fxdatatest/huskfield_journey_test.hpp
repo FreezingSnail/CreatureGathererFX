@@ -256,13 +256,13 @@ bool rebootLoad() {
 // Keep the snapshot buffer off the stack during long dungeon walks.
 __attribute__((noinline)) bool checkHuskfieldSave(uint8_t savedHP) {
     SaveFile &snap = saveState;
-    uint8_t wire[80] = {};
+    uint8_t wire[86] = {};
     bool ok = saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, 80);
+    saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
     ok &= wire[0] == 32 && wire[1] == 26 && wire[2] == 0x3B && wire[4] == 0x10 &&
-          wire[24] == 0 && wire[25] == 0 && wire[26] != 255 &&
-          wire[29] == savedHP &&
-          wire[43 + ITEM11] == 1 && wire[43 + ITEM8] == 1 && wire[79] == 37;
+          wire[24] == 0 && wire[25] == 0 && wire[32] != 255 &&
+          wire[35] == savedHP &&
+          wire[49 + ITEM11] == 1 && wire[49 + ITEM8] == 1 && wire[85] == 37;
     return ok;
 }
 
@@ -631,7 +631,7 @@ inline void test_huskfield_journey(FxTest &test) {
     ok = leaveClub(52, 32, 26) && menuSave();
     JOURNEY_CHECK(ok); // save
     ok = checkHuskfieldSave(savedHP);
-    JOURNEY_CHECK(ok); // save v14
+    JOURNEY_CHECK(ok); // save v15
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(32, 26) &&

@@ -266,7 +266,7 @@ inline void SaveControllerCaptureHPCutsTest(TestSuite &suite) {
 // one explicit checkpoint without appending anything. Party HP is folded into
 // the matching spare-sector record from the captured snapshot, and a refused
 // dirty tail is cleared by the next explicit save. Every recovered byte of the
-// 168-byte snapshot and all 128 records is compared.
+// 176-byte snapshot and all 128 records is compared.
 inline void FullJournalSaveTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     StoreRecord expectedRecords[STORE_CAPACITY];
@@ -335,8 +335,8 @@ inline void CollectionCapacityTest(TestSuite &suite) {
 inline void CheckpointCutTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
     // Byte-write-budget boundaries of one save, one per observable publication
-    // phase (erase 4096 + snapshot 168 + records 1024 + header 14 + commit 2 +
-    // journal-erase 4096 = 9392). The bare sequence has no blank or read-back
+    // phase (erase 4096 + snapshot 176 + records 1024 + header 14 + commit 2 +
+    // journal-erase 4096 = 9400). The bare sequence has no blank or read-back
     // verification steps, so the write budget is identical.
     const int32_t cuts[]={0,SAVE_ERASE_CUT,SAVE_ERASE_CUT+SAVE_SNAPSHOT_BYTES/2,
                           SAVE_SNAPSHOT_END_CUT,SAVE_MID_RECORD_CUT,SAVE_RECORDS_END_CUT,
@@ -350,7 +350,8 @@ inline void CheckpointCutTest(TestSuite &suite) {
         fresh();SaveFile state=snapshot(11);test.assert(save(state),SaveStep::Done,"baseline checkpoint");
         StoreRecord record=creature();uint8_t slot;test.assert(storeAdd(record,slot),true,"postcheckpoint mutation");
         state.flags[16]=1; // First flag beyond the 128-bit bank.
-        state.flags[23]=0x80; // Highest quest flag publishes with this checkpoint.
+        state.lastHealer = 0x6213;
+        state.flags[29]=0x80; // Highest quest flag publishes with this checkpoint.
         state.playerLocation=22;flashFakeSetWriteLimit(cut);save(state);flashFakeSetWriteLimit(-1);
         SaveFile loaded=snapshot();test.assert(storeBoot(loaded),true,"cut reboots into valid state");
         const uint16_t expectedLocation=cut>=SAVE_COMMIT_CUT ? 22 : 11;
@@ -358,9 +359,11 @@ inline void CheckpointCutTest(TestSuite &suite) {
         expectedSnapshot[0]=static_cast<uint8_t>(expectedLocation);
         expectedSnapshot[1]=static_cast<uint8_t>(expectedLocation>>8);
         expectedSnapshot[18]=cut>=SAVE_COMMIT_CUT ? 1 : 0;
-        expectedSnapshot[25]=cut>=SAVE_COMMIT_CUT ? 0x80 : 0;
+        expectedSnapshot[31]=cut>=SAVE_COMMIT_CUT ? 0x80 : 0;
+        expectedSnapshot[offsetof(SaveFile, lastHealer)] = cut >= SAVE_COMMIT_CUT ? 0x13 : 0;
+        expectedSnapshot[offsetof(SaveFile, lastHealer) + 1] = cut >= SAVE_COMMIT_CUT ? 0x62 : 0;
         uint8_t loadedSnapshot[SAVE_SNAPSHOT_BYTES];saveFileEncode(loaded,0,loadedSnapshot,SAVE_SNAPSHOT_BYTES);
-        test.assert(memcmp(loadedSnapshot,expectedSnapshot,SAVE_SNAPSHOT_BYTES),0,"complete 168-byte snapshot matches authority");
+        test.assert(memcmp(loadedSnapshot,expectedSnapshot,SAVE_SNAPSHOT_BYTES),0,"complete 176-byte snapshot matches authority");
         for(uint8_t i=0;i<STORE_CAPACITY;++i) {
             StoreRecord got;test.assert(storeRead(i,got),true,"cut slot readable");
             const bool added=cut>=SAVE_COMMIT_CUT && i==slot;
@@ -373,7 +376,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
     fresh();SaveFile state=snapshot();flashFakeSetWriteLimit(SAVE_MID_RECORD_CUT);save(state);flashFakeSetWriteLimit(-1);
     test.assert(storeBoot(state),false,"interrupted first save resets safely");test.assert(storeBootFailed(),false,"no committed save existed");
     test.assert(save(state),SaveStep::Done,"first save retried after reset");
-    // Boot spends three backend reads: two 16-byte page headers and one 168-byte
+    // Boot spends three backend reads: two 16-byte page headers and one 176-byte
     // snapshot transfer. The retired second 32-byte tail transfer is gone.
     fresh();SaveFile oneShot=snapshot();
     test.assert(save(oneShot),SaveStep::Done,"read accounting baseline");
@@ -381,7 +384,7 @@ inline void CheckpointCutTest(TestSuite &suite) {
     const uint32_t calls=flashFakeReadCount(),bytes=flashFakeReadBytes();
     test.assert(storeBoot(recovered),true,"read accounting boots");
     test.assert(flashFakeReadCount()-calls,3,"boot issues two header reads and one snapshot read");
-    test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 168-byte snapshot");
+    test.assert(flashFakeReadBytes()-bytes,16+16+SAVE_SNAPSHOT_BYTES,"boot reads one 176-byte snapshot");
     // Bad magic invalidates the checkpoint.
     uint8_t bad=0x42;flashFakeSetBytes(8192+0,&bad,1);
     test.assert(storeBoot(state),false,"corrupt magic header treated as fresh");test.assert(storeBootFailed(),false,"magic corruption does not fail closed");
@@ -463,6 +466,7 @@ inline void SaveFlagExtentTest(TestSuite &suite) {
     // Live flags are the snapshot bytes: set first and last generated
     // bytes in place and prove capture/load round-trip with no copy.
     constexpr auto lastFlag = sizeof(FLAG_BIT_ARRAY) - 1;
+    memset(saveState.flags, 0, sizeof(saveState.flags));
     saveState.flags[0] = 0x5a;
     saveState.flags[lastFlag] = 0x81;
     SaveController::begin(GameState_t::WORLD);
@@ -489,26 +493,26 @@ inline void SaveFlagExtentTest(TestSuite &suite) {
     test.assert(saveState.flags[0],0x69,"real generated flag byte round-trips");
     suite.addTest(test);
 }
-// A loaded checkpoint may carry nonzero reserved flag padding; the next
-// capture must publish canonical zero upper flag bytes with the live extent.
-inline void StaleFlagPaddingTest(TestSuite &suite) {
+// All 30 saved bytes carry persistent story or discovery flags.
+inline void QuestDiscoveryPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);fresh();
-    SaveFile stale = snapshot(0x2345);
-    stale.flags[0] = 0x11;
-    for (uint8_t i = sizeof(FLAG_BIT_ARRAY); i < sizeof(stale.flags); ++i)
-        stale.flags[i] = static_cast<uint8_t>(0xa5 + i);
-    test.assert(save(stale), SaveStep::Done, "stale-padding checkpoint commits");
-    test.assert(SaveController::load(), true, "stale-padding checkpoint loads");
+    SaveFile state = snapshot(0x2345);
+    for (uint8_t i = 23; i < STORY_FLAG_BYTES; ++i) state.flags[i] = 0xa5 + i;
+    state.lastHealer = 0x6213;
+    test.assert(save(state), SaveStep::Done, "first generation commits");
+    test.assert(SaveController::load(), true, "first generation loads");
     saveState.flags[0] = 0x5a;
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) SaveController::advance();
     SaveFile stored = {};
-    test.assert(saveFileLoad(stored), true, "stale-padding capture checkpoint loads");
-    test.assert(stored.flags[0], 0x5a, "live flag byte captured");
-    for (uint8_t i = sizeof(FLAG_BIT_ARRAY); i < sizeof(stored.flags); ++i)
-        test.assert(stored.flags[i], static_cast<uint8_t>(0),
-                    "stale upper flag byte cleared to canonical zero");
-    saveState.flags[0] = 0;
+    test.assert(saveFileLoad(stored), true, "second generation loads");
+    test.assert(stored.flags[0], 0x5a, "story flag updated");
+    for (uint8_t i = 23; i < STORY_FLAG_BYTES; ++i)
+        test.assert(stored.flags[i], state.flags[i], "quest discoveries retained");
+    test.assert(stored.lastHealer, state.lastHealer, "rest destination retained");
+    SaveController::applyWorldStart(false);
+    test.assert(saveState.lastHealer, STARTER_HOME, "fresh recovery starts at home");
+    test.assert(saveState.flags[29], 0, "fresh discoveries clear");
     suite.addTest(test);
 }
 // Force the committed generation to 0xFFFF on a real, valid current-format
@@ -739,19 +743,19 @@ inline void VacancyCapturePublishTest(TestSuite &suite) {
 // Check empty and populated bags, including the unused key bytes.
 inline void PlayerBagPersistenceTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(14), "current save version");
-    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(168), "snapshot size is 168");
-    test.assert(sizeof(SaveFile), static_cast<size_t>(168), "SaveFile is 168 bytes");
-    test.assert(offsetof(SaveFile,progress), static_cast<size_t>(80), "progress wire offset");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(15), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(176), "snapshot size is 176");
+    test.assert(sizeof(SaveFile), static_cast<size_t>(176), "SaveFile is 176 bytes");
+    test.assert(offsetof(SaveFile,progress), static_cast<size_t>(86), "progress wire offset");
     test.assert(offsetof(SaveFile,playerLocation), static_cast<size_t>(0), "location wire offset");
     test.assert(offsetof(SaveFile,flags), static_cast<size_t>(2), "flags wire offset");
-    test.assert(offsetof(SaveFile,partySlots), static_cast<size_t>(26), "party slot wire offset");
-    test.assert(offsetof(SaveFile,partyHP), static_cast<size_t>(29), "party HP wire offset");
-    test.assert(offsetof(SaveFile,lureBookReserved), static_cast<size_t>(32), "reserved block wire offset");
-    test.assert(offsetof(SaveFile,lures), static_cast<size_t>(43), "lures wire offset");
-    test.assert(offsetof(SaveFile,consumables), static_cast<size_t>(67), "consumables wire offset");
-    test.assert(offsetof(SaveFile,keyItems), static_cast<size_t>(75), "keyItems wire offset");
-    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(79), "coins wire offset");
+    test.assert(offsetof(SaveFile,partySlots), static_cast<size_t>(32), "party slot wire offset");
+    test.assert(offsetof(SaveFile,partyHP), static_cast<size_t>(35), "party HP wire offset");
+    test.assert(offsetof(SaveFile,lureBookReserved), static_cast<size_t>(38), "reserved block wire offset");
+    test.assert(offsetof(SaveFile,lures), static_cast<size_t>(49), "lures wire offset");
+    test.assert(offsetof(SaveFile,consumables), static_cast<size_t>(73), "consumables wire offset");
+    test.assert(offsetof(SaveFile,keyItems), static_cast<size_t>(81), "keyItems wire offset");
+    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(85), "coins wire offset");
 
     fresh();
     player=Player();
@@ -864,22 +868,22 @@ inline void LureBookLedgerTest(TestSuite &suite) {
 
 inline void CoinWalletContractTest(TestSuite &suite) {
     using namespace save_test_detail;Test test(__func__);
-    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(14), "current save version");
-    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(168), "snapshot size is 168");
-    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(79), "coins wire offset 79");
+    test.assert(static_cast<uint8_t>(SAVE_VERSION), static_cast<uint8_t>(15), "current save version");
+    test.assert(static_cast<uint8_t>(SAVE_SNAPSHOT_BYTES), static_cast<uint8_t>(176), "snapshot size is 176");
+    test.assert(offsetof(SaveFile,coins), static_cast<size_t>(85), "coins wire offset 85");
     test.assert(static_cast<uint8_t>(COIN_MAX), static_cast<uint8_t>(255), "coin cap is 255");
 
-    // New save with a nonzero wallet: byte 79 encodes/decodes and drives the
+    // New save with a nonzero wallet: byte 85 encodes/decodes and drives the
     // checkpoint snapshot byte-for-byte.
     SaveFile paid=snapshot(0x2345);
     paid.coins=37;
     uint8_t wire[SAVE_SNAPSHOT_BYTES];
     saveFileEncode(paid,0,wire,SAVE_SNAPSHOT_BYTES);
-    test.assert(wire[79],static_cast<uint8_t>(37),"coins encodes at wire byte 79");
+    test.assert(wire[85],static_cast<uint8_t>(37),"coins encodes at wire byte 85");
     test.assert(wire[2],static_cast<uint8_t>(0),"no earlier byte shifts");
     SaveFile decoded={};
     saveFileDecode(wire,decoded);
-    test.assert(decoded.coins,static_cast<uint8_t>(37),"coins decodes from wire byte 79");
+    test.assert(decoded.coins,static_cast<uint8_t>(37),"coins decodes from wire byte 85");
     test.assert(decoded.playerLocation,0x2345,"location round-trips beside coins");
     test.assert(saveFileValid(decoded),true,"nonzero wallet validates");
 
@@ -1168,7 +1172,7 @@ inline void EvolutionPublicationCutTest(TestSuite &suite) {
     }
     suite.addTest(test);
 }
-// The one bag and the party share the 168-byte snapshot, so a cut before the
+// The one bag and the party share the 176-byte snapshot, so a cut before the
 // commit must recover the previous bag AND party HP together, while a committed
 // cut recovers both new values together. No mixed pair.
 inline void InventoryPartyCheckpointTest(TestSuite &suite) {
@@ -1384,7 +1388,7 @@ inline void SaveSuite(TestRunner &runner) {
     TestSuite suite("Save Suite");CheckpointCollectionTest(suite);CollectionCapacityTest(suite);
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
     CheckpointCutTest(suite);JournalDecodeTest(suite);JournalPublicationTest(suite);ShippingSaveRestoreTest(suite);
-    SaveFlagExtentTest(suite);StaleFlagPaddingTest(suite);GenerationWrapTest(suite);LiveReadBoundedTest(suite);
+    SaveFlagExtentTest(suite);QuestDiscoveryPersistenceTest(suite);GenerationWrapTest(suite);LiveReadBoundedTest(suite);
     PlayerStoreIntegrationTest(suite);EmptyPartyPersistenceTest(suite);VacancyCapturePublishTest(suite);PlayerBagPersistenceTest(suite);LureBookLedgerTest(suite);CoinWalletContractTest(suite);FreshBetaStartTest(suite);
     OldLevelRecordClampsOnLoadTest(suite);
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
