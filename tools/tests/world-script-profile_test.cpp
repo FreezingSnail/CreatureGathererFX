@@ -1076,19 +1076,45 @@ int main() {
                 "non-decimal packed fieldSources.txt count accepted");
     }
 
-    // The six-entry queue accepts two-byte page IDs through 0x03ff.
+    // fsgc.6: the six-entry queue accepts two-byte page IDs through the
+    // 1536-page bank (last permitted 1535, first rejected 1536).
     {
         Bytes image = templateImage();
-        const Bytes full = makeTextTable(1024);
-        putBody(image, 2048, sayBody(1023));
-        require(accepts(image, full), "page 1023 rejected");
+        const Bytes full = makeTextTable(1536);
+        for (uint16_t page : {uint16_t(0), uint16_t(1023), uint16_t(1024),
+                              uint16_t(1535)}) {
+            putBody(image, 2048, sayBody(page));
+            require(accepts(image, full), "permitted page rejected");
+        }
         std::string diagnostic;
-        require(!accepts(image, makeTextTable(1025), &diagnostic),
-                "1025-page text table accepted");
-        require(diagnostic.find("maximum 1024") != std::string::npos,
-                "missing 1024-page bound");
-        putBody(image, 2048, sayBody(1024));
-        rejectsAt(image, full, 2048, 0, "Say text index 1024");
+        require(!accepts(image, makeTextTable(1537), &diagnostic),
+                "1537-page text table accepted");
+        require(diagnostic.find("maximum 1536") != std::string::npos,
+                "missing 1536-page bound");
+        putBody(image, 2048, sayBody(1536));
+        rejectsAt(image, full, 2048, 0, "Say text index 1536");
+        // Offset overflow: corrupting the wrapped last offset breaks the
+        // checked 38-byte stride sequence and must be rejected.
+        Bytes overflow = makeTextTable(1536);
+        const std::size_t lastOffsetAt = 2 + 2 * 1535;
+        overflow[lastOffsetAt] = 0;
+        overflow[lastOffsetAt + 1] = 0;
+        require(!accepts(image, overflow, &diagnostic),
+                "offset-overflow text table accepted");
+        require(diagnostic.find("text.bin string 1535 offset") !=
+                    std::string::npos,
+                "offset overflow diagnostic mismatch");
+        // Six-page Say span (queue capacity) with the boundary page in both
+        // continuing and terminal positions is accepted; a seventh page is not.
+        Bytes six = {oc(EventOpcode::Say), 6};
+        for (uint16_t page : {uint16_t(0), uint16_t(1023), uint16_t(1024),
+                              uint16_t(1535), uint16_t(1535), uint16_t(0)}) {
+            six.push_back(static_cast<uint8_t>(page >> 8));
+            six.push_back(static_cast<uint8_t>(page));
+        }
+        six.push_back(oc(EventOpcode::End));
+        putBody(image, 2048, six);
+        require(accepts(image, full), "six-page Say rejected");
     }
 
     // Battle text bodies fit the 24-byte reader buffer including End.

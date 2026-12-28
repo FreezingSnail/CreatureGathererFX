@@ -134,7 +134,7 @@ void WorldInteractionSuite(TestRunner &runner) {
     gameState.playerLocation = static_cast<uint16_t>((20U << 8) | 20U);
     WorldEngine::init(worldState());
     worldState().motion.directionAndFlags = static_cast<uint8_t>(Direction::DOWN);
-    dialogMenu.pushScriptPage(1, false);
+    dialogMenu.pushScriptPage(1);
     worldInteractionFake::pressedA = true;
     WorldEngine::interact();
     test.assert(worldInteractionFake::readCount, static_cast<uint16_t>(0),

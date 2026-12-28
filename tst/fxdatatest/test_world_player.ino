@@ -505,7 +505,7 @@ void setup() {
         test.expectEq(WorldEngine::scriptMoveStepsForTest(),
                       static_cast<uint8_t>(2),
                       F("gmove queue"));
-        dialogMenu.pushScriptPage(0, false);
+        dialogMenu.pushScriptPage(0);
         walkFrames(0xFF, 0xFF, 5);
         test.expectEq(WorldEngine::location(), To1D(2, 2),
                       F("gmove wait"));

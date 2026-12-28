@@ -286,7 +286,7 @@ inline void test_scripts(FxTest &test) {
 
     // An open dialog blocks world interaction without reading a slot.
     clearFlags();
-    dialogMenu.pushScriptPage(0, false);
+    dialogMenu.pushScriptPage(0);
     facePlayer(75, 74, Direction::UP);
     FxReadCounter::resetFrame();
     pressInteract();

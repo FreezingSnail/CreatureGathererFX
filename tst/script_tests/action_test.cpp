@@ -688,7 +688,7 @@ void guidedClearLureGoldenTest(TestSuite &t) {
 }
 
 // Paged say: [Say, page_count, BE-u16 indices...] enqueues its pages in
-// order with continuation flags and one pop reveals exactly one next page.
+// order with baked markers and one pop reveals exactly one next page.
 // Span validity (count 1..6, index bound, complete span, queue room) is
 // enforced by the host profile before packing; the interpreter decodes only
 // complete generated spans.
@@ -711,9 +711,6 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogText(0), static_cast<uint16_t>(2), "page 1 text");
     test.assert(dialogText(1), static_cast<uint16_t>(3), "page 2 text");
     test.assert(dialogText(2), static_cast<uint16_t>(4), "page 3 text");
-    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), true, "page 1 continues");
-    test.assert(((dialogMenu.moreMask & (1u << 1)) != 0), true, "page 2 continues");
-    test.assert(((dialogMenu.moreMask & (1u << 2)) != 0), false, "page 3 is last");
     test.assert(getFlagById(gameState, 1), true,
                 "instruction after the span executes at its boundary");
     // One pop per fresh A: each pop reveals exactly the next page, and
@@ -721,11 +718,9 @@ void pagedSayGoldenTest(TestSuite &t) {
     dialogMenu.popMenu();
     test.assert(dialogText(0), static_cast<uint16_t>(3),
                 "one dismissal reveals page 2 only");
-    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), true, "page 2 still continues");
     dialogMenu.popMenu();
     test.assert(dialogText(0), static_cast<uint16_t>(4),
                 "second dismissal reveals page 3 only");
-    test.assert(((dialogMenu.moreMask & (1u << 0)) != 0), false, "last page has no marker");
     dialogMenu.popMenu();
     test.assert(dialogMenu.peek(), false, "final dismissal empties the queue");
 
@@ -740,17 +735,16 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogText(1), static_cast<uint16_t>(5), "repeat page 2");
 
     // A single span crosses the low-byte boundary and reaches the bank end.
-    const uint8_t wide[] = {op(EventOpcode::Say), 3, 0, 255, 1, 0, 3, 255};
+    const uint8_t wide[] = {op(EventOpcode::Say), 3, 3, 255, 4, 0, 5, 255};
     loadBody(slot, wide, sizeof(wide));
     resetState();
     vm.runBody(slot, sizeof(wide) + 1, EventFacts());
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3), "wide span queues");
-    test.assert(dialogText(0), static_cast<uint16_t>(255), "legacy page 255");
+    test.assert(dialogText(0), static_cast<uint16_t>(1023), "page 1023");
     dialogMenu.popMenu();
-    test.assert(dialogText(0), static_cast<uint16_t>(256), "page 256 after pop");
-    test.assert(dialogMenu.moreMask, static_cast<uint8_t>(1), "wide span continues");
+    test.assert(dialogText(0), static_cast<uint16_t>(1024), "page 1024 after pop");
     dialogMenu.popMenu();
-    test.assert(dialogText(0), static_cast<uint16_t>(1023), "bank end after pop");
+    test.assert(dialogText(0), static_cast<uint16_t>(1535), "bank end after pop");
 
     // Six pages fill the queue exactly.
     const uint8_t sixPages[] = {op(EventOpcode::Say), 6, 0, 0, 0, 1, 0, 2,
@@ -761,6 +755,12 @@ void pagedSayGoldenTest(TestSuite &t) {
     test.assert(dialogMenu.dialogCount, static_cast<uint8_t>(6),
                 "six pages queue to capacity");
     test.assert(dialogText(5), static_cast<uint16_t>(5), "sixth page text");
+
+    for (uint8_t i = 0; i < 6; ++i) {
+        test.assert(dialogText(0), static_cast<uint16_t>(i), "dismiss pages in order");
+        dialogMenu.popMenu();
+    }
+    test.assert(dialogMenu.peek(), false, "sixth dismissal empties queue");
 
     // False guard skips all pages of a span atomically (skip = 2 + 2*3);
     // the following unguarded say still queues its single page.

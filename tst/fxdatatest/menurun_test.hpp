@@ -60,7 +60,7 @@ void closeWorldMenu() {
 void menuRunDialogs(FxTest &test) {
     dialogMenu.clear();
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.pushScriptPage(0, false),
+    test.expectEq(dialogMenu.pushScriptPage(0),
                   true, F("world dialog push accepted"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("dialog push reads no metadata"));
@@ -73,7 +73,7 @@ void menuRunDialogs(FxTest &test) {
                   F("dialog render reads no metadata"));
 
     FxReadCounter::resetFrame();
-    test.expectEq(dialogMenu.pushScriptPage(1, false),
+    test.expectEq(dialogMenu.pushScriptPage(1),
                   true, F("queued dialog accepted"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("queued push reads nothing"));
@@ -92,9 +92,9 @@ void menuRunDialogs(FxTest &test) {
 
     FxReadCounter::resetFrame();
     test.expectEq(dialogMenu.peek(), false, F("empty queue has no head"));
-    test.expectEq(dialogMenu.pushScriptPage(1023, false), true,
+    test.expectEq(dialogMenu.pushScriptPage(1535), true,
                   F("max page dialog accepted"));
-    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(1023),
+    test.expectEq(dialogMenu.pageIndex[0], static_cast<uint16_t>(1535),
                   F("max page id retained"));
     test.expectEq(dialogMenu.peek(), true,
                   F("max page id is not the empty queue"));

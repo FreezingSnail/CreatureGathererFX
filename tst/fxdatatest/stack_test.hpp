@@ -434,7 +434,7 @@ inline void test_stack(FxTest &test)
     test.expectEq(dialogMenu.peek(), false, F("no dialog leak"));
     dialogMenu.clear();
 
-    dialogMenu.pushScriptPage(0, false);
+    dialogMenu.pushScriptPage(0);
     dialogMenu.drawPopMenu();
     dialogMenu.clear();
 

@@ -35,7 +35,7 @@ EventRequest makeRequest(EventRequestKind kind, uint8_t a = 0, uint8_t b = 0,
 // Shared world/battle interpreter. The host profile re-decodes every slot
 // before packing: opcodes and contexts are supported, guards prefix exactly
 // one ordinary instruction with an exact skip length, bodies terminate at End
-// with zero padding, Say spans fit with indices below the 1024-page bound, and
+// with zero padding, Say spans fit with indices below the 1536-page bound, and
 // every path queues at most six pages. The interpreter therefore decodes a
 // complete instruction stream and omits per-instruction validation. Battle
 // bodies are restricted by the same profile to text/flag/stop ops (and
@@ -91,7 +91,7 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             uint8_t pages = *p++;
             while (pages--) {
                 const uint16_t index = (static_cast<uint16_t>(p[0]) << 8) | p[1];
-                dialogMenu.pushScriptPage(index, pages != 0);
+                dialogMenu.pushScriptPage(index);
                 p += 2;
             }
             continue;

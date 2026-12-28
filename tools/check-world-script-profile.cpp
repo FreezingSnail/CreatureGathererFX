@@ -51,7 +51,10 @@ constexpr std::size_t kMaxArenaBouts = 8;     // AR-1 arena bout ids 0..7
 constexpr std::size_t kMaxStationPhase = 4;   // empty, baited, tracks, ready, busy
 constexpr std::size_t kFlagBytes = kMaxFlags / 8; // saved bytes ADDRESSABLE by an operand
 constexpr std::size_t kTextQueueCapacity = 6; // design SS4.3 dialog queue
-constexpr std::size_t kMaxTextPages = 1024;   // matches the cgfx-tools text bank
+constexpr std::size_t kMaxTextPages = 1536;   // matches the cgfx-tools text bank (fsgc.6)
+// 1536 padded 38-byte records (2-byte length + 36-byte page) keep the last
+// u16 blob offset at 1535*38 = 58330 < 65536, so the existing u16 cursor and
+// offsets stay valid; page 1536 is the first rejected index.
 constexpr std::size_t kMaxBattleBodyBytes = 24; // battle slot text buffer
 constexpr std::size_t kMaxPathStates = 65536; // matches the Tools bound
 

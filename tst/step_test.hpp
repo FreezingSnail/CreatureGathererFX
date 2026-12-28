@@ -260,7 +260,7 @@ void StepSuite(TestRunner &runner) {
     lureStepDetail::fillEncounterWindow(worldState(), 3, 2);
     worldMovementFake::reset();
     worldMovementFake::request(Direction::RIGHT);
-    dialogMenu.pushScriptPage(1, false);
+    dialogMenu.pushScriptPage(1);
     WorldEngine::runMap(worldState());
     test.assert(worldMovementFake::inputCalls(), static_cast<uint16_t>(0),
                 "dialog-gated input does not reach the movement input handler");
