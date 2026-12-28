@@ -359,6 +359,10 @@ directory = [
     "music_reliquary_steps",
 ]
 
+[[entry]]
+name = "compactNumbers"
+source = { raw = "fxdata/generated/compactNumbers.bin" }
+
 # Level-major growth outcomes, generated from the evolution and learn rows.
 [[entry]]
 name = "growthTargets"

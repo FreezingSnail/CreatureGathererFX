@@ -3,6 +3,10 @@
 #include <Arduboy2.h>
 #include <avr/pgmspace.h>
 #include <stdint.h>
+#ifdef __AVR__
+#include "../fxdata.h"
+#include "../lib/Blit.hpp"
+#endif
 
 namespace PpGlyph {
 // Compact menu/HUD glyph coordinates are inside the 128x64 framebuffer.
@@ -27,7 +31,19 @@ inline void digit(uint8_t x, uint8_t y, uint8_t n) {
     if (n < 10) draw(x, y, pgm_read_word(glyphs + n));
 }
 
+#ifdef __AVR__
+// Frames 0..255 are decimal amounts, 256..511 prepend a slash, and 512
+// is the player label. Unused columns are transparent even over artwork.
+__attribute__((noinline)) inline void run(uint8_t x, uint8_t y, uint16_t frame) {
+    Blit::draw(x, y, 15, 5, compactNumbers, frame, Blit::PLUSMASK);
+}
+#endif
+
 inline uint8_t number(uint8_t x, uint8_t y, uint8_t n) {
+#ifdef __AVR__
+    run(x, y, n);
+    return x + (n >= 100 ? 12 : n >= 10 ? 8 : 4);
+#else
     uint8_t divisor = n >= 100 ? 100 : n >= 10 ? 10 : 1;
     do {
         digit(x, y, n / divisor);
@@ -36,5 +52,6 @@ inline uint8_t number(uint8_t x, uint8_t y, uint8_t n) {
         divisor /= 10;
     } while (divisor);
     return x;
+#endif
 }
 } // namespace PpGlyph

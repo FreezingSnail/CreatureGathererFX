@@ -326,7 +326,7 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     return true;
 }
 
-bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
+__attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                               const item::Inventory &inv) {
     switch (static_cast<CollectionPage>(worldMenu.page)) {
     case CollectionPage::Closed:

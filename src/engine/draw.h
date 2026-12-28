@@ -291,23 +291,15 @@ static uint8_t drawMapFast(WorldTransient &world) {
     uint8_t rows = 4;
     int16_t readStartX = viewportStartX;
     int16_t readStartY = viewportStartY;
-    if (view.mask != 0) {
-        switch (view.mask) {
-        case 0b10000000:
-            --readStartX;
-            xOffset -= 16;
-            break;
-        case 0b01000000:
-            // do nothing
-            break;
-        case 0b00100000:
-            rows = 5;
+    if (view.mask == 0x80) {
+        --readStartX;
+        xOffset -= 16;
+    }
+    if (view.mask & 0x28) {
+        rows = 5;
+        if (view.mask == 0x20) {
             --readStartY;
             yOffset -= 16;
-            break;
-        case 0b00001000:
-            rows = 5;
-            break;
         }
     }
 
@@ -330,9 +322,9 @@ static uint8_t drawMapFast(WorldTransient &world) {
         if (mapY >= 0 && mapY < 256 && firstMapX < endMapX) {
             const uint8_t firstColumn = static_cast<uint8_t>(firstMapX - readStartX);
             const uint8_t cellCount = static_cast<uint8_t>(endMapX - firstMapX);
-            const uint32_t byteOffset =
-                (static_cast<uint32_t>(mapY) * 256u + static_cast<uint16_t>(firstMapX)) * 2u;
-            const uint24_t address = raw_map_data + byteOffset;
+            const uint16_t tile = (static_cast<uint16_t>(mapY) << 8) |
+                                  static_cast<uint8_t>(firstMapX);
+            const uint24_t address = raw_map_data + (static_cast<uint24_t>(tile) << 1);
             FxRead::bytes(address, reinterpret_cast<uint8_t *>(rowbuf + firstColumn),
                           static_cast<size_t>(cellCount) * sizeof(uint16_t));
             ++rowReads;

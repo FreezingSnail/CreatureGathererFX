@@ -48,7 +48,40 @@ const uint16_t drawCrcs[] PROGMEM = {
     62304,21188,13354,45998,19120,23821,29400,4863,48110,34405
 };
 const uint16_t rectCrcs[] PROGMEM = {45310,33433,2296,16460,26057};
+inline bool numberParity() {
+    auto *screen = Arduboy2Base::sBuffer;
+    for (uint16_t frame = 0; frame <= 512; ++frame) {
+        const uint8_t y = frame & 7;
+        for (uint8_t page = 0; page < 2; ++page)
+            memset(screen + page * 128, 0x55, 32);
+        // Reference in the left half, packed PLUSMASK on the right.
+        uint8_t x = 0;
+        if (frame == 512) {
+            PpGlyph::draw(0, y, 9389);
+            PpGlyph::draw(4, y, 31599);
+            PpGlyph::draw(8, y, 31597);
+        } else {
+            uint8_t n = frame;
+            if (frame >= 256) {
+                PpGlyph::draw(0, y, 0b001001010100100);
+                x = 4;
+            }
+            for (uint8_t d = n >= 100 ? 100 : n >= 10 ? 10 : 1; d; d /= 10) {
+                PpGlyph::digit(x, y, n / d);
+                n %= d;
+                x += 4;
+            }
+        }
+        if (frame < 256) {
+            if (PpGlyph::number(16, y, frame) != 16 + x) return false;
+        } else PpGlyph::run(16, y, frame);
+        for (uint8_t page = 0; page < 2; ++page)
+            if (memcmp(screen + page * 128, screen + page * 128 + 16, 16)) return false;
+    }
+    return true;
+}
 inline void run(FxTest &test) {
+    test.expectEq(numberParity(), true, F("all compact digit and HP labels"));
     memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
     PpGlyph::digit(10, 4, 0);
     test.expectEq(Arduboy2Base::getPixel(10, 4), WHITE, F("PP zero first pixel"));

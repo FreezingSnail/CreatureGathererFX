@@ -36,14 +36,22 @@ void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
     // label and hugs its numerals to the top so they stay disjoint from the
     // y=10 bar.
     if (y != 0) {
+#ifdef __AVR__
+        PpGlyph::run(50, y, 512);
+#else
         PpGlyph::draw(50, y, 9389);
         PpGlyph::draw(54, y, 31599);
         PpGlyph::draw(58, y, 31597);
+#endif
     }
     const uint8_t numberY = y == 0 ? 1 : y + 7;
     const uint8_t end = PpGlyph::number(50, numberY, hp);
+#ifdef __AVR__
+    PpGlyph::run(end, numberY, 256 + creature.maxHp);
+#else
     PpGlyph::draw(end, numberY, 0b001001010100100);
     PpGlyph::number(end + 4, numberY, creature.maxHp);
+#endif
 
     const uint8_t barY = y == 0 ? 10 : 35;
     Blit::fillRectInBounds(49, barY, 30, 3, WHITE);

@@ -565,7 +565,7 @@ void WorldEngine::inputFromButtons(WorldTransient &world, uint8_t buttons) {
     }
 }
 
-void WorldEngine::runMap(WorldTransient &world) {
+__attribute__((noinline)) void WorldEngine::runMap(WorldTransient &world) {
 #ifndef WORLD_TEST
     if (pendingBattleResult.globalSlot != BATTLE_RESULT_NONE) {
         // Packet .11: dispatch the captured battle result exactly once,

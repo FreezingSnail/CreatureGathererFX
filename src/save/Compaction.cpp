@@ -18,7 +18,9 @@ uint8_t pendingCount = 0;
 auto &partySlots = saveState.partySlots;
 auto &partyHP = saveState.partyHP;
 uint8_t scratch[64];
-uint16_t active = 0, destination = STORE_A, generation = 0, offset = 0;
+uint16_t active = 0, destination = STORE_A, generation = 0;
+static_assert(STORE_CAPACITY <= 255, "store cursor must include the end sentinel");
+uint8_t offset = 0;
 SaveStep step = SaveStep::Idle;
 
 uint16_t word(const uint8_t *p) { return static_cast<uint16_t>(p[0]) | (static_cast<uint16_t>(p[1]) << 8); }
