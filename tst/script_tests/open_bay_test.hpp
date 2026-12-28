@@ -65,8 +65,50 @@ inline void OpenBayTest(TestRunner &runner) {
             todo.pop();
             for (auto q : incoming[p]) if (!back[q]) { back[q] = true; todo.push(q); }
         }
+        if (cleared >= 1)
+            test.assert(bool(back[To1D(21,74)]), true, "west ferry landing has a route home");
+        if (cleared >= 5)
+            test.assert(bool(back[To1D(124,37)]), true, "Market ferry landing has a route home");
         test.assert(seen == back, true, "every reachable tile has a return to Starter Town");
     }
+    Test ferries("Starter Town west pier and Market ferry unlocks");
+    {
+        struct FerryStage { bool trail, shellstone, market; };
+        const FerryStage stages[] = {
+            {false, false, false},
+            {true, false, false},
+            {true, true, false},
+            {true, true, true},
+        };
+        const auto ride = [&](uint16_t x, uint16_t y, bool unlocked,
+                              uint8_t destinationX, uint8_t destinationY,
+                              const char *lockedText, const char *name) {
+            const uint16_t pier = To1D(x, y);
+            gameState.playerLocation = pier;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(pier));
+            const EventRequest request = vm.runLocal(slot, pier, pier, EventFacts());
+            assertRequest(ferries, request, unlocked ? EventRequestKind::Warp : EventRequestKind::None,
+                          unlocked ? destinationX : 0, unlocked ? destinationY : 0, 0, name);
+            if (!unlocked)
+                ferries.assert(dialogMenu.dialogCount && textString(dialogText(0)).find(lockedText) == 0,
+                               true, name);
+        };
+        for (const auto stage : stages) {
+            resetState(home);
+            if (stage.trail) setFlagById(gameState, kFlagBetaComplete);
+            if (stage.shellstone) setFlagById(gameState, kFlagShellstoneComplete);
+            if (stage.market) {
+                setFlagById(gameState, kFlagHuskfieldComplete);
+                setFlagById(gameState, kFlagDewcapComplete);
+                setFlagById(gameState, kFlagMarketComplete);
+            }
+
+            ride(76, 82, stage.trail, 21, 74, "Win on the Trail", "west pier gate and destination");
+            ride(83, 80, stage.market, 124, 37, "Clear Market City", "Market ferry gate and destination");
+        }
+    }
+    suite.addTest(ferries);
     Test cider("Cider Cellar: wrong steps, both presses, Amber Apple and return");
     {
         extern uint16_t flag_zzz_cider_gil, flag_zzz_cider_first, flag_zzz_cider_second;
