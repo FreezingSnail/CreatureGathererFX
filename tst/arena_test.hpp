@@ -48,6 +48,7 @@ void resetAll() {
     shopMenuReset();
     dialogMenu.clear();
     memset(saveState.flags, 0, sizeof(saveState.flags));
+    saveState.lastHealer = (10U << 8) | 18U;
     gameState = GameState();
     gameState.state = GameState_t::WORLD;
     gameState.playerLocation = static_cast<uint16_t>((4U << 8) | 12U);
@@ -120,6 +121,7 @@ bool loadTowerCart() {
 }
 
 void checkReturn(Test &test, const Player &original) {
+    test.assert(saveState.lastHealer, (10U << 8) | 18U, "Tower preserves rest checkpoint");
     test.assert(gameState.state, GameState_t::WORLD, "Tower exit returns to the world");
     test.assert(gameState.playerLocation, (4U << 8) | 12U, "counter location unchanged");
     test.assert(memcmp(&player, &original, offsetof(Player, inventory)), 0,

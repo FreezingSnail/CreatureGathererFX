@@ -8,6 +8,7 @@
 #include "flag_operand.hpp"
 
 #include "fxtest.hpp"
+#include "src/save/SaveFile.hpp"
 #include "src/fxdata.h"
 #include "src/engine/world/Chunk.hpp"
 #include "src/engine/world/FieldSource.hpp"
@@ -185,6 +186,13 @@ inline void test_scripts(FxTest &test) {
     releaseButtons();
     dialogMenu.clear();
     test.expectEq(ok, true, F("rest heals and says"));
+    test.expectEq(saveState.lastHealer, To1D(18,10), F("rest records approach"));
+    WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 0, 0});
+    WorldEngine::runMap(worldState());
+    test.expectEq(gameState.playerLocation, To1D(18,10), F("rest return"));
+    dialogMenu.clear();
+    WorldEngine::runMap(worldState());
+    test.expectEq(dialogMenu.peek(), false, F("no nested rest"));
 
     // Enter the Trail club through the trophy door before the first win.
     facePlayer(44, 74, Direction::UP);

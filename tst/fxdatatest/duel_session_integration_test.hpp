@@ -22,6 +22,7 @@
 #include "duel_test_pair.hpp"
 #include "flag_operand.hpp"
 #include "fxtest.hpp"
+#include "src/save/SaveFile.hpp"
 #include "src/fxdata.h"
 #include "src/engine/battle/BattleFlow.hpp"
 #include "src/engine/battle/BattleSession.hpp"
@@ -252,6 +253,7 @@ inline void test_duel_session(FxTest &test) {
 
     // Lose on the same row: completion stays clear and the row is retryable.
     beginTrainerAtTrail(id);
+    saveState.lastHealer = (10U << 8) | 18U;
     rigLose();
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
@@ -262,13 +264,13 @@ inline void test_duel_session(FxTest &test) {
                   F("loss never records completion"));
     // Packet .11 defeat: the terminal frame queues the captured result;
     // the next world frame dispatches the scripted defeat exactly once
-    // (occupied-party heal, recovery say, warp to the authored start).
+    // (occupied-party heal, recovery say, warp to the last healer).
     test.expectEq(gameState.playerLocation,
                   static_cast<uint16_t>((74 << 8) | 44),
                   F("defeat waits for the world frame"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((76 << 8) | 78), F("defeat warps to start"));
+                  static_cast<uint16_t>((10 << 8) | 18), F("defeat warps to healer"));
     test.expectEq(player.creatureHPs[0], player.party[0].hp,
                   F("defeat heals the occupied party"));
     test.expectEq(dialogMenu.peek(), 1, F("defeat say"));
@@ -278,7 +280,7 @@ inline void test_duel_session(FxTest &test) {
     worldFrame();
     test.expectEq(dialogMenu.peek(), 0, F("defeat fires once"));
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((76 << 8) | 78), F("defeat holds start"));
+                  static_cast<uint16_t>((10 << 8) | 18), F("defeat holds healer"));
 
     // Draw on the same row: simultaneous KO takes the same scripted defeat
     // path, never completion.
@@ -304,7 +306,7 @@ inline void test_duel_session(FxTest &test) {
                   F("draw never records completion"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((76 << 8) | 78), F("draw warps to start"));
+                  static_cast<uint16_t>((10 << 8) | 18), F("draw warps to healer"));
     test.expectEq(dialogTextHasPrefix("Party recovered"), 1, F("draw defeat text"));
     pressAFrame();
     test.expectEq(dialogMenu.peek(), 0, F("draw defeat dismissed"));

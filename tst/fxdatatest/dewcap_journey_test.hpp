@@ -596,7 +596,7 @@ inline void test_dewcap_journey(FxTest &test) {
     WorldEngine::queueBattleResult({GLOBAL_DEFEAT, foeId, foeLevel});
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
+          gameState.playerLocation == at(66, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
           getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -609,6 +609,12 @@ inline void test_dewcap_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // recover closed
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+                  !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(69, 30));
+    // The independent revisit route starts in Starter Town.
+    gameState.playerLocation = STARTER_HOME;
+    WorldEngine::syncFromLocation(worldState());
 
     // West pier to Shellstone, then back through the Orchard and Forks.
     ok = followJourney(GROVE_REVISIT) && gameState.playerLocation == at(64, 30) &&

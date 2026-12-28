@@ -556,7 +556,7 @@ inline void test_huskfield_journey(FxTest &test) {
     WorldEngine::queueBattleResult({GLOBAL_DEFEAT, 64, 6});
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
+          gameState.playerLocation == at(97, 98) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
           getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -570,6 +570,12 @@ inline void test_huskfield_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // defeat
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // closed
+    JOURNEY_CHECK(walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1) && pressA() &&
+                  !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(19, 26));
+    // The independent revisit route starts in Starter Town.
+    gameState.playerLocation = STARTER_HOME;
+    WorldEngine::syncFromLocation(worldState());
 
     // --- intact A1/A2 journey back to Huskfield ------------------------------
     rngSeed(MISS_SEED);

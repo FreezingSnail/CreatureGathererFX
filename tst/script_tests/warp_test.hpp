@@ -270,6 +270,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             }
         }
         for (uint8_t starter : {0, 3, 6}) {
+            saveState.lastHealer = STARTER_HOME;
             for (const uint16_t healer : {To1D(17,97), To1D(18,9)}) {
                 resetState(healer + 256);
                 player = Player();
@@ -295,6 +296,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                         dialogMenu.clear();
                         vm.runLocal(slot, healer + 256, healer, EventFacts());
                         doors.assert(player.creatureHPs[0], uint8_t(12), "restore starter at healer");
+                        doors.assert(saveState.lastHealer, healer + 256,
+                                     "rest records the safe approach tile");
                     }
                 }
                 saveState.progress = {};
@@ -1101,7 +1104,21 @@ inline void EventFixtureTest(TestRunner &runner) {
                           slot))
                 break;
             resetState(To1D(78, 76));
-            if (index == 2) resetState(To1D(20, 10)); // warp leaves the VM intact
+            if (index == 2) {
+                resetState(To1D(20, 10)); // warp leaves the VM intact
+                const uint16_t checkpoints[] = {STARTER_HOME, To1D(17,98), To1D(18,10)};
+                for (const auto checkpoint : checkpoints) {
+                    saveState.lastHealer = checkpoint;
+                    for (int loss = 0; loss < 2; ++loss) {
+                        dialogMenu.clear();
+                        assertRequest(globals, vm.runGlobal(slot, EventFacts()),
+                                      EventRequestKind::Warp, checkpoint & 255, checkpoint >> 8,
+                                      0, "repeat defeat uses the latest rest");
+                        globals.assert(saveState.lastHealer, checkpoint, "recovery heal preserves checkpoint");
+                    }
+                }
+                dialogMenu.clear();
+            }
             EventFacts unrelated;
             unrelated.trainer = 255;
             const EventRequest request = vm.runGlobal(slot, unrelated);
@@ -1140,8 +1157,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::Heal),
                                "shipped defeat global starts with heal");
-                assertRequest(globals, request, EventRequestKind::Warp, 78, 76,
-                              0, "shipped defeat returns warp to start");
+                assertRequest(globals, request, EventRequestKind::Warp, 18, 10,
+                              0, "shipped defeat returns warp to the last healer");
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped defeat queues its recovery message");

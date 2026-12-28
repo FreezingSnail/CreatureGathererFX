@@ -708,3 +708,21 @@ caused a downstream Shellstone reachability diagnostic. Following ordered
 guard branches restored validation without relaxing the field check.
 Gate 20261228T223938Z-80831, suite report and compile-all passed. Sound-on AVR
 program 29,100 bytes and static RAM 1,936 bytes.
+
+## Open Bay music, market, duel assets and last rest
+
+Moved the music status into the right panel so Save stays visible. Updated
+the root-frame assertion and fixed the audio fixture include, status region,
+stream priming reads and save-resume cue handling. Kept the original Escape
+row stride after a failed pixel comparison. With the market and toggle live,
+the duel changes and resume fix reduced the sound-on build from 29,434 to
+29,000 B for about 2.95 MB of added FX data. Frame 8,080 us, minimum stack
+headroom 338 B. The audio fixture has only 19 B spare under its static cap.
+
+Added the healer operations to compiler matches, the host allowlist and the
+invalid-opcode fixture. The initial fresh-only and grass-free traversal checks
+rejected real clinics. Check the rest landing after normal progression and
+keep the field checks independent. The first gate exposed five outdated
+journey home expectations. Verified clinic exits and split revisit setup. Gate 20261228T230519Z-24725, suite report and compile-all
+passed with 29034 program and 1939 static bytes. Local logs are under
+build/studies/fsgc40, fsgc46 and fsgc12.

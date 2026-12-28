@@ -679,7 +679,7 @@ inline void test_market_journey(FxTest &test) {
     WorldEngine::queueBattleResult({GLOBAL_DEFEAT, foeId, foeLevel});
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(78, 76) && dialogMenu.peek() &&
+          gameState.playerLocation == at(82, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
@@ -696,6 +696,12 @@ inline void test_market_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+                  !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(220, 109));
+    // The independent revisit route starts in Starter Town.
+    gameState.playerLocation = STARTER_HOME;
+    WorldEngine::syncFromLocation(worldState());
 
     // --- Starter Town intact after recovery ----------------------------------
     ok = walk(Direction::RIGHT, 3) &&

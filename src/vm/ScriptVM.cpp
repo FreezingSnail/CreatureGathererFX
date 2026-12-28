@@ -109,6 +109,12 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             return pending;
         case EventOpcode::Warp:
             return makeRequest(EventRequestKind::Warp, p[0], p[1]);
+        case EventOpcode::WarpLastHealer: {
+            const uint16_t location = saveState.lastHealer;
+            return makeRequest(EventRequestKind::Warp,
+                               static_cast<uint8_t>(location),
+                               static_cast<uint8_t>(location >> 8));
+        }
 #if !defined(CGFX_VM_CART_PROFILE)
         case EventOpcode::Picker:
             return makeRequest(EventRequestKind::Picker);
@@ -142,6 +148,11 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
                                           *p++, 1);
             continue;
         case EventOpcode::Heal:
+            player.healParty();
+            continue;
+        case EventOpcode::Rest:
+            // Rest records the safe approach tile and restores the party.
+            saveState.lastHealer = gameState.playerLocation;
             player.healParty();
             continue;
 #if !defined(CGFX_VM_CART_PROFILE)

@@ -165,13 +165,23 @@ int main() {
         rejectsAt(image, {0, 0}, 2048, 0, "guard before End");
     }
 
+    {
+        Bytes image = templateImage();
+        putBody(image, 2050, {oc(EventOpcode::Heal), oc(EventOpcode::WarpLastHealer), oc(EventOpcode::End)});
+        require(accepts(image), "defeat return rejected");
+        putBody(image, 2048, {oc(EventOpcode::WarpLastHealer), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "on defeat");
+        putBody(image, 2048, {oc(EventOpcode::Rest), oc(EventOpcode::End)});
+        rejectsAt(image, {0, 0}, 2048, 0, "on face or on stand");
+    }
+
     // Unsupported opcode behind a false guard, and in the last global.
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 33, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 35, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 33");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 35");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");

@@ -36,4 +36,6 @@ enum class EventOpcode : uint8_t {
     IfDefeated = 30,
     IfAllCaptainsNotDefeated = 31,
     GrantCompanion = 32,
+    WarpLastHealer = 33,
+    Rest = 34,
 };

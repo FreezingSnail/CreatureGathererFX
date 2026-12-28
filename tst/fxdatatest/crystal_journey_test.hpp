@@ -638,7 +638,7 @@ inline void test_crystal_journey(FxTest &test) {
     WorldEngine::queueBattleResult({GLOBAL_DEFEAT, foeId, foeLevel});
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
-          WorldEngine::location() == at(78, 76) && dialogMenu.peek() &&
+          WorldEngine::location() == at(98, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
           getFlagById(gameState, flag_beta_complete) &&
           getFlagById(gameState, flag_shellstone_complete) &&
@@ -654,6 +654,12 @@ inline void test_crystal_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
+    JOURNEY_CHECK(walk(Direction::RIGHT, 1) && (face(Direction::DOWN), pressA()) &&
+                  !dialogMenu.peek() && gameState.state == GameState_t::WORLD &&
+                  gameState.playerLocation == at(235, 151));
+    // The independent revisit route starts in Starter Town.
+    gameState.playerLocation = STARTER_HOME;
+    WorldEngine::syncFromLocation(worldState());
 
     // --- A1 intact after recovery -------------------------------------------
     ok = walk(Direction::RIGHT, 3) &&

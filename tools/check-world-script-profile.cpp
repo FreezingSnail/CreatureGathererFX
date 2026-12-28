@@ -135,7 +135,9 @@ const char* opcodeName(EventOpcode opcode) {
     case EventOpcode::ClearFlag: return "clear";
     case EventOpcode::Stop: return "stop";
     case EventOpcode::Warp: return "warp";
+    case EventOpcode::WarpLastHealer: return "warp last_healer";
     case EventOpcode::Heal: return "heal";
+    case EventOpcode::Rest: return "rest";
     case EventOpcode::Picker: return "picker";
     case EventOpcode::PickerStarter: return "picker starter";
     case EventOpcode::PickerRegular: return "picker regular";
@@ -183,6 +185,8 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::End:
     case EventOpcode::Stop:
     case EventOpcode::Heal:
+    case EventOpcode::WarpLastHealer:
+    case EventOpcode::Rest:
     case EventOpcode::Picker:
     case EventOpcode::PickerStarter:
     case EventOpcode::PickerRegular:
@@ -280,7 +284,9 @@ bool isSupportedOpcode(uint8_t raw) {
            raw == static_cast<uint8_t>(EventOpcode::IfAllCaptains) ||
            raw == static_cast<uint8_t>(EventOpcode::IfDefeated) ||
            raw == static_cast<uint8_t>(EventOpcode::IfAllCaptainsNotDefeated) ||
-           raw == static_cast<uint8_t>(EventOpcode::GrantCompanion);
+           raw == static_cast<uint8_t>(EventOpcode::GrantCompanion) ||
+           raw == static_cast<uint8_t>(EventOpcode::WarpLastHealer) ||
+           raw == static_cast<uint8_t>(EventOpcode::Rest);
 }
 
 bool isGuard(EventOpcode opcode) {
@@ -298,7 +304,7 @@ bool isGuard(EventOpcode opcode) {
 
 bool isTerminal(EventOpcode opcode) {
     return opcode == EventOpcode::Stop || opcode == EventOpcode::Warp ||
-           opcode == EventOpcode::Picker ||
+           opcode == EventOpcode::WarpLastHealer || opcode == EventOpcode::Picker ||
            opcode == EventOpcode::PickerStarter ||
            opcode == EventOpcode::PickerRegular ||
            opcode == EventOpcode::Train || opcode == EventOpcode::Move ||
@@ -793,6 +799,14 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                 return illegal("in on face, on stand or on defeat");
             }
             break;
+        case EventOpcode::WarpLastHealer:
+            if (trigger != Trigger::Defeat) return illegal("in on defeat");
+            break;
+        case EventOpcode::Rest:
+            if (trigger != Trigger::Face && trigger != Trigger::Stand) {
+                return illegal("in on face or on stand");
+            }
+            break;
         default:
             break;
         }
@@ -1103,6 +1117,7 @@ bool validateStatements(std::size_t slot, Trigger trigger,
                     terminal = true;
                     break;
                 case EventOpcode::Warp:
+                case EventOpcode::WarpLastHealer:
                 case EventOpcode::Move:
                     terminal = true;
                     break;

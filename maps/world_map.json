@@ -66078,7 +66078,7 @@
    "id": 14,
    "x": 18,
    "y": 9,
-   "script": "on face; heal; say {Party rested.|Bring a partner up};"
+   "script": "on face; rest; say {Party rested.|Bring a partner up};"
   },
   {
    "id": 15,
@@ -66132,7 +66132,7 @@
    "id": 26,
    "x": 0,
    "y": 6,
-   "script": "on defeat; heal; say {Party recovered|Try again}; warp start;"
+   "script": "on defeat; heal; say {Party recovered|Try again}; warp last_healer;"
   },
   {
    "id": 28,
@@ -66162,7 +66162,7 @@
    "id": 34,
    "x": 34,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 35,
@@ -66180,7 +66180,7 @@
    "id": 42,
    "x": 50,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 43,
@@ -66198,7 +66198,7 @@
    "id": 48,
    "x": 66,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 49,
@@ -66216,7 +66216,7 @@
    "id": 54,
    "x": 82,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 55,
@@ -66234,7 +66234,7 @@
    "id": 62,
    "x": 98,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 63,
@@ -66252,7 +66252,7 @@
    "id": 68,
    "x": 114,
    "y": 9,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 69,
@@ -66306,7 +66306,7 @@
    "id": 91,
    "x": 17,
    "y": 97,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 92,
@@ -66336,7 +66336,7 @@
    "id": 96,
    "x": 97,
    "y": 97,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 97,
@@ -66666,7 +66666,7 @@
    "id": 162,
    "x": 15,
    "y": 122,
-   "script": "on face; heal; say {Party rested};"
+   "script": "on face; rest; say {Party rested};"
   },
   {
    "id": 163,
