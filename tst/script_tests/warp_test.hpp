@@ -337,6 +337,81 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(doors);
 
+    Test fieldStories("Lookout field stories");
+    static constexpr struct {
+        uint8_t x, y, lure, route, visitor, reward;
+        const char *evidence, *name, *draw;
+    } leads[] = {
+        {35,178, 0, 4,86,13,"shell","EchoPearl","Pearl"},
+    };
+    const auto interact = [&](const auto &lead, bool clue) {
+        const int y = lead.y - (clue ? 5 : 0);
+        const auto here = To1D(lead.x, y + (clue ? 1 : -1));
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        if (!loadSlot(fieldStories, Chunk::chunkOfLocation(here), slot)) return std::string();
+        dialogMenu.clear();
+        assertRequest(fieldStories, vm.runLocal(slot, here, To1D(lead.x,y), EventFacts()),
+                      EventRequestKind::None, 0, 0, 0, "explore on foot");
+        std::string text;
+        for (uint8_t i = 0; i < dialogMenu.dialogCount; ++i)
+            text += textString(dialogText(i));
+        return text;
+    };
+    const auto tracks = [&]() {
+        const auto here = To1D(19,174);
+        uint8_t slot[128];
+        if (!loadSlot(fieldStories, Chunk::chunkOfLocation(here), slot)) return std::string();
+        ScriptVm vm = {};
+        dialogMenu.clear();
+        vm.runLocal(slot, here, To1D(19,173), EventFacts());
+        return textString(dialogText(0));
+    };
+    resetState(kGuide);
+    fieldStories.assert(tracks().find("Small tracks") == 0, true, "lost son");
+    setFlagById(gameState, flag_signal_bell);
+    fieldStories.assert(tracks().find("Two sets of tracks") == 0, true, "son returned");
+    resetState(kGuide);
+    item::inventoryClear(player.inventory);
+    for (const auto &lead : leads) {
+        auto &count = player.inventory.lures[lead.lure];
+        const auto prompt = interact(lead, false);
+        fieldStories.assert(!prompt.empty() && prompt == interact(lead, false), true, "repeat lead");
+        fieldStories.assert(interact(lead, true).find(lead.evidence) != std::string::npos, true, "find evidence");
+        fieldStories.assert(count, uint8_t(0), "no early reward");
+        count = item::COUNT_MAX;
+        fieldStories.assert(interact(lead, false).find("Stack full") == 0, true, "can retry");
+        count = 0;
+        const auto priorCompanions = companionRequests;
+        const auto result = interact(lead, false);
+        fieldStories.assert(count, uint8_t(1), "correct lure");
+        if (lead.x == 35 && lead.y == 178) {
+            fieldStories.assert(result.find("One Bell lure") != std::string::npos, true, "guide names bag reward");
+            fieldStories.assert(companionRequests, priorCompanions, "Bell is a lure, not a creature grant");
+        }
+        interact(lead, true);
+        const auto hint = interact(lead, false);
+        fieldStories.assert(count, uint8_t(1), "cannot farm");
+        fieldStories.assert(result.size() > hint.size() && result.find(hint) != std::string::npos &&
+                            hint.find(lead.name) != std::string::npos &&
+                            hint.find(lead.draw, hint.find("DRAW")) != std::string::npos,
+                            true, "route remains readable");
+        std::ifstream routes("fxdata/generated/lureRoutes.bin", std::ios::binary);
+        uint8_t row[5];
+        routes.seekg(lead.route * 5);
+        routes.read(reinterpret_cast<char *>(row), sizeof(row));
+        fieldStories.assert(routes.good() && row[3] < 3 && row[row[3]] == lead.visitor &&
+                            row[4] == lead.reward, true, "packed DRAW matches advice");
+    }
+    resetState(kGuide);
+    item::inventoryClear(player.inventory);
+    for (const auto &lead : leads) {
+        interact(lead, true);
+        interact(lead, false);
+        fieldStories.assert(player.inventory.lures[lead.lure], uint8_t(1), "evidence first");
+    }
+    suite.addTest(fieldStories);
+
     // Every flag_beta_complete door/ferry gate and regional ferry requires its
     // captain flag, refuses with the authored text before that flag, and keeps
     // the caller location for World to apply the returned warp.

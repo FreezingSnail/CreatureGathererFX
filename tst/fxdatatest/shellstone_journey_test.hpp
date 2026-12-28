@@ -641,6 +641,37 @@ inline void test_shellstone_journey(FxTest &test) {
     gameState.playerLocation = at(79, 76);
     JOURNEY_CHECK(menuSave() && rebootLoad() && gameState.playerLocation == at(79, 76));
 
+    // Walk both house-to-lookout paths, then reverse the walk and leave
+    // through the southeast door. Start each leg on the exterior approach.
+    for (uint8_t house = 0; house < 2; ++house) {
+        const uint8_t door = house ? 27 : 63;
+        const uint8_t arrival = house ? 27 : 11;
+        gameState.playerLocation = at(door, 73);
+        WorldEngine::init(worldState());
+        drawMapFast(worldState());
+        face(Direction::UP);
+        ok = walk(Direction::UP, 1) && gameState.playerLocation == at(arrival, 177);
+        ok &= walk(Direction::RIGHT, 8) && walk(Direction::UP, 3);
+        face(Direction::UP);
+        ok &= pressA() && dialogMenu.peek();
+        while (dialogMenu.peek()) pressA();
+        ok &= walk(Direction::DOWN, 3);
+        face(Direction::DOWN);
+        const uint8_t before = player.inventory.lures[0];
+        ok &= pressA() && dialogMenu.peek();
+        while (dialogMenu.peek()) pressA();
+        if (house) {
+            ok &= player.inventory.lures[0] == before + 1 && menuSave() && rebootLoad();
+            face(Direction::DOWN);
+            ok &= pressA() && dialogMenu.peek();
+            while (dialogMenu.peek()) pressA();
+            ok &= player.inventory.lures[0] == before + 1;
+        }
+        ok &= walk(Direction::LEFT, 8) && walk(Direction::RIGHT, 2) && walk(Direction::DOWN, 1);
+        face(Direction::DOWN);
+        ok &= walk(Direction::DOWN, 1) && gameState.playerLocation == at(door, 73);
+        JOURNEY_CHECK(ok);
+    }
     test.report(F("test_shellstone_journey"));
 }
 

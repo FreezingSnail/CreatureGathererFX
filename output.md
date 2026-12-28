@@ -736,3 +736,16 @@ The initial build left only 132 program bytes free. Dense trainer access and
 bounded three-KO handling recovered 56 bytes. All 138 addresses matched.
 Gate 20261228T231729Z-767, suite report and compile-all passed with 29508 program and
 1936 static bytes. Focused logs live under build/studies/fsgc-battle.
+
+## Open Bay travel and gathering
+
+Native packed exterior and lobby previews cover the seven clubs. Verified
+181 travel tiles, 13 Collection doors and 513 compact HUD frames. The Market
+journey initially exceeded flash, so its five flag checks now share one
+function. Changed the five post-defeat routes to walk out, including the
+Fossil lobby where facing the exit no longer triggers travel. The scoped
+house map required four matching zones. Two incidental gifts use basic lure
+zero on the committed VM. The existing development tree retains random gifts.
+The scoped build uses generated quest IDs for its own map. Rebuild saves
+for the chosen content. Gate 20261228T232953Z-79323, suite report and compile-all passed at
+29352 program bytes, 1936 static. Logs under build/studies/fsgc-walk.

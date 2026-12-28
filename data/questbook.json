@@ -28,7 +28,7 @@
       ["flag_windwatch_bram", "Find Keeper Bram beside", "the Bay lighthouse."],
       ["flag_signal_bell", "Enter Sunken Works east", "of Bram. Ring the bell."]
     ],
-    "done": ["Three horns answered.", "The boats made it home."],
+    "done": ["Boats came home. Visit", "the Line Winder lookout."],
     "portrait": "176-signal-bell"
   },
   {
@@ -347,7 +347,7 @@
       ["flag_zzzzzz_story_val", "Ask Val for sailcloth", "west of Market City."],
       ["flag_zzzzzzz_favor_net", "Ask Tess in Market City", "to repair the net."]
     ],
-    "done": ["Pearl received.", "The net holds again."],
+    "done": ["Tess gave a Pearl lure.", "Bay guide gives a Bell."],
     "portrait": "142-pearl"
   },
   {

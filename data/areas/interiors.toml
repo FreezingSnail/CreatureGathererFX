@@ -430,3 +430,36 @@ y = 151
 to = "fossil-grotto"
 arrive_x = 129
 arrive_y = 72
+
+[[link]]
+from = "beta"
+x = 63
+y = 72
+to = "interiors"
+arrive_x = 11
+arrive_y = 177
+flag = "flag_beta_complete"
+
+[[link]]
+from = "interiors"
+x = 13
+y = 179
+to = "beta"
+arrive_x = 63
+arrive_y = 73
+
+[[link]]
+from = "shellstone-bay"
+x = 27
+y = 72
+to = "interiors"
+arrive_x = 27
+arrive_y = 177
+
+[[link]]
+from = "interiors"
+x = 29
+y = 179
+to = "shellstone-bay"
+arrive_x = 27
+arrive_y = 73
