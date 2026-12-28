@@ -66,3 +66,27 @@ order = [
   "items",
   "fieldStored", "fieldFull", "fieldRetry", "fieldNeedLure"
 ]
+
+[strings.duel_hud]
+icons = "images/DuelIcons_8x8.png"
+badges = "fxdata/generated/duelBadges.bin"
+footers = "fxdata/generated/duelFooters.bin"
+captions = [
+  "duelBonusWin",
+  "duelBonusLose",
+  "duelWeakWin",
+  "duelWeakLose",
+  "duelRpsWin",
+  "duelRpsLose",
+  "duelTrade",
+  "duelDefaultWin",
+  "duelSwap",
+  "duelWait",
+  "gather",
+  "battleGathered",
+  "battleFled",
+  "battleWin",
+  "battleDefeat",
+  "duelDraw",
+  "battleEscaped",
+]

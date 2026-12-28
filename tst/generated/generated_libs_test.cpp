@@ -1932,56 +1932,51 @@ void checkAuthoredLabelWidths(Report &report, const std::string &root) {
     }
 }
 
-void checkDuelCaptionWidths(Report &report, const std::string &root) {
-    const auto loaded = loadAuthoredStrings(root);
-    const auto scene = readFile(root + "/src/engine/battle/BattleScene.cpp");
-    if (!loaded || !scene) {
-        report.fail("duel caption table", "missing strings.txt or BattleScene.cpp");
-        return;
-    }
-    const std::string tableStart = "const uint8_t kDuelCaptions[kDuelCaptionCount * 3] PROGMEM = {";
-    const auto begin = scene->find(tableStart);
-    if (begin == std::string::npos) {
-        report.fail("duel caption table", "kDuelCaptions table not found");
-        return;
-    }
-    const auto end = scene->find("};", begin);
-    if (end == std::string::npos) {
-        report.fail("duel caption table", "kDuelCaptions table is unterminated");
-        return;
-    }
-    const std::string table = scene->substr(begin, end - begin);
-    const std::regex rowPattern(
-        R"(static_cast<uint8_t>\((\w+)\),\s*static_cast<uint8_t>\((\w+)\s*>>\s*8\),\s*(\d+))");
-    std::size_t count = 0;
-    for (std::sregex_iterator it(table.begin(), table.end(), rowPattern), last;
-         it != last; ++it) {
-        const std::string symbol = (*it)[1].str();
-        const std::string mirror = (*it)[2].str();
-        const std::uint8_t width =
-            static_cast<std::uint8_t>(std::stoul((*it)[3].str()));
-        const std::string key =
-            symbol == "gather" ? "MenuStrings.gather"
-            : symbol.rfind("duel", 0) == 0 ? "DuelText." + symbol
-                                            : "BattleFeedbackStrings." + symbol;
-        const auto authored = loaded->find(key);
-        if (symbol != mirror || authored == loaded->end()) {
-            report.fail("duel caption " + symbol,
-                        symbol != mirror ? "address mirror symbol mismatch"
-                                         : "authored string not found");
-            continue;
+void checkDuelRasters(Report &report, const std::string &root, const std::string &image,
+                      const AddressTable &addresses) {
+    const auto authored = loadAuthoredStrings(root);
+    if (!authored) { report.fail("duel rasters", "missing strings.txt"); return; }
+    const auto slice = [&](const std::string &name, size_t skip, size_t count) {
+        const auto it = addresses.qualified.find(name);
+        if (it == addresses.qualified.end() || it->second + skip + count > image.size())
+            return std::string();
+        return image.substr(it->second + skip, count);
+    };
+    const char *captions[] = {nullptr,
+        "duelBonusWin", "duelBonusLose", "duelWeakWin", "duelWeakLose", "duelRpsWin",
+        "duelRpsLose", "duelTrade", "duelDefaultWin", "duelSwap", "duelWait", "gather",
+        "battleGathered", "battleFled", "battleWin", "battleDefeat", "duelDraw", "battleEscaped"};
+    for (unsigned frame = 0; frame < 18; ++frame) {
+        std::string expected(256, '\0');
+        if (frame) {
+            const std::string name = captions[frame];
+            const std::string key = (name == "gather" ? "MenuStrings." :
+                name.rfind("duel", 0) == 0 ? "DuelText." : "BattleFeedbackStrings.") + name;
+            const auto text = authored->find(key);
+            if (text == authored->end()) { report.fail(name, "missing caption"); continue; }
+            const size_t width = (text->second.size() + 1) * 5;
+            const auto glyphs = slice(name, 0, width);
+            if (glyphs.size() != width || width > 86) { report.fail(name, "invalid caption"); continue; }
+            expected.replace(42, width, glyphs);
         }
-        const std::uint8_t expected = static_cast<std::uint8_t>(
-            (authored->second.size() + 1) * 5);
-        if (width == expected && 42 + width <= 128) report.pass();
-        else report.fail("duel caption " + symbol,
-                         "width differs from authored text or overruns 128px");
-        ++count;
+        if (slice("duelFooters", frame * 256, 256) == expected) report.pass();
+        else report.fail("duel footer " + std::to_string(frame), "differs from live glyph pixels");
     }
-    if (count == 17) report.pass();
-    else report.fail("duel caption table count",
-                     "kDuelCaptions has " + std::to_string(count) +
-                         " rows; expected 17");
+    for (unsigned type = 0; type < 5; ++type) {
+        const auto icon = slice("duelIcons", 4 + type * 16, 16);
+        const auto badge = slice("duelBadges", type * 24, 24);
+        bool match = icon.size() == 16 && badge.size() == 24;
+        for (unsigned y = 0; match && y < 16; ++y) for (unsigned x = 0; x < 12; ++x) {
+            bool expected = y < 12 && (x == 0 || y == 0 || x == 11 || y == 11);
+            if (x >= 2 && x < 10 && y >= 2 && y < 10) {
+                const unsigned at = 2 * (x - 2);
+                expected = (icon[at] & icon[at + 1]) & (1 << (y - 2));
+            }
+            if (bool(uint8_t(badge[y / 8 * 12 + x]) & (1 << (y % 8))) != expected) match = false;
+        }
+        if (match) report.pass();
+        else report.fail("duel badge " + std::to_string(type), "differs from framed masked icon");
+    }
 }
 
 void checkOpenBayShippingBoot(Report &report, const std::string &root) {
@@ -2148,7 +2143,7 @@ int main(int argc, char **argv) {
     checkOpenBayPacked(report, *image, addresses);
     checkOpenBayAuthoringContract(report, root);
     checkAuthoredLabelWidths(report, root);
-    checkDuelCaptionWidths(report, root);
+    checkDuelRasters(report, root, *image, addresses);
     checkOpenBayShippingBoot(report, root);
 
     return report.finish("generated-libs");

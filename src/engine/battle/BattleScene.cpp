@@ -10,6 +10,11 @@
 #include "../../item/ItemNames.hpp"
 
 #include <Arduboy2.h>
+#ifdef TEST
+#include "../../../tst/src/FXDataFake.hpp"
+#else
+#include <ArduboyFX.h>
+#endif
 #include <avr/pgmspace.h>
 
 namespace battle {
@@ -95,9 +100,7 @@ void drawBadges(const BattleState &state) {
         for (uint8_t i = 0; i < count && i < 2; ++i) {
             const uint8_t x = isPlayer ? static_cast<uint8_t>(113 - i * 12)
                                        : static_cast<uint8_t>(1 + i * 12);
-            Blit::fillRectInBounds(x - 1, 36, 12, 12, WHITE);
-            Blit::fillRectInBounds(x, 37, 10, 10, BLACK);
-            drawDuelIcon(static_cast<uint8_t>(x + 1), 38, types[i]);
+            Blit::draw(x - 1, 36, 12, 12, duelBadges, types[i], Blit::OVERWRITE);
         }
     }
 }
@@ -181,54 +184,6 @@ void drawDuelChoice(const BattleState &state, int8_t cursor) {
     }
 }
 
-// Duel footer caption lookup: each non-None entry is address low/mid then the
-// bitmap width; all authored caption strings sit in the 0x01xxxx FX page.
-// Byte-packed PROGMEM shares one decode path instead of eighteen constant
-// loads.
-constexpr uint8_t kDuelCaptionCount = 17;
-static_assert((duelBonusWin >> 16) == 1 && (duelBonusLose >> 16) == 1 &&
-              (duelWeakWin >> 16) == 1 && (duelWeakLose >> 16) == 1 &&
-              (duelRpsWin >> 16) == 1 && (duelRpsLose >> 16) == 1 &&
-              (duelTrade >> 16) == 1 && (duelDefaultWin >> 16) == 1 &&
-              (duelSwap >> 16) == 1 && (duelWait >> 16) == 1 &&
-              (gather >> 16) == 1 && (battleGathered >> 16) == 1 &&
-              (battleFled >> 16) == 1 && (battleWin >> 16) == 1 &&
-              (battleDefeat >> 16) == 1 && (duelDraw >> 16) == 1 &&
-              (battleEscaped >> 16) == 1,
-              "duel captions must stay in the 0x01xxxx FX page");
-const uint8_t kDuelCaptions[kDuelCaptionCount * 3] PROGMEM = {
-    // address lo, mid, width (feedback 1..17)
-    static_cast<uint8_t>(duelBonusWin), static_cast<uint8_t>(duelBonusWin >> 8), 50,
-    static_cast<uint8_t>(duelBonusLose), static_cast<uint8_t>(duelBonusLose >> 8), 55,
-    static_cast<uint8_t>(duelWeakWin), static_cast<uint8_t>(duelWeakWin >> 8), 45,
-    static_cast<uint8_t>(duelWeakLose), static_cast<uint8_t>(duelWeakLose >> 8), 50,
-    static_cast<uint8_t>(duelRpsWin), static_cast<uint8_t>(duelRpsWin >> 8), 40,
-    static_cast<uint8_t>(duelRpsLose), static_cast<uint8_t>(duelRpsLose >> 8), 45,
-    static_cast<uint8_t>(duelTrade), static_cast<uint8_t>(duelTrade >> 8), 30,
-    static_cast<uint8_t>(duelDefaultWin), static_cast<uint8_t>(duelDefaultWin >> 8), 60,
-    static_cast<uint8_t>(duelSwap), static_cast<uint8_t>(duelSwap >> 8), 25,
-    static_cast<uint8_t>(duelWait), static_cast<uint8_t>(duelWait >> 8), 25,
-    static_cast<uint8_t>(gather), static_cast<uint8_t>(gather >> 8), 35,
-    static_cast<uint8_t>(battleGathered), static_cast<uint8_t>(battleGathered >> 8), 45,
-    static_cast<uint8_t>(battleFled), static_cast<uint8_t>(battleFled >> 8), 25,
-    static_cast<uint8_t>(battleWin), static_cast<uint8_t>(battleWin >> 8), 20,
-    static_cast<uint8_t>(battleDefeat), static_cast<uint8_t>(battleDefeat >> 8), 35,
-    static_cast<uint8_t>(duelDraw), static_cast<uint8_t>(duelDraw >> 8), 25,
-    static_cast<uint8_t>(battleEscaped), static_cast<uint8_t>(battleEscaped >> 8), 40,
-};
-
-void duelCaption(uint8_t feedback, uint24_t &address, uint8_t &width) {
-    address = 0;
-    width = 0;
-    if (feedback == 0 || feedback > kDuelCaptionCount) return;
-    const uint8_t *row =
-        kDuelCaptions + static_cast<uint16_t>(feedback - 1) * 3u;
-    address = static_cast<uint24_t>(0x010000u) |
-              static_cast<uint24_t>(pgm_read_byte(row)) |
-              (static_cast<uint24_t>(pgm_read_byte(row + 1)) << 8);
-    width = pgm_read_byte(row + 2);
-}
-
 // One signed damage figure: a dash then the number.
 void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
     Blit::fillRectInBounds(x, y + 2, 3, 1, WHITE);
@@ -239,7 +194,12 @@ void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
 // damage figures. The mock prints the player's outgoing damage first, so
 // damage[opponent] (dealt to the foe) precedes damage[player].
 void drawDuelFeedback(const BattleState &state) {
-    Blit::fillRectInBounds(0, 48, 128, 16, BLACK);
+    const duel::DrawLureResult &lure = duel::drawLureCache();
+    const bool namedHit =
+        state.feedback == static_cast<uint8_t>(duel::Feedback::Gathered) && lure.itemId != 255;
+    const uint8_t strip = namedHit ? 0 : state.feedback;
+    FX::readDataBytes(duelFooters + (uint16_t(strip) << 8),
+                      Arduboy2Base::sBuffer + 6 * 128, 256);
     if (state.reveal[0] != duel::NO_TYPE)
         drawDuelIcon(6, 50, state.reveal[0]);
     if (state.reveal[1] != duel::NO_TYPE)
@@ -247,23 +207,9 @@ void drawDuelFeedback(const BattleState &state) {
     if (state.reveal[0] != duel::NO_TYPE || state.reveal[1] != duel::NO_TYPE)
         drawDuelLabel(18, 51, duelVs, 10, false);
 
-    uint24_t caption = 0;
-    uint8_t width = 0;
-    duelCaption(state.feedback, caption, width);
-    // Packet P12: a non-terminal draw hit names the actual lure and its new
-    // stack count in the caption row (fixed lure label, count), cached
-    // by value at the result-entry transition -- the footer itself reads no
-    // metadata. A terminal hit keeps its outcome caption here; the draw_hit
-    // text pages that follow the dwell still report the retained lure.
-    const duel::DrawLureResult &lure = duel::drawLureCache();
-    const bool namedHit =
-        state.feedback == static_cast<uint8_t>(duel::Feedback::Gathered) &&
-        lure.itemId != 255;
     if (namedHit) {
         drawText(39, 48, lure.addr, item::ITEM_LABEL_WIDTH, 0);
         PpGlyph::number(119, 48, lure.count);
-    } else if (caption != 0) {
-        drawText(42, 48, caption, width, 0);
     }
 
     // A gather round deals no move damage to the foe, so its figure would

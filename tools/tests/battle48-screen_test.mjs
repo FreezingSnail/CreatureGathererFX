@@ -317,21 +317,13 @@ test('pinned label widths match authored text and source constants', () => {
 
   // Duel captions and centre/pick labels.
   const scene = read('src/engine/battle/BattleScene.cpp');
-  const captionBlock = scene.match(/const uint8_t kDuelCaptions\[[^\]]*\] PROGMEM = \{([\s\S]*?)\n\};/);
-  assert.ok(captionBlock, 'duel caption table present');
-  const duelCaptions = [...captionBlock[1].matchAll(
-    /static_cast<uint8_t>\((\w+)\), static_cast<uint8_t>\(\1 >> 8\), (\d+),/g)];
-  assert.equal(duelCaptions.length, 17, 'duel caption table has 17 entries');
-  for (const [, symbol, width] of duelCaptions) {
-    if (symbol === 'gather') {
-      assert.equal(Number(width), textWidth(authored('MenuStrings.gather')));
-      continue;
-    }
-    const [key, value] = entryOf(symbol);
-    assert.equal(Number(width), textWidth(value), `${key} caption width`);
-    assert.ok(42 + Number(width) <= WIDTH, `${key} caption fits beside the sprites`);
+  const stripCaptions = read('fxsprites.toml').split('[strings.duel_hud]')[1]
+    .match(/captions = \[([^\]]+)\]/)[1].match(/"([^"]+)"/g).map(s => s.slice(1,-1));
+  assert.equal(stripCaptions.length, 17);
+  for (const symbol of stripCaptions) {
+    const value = symbol === 'gather' ? authored('MenuStrings.gather') : entryOf(symbol)[1];
+    assert.ok(42 + textWidth(value) <= WIDTH, `${symbol} fits the strip`);
   }
-  assert.match(scene, /drawText\(42, 48, caption, width, 0\);/);
   assert.match(scene, /drawDuelLabel\(labelX, 53, duelSwap, 20, selected\);/);
   assert.match(scene, /drawDuelLabel\(48, 41, gather, 30, false\);/);
   assert.match(scene, /drawDuelLabel\(18, 51, duelVs, 10, false\);/);
