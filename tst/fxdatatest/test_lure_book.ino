@@ -1,5 +1,6 @@
 #include "harness/fx_globals.hpp"
 #include "fxtest.hpp"
+#include "src/engine/world/RegionCue.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/lib/FxRead.hpp"
@@ -29,6 +30,21 @@ void setup() {
     fxTestSetup();
     FxTest test;
     storeFresh();
+    RegionCue cue{};
+    cue.observe(0x6213); // reload indoors
+    test.expectEq(cue.remaining,uint8_t(0),F("initial region"));
+    cue.observe(0x4a4b); // door to Starter Town
+    test.expectEq(cue.remaining,uint8_t(48),F("arrival"));
+    cue.draw();
+    cue.observe(0x4a4a);
+    test.expectEq(cue.remaining,uint8_t(47),F("same region"));
+    FxReadCounter::resetFrame();
+    cue.observe(0x4a4a);
+    cue.draw();
+    test.expectEq(FxReadCounter::count(),uint8_t(0),F("steady region"));
+    cue.observe(0x4a47);
+    test.expectEq(cue.page,uint8_t(1),F("Meadow"));
+    test.expectEq(cue.remaining,uint8_t(48),F("new region"));
     const uint8_t additions[] = {0, 127, 0};
     for (uint8_t species : additions) {
         collectionMenuShowJoined(species);

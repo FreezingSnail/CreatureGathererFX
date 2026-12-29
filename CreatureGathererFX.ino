@@ -26,6 +26,7 @@
 #include "src/engine/draw.h"
 #include "src/vm/ScriptVm.hpp"
 #include "src/lib/FxReadCounter.hpp"
+#include "src/engine/world/RegionCue.hpp"
 // The generated authored presets are shared by the demo bootstraps and the
 // ordinary new-game start, so the header is always present.
 #include "src/engine/battle/BattlePresets.hpp"
@@ -222,6 +223,8 @@ uint8_t battleEdgeButtons() {
 
 } // namespace
 
+static RegionCue regionCue;
+
 void run() {
     switch (gameState.state) {
     case GameState_t::BATTLE:
@@ -251,6 +254,7 @@ void run() {
 #endif
     case GameState_t::WORLD:
         WorldEngine::runMap(worldState());
+        regionCue.observe(gameState.playerLocation);
         break;
     case GameState_t::SAVING:
         SaveController::advance();
@@ -308,6 +312,7 @@ uint8_t render() {
         }
         const uint8_t rowsRead = drawMapFast(worldState());
         drawPlayer(worldState());
+        regionCue.draw();
         LureZone::drawOverlay();
         LureStation::drawOverlay();
         FieldSource::drawOverlay();
