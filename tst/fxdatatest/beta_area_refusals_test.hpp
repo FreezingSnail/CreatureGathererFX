@@ -16,11 +16,13 @@
 #include "flag_operand.hpp"
 #include "src/engine/draw.h"
 
-// Captains are solid map artwork. GID 250 uses overwrite frame 249.
+// Trail captain at (191,18) combines actor GID 250 and floor GID 252.
+// Pin the expected composite independently of the rendered map word.
 static bool clubCaptainPixelsMatch(uint8_t screenX, uint8_t page0) {
+    constexpr uint16_t captainFrame = 566 - 1;
     for (uint8_t page = 0; page < 2; ++page) {
         uint8_t row[16];
-        FX::readDataBytes(tiles + 249u * 32u + page * 16u, row, sizeof(row));
+        FX::readDataBytes(tiles + captainFrame * 32u + page * 16u, row, sizeof(row));
         if (memcmp(row, Arduboy2Base::sBuffer + (page + page0) * 128 + screenX,
                    sizeof(row)) != 0) return false;
     }

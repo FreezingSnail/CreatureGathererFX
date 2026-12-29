@@ -311,7 +311,7 @@ inline void test_tiles(FxTest &test) {
     test.expectEq(TileProps::hasTileProp(wallWest, TileProps::PROP_WALKABLE), false,
                   F("west wall is blocked"));
     test.expectEq(TileProps::tileId(rawTileWordAt(76, 73)), 339, F("east wall beside Gran Dot"));
-    test.expectEq(TileProps::tileId(granDot), 54, F("Gran Dot raw tile id"));
+    test.expectEq(TileProps::tileId(granDot), 1008, F("Gran Dot raw tile id"));
     test.expectEq(TileProps::hasTileProp(granDot, TileProps::PROP_WALKABLE), false,
                   F("Gran Dot is blocked"));
     test.expectEq(TileProps::tileId(lureBox), 545, F("lure box raw tile id"));

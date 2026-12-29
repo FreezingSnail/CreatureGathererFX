@@ -38,13 +38,13 @@ inline uint16_t crc() {
 }
 // CRC-16/Modbus, initial 0xFFFF, captured from full-buffer SpritesU parity.
 // The second set draws the pool at GID 848. The third clips the final
-// white frame of the Market sheet against the screen edges.
+// Gran Dot composite against the screen edges.
 // Fractional-height glyph cases use the independent pixel reference
 // because the retired renderer discarded h < 8 (including the frame stride).
 const uint16_t drawCrcs[] PROGMEM = {
     54462,54462,54462,54462,54462,54462,54462,
     63019,44539,54712,28013,10907,40131,30847,
-    55553,44539,58685,37533,45721,26178,30847,
+    41940,44539,58685,7004,4430,39178,30847,
     62304,21188,13354,45998,19120,23821,29400,4863,48110,34405
 };
 const uint16_t rectCrcs[] PROGMEM = {45310,33433,2296,16460,26057};

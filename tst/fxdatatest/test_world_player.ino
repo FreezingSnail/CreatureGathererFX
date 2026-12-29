@@ -1,6 +1,7 @@
 #include "harness/fx_globals.hpp"
 #include "flag_operand.hpp"
 #include "src/engine/draw.h"
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/LureZone.hpp"
 #include "src/engine/world/StepEvent.hpp"
 #include "src/engine/world/TileProps.hpp"
@@ -334,8 +335,12 @@ void setup() {
         test.expectEq(static_cast<uint8_t>(LureZone::boxResult()),
                       static_cast<uint8_t>(LureZone::BoxResult::Stored),
                       F("P10 fresh confirm stores once"));
-        dialogMenu.clear(); // the chosen page is script-owned
         for (uint8_t i = 0; i < 2; ++i) holdFrame();
+        test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined,
+                      true, F("held A keeps profile"));
+        freshFrame(); // Dismiss the recruit profile before scripted movement.
+        test.expectEq(collectionMenuWorldOpen(), false, F("profile dismissed"));
+        dialogMenu.clear(); // the chosen page is script-owned
         test.expectEq(LureZone::pickerOpen(), false,
                       F("P11 commit closes the box"));
         test.expectEq(item::inventoryCount(LureZone::inventory(),
