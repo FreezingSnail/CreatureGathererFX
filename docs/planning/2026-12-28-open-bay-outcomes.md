@@ -119,3 +119,18 @@ Keep each ELF, data image and checkpoints together.
 
 A continuous unguided playthrough, physical controls, speaker checks and
 hardware timing remain unverified. Record new observations in the guide.
+
+## Two-loop listening pass
+
+I listened to 84.48 seconds of each score using the project's register-write
+preview with oscillator state carried across the repeat. At 42.24 seconds
+Overworld returns to the accented opening figure on beat. Shellstone Bay
+returns to the higher moving line over the same pulse. I heard no added
+silence, stutter or isolated click at either join. The bright attacks are
+also audible within each pass. This preview approximates the synth.
+Speaker balance and PWM noise still need the physical check in ccss.2.
+
+The separate AVR soak crossed two stream wraps per track with zero
+underruns. Consecutive wraps were 42,242 ms apart for Overworld and
+42,245 ms for Shellstone Bay. The audio suite covers Save pause and
+resume. The score change in 50efa96 leaves effect code and timing intact.
