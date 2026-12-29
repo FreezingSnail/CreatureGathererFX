@@ -350,7 +350,7 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     test.expectEq(collectionMenuWorldOpen(), false, F("root B closes the menu"));
 
-    // Mixed bag: four lures then one consumable.
+    // Scroll the four lures separately from the consumable.
     for (uint8_t id = 0; id < 4; ++id)
         item::inventoryAdd(bag, item::ItemKind::Lure, id, 1);
     item::inventoryAdd(bag, item::ItemKind::Consumable, 4, 1);
@@ -362,6 +362,7 @@ void menuRunWorld(FxTest &test) {
                   F("bag open caches illustration IDs"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag open is a transition"));
+    collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     FxReadCounter::resetFrame();
     for (uint8_t step = 0; step < 2; ++step)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
@@ -382,11 +383,10 @@ void menuRunWorld(FxTest &test) {
                   F("bag render reads no metadata"));
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
-    collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     collectionMenuWorldDraw(bag);
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     test.expectEq(collectionMenuWorldPage() == CollectionPage::Bag &&
-                  worldOverlayRows.bag.view.cursor == 4 && bag.consumables[4] == 1 &&
+                  worldOverlayRows.bag.view.cursor == 3 && bag.consumables[4] == 1 &&
                   FxReadCounter::count() == 0 && FxReadCounter::markUpdate() &&
                   FxReadCounter::renderExact(0), true, F("zoom back to BAG"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);

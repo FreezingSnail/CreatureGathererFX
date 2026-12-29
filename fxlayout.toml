@@ -414,3 +414,11 @@ source = { raw = "fxdata/generated/questStarts.bin" }
 [[entry]]
 name = "questEmpty"
 source = { raw = "fxdata/generated/questEmpty.bin" }
+
+[[entry]]
+name = "bagKeys"
+source = { raw = "fxdata/generated/bagKeys.bin" }
+
+[[entry]]
+name = "bagTabs"
+source = { raw = "fxdata/generated/bagTabs.bin" }

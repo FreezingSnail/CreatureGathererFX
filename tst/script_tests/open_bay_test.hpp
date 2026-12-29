@@ -535,6 +535,19 @@ inline void OpenBayTest(TestRunner &runner) {
             talk(x,y);
             favors.assert(count(),uint8_t(item::COUNT_MAX-1),"repeat visit");
         };
+        resetState(home);
+        talk(85,75);
+        talk(85,75);
+        talk(21,25);
+        favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), false, "unsealed parcel");
+        setFlagById(gameState,flag_windwatch_bram);
+        setFlagById(gameState,flag_signal_bell);
+        talk(29,55);
+        favors.assert(getFlagById(gameState,flag_zzz_cider_gil), true, "Gil seals parcel");
+        talk(21,25);
+        favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), true, "May receives parcel");
+        favors.assert(talk(85,75).find("May has my parcel.") != std::string::npos,
+                      true, "Tobin remembers delivery");
         check(21,25,12,"Sap lure!",flag_zzzzzzz_favor_sap,{flag_zzzzzzz_favor_packet,flag_zzz_cider_gil});
         check(193,109,14,"Honeycomb lure!",flag_zzzzzzz_favor_stores,{flag_zzzzzzz_favor_order,flag_zzzzz_voice_reserve});
         check(27,29,20,"Moonbloom lure!",flag_zzzzzzz_favor_moon,{flag_witness_p25,flag_zzzz_moon_cutting});

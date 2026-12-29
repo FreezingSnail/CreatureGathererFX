@@ -154,16 +154,16 @@ void InventoryMenuTest(TestSuite &suite) {
     worldInteractionFake::pickerButtons = INVENTORY_MENU_RIGHT;
     WorldEngine::runMap(worldState());
     inventoryMenuWorldDraw(LureZone::inventory());
-    test.assert(view.cursor, static_cast<uint8_t>(1), "right inspects the consumable");
+    test.assert(worldOverlayRows.bag.bagIds[0], uint8_t(3), "right opens Lures");
     worldInteractionFake::pickerButtons = INVENTORY_MENU_LEFT;
     WorldEngine::runMap(worldState());
-    test.assert(view.cursor, static_cast<uint8_t>(0), "left returns to the lure");
-    worldInteractionFake::pickerButtons = INVENTORY_MENU_RIGHT;
+    test.assert(worldOverlayRows.bag.bagIds[0], uint8_t(26), "left opens Items");
+    worldInteractionFake::pickerButtons = INVENTORY_MENU_A;
     WorldEngine::runMap(worldState());
     worldInteractionFake::pickerButtons = INVENTORY_MENU_B;
     WorldEngine::runMap(worldState());
     test.assert(inventoryMenuWorldOpen(), true, "B from zoom keeps the list open");
-    test.assert(view.cursor, static_cast<uint8_t>(1), "list retains the inspected item");
+    test.assert(view.cursor, uint8_t(0), "list retains the inspected item");
     inventoryMenuWorldDraw(LureZone::inventory());
     test.assert(FxReadCounter::count(), uint8_t(0), "list and zoom draw without metadata");
     test.assert(LureZone::inventory().consumables[4], static_cast<uint8_t>(3),

@@ -291,10 +291,10 @@
     "reward": "Sap lure",
     "steps": [
       ["flag_zzzzzzz_favor_packet", "Find Tobin in town", "on the east side."],
-      ["flag_zzz_cider_gil", "Visit Gil by the mill.", "Ask about the presses."],
+      ["flag_zzz_cider_gil", "Visit Gil by the mill.", "Get his wax seal."],
       ["flag_zzzzzzz_favor_sap", "Bring the sealed parcel", "to May in Huskfield."]
     ],
-    "done": ["Sap received.", "May sealed the packet."],
+    "done": ["Sap received.", "May received the parcel."],
     "portrait": "141-sap"
   },
   {

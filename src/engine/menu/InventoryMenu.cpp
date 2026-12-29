@@ -11,6 +11,7 @@
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/Text.hpp"
 #include "../../player/Player.hpp"
+#include "../../save/SaveFile.hpp"
 #include "../PpGlyph.hpp"
 #include "../../common.hpp"
 
@@ -67,6 +68,34 @@ __attribute__((noinline)) uint8_t quantity(const item::Inventory &inv, uint8_t i
     return index < kLureLabels
         ? item::inventorySpendableCount(inv, item::ItemKind::Lure, index)
         : inv.consumables[index - kLureLabels];
+}
+
+enum BagTab : uint8_t { Items, Lures, Keys };
+constexpr auto keyCount = (bagTabs - bagKeys) / (1536UL + 3);
+static_assert(keyCount > 0 && keyCount <= sizeof(InventoryMenu::bagIds) &&
+              bagTabs - bagKeys == keyCount * (1536UL + 3), "invalid key directory");
+constexpr uint24_t keyArt = bagKeys + 3 * keyCount;
+
+bool storyBit(uint8_t id) {
+    return id < sizeof(saveState.flags) * 8 && (saveState.flags[id >> 3] & (1u << (id & 7)));
+}
+
+void openBagTab(InventoryMenu &m, const item::Inventory &inv, uint8_t tab) {
+    m.view = {0, 3, 0, 0};
+    m.healMask = tab;
+    if (tab == Keys) {
+        for (uint8_t i = 0; i < keyCount; ++i) {
+            uint8_t flags[3];
+            FxRead::bytes(bagKeys + 3 * i, flags, sizeof(flags));
+            if (storyBit(flags[0]) && (flags[1] == 255 || storyBit(flags[1])) && !storyBit(flags[2]))
+                m.bagIds[m.view.itemCount++] = i;
+        }
+        FxReadCounter::transitionCurrent();
+        return;
+    }
+    const uint8_t end = tab == Items ? 30 : kLureLabels;
+    for (uint8_t i = tab == Items ? kLureLabels : 0; i < end; ++i)
+        if (quantity(inv, i)) m.bagIds[m.view.itemCount++] = i;
 }
 
 uint8_t buildHealMask(const item::Inventory &inv, uint8_t &reads,
@@ -184,14 +213,19 @@ bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventor
     InventoryMenu &m = worldOverlayRows.bag;
     if (!bagPage) {
         if (!(edges & INVENTORY_MENU_B) || !worldIdle) return false;
-        inventoryMenuOpen(m, inv);
+        openBagTab(m, inv, Items);
         bagPage = BagList;
     } else if (edges & INVENTORY_MENU_B) {
         --bagPage;
+    } else if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT)) {
+        uint8_t tab = m.healMask;
+        if (edges & INVENTORY_MENU_LEFT) tab = tab == Items ? Keys : tab - 1;
+        else tab = tab == Keys ? Items : tab + 1;
+        openBagTab(m, inv, tab);
+        bagPage = BagList;
     } else if (edges & INVENTORY_MENU_A) {
         if (m.view.itemCount) bagPage = BagZoom;
     } else {
-        if (bagPage == BagZoom) edges |= edges >> 4;
         if (edges & INVENTORY_MENU_UP) listViewMove(m.view, -1);
         else if (edges & INVENTORY_MENU_DOWN) listViewMove(m.view, 1);
     }
@@ -208,15 +242,17 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
     // by the first populated row. Zoom pages begin after 60 row strips.
     uint8_t i = zoom ? m.view.cursor : m.view.windowStart;
     if (!zoom)
-        FX::readDataBytes(kBagArt + 180u * 256u, Arduboy2Base::sBuffer, 1024);
+        FX::readDataBytes(bagTabs + (uint24_t(m.healMask) << 10), Arduboy2Base::sBuffer, 1024);
     for (uint8_t y = zoom ? 0 : 1; y < 4 && i < m.view.itemCount; ++y, ++i) {
         const uint8_t index = m.bagIds[i];
-        const uint8_t strip = zoom ? 60 + 4 * index
-                                   : index + (i == m.view.cursor ? 30 : 0);
-        FX::readDataBytes(kBagArt + (uint16_t(strip) << 8),
+        const bool key = m.healMask == Keys;
+        const uint8_t count = key ? keyCount : 30;
+        const uint8_t strip = zoom ? 2 * count + 4 * index
+                                   : index + (i == m.view.cursor ? count : 0);
+        FX::readDataBytes((key ? keyArt : kBagArt) + (uint16_t(strip) << 8),
                           Arduboy2Base::sBuffer + (uint16_t(y) << 8),
                           zoom ? 1024 : 256);
-        PpGlyph::number(113, zoom ? 2 : y * 16 + 5, quantity(inv, index));
+        PpGlyph::number(113, zoom ? 2 : y * 16 + 5, key ? 1 : quantity(inv, index));
         if (zoom) break;
     }
 }

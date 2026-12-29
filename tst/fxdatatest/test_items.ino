@@ -19,8 +19,8 @@ namespace items_read_test_detail {
 
 // Compare the illustration and name to the packed cart. The right gutter
 // contains the live quantity, so exclude it from the static-art comparison.
-bool bagPixels(uint8_t strip, uint8_t screenPage, uint8_t pages) {
-    uint24_t src = lureItemLabels + 30u * 160u + uint24_t(strip) * 256u;
+bool bagPixels(uint8_t strip, uint8_t screenPage, uint8_t pages, uint24_t base = lureItemLabels + 30u * 160u) {
+    uint24_t src = base + uint24_t(strip) * 256u;
     for (uint8_t page = 0; page < pages; ++page) {
         uint8_t bytes[16];
         for (uint8_t x = 0; x < 112; x += sizeof(bytes)) {
@@ -55,7 +55,7 @@ void bagPage(FxTest &test) {
     inventoryMenuWorldDraw(inv);
     test.expectEq(FxReadCounter::count(), 0, F("empty bag draw reads nothing"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("empty bag render reads no metadata"));
-    test.expectEq(bagPixels(180, 0, 2) && bagPixels(181, 2, 2), true, F("empty bag art"));
+    test.expectEq(bagPixels(0, 0, 8, bagTabs), true, F("empty bag art"));
     test.expectEq(static_cast<uint8_t>(inventoryMenuSelect(menu).kind),
                   static_cast<uint8_t>(MenuIntentKind::None), F("empty bag selects nothing"));
     inventoryMenuWorldInput(INVENTORY_MENU_A, false, inv);
@@ -65,8 +65,9 @@ void bagPage(FxTest &test) {
     item::inventoryAdd(inv, item::ItemKind::Lure, 11, 1);
     item::setHeldLure(11);
     inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
+    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
     inventoryMenuWorldDraw(inv);
-    test.expectEq(menu.view.itemCount == 0 && bagPixels(181, 2, 2), true, F("held only"));
+    test.expectEq(menu.view.itemCount == 0 && bagPixels(4, 0, 8, bagTabs), true, F("held only"));
     inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
     item::setHeldLure(255);
     item::inventoryClear(inv);
@@ -78,8 +79,10 @@ void bagPage(FxTest &test) {
 
     FxReadCounter::resetFrame();
     inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
-    test.expectEq(menu.view.rows == 3 && menu.view.itemCount == 5 &&
-                  menu.bagIds[4] == 26, true, F("three rows, five items"));
+    test.expectEq(menu.view.itemCount == 1 && menu.bagIds[0] == 26, true, F("item tab"));
+    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
+    test.expectEq(menu.view.rows == 3 && menu.view.itemCount == 4 &&
+                  menu.bagIds[3] == 3, true, F("four lures"));
     test.expectEq(FxReadCounter::count(), 0, F("bag open reads nothing"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("bag open is steady"));
     inventoryMenuWorldDraw(inv);
@@ -105,19 +108,15 @@ void bagPage(FxTest &test) {
     inventoryMenuWorldDraw(inv);
     test.expectEq(bagPixels(60 + 4 * 3, 0, 8) && bagDigit(2) == 0x749a,
                   true, F("zoom lure shows spendable one"));
-    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
+    inventoryMenuWorldInput(INVENTORY_MENU_LEFT, false, inv);
+    inventoryMenuWorldInput(INVENTORY_MENU_A, false, inv);
     inventoryMenuWorldDraw(inv);
     test.expectEq(bagPixels(60 + 4 * 26, 0, 8) && bagDigit(2) == 0x79ef,
                   true, F("zoom consumable shows nine"));
-    inventoryMenuWorldInput(INVENTORY_MENU_LEFT, false, inv);
-    inventoryMenuWorldDraw(inv);
-    test.expectEq(bagPixels(60 + 4 * 3, 0, 8), true, F("left restores lure"));
-    inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
     inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
     inventoryMenuWorldDraw(inv);
-    test.expectEq(inventoryMenuWorldOpen() && menu.view.windowStart == 2 &&
-                  menu.view.cursor == 4 && bagPixels(30 + 26, 6, 2) &&
-                  bagDigit(37) == 0x749a && bagDigit(53) == 0x79ef, true, F("B to list"));
+    test.expectEq(inventoryMenuWorldOpen() && menu.view.windowStart == 0 &&
+                  menu.view.cursor == 0 && bagPixels(30 + 26, 2, 2), true, F("B to list"));
     test.expectEq(inv.lures[3] == 2 && inv.consumables[4] == 9 &&
                   item::heldLure() == 3, true, F("zoom spends nothing"));
     test.expectEq(FxReadCounter::markUpdate() && FxReadCounter::renderExact(0) &&

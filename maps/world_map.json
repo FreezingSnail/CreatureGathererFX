@@ -67266,7 +67266,7 @@
    "id": 345,
    "x": 29,
    "y": 55,
-   "script": "on face; set flag_quest_start_03; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Take Caramel west.|Face the fir tree|by the basket.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Check the signs.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|Cider Cellar here.|Start both presses|before harvest!};"
+   "script": "on face; set flag_quest_start_03; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Wax seal for May.|Take Caramel west.|Face the fir tree.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Wax seal for May.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|My wax seals the|parcel for May.|Start both presses};"
   },
   {
    "id": 346,
@@ -68202,13 +68202,13 @@
    "id": 501,
    "x": 85,
    "y": 75,
-   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; say {Tobin here.|Seal this parcel|at the mill. Bring|it to Weaver May.};"
+   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; if flag_zzzzzzz_favor_sap say {Tobin here.|May has my parcel.}; if !flag_zzzzzzz_favor_sap say {Tobin here.|Gil seals parcels.|Take mine to May.};"
   },
   {
    "id": 502,
    "x": 21,
    "y": 25,
-   "script": "on face; set flag_quest_start_25; set flag_zzzzzzz_favor_order; say {Weaver May here.|Gus needs cider.|Open the reserve.|Tell Gus in town.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure!|Thank you!};"
+   "script": "on face; set flag_quest_start_25; set flag_zzzzzzz_favor_order; say {Weaver May here.|Gus needs cider.|Open the reserve.|Tell Gus in town.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Bag full.|Make room.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure!|Parcel delivered.};"
   },
   {
    "id": 503,
