@@ -3,6 +3,7 @@
 #include <avr/pgmspace.h>
 
 #include "../../common.hpp"
+#include "../../globals.hpp"
 #include "../../creature/LevelCurve.hpp"
 #include "../../creature/QuestCompanion.hpp"
 #include "../../save/SaveFile.hpp"
@@ -254,6 +255,11 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
         drawMenuFrame(lurePages, m.rootCursor + (audio::isMuted() ? 851 : 0));
         break;
     case Page::Joined: drawMenuFrame(lurePages, 9 + m.slotCursor); break;
+    case Page::Map:
+        drawMenuFrame(atlasPages, m.rowId[0]);
+        Blit::fillRectInBounds(m.rowId[1]-2, m.rowId[2]-2, 5, 5, BLACK);
+        Blit::fillRectInBounds(m.rowId[1]-1, m.rowId[2]-1, 3, 3, WHITE);
+        break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
         else drawMenuFrame(lurePages, 849 + m.feedback);
@@ -363,6 +369,9 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
         if (!inventoryMenuWorldOpen())
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Root);
         return true;
+    case Page::Map:
+        if (edges & INVENTORY_MENU_B) worldMenu.page = uint8_t(Page::Root);
+        return true;
     case Page::Quests: {
         const uint8_t index = worldMenu.view.cursor;
         if (edges & INVENTORY_MENU_B) {
@@ -429,6 +438,12 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
             worldMenu.page = static_cast<uint8_t>(CollectionPage::Closed);
         } else if (edges & INVENTORY_MENU_RIGHT) {
             audio::setMuted(!audio::isMuted());
+        } else if (edges & INVENTORY_MENU_LEFT) {
+            // Storage rows are reloaded on entry. Cache page and marker here.
+            const uint24_t tile = gameState.playerLocation;
+            FxRead::bytes(atlasIndex + (tile << 1) + tile, worldMenu.rowId, 3);
+            FxReadCounter::transitionExact(1);
+            worldMenu.page = uint8_t(Page::Map);
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.rootCursor > 0) --worldMenu.rootCursor;
         } else if (edges & INVENTORY_MENU_DOWN) {

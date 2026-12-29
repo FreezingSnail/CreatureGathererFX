@@ -96,7 +96,7 @@ const objectives=quests.map(({title,steps,reward})=>[title,reward,steps.map(([fl
   return [text.join(' '),...targets.values()];
 })]);
 const trainers=world.trainers.map(t=>[t.x,t.y,t.name]);
-const data={width,height,props:props.toString('base64'),terrain,hero,links,sites,boxes,services,notes,trainers,objectives};
+const data={regions:json('data/world-regions.json'),width,height,props:props.toString('base64'),terrain,hero,links,sites,boxes,services,notes,trainers,objectives};
 const template=fs.readFileSync(new URL('world-atlas.html',import.meta.url),'utf8');
 const page=template.replace('/* WORLD_DATA */',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
 function preserve(name,archive){

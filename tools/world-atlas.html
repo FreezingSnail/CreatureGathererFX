@@ -97,33 +97,7 @@ const props=atob(data.props),cell=(x,y)=>x<0||x>=256||y<0||y>=256?0:props.charCo
 const walk=(x,y)=>cell(x,y)&1;
 const dirs=[[0,-1],[1,0],[0,1],[-1,0]];
 // Name, crop, preferred landing. All coordinates are global tiles.
-const regions=[
- ['Starter Town',72,64,16,20,78,76],['Meadow',40,68,32,16,68,76],
- ['Shellstone Bay',16,68,24,16,30,76],['Orchard Hills',16,36,24,32,34,66],
- ['Huskfield Village',16,20,24,16,20,27],['River Forks',40,16,24,20,53,18],
- ['Dewcap Grove',64,20,24,16,73,26],['High Woods',88,20,24,16,92,29],
- ['Market gates',112,20,24,20,119,29],['Moss Hollow',136,20,24,20,150,37],
- ['Cliff Walk',136,40,24,24,150,41],['Grotto trail',136,64,24,20,138,80],
- ['Fossil Grotto',112,68,24,16,134,80],['Western islands',40,36,48,32,74,64],
- ['Eastern islands',88,40,48,28,99,50],['Saltwind Bridge',88,68,24,16,90,74],
- ['Market City',184,104,40,24,186,114],['Grand Museum',224,104,24,16,235,117],
- ['B1 · The Cuttings',176,144,24,16,187,157],['B2 · The Spillway',200,144,24,16,220,148],
- ['B3 · Crystal Hall',224,144,24,16,228,148],
- ['B4 · Crystal Beds',200,160,24,16,211,173],
- ['Market Tower',144,96,8,4,147,98],['Market shop',128,96,8,4,131,98],
- ['Sunken Works · Intake',8,106,36,20,13,124],['Sunken Works · Sluices',8,156,44,14,12,160],
- ['Sunken Works · Bell chamber',8,201,32,23,31,220],
- ['Rootheart · Taproot Fork',56,106,32,24,71,124],['Rootheart · Spore Galleries',64,138,16,48,75,142],
- ['Rootheart · Heartwood',56,201,32,23,61,218],
- ['Reliquary · Hall of Ribs',96,112,38,14,111,124],['Reliquary · Split Vault',136,106,34,23,162,123],
- ['Reliquary · Orrery',96,154,32,25,100,171],
- ['Echo Vault',128,132,26,6,132,136],
- ...['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Fossil'].map((town,i)=>
-   [town+' Club lobby',16+i*16,8,8,4,20+i*16,10]),
- ['Building interiors',16,96,136,4,19,98],
- ['Roadside rooms',8,128,160,32,17,136],['Geode chamber',144,154,16,14,151,165],['Side chambers',96,180,80,36,100,196],
- ['Trial rooms',184,16,48,60,191,24]
-];
+const regions=data.regions;
 const bay=['Open Bay',8,16,160,72,78,76],full=['Full game world',0,0,256,256,78,76];
 const find=name=>regions.find(r=>r[0]===name);
 const contains=([,l,t,w,h],u,v)=>u>=l&&u<l+w&&v>=t&&v<t+h;

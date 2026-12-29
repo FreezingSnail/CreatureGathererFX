@@ -40,6 +40,25 @@ void setup() {
         test.expectEq(collectionMenuWorldOpen(), false, F("profile returns"));
     }
     pressMenu(INVENTORY_MENU_B);
+    for (uint8_t step=0;step<3;++step) pressMenu(INVENTORY_MENU_DOWN);
+    const uint16_t locations[] = {uint16_t(0x4c4e), uint16_t(0x4c47), uint16_t(0x4c1e),
+                          uint16_t(0x0a14), uint16_t(0x6213), uint16_t(0x9de3),
+                          uint16_t(0x257c), uint16_t(0x3263), uint16_t(0x404a)};
+    for (uint16_t tile : locations) {
+        gameState.playerLocation = tile;
+        pressMenu(INVENTORY_MENU_LEFT);
+        test.expectEq(collectionMenuWorldPage()==CollectionPage::Map,true,F("map"));
+#if defined(FX_READ_COUNTER) || defined(DEBUG) || defined(TEST)
+        test.expectEq(FxReadCounter::count(),uint8_t(1),F("map lookup"));
+#endif
+        pressMenu(INVENTORY_MENU_A);
+        test.expectEq(FxReadCounter::count(),uint8_t(0),F("map steady"));
+        pressMenu(INVENTORY_MENU_B);
+        test.expectEq(collectionMenuWorldPage()==CollectionPage::Root,true,F("map return"));
+        test.expectEq(gameState.playerLocation,tile,F("map preserves position"));
+    }
+    test.expectEq(sameFrame(3),true,F("save cursor retained"));
+    for (uint8_t step=0;step<3;++step) pressMenu(INVENTORY_MENU_UP);
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Status,true,F("party status"));
     pressMenu(INVENTORY_MENU_B);

@@ -315,6 +315,14 @@ name = "lureNav"
 source = { raw = "fxdata/generated/lureNav.bin" }
 
 [[entry]]
+name = "atlasIndex"
+source = { raw = "fxdata/generated/atlasIndex.bin" }
+
+[[entry]]
+name = "atlasPages"
+source = { raw = "fxdata/generated/atlasPages.bin" }
+
+[[entry]]
 name = "lurePages"
 source = { raw = "fxdata/generated/lurePages.bin" }
 
