@@ -1,10 +1,10 @@
-import {decodePng} from '../creature-sprite-export.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {decodePng} from '../creature-sprite-export.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'data/npc-terrain-composites.json'), 'utf8'));
@@ -40,6 +40,56 @@ test('generated base, editor, and packed sheets match each other and source prop
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.match(result.stdout, /PASS: \d+ NPC placements use \d+ terrain composites/);
+});
+
+test('the scripted anchor gets its own GID while other GID 120 props keep their IDs', () => {
+  const anchor = manifest.anchor;
+  assert(anchor);
+  assert.equal(map.tiles[anchor.y][anchor.x], anchor.compositeGid);
+  assert.equal(anchor.sourceGid, 120);
+  assert.equal(anchor.originalUses, anchor.preservedOccurrences.length + 1);
+  assert.equal(map.tiles.flat().filter(gid => gid === 120).length, anchor.preservedOccurrences.length);
+  for (const p of anchor.preservedOccurrences)
+    assert.equal(map.tiles[p.y][p.x], 120, `shared GID 120 prop moved at ${p.x},${p.y}`);
+
+  const block = gid => tsx.match(new RegExp(`<tile id="${gid - 1}">([\\s\\S]*?)</tile>`))?.[1];
+  const normalize = value => value.replace(/<tile id="\d+">/, '<tile id="N">');
+  assert.equal(normalize(`<tile id="${anchor.sourceGid - 1}">${block(anchor.sourceGid)}</tile>`),
+    normalize(`<tile id="${anchor.compositeGid - 1}">${block(anchor.compositeGid)}</tile>`));
+
+  const rows = [
+    '......####......',
+    '.....#....#.....',
+    '.....#....#.....',
+    '.....#....#.....',
+    '......####......',
+    '.......##.......',
+    '...##########...',
+    '.......##.......',
+    '.......##.......',
+    '..##...##...##..',
+    '...##..##..##...',
+    '....##.##.##....',
+    '.....######.....',
+    '......####......',
+    '.......##.......',
+    '................',
+  ];
+  for (const [relative, index] of [
+    ['images/tiles.png', anchor.compositeGid - 1],
+    ['images/tiles_16x16.png', anchor.compositeGid - 1],
+    ['images/tiles-editor.png', anchor.compositeGid],
+  ]) {
+    const sheet = decodePng(fs.readFileSync(path.join(root, relative)));
+    const columns = sheet.width / 16;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const offset = ((Math.floor(index / columns) * 16 + y) * sheet.width +
+        (index % columns) * 16 + x) * 4;
+      const shade = rows[y][x] === '#' ? 0 : 255;
+      assert.deepEqual([...sheet.pixels.subarray(offset, offset + 4)], [shade, shade, shade, 255],
+        `${relative} anchor pixel ${x},${y}`);
+    }
+  }
 });
 
 test('every composite keeps the opaque pixels of its source character', () => {

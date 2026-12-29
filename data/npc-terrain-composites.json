@@ -1765,5 +1765,39 @@
       "backgroundGid": 389,
       "compositeGid": 552
     }
-  ]
+  ],
+  "anchor": {
+    "x": 30,
+    "y": 82,
+    "sourceGid": 120,
+    "compositeGid": 532,
+    "originalUses": 6,
+    "preservedOccurrences": [
+      {
+        "x": 27,
+        "y": 75
+      },
+      {
+        "x": 81,
+        "y": 97
+      },
+      {
+        "x": 14,
+        "y": 173
+      },
+      {
+        "x": 30,
+        "y": 175
+      },
+      {
+        "x": 28,
+        "y": 176
+      }
+    ],
+    "originalTileHashes": {
+      "base": "18dcb813b46918b3812c375010fcfeeb86be171952d32ef38521638cf12a5c91",
+      "editor": "18dcb813b46918b3812c375010fcfeeb86be171952d32ef38521638cf12a5c91",
+      "packed": "18dcb813b46918b3812c375010fcfeeb86be171952d32ef38521638cf12a5c91"
+    }
+  }
 }

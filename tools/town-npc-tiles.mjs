@@ -4,6 +4,7 @@
 // source frame, selected underfoot tile, map coordinate and composite GID.
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {decodePng, encodePng} from './creature-sprite-export.mjs';
 
 const mapPath = 'maps/world_map.json';
@@ -11,6 +12,24 @@ const tsxPath = 'maps/tiles.tsx';
 const manifestPath = 'data/npc-terrain-composites.json';
 const sourceGids = [54, 132, 149, 162, 225, 250, 269, 342, 78];
 const townGids = sourceGids.slice(0, 8);
+const anchorRows = [
+  '......####......',
+  '.....#....#.....',
+  '.....#....#.....',
+  '.....#....#.....',
+  '......####......',
+  '.......##.......',
+  '...##########...',
+  '.......##.......',
+  '.......##.......',
+  '..##...##...##..',
+  '...##..##..##...',
+  '....##.##.##....',
+  '.....######.....',
+  '......####......',
+  '.......##.......',
+  '................',
+];
 const isCheck = process.argv.includes('--check');
 const read = path => decodePng(fs.readFileSync(path));
 const mapText = fs.readFileSync(mapPath, 'utf8');
@@ -100,6 +119,51 @@ function makeManifest() {
 const hasManifest = fs.existsSync(manifestPath);
 const manifest = hasManifest ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : makeManifest();
 assert.equal(manifest.version, 1);
+const anchorPosition = {x: 30, y: 82, sourceGid: 120};
+const tileHash = (sheet, index) => {
+  const columns = sheet.width / 16;
+  const x = index % columns * 16, y = Math.floor(index / columns) * 16;
+  const bytes = Buffer.alloc(16 * 16 * 4);
+  for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+    const src = ((y + py) * sheet.width + x + px) * 4;
+    bytes.set(sheet.pixels.subarray(src, src + 4), (py * 16 + px) * 4);
+  }
+  return createHash('sha256').update(bytes).digest('hex');
+};
+const anchorWasPresent = Boolean(manifest.anchor);
+if (!anchorWasPresent) {
+  assert.equal(map.tiles[anchorPosition.y][anchorPosition.x], anchorPosition.sourceGid,
+    'scripted anchor source GID moved; rebase its coordinate intentionally');
+  const occupied = new Set([...map.tiles.flat(), ...manifest.pairs.map(p => p.compositeGid)]);
+  let compositeGid = 1008;
+  while (compositeGid > 0 && (occupied.has(compositeGid) || tileBlocks.has(compositeGid))) compositeGid--;
+  assert(compositeGid > 0, 'no free tile ID remains for the anchor');
+  const preservedOccurrences = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++)
+    if (map.tiles[y][x] === anchorPosition.sourceGid && (x !== anchorPosition.x || y !== anchorPosition.y))
+      preservedOccurrences.push({x, y});
+  manifest.anchor = {
+    ...anchorPosition,
+    compositeGid,
+    originalUses: preservedOccurrences.length + 1,
+    preservedOccurrences,
+    originalTileHashes: {
+      base: tileHash(baseSheet, anchorPosition.sourceGid - 1),
+      editor: tileHash(editorSheet, anchorPosition.sourceGid),
+      packed: tileHash(packedSheet, anchorPosition.sourceGid - 1),
+    },
+  };
+}
+assert.equal(manifest.anchor.x, anchorPosition.x);
+assert.equal(manifest.anchor.y, anchorPosition.y);
+assert.equal(manifest.anchor.sourceGid, anchorPosition.sourceGid);
+assert.equal(manifest.anchor.originalUses, manifest.anchor.preservedOccurrences.length + 1);
+assert.equal(map.tiles[manifest.anchor.y][manifest.anchor.x],
+  anchorWasPresent ? manifest.anchor.compositeGid : manifest.anchor.sourceGid,
+  'anchor map cell must be either the source or its recorded composite');
+for (const p of manifest.anchor.preservedOccurrences)
+  assert.equal(map.tiles[p.y][p.x], manifest.anchor.sourceGid, `shared GID 120 prop moved at ${p.x},${p.y}`);
+const anchorPlacement = {...manifest.anchor};
 const posKeys = new Set();
 for (const p of manifest.placements) {
   const key = `${p.x}:${p.y}`;
@@ -152,7 +216,15 @@ for (const pair of manifest.pairs) {
   putTile(packedSheet, pair.compositeGid - 1, tile);
   putTile(editorSheet, pair.compositeGid, tile);
 }
-const expectedMapText = patchMapCells(mapText, manifest.placements);
+const anchorTile = {width: 16, height: 16, pixels: new Uint8Array(16 * 16 * 4)};
+for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  const shade = anchorRows[y][x] === '#' ? 0 : 255;
+  anchorTile.pixels.set([shade, shade, shade, 255], (y * 16 + x) * 4);
+}
+putTile(baseSheet, manifest.anchor.compositeGid - 1, anchorTile);
+putTile(packedSheet, manifest.anchor.compositeGid - 1, anchorTile);
+putTile(editorSheet, manifest.anchor.compositeGid, anchorTile);
+const expectedMapText = patchMapCells(mapText, [...manifest.placements, anchorPlacement]);
 const expectedMap = JSON.parse(expectedMapText);
 for (const p of manifest.placements)
   assert.equal(expectedMap.tiles[p.y][p.x], p.compositeGid);
@@ -166,13 +238,19 @@ for (const pair of manifest.pairs) {
   assert.equal(normalize(destProps), normalize(sourceProps),
     `tile properties changed for composite GID ${pair.compositeGid}`);
 }
+{
+  const sourceProps = wantedBlocks.get(manifest.anchor.sourceGid) || '';
+  const destProps = wantedBlocks.get(manifest.anchor.compositeGid) || '';
+  const normalize = block => block.replace(/<tile id="\d+">/, '<tile id="N">');
+  assert.equal(normalize(destProps), normalize(sourceProps), 'anchor tile properties changed');
+}
 if (isCheck) {
   assert.equal(fs.readFileSync(mapPath, 'utf8'), expectedMapText, 'world map composite GIDs differ');
   const currentTsx = fs.readFileSync(tsxPath, 'utf8');
   assert.equal(currentTsx, expectedTsx(currentTsx, manifest), 'composite tile properties differ');
   for (const [path, sheet] of Object.entries(outputs)) {
     const current = read(path);
-    for (const pair of manifest.pairs) {
+    for (const pair of [...manifest.pairs, {compositeGid: manifest.anchor.compositeGid}]) {
       const index = path.endsWith('tiles-editor.png') ? pair.compositeGid : pair.compositeGid - 1;
       const columns = current.width / 16, x = index % columns * 16, y = Math.floor(index / columns) * 16;
       const expected = path.endsWith('tiles-editor.png') ? editorSheet : path.endsWith('tiles_16x16.png') ? packedSheet : baseSheet;
@@ -185,6 +263,12 @@ if (isCheck) {
       }
     }
   }
+  const actualAnchorUses = map.tiles.flat().filter(gid => gid === manifest.anchor.sourceGid).length;
+  assert.equal(actualAnchorUses, manifest.anchor.originalUses - 1,
+    'shared GID 120 occurrences changed beyond the scripted anchor');
+  assert.equal(tileHash(read('images/tiles.png'), manifest.anchor.sourceGid - 1), manifest.anchor.originalTileHashes.base);
+  assert.equal(tileHash(read('images/tiles-editor.png'), manifest.anchor.sourceGid), manifest.anchor.originalTileHashes.editor);
+  assert.equal(tileHash(read('images/tiles_16x16.png'), manifest.anchor.sourceGid - 1), manifest.anchor.originalTileHashes.packed);
   console.log(`PASS: ${manifest.placements.length} NPC placements use ${manifest.pairs.length} terrain composites; base/editor/packed parity and properties match.`);
 } else {
   fs.writeFileSync(mapPath, expectedMapText);
@@ -199,7 +283,7 @@ function expectedTsx(text, manifest) {
     .map(m => [Number(m[1]) + 1, m[0]]));
   const clones = [];
   const normalize = block => block.replace(/<tile id="\d+">/, '<tile id="N">');
-  for (const pair of manifest.pairs) {
+  for (const pair of [...manifest.pairs, manifest.anchor]) {
     const source = blocks.get(pair.sourceGid);
     const target = blocks.get(pair.compositeGid);
     if (!source) throw Error(`source GID ${pair.sourceGid} has no authored tile properties`);
