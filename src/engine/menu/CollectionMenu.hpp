@@ -8,6 +8,9 @@
 
 void drawMenuFrame(uint24_t base, uint16_t index);
 
+// Quest and key directories encode absent predicates as 255.
+bool storyBit(uint8_t id);
+
 class Player;
 
 // A four-row collection page over the stable 128-slot store: the ListView

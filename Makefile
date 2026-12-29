@@ -48,10 +48,10 @@ AVR_FXTEST_DUEL_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$
 # LureStation reads the actual packed cart rows instead of fixture
 # substitutions. Keep the duel compact profile and shipping arena symbols so
 # World.cpp links the same consumers as shipping.
-AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING
+AVR_FXTEST_PROD_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) $(BATTLE_AUTO_REPLACE_FLAGS) -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING -DCGFX_VM_CART_PROFILE
 AVR_FXTEST_PROD_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_PROD_CPP_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS) -fipa-pta"
 AVR_FXTEST_DUNGEON_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_FXTEST_CPP_FLAGS) -DCGFX_DUNGEON_DEMO $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_FXTEST_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
@@ -71,7 +71,7 @@ AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-
 AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp -fno-shrink-wrap -fno-tree-loop-ivcanon
 AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(if $(filter 1,$(AUDIO)),$(AVR_FX_SIZE_FLAGS) $(AVR_AUDIO_FLAGS))" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
-	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS)"
+	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS) -fipa-pta"
 # Mini keeps its original link flags (no FX-only link flag).
 AVR_MINI_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \

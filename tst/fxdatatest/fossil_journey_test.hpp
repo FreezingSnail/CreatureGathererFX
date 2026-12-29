@@ -324,6 +324,7 @@ bool keepFieldOffer(uint8_t lure) {
            item::heldLure() == lure &&
            pressA() && LureStation::page() == LureStation::Page::Choice &&
            pressA() && !LureStation::active() && LureStation::openOverlay() &&
+           pressA() && collectionMenuWorldPage() == CollectionPage::Joined &&
            pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
 }
 
@@ -391,6 +392,58 @@ __attribute__((noinline)) bool winClub(uint8_t lobbyX, uint8_t row, uint8_t lead
     return pressA() && leaveClub(lobbyX, uint8_t(outside), uint8_t(outside >> 8));
 }
 
+__attribute__((noinline)) bool followTo(const uint8_t *route, uint16_t destination) {
+    return followJourney(route) && WorldEngine::location() == destination;
+}
+
+__attribute__((noinline)) bool pressTo(uint16_t destination) {
+    return pressA() && WorldEngine::location() == destination;
+}
+
+__attribute__((noinline)) bool reachCliff() {
+    return followTo(R_C_BOSS_TUNNEL, at(146, 56)) &&
+           followTo(R_C_TUNNEL_CROSS, at(137, 80));
+}
+
+__attribute__((noinline)) bool verifyFieldOffer(uint8_t lure, uint8_t teeth,
+                                               uint8_t slot, uint8_t row) {
+    face(Direction::UP);
+    return keepFieldOffer(lure) && lureCount(ITEM5) == 1 &&
+           lureCount(TOOTH) == teeth && lureCount(ITEM2) == 0 &&
+           occupiedRecords() == slot + 1 && recordBelongs(slot, row, 14);
+}
+
+__attribute__((noinline)) bool fossilWildAt(uint8_t x) {
+    const battle::BattleState &wild = battleSession().state();
+    return gameState.state == GameState_t::BATTLE &&
+           WorldEngine::location() == at(x, 77) && battleSession().isActive() &&
+           !wild.trainer && wild.gatherable && wild.active[1].id == 59 &&
+           wild.active[1].level == 14;
+}
+
+__attribute__((noinline)) bool fossilProgressIntact() {
+    return allRegions() && player.coins == 37 && lureCount(ITEM5) == 1 &&
+           lureCount(ITEM2) == 1 && item::heldLure() == LureStation::LURE_NONE &&
+           !LureStation::active() && LureStation::boxFrameForSite(STATION6) == 4 &&
+           occupiedRecords() == 3;
+}
+
+// Keep the wire-format scratch buffer local to the checkpoint verification.
+__attribute__((noinline)) bool checkpointIntact(uint8_t savedHP) {
+    SaveFile &snap = saveState;
+    uint8_t wire[86] = {};
+    const bool loaded = saveFileLoad(snap);
+    saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
+    return loaded && snap.playerLocation == at(127, 80) &&
+          snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
+          snap.coins == 37 &&
+          wire[0] == 127 && wire[1] == 80 &&
+          wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
+          wire[24] == 0 && wire[25] == 1 && wire[35] == savedHP &&
+          wire[49 + ITEM5] == 1 &&
+          wire[49 + ITEM2] == 1 && wire[85] == 37;
+}
+
 inline void test_fossil_journey(FxTest &test) {
     bool ok = true;
 
@@ -429,7 +482,7 @@ inline void test_fossil_journey(FxTest &test) {
     }
     ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
     face(Direction::UP);
-    ok &= pressA() && gameState.playerLocation == at(35,98);
+    ok &= pressTo(at(35,98));
     JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
@@ -448,7 +501,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // starter
 
     face(Direction::DOWN);
-    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok = pressTo(at(83,73));
     ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
     JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
@@ -457,7 +510,7 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // t24
 
     // The cape pier serves Market City only after its captain.
-    ok = followJourney(MARKET_LOCK) && gameState.playerLocation == at(83, 80) &&
+    ok = followTo(MARKET_LOCK, at(83, 80)) &&
          !getFlagById(gameState, flag_market_complete) && pressA() &&
          gameState.playerLocation == at(83, 80) && dialogMenu.peek() &&
          pressA() && !dialogMenu.peek() && followJourney(BACK_TO_BAY) &&
@@ -469,12 +522,12 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     ok &= winClub(36, 88, 43, 8, 13, at(36, 81), 0x1B);
     ok &= walkRoute(ROUTE(R_BAY_OUT), at(28, 37)) &&
-          pressA() && WorldEngine::location() == at(28, 34);
+          pressTo(at(28, 34));
     JOURNEY_CHECK(ok); // t25
 
     ok = walkRoute(ROUTE(R_HUSK_FORKS), at(62, 30));
     rngSeed(MISS_SEED);
-    ok &= followJourney(FORKS_LOCK) && gameState.playerLocation == at(52, 35) &&
+    ok &= followTo(FORKS_LOCK, at(52, 35)) &&
           !getFlagById(gameState, flag_fossil_complete) && pressA() &&
           dialogMenu.peek() && gameState.playerLocation == at(52, 35) &&
           pressA() && !dialogMenu.peek() && followJourney(FORKS_RETURN) &&
@@ -483,7 +536,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26), at(32, 26));
     ok &= winClub(52, 38, 9, 10, 15, at(32, 26), 0x3B);
     ok &= walkRoute(ROUTE(R_BOSS26_FORKS), at(62, 30)) &&
-          pressA() && WorldEngine::location() == at(65, 30);
+          pressTo(at(65, 30));
     JOURNEY_CHECK(ok); // t26
 
     ok = walkRoute(ROUTE(R_DEW_WOODS), at(110, 28));
@@ -491,43 +544,41 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     ok &= winClub(68, 15, 35, 12, 17, at(69, 30), 0x7B);
     ok &= walkRoute(ROUTE(R_BOSS_WOODS), at(110, 28)) &&
-          pressA() && WorldEngine::location() == at(113, 28);
+          pressTo(at(113, 28));
     JOURNEY_CHECK(ok); // t27
 
-    ok = followJourney(R_A5_MOSS) && WorldEngine::location() == at(150, 38);
-    ok &= followJourney(R_MOSS_BOSS) && WorldEngine::location() == at(220, 109);
+    ok = followTo(R_A5_MOSS, at(150, 38));
+    ok &= followTo(R_MOSS_BOSS, at(220, 109));
     ok &= winClub(84, 49, 55, 14, 19, at(220, 109), 0xFB);
-    ok &= followJourney(R_BOSS_MOSS) && WorldEngine::location() == at(150, 38) &&
-          pressA() && WorldEngine::location() == at(150, 41) &&
+    ok &= followTo(R_BOSS_MOSS, at(150, 38)) &&
+          pressTo(at(150, 41)) &&
           !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t28+A6
 
     // --- A6 approach to locked Cliff Walk crossing at (137,80) --------------
-    ok = followJourney(R_A6_ENTRY_T29) && WorldEngine::location() == at(235, 151);
-    ok &= followJourney(R_C_BOSS_TUNNEL) && WorldEngine::location() == at(146, 56) &&
-          followJourney(R_C_TUNNEL_CROSS) && WorldEngine::location() == at(137, 80);
-    ok &= pressA() && WorldEngine::location() == at(137, 80) &&
+    ok = followTo(R_A6_ENTRY_T29, at(235, 151));
+    ok &= reachCliff();
+    ok &= pressTo(at(137, 80)) &&
           dialogMenu.peek() && !getFlagById(gameState, flag_crystal_complete);
     pressA();
-    ok &= followJourney(R_C_CROSS_BOSS) && WorldEngine::location() == at(235, 151);
+    ok &= followTo(R_C_CROSS_BOSS, at(235, 151));
     JOURNEY_CHECK(ok); // cliff<>
 
     // --- captain 29 row 29 victory once, then unlocked A7 entry ------------
     ok = winClub(100, 10, 49, 18, 21, at(235, 151), 0x1FB);
-    ok &= followJourney(R_C_BOSS_TUNNEL) && WorldEngine::location() == at(146, 56) &&
-          followJourney(R_C_TUNNEL_CROSS) && WorldEngine::location() == at(137, 80) &&
-          pressA() && WorldEngine::location() == at(134, 80) &&
+    ok &= reachCliff() &&
+          pressTo(at(134, 80)) &&
           getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // t29+A7>>
 
     // --- ungated return (135,80)->(138,80), sealed A8 boundary --------------
     ok = walk(Direction::RIGHT, 1) &&
          WorldEngine::location() == at(135, 80) &&
-         pressA() && WorldEngine::location() == at(138, 80) &&
+         pressTo(at(138, 80)) &&
          !getFlagById(gameState, flag_fossil_complete);
     ok &= walk(Direction::LEFT, 1) &&
           WorldEngine::location() == at(137, 80) &&
-          pressA() && WorldEngine::location() == at(134, 80);
+          pressTo(at(134, 80));
     ok &= a7ScriptsOnlyExpected();
     JOURNEY_CHECK(ok); // return+A8
 
@@ -549,17 +600,11 @@ inline void test_fossil_journey(FxTest &test) {
     setFlagById(gameState, flag_zzz_tools_rod);
     setFlagById(gameState, flag_zzz_tools_brush);
     ok = walkRoute(ROUTE(R_A7_FISH), at(125, 79));
-    face(Direction::UP);
-    ok &= keepFieldOffer(ITEM5) && lureCount(ITEM5) == 1 &&
-          lureCount(TOOTH) == 1 && lureCount(ITEM2) == 0 &&
-          occupiedRecords() == 2 && recordBelongs(1, 3, 14);
+    ok &= verifyFieldOffer(ITEM5, 1, 1, 3);
     JOURNEY_CHECK(ok); // lake fish
 
     ok = walkRoute(ROUTE(R_A7_FOSSIL), at(118, 77));
-    face(Direction::UP);
-    ok &= keepFieldOffer(TOOTH) && lureCount(ITEM5) == 1 &&
-          lureCount(TOOTH) == 0 && lureCount(ITEM2) == 0 &&
-          occupiedRecords() == 3 && recordBelongs(2, 5, 14);
+    ok &= verifyFieldOffer(TOOTH, 0, 2, 5);
     JOURNEY_CHECK(ok); // ammonite
 
     // --- dry wild patch battle and production GATHER ------------------------
@@ -567,10 +612,7 @@ inline void test_fossil_journey(FxTest &test) {
     rngSeed(HIT_SEED);
     walk(Direction::RIGHT, 1);
     const battle::BattleState &wild = battleSession().state();
-    ok &= gameState.state == GameState_t::BATTLE &&
-          WorldEngine::location() == at(120, 77) &&
-          battleSession().isActive() && !wild.trainer && wild.gatherable &&
-          wild.active[1].id == 59 && wild.active[1].level == 14 &&
+    ok &= fossilWildAt(120) &&
           wild.gather.drawItem == ITEM2 && wild.gather.drawChance == 50;
     rngSeed(HIT_SEED);
     ok &= battleSession().submitIntent({MenuIntentKind::Gather, 0}) &&
@@ -603,7 +645,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= WorldEngine::location() == at(219, 51) &&
           getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);
-    ok &= pressA() && WorldEngine::location() == at(219, 51) &&
+    ok &= pressTo(at(219, 51)) &&
           dialogMenu.peek() && dialogTextHasPrefix("Grotto cleared") &&
           getFlagById(gameState, flag_fossil_complete);
     pressA();
@@ -627,15 +669,14 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= WorldEngine::location() == at(127, 80) &&
           static_cast<uint8_t>(LureStation::page()) ==
               static_cast<uint8_t>(LureStation::Page::Reveal);
-    uint8_t s0 = 0, s1 = 0, s2 = 0;
-    uint24_t n0 = 0, n1 = 0, n2 = 0;
-    LureZone::boxOfferName(0, s0, n0);
-    LureZone::boxOfferName(1, s1, n1);
-    LureZone::boxOfferName(2, s2, n2);
-    ok &= static_cast<uint8_t>(LureStation::page()) ==
-              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-          s0 == 44 && s1 == 84 && s2 == 42 &&
-          n0 != 0 && n1 != 0 && n2 != 0;
+    static const uint8_t expected[] PROGMEM = {44, 84, 42};
+    for (uint8_t row = 0; row < sizeof(expected); ++row) {
+        uint8_t species = 0;
+        uint24_t name = 0;
+        LureZone::boxOfferName(row, species, name);
+        ok &= species == pgm_read_byte(expected + row) && name != 0;
+    }
+    ok &= LureStation::page() == LureStation::Page::Reveal;
     menuEdge(B_BUTTON);
     ok &= !LureStation::openOverlay() && !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE && lureCount(ITEM5) == 1;
@@ -646,31 +687,16 @@ inline void test_fossil_journey(FxTest &test) {
     player.creatureHPs[0] = savedHP;
     player.coins = 37;
     ok = menuSave();
-    SaveFile &snap = saveState;
-    uint8_t wire[86] = {};
-    ok &= saveFileLoad(snap);
-    saveFileEncode(snap, 0, wire, offsetof(SaveFile, progress));
-    ok &= snap.playerLocation == at(127, 80) &&
-          snap.flags[0] == 0xFB && snap.flags[1] == 0x07 &&
-          snap.coins == 37 &&
-          wire[0] == 127 && wire[1] == 80 &&
-          wire[2] == 0xFB && wire[3] == 0x07 && wire[4] == 0x30 &&
-          wire[24] == 0 && wire[25] == 1 && wire[35] == savedHP &&
-          wire[49 + ITEM5] == 1 &&
-          wire[49 + ITEM2] == 1 && wire[85] == 37;
+    ok &= checkpointIntact(savedHP);
     JOURNEY_CHECK(ok); // save
     ok = rebootLoad();
     StoreRecord lead = {};
-    ok &= WorldEngine::location() == at(127, 80) && allRegions() &&
+    ok &= WorldEngine::location() == at(127, 80) &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
-          player.coins == 37 && lureCount(ITEM5) == 1 &&
-          lureCount(ITEM2) == 1 && item::heldLure() == LureStation::LURE_NONE &&
-          !LureStation::active() &&
+          fossilProgressIntact() &&
           static_cast<uint8_t>(LureStation::phase(STATION6)) ==
               static_cast<uint8_t>(LureStation::Phase::Empty) &&
-          LureStation::boxFrameForSite(STATION6) == 4 &&
-          occupiedRecords() == 3 &&
           recordBelongs(1, 3, 14) && recordBelongs(2, 5, 14) &&
           storeRead(storePartySlot(0), lead) && lead.id == 0;
     JOURNEY_CHECK(ok); // reload restores inventory with no active visit
@@ -682,10 +708,7 @@ inline void test_fossil_journey(FxTest &test) {
     const battle::BattleState &recover = battleSession().state();
     const uint8_t foeId = recover.active[1].id;
     const uint8_t foeLevel = recover.active[1].level;
-    ok &= gameState.state == GameState_t::BATTLE &&
-          WorldEngine::location() == at(122, 77) &&
-          battleSession().isActive() && !recover.trainer &&
-          recover.gatherable && foeId == 59 && foeLevel == 14;
+    ok &= fossilWildAt(122);
     player.creatureHPs[0] = 1;
     exitBattle();
     gameState.state = GameState_t::WORLD;
@@ -693,12 +716,8 @@ inline void test_fossil_journey(FxTest &test) {
     worldFrame(0, 0);
     ok &= gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(114, 10) && dialogMenu.peek() &&
-          player.creatureHPs[0] == player.party[0].hp && allRegions() &&
-          player.coins == 37 && lureCount(ITEM5) == 1 &&
-          lureCount(ITEM2) == 1 && item::heldLure() == LureStation::LURE_NONE &&
-          !LureStation::active() &&
-          LureStation::boxFrameForSite(STATION6) == 4 &&
-          occupiedRecords() == 3;
+          player.creatureHPs[0] == player.party[0].hp &&
+          fossilProgressIntact();
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
@@ -724,9 +743,9 @@ inline void test_fossil_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // A1 intact
 
     // Visit the western islands, then sail from River Forks to Grotto and back.
-    ok = followJourney(GROTTO_REVISIT) && gameState.playerLocation == at(113, 80) &&
+    ok = followTo(GROTTO_REVISIT, at(113, 80)) &&
          walk(Direction::LEFT, 1) && gameState.playerLocation == at(112, 80) &&
-         pressA() && gameState.playerLocation == at(52, 34) && allRegions() &&
+         pressTo(at(52, 34)) && allRegions() &&
          !LureStation::active() &&
          item::heldLure() == LureStation::LURE_NONE;
     JOURNEY_CHECK(ok); // Grotto return

@@ -110,6 +110,32 @@ int8_t BattleMenu::duelCursor() const {
     return static_cast<int8_t>(cursor_);
 }
 
+// Only the two player bench rows are needed here. Preserve original
+// party slot numbers even when the active or a fainted slot comes first.
+void BattleMenu::beginParty(const BattleState &state) {
+    ::new (static_cast<void *>(&payload_.party)) PartyPayload;
+    PartyPayload &party = payload_.party;
+    party.count = 0;
+    const uint8_t active = state.activeSlot[0];
+    uint8_t reads = 0;
+    for (uint8_t i = 0; i < PARTY_ROWS && i + 1 < state.partyCount[0]; ++i) {
+        const BenchSlot &member = state.bench[0][i];
+        if (!member.hp) continue;
+        const uint8_t row = party.count++;
+        party.slots[row] = i + (i >= active);
+        if (member.id < Creature::SPECIES_COUNT) {
+            cacheCreatureName(party.names[row], party.widths[row], member.id);
+            ++reads;
+        } else {
+            party.names[row] = 0;
+            party.widths[row] = 0;
+        }
+    }
+    FxReadCounter::transitionExact(reads);
+    cursor_ = 0;
+    flags_ |= PARTY_READY;
+}
+
 void BattleMenu::beginParty(const battle::BattleView &view) {
     ::new (static_cast<void *>(&payload_.party)) PartyPayload{};
     const uint8_t player = static_cast<uint8_t>(battle::Side::Player);
@@ -141,18 +167,20 @@ bool BattleMenu::partyPending() const {
 MenuIntent BattleMenu::update(uint8_t buttons) {
     const uint8_t page = flags_ & PAGE_MASK;
 
-    if (page == PAGE_DUEL_PICK) {
-        const uint8_t count = static_cast<uint8_t>(
-            payload_.options + payload_.swap + payload_.wait);
-        const uint8_t bounded = count == 0 ? 1 : count;
-        if (buttons & (NAV_LEFT | NAV_UP))
-            cursor_ = cursor_ == 0 ? static_cast<uint8_t>(bounded - 1)
-                                   : static_cast<uint8_t>(cursor_ - 1);
-        else if (buttons & (NAV_RIGHT | NAV_DOWN)) {
-            const uint8_t next = static_cast<uint8_t>(cursor_ + 1);
-            cursor_ = next >= bounded ? 0 : next;
+    // Both circular rows navigate before evaluating the button edge.
+    // WAIT keeps the pick row nonempty, ITEMS keeps the action row nonempty.
+    if (page == PAGE_DUEL_PICK || page == PAGE_DUEL_ACTION) {
+        const uint8_t count = page == PAGE_DUEL_PICK
+            ? payload_.options + payload_.swap + payload_.wait
+            : actionRowCount(flags_);
+        if (buttons & (NAV_LEFT | NAV_UP)) {
+            if (!cursor_) cursor_ = count;
+            --cursor_;
+        } else if (buttons & (NAV_RIGHT | NAV_DOWN)) {
+            if (++cursor_ >= count) cursor_ = 0;
         }
-
+    }
+    if (page == PAGE_DUEL_PICK) {
         if (buttons & EDGE_B) {
             // Every duel offers ITEMS on the B page, so B always opens it.
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) |
@@ -181,16 +209,6 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
     }
 
     if (page == PAGE_DUEL_ACTION) {
-        const uint8_t rows = actionRowCount(flags_);
-        if (rows > 1) {
-            if (buttons & (NAV_UP | NAV_LEFT))
-                cursor_ = cursor_ == 0 ? static_cast<uint8_t>(rows - 1)
-                                       : static_cast<uint8_t>(cursor_ - 1);
-            else if (buttons & (NAV_DOWN | NAV_RIGHT)) {
-                const uint8_t next = static_cast<uint8_t>(cursor_ + 1);
-                cursor_ = next >= rows ? 0 : next;
-            }
-        }
         if (buttons & EDGE_B) {
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) | PAGE_DUEL_PICK);
             cursor_ = 0;

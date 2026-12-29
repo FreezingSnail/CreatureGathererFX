@@ -246,6 +246,15 @@ bool rebootLoad() {
 
 #include "journey_routes.hpp"
 
+__attribute__((noinline)) bool sixCaptainsCleared() {
+    return getFlagById(gameState, flag_beta_complete) &&
+          getFlagById(gameState, flag_shellstone_complete) &&
+          getFlagById(gameState, flag_huskfield_complete) &&
+          getFlagById(gameState, flag_dewcap_complete) &&
+          getFlagById(gameState, flag_market_complete) &&
+          getFlagById(gameState, flag_crystal_complete);
+}
+
 inline void test_crystal_journey(FxTest &test) {
     bool ok = true;
 
@@ -586,12 +595,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= WorldEngine::location() == at(235, 151) &&
           getFlagById(gameState, flag_gift) &&
           getFlagById(gameState, flag_started) &&
-          getFlagById(gameState, flag_beta_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_market_complete) &&
-          getFlagById(gameState, flag_crystal_complete) &&
+          sixCaptainsCleared() &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
           player.coins == 37 &&
@@ -626,12 +630,7 @@ inline void test_crystal_journey(FxTest &test) {
          WorldEngine::location() == at(150, 40) &&
          pressA() && WorldEngine::location() == at(150, 37) &&
          !dialogMenu.peek() &&
-         getFlagById(gameState, flag_beta_complete) &&
-         getFlagById(gameState, flag_shellstone_complete) &&
-         getFlagById(gameState, flag_huskfield_complete) &&
-         getFlagById(gameState, flag_dewcap_complete) &&
-         getFlagById(gameState, flag_market_complete) &&
-         getFlagById(gameState, flag_crystal_complete);
+         sixCaptainsCleared();
     JOURNEY_CHECK(ok); // return A5
 
     // --- defeat recovery to Starter Town (78,76) ----------------------------
@@ -654,12 +653,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           WorldEngine::location() == at(98, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
-          getFlagById(gameState, flag_beta_complete) &&
-          getFlagById(gameState, flag_shellstone_complete) &&
-          getFlagById(gameState, flag_huskfield_complete) &&
-          getFlagById(gameState, flag_dewcap_complete) &&
-          getFlagById(gameState, flag_market_complete) &&
-          getFlagById(gameState, flag_crystal_complete) &&
+          sixCaptainsCleared() &&
           player.coins == 37 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM11) == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&

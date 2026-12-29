@@ -265,6 +265,16 @@ void winTrainer(uint8_t id, uint8_t level) {
 
 #include "journey_routes.hpp"
 
+__attribute__((noinline)) bool marketProgressIntact() {
+    return getFlagById(gameState, flag_gift) &&
+          getFlagById(gameState, flag_started) &&
+          captainsCleared(5) &&
+          player.coins == 37 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
+          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
+          !LureStation::active() && item::heldLure() == LureStation::LURE_NONE;
+}
+
 inline void test_market_journey(FxTest &test) {
     bool ok = true;
 
@@ -622,15 +632,9 @@ inline void test_market_journey(FxTest &test) {
     ok = rebootLoad();
     StoreRecord reloaded = {};
     ok &= WorldEngine::location() == at(220, 109) &&
-          getFlagById(gameState, flag_gift) &&
-          getFlagById(gameState, flag_started) &&
-          captainsCleared(5) &&
+          marketProgressIntact() &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
-          player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
-          !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           occupiedRecords() == 2 && recordsOfSpecies(56) == 1 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
@@ -668,13 +672,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(82, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
-          getFlagById(gameState, flag_gift) &&
-          getFlagById(gameState, flag_started) &&
-          captainsCleared(5) &&
-          player.coins == 37 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM5) == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
-          !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
+          marketProgressIntact() &&
           occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
     pressA();
     ok &= !dialogMenu.peek();

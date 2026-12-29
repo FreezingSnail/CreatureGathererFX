@@ -50,6 +50,7 @@ class BattleMenu {
 
     // CHANGE transition: caches up to two living bench rows for switching.
     void beginParty(const battle::BattleView &view);
+    void beginParty(const BattleState &state);
     bool partyPending() const;
     MenuIntent update(uint8_t freshButtonEdges);
     void draw() const;

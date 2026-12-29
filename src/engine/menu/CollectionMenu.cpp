@@ -18,6 +18,9 @@
 #include "../../audio/Audio.hpp"
 #include "../PpGlyph.hpp"
 #include "InventoryMenu.hpp"
+#include "../world/RegionCue.hpp"
+
+RegionCue regionCue;
 
 extern Player player;
 
@@ -25,6 +28,10 @@ extern Player player;
 void drawMenuFrame(uint24_t base, uint16_t index) {
     FX::readDataBytes(base + (static_cast<uint24_t>(index) << 10),
                       Arduboy2Base::sBuffer, 1024);
+}
+
+bool storyBit(uint8_t id) {
+    return id < sizeof(saveState.flags) * 8 && (saveState.flags[id >> 3] & (1u << (id & 7)));
 }
 
 namespace {
@@ -111,7 +118,7 @@ void drawSections(const CollectionMenu &m) {
     }
 }
 
-__attribute__((noinline)) void drawGuide(const CollectionMenu &m) {
+void drawGuide(const CollectionMenu &m) {
     const bool swap = m.page == uint8_t(Page::Party);
     const uint8_t section = swap ? 2 : m.page - uint8_t(Page::Book);
     const bool party = section == 2;
@@ -188,14 +195,14 @@ bool openQuest(uint8_t index) {
     for (uint8_t i = 1; i < questStride; ++i) {
         const uint8_t id = row[i];
         if (id == 255) break;
-        if (id >= STORY_FLAG_BYTES * 8 || !(saveState.flags[id >> 3] & (1u << (id & 7)))) {
+        if (!storyBit(id)) {
             completed = false;
             break;
         }
         ++card;
     }
     const uint8_t start = questStartBit + index;
-    if (!completed && !(saveState.flags[start >> 3] & (1u << (start & 7)))) return false;
+    if (!completed && !storyBit(start)) return false;
     worldMenu.page = uint8_t(Page::Quests);
     worldMenu.view.cursor = index;
     worldMenu.slotCursor = card;
@@ -225,7 +232,7 @@ void collectionMenuOpenStorage() {
     collectionMenuOpen(worldMenu);
 }
 
-void collectionMenuOpen(CollectionMenu &m) {
+__attribute__((noinline)) void collectionMenuOpen(CollectionMenu &m) {
     m.view.rows = kVisibleRows;
     m.view.windowStart = 0;
     m.view.cursor = 0;
@@ -256,9 +263,9 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
         break;
     case Page::Joined: drawMenuFrame(lurePages, 9 + m.slotCursor); break;
     case Page::Map:
-        drawMenuFrame(atlasPages, m.rowId[0]);
-        Blit::fillRectInBounds(m.rowId[1]-2, m.rowId[2]-2, 5, 5, BLACK);
-        Blit::fillRectInBounds(m.rowId[1]-1, m.rowId[2]-1, 3, 3, WHITE);
+        drawMenuFrame(atlasPages, regionCue.page);
+        Blit::fillRectInBounds(regionCue.x-2, regionCue.y-2, 5, 5, BLACK);
+        Blit::fillRectInBounds(regionCue.x-1, regionCue.y-1, 3, 3, WHITE);
         break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
@@ -439,10 +446,7 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
         } else if (edges & INVENTORY_MENU_RIGHT) {
             audio::setMuted(!audio::isMuted());
         } else if (edges & INVENTORY_MENU_LEFT) {
-            // Storage rows are reloaded on entry. Cache page and marker here.
-            const uint24_t tile = gameState.playerLocation;
-            FxRead::bytes(atlasIndex + (tile << 1) + tile, worldMenu.rowId, 3);
-            FxReadCounter::transitionExact(1);
+            regionCue.observe(gameState.playerLocation);
             worldMenu.page = uint8_t(Page::Map);
         } else if (edges & INVENTORY_MENU_UP) {
             if (worldMenu.rootCursor > 0) --worldMenu.rootCursor;

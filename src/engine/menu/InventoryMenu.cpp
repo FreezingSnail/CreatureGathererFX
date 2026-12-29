@@ -1,4 +1,5 @@
 #include "InventoryMenu.hpp"
+#include "CollectionMenu.hpp"
 
 #include <avr/pgmspace.h>
 #include <string.h>
@@ -76,10 +77,6 @@ static_assert(keyCount > 0 && keyCount <= sizeof(InventoryMenu::bagIds) &&
               bagTabs - bagKeys == keyCount * (1536UL + 3), "invalid key directory");
 constexpr uint24_t keyArt = bagKeys + 3 * keyCount;
 
-bool storyBit(uint8_t id) {
-    return id < sizeof(saveState.flags) * 8 && (saveState.flags[id >> 3] & (1u << (id & 7)));
-}
-
 void openBagTab(InventoryMenu &m, const item::Inventory &inv, uint8_t tab) {
     m.view = {0, 3, 0, 0};
     m.healMask = tab;
@@ -144,7 +141,7 @@ void inventoryMenuOpenHeal(InventoryMenu &m, const item::Inventory &inv) {
     FxReadCounter::transitionExact(reads);
 }
 
-void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t delta) {
+__attribute__((noinline)) void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t delta) {
     const uint8_t before = m.view.windowStart;
     listViewMove(m.view, delta);
     // Only a scrolled window changes which names are visible.
@@ -218,9 +215,8 @@ bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventor
     } else if (edges & INVENTORY_MENU_B) {
         --bagPage;
     } else if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT)) {
-        uint8_t tab = m.healMask;
-        if (edges & INVENTORY_MENU_LEFT) tab = tab == Items ? Keys : tab - 1;
-        else tab = tab == Keys ? Items : tab + 1;
+        uint8_t tab = m.healMask + ((edges & INVENTORY_MENU_LEFT) ? 2 : 1);
+        if (tab >= 3) tab -= 3;
         openBagTab(m, inv, tab);
         bagPage = BagList;
     } else if (edges & INVENTORY_MENU_A) {
@@ -241,8 +237,7 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
     // The final page is the empty list backdrop. Its message is covered
     // by the first populated row. Zoom pages begin after 60 row strips.
     uint8_t i = zoom ? m.view.cursor : m.view.windowStart;
-    if (!zoom)
-        FX::readDataBytes(bagTabs + (uint24_t(m.healMask) << 10), Arduboy2Base::sBuffer, 1024);
+    if (!zoom) drawMenuFrame(bagTabs, m.healMask);
     for (uint8_t y = zoom ? 0 : 1; y < 4 && i < m.view.itemCount; ++y, ++i) {
         const uint8_t index = m.bagIds[i];
         const bool key = m.healMask == Keys;
@@ -341,7 +336,7 @@ void shopMenuOpen(uint8_t shopId) {
     FxReadCounter::transitionCurrent();
 }
 
-void shopMenuInput(uint8_t edges) {
+__attribute__((noinline)) void shopMenuInput(uint8_t edges) {
     InventoryMenu &m = worldOverlayRows.bag;
     if (edges & INVENTORY_MENU_B) {
         m.healMask = 0;

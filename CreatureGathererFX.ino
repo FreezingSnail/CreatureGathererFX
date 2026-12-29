@@ -223,7 +223,6 @@ uint8_t battleEdgeButtons() {
 
 } // namespace
 
-static RegionCue regionCue;
 
 void run() {
     switch (gameState.state) {
@@ -263,6 +262,7 @@ void run() {
 }
 
 uint8_t render() {
+    uint8_t rowsRead = 0;
     // drawScriptText(1);
 
     switch (gameState.state) {
@@ -289,13 +289,7 @@ uint8_t render() {
                                   battleSession().result().flags, battleSession().resultSpecies());
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
-#if CGFX_DIALOG_QUEUE_ENABLED
-        // Packet P08: battle-owned script pages (dialogMenu is global, never
-        // the overlaid world slot) paint over the duel footer while showing;
-        // raster transfer only, no metadata read on this frame.
-        if (dialogMenu.peek()) dialogMenu.drawPopMenu();
-#endif
-        return 0;
+        break;
     }
     case GameState_t::WORLD:
     {
@@ -307,31 +301,25 @@ uint8_t render() {
         }
         if (WorldEngine::showingOpening() && dialogMenu.peek()) {
             drawMenuFrame(openingScene, 0);
-            dialogMenu.drawPopMenu();
-            return 0;
+        } else {
+            rowsRead = drawMapFast(worldState());
+            drawPlayer(worldState());
+            regionCue.draw();
+            LureZone::drawOverlay();
+            LureStation::drawOverlay();
+            FieldSource::drawOverlay();
+            drawShopMenu();
         }
-        const uint8_t rowsRead = drawMapFast(worldState());
-        drawPlayer(worldState());
-        regionCue.draw();
-        LureZone::drawOverlay();
-        LureStation::drawOverlay();
-        FieldSource::drawOverlay();
-        drawShopMenu();
-#if CGFX_DIALOG_QUEUE_ENABLED
-        if (dialogMenu.peek()) dialogMenu.drawPopMenu();
-#endif
-        return rowsRead;
+        break;
     }
     case GameState_t::SAVING:
         SaveController::drawStatus();
         return 0;
     }
-    // if (dialogMenu.peek()) {
-    //     dialogMenu.drawPopMenu();
-    // } else {
-    //     menu.printMenu(engine);
-    // }
-    return 0;
+    // Battle and world share the dialog queue. drawPopMenu checks peek()
+    // before reading a panel, including on the opening frame.
+    dialogMenu.drawPopMenu();
+    return rowsRead;
 }
 
 void loop() {

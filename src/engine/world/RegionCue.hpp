@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stddef.h>
 #include "../../common.hpp"
 #include "../../lib/FxRead.hpp"
 
@@ -8,17 +9,21 @@
 // on new game or save load, without inventing a crossing.
 struct RegionCue {
     uint16_t tile;
-    uint8_t page;
+    // The atlas stores each tile as a contiguous page and marker triple.
+    uint8_t page, x, y;
     uint8_t remaining;
 
     void observe(uint16_t destination) {
         if (tile == destination) return;
         const uint24_t offset = destination;
-        const uint8_t next = FxRead::indexed8(atlasIndex + (offset << 1) + offset, 0);
+        const uint8_t previous = page;
+        static_assert(offsetof(RegionCue, y) == offsetof(RegionCue, page) + 2,
+                      "atlas point layout");
+        FxRead::bytes(atlasIndex + (offset << 1) + offset,
+                      reinterpret_cast<uint8_t *>(this) + offsetof(RegionCue, page), 3);
         FxReadCounter::transitionExact(1);
-        if (tile && next != page) remaining = 48;
+        if (tile && previous != page) remaining = 48;
         tile = destination;
-        page = next;
     }
 
     // Map frames begin with a full-width name strip. Overlay before dialogs,
@@ -30,3 +35,5 @@ struct RegionCue {
                           Arduboy2Base::sBuffer, 128);
     }
 };
+
+extern RegionCue regionCue;

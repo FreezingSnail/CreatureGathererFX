@@ -26,7 +26,7 @@ uint8_t duelChart[TYPE_COUNT * TYPE_COUNT];
 // unpacks it: type1 keeps primary order in out[0], the secondary nibble is
 // already collapsed/absent when 15, and NONE yields NO_TYPE.
 namespace duel {
-uint8_t activeTypes(uint8_t pair, uint8_t *out)
+__attribute__((noinline)) uint8_t activeTypes(uint8_t pair, uint8_t *out)
 {
     const uint8_t first = pair & 0x0F;
     const uint8_t second = pair >> 4;
@@ -154,7 +154,7 @@ void BattleSession::setRng(Rng rng)
 }
 #endif
 
-void BattleSession::resetCursor(SessionPhase phase)
+__attribute__((noinline)) void BattleSession::resetCursor(SessionPhase phase)
 {
     cursor_.playerAction = skipAction();
     cursor_.next = 0;
@@ -406,7 +406,8 @@ bool BattleSession::submitIntent(MenuIntent intent)
         return submitPlayerAction(action);
     }
 
-#if !CGFX_BATTLE_AUTO_REPLACE
+// Duel always promotes during resolution and never enters Replacement.
+#if !CGFX_BATTLE_AUTO_REPLACE && !defined(CGFX_DUEL_BATTLE)
     if (cursor_.phase == SessionPhase::Replacement &&
         needsReplacement(Side::Player) &&
         intent.kind == MenuIntentKind::SelectParty) {
@@ -517,7 +518,6 @@ bool BattleSession::duelResolveRound()
         return false;
 
     const BattleAction playerAction = cursor_.playerAction;
-    bool playerGathering = false;
 
     // Escape is a wild-only action (the menu already withholds it from
     // trainers). It is immediate and cancels the pending round.
@@ -537,52 +537,18 @@ bool BattleSession::duelResolveRound()
         return true;
     }
 
-    duel::Action playerDuel = {duel::ActionKind::Wait, duel::NO_SLOT};
-    switch (playerAction.kind) {
-    case ActionKind::Gather:
-        // Gather availability is a wild-encounter rule; the menu gates it, so a
-        // trainer/gatherable-less gather is a no-op rather than a legacy call.
-        // The roll and any grant already happened on the acceptance frame
-        // (submitPlayerAction); a round without that accepted attempt (the
-        // pending byte still None) never rolls or grants here.
-        if (state_.trainer || !state_.gatherable ||
-            duelGatherAttempt_ == static_cast<uint8_t>(GatherAttempt::None))
-            return false;
-        playerGathering = true;
-        break;
-    case ActionKind::UseItem:
-        // The accepted heal lands here, before the opponent's committed action,
-        // and the player spends the round without an attack. The stack was
-        // already taken once on the Choice transition; only the clamped restore
-        // remains.
-        {
-            Combatant &hero = state_.active[playerSide];
-            const uint16_t healed =
-                static_cast<uint16_t>(hero.hp) + duelItemHeal_;
-            hero.hp = healed > hero.maxHp ? hero.maxHp
-                                          : static_cast<uint8_t>(healed);
-        }
-        break;
-    case ActionKind::Attack: {
-        // playerAction.index is the pick-row option index (a set mask bit in
-        // ascending type order); reject an index past the option count.
-        if (playerAction.index >= duelUsableOptionCount(state_, playerSide))
-            return false;
-        playerDuel = {duel::ActionKind::Attack, playerAction.index};
-        break;
-    }
-    case ActionKind::Switch:
-        playerDuel = {duel::ActionKind::Switch, playerAction.index};
-        break;
-    case ActionKind::Skip:
-        playerDuel = {duel::ActionKind::Wait, duel::NO_SLOT};
-        break;
-    default:
-        return false;
+    // submitIntent validated the pick against this active member and
+    // submitPlayerAction committed the gather roll or heal. No side acts
+    // during concealment. Only attack and switch use the submitted index.
+    const bool playerGathering = playerAction.kind == ActionKind::Gather;
+    if (playerAction.kind == ActionKind::UseItem) {
+        Combatant &hero = state_.active[playerSide];
+        const uint16_t healed = static_cast<uint16_t>(hero.hp) + duelItemHeal_;
+        hero.hp = healed > hero.maxHp ? hero.maxHp : static_cast<uint8_t>(healed);
     }
 
     const duel::Action opponentDuel = duelCommittedOpponent_;
-    const bool playerSwitch = playerDuel.kind == duel::ActionKind::Switch;
+    const bool playerSwitch = playerAction.kind == ActionKind::Switch;
     const bool opponentSwitch = opponentDuel.kind == duel::ActionKind::Switch;
 
     // Remember outgoing original slots so a swap-KO can revert to them.
@@ -593,15 +559,15 @@ bool BattleSession::duelResolveRound()
     // Switches use the setup-owned transition so the incoming member's moves
     // load at the transition boundary, then default wins read the new types.
     if (playerSwitch &&
-        !applySwitch(state_, Side::Player, playerDuel.index, false, result_))
+        !applySwitch(state_, Side::Player, playerAction.index, false, result_))
         return false;
     if (opponentSwitch &&
         !applySwitch(state_, Side::Opponent, opponentDuel.index, false, result_))
         return false;
 
     uint8_t attackType[2] = {duel::NO_TYPE, duel::NO_TYPE};
-    if (playerDuel.kind == duel::ActionKind::Attack)
-        attackType[playerSide] = duelOptionType(state_, playerSide, playerDuel.index);
+    if (playerAction.kind == ActionKind::Attack)
+        attackType[playerSide] = duelOptionType(state_, playerSide, playerAction.index);
     if (opponentDuel.kind == duel::ActionKind::Attack)
         attackType[opponentSide] =
             duelOptionType(state_, opponentSide, opponentDuel.index);
@@ -668,6 +634,7 @@ bool BattleSession::duelResolveRound()
     // ordinary KO promotes the first living original slot. A scratch result
     // keeps the atomic round facts from being overwritten by the transition.
     ActionResult promotion;
+    uint8_t defeated = 0;
     for (uint8_t side = 0; side < 2; ++side) {
         if (state_.active[side].hp != 0) continue;
         // The outgoing member was alive on entry and benched before damage.
@@ -675,6 +642,8 @@ bool BattleSession::duelResolveRound()
             ? outgoing[side] : firstLiveBenchSlot(static_cast<Side>(side));
         if (target != 255)
             applySwitch(state_, static_cast<Side>(side), target, true, promotion);
+        else
+            defeated |= uint8_t(1u << side);
     }
 
     // P11 retired the guided deposit acquisition and timed flee:
@@ -693,17 +662,12 @@ bool BattleSession::duelResolveRound()
     result_.gatherAttempt = playerGathering
         ? static_cast<GatherAttempt>(duelGatherAttempt_)
         : GatherAttempt::None;
-    const bool playerAlive = !sideDefeated(state_, Side::Player);
-    const bool opponentAlive = !sideDefeated(state_, Side::Opponent);
-    if (!playerAlive && !opponentAlive) {
+    // The promotion search already determined whether each KO had a
+    // living reserve. A side without a KO still has its active member.
+    if (defeated) {
         state_.over = true;
-        result_.outcome = Outcome::Draw;
-    } else if (!opponentAlive) {
-        state_.over = true;
-        result_.outcome = Outcome::Win;
-    } else if (!playerAlive) {
-        state_.over = true;
-        result_.outcome = Outcome::Lose;
+        result_.outcome = defeated == 3 ? Outcome::Draw :
+                          defeated == 1 ? Outcome::Lose : Outcome::Win;
     }
     // A terminal outcome owns the footer caption so the result is never hidden:
     // win/defeat/draw/flee and a successful acquisition replace the round
@@ -753,31 +717,19 @@ bool BattleSession::advance()
     // The transition fires exactly on the frame the counter decrements to zero,
     // giving exactly DUEL_CONCEAL_TICKS concealed updates and DUEL_RESULT_TICKS
     // result updates.
-    if (cursor_.phase == SessionPhase::Concealed) {
-        if (cursor_.next > 0) {
-            --cursor_.next;
-            if (cursor_.next == 0) duelResolveRound(); // -> SessionPhase::Result
-        }
-        return false;
-    }
-    if (cursor_.phase == SessionPhase::Result) {
-        if (cursor_.next > 0) {
-            --cursor_.next;
-            if (cursor_.next == 0) {
-                if (result_.outcome != Outcome::None || state_.over) {
-                    syncPlayerHp();
-                    cursor_.phase = SessionPhase::Terminal;
-                } else {
-                    // The duel auto-promoted any KO before the dwell, so a
-                    // non-terminal round returns straight to a fresh Choice
-                    // (not the legacy Ready state). The round counter advances
-                    // once per fresh choice.
-                    ++state_.round;
-                    resetCursor(SessionPhase::Choice);
-                }
-            }
-        }
-        return false;
+    const bool concealed = cursor_.phase == SessionPhase::Concealed;
+    if (!concealed && cursor_.phase != SessionPhase::Result) return false;
+    if (!cursor_.next || --cursor_.next) return false;
+
+    if (concealed) {
+        duelResolveRound();
+    } else if (result_.outcome != Outcome::None || state_.over) {
+        syncPlayerHp();
+        cursor_.phase = SessionPhase::Terminal;
+    } else {
+        // Auto-promotion completed before the result dwell.
+        ++state_.round;
+        resetCursor(SessionPhase::Choice);
     }
     // The duel has no sequential resolver/AI/status/PP loop to fall through to.
     return false;
@@ -826,7 +778,7 @@ bool BattleSession::isActive() const
 
 bool BattleSession::awaitingReplacement() const
 {
-#if CGFX_BATTLE_AUTO_REPLACE
+#if CGFX_BATTLE_AUTO_REPLACE || defined(CGFX_DUEL_BATTLE)
     return false;
 #else
     return cursor_.phase == SessionPhase::Replacement &&
