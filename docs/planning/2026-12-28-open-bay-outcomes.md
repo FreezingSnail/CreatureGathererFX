@@ -117,7 +117,7 @@ basic lure zero for two incidental gifts where the development VM supports
 random gifts. Terrain composites and generated addresses depend on the map.
 Keep each ELF, data image and checkpoints together.
 
-A continuous unguided playthrough, physical controls, speaker checks and
+A continuous unguided human playthrough, physical controls, speaker checks and
 hardware timing remain unverified. Record new observations in the guide.
 
 ## Two-loop listening pass
@@ -145,3 +145,90 @@ virtual device with the packaged ELF and data. After two simulated seconds
 with buttons released, all 19 were in world mode at the catalog coordinates,
 including both postgame islands. This checks spawn state. Route progression
 and save recovery are covered by the device suites.
+
+## Fresh profiles in packaged v15 (.43)
+
+An independent agent used the Ardens core and watched the display without
+the guide. It chose the first route from prompts, then replayed the opening
+on two more blank profiles. The packaged HEX SHA-256 was
+`42112af23523ed730847b16f590d1b4333ad41eef71886372bd977b710a93df5`.
+The ELF and data hashes are above. Each tap lasted 65 ms with 110 ms released.
+
+From spawn, head southeast to the guide. Tap A through the escort, walk
+north into East House and use A at the box. Press Down zero, one or two
+times and confirm with A. Dismiss the profile and the next text with fresh
+presses. The prompt about B opening actions appears while text still owns
+the buttons. B appeared unresponsive until the text was dismissed. Use B
+then Left for the map. Walk west to the sign and use A facing north at
+the left machine inside Rest House. The sign and “Party rested” confirmed
+the destination. The westward box hint drew attention away from the parcel.
+All three profiles saw “Gil seals parcels. Take mine to May” twice.
+The player thought Gil was speaking and kept looking for Tobin. Checking
+world script 501 afterwards confirmed this was Tobin and the first talk
+already set the parcel flag. The nearby crossing still said “Closed”.
+
+The wild battle warned that Gather can miss and the foe still replies.
+All three showed “Drew Acorn” with one in the bag.
+With Squibblesnail and Squid the route reached a Skittercrab offer at the
+box and the #004 profile. Skittercrab was still trading blows on the same
+input sequence. It lost the wild battle and returned to the healer.
+The other two lost to Scout Wren. Wait for the battle result before
+walking to the box.
+
+### State checks independent of the screen observations
+
+- The packed script and starter journey tests check one starter lure,
+  no second grant on repeat, consumption on selection, one stored partner
+  and persistence of the parcel after Save. The lure station test checks
+  that recruitment takes the stored count to two.
+- The defeat script heals and issues one recovery message. The device
+  journey checks dismissal and return to (78,76). The Shellstone journey
+  uses a queued trainer win to verify the Trail flag without a Bay win,
+  duplicate record or second XP award.
+- The Open Bay script tests check both piers under all four flag combinations.
+  At (76,82) Trail opens passage to (21,74).
+  At (83,80) try the other crossing. Trail alone leaves it locked until
+  Market City opens passage to (124,37).
+- The clinic tests cover wrong order, five ordered pads and a clean repeat.
+  Wrong order gives no medicine. A clean run sets a separate best flag
+  that survives later mistakes. See `tst/script_tests/open_bay_test.hpp`
+  and `tst/fxdatatest/shellstone_journey_test.hpp`.
+
+### Trail clear and clinic attempt
+
+The independent Squibblesnail run followed the mill hint along the south
+bank. Before victory the clinic said “Beat the Trail captain first”.
+After losing to Pip, the tester visited Collection, chose Skittercrab
+with Down and A, and confirmed the empty party slot. The rematch went
+to the player. The captain's second opponent then won. “Party recovered /
+Try again” appeared in Rest House with both partners restored.
+
+I replayed this route from blank in the same core and continued with
+emulator snapshots for retries. I consulted the battle rules and checked
+the ferry scripts for coordinates. No save or battle result was injected.
+The stronger two-member party still lost. The following inputs worked.
+
+1. In the grass by the box, use B then A to Gather against Bell. After
+   drawing its lure, use B, Down twice and A to escape. Face the box,
+   press A and confirm Bell. Use Collection to put it in slot three.
+2. Follow the south bank west to the trophy door. Go north through
+   the trial and up the narrow passage above Pip. Face the captain and
+   press A. The party was Squibblesnail Lv5, Skittercrab Lv7 and Bell Lv3.
+3. Confirm the opening attack with A each round. Once the opponent
+   switched to the water creature, use Down and A for Swap, then
+   Down and A to bring in Bell. Move Right twice to select the leaf
+   each round. Finish with the default attack after the opposing switch.
+   The win displayed “Trail cleared / Cross west to Bay”.
+4. Exit south through the lobby. Walk north into the heart building
+   northeast of the trophy door. Stepping on a pad displayed “Five marked
+   pads / Follow them east” and “Avoid diamonds / for Swift Steps”.
+   The live test stopped at the rules. The separate tests cover rewards.
+5. At each Starter Town pier, walk down the dock, face right at the
+   boat and press A. On the pre-win snapshot the west boat said “Win on
+   the Trail”. After victory it landed in Shellstone Bay. The east boat
+   said “Clear Market City” both times.
+
+The independent tester found the captain unaided. Winning took a separate
+assisted retry. The Skittercrab and Squid starts were checked through the
+opening and recovery only. No human run or hardware listening pass has
+been reported. Those remain open in ccss.1 and ccss.2.
