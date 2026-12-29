@@ -420,6 +420,17 @@ void consumePendingMirror() {
     worldFrame();
 }
 
+void dismissJoinedCard(Test &test, uint8_t edge) {
+    test.assert(collectionMenuWorldPage(), CollectionPage::Joined,
+                "a stored creature opens its Compendium card");
+    menuFrame(0);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Joined,
+                "the joined card waits for a fresh button edge");
+    menuFrame(edge);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Closed,
+                "a fresh button closes the joined card");
+}
+
 // P11 box exchange from the open picker: A previews the cursor lure, A
 // opens confirmation, a fresh A commits exactly once (one lure spent, one
 // creature stored).
@@ -658,6 +669,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     flow.assert(LureZone::pickerCount(), static_cast<uint8_t>(1),
                 "the picker lists the seeded lure");
     boxCommitFromPicker(flow);
+    dismissJoinedCard(flow, INVENTORY_MENU_A);
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                      LURE_TIER1_TYPE0),
                 static_cast<uint8_t>(0), "the exchange consumes exactly one lure");
@@ -1417,6 +1429,7 @@ inline void P11RouteSuite(TestRunner &runner) {
                 "exactly one record exists");
     boot.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
                 "the choice queues no battle");
+    dismissJoinedCard(boot, INVENTORY_MENU_B);
     fxDataFake::dataBase = savedBase;
     memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
 
@@ -1480,6 +1493,7 @@ inline void P11RouteSuite(TestRunner &runner) {
     fxDataFake::dataBase = savedBase;
     memcpy(fxDataFake::dataBytes, savedBytes, sizeof(savedBytes));
     recruit.assert(player.party[0].occupied(), true, "starter present");
+    dismissJoinedCard(recruit, INVENTORY_MENU_A);
 
     // A real ordinary gather against a 75% row grants exactly one lure.
     installBetaDrawPair(0, 1, 75);
@@ -1524,6 +1538,7 @@ inline void P11RouteSuite(TestRunner &runner) {
     recruit.assert(static_cast<uint8_t>(LureZone::boxResult()),
                    static_cast<uint8_t>(LureZone::BoxResult::Stored),
                    "the drawn lure recruits");
+    dismissJoinedCard(recruit, INVENTORY_MENU_B);
     recruit.assert(LureZone::pickerOpen(), false,
                    "the recruit transition closes");
     recruit.assert(item::inventoryCount(player.inventory,
@@ -1571,6 +1586,7 @@ inline void P11RouteSuite(TestRunner &runner) {
                         "the loop's starter stores");
         starters.assert(static_cast<uint8_t>(player.party[0].id),
                         starterIds[choice], "the chosen starter is installed");
+        dismissJoinedCard(starters, INVENTORY_MENU_A);
         // The authored chosen body sets the stage flag; mirror it here.
         setFlagById(gameState, flag_started);
         // Boss face: the real record gates gift->starter and returns Train

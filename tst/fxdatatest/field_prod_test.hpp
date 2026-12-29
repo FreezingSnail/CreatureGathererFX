@@ -7,6 +7,7 @@
 // JournalBlocked with SAVE/retry, and explicit reload persistence. Fixture
 // suites check input transitions. Here each selected visitor is compared
 // directly with its packed row before storing it.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -238,7 +239,8 @@ bool keepField(uint8_t site, uint8_t choice = 0, bool refusal = false,
         return false;
     if (!refusal && (LureStation::page() != LureStation::Page::Reveal || !pressA()))
         return false;
-    return !LureStation::openOverlay() && dialogMenu.peek();
+    if (!refusal && (collectionMenuWorldPage() != CollectionPage::Joined || !pressA())) return false;
+    return !collectionMenuWorldOpen() && !LureStation::openOverlay() && dialogMenu.peek();
 }
 
 // Real regional offers must survive the trip through the collection, party
@@ -261,6 +263,7 @@ void test_station_roster(FxTest &test) {
                   LureZone::boxCommit({lure, static_cast<uint8_t>(offer.type + 1),
                                        offer.choice, species}, slot) == LureZone::BoxResult::Stored &&
                   slot == index && lureCount(lure) == 0;
+        ok &= LureZone::takeJoinedSpecies() == offer.species;
         LureZone::closePicker();
         StoreRecord record = {};
         ok = ok && storeRead(slot, record) && record.id == offer.species &&
@@ -377,7 +380,8 @@ void test_crystal_site5_roster(FxTest &test) {
                   static_cast<uint8_t>(countBefore - 1) &&
               occupiedRecords() == static_cast<uint8_t>(expectedCount + 1) &&
               recordMatches(species, offerLevel);
-        menuEdge(A_BUTTON); // joining cue -> chosen global dialog
+        menuEdge(A_BUTTON); // joining cue -> profile, chosen dialogue stays queued
+        ok &= collectionMenuWorldPage() == CollectionPage::Joined && pressA();
         ok &= !LureStation::openOverlay() && !LureStation::active() &&
               dialogMenu.peek() && dialogMenu.dialogCount == 1;
         pressA();
@@ -516,7 +520,8 @@ void test_fossil_site6_roster(FxTest &test) {
                   static_cast<uint8_t>(countBefore - 1) &&
               occupiedRecords() == static_cast<uint8_t>(expectedCount + 1) &&
               recordMatches(species, offerLevel);
-        menuEdge(A_BUTTON); // joining cue -> chosen global dialog
+        menuEdge(A_BUTTON); // joining cue -> profile, chosen dialogue stays queued
+        ok &= collectionMenuWorldPage() == CollectionPage::Joined && pressA();
         ok &= !LureStation::openOverlay() && !LureStation::active() &&
               dialogMenu.peek() && dialogMenu.dialogCount == 1;
         pressA();

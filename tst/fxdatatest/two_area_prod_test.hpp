@@ -5,6 +5,7 @@
 // per-site box drawing, busy elsewhere, cancellation, single-spend recruit,
 // exact save/reload (v15 offsets, HP/progress/coins), trainer 25 and the
 // appended Huskfield/Dewcap/Market/Crystal/Fossil site and trainer rows.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -405,6 +406,7 @@ void test_two_area_prod(FxTest &test) {
     ok &= recordsOfSpecies(6) == static_cast<uint8_t>(species6Before + 1);
     JOURNEY_CHECK(ok); // site1 recruit spends one packed offer
     worldFrame(0, A_BUTTON); // dismiss joining cue; dispatch chosen
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA());
     ok = !LureStation::active() && !LureStation::openOverlay() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure,
                               SPONGE) == 0 &&

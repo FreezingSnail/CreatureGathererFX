@@ -2,6 +2,7 @@
 
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/LureStation.hpp"
 #include "src/lib/FxReadCounter.hpp"
 
@@ -10,34 +11,17 @@ extern SaveFile saveState;
 namespace lure_station_fx_test_detail {
 using namespace beta_area_fx_test_detail;
 
-// Scripted local face records (real packed bytecode):
-//   box (68,75): if !flag_gift stop; if !flag_started picker starter;
-//                if station 0 busy stop; station 0;
-//   site 1 (32,62): station 1;
-// Generated flag operands: flag_gift = byte 0 mask 0x02, flag_started =
-// byte 0 mask 0x08; Station=27 [site], IfStation=28 [site, phase, skip].
-const uint8_t kStationSlot[128] = {
-    2, BOX_X, BOX_Y, 18,
-    15, 0, 0x02, 1, 4,
-    15, 0, 0x08, 1, 21,
-    28, 0, 4, 1, 4,
-    27, 0, 0,
-    2, 32, 62, 3,
-    27, 1, 0,
-    0,
-};
-
-void faceBox() {
-    gameState.playerLocation = To1D(BOX_X, BOX_Y + 1);
+// Exercise the actual packed east-house starter and meadow station scripts.
+void faceBox(bool starter = false) {
+    gameState.playerLocation = starter ? To1D(BOX_X, BOX_Y + 1) : To1D(68, 76);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);
     seedWindow();
 }
 
-bool boxScript(uint8_t held) {
-    faceBox();
-    WorldEngine::setInteractionScriptForTest(kStationSlot);
+bool boxScript(uint8_t held, bool starter) {
+    faceBox(starter);
     FxReadCounter::resetFrame();
     setButtons(static_cast<uint8_t>(held | A_BUTTON), held);
     WorldEngine::runMap(worldState());
@@ -46,8 +30,8 @@ bool boxScript(uint8_t held) {
     return gameState.state == GameState_t::WORLD;
 }
 
-void boxPress(FxTest &test, uint8_t held) {
-    test.expectEq(boxScript(held), true, F("world"));
+void boxPress(FxTest &test, uint8_t held, bool starter = false) {
+    test.expectEq(boxScript(held, starter), true, F("world"));
 }
 
 uint8_t countRecords() {
@@ -78,7 +62,7 @@ void test_lure_station(FxTest &test) {
     pressT(test);
 
     // --- immediate starter through scripted box (real VM request) -----------
-    boxPress(test, RIGHT_BUTTON);
+    boxPress(test, RIGHT_BUTTON, true);
     test.expectEq(LureZone::pickerOpen(), true, F("starter"));
     test.expectEq(LureStation::openOverlay(), false, F("station idle"));
     test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
@@ -95,10 +79,12 @@ void test_lure_station(FxTest &test) {
     test.expectEq(starterId, 0, F("starter id"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 0, F("starter spend"));
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("starter card"));
+    pressT(test); // reveal the two pages queued by the starter grant
     pressT(test);
     pressT(test);
 
-    // Second press: station picker, never an immediate regular offer.
+    // Meadow station: station picker, never an immediate regular offer.
     boxPress(test, 0);
     test.expectEq(LureZone::pickerOpen(), true, F("place list"));
     test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
@@ -210,6 +196,9 @@ void test_lure_station(FxTest &test) {
                   F("starter kept3"));
     test.expectEq(player.party[1].occupied(), false, F("collection only"));
     test.expectEq(dialogMenu.peek(), true, F("chosen queued"));
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("recruit card"));
+    pressT(test); // close the profile
+    test.expectEq(dialogMenu.peek(), true, F("chosen retained"));
     pressT(test); // chosen page
     face(Direction::DOWN);
     pressT(test); // fresh A does not duplicate outcome or interaction

@@ -8,6 +8,7 @@
 // packed GATHER pair, defeat recovery to Starter Town, captain 26 victory once
 // and repeat interaction, explicit SAVE/reload on the far side, unlocked River
 // Forks with ungated return and intact earlier A1/A2 flags and journey.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -319,6 +320,7 @@ inline void test_huskfield_journey(FxTest &test) {
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
     ok &= !LureZone::pickerOpen() &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&

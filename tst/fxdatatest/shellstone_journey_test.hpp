@@ -1,6 +1,7 @@
 #pragma once
 // Open Bay journey using production movement, packed map and flash saves.
 // Enter real battles, then feed the outcomes back to the world engine.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -247,6 +248,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter confirm free
     menuEdge(A_BUTTON); // commit
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
     ok = !LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 0 &&
          getFlagById(gameState, flag_started) && player.party[0].occupied() &&

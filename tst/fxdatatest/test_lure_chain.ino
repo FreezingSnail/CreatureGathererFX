@@ -47,6 +47,7 @@ static void releaseFor(FxTest &test, uint8_t route, uint8_t bait, uint8_t reward
     test.expectEq(item::lureFound(reward-8),true,F("book unlock"));
     test.expectEq(item::lureRouteUsed(route),true,F("DRAW route marked"));
     test.expectEq(active(),false,F("station released"));
+    test.expectEq(LureZone::takeJoinedSpecies(),255,F("DRAW has no profile"));
 }
 void setup() {
     fxTestSetup();
@@ -77,6 +78,8 @@ void setup() {
     test.expectEq(player.inventory.lures[19],0,F("seed spent"));
     StoreRecord record;
     test.expectEq(storeRead(0,record)&&record.id==29,true,F("only Dragon stored"));
+    test.expectEq(LureZone::takeJoinedSpecies(),29,F("KEEP preserves joined species"));
+    test.expectEq(LureZone::takeJoinedSpecies(),255,F("profile consumed once"));
     SaveController::begin(GameState_t::WORLD);
     for(uint16_t i=0;i<256 && saveInProgress();++i){
         SaveController::advance();

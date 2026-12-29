@@ -174,6 +174,7 @@ void boxReset();
 // The on-face script owns the offering and sets its claim only on success.
 // A quest companion joins storage directly, outside any picker session.
 bool grantCompanion(uint8_t species);
+uint8_t takeJoinedSpecies();
 
 // Atomically spend one unit of offer.lureItemId for the offered species:
 // revalidates indices, the previewed species snapshot,

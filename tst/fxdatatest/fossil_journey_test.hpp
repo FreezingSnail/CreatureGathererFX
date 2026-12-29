@@ -10,6 +10,7 @@
 // defeat recovery to Starter Town (78,76), intact A1-A6 regions/flags, the
 // outbound Grotto ferry unlocking only after victory, west pier (112,80) to
 // River Forks (52,34), and both offshore ferry round trips across six islands.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -435,6 +436,7 @@ inline void test_fossil_journey(FxTest &test) {
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
     ok &= !LureZone::pickerOpen() &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&

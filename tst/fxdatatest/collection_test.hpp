@@ -122,6 +122,27 @@ void test_collection(FxTest &test) {
     using namespace collection_fx_test_detail;
     CollectionMenu menu = {};
 
+    fresh();
+    for (uint8_t attempt = 0; attempt < 2; ++attempt) {
+        test.expectEq(LureZone::grantCompanion(67), true, F("companion stored"));
+        const uint8_t species = LureZone::takeJoinedSpecies();
+        test.expectEq(species, 67, F("duplicate gets own profile"));
+        collectionMenuShowJoined(species);
+        collectionMenuWorldDraw(player.inventory);
+        bool same = true;
+        uint8_t bytes[16];
+        for (uint16_t pos = 0; pos < 1024; pos += sizeof(bytes)) {
+            FX::readDataBytes(lurePages + (uint24_t(9 + species) << 10) + pos, bytes, sizeof(bytes));
+            same &= memcmp(bytes, Arduboy2Base::sBuffer + pos, sizeof(bytes)) == 0;
+        }
+        test.expectEq(same, true, F("exact acquired card"));
+        collectionMenuWorldInput(0, false, player.inventory);
+        test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("fresh edge required"));
+        collectionMenuWorldInput(INVENTORY_MENU_B, false, player.inventory);
+        test.expectEq(collectionMenuWorldOpen(), false, F("profile dismissed"));
+        test.expectEq(LureZone::takeJoinedSpecies(), 255, F("no repeated profile"));
+    }
+
     // Empty store: no rows, no name lookups, no selection.
     fresh();
     FxReadCounter::resetFrame();

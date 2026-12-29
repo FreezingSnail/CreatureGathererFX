@@ -253,6 +253,7 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
     case CollectionPage::Root:
         drawMenuFrame(lurePages, m.rootCursor + (audio::isMuted() ? 851 : 0));
         break;
+    case Page::Joined: drawMenuFrame(lurePages, 9 + m.slotCursor); break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
         else drawMenuFrame(lurePages, 849 + m.feedback);
@@ -266,6 +267,12 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
     case CollectionPage::List: drawList(m); break;
     default: break;
     }
+}
+
+void collectionMenuShowJoined(uint8_t species) {
+    worldMenu.page = uint8_t(Page::Joined);
+    worldMenu.slotCursor = species;
+    worldMenu.choiceSlot = kNoSlot;
 }
 
 bool collectionMenuWorldOpen() {
@@ -343,6 +350,9 @@ bool collectionMenuWorldApplyChoice(Player &player) {
 __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                               const item::Inventory &inv) {
     switch (static_cast<CollectionPage>(worldMenu.page)) {
+    case Page::Joined:
+        if (edges & (INVENTORY_MENU_A | INVENTORY_MENU_B)) worldMenu.page = uint8_t(Page::Closed);
+        return true;
     case CollectionPage::Closed:
         if ((edges & INVENTORY_MENU_B) == 0 || !worldIdle) return false;
         openRoot();

@@ -11,6 +11,7 @@
 //
 // Wired by tst/fxdatatest/test_beta_area_refusals.ino.
 
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
 #include "src/engine/draw.h"
@@ -84,6 +85,8 @@ inline void test_beta_area_refusals(FxTest &test) {
     menuEdge(A_BUTTON); // preview
     menuEdge(A_BUTTON); // confirm screen
     menuEdge(A_BUTTON); // commit: chosen dispatch + close
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("starter profile"));
+    pressA(); // leave the profile before advancing the chosen text
     pressA(); // chosen page 2
     pressA(); // chosen dismissed
 

@@ -282,6 +282,8 @@ void applyWorldRequest(WorldTransient &world, const EventRequest &request) {
     else if (request.kind == static_cast<uint8_t>(EventRequestKind::Shop)) {
         shopMenuOpen(request.a);
     }
+    const uint8_t joined = LureZone::takeJoinedSpecies();
+    if (joined != 255) collectionMenuShowJoined(joined);
 #endif
 }
 
@@ -448,6 +450,7 @@ void WorldEngine::setInteractionRequestForTest(const EventRequest &request) {
 void WorldEngine::init(WorldTransient &world) {
 #ifndef WORLD_TEST
     pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
+    LureZone::takeJoinedSpecies();
     pendingTrainer = 0xFF;
 #endif
 #if defined(TEST) || defined(FX_READ_COUNTER)

@@ -6,6 +6,7 @@
 // and save/reload on the actual packed cart.
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/FieldSource.hpp"
 #include "src/engine/world/LureStation.hpp"
 #include "src/vm/ScriptVM.hpp"
@@ -166,7 +167,7 @@ void test_two_area_reads(FxTest &test) {
     setFlagById(gameState, flag_started);
     const uint8_t water = item::lureId(1, 2);
     player.inventory.lures[water] = 1;
-    placeAt(BOX_X, BOX_Y + 1, Direction::UP);
+    placeAt(68, 76, Direction::UP);
     pressT(test); // station 0 picker (mask 0x0F offers water lure)
     menuEdge(A_BUTTON);
     ok = LureStation::activeSite() == 0 &&
@@ -193,7 +194,9 @@ void test_two_area_reads(FxTest &test) {
     ok &= pressA() && LureStation::page() == LureStation::Page::Choice &&
           pressA() && !LureStation::active() && item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0 &&
-          pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
+          pressA() && collectionMenuWorldPage() == CollectionPage::Joined && dialogMenu.peek() &&
+          pressA() && !collectionMenuWorldOpen() && dialogMenu.peek() &&
+          pressA() && !dialogMenu.peek();
     test.expectEq(ok, true, F("fishing uses released bait"));
     test.report(F("test_two_area_reads"));
 }

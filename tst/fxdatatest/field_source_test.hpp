@@ -77,6 +77,15 @@ bool keep(uint8_t source) {
            pressA() && !LureStation::active() && item::heldLure() == LureStation::LURE_NONE;
 }
 
+// KEEP first dismisses the joining cue. Its profile owns the next edge
+// while the one-page chosen dialogue remains queued underneath.
+bool dismissKeep() {
+    return pressA() && !LureStation::openOverlay() &&
+           collectionMenuWorldPage() == CollectionPage::Joined && dialogMenu.peek() &&
+           pressA() && !collectionMenuWorldOpen() && dialogMenu.peek() &&
+           pressA() && !dialogMenu.peek();
+}
+
 void test_field_source(FxTest &test) {
     const uint8_t sponge = item::lureId(1, 2);
     StoreRecord scratch = {};
@@ -131,10 +140,10 @@ void test_field_source(FxTest &test) {
                       scratch.exp == levelExpThreshold(4) &&
                       scratch.attackMask == readCreatureMask(scratch.id) && !scratch.hpEncoded &&
                       !(scratch.reserved[0] | scratch.reserved[1] | scratch.reserved[2]));
-        JOURNEY_CHECK(pressA() && dialogMenu.peek() && !LureStation::openOverlay());
-        JOURNEY_CHECK(pressA() && !dialogMenu.peek() && occupiedRecords() == 1);
+        JOURNEY_CHECK(dismissKeep());
+        JOURNEY_CHECK(occupiedRecords() == 1);
         JOURNEY_CHECK(keep(source) && occupiedRecords() == 2 && !lureCount(sponge));
-        JOURNEY_CHECK(pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek());
+        JOURNEY_CHECK(dismissKeep());
 
         startFieldTest();
         addLure(sponge, 1);
@@ -151,7 +160,7 @@ void test_field_source(FxTest &test) {
         prepareWorld();
         JOURNEY_CHECK(keep(source) && !lureCount(sponge) && storeRead(16, scratch) &&
                       scratch.id == (source ? 7 : 3) && scratch.exp == levelExpThreshold(4));
-        JOURNEY_CHECK(pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek());
+        JOURNEY_CHECK(dismissKeep());
     }
 
     // At capacity the refusal must leave the selected stack untouched.

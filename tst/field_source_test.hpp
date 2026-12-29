@@ -34,6 +34,7 @@ void addLure(uint8_t id, uint8_t count) {
 }
 
 void resetAll() {
+    LureZone::takeJoinedSpecies();
     flashFakeReset();
     storeFresh();
     player = Player();
@@ -182,12 +183,14 @@ inline void FieldSourceSuite(TestRunner &runner) {
         test.assert(collectionMenuWorldOpen(), false, "cancel does not leak to menu");
         test.assert(item::heldLure(), LureStation::LURE_NONE, "cancel releases lure");
         test.assert(gameState.playerLocation, location, "visit freezes movement");
+        test.assert(LureZone::takeJoinedSpecies(), uint8_t(255), "cancel has no profile");
         test.assert(occupiedRecords(), 0, "cancel stores nothing");
         test.assert(journalCount(), 0, "cancel writes nothing");
         preview(source, 0);
         test.assert(selected(), expected[source][0], "no reroll on reopen");
         test.assert(commit(), static_cast<uint8_t>(Result::Stored), "one successful KEEP");
         test.assert(LureStation::takePendingResult(), LureZone::BOX_RESULT_NONE, "one-shot result");
+        test.assert(LureZone::takeJoinedSpecies(), expected[source][0], "first visitor profile");
         test.assert(occupiedRecords(), 1, "one record");
         test.assert(lureCount(sponge), 0, "one Sponge spent");
         test.assert(lureCount(other), 2, "other stack unchanged");
@@ -244,6 +247,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
     edge(up);
     pools.assert(selected(), 9, "fourth visitor selected");
     pools.assert(commit(), static_cast<uint8_t>(Result::Stored), "fourth visitor committed");
+    pools.assert(LureZone::takeJoinedSpecies(), uint8_t(9), "fourth visitor profile");
     suite.addTest(pools);
 
     Test refusal("Full collection and journal pressure restore bait");
@@ -266,6 +270,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
             preview(source, choice);
             refusal.assert(commit(), static_cast<uint8_t>(full ? Result::CollectionFull : Result::JournalBlocked),
                            "precise failure");
+            refusal.assert(LureZone::takeJoinedSpecies(), uint8_t(255), "refusal has no profile");
             refusal.assert(item::heldLure(), LureStation::LURE_NONE, "failed visit closes");
             refusal.assert(lureCount(sponge), 1, "unspent bait");
             refusal.assert(lureCount(other), 2, "other stack intact");

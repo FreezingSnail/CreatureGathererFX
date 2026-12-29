@@ -22,6 +22,7 @@
 // Shared fixtures live in beta_area_fixture.hpp; wired by
 // tst/fxdatatest/test_beta_area.ino.
 
+#include "src/engine/menu/CollectionMenu.hpp"
 #include "beta_area_fixture.hpp"
 #include "flag_operand.hpp"
 
@@ -77,6 +78,8 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("cancel free"));
     menuEdge(A_BUTTON); // commit: chosen dispatch + close
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("starter profile"));
+    pressA(); // leave the profile before advancing the chosen text
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 0, F("spend one"));
     test.expectEq(LureZone::pickerOpen(), 0, F("box closes"));

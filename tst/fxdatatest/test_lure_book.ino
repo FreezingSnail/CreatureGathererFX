@@ -29,6 +29,16 @@ void setup() {
     fxTestSetup();
     FxTest test;
     storeFresh();
+    const uint8_t additions[] = {0, 127, 0};
+    for (uint8_t species : additions) {
+        collectionMenuShowJoined(species);
+        pressMenu(0);
+        test.expectEq(sameFrame(9 + species), true, F("joined profile"));
+        pressMenu(INVENTORY_MENU_DOWN);
+        test.expectEq(sameFrame(9 + species), true, F("profile waits"));
+        pressMenu(INVENTORY_MENU_A);
+        test.expectEq(collectionMenuWorldOpen(), false, F("profile returns"));
+    }
     pressMenu(INVENTORY_MENU_B);
     pressMenu(INVENTORY_MENU_A);
     test.expectEq(collectionMenuWorldPage()==CollectionPage::Status,true,F("party status"));

@@ -203,13 +203,24 @@ void boxReset() {
     clearStationRoute();
 }
 
+// A transaction copies the actual stored species before the picker rows are reused.
+static uint8_t joinedSpecies = 255;
+
+uint8_t takeJoinedSpecies() {
+    const uint8_t species = joinedSpecies;
+    joinedSpecies = 255;
+    return species;
+}
+
 static StoreAddResult addRecruit(uint8_t species, uint8_t level,
                                  StoreRecord &record, uint8_t &slot) {
     record.id = species;
     record.exp = levelExpThreshold(level);
     record.attackMask = readCreatureMask(species);
     record.hpEncoded = 0; // Full HP. The encoder zeros reserved bytes.
-    return storeAddDetailed(record, slot);
+    const auto result = storeAddDetailed(record, slot);
+    if (result == StoreAddResult::Stored) joinedSpecies = species;
+    return result;
 }
 
 bool grantCompanion(uint8_t species) {

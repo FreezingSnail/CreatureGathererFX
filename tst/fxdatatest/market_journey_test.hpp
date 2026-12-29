@@ -8,6 +8,7 @@
 // Moss Hollow gate, captain 28 victory once + cleared repeat, explicit SAVE
 // and reload on the far side, unlocked Moss gate/ungated return, defeat
 // recovery to Starter Town (78,76) and intact earlier flags.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include <ArduboyFX.h>
 
@@ -313,6 +314,7 @@ inline void test_market_journey(FxTest &test) {
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
     ok &= !LureZone::pickerOpen() &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&
@@ -514,6 +516,7 @@ inline void test_market_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
           occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
     menuEdge(A_BUTTON); // dismiss joining cue; dispatch chosen say
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA());
     ok &= !LureStation::active() && !LureStation::openOverlay() &&
           occupiedRecords() == 2 && dialogMenu.peek();
     pressA();

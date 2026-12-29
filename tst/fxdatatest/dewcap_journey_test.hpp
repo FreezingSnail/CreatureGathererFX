@@ -1,4 +1,5 @@
 #pragma once
+#include "src/engine/menu/CollectionMenu.hpp"
 // W4-R permanent production-profile (no TEST/FX_READ_COUNTER) journey proof
 // for A4 Dewcap Grove on the Open Bay packed cart: clean boot and ordinary
 // A1/A2/A3 gate progress, locked Market ferry and High Woods exit, River Forks
@@ -312,13 +313,20 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 13) &&
-         gameState.playerLocation == at(68, 76);
+    for (uint8_t frame = 0; frame < 35; ++frame) {
+        drawMapFast(worldState());
+        worldFrame(0, 0);
+    }
+    ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
+    face(Direction::UP);
+    ok &= pressA() && gameState.playerLocation == at(35,98);
+    JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
     ok &= !LureZone::pickerOpen() &&
           item::inventoryNonZeroCount(player.inventory) == 0 &&
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&
@@ -329,6 +337,13 @@ inline void test_dewcap_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // starter
+
+    face(Direction::DOWN);
+    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
+    JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
+
+
 
     // --- A1 Trail captain 24 takes flag_beta_complete ----------------------
     rngSeed(MISS_SEED);
