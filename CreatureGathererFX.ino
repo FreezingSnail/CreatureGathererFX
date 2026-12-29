@@ -301,6 +301,11 @@ uint8_t render() {
             collectionMenuWorldDraw(LureZone::inventory());
             return 0;
         }
+        if (WorldEngine::showingOpening() && dialogMenu.peek()) {
+            drawMenuFrame(openingScene, 0);
+            dialogMenu.drawPopMenu();
+            return 0;
+        }
         const uint8_t rowsRead = drawMapFast(worldState());
         drawPlayer(worldState());
         LureZone::drawOverlay();

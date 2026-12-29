@@ -18656,10 +18656,10 @@
    33,
    44,
    35,
-   19,
-   19,
-   19,
-   19,
+   330,
+   26,
+   26,
+   26,
    26,
    45,
    46,
@@ -25064,7 +25064,7 @@
    231,
    122,
    233,
-   234,
+   545,
    233,
    240,
    122,
@@ -66063,7 +66063,7 @@
    "x": 81,
    "y": 77,
    "sprite_id": 0,
-   "script": "on face; if flag_fossil_complete say {I watched six|lights come on.|No more wrecks.|You did it!|Bring island tales|for our new book.}; if flag_fossil_complete stop; if flag_started say {Grass hides foes|B then A GATHER|Box west on trail|Pick right away!|Club: heal, swap|Own all 128 kinds!}; if flag_started stop; if flag_gift say {Pick a starter|at the west box}; if flag_gift stop; give_lure 2; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|to the west box.|Pick a starter.|I need your help!}; say {I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM};"
+   "script": "on face; if flag_fossil_complete say {I watched six|lights come on.|No more wrecks.|You did it!|Bring island tales|for our new book.}; if flag_fossil_complete stop; if flag_started say {Grass hides foes|B then A GATHER|Box west on trail|Pick right away!|Club: heal, swap|Own all 128 kinds!}; if flag_started stop; if flag_gift say {East house, north.|Box straight ahead}; if flag_gift stop; give_lure 2; if !ok say {Bag is full|Free a slot first}; if !ok stop; set flag_gift; say {Take this lure|and follow me.|East house, north.|Face the box: A.|I lost my notes|in the shipwreck.|Gather 128 kinds!|B: COMPENDIUM}; move e 2;"
   },
   {
    "id": 12,
@@ -66084,19 +66084,19 @@
    "id": 15,
    "x": 68,
    "y": 75,
-   "script": "on face; if !flag_gift say {See the guide|to the east}; if !flag_gift stop; if !flag_started picker starter; station 0;"
+   "script": "on face; if !flag_started say {East house first.|Guide in town.}; if !flag_started stop; station 0;"
   },
   {
    "id": 16,
    "x": 81,
    "y": 73,
-   "script": "on face; say {Rest house west.|Face the door: A.|Healer is inside,|on the left.}; say {GATHER in grass.|Try a Dandelion|at the west box.|Cloud helps at Bay};"
+   "script": "on face; say {Rest house west.|Walk in the door.|Healer is inside,|on the left.}; say {GATHER in grass.|Try a Dandelion|at the west box.|Cloud helps at Bay};"
   },
   {
    "id": 20,
    "x": 0,
    "y": 0,
-   "script": "on start; set flag_quest_start_00; say {Guide southeast|Face and press A};"
+   "script": "on start; set flag_quest_start_00; say {Shipwreck at dawn.|Guide SE: face + A};"
   },
   {
    "id": 21,
@@ -67188,13 +67188,13 @@
    "id": 332,
    "x": 63,
    "y": 78,
-   "script": "on face; set flag_quest_start_01; if !flag_started say {Scout Nellie here.|Get a partner at|the meadow box.|Then come see me.}; if !flag_started stop; if flag_wind_p5 say {Pella got word?|The stalls are OK!}; if flag_wind_p5 stop; if flag_wind_p2 say {Find Pella at the|Bay fish market.|Warn her about|the west wind.}; if flag_wind_p2 stop; set flag_wind_p2; say {I am Scout Nellie.|The pond flooded!|Tell Pella at the|Bay fish market:|A west wind is up.|Head west to Bay.};"
+   "script": "on face; set flag_quest_start_01; if !flag_started say {Scout Nellie here.|Get a partner at|the east house.|Then come see me.}; if !flag_started stop; if flag_wind_p5 say {Pella got word?|The stalls are OK!}; if flag_wind_p5 stop; if flag_wind_p2 say {Find Pella at the|Bay fish market.|Warn her about|the west wind.}; if flag_wind_p2 stop; set flag_wind_p2; say {I am Scout Nellie.|The pond flooded!|Tell Pella at the|Bay fish market:|A west wind is up.|Head west to Bay.};"
   },
   {
    "id": 333,
    "x": 29,
    "y": 75,
-   "script": "on face; set flag_quest_start_02; if !flag_started say {Get a partner at|the meadow box.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {Bram needs help.|By the lighthouse.}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
+   "script": "on face; set flag_quest_start_02; if !flag_started say {Get a partner at|the east house.}; if !flag_started stop; if !flag_wind_p2 say {I am Pella. Ask|Nellie for news.|East on the Trail,|beside the pond.}; if !flag_wind_p2 stop; if flag_wind_stamp say {Bram needs help.|By the lighthouse.}; if flag_wind_stamp stop; if flag_wind_p5 say {Bay Club is SE.|Look for a trophy.}; if flag_wind_p5 stop; set flag_wind_p5; say {A west wind?|I'll pull in the|awnings. Thanks!|Claim your stamp|at the Bay Club.|Trophy door SE.};"
   },
   {
    "id": 334,
@@ -68202,7 +68202,7 @@
    "id": 501,
    "x": 85,
    "y": 75,
-   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; if flag_zzzzzzz_favor_sap say {Tobin here.|May has my parcel.}; if !flag_zzzzzzz_favor_sap say {Tobin here.|Gil seals parcels.|Take mine to May.};"
+   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; if flag_zzzzzzz_favor_sap say {Tobin here.|May has my parcel.}; if !flag_zzzzzzz_favor_sap say {Gil seals parcels.|Take mine to May.};"
   },
   {
    "id": 502,
@@ -68652,13 +68652,13 @@
    "id": 576,
    "x": 20,
    "y": 9,
-   "script": "on stand; if flag_beta_complete warp 191 19; if flag_started warp 191 24; say {Ask guide for lure|Pick at meadow box}; warp 20 10;"
+   "script": "on stand; if flag_beta_complete warp 191 19; if flag_started warp 191 24; say {Ask guide for lure|Pick at east house}; warp 20 10;"
   },
   {
    "id": 577,
    "x": 20,
    "y": 9,
-   "script": "on face; if flag_beta_complete warp 191 19; if flag_started say {Beat Pip and step|on the medal by|the west hedge.|Gate to the north.}; if flag_started warp 191 24; say {Ask guide for lure|Pick at meadow box};"
+   "script": "on face; if flag_beta_complete warp 191 19; if flag_started say {Beat Pip and step|on the medal by|the west hedge.|Gate to the north.}; if flag_started warp 191 24; say {Ask guide for lure|Pick at east house};"
   },
   {
    "id": 578,
@@ -69823,6 +69823,12 @@
    "x": 37,
    "y": 173,
    "script": "on face; say {My SquibbleSnail|measures ten feet!};"
+  },
+  {
+   "id": 836,
+   "x": 35,
+   "y": 97,
+   "script": "on face; if !flag_gift say {See the guide|in Starter Town.}; if !flag_gift stop; if !flag_started picker starter; say {Your partner left|with you. Gather|at the west box.};"
   }
  ],
  "trainers": [

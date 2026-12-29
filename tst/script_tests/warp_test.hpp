@@ -143,8 +143,8 @@ inline void EventFixtureTest(TestRunner &runner) {
                     vm.runLocal(slot, current, kGuide, EventFacts());
                 assertClaimed(guide, request,
                               "guide path fully consumed by this packet");
-                assertRequest(guide, request, EventRequestKind::None, 0,
-                              0, 0, "guide returns no terminal request");
+                assertRequest(guide, request, EventRequestKind::Move, 1,
+                              2, 0, "guide leads east after the gift");
                 guide.assert(item::inventoryCount(player.inventory,
                                                   item::ItemKind::Lure, 2),
                              static_cast<uint8_t>(beforeLures + 1),
@@ -1104,19 +1104,19 @@ inline void EventFixtureTest(TestRunner &runner) {
     {
         ScriptVm vm = {};
         uint8_t slot[128];
-        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(68, 75)), slot)) {
-            resetState(To1D(68, 76));
+        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(35, 97)), slot)) {
+            resetState(To1D(35, 98));
             EventRequest request =
-                vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
+                vm.runLocal(slot, To1D(35, 98), To1D(35, 97), EventFacts());
             assertRequest(terminals, request, EventRequestKind::None, 0, 0,
                           0, "box without gift points at the guide");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                              "box without gift queues the guide hint");
-            terminals.assert(dialogText(0), static_cast<uint16_t>(13),
+            terminals.assert(textString(dialogText(0)).find("See the guide") == 0, true,
                              "box without gift text");
-            resetState(To1D(68, 76));
+            resetState(To1D(35, 98));
             setFlagById(gameState, kFlagGift);
-            request = vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
+            request = vm.runLocal(slot, To1D(35, 98), To1D(35, 97), EventFacts());
             assertClaimed(terminals, request,
                           "box starter picker consumed as typed request");
             assertRequest(terminals, request,
@@ -1124,12 +1124,19 @@ inline void EventFixtureTest(TestRunner &runner) {
                           "gifted box returns the starter picker request");
             terminals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(0),
                              "picker queues no dialogue");
-            terminals.assert(gameState.playerLocation, To1D(68, 76),
+            terminals.assert(gameState.playerLocation, To1D(35, 98),
                              "picker leaves caller intact");
-            resetState(To1D(68, 76));
+            resetState(To1D(35, 98));
             setFlagById(gameState, kFlagGift);
             setFlagById(gameState, kFlagStarted);
-            request = vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
+            request = vm.runLocal(slot, To1D(35, 98), To1D(35, 97), EventFacts());
+            assertRequest(terminals, request, EventRequestKind::None, 0, 0, 0, "starter box is spent");
+            terminals.assert(dialogMenu.dialogCount, uint8_t(2), "spent box points to the west route");
+        }
+        if (loadSlot(terminals, Chunk::chunkOfLocation(To1D(68, 76)), slot)) {
+            resetState(To1D(68, 76));
+            setFlagById(gameState, kFlagStarted);
+            const auto request = vm.runLocal(slot, To1D(68, 76), To1D(68, 75), EventFacts());
             assertRequest(terminals, request,
                           EventRequestKind::Station, 0,
                           0, 0, "started box returns the station 0 request");
@@ -1222,7 +1229,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(1),
                                "shipped start queues its cue");
-                globals.assert(textString(dialogText(0)).find("Guide southeast") == 0, true,
+                globals.assert(textString(dialogText(0)).find("Shipwreck at dawn.") == 0, true,
                                "shipped start cue text");
                 continue;
             }

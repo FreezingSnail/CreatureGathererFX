@@ -105,6 +105,7 @@ class WorldEngine {
     // after fresh party seeding. Save load, defeat recovery and battle
     // return never call it, so the opening cue cannot replay.
     static void fireStart();
+    static bool showingOpening();
 
     static void loadMap(WorldTransient &world, uint8_t mapIndex, uint8_t submapIndex);
     static void setPos(WorldTransient &world, uint8_t x, uint8_t y);

@@ -422,8 +422,14 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // gift
 
-    ok = walk(Direction::LEFT, 13) &&
-         WorldEngine::location() == at(68, 76);
+    for (uint8_t frame = 0; frame < 35; ++frame) {
+        drawMapFast(worldState());
+        worldFrame(0, 0);
+    }
+    ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
+    face(Direction::UP);
+    ok &= pressA() && gameState.playerLocation == at(35,98);
+    JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -438,6 +444,11 @@ inline void test_fossil_journey(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // starter
+
+    face(Direction::DOWN);
+    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
+    JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
     ok = walkRoute(ROUTE(R_TRAIL), at(44, 74));
     ok &= winClub(20, 92, 10, 4, 8, at(44, 74), 0x0B);

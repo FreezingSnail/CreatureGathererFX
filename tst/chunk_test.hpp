@@ -57,7 +57,7 @@ void ChunkTest(TestSuite &suite) {
                 "blob65 slot");
     // The bridge gate precedes the guide in the same chunk.
     test.assert(sizeof(blob585) <= Chunk::SCRIPT_SLOT_BYTES, true, "town door and hints fit");
-    test.assert(sizeof(blob618), static_cast<size_t>(115), "bridge gate and guide size");
+    test.assert(sizeof(blob618), static_cast<size_t>(126), "bridge gate and guide size");
     test.assert(sizeof(blob611) <= Chunk::SCRIPT_SLOT_BYTES, true, "market and overlook fit");
     test.assert(blob585[0], static_cast<uint8_t>(EventRecordTag::Stand),
                 "town door stand");
@@ -228,6 +228,9 @@ void OneSaveQuestTest(TestSuite &suite) {
         SaveController::seedEmptyParty();
         LureZone::boxReset();
         visit({{81,77}});
+        const auto partnerBox = vm.runLocal(slot(Chunk::chunkOfLocation(To1D(35,98))),
+                                             To1D(35,98), To1D(35,97), EventFacts());
+        test.assert(partnerBox.kind, uint8_t(EventRequestKind::PickerStarter), "one-use indoor box");
         fxDataFake::dataBase = Rewards::offerSpecies;
         memcpy(fxDataFake::dataBytes,starters,sizeof(starters));
         fxDataFake::dataBytes[Rewards::offerLevel - Rewards::offerSpecies] = 3;

@@ -306,8 +306,14 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // gift
 
-    ok = walk(Direction::LEFT, 13) &&
-         gameState.playerLocation == at(68, 76);
+    for (uint8_t frame = 0; frame < 35; ++frame) {
+        drawMapFast(worldState());
+        worldFrame(0, 0);
+    }
+    ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
+    face(Direction::UP);
+    ok &= pressA() && gameState.playerLocation == at(35,98);
+    JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
     menuEdge(A_BUTTON);
@@ -323,6 +329,11 @@ inline void test_huskfield_journey(FxTest &test) {
     pressA();
     pressA();
     JOURNEY_CHECK(!dialogMenu.peek()); // started
+
+    face(Direction::DOWN);
+    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
+    JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
     // --- Trail captain 24, gated Shellstone crossing ------------------------
     ok = walkTrail() && walk(Direction::LEFT, 3) && pressA() &&

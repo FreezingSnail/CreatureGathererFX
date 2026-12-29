@@ -76,7 +76,7 @@ inline void test_beta_area_refusals(FxTest &test) {
     // --- drive the real box commit so the party below is the route's --------
     // No assertions here: the route's box leg owns that proof. This only
     // reproduces the authored starter/bag state for the independent cases.
-    gameState.playerLocation = static_cast<uint16_t>((76 << 8) | 68);
+    gameState.playerLocation = static_cast<uint16_t>((98 << 8) | 35);
     WorldEngine::init(worldState());
     WorldEngine::loadMap(worldState(), 0, 0);
     face(Direction::UP);

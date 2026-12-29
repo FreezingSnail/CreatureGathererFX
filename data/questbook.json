@@ -5,7 +5,7 @@
     "reward": "First partner",
     "steps": [
       ["flag_gift", "Ask the guide for a lure", "in Starter Town."],
-      ["flag_started", "Pick a partner at the", "west meadow box."]
+      ["flag_started", "Pick a partner at the", "east house box."]
     ],
     "done": ["Your partner joined you.", "Find Nellie by the pond."]
   },
@@ -14,7 +14,7 @@
     "title": "Way out west",
     "reward": "Bay route stamp",
     "steps": [
-      ["flag_started", "Choose a partner at the", "west meadow box."],
+      ["flag_started", "Choose a partner at the", "east house box."],
       ["flag_wind_p2", "Ask Scout Nellie about", "the pond on the Trail."],
       ["flag_wind_p5", "Warn Pella at the fish", "market in Shellstone."],
       ["flag_wind_stamp", "Visit the examiner at", "the Bay Club to the SE."]

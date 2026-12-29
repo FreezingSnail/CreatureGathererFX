@@ -65,6 +65,7 @@ BattleResultFacts pendingBattleResult = {BATTLE_RESULT_NONE, 0, 0};
 // can overwrite it and no copy is needed. Cleared by WorldEngine::init() so
 // a fresh world never inherits a stale walk.
 uint8_t scriptSteps = 0;
+bool openingSceneVisible;
 #ifndef WORLD_TEST
 // 0xFF means no challenge behind the popup; dense trainer rows start at
 // 0, so row 0 must remain a valid pending challenge (biug.4). Trainer
@@ -459,6 +460,7 @@ void WorldEngine::init(WorldTransient &world) {
     arena::shipping::reset();
 #endif
     scriptSteps = 0;
+    openingSceneVisible = false;
     world.activateMotion();
     TilePropertyWindow::invalidate(world.propertyWindow);
     Encounter::invalidate(world.zoneTableCache);
@@ -664,6 +666,7 @@ __attribute__((noinline)) void WorldEngine::runMap(WorldTransient &world) {
         if (interactionJustPressedA()) {
             FieldSource::dismiss();
             popInteractionDialog();
+            openingSceneVisible = false;
 #ifndef WORLD_TEST
             if (pendingTrainer != 0xFF) {
                 const uint8_t row = pendingTrainer;
@@ -811,7 +814,10 @@ void WorldEngine::applyGlobalRequestForTest(const EventRequest &request) {
 }
 #endif
 
+bool WorldEngine::showingOpening() { return openingSceneVisible; }
+
 void WorldEngine::fireStart() {
+    openingSceneVisible = true;
     // Design §5.1: global slot 0 (index 0 after the 2048 local chunks) is
     // the start event. Called once from ordinary fresh seeding only;
     // load, defeat recovery and battle return never reach here, so the

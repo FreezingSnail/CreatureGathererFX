@@ -226,10 +226,14 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(!dialogMenu.peek()); // gift closed
 
     // --- box starter acquired on foot -------------------------------------
-    ok = walk(Direction::LEFT, 13);
-    ok &= gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(68, 76);
-    JOURNEY_CHECK(ok); // walk to box
+    for (uint8_t frame = 0; frame < 35; ++frame) {
+        drawMapFast(worldState());
+        worldFrame(0, 0);
+    }
+    ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
+    face(Direction::UP);
+    ok &= pressA() && gameState.playerLocation == at(35,98);
+    JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
@@ -256,6 +260,11 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // chosen pages closed
+
+    face(Direction::DOWN);
+    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
+    JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
     // Walk through the grass with a fixed sequence of missed rolls.
     ok = walkTrail();

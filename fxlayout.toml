@@ -401,11 +401,6 @@ source = { raw = "fxdata/generated/duelChoices.bin" }
 [[entry]]
 name = "trainerReplies"
 source = { raw = "fxdata/generated/trainerReplies.bin" }
-[[entry]]
-name = "duelBadges"
-# Leave 136 trailing bytes for isolated playtest save tags.
-align = 256
-source = { raw = "fxdata/generated/duelBadges.bin" }
 
 [[entry]]
 name = "questStarts"
@@ -422,3 +417,13 @@ source = { raw = "fxdata/generated/bagKeys.bin" }
 [[entry]]
 name = "bagTabs"
 source = { raw = "fxdata/generated/bagTabs.bin" }
+
+[[entry]]
+name = "openingScene"
+source = { raw = "fxdata/generated/openingScene.bin" }
+
+[[entry]]
+name = "duelBadges"
+# Leave 136 trailing bytes for isolated playtest save tags.
+align = 256
+source = { raw = "fxdata/generated/duelBadges.bin" }

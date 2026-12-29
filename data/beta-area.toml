@@ -236,8 +236,7 @@ width = 20
 
 # LS8 meadow lure station. The pocket box face at (68,75) is site 0. The four
 # ordered groups below define station choices independently of wild tables.
-# The immediate starter
-# offer stays on the existing `picker starter` face path. frame_base 4 matches
+# The one-use starter box is inside the east house at (35,97). frame_base 4 matches
 # the LS4/LS6 runtime four-frame map (4 empty, 5 baited, 6 tracks, 7 ready).
 [[station]]
 id = 0

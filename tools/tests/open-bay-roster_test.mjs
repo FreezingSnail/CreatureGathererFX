@@ -323,7 +323,7 @@ test('all seven former plots are readable, non-walkable regional clues',()=>{
   for(const [x,y] of signs){
     const face=map.scripts.filter(s=>s.x===x && s.y===y && s.script.startsWith('on face;'));
     assert.equal(face.length,1);
-    assert.match(face[0].script,/^on face; say \{[^}]+\};$/);
+    assert.match(face[0].script,/^on face;(?: say \{[^}]+\};)+$/);
     assert.equal(tile(x,y)&1023,776);
     assert.equal(tile(x,y)&0x0400,0);
     assert.ok([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>tile(x+a,y+b)&0x0400));
@@ -334,7 +334,7 @@ test('all seven former plots are readable, non-walkable regional clues',()=>{
 
 test('all seven club lobbies offer healing and party access on the entrance row', () => {
   for (let x = 18; x <= 114; x += 16) {
-    assert.ok(map.scripts.some(s => s.x === x && s.y === 9 && /^on face; heal;/.test(s.script)));
+    assert.ok(map.scripts.some(s => s.x === x && s.y === 9 && /^on face; rest;/.test(s.script)));
     assert.equal(tile(x + 1, 9), 783 | 0x2000);
     for (let dx = 0; dx <= 2; dx++) assert.equal(tile(x + dx, 10) & 0x4400, 0x0400);
   }

@@ -4,6 +4,7 @@
 // guide gift/repeat, starter box and clue signs, rest heal, boss entry and
 // reminder, the four flag_beta_complete doors/ferry gates and their return
 // mats, plus the fixed ferry gates after each regional captain flag.
+#include "src/engine/menu/CollectionMenu.hpp"
 #include <string.h>
 #include "flag_operand.hpp"
 
@@ -134,6 +135,25 @@ inline void walkPlate(FxTest &test, uint8_t from, uint8_t to) {
 inline void test_scripts(FxTest &test) {
     using namespace scripts_test_detail;
 
+    clearFlags();
+    facePlayer(78, 76, Direction::RIGHT);
+    WorldEngine::fireStart();
+    bool splash = WorldEngine::showingOpening() && dialogMenu.dialogCount == 1;
+    drawMenuFrame(openingScene, 0);
+    dialogMenu.drawPopMenu();
+    uint8_t sample[16];
+    for (uint16_t off = 0; off < 1024; off += sizeof(sample)) {
+        const uint24_t base = off < 640 ? openingScene + off :
+            dialogPanels + uint24_t(dialogMenu.pageIndex[0]) * 384 + off - 640;
+        FX::readDataBytes(base, sample, sizeof(sample));
+        splash &= memcmp(sample, Arduboy2Base::sBuffer + off, sizeof(sample)) == 0;
+    }
+    arduboy.currentButtonState = A_BUTTON;
+    arduboy.previousButtonState = 0;
+    WorldEngine::runMap(worldState());
+    releaseButtons();
+    test.expectEq(splash && !WorldEngine::showingOpening(), true, F("opening framebuffer"));
+
     // --- guide gift, repeat talk and paged dismissal -----------------------
     clearFlags();
     item::inventoryClear(player.inventory);
@@ -144,6 +164,7 @@ inline void test_scripts(FxTest &test) {
               getFlagById(gameState, flag_gift);
     releaseButtons();
     dialogMenu.clear();
+    facePlayer(81, 76, Direction::DOWN);
     pressInteract();
     ok &= dialogMenu.dialogCount == 1 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
@@ -160,9 +181,14 @@ inline void test_scripts(FxTest &test) {
     clearFlags();
     LureZone::closePicker();
     setFlagById(gameState, flag_gift);
-    facePlayer(68, 76, Direction::UP);
+    facePlayer(35, 98, Direction::UP);
     pressInteract();
     ok = LureZone::pickerOpen() && !dialogMenu.peek();
+    releaseButtons();
+    LureZone::pickerInput(LureZone::PICKER_BTN_B);
+    ok &= !LureZone::pickerOpen() && !getFlagById(gameState, flag_started);
+    pressInteract();
+    ok &= LureZone::pickerOpen();
     releaseButtons();
     LureZone::closePicker();
     test.expectEq(ok, true, F("box opens starter picker"));
