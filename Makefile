@@ -982,7 +982,7 @@ fxtest-build: fxtest-selection
 		case "$$ino" in \
 			test_battle_duel|test_beta_area|test_beta_area_refusals|test_duel_session|test_duel_resources|test_duel_ui|test_duel_ui2|test_duel_rasters|test_stack|test_stack_arena|test_stack_shop|test_win_exp|test_lure_station|test_field_source|test_shop|test_arena|test_growth|test_two_area_reads) profile=duel ;; \
 			test_dungeon) profile=dungeon ;; \
-			test_two_area_prod|test_two_area_stack|test_shellstone_journey|test_shellstone_rematch|test_captain_rematches|test_club_trials|test_huskfield_journey|test_dewcap_journey|test_crystal_journey|test_market_journey|test_fossil_journey|test_market_shop|test_market_arena|test_field_prod|test_lure_chain) profile=prod ;; \
+			test_two_area_prod|test_two_area_stack|test_starter_journey|test_shellstone_journey|test_shellstone_rematch|test_captain_rematches|test_club_trials|test_huskfield_journey|test_dewcap_journey|test_crystal_journey|test_market_journey|test_fossil_journey|test_market_shop|test_market_arena|test_field_prod|test_lure_chain) profile=prod ;; \
 			*) profile=default ;; \
 		esac; \
 		stage="$(FXTEST_BUILD_DIR)/profiles/$$profile/suite"; \
@@ -1045,7 +1045,7 @@ fxtest-run: fxtest-selection
 		ms="$(FXTEST_MS)"; \
 		if [ "$$name" = "test_fossil_journey" ]; then ms="$(FXTEST_MS_FOSSIL)"; fi; \
 		if [ "$$name" = "test_duel_resources" ]; then ms="$(FXTEST_MS_RESOURCES)"; fi; \
-		if [ "$$name" = "test_save" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \
+		if [ "$$name" = "test_save" ] || [ "$$name" = "test_starter_journey" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \
 		if [ "$$name" = "test_save_cuts" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \
 		if [ "$$name" = "test_collection" ]; then ms="$(FXTEST_MS_SAVE)"; fi; \
 		if out="$$($(ARDENS) captureserial=$$ms fxport=d1 display=ssd1306 file=$$stage/output/$$name.ino.hex file=$$stage/fxdata.bin 2>&1)"; then \

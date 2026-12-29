@@ -183,7 +183,7 @@ bool walkToBayClub() {
            walk(Direction::RIGHT, 2);
 }
 
-inline uint8_t setup_through_bay_reboot(FxTest &test) {
+inline void freshStarter(FxTest &test, uint8_t choice) {
     bool ok = true;
 
     // --- clean boot, start cue, guide gift --------------------------------
@@ -233,7 +233,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     }
     ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
     face(Direction::UP);
-    ok &= pressA() && gameState.playerLocation == at(35,98);
+    ok &= walk(Direction::UP,1) && gameState.playerLocation == at(35,98);
     JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !player.party[0].occupied() &&
@@ -243,16 +243,20 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok = LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter preview free
+    for (uint8_t row = 0; row < choice; ++row) menuEdge(DOWN_BUTTON);
     menuEdge(A_BUTTON); // confirm
     ok = LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     JOURNEY_CHECK(ok); // starter confirm free
     menuEdge(A_BUTTON); // commit
-    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA() && dialogMenu.peek());
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined);
+    worldFrame(A_BUTTON, 0);
+    JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && occupiedRecords() == 1);
+    JOURNEY_CHECK(pressA() && dialogMenu.peek());
     ok = !LureZone::pickerOpen() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 0 &&
          getFlagById(gameState, flag_started) && player.party[0].occupied() &&
-         static_cast<uint8_t>(player.party[0].id) == 0 &&
+         static_cast<uint8_t>(player.party[0].id) == choice * 3 &&
          player.party[0].level == 3 &&
          player.creatureHPs[0] == player.party[0].hp && dialogMenu.peek() &&
          occupiedRecords() == 1;
@@ -264,7 +268,12 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     JOURNEY_CHECK(ok); // chosen pages closed
 
     face(Direction::DOWN);
-    ok = pressA() && gameState.playerLocation == at(83,73);
+    JOURNEY_CHECK(walk(Direction::DOWN,1) && gameState.playerLocation == at(83,73));
+}
+
+inline uint8_t setup_through_bay_reboot(FxTest &test) {
+    freshStarter(test, 0);
+    bool ok = true;
     ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
     JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
