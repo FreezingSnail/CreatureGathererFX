@@ -134,3 +134,14 @@ The separate AVR soak crossed two stream wraps per track with zero
 underruns. Consecutive wraps were 42,242 ms apart for Overworld and
 42,245 ms for Shellstone Bay. The audio suite covers Save pause and
 resume. The score change in 50efa96 leaves effect code and timing intact.
+
+## Packaged checkpoint boots
+
+Run `bash tst/ardens/checkpoint_boot.sh ../Open-Bay-Review-v15` from the
+game repository with avr-nm and an Ardens CMake Unix Makefiles build
+available. Set ARDENS_SOURCE to the Ardens checkout if needed.
+All 32 manifest hashes passed. Each of the 19 saves loaded on a separate
+virtual device with the packaged ELF and data. After two simulated seconds
+with buttons released, all 19 were in world mode at the catalog coordinates,
+including both postgame islands. This checks spawn state. Route progression
+and save recovery are covered by the device suites.
