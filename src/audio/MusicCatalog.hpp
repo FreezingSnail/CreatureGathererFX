@@ -18,7 +18,7 @@ struct MusicTrackEntry {
 };
 
 const MusicTrackEntry kMusicTracks[MusicTrack_Count] PROGMEM = {
-    {music_overworld, 5187},
+    {music_overworld, 7871},
     {music_combat, 4811},
     {music_victory, 1083},
     {music_defeat, 551},
@@ -29,7 +29,7 @@ const MusicTrackEntry kMusicTracks[MusicTrack_Count] PROGMEM = {
     {music_marsh, 1147},
     {music_ruins, 5703},
     {music_exploration, 1531},
-    {music_shellstone_bay, 6647},
+    {music_shellstone_bay, 8963},
     {music_huskfield_village, 5193},
     {music_dewcap_grove, 4759},
     {music_market_city, 9747},

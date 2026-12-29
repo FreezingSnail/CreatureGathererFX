@@ -561,7 +561,15 @@
       {"pattern": "dip", "repeat": 1},
       {"pattern": "foamfall", "repeat": 1},
       {"pattern": "berth", "repeat": 1},
-      {"pattern": "pickup", "repeat": 1}
+      {"pattern": "pickup", "repeat": 1},
+      {"pattern": "sky", "repeat": 1},
+      {"pattern": "swoop", "repeat": 1},
+      {"pattern": "deep", "repeat": 1},
+      {"pattern": "drift", "repeat": 1},
+      {"pattern": "sky", "repeat": 1},
+      {"pattern": "reach", "repeat": 1},
+      {"pattern": "spray", "repeat": 1},
+      {"pattern": "breath", "repeat": 1}
     ],
     "pulse1": [
       {"pattern": "sprayOnD", "repeat": 1},
@@ -587,7 +595,15 @@
       {"pattern": "sprayOnE", "repeat": 1},
       {"pattern": "sprayOnA", "repeat": 1},
       {"pattern": "answerD", "repeat": 1},
-      {"pattern": "sprayOnA", "repeat": 1}
+      {"pattern": "sprayOnA", "repeat": 1},
+      {"pattern": "rippleG", "repeat": 1},
+      {"pattern": "answerD", "repeat": 1},
+      {"pattern": "rippleE", "repeat": 1},
+      {"pattern": "answerB", "repeat": 1},
+      {"pattern": "rippleG", "repeat": 1},
+      {"pattern": "rippleD", "repeat": 1},
+      {"pattern": "rippleE", "repeat": 1},
+      {"pattern": "answerA", "repeat": 1}
     ],
     "pulse2": [
       {"pattern": "keelD", "repeat": 1},
@@ -613,7 +629,15 @@
       {"pattern": "keelE", "repeat": 1},
       {"pattern": "keelA", "repeat": 1},
       {"pattern": "anchorD", "repeat": 1},
-      {"pattern": "keelA", "repeat": 1}
+      {"pattern": "keelA", "repeat": 1},
+      {"pattern": "wakeG", "repeat": 1},
+      {"pattern": "anchorD", "repeat": 1},
+      {"pattern": "wakeE", "repeat": 1},
+      {"pattern": "anchorB", "repeat": 1},
+      {"pattern": "wakeG", "repeat": 1},
+      {"pattern": "wakeD", "repeat": 1},
+      {"pattern": "wakeE", "repeat": 1},
+      {"pattern": "anchorA", "repeat": 1}
     ],
     "noise": [
       {"pattern": "surf", "repeat": 1},
@@ -639,7 +663,15 @@
       {"pattern": "surf", "repeat": 1},
       {"pattern": "swell", "repeat": 1},
       {"pattern": "lull", "repeat": 1},
-      {"pattern": "wave", "repeat": 1}
+      {"pattern": "wave", "repeat": 1},
+      {"pattern": "hush", "repeat": 1},
+      {"pattern": "swell", "repeat": 1},
+      {"pattern": "hush", "repeat": 1},
+      {"pattern": "wave", "repeat": 1},
+      {"pattern": "hush", "repeat": 1},
+      {"pattern": "swell", "repeat": 1},
+      {"pattern": "wave", "repeat": 1},
+      {"pattern": "lull", "repeat": 1}
     ]
   }
 }

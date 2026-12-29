@@ -116,14 +116,19 @@ inline void checkLoop(FxTest &test, MusicTrack track) {
     audio::playTrack(track);
     uint16_t previous = atm_fx_compact_state.next_offset;
     uint16_t wrapped = 0;
+    uint8_t loops = (track == MusicTrack_Overworld || track == MusicTrack_ShellstoneBay) ? 2 : 1;
+    const uint32_t started = millis();
     bool metadataDirty = false;
-    for (uint16_t frame = 1; frame <= 5200; ++frame) {
+    for (uint16_t frame = 1; frame <= 11000; ++frame) {
         FX::display(CLEAR_BUFFER);
         FxReadCounter::resetFrame();
         audio::service();
         metadataDirty |= FxReadCounter::count() != 0;
         const uint16_t offset = atm_fx_compact_state.next_offset;
-        if (offset < previous) wrapped = frame;
+        if (offset < previous && loops) {
+            Serial.print(F(" elapsed_ms=")); Serial.println(millis() - started);
+            if (!--loops) wrapped = frame;
+        }
         if (wrapped && frame >= wrapped + 100) break;
         previous = offset;
         delay(19);
@@ -132,7 +137,7 @@ inline void checkLoop(FxTest &test, MusicTrack track) {
     Serial.print(F(" wrap=")); Serial.print(wrapped);
     Serial.print(F(" underruns=")); Serial.println(atm_fx_compact_state.underruns);
     expectStreamBase(test, track, F("loop stays on track"));
-    test.expectEq(wrapped != 0 && wrapped <= 5100, true, F("stream wraps"));
+    test.expectEq(wrapped != 0 && wrapped <= 10900, true, F("stream wraps"));
     test.expectEq(atm_fx_compact_state.underruns, 0, F("loop underruns"));
     test.expectEq(atm_fx_compact_state.error, 0, F("loop format"));
     test.expectEq(metadataDirty, false, F("loop metadata"));
@@ -190,6 +195,7 @@ inline void run(FxTest &test) {
     test.expectEq(audio::isMuted(), false, F("music starts enabled"));
 
 #ifdef CGFX_AUDIO_SOAK
+    checkLoop(test, MusicTrack_Overworld);
     for (uint8_t id = MusicTrack_ShellstoneBay; id <= MusicTrack_FossilGrotto; ++id) {
         for (uint8_t i = 0; i < sizeof(route) / sizeof(route[0]); ++i) {
             Stop stop;
@@ -202,6 +208,9 @@ inline void run(FxTest &test) {
     }
     checkLoop(test, MusicTrack_Combat);
     audio::playWorld();
+    // The normal audio-smoke run exercises routing and save transitions.
+    // Keep the long decoder soak in its own device image.
+    return;
 #endif
     checkRoute(test);
     gameState.playerLocation = To1D(194, 21);

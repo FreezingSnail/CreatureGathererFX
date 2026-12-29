@@ -1,8 +1,10 @@
 # Creature Gatherer music streams
 
-The original 11 themes came from ATMlib2FX revision `c3d5e7c`. The next
-eight come from the [local scores](../../examples/music_authoring/README.md),
-exported with ATMlib2FX revision `8074e8b`. The C1 streams are tracked so the
+The original 11 themes came from ATMlib2FX revision `c3d5e7c`. The Overworld
+score is now retained in the local score folder; its original export matched
+the tracked C1 stream byte for byte before this revision. Eight later themes
+come from the [local scores](../../examples/music_authoring/README.md), exported
+with ATMlib2FX revision `8074e8b`. The C1 streams are tracked so the
 regular game build needs no external music tools. To re-export one song, run
 the following from the game root with a scratch output directory.
 
@@ -61,7 +63,7 @@ enforced by tests.
 
 | theme | source C1 file | source bytes | source sha256 |
 | --- | --- | ---: | --- |
-| overworld | `data/music/source/overworld.bin` | 6328 | `5221434212febffc5a2505ded047a50d710e7827ea7da2c0155666be31a47c39` |
+| overworld | `data/music/source/overworld.bin` | 9554 | `b00176d33186e91276be2001af5fa384c9530d988216b3bd15c37e98bf41c999` |
 | combat | `data/music/source/combat.bin` | 5772 | `b5cf74f5c0e45f6920dcb638310d1f60626fa69c8105feae60809decea83b804` |
 | victory | `data/music/source/victory.bin` | 1338 | `80c2f598ba07510a88ccaa683d3f735537597a8064731921b04c86df21719587` |
 | defeat | `data/music/source/defeat.bin` | 674 | `28322d6237c0c0510969fa60f12d9ecc2472ab94dea37f92c3d384679323b2ee` |
@@ -72,7 +74,7 @@ enforced by tests.
 | marsh | `data/music/source/marsh.bin` | 1452 | `834ecf302a17f40861ebf41433dd8774a4c26a6d7712fafd0413ee237f5e0b76` |
 | ruins | `data/music/source/ruins.bin` | 7056 | `7843fb9adc8850d44523141fe130c3cf3ecd524270095fb6896184d1c1189a15` |
 | exploration | `data/music/source/exploration.bin` | 1928 | `199f137cbc75c86484431f3e881cccbb014fba7e07c44595ca8b6db135c66a2a` |
-| shellstone_bay | `data/music/source/shellstone_bay.bin` | 8252 | `f4906ad4f5cd5dff1cd384d4c250cdd69261ab618ce4f1f96b189fd9fe60a096` |
+| shellstone_bay | `data/music/source/shellstone_bay.bin` | 11134 | `34392c3fd294040a15357cb41ef2f3ace19b5b6847ce6db2114aac5f89b071b1` |
 | huskfield_village | `data/music/source/huskfield_village.bin` | 6608 | `c4508cff6d846125809828250833a6e5ec514a31f8971d5a060f64a0046112ee` |
 | dewcap_grove | `data/music/source/dewcap_grove.bin` | 6172 | `6721fed0a4d76ca9d9690bfdb891994de964abe52e188cdc3aa03d6e61e298cd` |
 | market_city | `data/music/source/market_city.bin` | 11354 | `0481763d657516bdd8528503e62702f00956ac897c95723b8e18f32ec1404f21` |
@@ -85,7 +87,7 @@ Total source payload: 111,906 B.
 
 | theme | generated D2 file | bytes | sha256 |
 | --- | --- | ---: | --- |
-| overworld | `data/music/overworld.bin` | 5187 | `4262d2c0699ae77c19b67e7da4ee55faf2e29b6783830e8221407dd6aae6941a` |
+| overworld | `data/music/overworld.bin` | 7871 | `139af03f0d58b769d0d38009a573b0f1c1098ea806e07548cc2740cddbe705d1` |
 | combat | `data/music/combat.bin` | 4811 | `cc1fd5b854f570c02fbc974c557752e59d8ed868523b76734e43343268ea4ff8` |
 | victory | `data/music/victory.bin` | 1083 | `b7159ad5b0c1010b56a1f0eb1194132a7da3566e608f6b80d778a3467d41f9c1` |
 | defeat | `data/music/defeat.bin` | 551 | `8ea1b302e32eb86b7145017d2bb062f4c7b9858f6418c70dd5502f29ada2ed30` |
@@ -96,7 +98,7 @@ Total source payload: 111,906 B.
 | marsh | `data/music/marsh.bin` | 1147 | `e1739fc6b067b3504d1b2be01b9bf7818426a9baa91274ee6e5673cb253d2614` |
 | ruins | `data/music/ruins.bin` | 5703 | `f447aa45db513afbb8afee21b386760bfdea2de6bd495c975d4005776121421e` |
 | exploration | `data/music/exploration.bin` | 1531 | `d2935ec6c800bb234c29d20363dfb012b2375f3a7d66a58afeab3e4be0ff916c` |
-| shellstone_bay | `data/music/shellstone_bay.bin` | 6647 | `f9d202fa23397e897a80d6d8d75525e37eabe72365b14cc912db55efcc1eafd7` |
+| shellstone_bay | `data/music/shellstone_bay.bin` | 8963 | `7eb47b48406b31cd3e0b3251ab8adcedb3ec9a7b8dbb2ebcf3e3d0fe3c4ac025` |
 | huskfield_village | `data/music/huskfield_village.bin` | 5193 | `9a937a24301cbe992b27dd40e3c7f7112d1c8572553b27efae6d5e935cf7c827` |
 | dewcap_grove | `data/music/dewcap_grove.bin` | 4759 | `8d01cf1d25967d1013b456503729edc5d2f15771ab30dbab61f357d55622e632` |
 | market_city | `data/music/market_city.bin` | 9747 | `d48284a413e2cde7197e547c20caf3bb42f28431bf4b68ff8e2d4376c8a41ba8` |
