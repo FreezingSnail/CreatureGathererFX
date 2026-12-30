@@ -68688,7 +68688,7 @@
    "id": 582,
    "x": 187,
    "y": 21,
-   "script": "on stand; if flag_zzzzzzzzzzzzz_club_trail_done stop; set flag_zzzzzzzzzzzzz_club_trail_done; say {Flag down!|North gate open.};"
+   "script": "on stand; if flag_zzzzzzzzzzzzz_club_trail_done stop; set flag_zzzzzzzzzzzzz_club_trail_done; say {Medal pressed!|Check north gate.};"
   },
   {
    "id": 583,
@@ -68736,7 +68736,7 @@
    "id": 590,
    "x": 192,
    "y": 38,
-   "script": "on stand; if flag_zzzzzzzzzzzzz_club_shellstone_done stop; if flag_zzzzzzzzzzzzz_club_shellstone_2 set flag_zzzzzzzzzzzzz_club_shellstone_done; if flag_zzzzzzzzzzzzz_club_shellstone_done clear flag_zzzzzzzzzzzzz_club_shellstone_2; if flag_zzzzzzzzzzzzz_club_shellstone_done say {Three horns!|North gate open.}; if flag_zzzzzzzzzzzzz_club_shellstone_done stop; clear flag_zzzzzzzzzzzzz_club_shellstone_1; clear flag_zzzzzzzzzzzzz_club_shellstone_2; say {Wrong order.|Start again.};"
+   "script": "on stand; if flag_zzzzzzzzzzzzz_club_shellstone_done stop; if flag_zzzzzzzzzzzzz_club_shellstone_2 set flag_zzzzzzzzzzzzz_club_shellstone_done; if flag_zzzzzzzzzzzzz_club_shellstone_done clear flag_zzzzzzzzzzzzz_club_shellstone_2; if flag_zzzzzzzzzzzzz_club_shellstone_done say {Three horns!|Check north gate.}; if flag_zzzzzzzzzzzzz_club_shellstone_done stop; clear flag_zzzzzzzzzzzzz_club_shellstone_1; clear flag_zzzzzzzzzzzzz_club_shellstone_2; say {Wrong order.|Start again.};"
   },
   {
    "id": 591,
@@ -68856,7 +68856,7 @@
    "id": 610,
    "x": 197,
    "y": 67,
-   "script": "on face; if flag_zzzzzzzzzzzzz_club_dewcap_done stop; if flag_zzzzzzzzzzzzz_club_dewcap_2 set flag_zzzzzzzzzzzzz_club_dewcap_done; if flag_zzzzzzzzzzzzz_club_dewcap_done clear flag_zzzzzzzzzzzzz_club_dewcap_2; if flag_zzzzzzzzzzzzz_club_dewcap_done set flag_zzzzzzzzzzzzz_club_door_0_garden; if flag_zzzzzzzzzzzzz_club_dewcap_done say {Three blooms!|North gate open.}; if flag_zzzzzzzzzzzzz_club_dewcap_done stop; clear flag_zzzzzzzzzzzzz_club_dewcap_1; clear flag_zzzzzzzzzzzzz_club_dewcap_2; clear flag_zzzzzzzzzzzzz_club_door_0_garden; say {Wrong order.|Start again.};"
+   "script": "on face; if flag_zzzzzzzzzzzzz_club_dewcap_done stop; if flag_zzzzzzzzzzzzz_club_dewcap_2 set flag_zzzzzzzzzzzzz_club_dewcap_done; if flag_zzzzzzzzzzzzz_club_dewcap_done clear flag_zzzzzzzzzzzzz_club_dewcap_2; if flag_zzzzzzzzzzzzz_club_dewcap_done set flag_zzzzzzzzzzzzz_club_door_0_garden; if flag_zzzzzzzzzzzzz_club_dewcap_done say {Three blooms!|Check north gate.}; if flag_zzzzzzzzzzzzz_club_dewcap_done stop; clear flag_zzzzzzzzzzzzz_club_dewcap_1; clear flag_zzzzzzzzzzzzz_club_dewcap_2; clear flag_zzzzzzzzzzzzz_club_door_0_garden; say {Wrong order.|Start again.};"
   },
   {
    "id": 611,
@@ -69084,7 +69084,7 @@
    "id": 648,
    "x": 227,
    "y": 55,
-   "script": "on stand; if flag_zzzzzzzzzzzzz_club_grotto_done stop; if flag_zzzzzzzzzzzzz_club_grotto_3 set flag_zzzzzzzzzzzzz_club_grotto_done; if flag_zzzzzzzzzzzzz_club_grotto_done clear flag_zzzzzzzzzzzzz_club_grotto_3; if flag_zzzzzzzzzzzzz_club_grotto_done say {Home with a pup!|North gate open.}; if flag_zzzzzzzzzzzzz_club_grotto_done stop; if flag_zzzzzzzzzzzzz_club_grotto_1 set flag_zzzzzzzzzzzzz_club_wrong; if flag_zzzzzzzzzzzzz_club_grotto_2 set flag_zzzzzzzzzzzzz_club_wrong; if flag_zzzzzzzzzzzzz_club_grotto_3 set flag_zzzzzzzzzzzzz_club_wrong; if !flag_zzzzzzzzzzzzz_club_wrong set flag_zzzzzzzzzzzzz_club_grotto_1; if !flag_zzzzzzzzzzzzz_club_wrong say {1. Light tracks.}; if !flag_zzzzzzzzzzzzz_club_wrong stop; clear flag_zzzzzzzzzzzzz_club_wrong; clear flag_zzzzzzzzzzzzz_club_grotto_1; clear flag_zzzzzzzzzzzzz_club_grotto_2; clear flag_zzzzzzzzzzzzz_club_grotto_3; say {Wrong order.|Start again.};"
+   "script": "on stand; if flag_zzzzzzzzzzzzz_club_grotto_done stop; if flag_zzzzzzzzzzzzz_club_grotto_3 set flag_zzzzzzzzzzzzz_club_grotto_done; if flag_zzzzzzzzzzzzz_club_grotto_done clear flag_zzzzzzzzzzzzz_club_grotto_3; if flag_zzzzzzzzzzzzz_club_grotto_done say {Home with a pup!|Check north gate.}; if flag_zzzzzzzzzzzzz_club_grotto_done stop; if flag_zzzzzzzzzzzzz_club_grotto_1 set flag_zzzzzzzzzzzzz_club_wrong; if flag_zzzzzzzzzzzzz_club_grotto_2 set flag_zzzzzzzzzzzzz_club_wrong; if flag_zzzzzzzzzzzzz_club_grotto_3 set flag_zzzzzzzzzzzzz_club_wrong; if !flag_zzzzzzzzzzzzz_club_wrong set flag_zzzzzzzzzzzzz_club_grotto_1; if !flag_zzzzzzzzzzzzz_club_wrong say {1. Light tracks.}; if !flag_zzzzzzzzzzzzz_club_wrong stop; clear flag_zzzzzzzzzzzzz_club_wrong; clear flag_zzzzzzzzzzzzz_club_grotto_1; clear flag_zzzzzzzzzzzzz_club_grotto_2; clear flag_zzzzzzzzzzzzz_club_grotto_3; say {Wrong order.|Start again.};"
   },
   {
    "id": 649,

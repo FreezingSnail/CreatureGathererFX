@@ -94,7 +94,7 @@ inline void clubTrialsTest(TestSuite &suite) {
     struct Point { uint8_t x, y; int from = 0; }; // zero = stand, otherwise face
     struct Member { uint8_t row; const char *name; Point tile; };
     auto trial = [&suite](const char *name, Point gate, std::initializer_list<Member> members,
-                    std::initializer_list<Point> puzzle, bool ordered = false) {
+                    std::initializer_list<Point> puzzle, const char *receipt, bool ordered = false) {
         Test test(std::string(name) + " club members and gate");
         ScriptVm vm = {};
         auto reset = [&]() {
@@ -121,6 +121,9 @@ inline void clubTrialsTest(TestSuite &suite) {
                           "puzzle interaction completes in place");
             test.assert(dialogMenu.dialogCount, 1, "puzzle feedback");
         };
+        auto checkReceipt = [&](const char *order) {
+            test.assert(textString(dialogText(0)) == receipt, true, order);
+        };
         // Ordered rooms have three or four inputs. A repeated middle
         // control must reset the sequence, even if the rest is correct.
         if (ordered) {
@@ -142,6 +145,7 @@ inline void clubTrialsTest(TestSuite &suite) {
         for (const Member &missing : members) {
             reset();
             for (Point action : puzzle) interact(action);
+            checkReceipt("puzzle feedback before member wins");
             for (const Member &other : members)
                 if (missing.row != other.row) progressBit(other.row, true);
             const auto refusal = blocked();
@@ -173,23 +177,24 @@ inline void clubTrialsTest(TestSuite &suite) {
                         "even with every victory, unfinished puzzle blocks entry");
             interact(action);
         }
+        checkReceipt("puzzle feedback after member wins");
         assertRequest(test, run(gate), EventRequestKind::None, 0, 0, 0,
                       "completed puzzle and member wins allow passage");
         test.assert(dialogMenu.dialogCount, 0, "cleared gate has no refusal");
         suite.addTest(test);
     };
-    trial("Trail", {191,20}, {{97,"Pip",{195,21,west}}}, {{187,21}});
+    trial("Trail", {191,20}, {{97,"Pip",{195,21,west}}}, {{187,21}}, "Medal pressed!    Check north gate.");
     trial("Shellstone", {191,36}, {{98,"Neri",{195,35,west}}},
-          {{186,37},{196,37},{192,38}}, true);
+          {{186,37},{196,37},{192,38}}, "Three horns!      Check north gate.", true);
     trial("Huskfield", {191,52}, {{99,"May",{189,50,south}},{100,"Reed",{193,50,south}}},
-          {{186,55},{186,50,south},{197,55},{197,50,south}});
+          {{186,55},{186,50,south},{197,55},{197,50,south}}, "Press loaded!");
     trial("Dewcap", {191,68}, {{101,"Fern",{187,72,west}}},
-          {{193,70,west},{186,69,west},{197,67,east}}, true);
+          {{193,70,west},{186,69,west},{197,67,east}}, "Three blooms!     Check north gate.", true);
     trial("Market", {219,20}, {{102,"Luz",{212,23,west}},{103,"Volt",{227,23,west}}},
-          {{211,20},{229,20}});
+          {{211,20},{229,20}}, "East sign lit!");
     trial("Crystal", {219,36}, {{104,"Iris",{213,39,west}},{105,"Joss",{226,39,west}}},
-          {{215,37},{224,37}});
+          {{215,37},{224,37}}, "East gem! Go southReset the sun.");
     trial("Grotto", {219,52}, {{106,"Marl",{212,51,west}},{107,"Opal",{227,51,west}}},
-          {{227,55},{212,55},{219,55},{227,55}}, true);
+          {{227,55},{212,55},{219,55},{227,55}}, "Home with a pup!  Check north gate.", true);
     saveState.progress = {};
 }

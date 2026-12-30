@@ -837,3 +837,37 @@ Recovery notes for this batch follow.
   Reused the shared AVR and sibling Cargo caches. The cleanup preview selected
   about 3 MB in the active lane. No abandoned packing directory remained and
   the data volume had 14 GiB free. Existing unrelated experiments were preserved.
+
+## 2026-12-30 · steo and dlr4 · Trials in either order
+
+A blank v15 launch reproduced a false gate message by pressing the Trail
+medal before talking to Pip. Corrected four puzzle receipts without moving
+the gate checks or adding a flag. Seven packed-script fixtures now check both
+orders. Program and checkpoint bytes matched the first ig2i package. Of 49
+sampled input stops on the two blank runs only the medal frame changed.
+The guide now traces 39 stops in seven rooms. It draws ring crossings
+separately, shows when to press A, and includes 39 native Ardens screens.
+
+- steo ran from 13:58 through 14:25 UTC, dlr4 from 14:09 through 14:25 UTC.
+  Windows include overlapping orchestration. Independent workers reviewed
+  scripts, traced the three groups of walks between 14:09 and 14:12, and
+  prepared the seven host fixtures between 14:15 and 14:17. Individual CPU
+  times were unavailable.
+- Ran make gen, verify-generated, testvm, final-gate and suite-report.
+  Gate 20261230T140803Z-61661 took 312 seconds. Clean source archive gate
+  20261230T142004Z-37109 took 283 seconds. Both passed 62/62 suites, 36,461
+  and 6,125 host assertions and 16,851 VM assertions. HEX, program bytes,
+  packed data, header and generated fixtures matched across both trees.
+  Flash 29,524/29,696 and static RAM 1,920/2,560. Retried the 64 ordinary
+  sketches with fxtest-compile-all. Audio soak passed 89/89, zero underruns.
+- Replayed the packaged ELF from the seven real entry tiles using throwaway
+  saves with local trainers already defeated and puzzles fresh. All 288
+  sampled positions matched across 499 moves, 14 ring jumps and 8 intermediate
+  switch presses. Confirmed the seven captain greetings on screen. This
+  isolates navigation and does not play the member battles.
+- The original geometry check could only represent one warp. Extended the
+  check for multiple warps, dynamic shutters, pressure order and all screen
+  slots. All 109 Node tests, world atlas, lure book and 19 picker preflights
+  passed. The DOM replay traversed all 98 maps and 377 steps, checked switch
+  and warp rendering and retained every annotation key. No GUI or human
+  playthrough claim. See build/studies/ig2i/steo-*.log and the two gate logs.

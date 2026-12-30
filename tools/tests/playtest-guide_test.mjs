@@ -38,7 +38,7 @@ test('guide walks stay on open tiles and distinguish pressure plates from A stop
     if (!s.turns.length) continue
     let [x,y] = s.turns[0]
     for (const [index,[u,v]] of s.turns.entries()) {
-      if (index === s.warpAfter + 1) {
+      if (index === s.warpAfter + 1 || s.warpIndices?.includes(index-1)) {
         assert.equal(props(x,y), 37, label)
         assert.ok(props(u,v) & 1, label)
         x = u
@@ -55,6 +55,99 @@ test('guide walks stay on open tiles and distinguish pressure plates from A stop
       }
     }
   }
+})
+
+test('each fresh club walk reaches its captain with the shutters, rings and plates in order', () => {
+  const world = JSON.parse(read('maps/world_map.json'))
+  const raw = read('fxdata/generated/raw_map.bin')
+  const trainers = new Map(world.trainers.map(t => [[t.x,t.y].join(), t.key]))
+  const scripts = new Map(world.scripts.map(s => [
+    [s.x,s.y,s.script.split(';')[0]].join(),s
+  ]))
+  const directions = {south:[0,1],west:[-1,0],east:[1,0],down:[0,1]}
+  // Order includes interactions on the way to each marked stop. The final
+  // pressure tile of each room is its gate. Ring arrivals don't retrigger.
+  for (const [index,entry,expected] of [
+    [3,[191,24],[582,581]],
+    [10,[191,40],[589,591,590,588]],
+    [13,[191,56],[600,598,601,599,597]],
+    [20,[191,72],[609,608,610,607]],
+    [23,[219,28],[621,621,619,617,619,621,620,618,620,616]],
+    [29,[219,44],[634,631,635,630,634,635,627]],
+    [37,[219,60],[648,646,647,648,645]],
+  ]) {
+    const p = pages[index], doors = Array(6).fill(false), events = []
+    const [left,top,width,height] = p.bounds
+    let [x,y] = entry
+    function interact(id) {
+      events.push(id)
+      if ([608,609,610].includes(id)) doors[0] = id !== 608
+      if ([619,620,621].includes(id)) doors[1] = !doors[1]
+      if ([634,635].includes(id)) doors[id-632] = !doors[id-632]
+      if ([630,631].includes(id)) doors[id-626] = true
+    }
+    for (const s of p.stops) {
+      const label = p.name+' / '+s.title
+      assert.deepEqual(s.turns[0],[x,y],label)
+      let landing, reached = false
+      for (const [i,[a,b]] of s.turns.entries()) {
+        if (landing) {
+          assert.ok(s.warpIndices?.includes(i-1),label+' missing ring')
+          assert.deepEqual([a,b],landing,label)
+          landing = undefined
+          x = a
+          y = b
+        } else {
+          assert.ok(!s.warpIndices?.includes(i-1),label+' extra warp')
+        }
+        while (x !== a || y !== b) {
+          assert.ok(!landing,label+' walked past a ring')
+          x += Math.sign(a-x)
+          y += Math.sign(b-y)
+          assert.ok(x>=left && x<left+width && y>=top && y<top+height,label)
+          assert.ok(!trainers.has([x,y].join()),label+' walks through a trainer')
+          const shutter = (raw.readUInt16LE(2*(x+256*y)) & 1023)-640
+          if (shutter>=0 && shutter<12)
+            assert.notEqual(doors[shutter>>1],Boolean(shutter&1),label+' closed at '+[x,y])
+          if (x===s.x && y===s.y) reached = true
+          const pad = scripts.get([x,y,'on stand'].join())
+          if (!pad) continue
+          const warp = pad.script.match(/^on stand; warp (\d+) (\d+);/)
+          if (warp) landing = warp.slice(1).map(Number)
+          else interact(pad.id)
+        }
+        if (s.actions?.[i]) {
+          const [,dir] = s.actions[i].match(/^Face (\w+) and press A /)
+          const [dx,dy] = directions[dir]
+          interact(scripts.get([x+dx,y+dy,'on face'].join()).id)
+        }
+      }
+      assert.ok(!landing,label+' missing landing')
+      if (s.action === 'Face target + A') {
+        assert.equal(Math.abs(x-s.x)+Math.abs(y-s.y),1,label)
+        if (!trainers.has([s.x,s.y].join()))
+          interact(scripts.get([s.x,s.y,'on face'].join()).id)
+      } else assert.ok(reached,label+' missed the target')
+    }
+    assert.deepEqual(events,expected,p.name)
+  }
+})
+
+test('all 39 trial stops show distinct native game screens in route order', () => {
+  const frames = decodePng(read('docs/assets/guidebook/trial-stops.png'))
+  const stops = pages.filter(p => p.name.includes('· trial ')).flatMap(p => p.stops)
+  assert.equal(stops.length,39)
+  assert.equal(frames.width,128)
+  assert.equal(frames.height,64*stops.length)
+  const stride = 128*64*4, seen = new Set()
+  for (const [i,s] of stops.entries()) {
+    assert.equal(s.screen[0],i,s.title)
+    assert.ok(s.screen[1].trim(),s.title)
+    const bytes = Buffer.from(frames.pixels.subarray(i*stride,(i+1)*stride))
+    assert.ok(bytes.includes(0) && bytes.includes(255),s.title)
+    seen.add(bytes.toString('base64'))
+  }
+  assert.equal(seen.size,stops.length)
 })
 
 test('guide terrain follows the atlas with open crossings', () => {
