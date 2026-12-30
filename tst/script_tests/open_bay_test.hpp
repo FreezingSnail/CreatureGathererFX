@@ -550,8 +550,8 @@ inline void OpenBayTest(TestRunner &runner) {
         favors.assert(getFlagById(gameState,flag_zzz_cider_gil), true, "Gil seals parcel");
         favors.assert(talk(21,25).find("Sap lure! Thanks") == 0, true, "delivery reward");
         favors.assert(textString(dialogText(1)).find("Gus needs cider.") == 0, true, "next delivery");
-        favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), true, "May receives parcel");
-        favors.assert(talk(85,75).find("May has my parcel.") != std::string::npos,
+        favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), true, "Gia receives parcel");
+        favors.assert(talk(85,75).find("Gia has my parcel.") != std::string::npos,
                       true, "Tobin remembers delivery");
         check(21,25,12,"Sap lure!",flag_zzzzzzz_favor_sap,{flag_zzzzzzz_favor_packet,flag_zzz_cider_gil});
         check(193,109,14,"Honeycomb lure!",flag_zzzzzzz_favor_stores,{flag_zzzzzzz_favor_order,flag_zzzzz_voice_reserve});

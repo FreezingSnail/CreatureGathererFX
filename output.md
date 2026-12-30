@@ -871,3 +871,54 @@ separately, shows when to press A, and includes 39 native Ardens screens.
   passed. The DOM replay traversed all 98 maps and 377 steps, checked switch
   and warp rendering and retained every annotation key. No GUI or human
   playthrough claim. See build/studies/ig2i/steo-*.log and the two gate logs.
+
+## 2026-12-30 · f0rp, mjo7 and d96d · Finding a second partner
+
+- f0rp started at 14:22 UTC. Two parallel name edits finished around 14:23.
+  The first script run caught a stale assertion for Tobin. The corrected
+  16,851 checks passed by 14:27. The club still asks for May and Reed.
+  Weaver Gia and Lio Penn handle the two Huskfield jobs. Intake Ned,
+  Rigger Bev and Delver Jin now have distinct names. No trainer keys changed.
+  All six renamed guide activities retain their previous storage keys.
+- mjo7 started at 14:24 UTC. Worker checks ran around 14:28–14:29. The
+  orchestrator verified the shipping budget by 14:30. The first position
+  cache measured 29,602 bytes, leaving just 94. Keeping one shared
+  openBagTab call path brought it to 29,536, up 12 from the previous build.
+  Six volatile bytes remember three pairs of cursor and window positions.
+  A freshly opened Bag clears them. The 35-byte shared cache and v15 saves
+  are unchanged. An Ardens replay returned to Acorn after inspecting it and
+  changing tabs. Both Acorn screens matched bit for bit. Closing and
+  reopening started at the top, including a fresh visit to Lures.
+- d96d was found in the blank launch checks and logged at 14:36 UTC. The
+  orchestrator finished the tested guide changes by 14:38. All three first
+  partners reached the west box with no spendable lure. The eight illustrated
+  steps show a miss, a successful draw during a knockout, retained bait, KEEP,
+  an empty slot and Party. The Collection detour now starts at the box for
+  this stop and keeps the existing postgame approach. Controller replays
+  also checked Escape and the safe return from Collection to Nellie.
+
+The time windows overlap. Worker CPU times are unavailable. The shared
+gate 20261230T143332Z-16888 took 313 seconds. The final clean archive gate
+20261230T143855Z-78995 took 280 seconds. Both passed all 62 device suites
+and 21,192 checks. Host totals were 36,474 and 6,125, plus the script suite
+above. Program space is 29,536/29,696 and static RAM 1,926/2,560. The minimum
+measured painted headroom was 322 bytes. The HEX, program payload, data,
+header, generated fixtures and 19 checkpoints matched across builds.
+
+Ran the same full gate and Node commands as ig2i, plus the focused Bag, stack
+and shop stack suites, compile-all and the audio soak. The soak reported
+zero underruns on all eight tracks. All 111 Node tests and the DOM replay
+passed. Feedback keys match the earlier guide. Forty button sequences
+reproduced 1,225 sampled displays and their locations. One wild replay now
+met Ember, so the illustrated result explains the actual 3 and 21 HP changes.
+The 29 field-note screenshots and the 47 new guide screens are native frames.
+The seven trial fixtures isolate puzzle navigation. They do not substitute
+for battles or an unguided full campaign. Human validation remains with
+ccss.1 and ccss.2.
+
+Evidence is under `build/studies/ig2i` in `mjo7-*`, `bag-*`, `d96d-*`,
+`complete-replay.log` and `replays/`. The latter contains button sequences,
+sample positions, frame hashes and a host Ardens checker. The retained
+shared lane includes earlier studies and reports outside this change.
+Budget and cleanup rationale are in f0rp. Temporary archive builds and
+packaging copies can be discarded after delivery.

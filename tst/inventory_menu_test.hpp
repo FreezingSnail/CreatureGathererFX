@@ -1,6 +1,7 @@
 #pragma once
 
 #include "test.hpp"
+#include <cstring>
 #include <Arduboy2.h>
 #include "src/FXDataFake.hpp"
 #include "src/WorldInteractionFake.hpp"
@@ -12,6 +13,7 @@
 #include "../src/item/Inventory.hpp"
 #include "../src/item/ItemIds.hpp"
 #include "../src/lib/FxReadCounter.hpp"
+#include "../src/save/SaveFile.hpp"
 
 // Defined in tst/main.cpp beside the other world input fakes.
 namespace worldMovementFake {
@@ -204,8 +206,82 @@ void InventoryMenuTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+void InventoryTabPositionTest(TestSuite &suite) {
+    Test test(__func__);
+    item::Inventory inv;
+    item::inventoryClear(inv);
+    const auto oldHeldLure = item::heldLure();
+    item::setHeldLure(0xFF);
+    for (uint8_t id = 0; id < 5; ++id) {
+        item::inventoryAdd(inv, item::ItemKind::Consumable, id, 1);
+        item::inventoryAdd(inv, item::ItemKind::Lure, id + 6, 1);
+    }
+
+    // Four visible Keys. All other directory rows require and exclude flag 0.
+    const auto oldBase = fxDataFake::dataBase;
+    const auto oldFlags = saveState.flags[0];
+    uint8_t oldDirectory[3 * (bagTabs - bagKeys) / 1539];
+    std::memcpy(oldDirectory, fxDataFake::dataBytes, sizeof(oldDirectory));
+    fxDataFake::dataBase = bagKeys;
+    std::memset(fxDataFake::dataBytes, 0, sizeof(oldDirectory));
+    saveState.flags[0] = 1;
+    for (uint8_t i = 0; i < 4; ++i) fxDataFake::dataBytes[3 * i + 2] = 1;
+
+    const auto &bag = worldOverlayRows.bag;
+    const auto &v = bag.view;
+    const auto press = [&](uint8_t edge) { inventoryMenuWorldInput(edge, true, inv); };
+    press(INVENTORY_MENU_B);
+    for (uint8_t i = 0; i < 4; ++i) press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_UP); // In zoom, move back inside the last window.
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(v.cursor == 0 && v.windowStart == 0, true, "Lures starts at the top");
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_LEFT);
+    test.assert(v.cursor == 3 && v.windowStart == 2, true, "Items retains its zoom position");
+    test.assert(inventoryMenuSelect(bag).index == 1 && bag.bagIds[3] == 25, true,
+                "item 3 remains selected on the middle row");
+    press(INVENTORY_MENU_LEFT);
+    test.assert(v.itemCount, uint8_t(4), "left from Items wraps to Keys");
+    for (uint8_t i = 0; i < 3; ++i) press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(v.cursor == 3 && v.windowStart == 2, true, "wrap restores Items again");
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(v.cursor == 1 && v.windowStart == 0 && bag.bagIds[1] == 7, true,
+                "Lures remembers its own selection");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_B);
+    test.assert(inventoryMenuWorldOpen() && v.cursor == 1 && v.windowStart == 0, true,
+                "B returns from zoom to the selected lure");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(v.cursor == 3 && v.windowStart == 1, true, "Keys retains its own window");
+    press(INVENTORY_MENU_B);
+    test.assert(inventoryMenuWorldOpen(), false, "switching from zoom lands on a list");
+
+    item::inventoryClear(inv);
+    item::inventoryAdd(inv, item::ItemKind::Consumable, 7, 1);
+    press(INVENTORY_MENU_B);
+    test.assert(v.itemCount == 1 && bag.bagIds[0] == 29 && !v.cursor && !v.windowStart,
+                true, "fresh open starts at the first remaining item");
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(!v.itemCount && !v.cursor && !v.windowStart, true, "empty Lures resets");
+    test.assert(inventoryMenuSelect(bag).kind, MenuIntentKind::None, "empty tab has no selection");
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(v.itemCount == 4 && !v.cursor && !v.windowStart, true, "fresh open resets Keys");
+    press(INVENTORY_MENU_B);
+
+    item::setHeldLure(oldHeldLure);
+    saveState.flags[0] = oldFlags;
+    fxDataFake::dataBase = oldBase;
+    std::memcpy(fxDataFake::dataBytes, oldDirectory, sizeof(oldDirectory));
+    FxReadCounter::resetFrame();
+    suite.addTest(test);
+}
+
 void InventoryMenuSuite(TestRunner &runner) {
     TestSuite suite("Inventory Menu");
     InventoryMenuTest(suite);
+    InventoryTabPositionTest(suite);
     runner.addTestSuite(suite);
 }

@@ -292,9 +292,9 @@
     "steps": [
       ["flag_zzzzzzz_favor_packet", "Find Tobin in town", "on the east side."],
       ["flag_zzz_cider_gil", "Visit Gil by the mill.", "Get his wax seal."],
-      ["flag_zzzzzzz_favor_sap", "Weaver May in Huskfield", "needs the sealed parcel."]
+      ["flag_zzzzzzz_favor_sap", "Weaver Gia in Huskfield", "needs the sealed parcel."]
     ],
-    "done": ["May broke the wax seal.", "Sap lure in return!"],
+    "done": ["Gia broke the wax seal.", "Sap lure in return!"],
     "portrait": "141-sap"
   },
   {
@@ -302,7 +302,7 @@
     "title": "Winter stores",
     "reward": "Honeycomb lure",
     "steps": [
-      ["flag_zzzzzzz_favor_order", "Visit Weaver May", "in Huskfield."],
+      ["flag_zzzzzzz_favor_order", "Visit Weaver Gia", "in Huskfield."],
       ["flag_zzzzz_voice_reserve", "Get the Amber Apple.", "Clear Cider Reserve."],
       ["flag_zzzzzzz_favor_stores", "Tell Gus in Market City", "the stock is ready."]
     ],
@@ -316,9 +316,9 @@
     "steps": [
       ["flag_witness_p25", "See Soli at Starfall.", "You keep the cutting."],
       ["flag_zzzz_moon_cutting", "Find a cutting inside", "Moon Garden."],
-      ["flag_zzzzzzz_favor_moon", "Show Kit Reed the stem", "in Huskfield Village."]
+      ["flag_zzzzzzz_favor_moon", "Show Lio Penn the stem", "in Huskfield Village."]
     ],
-    "done": ["Kit planted a sprout.", "You kept the cutting."],
+    "done": ["Lio planted a sprout.", "You kept the cutting."],
     "portrait": "149-moonbloom"
   },
   {
@@ -326,9 +326,9 @@
     "title": "Paper envelope",
     "reward": "Honeycomb lure",
     "steps": [
-      ["flag_zzzzzzz_favor_letter", "Get the spores from Kit", "Reed in Huskfield."],
+      ["flag_zzzzzzz_favor_letter", "Get the spores from Lio", "Penn in Huskfield."],
       ["flag_zzzzzz_story_odo", "Talk to Odo near the", "River Forks crossing."],
-      ["flag_zzzzzzz_favor_spores", "Take Kit Reed's spores", "to Miri in Dewcap."]
+      ["flag_zzzzzzz_favor_spores", "Take Lio Penn's spores", "to Miri in Dewcap."]
     ],
     "done": ["Miri unwrapped a dry", "packet of spores."],
     "portrait": "143-honeycomb"

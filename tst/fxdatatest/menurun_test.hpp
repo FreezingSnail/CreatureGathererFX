@@ -376,6 +376,15 @@ void menuRunWorld(FxTest &test) {
                   F("bag scroll uses cached raw labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("bag scroll is a transition"));
+    const auto &bagView = worldOverlayRows.bag.view;
+    FxReadCounter::resetFrame();
+    collectionMenuWorldInput(INVENTORY_MENU_LEFT, false, bag);
+    test.expectEq(bagView.itemCount == 1 && !bagView.cursor && !bagView.windowStart,
+                  true, F("Items at top"));
+    collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
+    test.expectEq(bagView.itemCount == 4 && bagView.cursor == 3 &&
+                  bagView.windowStart == 1 && FxReadCounter::count() == 0 &&
+                  FxReadCounter::markUpdate(), true, F("Lures restored"));
     for (uint8_t frame = 0; frame < 2; ++frame) collectionMenuWorldDraw(bag);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("bag draw reads only the cache"));
@@ -389,8 +398,20 @@ void menuRunWorld(FxTest &test) {
                   worldOverlayRows.bag.view.cursor == 3 && bag.consumables[4] == 1 &&
                   FxReadCounter::count() == 0 && FxReadCounter::markUpdate() &&
                   FxReadCounter::renderExact(0), true, F("zoom back to BAG"));
+    // Switch out of Items detail. A single B must now reach the root.
+    collectionMenuWorldInput(INVENTORY_MENU_LEFT, false, bag);
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
+    test.expectEq(bagView.cursor == 3 && bagView.windowStart == 1 &&
+                  bag.lures[3] == 1 && bag.consumables[4] == 1,
+                  true, F("zoom to Lures"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     test.expectEq(collectionMenuWorldPage() == CollectionPage::Root, true, F("bag to root"));
+    collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::Bag &&
+                  bagView.itemCount == 1 && !bagView.cursor && !bagView.windowStart,
+                  true, F("fresh Items"));
+    collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
     item::inventoryClear(bag);
 
     // Empty collection list, then a populated one: open/scroll/page/back.

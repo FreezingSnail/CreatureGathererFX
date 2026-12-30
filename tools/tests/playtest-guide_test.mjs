@@ -26,6 +26,31 @@ test('guide coverage and mapped quest prompts follow all 56 cards', () => {
   assert.ok(html.includes('Save v'+version))
 })
 
+test('Huskfield contacts and renamed trainers keep their old guide note keys', () => {
+  const world = JSON.parse(read('maps/world_map.json'))
+  const activities = pages.flatMap(p => p.stops.flatMap(s => s.activities))
+  const keys = read('data/bag-keys.json').toString()
+  const cards = read('data/questbook.json').toString()
+  for (const [x,y,name,old] of [
+    [85,75,'Parcel for Weaver Gia','Parcel for Weaver May'],
+    [21,25,'Weaver Gia','Weaver May'],[27,29,'Lio Penn','Kit Reed'],
+    [20,117,'Intake Ned','Intake Kit'],[107,187,'Rigger Bev','Rigger May'],
+    [159,189,'Delver Jin','Delver Kit'],
+  ]) {
+    const item = activities.find(a => a[1]===x && a[2]===y && a[3].startsWith(name))
+    assert.ok(item,name)
+    assert.equal(item[5],item[3].replace(name,old),name)
+    if (x===85) continue
+    const trainer = world.trainers.find(t => t.x===x && t.y===y)
+    if (trainer) assert.equal(trainer.name,name)
+    else {
+      assert.ok(world.scripts.some(s => s.x===x && s.y===y && s.script.includes(name)),name)
+      assert.ok(keys.includes(name) && cards.includes(name),name)
+    }
+  }
+  assert.deepEqual(pages[13].stops.slice(0,2).map(s => s.title),['Battle May','Battle Reed'])
+})
+
 test('guide walks stay on open tiles and distinguish pressure plates from A stops', () => {
   const raw = read('fxdata/generated/raw_map.bin')
   const props = (x,y) => raw.readUInt16LE(2*(x+y*256)) >> 10
@@ -55,6 +80,23 @@ test('guide walks stay on open tiles and distinguish pressure plates from A stop
       }
     }
   }
+})
+
+test('the first recruit lesson starts empty and returns to the Nellie route', () => {
+  const box = pages[0].stops[1], nellie = pages[0].stops[3]
+  const frames = decodePng(read('docs/assets/guidebook/first-recruit.png'))
+  assert.equal(frames.width,128)
+  assert.equal(frames.height,64*box.firstRecruit.length)
+  const lesson = box.firstRecruit.map(row => row.join(' ')).join(' ')
+  assert.match(lesson,/No Lures.*GATHER.*miss.*Bell lure.*Escape.*KEEP.*EMPTY.*Check Party/)
+  assert.deepEqual(box.turns.at(-1),[68,76])
+  assert.deepEqual(nellie.turns[0],box.turns.at(-1))
+  const door = box.activities.find(a => a[3] === 'Manage your collection')
+  assert.deepEqual(door.slice(1,3),[71,73])
+  assert.deepEqual(box.walks[door.slice(1,3)],['Trail box (68,76)','→3 ↑2'])
+  const raw = read('fxdata/generated/raw_map.bin')
+  for (const [x,y] of [[69,76],[70,76],[71,76],[71,75],[71,74]])
+    assert.equal((raw.readUInt16LE(2*(x+256*y)) >> 10) & 17,1,'safe walk at '+[x,y])
 })
 
 test('each fresh club walk reaches its captain with the shutters, rings and plates in order', () => {

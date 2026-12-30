@@ -67266,7 +67266,7 @@
    "id": 345,
    "x": 29,
    "y": 55,
-   "script": "on face; set flag_quest_start_03; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Wax seal for May.|Caramel lure! Face|the fir west by|the basket.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Wax seal for May.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|My wax seals the|parcel for May.|Start both presses|in Cider Cellar.};"
+   "script": "on face; set flag_quest_start_03; if flag_zzz_cider_sugar say {SugarGlass!|A fine harvest.}; if flag_zzz_cider_sugar stop; if !flag_windwatch_bram say {See Keeper Bram.|At the lighthouse.}; if !flag_windwatch_bram stop; if !flag_signal_bell say {Ring the bell in|Sunken Works.}; if !flag_signal_bell stop; if flag_zzz_cider_apple set flag_zzz_cider_gil; if flag_zzz_cider_apple set flag_zzz_cider_caramel; if flag_zzz_cider_apple say {An Amber Apple!|Wax seal for Gia.|Caramel lure! Face|the fir west by|the basket.}; if flag_zzz_cider_apple stop; if flag_zzz_cider_gil say {Two presses.|Wax seal for Gia.}; if flag_zzz_cider_gil stop; set flag_zzz_cider_gil; say {I am Gil.|My wax seals the|parcel for Gia.|Start both presses|in Cider Cellar.};"
   },
   {
    "id": 346,
@@ -67836,7 +67836,7 @@
    "id": 440,
    "x": 156,
    "y": 142,
-   "script": "on face; set flag_quest_start_26; if flag_zzzz_moon_cutting say {The stem regrows.|Show Soli and|Kit Reed.}; if flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Moonbloom full.|Use one first.}; if !ok stop; set flag_zzzz_moon_cutting; say {Moonbloom lure!|Show Soli outside.|Kit Reed can see|the cutting too.};"
+   "script": "on face; set flag_quest_start_26; if flag_zzzz_moon_cutting say {The stem regrows.|Show Soli and|Lio Penn.}; if flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Moonbloom full.|Use one first.}; if !ok stop; set flag_zzzz_moon_cutting; say {Moonbloom lure!|Show Soli outside.|Lio Penn can see|the cutting too.};"
   },
   {
    "id": 441,
@@ -68202,25 +68202,25 @@
    "id": 501,
    "x": 85,
    "y": 75,
-   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; if flag_zzzzzzz_favor_sap say {Tobin here.|May has my parcel.}; if flag_zzzzzzz_favor_sap stop; if flag_zzz_cider_gil say {Sealed for May!|Huskfield next.}; if !flag_zzz_cider_gil say {Tobin here. Parcel|for Gil at mill.};"
+   "script": "on face; set flag_quest_start_24; set flag_zzzzzzz_favor_packet; if flag_zzzzzzz_favor_sap say {Tobin here.|Gia has my parcel.}; if flag_zzzzzzz_favor_sap stop; if flag_zzz_cider_gil say {Sealed for Gia!|Huskfield next.}; if !flag_zzz_cider_gil say {Tobin here. Parcel|for Gil at mill.};"
   },
   {
    "id": 502,
    "x": 21,
    "y": 25,
-   "script": "on face; set flag_quest_start_25; set flag_zzzzzzz_favor_order; if flag_zzzzzzz_favor_sap say {May here. Thanks|for the parcel!|Gus keeps cider|in Market City.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet say {Weaver May here.|Gus needs cider.|Cider Reserve to|Market City.}; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil say {Ask Gil for wax|at the mill. Then|bring my parcel.}; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure! Thanks|for the parcel.}; if !flag_zzzzzzz_favor_stores say {Gus needs cider.|Cider Reserve to|Market City.};"
+   "script": "on face; set flag_quest_start_25; set flag_zzzzzzz_favor_order; if flag_zzzzzzz_favor_sap say {Gia here. Thanks|for the parcel!|Gus keeps cider|in Market City.}; if flag_zzzzzzz_favor_sap stop; if !flag_zzzzzzz_favor_packet say {Weaver Gia here.|Gus needs cider.|Cider Reserve to|Market City.}; if !flag_zzzzzzz_favor_packet stop; if !flag_zzz_cider_gil say {Ask Gil for wax|at the mill. Then|bring my parcel.}; if !flag_zzz_cider_gil stop; give_lure 12; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_sap; say {Sap lure! Thanks|for the parcel.}; if !flag_zzzzzzz_favor_stores say {Gus needs cider.|Cider Reserve to|Market City.};"
   },
   {
    "id": 503,
    "x": 193,
    "y": 109,
-   "script": "on face; if flag_zzzzzzz_favor_stores say {Gus here. Cider|for all winter!}; if flag_zzzzzzz_favor_stores stop; if !flag_zzzzzzz_favor_order say {Ask Weaver May in|Huskfield about|the winter order.}; if !flag_zzzzzzz_favor_order stop; if !flag_zzzzz_voice_reserve say {Porter Gus here.|Clear the Reserve|past press two.}; if !flag_zzzzz_voice_reserve stop; give_lure 14; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_stores; say {Honeycomb lure!|Winter stores are|safe and sound.};"
+   "script": "on face; if flag_zzzzzzz_favor_stores say {Gus here. Cider|for all winter!}; if flag_zzzzzzz_favor_stores stop; if !flag_zzzzzzz_favor_order say {Ask Weaver Gia in|Huskfield about|the winter order.}; if !flag_zzzzzzz_favor_order stop; if !flag_zzzzz_voice_reserve say {Porter Gus here.|Clear the Reserve|past press two.}; if !flag_zzzzz_voice_reserve stop; give_lure 14; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_stores; say {Honeycomb lure!|Winter stores are|safe and sound.};"
   },
   {
    "id": 504,
    "x": 27,
    "y": 29,
-   "script": "on face; set flag_quest_start_27; set flag_zzzzzzz_favor_letter; if !flag_zzzzzzz_favor_spores say {Kit Reed here.|Take my spores to|Miri in Dewcap.|Odo knows the way.}; if flag_zzzzzzz_favor_spores say {Miri got my spores|safe and dry!}; if flag_zzzzzzz_favor_moon stop; if !flag_witness_p25 stop; if !flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_moon; say {Moonbloom lure!|Keep the cutting.|One sprout will do};"
+   "script": "on face; set flag_quest_start_27; set flag_zzzzzzz_favor_letter; if !flag_zzzzzzz_favor_spores say {Lio Penn here.|Take my spores to|Miri in Dewcap.|Odo knows the way.}; if flag_zzzzzzz_favor_spores say {Miri got my spores|safe and dry!}; if flag_zzzzzzz_favor_moon stop; if !flag_witness_p25 stop; if !flag_zzzz_moon_cutting stop; give_lure 20; if !ok say {Stack full.|Use one and retry.}; if !ok stop; set flag_zzzzzzz_favor_moon; say {Moonbloom lure!|Keep the cutting.|One sprout will do};"
   },
   {
    "id": 505,
@@ -73125,7 +73125,7 @@
   },
   {
    "key": "rigger-may",
-   "name": "Rigger May",
+   "name": "Rigger Bev",
    "role": "normal",
    "x": 107,
    "y": 187,
@@ -73152,8 +73152,8 @@
         ]
        }
       ],
-      "before": "Rigger May|Test these knots!|Well played!",
-      "revisit": "Rigger May|Test these knots!|Well played!"
+      "before": "Rigger Bev|Test these knots!|Well played!",
+      "revisit": "Rigger Bev|Test these knots!|Well played!"
      }
     }
    ]
@@ -73296,7 +73296,7 @@
   },
   {
    "key": "delver-kit",
-   "name": "Delver Kit",
+   "name": "Delver Jin",
    "role": "normal",
    "x": 159,
    "y": 189,
@@ -73324,8 +73324,8 @@
         ]
        }
       ],
-      "before": "Delver Kit|Down we go!|I owe you one!",
-      "revisit": "Delver Kit|Down we go!|I owe you one!"
+      "before": "Delver Jin|Down we go!|I owe you one!",
+      "revisit": "Delver Jin|Down we go!|I owe you one!"
      }
     }
    ]
@@ -74301,7 +74301,7 @@
   },
   {
    "key": "intake-kit",
-   "name": "Intake Kit",
+   "name": "Intake Ned",
    "role": "normal",
    "x": 20,
    "y": 117,
@@ -74326,8 +74326,8 @@
         ]
        }
       ],
-      "before": "Intake Kit|Feel the current!|A close shave!",
-      "revisit": "Intake Kit|Feel the current!|A close shave!"
+      "before": "Intake Ned|Feel the current!|A close shave!",
+      "revisit": "Intake Ned|Feel the current!|A close shave!"
      }
     }
    ]

@@ -28,7 +28,7 @@
     "name": "Sealed parcel",
     "flag": "zzzzzzz_favor_packet",
     "art": "parcel",
-    "note": "Deliver to Weaver May in Huskfield.",
+    "note": "Deliver to Weaver Gia in Huskfield.",
     "need": "zzz_cider_gil",
     "hide": "zzzzzzz_favor_sap"
   },
@@ -56,7 +56,7 @@
     "name": "Moon cutting",
     "flag": "zzzz_moon_cutting",
     "art": "149-moonbloom",
-    "note": "Show Soli and Kit Reed. You keep the stem."
+    "note": "Show Soli and Lio Penn. You keep the stem."
   },
   {
     "name": "Echo pearl",

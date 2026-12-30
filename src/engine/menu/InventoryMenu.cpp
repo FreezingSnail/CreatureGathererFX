@@ -72,13 +72,18 @@ __attribute__((noinline)) uint8_t quantity(const item::Inventory &inv, uint8_t i
 }
 
 enum BagTab : uint8_t { Items, Lures, Keys };
+// Inventory and key flags stay frozen while the bag is open. Positions
+// survive a tab change, but a new visit must start with empty history.
+struct BagPosition { uint8_t windowStart, cursor; };
+BagPosition bagPositions[3];
 constexpr auto keyCount = (bagTabs - bagKeys) / (1536UL + 3);
 static_assert(keyCount > 0 && keyCount <= sizeof(InventoryMenu::bagIds) &&
               bagTabs - bagKeys == keyCount * (1536UL + 3), "invalid key directory");
 constexpr uint24_t keyArt = bagKeys + 3 * keyCount;
 
-void openBagTab(InventoryMenu &m, const item::Inventory &inv, uint8_t tab) {
-    m.view = {0, 3, 0, 0};
+// Keep one shared AVR path for opening and changing tabs.
+__attribute__((noinline)) void openBagTab(InventoryMenu &m, const item::Inventory &inv, uint8_t tab) {
+    m.view = {0, 3, bagPositions[tab].windowStart, bagPositions[tab].cursor};
     m.healMask = tab;
     if (tab == Keys) {
         for (uint8_t i = 0; i < keyCount; ++i) {
@@ -210,11 +215,13 @@ bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventor
     InventoryMenu &m = worldOverlayRows.bag;
     if (!bagPage) {
         if (!(edges & INVENTORY_MENU_B) || !worldIdle) return false;
+        for (auto &pos : bagPositions) pos = {};
         openBagTab(m, inv, Items);
         bagPage = BagList;
     } else if (edges & INVENTORY_MENU_B) {
         --bagPage;
     } else if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT)) {
+        bagPositions[m.healMask] = {m.view.windowStart, m.view.cursor};
         uint8_t tab = m.healMask + ((edges & INVENTORY_MENU_LEFT) ? 2 : 1);
         if (tab >= 3) tab -= 3;
         openBagTab(m, inv, tab);
