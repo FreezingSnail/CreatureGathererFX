@@ -176,9 +176,9 @@ inline void run(FxTest &test) {
         if (FxReadCounter::count() != 0) metadataDirty = true;
         delay(20);
     }
-    test.expectEq(audioReadsSeen, true, F("audio service reads FX data"));
+    test.expectEq(audioReadsSeen, true, F("FX reads"));
     test.expectEq(idleReadFree, true, F("idle region cached"));
-    test.expectEq(metadataDirty, false, F("audio reads stay out of metadata budget"));
+    test.expectEq(metadataDirty, false, F("metadata budget"));
 
     Serial.print(F("audio ticks="));
     Serial.print(atm_fx_compact_state.ticks);
@@ -196,11 +196,11 @@ inline void run(FxTest &test) {
     test.expectEq(atm_fx_compact_state.serviced > startServiced, true,
                   F("audio service progresses"));
     test.expectEq(atm_fx_compact_state.active, 1, F("audio player stays armed"));
-    test.expectEq(atm_fx_compact_state.underruns, 0, F("audio loop has no underruns"));
-    test.expectEq(atm_fx_compact_state.error, 0, F("audio stream format accepted"));
+    test.expectEq(atm_fx_compact_state.underruns, 0, F("service underruns"));
+    test.expectEq(atm_fx_compact_state.error, 0, F("stream format"));
     test.expectEq(atm_fx_compact_state.max_service_gap <= 10, true,
-                  F("audio service gap stays sane"));
-    expectStreamBase(test, MusicTrack_Overworld, F("startup selects overworld stream"));
+                  F("service gap"));
+    expectStreamBase(test, MusicTrack_Overworld, F("boot theme"));
     test.expectEq(audio::isMuted(), false, F("music starts enabled"));
 
 #ifdef CGFX_AUDIO_SOAK
@@ -250,7 +250,7 @@ inline void run(FxTest &test) {
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     test.expectEq(audio::isMuted(), false, F("RIGHT restores music"));
-    test.expectEq(audio::isPaused(), false, F("music resumes after unmute"));
+    test.expectEq(audio::isPaused(), false, F("resume"));
     // Region tile, directory entry, stream header and the initial ring fill.
     constexpr uint8_t unmuteReads = 3 + ATM_FX_COMPACT_RING / ATM_FX_COMPACT_CHUNK;
     test.expectEq(FxReadCounter::audioCount(), unmuteReads, F("unmute reads"));
@@ -272,7 +272,7 @@ inline void run(FxTest &test) {
     test.expectEq(audio::isMuted(), true, F("save mute"));
     test.expectEq(audio::isPaused(), true, F("save pause"));
     test.expectEq(atm_fx_compact_state.active, 1, F("pause keeps player armed"));
-    expectStreamBase(test, MusicTrack_Overworld, F("pause retains Trail Club music"));
+    expectStreamBase(test, MusicTrack_Overworld, F("paused Trail"));
     bool saveReadAudio = false;
     for (uint16_t i = 0; i < 256 && gameState.state == GameState_t::SAVING; ++i) {
         FxReadCounter::resetFrame();
@@ -288,7 +288,7 @@ inline void run(FxTest &test) {
     audio::impact(6);
     test.expectEq(osc_impact, 0, F("muted combat stays silent"));
     test.expectEq(audio::isPaused(), true, F("paused after save"));
-    test.expectEq(atm_fx_compact_state.active, 1, F("save resume keeps player armed"));
+    test.expectEq(atm_fx_compact_state.active, 1, F("save armed"));
     expectStreamBase(test, MusicTrack_Overworld, F("stream after save"));
     const uint16_t ticksAfterSave = atm_fx_compact_state.ticks;
     FxReadCounter::resetFrame();
@@ -331,7 +331,7 @@ inline void run(FxTest &test) {
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     test.expectEq(audio::isMuted(), false, F("unmute after reload"));
-    expectStreamBase(test, MusicTrack_Overworld, F("unmute restarts current region"));
+    expectStreamBase(test, MusicTrack_Overworld, F("unmute region"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
 
     audio::service();
@@ -343,29 +343,29 @@ inline void run(FxTest &test) {
     // Routing smoke test (not a battle): observe the actually selected stream
     // base rather than the requested-track enum.
     enterBattle();
-    expectStreamBase(test, MusicTrack_Combat, F("battle entry starts combat stream"));
+    expectStreamBase(test, MusicTrack_Combat, F("battle theme"));
     test.expectEq(atm_fx_compact_state.error, 0, F("combat stream accepted"));
     audio::impact(0);
-    test.expectEq(osc_impact, 0, F("no noise on a canceled reply"));
+    test.expectEq(osc_impact, 0, F("cancel silent"));
     audio::impact(21);
     test.expectEq(osc_impact > 0, true, F("impact begins during combat"));
     for (uint8_t i = 0; i < 3; ++i) {
         audio::service();
         delay(20);
     }
-    test.expectEq(osc_impact, 0, F("impact decays within 60 ms"));
-    expectStreamBase(test, MusicTrack_Combat, F("combat stream remains selected"));
+    test.expectEq(osc_impact, 0, F("60ms decay"));
+    expectStreamBase(test, MusicTrack_Combat, F("combat theme"));
     test.expectEq(atm_fx_compact_state.ticks > 0, true,
-                  F("combat stream ticks progress"));
-    test.expectEq(atm_fx_compact_state.error, 0, F("combat stream stays accepted"));
+                  F("combat ticks"));
+    test.expectEq(atm_fx_compact_state.error, 0, F("combat error"));
     test.expectEq(atm_fx_compact_state.underruns, 0, F("combat stream has no underruns"));
     audio::impact(3);
     audio::pause();
     audio::impact(21);
-    test.expectEq(osc_impact, 0, F("pause silences and blocks impacts"));
+    test.expectEq(osc_impact, 0, F("paused impact"));
     audio::resume();
     exitBattle();
-    expectStreamBase(test, MusicTrack_Overworld, F("direct exit returns to Trail Club"));
+    expectStreamBase(test, MusicTrack_Overworld, F("exit to Trail"));
 
     checkTrailWalk(test);
     const MusicTrack resultTracks[2] = {MusicTrack_Victory, MusicTrack_Defeat};
@@ -382,7 +382,7 @@ inline void run(FxTest &test) {
             WorldEngine::runMap(worldState());
             test.expectEq(gameState.playerLocation, To1D(78, 76), F("defeat warp home"));
         }
-        expectStreamBase(test, resultTracks[i], F("result cue starts selected stream"));
+        expectStreamBase(test, resultTracks[i], F("cue theme"));
         test.expectEq(atm_fx_compact_state.error, 0, F("result stream accepted"));
         audio::pause();
         audio::service();
@@ -391,16 +391,16 @@ inline void run(FxTest &test) {
             audio::service();
             delay(19);
         }
-        expectStreamBase(test, resultTracks[i], F("cue still playing at frame 103"));
-        test.expectEq(atm_fx_compact_state.error, 0, F("result stream stays accepted"));
+        expectStreamBase(test, resultTracks[i], F("cue at 103"));
+        test.expectEq(atm_fx_compact_state.error, 0, F("cue error"));
         test.expectEq(atm_fx_compact_state.underruns, 0,
-                      F("result stream has no underruns"));
+                      F("cue underruns"));
         audio::service();
         expectStreamBase(test, MusicTrack_Overworld,
-                         F("frame 104 selects current region"));
+                         F("region at 104"));
         test.expectEq(atm_fx_compact_state.error, 0, F("overworld stream accepted"));
     }
-    test.expectEq(atm_fx_compact_state.underruns, 0, F("transitions have no underruns"));
+    test.expectEq(atm_fx_compact_state.underruns, 0, F("exit underruns"));
 
     audio::stop();
 }

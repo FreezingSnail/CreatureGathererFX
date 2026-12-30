@@ -7,6 +7,7 @@
 #include "../../lib/uint24.h"
 
 void drawMenuFrame(uint24_t base, uint16_t index);
+void drawWorldMap();
 
 // Quest and key directories encode absent predicates as 255.
 bool storyBit(uint8_t id);
@@ -21,10 +22,19 @@ class Player;
 // Swap draws the live party and keeps the incoming list row cached.
 struct CollectionMenu {
     ListView view;
-    uint8_t rowSlot[4];
-    uint8_t rowId[4];
-    uint8_t rowLevel[4];
-    uint8_t area;      // shared box and wild source region
+    union {
+        struct {
+            uint8_t rowSlot[4];
+            uint8_t rowId[4];
+            uint8_t rowLevel[4];
+        };
+        // Storage and the Compendium never use the row cache together.
+        struct {
+            uint16_t phase[2];
+            uint16_t link[2]; // previous and next site for this entry
+            uint16_t tabs[2]; // battle/growth or visitors/sources
+        } habitat;
+    };
     uint8_t page;
     union { uint8_t rootCursor; uint8_t incomingHP; };
     uint8_t slotCursor;
@@ -52,7 +62,7 @@ struct CollectionChoice {
 enum class CollectionFeedback : uint8_t { None, InParty, SaveNeeded };
 
 #ifdef __AVR__
-static_assert(sizeof(CollectionMenu) == 23, "four cached collection rows");
+static_assert(sizeof(CollectionMenu) == 22, "four cached collection rows");
 #endif
 
 void collectionMenuShowJoined(uint8_t species);

@@ -231,6 +231,13 @@ void InventoryTabPositionTest(TestSuite &suite) {
     const auto &v = bag.view;
     const auto press = [&](uint8_t edge) { inventoryMenuWorldInput(edge, true, inv); };
     press(INVENTORY_MENU_B);
+    press(INVENTORY_MENU_LEFT);
+    test.assert(v.itemCount >= 1 && bag.bagIds[0] == 0, true,
+                "World Map is first on Keys without a flag");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_B);
+    test.assert(bag.bagIds[v.cursor] == 0, true, "B returns from map to its key row");
+    press(INVENTORY_MENU_RIGHT);
     for (uint8_t i = 0; i < 4; ++i) press(INVENTORY_MENU_DOWN);
     press(INVENTORY_MENU_A);
     press(INVENTORY_MENU_UP); // In zoom, move back inside the last window.

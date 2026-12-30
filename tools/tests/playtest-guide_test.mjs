@@ -10,6 +10,7 @@ const html = read('docs/playtest-guide.html').toString()
 const section = (start, end) => JSON.parse(html.split(start)[1].split(end)[0])
 const pages = section('const bookPages=', ';\nconst optionalWalks=')
 const tables = section(',tables=', ',seeds=')
+const habitats = section('<script type="application/json" id="habitatData">', '</script>')
 
 test('guide coverage and mapped quest prompts follow all 56 cards', () => {
   const cards = JSON.parse(read('data/questbook.json')).map((q, i) => [
@@ -95,10 +96,61 @@ test('the first recruit lesson starts empty and returns to the Nellie route', ()
   assert.deepEqual(nellie.turns[0],box.turns.at(-1))
   const door = box.activities.find(a => a[3] === 'Manage your collection')
   assert.deepEqual(door.slice(1,3),[71,73])
-  assert.deepEqual(box.walks[door.slice(1,3)],['Trail box (68,76)','→3 ↑2'])
+  assert.deepEqual(box.walks[door.slice(1,3)],['Meadow box (68,76)','→3 ↑2'])
   const raw = read('fxdata/generated/raw_map.bin')
   for (const [x,y] of [[69,76],[70,76],[71,76],[71,75],[71,74]])
     assert.equal((raw.readUInt16LE(2*(x+256*y)) >> 10) & 17,1,'safe walk at '+[x,y])
+})
+
+test('every finder image and feedback link points to its actual map and encounter tiles', () => {
+  const {entries,places,cols} = habitats
+  const sheet = decodePng(read('docs/assets/guidebook/habitats.png'))
+  const world = decodePng(read('docs/assets/guidebook/world-map.png'))
+  assert.deepEqual([world.width,world.height],[128,3*64])
+  const names = tables.find(([title]) => title==='Species')[2].map(([name])=>name.split(' · ')[1])
+  const lures = [...read('data/text/lure-flavor.md').toString().matchAll(/^## \d+ (.+)$/gm)].map(m=>m[1].trim())
+  assert.equal(entries.length,142)
+  assert.deepEqual(entries.map(e=>e.name),names.concat(lures))
+  const index = read('fxdata/generated/atlasIndex.bin')
+  const regions = JSON.parse(read('data/world-regions.json'))
+  const packed = JSON.parse(read('fxdata/generated/habitatSites.json'))
+  const at = (x,y) => index[5*(256*y+x)]
+  let images = 0
+  for (const [id,{name,sites}] of entries.entries()) {
+    assert.ok(sites.length,name)
+    assert.deepEqual(sites.map(({image,...site})=>site),packed[id],name)
+    for (const {page,tiles,image} of sites) {
+      const place = places[page], stop = pages[place.chapter].stops[place.stop]
+      assert.equal(at(stop.x,stop.y),page,place.name)
+      assert.deepEqual([place.name,...place.bounds],regions[page].slice(0,5))
+      assert.equal(image,images++,name)
+      const [x,y,w,h] = place.bounds
+      assert.ok(tiles.length,name)
+      for (const [u,v] of tiles) {
+        assert.ok(u>=x && u<x+w && v>=y && v<y+h,name)
+        assert.equal(at(u,v),page,name)
+      }
+    }
+  }
+  assert.deepEqual([sheet.width,sheet.height],[128*cols,64*Math.ceil(images/cols)])
+})
+
+test('station visits show the same box as the lure map and retain old notebook keys', () => {
+  const stations = pages.flatMap(p=>p.stops.flatMap(s=>s.activities)).filter(a=>a[0]==='Lure boxes')
+  const {regions,boxAreas} = sectionFromAtlas()
+  const routes = tables.find(([title])=>title==='Box routes')[2]
+  assert.equal(stations.length,7)
+  for (const [i,{tiles:[[x,y]]}] of habitats.entries[128].sites.entries()) {
+    const activity = stations.find(a=>a[1]===x && a[2]===y)
+    const count = routes.filter(([title])=>title.startsWith(boxAreas[i]+' · ')).length
+    assert.ok(count>0,boxAreas[i])
+    assert.equal(activity[3],boxAreas[i]+' box · '+count+' offers')
+    assert.equal(activity[5]||activity[3],regions[i]+' box · '+count+' offers')
+  }
+
+  function sectionFromAtlas() {
+    return JSON.parse(read('docs/lure-atlas.html').toString().match(/^const D=(.*)$/m)[1])
+  }
 })
 
 test('each fresh club walk reaches its captain with the shutters, rings and plates in order', () => {

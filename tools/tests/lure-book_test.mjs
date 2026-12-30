@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
 import {decodePng} from '../creature-sprite-export.mjs'
 import {lurePlan} from '../balance/lure-plan.mjs'
 
@@ -11,7 +12,52 @@ const at=name=>Number(header.match(new RegExp(name+' = (0x[0-9a-f]+)','i'))[1])
 const nav=cart.subarray(at('lureNav'),at('atlasIndex'))
 const frames=cart.subarray(at('lurePages'),at('lureItemLabels'))
 const page=i=>frames.subarray(i*1024,i*1024+1024)
+const sites=Array.from({length:Math.floor(nav.length/12)},(_,i)=>{
+  const offset=i*12
+  return [0,2,4,6].map(n=>nav.readUInt16LE(offset+n))
+})
+const extraPages=sites.flatMap(([a,b])=>[a,b]).filter(i=>i>=990).sort((a,b)=>a-b)
 const plan=lurePlan()
+
+test('offline lure book follows the cartridge for both phases and linked tabs at all 38 boxes',()=>{
+  const html=read('docs/lure-book.html').toString()
+  const data=html.split('id="cart" type="application/json">')[1].split('</script>')[0]
+  const screen=Buffer.alloc(1024)
+  const ctx={fillRect(x,y,w,h){
+    if(this.fillStyle==='black')screen.fill(0)
+    else screen[x+128*(y>>3)]|=1<<(y%8)
+  }}
+  const element=()=>({setAttribute(){},append(){},getContext:()=>ctx})
+  const elements={'#cart':{textContent:data},'#save':{selectedIndex:2}}
+  const document={querySelector:id=>elements[id]??=element(),createElement:element,
+    querySelectorAll:()=>[],addEventListener(){}}
+  let tick
+  const window={matchMedia:()=>({matches:false}),setInterval(fn){tick=fn}}
+  const env={document,window,atob}
+  runInNewContext(html.split('<script>')[1].split('</script>')[0]+
+    '\nthis.book={select,input,hint}',env)
+  const {select,input,hint}=env.book
+  let count=0
+  for(let i=0;i<14;i++){
+    select(i);input('b');input('a');input('ArrowRight')
+    const start=128+i
+    let site=start
+    do{
+      const [first,second,,next]=sites[site]
+      assert.deepEqual(screen,page(second),hint())
+      tick();assert.deepEqual(screen,page(first),hint());tick()
+      for(const offset of [8,10]){
+        input('ArrowRight')
+        assert.deepEqual(screen,page(nav.readUInt16LE(12*site+offset)),hint())
+      }
+      input('ArrowDown');input('ArrowLeft');input('ArrowLeft')
+      site=next
+      assert.ok(++count<=38)
+    }while(site!==start)
+    assert.deepEqual(screen,page(sites[start][1]),'wrap back to the first site')
+  }
+  assert.equal(count,38)
+})
 
 test('packed station visitors and DRAW rewards exactly match the reachability model',()=>{
   const seen=new Set()
@@ -29,15 +75,63 @@ test('packed station visitors and DRAW rewards exactly match the reachability mo
 })
 
 test('packed guide rows conceal undiscovered entries and every detail fits',()=>{
-  assert.equal(nav.length,142)
-  assert.equal(frames.length,980*1024+64*152)
+  assert.equal(nav.length,sites.length*12)
+  assert.equal(frames.length,990*1024+extraPages.length*1024)
   for(let i=0;i<142;i++){
-    assert.ok(nav[i]>0 && nav[i]<128)
     const row=bank=>frames.subarray(706*1024+(bank*142+i)*256,706*1024+(bank*142+i+1)*256)
     assert.ok(row(0).every((b,x)=>x%128<22||x%128>=44||!b))
     assert.notDeepEqual(row(0),row(2))
     if(i<128)assert.notDeepEqual(row(1),row(2))
     for(let bank=0;bank<4;bank++)assert.ok(page(9+bank*142+i).some(Boolean))
+  }
+})
+
+test('each Compendium entry owns a complete non-overlapping lure-site loop',()=>{
+  assert.equal(nav.length%12,0)
+  assert.ok(sites.length>=142)
+  const claimed=new Set()
+  const walk=(start,link)=>{
+    const seen=new Set(),order=[]
+    let current=start
+    while(!seen.has(current)){
+      assert.ok(current<sites.length,'site link stays in the directory')
+      seen.add(current)
+      order.push(current)
+      current=sites[current][link]
+    }
+    assert.equal(current,start,'site loop returns to its entry')
+    return order
+  }
+  for(let id=0;id<142;id++){
+    assert.equal(sites[id][0],151+id,`entry ${id} starts with its original phase`)
+    const forward=walk(id,3),backward=walk(id,2)
+    assert.deepEqual([...backward].sort((a,b)=>a-b),[...forward].sort((a,b)=>a-b),`entry ${id} loops both ways`)
+    for(const [i,site] of forward.entries()){
+      const shared=id>=128&&id<132&&i>0
+      const third=shared?868+(i-1)*8+id-128:293+id
+      assert.equal(nav.readUInt16LE(site*12+8),third,`site ${site} third tab stays on station`)
+      assert.equal(nav.readUInt16LE(site*12+10),third+(shared?4:142),`site ${site} fourth tab`)
+      assert.ok(!claimed.has(site),`site ${site} belongs to only one entry`)
+      claimed.add(site)
+      assert.equal(sites[sites[site][3]][2],site,`entry ${id} next link reverses`)
+      assert.equal(sites[sites[site][2]][3],site,`entry ${id} previous link reverses`)
+    }
+  }
+  assert.equal(claimed.size,sites.length,'all directory sites belong to an entry loop')
+})
+
+test('site phase frames are distinct, contiguous, and preserve their shared chrome',()=>{
+  assert.ok(extraPages.every((id,i)=>id===990+i),'new frame ids have no holes')
+  assert.equal(new Set(extraPages).size,extraPages.length,'new frame ids are unique')
+  for(let site=0;site<sites.length;site++){
+    const [first,second]=sites[site]
+    for(const id of [first,second])assert.ok(id<980||id>=990,`site ${site} references a full frame`)
+    const a=page(first),b=page(second)
+    assert.equal(a.length,1024,`site ${site} first image is a full frame`)
+    assert.equal(b.length,1024,`site ${site} second image is a full frame`)
+    assert.deepEqual(a.subarray(0,128),b.subarray(0,128),`site ${site} header is unchanged`)
+    assert.notDeepEqual(a.subarray(128,896),b.subarray(128,896),`site ${site} map body differs`)
+    assert.deepEqual(a.subarray(896),b.subarray(896),`site ${site} footer is unchanged`)
   }
 })
 
@@ -138,7 +232,8 @@ test('regional visitor and wild tabs are distinct and masks include a living res
     assert.notDeepEqual(page(index),page(index+4))
     assert.notDeepEqual(page(index),page(9+142*2+128+design))
   }
-  const moves=frames.subarray(980*1024)
+  const moves=frames.subarray(980*1024,980*1024+64*152)
+  assert.equal(moves.length,64*152)
   for(let mask=0;mask<32;mask++){
     const offset=mask*152
     const lead=moves.subarray(offset,offset+152)

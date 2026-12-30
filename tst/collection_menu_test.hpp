@@ -227,6 +227,23 @@ void CollectionMenuTest(TestSuite &suite) {
     constexpr uint32_t entries = 128 + 14;
     constexpr uint32_t profiles = lurePages + 9UL * 1024;
     constexpr uint32_t rows = profiles + (4 * entries + 129) * 1024;
+    // The fake maps one address window at a time. Supply the selected
+    // directory row for the transition, then restore its framebuffer fixture.
+    auto openSite = [&](uint16_t id, uint8_t key, uint16_t next = 0,
+                        uint16_t visitors = 0, uint16_t sources = 0) {
+        const auto base = fxDataFake::dataBase;
+        const uint16_t row[] = {uint16_t(151 + id), uint16_t(990 + id), id, next,
+            visitors ? visitors : uint16_t(293 + id), sources ? sources : uint16_t(435 + id)};
+        uint8_t saved[sizeof(row)];
+        memcpy(saved, fxDataFake::dataBytes, sizeof(row));
+        fxDataFake::dataBase = lureNav + id * sizeof(row);
+        memcpy(fxDataFake::dataBytes, row, sizeof(row));
+        press(key);
+        test.assert(fxDataFake::lastDataAddress, fxDataFake::dataBase, "reads selected site directory");
+        test.assert(fxDataFake::lastDataLength, sizeof(row), "one fixed-size site read");
+        memcpy(fxDataFake::dataBytes, saved, sizeof(row));
+        fxDataFake::dataBase = base;
+    };
     closeWorldMenu();
     press(INVENTORY_MENU_B);
     press(INVENTORY_MENU_DOWN);
@@ -339,8 +356,8 @@ void CollectionMenuTest(TestSuite &suite) {
         const uint8_t marker = fxDataFake::dataBytes[0];
         fxDataFake::dataBase = profiles + (entries + 2) * 1024;
         fxDataFake::dataBytes[0] = 0x5a;
-        const uint8_t keys[] = {INVENTORY_MENU_A, INVENTORY_MENU_LEFT,
-                                INVENTORY_MENU_RIGHT, INVENTORY_MENU_A};
+        openSite(2, INVENTORY_MENU_A);
+        const uint8_t keys[] = {0, INVENTORY_MENU_LEFT, INVENTORY_MENU_RIGHT, INVENTORY_MENU_A};
         for (uint8_t key : keys) {
             press(key);
             test.assert(render(), lurePages + 857UL * 1024 + 128, "seen shows B LIST");
@@ -354,13 +371,14 @@ void CollectionMenuTest(TestSuite &suite) {
     press(INVENTORY_MENU_DOWN);
     test.assert(render(), rows + (2 * entries + 3) * 256, "scroll reveals owned fourth species");
     for (uint8_t page = 0; page < 4; ++page) {
-        press(INVENTORY_MENU_A);
+        if (page == 0) openSite(3, INVENTORY_MENU_A);
+        else press(INVENTORY_MENU_A);
         test.assert(render(), profiles + (page * entries + 3) * 1024,
                     "owned entry opens profile, habitat, battle and evolution in order");
     }
     press(INVENTORY_MENU_A);
     test.assert(render(), rows + (2 * entries + 3) * 256, "return keeps the selected species");
-    test.assert(FxReadCounter::count(), uint8_t(0), "guide uses no name lookups");
+    test.assert(FxReadCounter::count(), uint8_t(2), "only the two habitat entries needed a lookup");
     test.assert(storeAdd(creature(127, 8), slot2), true, "last kind accepted");
     for (uint8_t i = 0; i < Creature::SPECIES_COUNT; ++i)
         press(INVENTORY_MENU_DOWN);
@@ -372,7 +390,7 @@ void CollectionMenuTest(TestSuite &suite) {
     render();
     test.assert(frameInk(19, 21, 19, 25), true, "three kinds ever owned");
     press(INVENTORY_MENU_A);
-    press(INVENTORY_MENU_A);
+    openSite(127, INVENTORY_MENU_A);
     test.assert(render(), profiles + 127 * 1024, "section keeps the last species cursor");
     press(INVENTORY_MENU_RIGHT);
     test.assert(render(), profiles + (entries + 127) * 1024, "right opens the habitat");
@@ -572,11 +590,12 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(item::inventoryTake(LureZone::inventory(), item::ItemKind::Lure,
                                    item::lureId(1, 0), 1), true, "spend the last lure");
     press(INVENTORY_MENU_DOWN);
-    press(INVENTORY_MENU_A);
+    openSite(129, INVENTORY_MENU_A, 142);
     test.assert(render(), profiles + 129 * 1024, "spent lure retains its illustrated profile");
     press(INVENTORY_MENU_RIGHT);
+    openSite(142, INVENTORY_MENU_DOWN, 129, 869, 873);
+    test.assert(render(), lurePages + 293UL*1024, "second area opens its habitat");
     press(INVENTORY_MENU_RIGHT);
-    press(INVENTORY_MENU_DOWN);
     test.assert(render(), lurePages + 869UL*1024, "second area names visitors");
     press(INVENTORY_MENU_RIGHT);
     test.assert(render(), lurePages + 873UL*1024, "wild sources keep area");

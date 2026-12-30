@@ -2,6 +2,8 @@
 import {readLureSources} from './lure-sources.mjs'
 
 export const regions=['Trail','Shellstone','Huskfield','Dewcap','Market','Crystal','Grotto']
+// Box labels refer to their physical map. Wild pools use the larger regions above.
+export const boxAreas=['Meadow','Orchard','River Forks','High Woods','Moss Hollow','B1 Cuttings','Grotto']
 export const lures=['Spirit','Water','Wind','Earth','Amber','Pearl','Honeycomb',
   'Spore','Static','Prism','Ancient','Elder','Moonlight','Abyss']
 

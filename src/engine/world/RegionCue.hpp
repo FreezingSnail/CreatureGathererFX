@@ -9,18 +9,18 @@
 // on new game or save load, without inventing a crossing.
 struct RegionCue {
     uint16_t tile;
-    // The atlas stores each tile as a contiguous page and marker triple.
-    uint8_t page, x, y;
+    // The atlas supplies both the local tile and its position on the coast.
+    uint8_t page, x, y, worldX, worldY;
     uint8_t remaining;
 
     void observe(uint16_t destination) {
         if (tile == destination) return;
         const uint24_t offset = destination;
         const uint8_t previous = page;
-        static_assert(offsetof(RegionCue, y) == offsetof(RegionCue, page) + 2,
+        static_assert(offsetof(RegionCue, worldY) == offsetof(RegionCue, page) + 4,
                       "atlas point layout");
-        FxRead::bytes(atlasIndex + (offset << 1) + offset,
-                      reinterpret_cast<uint8_t *>(this) + offsetof(RegionCue, page), 3);
+        FxRead::bytes(atlasIndex + (offset << 2) + offset,
+                      reinterpret_cast<uint8_t *>(this) + offsetof(RegionCue, page), 5);
         FxReadCounter::transitionExact(1);
         if (tile && previous != page) remaining = 48;
         tile = destination;

@@ -1,5 +1,11 @@
 [
   {
+    "name": "World Map",
+    "art": "map",
+    "note": "A full view of the world.",
+    "hint": "A Open map"
+  },
+  {
     "name": "Fishing rod",
     "flag": "zzz_tools_rod",
     "art": "rod",

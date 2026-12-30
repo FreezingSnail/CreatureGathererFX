@@ -1,6 +1,6 @@
 import {lureMap} from './lure-map.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {lurePlan} from './lure-plan.mjs'
+import {lurePlan,boxAreas} from './lure-plan.mjs'
 import {readLureIcons} from './lure-icons.mjs'
 
 // The research model still uses type names. Display the exact inventory names
@@ -17,12 +17,12 @@ const portraits=lures.map((_,i)=>'data:image/png;base64,'+
   readFileSync('images/lures/'+String(i).padStart(2,'0')+'.png').toString('base64'))
 const name=id=>names[id].replace(/^./,c=>c.toUpperCase())
 const template=readFileSync(new URL('lure-atlas.html',import.meta.url),'utf8')
-const atlas={lures,routes,names,regions,secrets,fields,edges,starter,wild,shop,portraits,icons:readLureIcons()}
+const atlas={lures,routes,names,regions,boxAreas,secrets,fields,edges,starter,wild,shop,portraits,icons:readLureIcons()}
 const data=JSON.stringify(atlas).replaceAll('<','\\u003c')
 const rows=routes.map(({region,lure,ids,draw})=>
-  [regions[region],lure,ids.map(name).join(', '),draw?name(draw.id)+' → '+draw.lure:'—'].join(' | '))
+  [boxAreas[region],lure,ids.map(name).join(', '),draw?name(draw.id)+' → '+draw.lure:'—'].join(' | '))
 const files={
-  'lure-map.svg':lureMap(atlas),
+  'lure-map.svg':lureMap({...atlas,regions:boxAreas}),
   'lure-atlas.html':template.replace('__DATA__',()=>data),
   'lure-routes.md':[
     '# Lure routes','',

@@ -94,7 +94,11 @@ void refreshRows(CollectionMenu &m) {
 // Packed by cgfx-tools in lure_book.rs. Each detail bank has 128
 // creatures followed by 14 lure designs. A row is two display pages.
 constexpr uint8_t entries = 142;
-static_assert(lureItemLabels - lurePages == 980UL * 1024 + 64 * 152,
+// The original bank (including move strips) rounds up to frame 990.
+// Each site has two frames, with the first phase of each entry already there.
+constexpr uint24_t siteBytes = atlasIndex - lureNav;
+static_assert(siteBytes % 12 == 0 && siteBytes >= entries * 12 &&
+              lureItemLabels - lurePages == (990UL + siteBytes / 6 - entries) * 1024,
               "Rebuild cgfx-tools and regenerate the illustrated journal");
 // Independent windows survive leaving a section, including a trip to storage.
 ListView guides[] = {{128,3,0,0}, {14,3,0,0}, {3,3,0,0}};
@@ -169,9 +173,11 @@ void drawGuide(const CollectionMenu &m) {
             section ? 128 + i : i;
         uint8_t *dest = Arduboy2Base::sBuffer + (uint16_t(row+1)<<8);
         if (zoom) {
-            uint16_t frame = id + (party ? portraits : 9 + (m.slotCursor-1)*entries);
-            if (section == 1 && cursor < 4 && m.slotCursor >= 3 && m.area)
-                frame = 860 + m.area*8 + (m.slotCursor-3)*4 + cursor;
+            uint16_t frame = id + (party ? portraits : 9);
+            if (m.slotCursor == 2)
+                frame = m.habitat.phase[(Arduboy2Base::frameCount >> 4) & 1];
+            else if (m.slotCursor >= 3)
+                frame = m.habitat.tabs[m.slotCursor-3];
             drawMenuFrame(lurePages, frame);
             if (!section && m.slotCursor == 2 && discovery(id) == 1)
                 FX::readDataBytes(lurePages + 857UL*1024 + 128, Arduboy2Base::sBuffer + 90, 38);
@@ -269,7 +275,31 @@ void openRoot() {
     worldMenu.feedback = kFeedbackNone;
 }
 
+// The pin bobs independently of its fixed dot. Near the title it points up.
+void drawMapPin(uint8_t x, uint8_t y) {
+    const bool up = y < 31;
+    const uint8_t phase = (Arduboy2Base::frameCount >> 3) & 3;
+    Blit::draw(x - 5, y - (up ? 1 : 14), 11, 16, atlasPins,
+               phase + (up ? 4 : 0), Blit::PLUSMASK);
+}
+
+void openHabitat(uint16_t site) {
+    auto &entry = worldMenu.habitat;
+    static_assert(sizeof(entry) == 12, "habitat directory row");
+    FxRead::bytes(lureNav + site * sizeof(entry),
+                  reinterpret_cast<uint8_t *>(&entry), sizeof(entry));
+    FxReadCounter::transitionCurrent();
+}
+
 } // namespace
+
+void drawWorldMap() {
+    drawMenuFrame(atlasPages, regionCue.page);
+    if (!(Arduboy2Base::currentButtonState & A_BUTTON)) {
+        drawMapPin(regionCue.worldX, regionCue.worldY);
+        drawMapPin(regionCue.x, regionCue.y);
+    }
+}
 
 void collectionMenuOpenStorage() {
     openRoot();
@@ -308,9 +338,7 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
         break;
     case Page::Joined: drawMenuFrame(lurePages, 9 + m.slotCursor); break;
     case Page::Map:
-        drawMenuFrame(atlasPages, regionCue.page);
-        Blit::fillRectInBounds(regionCue.x-2, regionCue.y-2, 5, 5, BLACK);
-        Blit::fillRectInBounds(regionCue.x-1, regionCue.y-1, 3, 3, WHITE);
+        drawWorldMap();
         break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
@@ -475,13 +503,13 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                     view.cursor = depth = 0;
                 }
             }
-        } else if (depth >= 3 && worldMenu.feedback && i < 4 &&
+        } else if ((depth == 2 || (depth > 2 && worldMenu.feedback)) &&
                    (edges & (INVENTORY_MENU_UP | INVENTORY_MENU_DOWN))) {
-            uint8_t &area = worldMenu.area;
-            if (edges & INVENTORY_MENU_UP) area = area ? area-1 : 6;
-            else area = area == 6 ? 0 : area+1;
+            openHabitat(worldMenu.habitat.link[!!(edges & INVENTORY_MENU_DOWN)]);
         } else if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT | INVENTORY_MENU_A)) {
-            const uint8_t access = discovery(i + (worldMenu.feedback ? 128 : 0));
+            const uint8_t id = i + (worldMenu.feedback ? 128 : 0);
+            const uint8_t access = discovery(id);
+            if (!depth && access) openHabitat(id);
             if (access == 1) depth = 2;
             else if (access) {
                 if (edges & INVENTORY_MENU_LEFT) depth = depth == 1 ? 4 : depth-1;

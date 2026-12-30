@@ -1,6 +1,7 @@
 // Refresh only the offline data block in the editable browser mock.
 import {readFileSync, writeFileSync} from 'node:fs'
-import {lurePlan} from './lure-plan.mjs'
+import {lurePlan,boxAreas} from './lure-plan.mjs'
+import {habitatCards} from './habitat-cards.mjs'
 
 const {regions,lures:keys,names,wild,routes:planned}=lurePlan()
 const lures=[...readFileSync('data/text/strings.txt','utf8').matchAll(/lureType(\d+) = "([^"]+)"/g)]
@@ -27,17 +28,20 @@ if(sources.some(rows=>!rows.length)) throw Error('Missing lure source')
 const journal=cart.subarray(address('lurePages'),address('lureItemLabels'))
 const species=128, entries=species+lures.length
 const rows=(9+4*entries+species+1)*1024
-// The shared bank already holds Trail. Six more regions follow the
-// collection screens, two tabs of four common lures per area.
-if(journal.length!==980*1024+64*152)throw Error('Rebuild the illustrated journal before exporting the lure book')
+// The directory links both map phases and the two related tabs by station.
+const sites=habitatCards({locations:true,lureTabs:true}).slice(species)
+for(const [i,places] of sites.entries()){
+  const visits=routes.filter(r=>r.lure===lures[i])
+  if(places.length!==visits.length||places.some(p=>p.method!=='BOX '+lures[i]))
+    throw Error('Missing station for '+lures[i])
+}
 const slice=(start,length)=>journal.subarray(start,start+length)
 const frames=Buffer.concat([
   slice(7*1024,256),slice(860*1024,256),
   ...[0,2].map(bank=>slice(rows+(bank*entries+species)*256,lures.length*256)),
-  ...[0,1,2,3].map(bank=>slice((9+bank*entries+species)*1024,lures.length*1024)),
-  slice(868*1024,48*1024),
+  slice((9+species)*1024,lures.length*1024),
 ]).toString('base64')
-const data={regions,lures,names,routes,sources,frames}
+const data={regions,boxAreas,lures,names,routes,sources,frames,sites}
 const file='docs/lure-book.html'
 const original=readFileSync(file,'utf8')
 const block=/<script id="cart" type="application\/json">.*?<\/script>/

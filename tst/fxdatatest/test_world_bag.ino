@@ -44,25 +44,26 @@ void setup() {
     test.expectEq(LureZone::pickerOpen(), false, F("flash dismissal closes"));
     // Use the packed predicates for the parcel and the real save journal.
     uint8_t parcel[3], sealed[3];
-    FX::readDataBytes(bagKeys + 3 * 3, parcel, sizeof(parcel));
-    FX::readDataBytes(bagKeys + 4 * 3, sealed, sizeof(sealed));
+    FX::readDataBytes(bagKeys + 3 * 4, parcel, sizeof(parcel));
+    FX::readDataBytes(bagKeys + 3 * 5, sealed, sizeof(sealed));
     auto setStory = [](uint8_t id) { saveState.flags[id >> 3] |= uint8_t(1u << (id & 7)); };
     auto keyPage = [&](uint8_t want, bool visible) {
         inventoryMenuWorldInput(INVENTORY_MENU_B, true, player.inventory);
         inventoryMenuWorldInput(INVENTORY_MENU_LEFT, false, player.inventory);
         const auto &bag = worldOverlayRows.bag;
+        test.expectEq(bag.bagIds[0], 0, F("World Map is always first in Keys"));
         bool found = false;
         for (uint8_t i = 0; i < bag.view.itemCount; ++i) found |= bag.bagIds[i] == want;
         test.expectEq(found, visible, F("key visibility"));
         inventoryMenuWorldInput(INVENTORY_MENU_B, false, player.inventory);
     };
-    keyPage(3, false);
-    setStory(parcel[0]);
-    keyPage(3, true);
     keyPage(4, false);
-    setStory(sealed[1]);
-    keyPage(3, false);
+    setStory(parcel[0]);
     keyPage(4, true);
+    keyPage(5, false);
+    setStory(sealed[1]);
+    keyPage(4, false);
+    keyPage(5, true);
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
         SaveController::advance();
@@ -87,10 +88,10 @@ void setup() {
     test.expectEq(item::keyItemUnlocked(player.keyItems, 5), true,
                   F("key unlock restored"));
 
-    keyPage(4, true);
+    keyPage(5, true);
     setStory(sealed[2]);
-    keyPage(3, false);
     keyPage(4, false);
+    keyPage(5, false);
     SaveController::begin(GameState_t::WORLD);
     for (uint16_t i = 0; i < 256 && saveInProgress(); ++i) {
         SaveController::advance();
@@ -98,8 +99,8 @@ void setup() {
     }
     memset(saveState.flags, 0, sizeof(saveState.flags));
     test.expectEq(SaveController::load(), true, F("delivered save loads"));
-    keyPage(3, false);
     keyPage(4, false);
+    keyPage(5, false);
 
     // jp8.4.10: transition-only metadata reads for every current beta menu.
     menurun_test_detail::test_menurun(test);

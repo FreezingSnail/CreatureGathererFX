@@ -41,7 +41,8 @@ enum BagTab : uint8_t { Items, Lures, Keys };
 struct BagPosition { uint8_t windowStart, cursor; };
 BagPosition bagPositions[3];
 constexpr auto keyCount = (bagTabs - bagKeys) / (1536UL + 3);
-static_assert(keyCount > 0 && keyCount <= sizeof(InventoryMenu::bagIds) &&
+// The packer proves that mutually exclusive parcel stages share one live row.
+static_assert(keyCount > 0 && keyCount <= sizeof(InventoryMenu::bagIds) + 1 &&
               bagTabs - bagKeys == keyCount * (1536UL + 3), "invalid key directory");
 constexpr uint24_t keyArt = bagKeys + 3 * keyCount;
 
@@ -50,7 +51,8 @@ __attribute__((noinline)) void openBagTab(InventoryMenu &m, const item::Inventor
     m.view = {0, 3, bagPositions[tab].windowStart, bagPositions[tab].cursor};
     m.healMask = tab;
     if (tab == Keys) {
-        for (uint8_t i = 0; i < keyCount; ++i) {
+        m.bagIds[m.view.itemCount++] = 0; // World Map is always available.
+        for (uint8_t i = 1; i < keyCount; ++i) {
             uint8_t flags[3];
             FxRead::bytes(bagKeys + 3 * i, flags, sizeof(flags));
             if (storyBit(flags[0]) && (flags[1] == 255 || storyBit(flags[1])) && !storyBit(flags[2]))
@@ -161,6 +163,10 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
         uint8_t frame = 3 + m.healMask;
         if (m.healMask == Lures && storyBit(1)) frame = 7 - player.canFight();
         drawMenuFrame(bagTabs, frame);
+        return;
+    }
+    if (zoom && m.healMask == Keys && !m.view.cursor) {
+        drawWorldMap();
         return;
     }
     uint8_t i = zoom ? m.view.cursor : m.view.windowStart;

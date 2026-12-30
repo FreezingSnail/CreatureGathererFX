@@ -1,33 +1,15 @@
 // From the FX project root, run after make gen.
 import {readFileSync as read,writeFileSync} from 'node:fs'
-import {lurePlan} from './lure-plan.mjs'
+import {regions} from './lure-plan.mjs'
 import {effortData} from './collection-effort.mjs'
+import {habitatCards,seenStrip as readSeenStrip} from './habitat-cards.mjs'
 const {edges}=effortData()
-const {regions,routes,wild,lures:keys}=lurePlan()
-// The seven mainland contracts share one coordinate system. Exclude interior maps.
-const boxes=['beta-area','areas/shellstone-bay','areas/huskfield-village','areas/dewcap-grove',
- 'areas/market-city','areas/crystal-cavern','areas/fossil-grotto'].map((slug,i)=>{
- const src=read('data/'+slug+'.toml','utf8')
- const [x,y,right,bottom]=['min_x','min_y','max_x','max_y'].map(k=>Number(src.match(new RegExp('^'+k+' *= *(\\d+)','m'))[1]))
- return {name:regions[i],x,y,right,bottom}
-})
-const raw=read('fxdata/generated/raw_map.bin')
-const tile=(x,y)=>raw.readUInt16LE(2*(256*y+x))
-const left=Math.min(...boxes.map(b=>b.x)),top=Math.min(...boxes.map(b=>b.y))
-const width=Math.max(...boxes.map(b=>b.right))-left+1,height=Math.max(...boxes.map(b=>b.bottom))-top+1
-function terrain(w,h){
- return Array.from({length:h},(_,j)=>Array.from({length:w},(_,i)=>{
-  const x=left+Math.floor((i+.5)*width/w),y=top+Math.floor((j+.5)*height/h)
-  const region=boxes.findIndex(b=>x>=b.x&&x<=b.right&&y>=b.y&&y<=b.bottom)
-  if(region<0)return 0
-  // Broaden narrow paths slightly so they survive the habitat map.
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
-   if(dx*dx+dy*dy<=5&&(tile(x+dx,y+dy)&1024))return region+1
-  }
-  return 0
- }))
-}
-const atlas={regions,large:terrain(90,40)}
+const habitats=habitatCards({lureTabs:true}),seenStrip=readSeenStrip()
+if(habitats.length!==142||habitats.some(sites=>!sites.length||sites.some(site=>
+ !site.name||!site.method||site.frames?.length!==2||site.frames.some(frame=>Buffer.from(frame,'base64').length!==1024))))
+ throw Error('Check habitat map cards')
+if(Buffer.from(seenStrip,'base64').length!==38)throw Error('Check seen habitat strip')
+const atlas={regions}
 const header=read('src/fxdata.h','utf8'), cart=read('dist/fxdata-data.bin')
 const at=k=>Number(header.match(new RegExp(k+' = (0x[0-9A-Fa-f]+)'))[1])
 // Building study uses existing world art without changing any terrain or door scripts.
@@ -56,18 +38,11 @@ for(const c of creatures){
   const start=at('battleSprites48')+4+c.id*1152
   c.pic=picture((x,y)=>cart[start+2*((y>>3)*48+x)]&(1<<(y%8)))
   c.note=bios[c.id]?.note??""
-  // Use the same habitat mask as the shipped book, including quest companions.
-  const mask=cart[at('lureNav')+c.id]
-  c.areas=regions.filter((_,i)=>mask & (1<<i))
   c.next=edges[c.id]
 }
-if(creatures.some(c=>!c.areas.length))throw Error('Missing region')
 lures.forEach((l,i)=>{
   const page=9+128+i, start=at('lurePages')+page*1024
   l.pic=picture((x,y)=>cart[start+((y+14)>>3)*128+x+1]&(1<<((y+14)%8)))
-  l.routes=routes.filter(r=>r.lure===keys[i]).map(r=>({region:regions[r.region],ids:r.ids}))
-  l.sources=i<4?wild.flatMap((rows,r)=>rows.filter(v=>v.type===i).map(v=>({region:regions[r],id:v.id}))):
-    routes.filter(r=>r.draw?.lure===keys[i]).map(r=>({region:regions[r.region],id:r.draw.id,input:keys.indexOf(r.lure)}))
 })
 // One row per consumable. Icons are 16x16, MSB at the left edge.
 const art={
@@ -102,6 +77,6 @@ const supplies=read('data/consumables.csv','utf8').trim().split(/\r?\n/).slice(2
  return {name:entry.name,note:entry.note,kind,arg:Number(arg),pic}
 })
 const out='docs/compendium-mock.html', base=read(out,'utf8')
-const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,atlas,townArt,supplies})+'</script>')
+const html=base.replace(/<script id="cart" type="application\/json">.*?<\/script>/,()=>'<script id="cart" type="application/json">'+JSON.stringify({font,creatures,lures,habitats,seenStrip,atlas,townArt,supplies})+'</script>')
 if(process.argv.includes('--check')){if(base!==html)throw Error('Refresh '+out)}
 else writeFileSync(out,html)

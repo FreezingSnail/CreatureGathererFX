@@ -20,10 +20,21 @@ function demo(){
   setAttribute(){},replaceChildren(...els){this.children=els},querySelectorAll(){return this.children}}}
  const elements={cart:{textContent:data},logo:{getContext:()=>({fillRect(){}})}}
  const document={getElementById:id=>elements[id]??=element(),querySelectorAll:()=>[],createElement:element}
- const env={document,window:{addEventListener(){}},Option:function(){},atob,pixels,assert}
+ let tick
+ const motion={matches:false}
+ const window={addEventListener(){},matchMedia:()=>motion,setInterval(fn,ms){assert.equal(ms,16000/52);tick=fn}}
+ const env={document,window,Option:function(){},atob,pixels,assert}
  runInNewContext(html.split('<script>')[1].split('</script>')[0]+
   '\nthis.api={input,go,stock,log,known,id,info,render,screen:()=>[view,page,slot,reading],party:()=>party}',env)
- return {...env.api,pixels,canvas:elements.screen}
+ return {...env.api,pixels,canvas:elements.screen,tick,motion}
+}
+function expectedMap(site,strip,phase=1){
+ const bytes=Buffer.from(site.frames[phase],'base64'),replace=strip?Buffer.from(strip,'base64'):null,out=new Uint8Array(8192)
+ for(let y=0;y<64;y++)for(let x=0;x<128;x++){
+  const value=replace&&y<8&&x>=90?replace[x-90]:bytes[(y>>3)*128+x]
+  out[y*128+x]=(value>>(y&7))&1
+ }
+ return out
 }
 test('every entry and details page fits the screen, blank slots hide pictures and names',()=>{
  const d=demo()
@@ -36,22 +47,21 @@ test('every entry and details page fits the screen, blank slots hide pictures an
     const pages=d.info()
     const before=d.pixels.slice()
     d.input('a')
-    if(!stage||view===4&&stage===1){
-     assert.equal(pages.length,stage)
+    if(!stage){
+     assert.equal(pages.length,0)
      assert.equal(d.screen()[3],false)
      assert.deepEqual(d.pixels,before)
-     if(!stage){
-      const row=i===0?0:i===flags.length-1?2:1
-      for(let y=12+row*17;y<28+row*17;y++)
-       assert.ok(before.subarray(y*128+24,y*128+119).every(Boolean),'blank row after number')
-     }
+     const row=i===0?0:i===flags.length-1?2:1
+     for(let y=12+row*17;y<28+row*17;y++)
+      assert.ok(before.subarray(y*128+24,y*128+119).every(Boolean),'blank row after number')
     }else{
      assert.equal(d.screen()[3],true)
-     assert.ok(pages.length>1)
+     assert.ok(pages.length>0)
      for(let j=1;j<pages.length;j++){
-      d.input('a');assert.equal(d.screen()[1],j);assert.ok(pages[j].length<=4)
+      d.input('right');assert.equal(d.screen()[1],j);assert.ok(pages[j].length<=4)
      }
-     d.input('b');d.input('b')
+     d.input('b');if(d.screen()[3])d.input('b')
+     assert.equal(d.screen()[3],false)
      assert.deepEqual(d.pixels,before)
     }
    }
@@ -110,20 +120,60 @@ test('wheel and scaled screen taps select visible slots without opening blanks',
  d.input('b')
  assert.equal(d.id[0],3)
 })
-test('only the full habitat page maps the seven regions after the field note',()=>{
- const {atlas}=JSON.parse(data)
- assert.equal(atlas.small,undefined)
- assert.deepEqual([...new Set(atlas.large.flat())].sort(),[0,1,2,3,4,5,6,7])
- const d=demo();d.go(4)
- d.log[0]=1
+test('real habitat site cards cover creatures and lures, including seen-only maps',()=>{
+ const {habitats,seenStrip}=JSON.parse(data)
+ assert.equal(habitats.length,142)
+ assert.equal(Buffer.from(seenStrip,'base64').length,38)
+ for(const sites of habitats){
+  assert.ok(sites.length)
+  for(const site of sites){
+   assert.ok(site.name&&site.method)
+   assert.equal(site.frames.length,2)
+   for(const frame of site.frames)assert.equal(Buffer.from(frame,'base64').length,1024)
+  }
+ }
+ const creatureId=habitats.findIndex((sites,i)=>i<128&&sites.length>1)
+ assert.ok(creatureId>=0,'a creature has linked habitat sites')
+ const d=demo();d.go(4);d.id[0]=creatureId;d.log[creatureId]=1
  assert.equal(d.info().length,1)
  assert.equal(d.info()[0][0],'Habitat')
- d.log[0]=2
- assert.equal(d.info()[1][0],'Habitat')
- d.input('a');d.input('a')
- assert.equal(d.screen()[1],1)
- d.input('right')
- assert.equal(d.screen()[1],2)
+ d.input('a')
+ assert.equal(d.screen()[3],true,'seen-only opens the habitat map')
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0],seenStrip))
+ d.tick()
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0],seenStrip,0))
+ d.motion.matches=true
+ d.tick();d.tick()
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0],seenStrip),'reduced motion keeps the larger marker')
+ d.input('down')
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][1],seenStrip))
+ d.input('up')
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0],seenStrip))
+ d.input('down');d.input('b')
+ assert.equal(d.screen()[3],false,'B returns from the map to the list')
+ d.input('a')
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0],seenStrip),'reopening starts at the first site')
+ d.input('b')
+ d.log[creatureId]=2;d.input('a');d.input('right')
+ assert.equal(d.screen()[1],1,'right changes to the habitat tab')
+ assert.deepEqual(d.pixels,expectedMap(habitats[creatureId][0]))
+ d.input('left');assert.equal(d.screen()[1],0,'left changes back to profile')
+ d.input('right');d.input('b');assert.equal(d.screen()[3],false)
+
+ const lure=demo();lure.go(5);lure.known.fill(1)
+ for(const [id,list] of habitats.slice(128).entries()){
+  lure.id[1]=id;lure.input('a');lure.input('right')
+  for(const site of list){
+   assert.deepEqual(lure.pixels,expectedMap(site))
+   for(const tab of [0,1]){
+    lure.input('right')
+    assert.deepEqual(lure.pixels,expectedMap({frames:site.tabs},null,tab))
+   }
+   lure.input('down');lure.input('left');lure.input('left')
+  }
+  assert.deepEqual(lure.pixels,expectedMap(list[0]))
+  lure.input('b')
+ }
 })
 
 test('party is read-only and a swap requires entering a marked town building',()=>{

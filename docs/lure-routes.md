@@ -6,38 +6,38 @@ All 38 station visits are listed below. Preview for free. Confirm KEEP to recrui
 
 Station | Lure | KEEP one | DRAW (release → reward)
 --- | --- | --- | ---
-Trail | Bell | Bell, SquibbleSnail, Squid | —
-Trail | Sponge | Squid, SkitterCrab, Bell | —
-Trail | Dandelion | SquibbleSnail, Cloud, Bell | Cloud → Sap
-Trail | Acorn | SkitterCrab, Rock, Bell | —
-Shellstone | Bell | EchoPearl, SpireSquid, SiltSkorp | EchoPearl → Pearl
-Shellstone | Sponge | Squid, Conelet, Skimskate | —
-Shellstone | Dandelion | GlassGill, RentClaw, Horseshoe | —
-Shellstone | Acorn | RentClaw, BorerBit, Shieldshoe | —
-Shellstone | Tooth | ReefReaper, BorerBit, Shieldshoe | ReefReaper → Scale
-Huskfield | Bell | Syrupip, HuskWeevil, Succulent | —
-Huskfield | Sponge | Hedge, NibWeevil, Wiggleworm | —
-Huskfield | Dandelion | Syrupip, Waggleworm, NibWeevil | —
-Huskfield | Acorn | HuskWeevil, MossMole, Cactus | —
-Huskfield | Sap | Syrupip, NibWeevil, MossMole | Syrupip → Honeycomb
-Huskfield | Mushroom | GranaryWeevil, MossMole, Succulent | GranaryWeevil → Honeycomb
-Huskfield | Moonbloom | Staglet, HoneyPot, Thimble | —
-Dewcap | Bell | Inkcap, Sporeling, Puffpin | —
-Dewcap | Sponge | DewBud, Inkcap, Puffpin | —
-Dewcap | Dandelion | DustBun, Billow, Sporeling | —
-Dewcap | Acorn | SaplingSage, Howl, DewBud | SaplingSage → Mushroom
-Dewcap | Honeycomb | NectarBloom, DustBun, Puffpin | NectarBloom → Moonbloom
-Dewcap | Quartz | GroveKeeper, NectarBloom, SporeKeeper | GroveKeeper → Old Seed
-Dewcap | Old Seed | Dragon, FernPrint, SporeKing | —
-Market | Bell | DriftPod, ChimeSeed, StaticMite | —
-Market | Sponge | TwinFlip, Circuit, Zip | Circuit → Battery
-Market | Dandelion | Tuftling, ChimeSeed, Whiff | —
-Market | Acorn | GustTuft, BoughBell, Ember | —
-Crystal | Bell | Chiplet, CoalGrub, Flickerfly | —
-Crystal | Sponge | CinderCocoon, Chiplet, Zap | —
-Crystal | Dandelion | FurnaceBeetle, Flitfly, Filing | —
-Crystal | Acorn | Flintling, Chiplet, CoalGrub | —
-Crystal | Pearl | GeodeGuard, CinderCocoon, Filing | GeodeGuard → Quartz
+Meadow | Bell | Bell, SquibbleSnail, Squid | —
+Meadow | Sponge | Squid, SkitterCrab, Bell | —
+Meadow | Dandelion | SquibbleSnail, Cloud, Bell | Cloud → Sap
+Meadow | Acorn | SkitterCrab, Rock, Bell | —
+Orchard | Bell | EchoPearl, SpireSquid, SiltSkorp | EchoPearl → Pearl
+Orchard | Sponge | Squid, Conelet, Skimskate | —
+Orchard | Dandelion | GlassGill, RentClaw, Horseshoe | —
+Orchard | Acorn | RentClaw, BorerBit, Shieldshoe | —
+Orchard | Tooth | ReefReaper, BorerBit, Shieldshoe | ReefReaper → Scale
+River Forks | Bell | Syrupip, HuskWeevil, Succulent | —
+River Forks | Sponge | Hedge, NibWeevil, Wiggleworm | —
+River Forks | Dandelion | Syrupip, Waggleworm, NibWeevil | —
+River Forks | Acorn | HuskWeevil, MossMole, Cactus | —
+River Forks | Sap | Syrupip, NibWeevil, MossMole | Syrupip → Honeycomb
+River Forks | Mushroom | GranaryWeevil, MossMole, Succulent | GranaryWeevil → Honeycomb
+River Forks | Moonbloom | Staglet, HoneyPot, Thimble | —
+High Woods | Bell | Inkcap, Sporeling, Puffpin | —
+High Woods | Sponge | DewBud, Inkcap, Puffpin | —
+High Woods | Dandelion | DustBun, Billow, Sporeling | —
+High Woods | Acorn | SaplingSage, Howl, DewBud | SaplingSage → Mushroom
+High Woods | Honeycomb | NectarBloom, DustBun, Puffpin | NectarBloom → Moonbloom
+High Woods | Quartz | GroveKeeper, NectarBloom, SporeKeeper | GroveKeeper → Old Seed
+High Woods | Old Seed | Dragon, FernPrint, SporeKing | —
+Moss Hollow | Bell | DriftPod, ChimeSeed, StaticMite | —
+Moss Hollow | Sponge | TwinFlip, Circuit, Zip | Circuit → Battery
+Moss Hollow | Dandelion | Tuftling, ChimeSeed, Whiff | —
+Moss Hollow | Acorn | GustTuft, BoughBell, Ember | —
+B1 Cuttings | Bell | Chiplet, CoalGrub, Flickerfly | —
+B1 Cuttings | Sponge | CinderCocoon, Chiplet, Zap | —
+B1 Cuttings | Dandelion | FurnaceBeetle, Flitfly, Filing | —
+B1 Cuttings | Acorn | Flintling, Chiplet, CoalGrub | —
+B1 Cuttings | Pearl | GeodeGuard, CinderCocoon, Filing | GeodeGuard → Quartz
 Grotto | Bell | ShardWisp, SunSpeck, OrbitRelic | —
 Grotto | Sponge | SiltSkorp, RentClaw, Horseshoe | —
 Grotto | Dandelion | Ardu, SunSpeck, Reliquary | —

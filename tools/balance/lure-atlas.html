@@ -62,13 +62,13 @@ details{font-size:13px;margin-top:10px}summary{cursor:pointer;font-weight:600}
 <script>
 const D=__DATA__
 const $=id=>document.getElementById(id)
-const {regions,lures,routes,secrets}=D
+const {regions,boxAreas,lures,routes,secrets}=D
 const name=id=>D.names[id].replace(/^./,c=>c.toUpperCase())
 const icon=(id,w=42)=>'<img width="'+w+'" height="'+w+'" alt="" title="'+name(id)+'" src="'+D.icons[id]+'">'
 const button=(html,action,cls='')=>'<button class="'+cls+'" data-action="'+action+'">'+html+'</button>'
 const choices=(list,current,action)=>list.map((s,i)=>'<button aria-pressed="'+(i===current)+'" data-action="'+action+i+'">'+s+'</button>').join('')
 const portrait=l=>'<img width="32" height="32" alt="" src="'+D.portraits[lures.indexOf(l)]+'">'
-const visit=r=>r.lure+' · '+regions[r.region]
+const visit=r=>r.lure+' · '+boxAreas[r.region]
 const stages=routes.filter(r=>r.draw||r.ids.some(id=>secrets.includes(id)))
 const stage=l=>stages.find(r=>r.lure===l)
 const source=l=>stages.filter(r=>r.draw?.lure===l)
@@ -98,14 +98,14 @@ function graph(){
   const cards=stages.map(r=>{
     const {x,y,ink,tint}=point(r.lure)
     const faces=r.draw?icon(r.draw.id,38)+name(r.draw.id):r.ids.map(id=>icon(id,39)).join('')
-    return '<button data-action="chain '+r.lure+'" style="left:'+x/10+'%;top:'+y+'px;--ink:'+ink+';--tint:'+tint+'" class="node '+(r.draw?'':'end ')+(current===r?'selected':related.has(r.lure)?'related':'')+'"><strong>'+r.lure+'</strong><small>'+regions[r.region]+'</small><div class="portraits">'+faces+'</div></button>'
+    return '<button data-action="chain '+r.lure+'" style="left:'+x/10+'%;top:'+y+'px;--ink:'+ink+';--tint:'+tint+'" class="node '+(r.draw?'':'end ')+(current===r?'selected':related.has(r.lure)?'related':'')+'"><strong>'+r.lure+'</strong><small>'+boxAreas[r.region]+'</small><div class="portraits">'+faces+'</div></button>'
   }).join('')
   return '<h2>Secret routes</h2><p class="hint">Use each lure at the station shown. Release the pictured visitor to draw the next lure. At the last stop, keep one of three.</p><div class="scroll"><div class="map"><svg viewBox="0 0 1000 579" preserveAspectRatio="none">'+edges+'</svg>'+
-    ['01 · Common','02 · Regional','03 · Regional','04 · Secret'].map((t,i)=>'<small class="col" style="left:'+(12.5+i*25)+'%">'+t+'</small>').join('')+cards+'</div></div><div class="foot">Select a card to see all three visitors. Both Huskfield branches lead to Honeycomb. Repeat a chain to collect the whole trio.</div>'
+    ['01 · Common','02 · Regional','03 · Regional','04 · Secret'].map((t,i)=>'<small class="col" style="left:'+(12.5+i*25)+'%">'+t+'</small>').join('')+cards+'</div></div><div class="foot">Select a card to see all three visitors. Both River Forks branches lead to Honeycomb. Repeat a chain to collect the whole trio.</div>'
 }
 function stations(){
-  return '<h2>Station offers</h2><p class="hint">Choose a region. Each row shows one lure and its three visitors. Select a portrait to trace that creature.</p><div class="tabs">'+choices([...regions,'All stations'],allStations?regions.length:region,'region ')+'</div>'+
-    regions.map((label,i)=>!allStations&&i!==region?'':(allStations?'<h3 style="margin-top:20px">'+label+'</h3>':'')+
+  return '<h2>Station offers</h2><p class="hint">Choose a box. Each row shows one lure and its three visitors. Select a portrait to trace that creature.</p><div class="tabs">'+choices([...boxAreas,'All stations'],allStations?boxAreas.length:region,'region ')+'</div>'+
+    boxAreas.map((label,i)=>!allStations&&i!==region?'':(allStations?'<h3 style="margin-top:20px">'+label+'</h3>':'')+
     routes.filter(r=>r.region===i).map(r=>'<div class="paper row">'+
       button(r.lure+' →','visit '+routes.indexOf(r),current===r?'active':'')+
       r.ids.map(id=>button(icon(id,48)+name(id)+(r.draw?.id===id?'<br>Draw '+r.draw.lure:''),
@@ -146,7 +146,7 @@ function sources(l){
 }
 function inspect(r){
   const other=routes.filter(v=>v!==r&&v.lure===r.lure)
-  return '<small>'+regions[r.region]+' station</small><div class="line">'+portrait(r.lure)+'<h2>'+r.lure+' lure</h2></div><p>Preview for free. Spend one lure to confirm one choice.</p><small>Keep one visitor</small>'+
+  return '<small>'+boxAreas[r.region]+' station</small><div class="line">'+portrait(r.lure)+'<h2>'+r.lure+' lure</h2></div><p>Preview for free. Spend one lure to confirm one choice.</p><small>Keep one visitor</small>'+
     r.ids.map(id=>button(icon(id,48)+name(id)+'<span>Info ↗</span>','species '+id)).join('')+
     (r.draw?'<small>Or draw a lure</small>'+button('Release '+name(r.draw.id)+' → '+r.draw.lure,'chain '+r.draw.lure,'next')+'<p>Guaranteed on this visit. The visitor leaves.</p>':
       secrets.includes(r.ids[0])?'<p>Each secret needs its own visit.</p>':'')+
@@ -180,7 +180,7 @@ document.addEventListener('click',event=>{
   if(action==='tab')tab=i
   if(action==='filter')filter=i
   if(action==='region'){
-    allStations=i===regions.length
+    allStations=i===boxAreas.length
     if(!allStations){region=i;current=routes.find(r=>r.region===i)}
   }
   if(action==='visit'){if(tab!==1)allStations=false;tab=1;current=routes[i];region=current.region}

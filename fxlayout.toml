@@ -323,6 +323,10 @@ name = "atlasPages"
 source = { raw = "fxdata/generated/atlasPages.bin" }
 
 [[entry]]
+name = "atlasPins"
+source = { raw = "fxdata/generated/atlasPins.bin" }
+
+[[entry]]
 name = "worldTracks"
 source = { raw = "fxdata/generated/worldTracks.bin" }
 
