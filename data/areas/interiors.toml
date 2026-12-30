@@ -463,3 +463,83 @@ y = 179
 to = "shellstone-bay"
 arrive_x = 27
 arrive_y = 73
+
+[[link]]
+from = "huskfield-village"
+x = 35
+y = 25
+to = "interiors"
+arrive_x = 11
+arrive_y = 193
+
+[[link]]
+from = "interiors"
+x = 13
+y = 195
+to = "huskfield-village"
+arrive_x = 35
+arrive_y = 26
+
+[[link]]
+from = "dewcap-grove"
+x = 81
+y = 24
+to = "interiors"
+arrive_x = 27
+arrive_y = 193
+
+[[link]]
+from = "interiors"
+x = 29
+y = 195
+to = "dewcap-grove"
+arrive_x = 81
+arrive_y = 25
+
+[[link]]
+from = "market-city"
+x = 191
+y = 108
+to = "interiors"
+arrive_x = 43
+arrive_y = 193
+
+[[link]]
+from = "interiors"
+x = 45
+y = 195
+to = "market-city"
+arrive_x = 191
+arrive_y = 109
+
+[[link]]
+from = "crystal-cavern"
+x = 183
+y = 146
+to = "interiors"
+arrive_x = 59
+arrive_y = 193
+
+[[link]]
+from = "interiors"
+x = 61
+y = 195
+to = "crystal-cavern"
+arrive_x = 183
+arrive_y = 147
+
+[[link]]
+from = "fossil-grotto"
+x = 121
+y = 71
+to = "interiors"
+arrive_x = 83
+arrive_y = 193
+
+[[link]]
+from = "interiors"
+x = 85
+y = 195
+to = "fossil-grotto"
+arrive_x = 121
+arrive_y = 72

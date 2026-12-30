@@ -1023,7 +1023,7 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     constexpr int BOX_X = 68, BOX_Y = 75;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 202; // Includes the clinic and the four steps out to the pier.
+    constexpr std::size_t TOWN_CELLS = 203; // Includes the pier, clinic and line winder’s door at (63,72).
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1038,6 +1038,25 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
         return TileProps::tileId(word) != 0 &&
                TileProps::hasTileProp(word, TileProps::PROP_WALKABLE);
     };
+
+    // Each house connects directly to a lookout. Check the path in both
+    // directions, the side inspections and the only approach to its guide.
+    for (const auto &landing : std::vector<std::pair<int,int>>{
+            {11,177}, {27,177}, {11,193}, {27,193}, {43,193}, {59,193}, {83,193}}) {
+        const int x = landing.first + 8, y = landing.second;
+        auto safe = [&](int col, int row) {
+            return walkableAt(col, row) &&
+                   !TileProps::hasTileProp(wordAt(col, row), TileProps::PROP_ENCOUNTER);
+        };
+        bool clear = !walkableAt(x, y+1) && !walkableAt(x-1, y+1) &&
+                     !walkableAt(x+1, y+1) && !walkableAt(x, y+2);
+        for (int col = x-8; col <= x; ++col) clear &= safe(col, y);
+        for (int row = y-3; row < y; ++row) clear &= safe(x, row);
+        for (int col = x-2; col <= x+2; ++col) clear &= safe(col, y-3);
+        if (clear) report.pass();
+        else report.fail("House lookout", "unsafe path near x=" + std::to_string(x) +
+                         " y=" + std::to_string(y));
+    }
 
     // Fishing uses an on-face script. Only the end of the pier should
     // touch the fish, so a player on the bank cannot cast from the side.

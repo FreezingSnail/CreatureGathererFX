@@ -241,7 +241,7 @@ inline void OpenBayTest(TestRunner &runner) {
             if (!early) {
                 step(eastThree, "Click!", 2);
                 step(eastTwo, "Press reset.", 0);
-                cider.assert(has(flag_zzz_cider_second), false, "east press requires three, one, two");
+                cider.assert(has(flag_zzz_cider_second), false, "east press requires diamond, circle, triangle");
                 dispatch(back, back, To1D(22, 133));
                 stage(3);
                 dispatch(stair, stair, landing);
@@ -417,14 +417,14 @@ inline void OpenBayTest(TestRunner &runner) {
             gameState.playerLocation=To1D(151,35);
             step(151,34,50,136);
             if (!clean) {
-                dispatch(To1D(50,135),To1D(50,134),0,"Gate 1");
-                dispatch(To1D(50,135),To1D(50,134),0,"Gate 2");
+                dispatch(To1D(50,135),To1D(50,134),0,"Circle open.");
+                dispatch(To1D(50,135),To1D(50,134),0,"Triangle open.");
             }
-            dispatch(To1D(50,135),To1D(50,134),0,"Gate 1");
+            dispatch(To1D(50,135),To1D(50,134),0,"Circle open.");
             step(52,134,0,0);
-            dispatch(To1D(53,134),To1D(53,133),0,"Gate 2");
+            dispatch(To1D(53,134),To1D(53,133),0,"Triangle open.");
             step(54,135,0,0);
-            dispatch(To1D(56,136),To1D(56,137),0,"Gate 1");
+            dispatch(To1D(56,136),To1D(56,137),0,"Circle open.");
             step(56,134,0,0);
             dispatch(To1D(56,133),To1D(57,133),0,clean?"Chest empty.":"Fossil Brush!",clean?1:2);
             trials.assert(has(flag_zzzzzzzz_trial_vine),clean,"three toggles even on repeat visit");
@@ -462,19 +462,19 @@ inline void OpenBayTest(TestRunner &runner) {
         step(141,212,21,152);
         dispatch(To1D(21,152),To1D(20,152),0,"Hidden grove",2);
         step(21,151,21,152);
-        dispatch(To1D(21,152),To1D(22,152),0,"Gate 1");
+        dispatch(To1D(21,152),To1D(22,152),0,"Circle open.");
         step(21,151,0,0);
         step(23,149,22,149);
-        dispatch(To1D(22,149),To1D(22,148),0,"Gate 2");
+        dispatch(To1D(22,149),To1D(22,148),0,"Triangle open.");
         step(23,149,0,0);
         step(24,151,24,150);
-        dispatch(To1D(24,149),To1D(25,149),0,"Gate 1");
+        dispatch(To1D(24,149),To1D(25,149),0,"Circle open.");
         step(24,151,0,0);
         step(27,152,26,152);
-        dispatch(To1D(26,152),To1D(26,153),0,"Gate 2");
+        dispatch(To1D(26,152),To1D(26,153),0,"Triangle open.");
         step(27,152,0,0);
         step(27,150,27,151);
-        dispatch(To1D(27,151),To1D(28,151),0,"Gate 1");
+        dispatch(To1D(27,151),To1D(28,151),0,"Circle open.");
         step(27,150,0,0);
         dispatch(To1D(27,149),To1D(28,149),0,"Grove restored!");
         trials.assert(has(flag_zzzzzzzz_trial_roots),true,"grove clear");

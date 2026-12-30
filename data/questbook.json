@@ -184,8 +184,8 @@
     "reward": "Echo Pearl",
     "steps": [
       ["flag_zzzzz_voice_ada", "Ask Ada about the arch", "at Cliff Walk."],
-      ["flag_zzzzz_voice_arches", "Walk the arches.", "Try three, one, two."],
-      ["flag_zzzzz_voice_pearl", "Vault rings 1 then 3.", "Open the middle chest."]
+      ["flag_zzzzz_voice_arches", "Step on the diamond,", "circle, then triangle."],
+      ["flag_zzzzz_voice_pearl", "Circle, then diamond.", "Open the middle chest."]
     ],
     "done": ["The Pearl still echoes.", "Tell Pax at the Grotto."],
     "portrait": "181-echo-pearl"

@@ -4,6 +4,7 @@
 #include "../engine/world/LureStation.hpp"
 #include "../engine/world/Chunk.hpp"
 #include "../lib/FxRead.hpp"
+#include "../lib/random.hpp"
 #include "../lib/FxReadCounter.hpp"
 #include "../globals.hpp"
 #include "../item/Inventory.hpp"
@@ -143,10 +144,14 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             facts.ok = LureZone::grantCompanion(*p++);
             FxReadCounter::transitionCurrent();
             continue;
-        case EventOpcode::GiveLure:
+        case EventOpcode::GiveLure: {
+            // "give_lure random" draws one basic lure from the four standard families.
+            uint8_t id = *p++;
+            if (id == 0xff) id = (rngNext8() & 3) * item::LURE_TIER_COUNT;
             facts.ok = item::inventoryAdd(player.inventory, item::ItemKind::Lure,
-                                          *p++, 1);
+                                          id, 1);
             continue;
+        }
         case EventOpcode::Heal:
             player.healParty();
             continue;

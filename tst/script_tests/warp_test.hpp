@@ -27,6 +27,7 @@ extern uint16_t flag_quest_start_00;
 extern uint16_t flag_wind_p5;
 extern uint16_t flag_wind_stamp;
 extern uint16_t flag_signal_bell;
+extern uint16_t flag_zzzzzzzzzzz_museum_fang;
 extern uint16_t flag_windwatch_bram;
 extern uint16_t flag_windwatch_paid;
 extern uint16_t flag_zz_beacon, flag_zz_buoy;
@@ -338,12 +339,135 @@ inline void EventFixtureTest(TestRunner &runner) {
     }
     suite.addTest(doors);
 
+    Test visits("Neighborhood visits");
+    struct Visit {
+        uint8_t door, street, x, y, prop;
+        uint16_t milestone;
+    };
+    const Visit homes[] = {
+        {63, 73, 11, 177, 9, flag_signal_bell},
+        {27, 73, 27, 177, 30, flag_signal_bell},
+        {35, 26, 11, 193, 9, kFlagHuskfieldComplete},
+        {81, 25, 27, 193, 30, kFlagDewcapComplete},
+        {191, 109, 43, 193, 41, kFlagMarketComplete},
+        {183, 147, 59, 193, 62, kFlagCrystalComplete},
+        {121, 72, 83, 193, 81, kFlagFossilComplete},
+    };
+    for (const auto &home : homes) {
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        const auto x = home.x, y = home.y;
+        const auto outside = To1D(home.door, home.street);
+        const auto entrance = To1D(home.door, home.street-1);
+        resetState(outside);
+        if (!loadSlot(visits, Chunk::chunkOfLocation(entrance), slot)) break;
+        auto enter = [&]() { return vm.runLocal(slot, outside, entrance, EventFacts()); };
+        if (home.door == 63) {
+            assertRequest(visits, enter(), EventRequestKind::None, 0, 0, 0, "Trail lock");
+            setFlagById(gameState, kFlagBetaComplete);
+            dialogMenu.clear();
+        }
+        assertRequest(visits, enter(), EventRequestKind::Warp, x, y, 0, "visit");
+        if (!loadSlot(visits, Chunk::chunkOfLocation(To1D(x,y)), slot)) break;
+        assertRequest(visits, vm.runLocal(slot, To1D(x,y), To1D(x,y+1), EventFacts()),
+                      EventRequestKind::None, 0, 0, 0, "host leaves movement to player");
+        visits.assert(dialogMenu.dialogCount > 0, true, "host gives a hint");
+        dialogMenu.clear();
+        assertRequest(visits, vm.runLocal(slot, To1D(x+2,y+1), To1D(x+2,y+2), EventFacts()),
+                      EventRequestKind::Warp, home.door, home.street, 0, "return outside");
+        if (!loadSlot(visits, Chunk::chunkOfLocation(To1D(x,y-3)), slot)) break;
+        vm.runLocal(slot, To1D(home.prop,y-3), To1D(home.prop,y-2), EventFacts());
+        visits.assert(dialogMenu.dialogCount > 0, true, "inspect a keepsake");
+        auto story = [&]() {
+            dialogMenu.clear();
+            vm.runLocal(slot, To1D(x+2,y-3), To1D(x+2,y-4), EventFacts());
+            return textString(dialogText(0));
+        };
+        const auto firstStory = story();
+        setFlagById(gameState, home.milestone);
+        visits.assert(!firstStory.empty() && firstStory != story(), true, "local news after milestone");
+        auto talk = [&]() {
+            dialogMenu.clear();
+            vm.runLocal(slot, To1D(x-1,y-3), To1D(x-1,y-4), EventFacts());
+        };
+        auto &bag = player.inventory;
+        for (auto &count : bag.lures) count = item::COUNT_MAX;
+        talk();
+        visits.assert(dialogMenu.dialogCount && textString(dialogText(dialogMenu.dialogCount-1)).find("Stack full") == 0,
+                      true, "full stack can retry");
+        item::inventoryClear(bag);
+        talk();
+        int total = 0;
+        for (uint8_t id = 0; id < item::LURE_COUNT; ++id) {
+            total += bag.lures[id];
+            if (bag.lures[id]) visits.assert(id < 12 && item::lureTierOf(id) == 0, true, "basic lure");
+        }
+        visits.assert(total, 1, "one gift");
+        auto before = bag;
+        talk();
+        visits.assert(std::memcmp(&before, &bag, sizeof(bag)), 0, "repeat visit");
+    }
+    // Keep one save across towns so accidentally shared gift flags fail here.
+    resetState(kGuide);
+    for (int pass = 0; pass < 2; ++pass) {
+        for (const auto &home : homes) {
+            ScriptVm vm = {};
+            uint8_t slot[128];
+            const auto gift = To1D(home.x-1,home.y-4);
+            if (!loadSlot(visits, Chunk::chunkOfLocation(gift), slot)) break;
+            dialogMenu.clear();
+            vm.runLocal(slot, To1D(home.x-1,home.y-3), gift, EventFacts());
+        }
+        int total = 0;
+        for (auto n : player.inventory.lures) total += n;
+        visits.assert(total, 7, "one independent gift per town");
+    }
+    suite.addTest(visits);
+
+    Test views("Seven town lookouts");
+    for (const auto &home : homes) {
+        const int x = home.x + 8, y = home.y;
+        ScriptVm vm = {};
+        uint8_t slot[128];
+        resetState(To1D(x,y));
+        if (!loadSlot(views, Chunk::chunkOfLocation(To1D(x,y+1)), slot)) break;
+        assertRequest(views, vm.runLocal(slot, To1D(x,y), To1D(x,y+1), EventFacts()),
+                      EventRequestKind::None, 0, 0, 0, "lookout dialogue leaves player in place");
+        views.assert(dialogMenu.dialogCount > 0, true, "guide speaks");
+        if (!loadSlot(views, Chunk::chunkOfLocation(To1D(x,y-4)), slot)) break;
+        auto inspect = [&](int col) {
+            dialogMenu.clear();
+            vm.runLocal(slot, To1D(col,y-3), To1D(col,y-4), EventFacts());
+            return dialogMenu.dialogCount ? textString(dialogText(0)) : std::string();
+        };
+        views.assert(inspect(x-2).find("Pip:") == 0, true, "signed sketch or Pip");
+        const auto focus = inspect(x), local = inspect(x+2);
+        views.assert(!focus.empty() && !local.empty(), true, "landmark and local story");
+        setFlagById(gameState, home.milestone);
+        if (home.door == 121) {
+            views.assert(inspect(x) == focus, true, "winning alone does not find the fang");
+            setFlagById(gameState, flag_zzzzzzzzzzz_museum_fang);
+        }
+        if (home.door == 63 || home.door == 191 || home.door == 121)
+            views.assert(inspect(x) != focus, true, "landmark changes after discovery");
+        if (home.door == 63 || home.door == 81)
+            views.assert(inspect(x+2) != local, true, "local story changes");
+        if (home.door == 63) {
+            setFlagById(gameState, kFlagFossilComplete);
+            views.assert(inspect(x-2).find("Home!") != std::string::npos, true, "Pip returns");
+        }
+    }
+    suite.addTest(views);
+
     Test fieldStories("Lookout field stories");
     static constexpr struct {
         uint8_t x, y, lure, route, visitor, reward;
         const char *evidence, *name, *draw;
     } leads[] = {
         {35,178, 0, 4,86,13,"shell","EchoPearl","Pearl"},
+        {19,194,12,28,64,14,"ant","Syrupip","Honeycomb"},
+        {35,194,14,30,36,20,"bee","NectarBloom","Moonbloom"},
+        {67,194,13,29,52,17,"rock","GeodeGuard","Quartz"},
     };
     const auto interact = [&](const auto &lead, bool clue) {
         const int y = lead.y - (clue ? 5 : 0);
@@ -359,19 +483,6 @@ inline void EventFixtureTest(TestRunner &runner) {
             text += textString(dialogText(i));
         return text;
     };
-    const auto tracks = [&]() {
-        const auto here = To1D(19,174);
-        uint8_t slot[128];
-        if (!loadSlot(fieldStories, Chunk::chunkOfLocation(here), slot)) return std::string();
-        ScriptVm vm = {};
-        dialogMenu.clear();
-        vm.runLocal(slot, here, To1D(19,173), EventFacts());
-        return textString(dialogText(0));
-    };
-    resetState(kGuide);
-    fieldStories.assert(tracks().find("Small tracks") == 0, true, "lost son");
-    setFlagById(gameState, flag_signal_bell);
-    fieldStories.assert(tracks().find("Two sets of tracks") == 0, true, "son returned");
     resetState(kGuide);
     item::inventoryClear(player.inventory);
     for (const auto &lead : leads) {
@@ -962,13 +1073,13 @@ inline void EventFixtureTest(TestRunner &runner) {
         };
         local(To1D(151,35), To1D(151,34), nullptr, To1D(50,136));
         gate(52,134,To1D(51,134));
-        local(To1D(50,135),To1D(50,134),"Gate 1 open.");
+        local(To1D(50,135),To1D(50,134),"Circle open.");
         gate(52,134);
         gate(54,135,To1D(54,134));
-        local(To1D(53,134),To1D(53,133),"Gate 2 open.");
+        local(To1D(53,134),To1D(53,133),"Triangle open.");
         gate(54,135);
         gate(56,134,To1D(56,135));
-        local(To1D(56,136),To1D(56,137),"Gate 1 open.");
+        local(To1D(56,136),To1D(56,137),"Circle open.");
         gate(56,134);
         chest(To1D(56,133), To1D(57,133), 19, flag_zzz_tools_brush, "Old Seed full.", "Fossil Brush!");
         gate(50,137,To1D(151,35));

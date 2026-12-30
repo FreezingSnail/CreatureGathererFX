@@ -19,7 +19,7 @@
 // Trail captain at (191,18) combines actor GID 250 and floor GID 252.
 // Pin the expected composite independently of the rendered map word.
 static bool clubCaptainPixelsMatch(uint8_t screenX, uint8_t page0) {
-    constexpr uint16_t captainFrame = 566 - 1;
+    constexpr uint16_t captainFrame = 563 - 1;
     for (uint8_t page = 0; page < 2; ++page) {
         uint8_t row[16];
         FX::readDataBytes(tiles + captainFrame * 32u + page * 16u, row, sizeof(row));

@@ -289,198 +289,238 @@
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 355,
+      "backgroundGid": 237,
       "compositeGid": 575
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 359,
+      "backgroundGid": 355,
       "compositeGid": 574
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 368,
+      "backgroundGid": 359,
       "compositeGid": 573
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 428,
+      "backgroundGid": 368,
       "compositeGid": 572
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 429,
+      "backgroundGid": 428,
       "compositeGid": 571
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 435,
+      "backgroundGid": 429,
       "compositeGid": 570
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 476,
+      "backgroundGid": 435,
       "compositeGid": 569
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 716,
+      "backgroundGid": 476,
       "compositeGid": 568
     },
     {
       "sourceGid": 225,
-      "backgroundGid": 807,
+      "backgroundGid": 716,
       "compositeGid": 567
+    },
+    {
+      "sourceGid": 225,
+      "backgroundGid": 807,
+      "compositeGid": 566
+    },
+    {
+      "sourceGid": 225,
+      "backgroundGid": 832,
+      "compositeGid": 564
     },
     {
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
-    },
-    {
-      "sourceGid": 269,
-      "backgroundGid": 0,
-      "compositeGid": 564
-    },
-    {
-      "sourceGid": 269,
-      "backgroundGid": 28,
       "compositeGid": 563
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 29,
+      "backgroundGid": 0,
       "compositeGid": 562
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 58,
+      "backgroundGid": 28,
       "compositeGid": 561
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 59,
+      "backgroundGid": 29,
       "compositeGid": 560
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 233,
+      "backgroundGid": 58,
       "compositeGid": 559
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 237,
+      "backgroundGid": 59,
       "compositeGid": 558
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 252,
+      "backgroundGid": 233,
       "compositeGid": 557
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 336,
+      "backgroundGid": 234,
       "compositeGid": 556
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 340,
+      "backgroundGid": 237,
       "compositeGid": 555
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 383,
+      "backgroundGid": 252,
       "compositeGid": 554
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 384,
+      "backgroundGid": 336,
       "compositeGid": 553
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 389,
+      "backgroundGid": 340,
       "compositeGid": 552
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 428,
+      "backgroundGid": 383,
       "compositeGid": 550
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 436,
+      "backgroundGid": 384,
       "compositeGid": 549
     },
     {
       "sourceGid": 269,
-      "backgroundGid": 803,
+      "backgroundGid": 389,
       "compositeGid": 548
     },
     {
-      "sourceGid": 342,
-      "backgroundGid": 28,
+      "sourceGid": 269,
+      "backgroundGid": 428,
       "compositeGid": 547
     },
     {
-      "sourceGid": 342,
-      "backgroundGid": 29,
+      "sourceGid": 269,
+      "backgroundGid": 436,
       "compositeGid": 546
     },
     {
-      "sourceGid": 342,
-      "backgroundGid": 112,
+      "sourceGid": 269,
+      "backgroundGid": 777,
       "compositeGid": 544
     },
     {
-      "sourceGid": 342,
-      "backgroundGid": 210,
+      "sourceGid": 269,
+      "backgroundGid": 803,
       "compositeGid": 543
     },
     {
-      "sourceGid": 342,
-      "backgroundGid": 234,
+      "sourceGid": 269,
+      "backgroundGid": 832,
       "compositeGid": 542
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 237,
+      "backgroundGid": 28,
       "compositeGid": 541
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 249,
+      "backgroundGid": 29,
       "compositeGid": 540
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 252,
+      "backgroundGid": 112,
       "compositeGid": 539
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 355,
+      "backgroundGid": 210,
       "compositeGid": 538
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 358,
+      "backgroundGid": 233,
       "compositeGid": 536
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 369,
+      "backgroundGid": 234,
       "compositeGid": 535
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 389,
+      "backgroundGid": 237,
       "compositeGid": 534
     },
     {
       "sourceGid": 342,
-      "backgroundGid": 428,
+      "backgroundGid": 249,
       "compositeGid": 533
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 252,
+      "compositeGid": 532
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 355,
+      "compositeGid": 531
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 358,
+      "compositeGid": 526
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 369,
+      "compositeGid": 525
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 389,
+      "compositeGid": 524
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 428,
+      "compositeGid": 523
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 777,
+      "compositeGid": 522
+    },
+    {
+      "sourceGid": 342,
+      "backgroundGid": 832,
+      "compositeGid": 521
     }
   ],
   "placements": [
@@ -489,7 +529,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 22,
@@ -503,7 +543,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 38,
@@ -517,7 +557,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 54,
@@ -531,7 +571,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 70,
@@ -545,7 +585,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 86,
@@ -559,7 +599,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 102,
@@ -580,7 +620,7 @@
       "y": 9,
       "sourceGid": 342,
       "backgroundGid": 252,
-      "compositeGid": 539
+      "compositeGid": 532
     },
     {
       "x": 118,
@@ -594,14 +634,14 @@
       "y": 18,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 219,
       "y": 18,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 49,
@@ -622,7 +662,7 @@
       "y": 23,
       "sourceGid": 269,
       "backgroundGid": 59,
-      "compositeGid": 560
+      "compositeGid": 558
     },
     {
       "x": 212,
@@ -664,7 +704,7 @@
       "y": 29,
       "sourceGid": 269,
       "backgroundGid": 340,
-      "compositeGid": 555
+      "compositeGid": 552
     },
     {
       "x": 52,
@@ -678,7 +718,7 @@
       "y": 29,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 34,
@@ -713,7 +753,7 @@
       "y": 31,
       "sourceGid": 269,
       "backgroundGid": 336,
-      "compositeGid": 556
+      "compositeGid": 553
     },
     {
       "x": 55,
@@ -727,21 +767,21 @@
       "y": 34,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 219,
       "y": 34,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 147,
       "y": 35,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 195,
@@ -755,28 +795,28 @@
       "y": 39,
       "sourceGid": 269,
       "backgroundGid": 58,
-      "compositeGid": 561
+      "compositeGid": 559
     },
     {
       "x": 226,
       "y": 39,
       "sourceGid": 342,
       "backgroundGid": 249,
-      "compositeGid": 540
+      "compositeGid": 533
     },
     {
       "x": 93,
       "y": 41,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 95,
       "y": 41,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 72,
@@ -825,14 +865,14 @@
       "y": 45,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 79,
       "y": 46,
       "sourceGid": 269,
       "backgroundGid": 29,
-      "compositeGid": 562
+      "compositeGid": 560
     },
     {
       "x": 100,
@@ -846,21 +886,21 @@
       "y": 46,
       "sourceGid": 342,
       "backgroundGid": 29,
-      "compositeGid": 546
+      "compositeGid": 540
     },
     {
       "x": 118,
       "y": 46,
       "sourceGid": 342,
       "backgroundGid": 29,
-      "compositeGid": 546
+      "compositeGid": 540
     },
     {
       "x": 129,
       "y": 46,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 48,
@@ -909,21 +949,21 @@
       "y": 50,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 193,
       "y": 50,
       "sourceGid": 342,
       "backgroundGid": 249,
-      "compositeGid": 540
+      "compositeGid": 533
     },
     {
       "x": 219,
       "y": 50,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 70,
@@ -972,7 +1012,7 @@
       "y": 55,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 49,
@@ -986,7 +1026,7 @@
       "y": 56,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 92,
@@ -1021,7 +1061,7 @@
       "y": 57,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 128,
@@ -1035,7 +1075,7 @@
       "y": 59,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 71,
@@ -1049,7 +1089,7 @@
       "y": 60,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 155,
@@ -1070,21 +1110,21 @@
       "y": 66,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 124,
       "y": 69,
       "sourceGid": 342,
       "backgroundGid": 112,
-      "compositeGid": 544
+      "compositeGid": 539
     },
     {
       "x": 48,
       "y": 71,
       "sourceGid": 342,
       "backgroundGid": 28,
-      "compositeGid": 547
+      "compositeGid": 541
     },
     {
       "x": 187,
@@ -1119,7 +1159,7 @@
       "y": 73,
       "sourceGid": 225,
       "backgroundGid": 476,
-      "compositeGid": 569
+      "compositeGid": 568
     },
     {
       "x": 97,
@@ -1196,7 +1236,7 @@
       "y": 97,
       "sourceGid": 250,
       "backgroundGid": 252,
-      "compositeGid": 566
+      "compositeGid": 563
     },
     {
       "x": 193,
@@ -1210,14 +1250,14 @@
       "y": 110,
       "sourceGid": 269,
       "backgroundGid": 28,
-      "compositeGid": 563
+      "compositeGid": 561
     },
     {
       "x": 14,
       "y": 111,
       "sourceGid": 225,
       "backgroundGid": 359,
-      "compositeGid": 574
+      "compositeGid": 573
     },
     {
       "x": 165,
@@ -1231,7 +1271,7 @@
       "y": 112,
       "sourceGid": 269,
       "backgroundGid": 428,
-      "compositeGid": 550
+      "compositeGid": 547
     },
     {
       "x": 37,
@@ -1252,7 +1292,7 @@
       "y": 113,
       "sourceGid": 225,
       "backgroundGid": 716,
-      "compositeGid": 568
+      "compositeGid": 567
     },
     {
       "x": 11,
@@ -1266,21 +1306,21 @@
       "y": 114,
       "sourceGid": 269,
       "backgroundGid": 383,
-      "compositeGid": 554
+      "compositeGid": 550
     },
     {
       "x": 120,
       "y": 115,
       "sourceGid": 342,
       "backgroundGid": 428,
-      "compositeGid": 533
+      "compositeGid": 523
     },
     {
       "x": 236,
       "y": 116,
       "sourceGid": 269,
       "backgroundGid": 252,
-      "compositeGid": 557
+      "compositeGid": 554
     },
     {
       "x": 20,
@@ -1308,14 +1348,14 @@
       "y": 118,
       "sourceGid": 342,
       "backgroundGid": 428,
-      "compositeGid": 533
+      "compositeGid": 523
     },
     {
       "x": 82,
       "y": 119,
       "sourceGid": 342,
       "backgroundGid": 389,
-      "compositeGid": 534
+      "compositeGid": 524
     },
     {
       "x": 63,
@@ -1329,7 +1369,7 @@
       "y": 121,
       "sourceGid": 269,
       "backgroundGid": 428,
-      "compositeGid": 550
+      "compositeGid": 547
     },
     {
       "x": 214,
@@ -1343,7 +1383,7 @@
       "y": 122,
       "sourceGid": 342,
       "backgroundGid": 355,
-      "compositeGid": 538
+      "compositeGid": 531
     },
     {
       "x": 99,
@@ -1357,14 +1397,14 @@
       "y": 122,
       "sourceGid": 225,
       "backgroundGid": 428,
-      "compositeGid": 572
+      "compositeGid": 571
     },
     {
       "x": 142,
       "y": 122,
       "sourceGid": 225,
       "backgroundGid": 429,
-      "compositeGid": 571
+      "compositeGid": 570
     },
     {
       "x": 205,
@@ -1441,21 +1481,21 @@
       "y": 145,
       "sourceGid": 269,
       "backgroundGid": 384,
-      "compositeGid": 553
+      "compositeGid": 549
     },
     {
       "x": 93,
       "y": 145,
       "sourceGid": 269,
       "backgroundGid": 0,
-      "compositeGid": 564
+      "compositeGid": 562
     },
     {
       "x": 183,
       "y": 148,
       "sourceGid": 342,
       "backgroundGid": 210,
-      "compositeGid": 543
+      "compositeGid": 538
     },
     {
       "x": 92,
@@ -1483,7 +1523,7 @@
       "y": 155,
       "sourceGid": 269,
       "backgroundGid": 428,
-      "compositeGid": 550
+      "compositeGid": 547
     },
     {
       "x": 68,
@@ -1504,7 +1544,7 @@
       "y": 161,
       "sourceGid": 225,
       "backgroundGid": 368,
-      "compositeGid": 573
+      "compositeGid": 572
     },
     {
       "x": 46,
@@ -1525,7 +1565,7 @@
       "y": 162,
       "sourceGid": 225,
       "backgroundGid": 429,
-      "compositeGid": 571
+      "compositeGid": 570
     },
     {
       "x": 18,
@@ -1539,7 +1579,7 @@
       "y": 166,
       "sourceGid": 342,
       "backgroundGid": 369,
-      "compositeGid": 535
+      "compositeGid": 525
     },
     {
       "x": 118,
@@ -1560,7 +1600,7 @@
       "y": 171,
       "sourceGid": 342,
       "backgroundGid": 428,
-      "compositeGid": 533
+      "compositeGid": 523
     },
     {
       "x": 10,
@@ -1574,21 +1614,21 @@
       "y": 173,
       "sourceGid": 269,
       "backgroundGid": 233,
-      "compositeGid": 559
+      "compositeGid": 557
     },
     {
       "x": 21,
       "y": 173,
       "sourceGid": 269,
       "backgroundGid": 803,
-      "compositeGid": 548
+      "compositeGid": 543
     },
     {
       "x": 26,
       "y": 173,
       "sourceGid": 342,
       "backgroundGid": 234,
-      "compositeGid": 542
+      "compositeGid": 535
     },
     {
       "x": 29,
@@ -1602,7 +1642,7 @@
       "y": 173,
       "sourceGid": 225,
       "backgroundGid": 807,
-      "compositeGid": 567
+      "compositeGid": 566
     },
     {
       "x": 74,
@@ -1616,7 +1656,7 @@
       "y": 178,
       "sourceGid": 342,
       "backgroundGid": 237,
-      "compositeGid": 541
+      "compositeGid": 534
     },
     {
       "x": 19,
@@ -1630,7 +1670,7 @@
       "y": 178,
       "sourceGid": 269,
       "backgroundGid": 237,
-      "compositeGid": 558
+      "compositeGid": 555
     },
     {
       "x": 35,
@@ -1644,7 +1684,7 @@
       "y": 184,
       "sourceGid": 269,
       "backgroundGid": 436,
-      "compositeGid": 549
+      "compositeGid": 546
     },
     {
       "x": 169,
@@ -1658,7 +1698,7 @@
       "y": 187,
       "sourceGid": 342,
       "backgroundGid": 358,
-      "compositeGid": 536
+      "compositeGid": 526
     },
     {
       "x": 128,
@@ -1666,6 +1706,111 @@
       "sourceGid": 54,
       "backgroundGid": 355,
       "compositeGid": 1004
+    },
+    {
+      "x": 10,
+      "y": 189,
+      "sourceGid": 342,
+      "backgroundGid": 234,
+      "compositeGid": 535
+    },
+    {
+      "x": 13,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 233,
+      "compositeGid": 557
+    },
+    {
+      "x": 19,
+      "y": 189,
+      "sourceGid": 342,
+      "backgroundGid": 777,
+      "compositeGid": 522
+    },
+    {
+      "x": 21,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 777,
+      "compositeGid": 544
+    },
+    {
+      "x": 26,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 234,
+      "compositeGid": 556
+    },
+    {
+      "x": 29,
+      "y": 189,
+      "sourceGid": 225,
+      "backgroundGid": 233,
+      "compositeGid": 577
+    },
+    {
+      "x": 42,
+      "y": 189,
+      "sourceGid": 225,
+      "backgroundGid": 234,
+      "compositeGid": 576
+    },
+    {
+      "x": 45,
+      "y": 189,
+      "sourceGid": 342,
+      "backgroundGid": 233,
+      "compositeGid": 536
+    },
+    {
+      "x": 58,
+      "y": 189,
+      "sourceGid": 342,
+      "backgroundGid": 234,
+      "compositeGid": 535
+    },
+    {
+      "x": 61,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 233,
+      "compositeGid": 557
+    },
+    {
+      "x": 69,
+      "y": 189,
+      "sourceGid": 342,
+      "backgroundGid": 832,
+      "compositeGid": 521
+    },
+    {
+      "x": 82,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 234,
+      "compositeGid": 556
+    },
+    {
+      "x": 85,
+      "y": 189,
+      "sourceGid": 225,
+      "backgroundGid": 233,
+      "compositeGid": 577
+    },
+    {
+      "x": 89,
+      "y": 189,
+      "sourceGid": 269,
+      "backgroundGid": 832,
+      "compositeGid": 542
+    },
+    {
+      "x": 93,
+      "y": 189,
+      "sourceGid": 225,
+      "backgroundGid": 832,
+      "compositeGid": 564
     },
     {
       "x": 159,
@@ -1679,7 +1824,7 @@
       "y": 192,
       "sourceGid": 225,
       "backgroundGid": 355,
-      "compositeGid": 575
+      "compositeGid": 574
     },
     {
       "x": 103,
@@ -1693,7 +1838,77 @@
       "y": 193,
       "sourceGid": 225,
       "backgroundGid": 435,
-      "compositeGid": 570
+      "compositeGid": 569
+    },
+    {
+      "x": 11,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 237,
+      "compositeGid": 575
+    },
+    {
+      "x": 19,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 226,
+      "compositeGid": 578
+    },
+    {
+      "x": 27,
+      "y": 194,
+      "sourceGid": 342,
+      "backgroundGid": 237,
+      "compositeGid": 534
+    },
+    {
+      "x": 35,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 226,
+      "compositeGid": 578
+    },
+    {
+      "x": 43,
+      "y": 194,
+      "sourceGid": 269,
+      "backgroundGid": 237,
+      "compositeGid": 555
+    },
+    {
+      "x": 51,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 226,
+      "compositeGid": 578
+    },
+    {
+      "x": 59,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 237,
+      "compositeGid": 575
+    },
+    {
+      "x": 67,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 226,
+      "compositeGid": 578
+    },
+    {
+      "x": 83,
+      "y": 194,
+      "sourceGid": 342,
+      "backgroundGid": 237,
+      "compositeGid": 534
+    },
+    {
+      "x": 91,
+      "y": 194,
+      "sourceGid": 225,
+      "backgroundGid": 226,
+      "compositeGid": 578
     },
     {
       "x": 27,
@@ -1742,7 +1957,7 @@
       "y": 213,
       "sourceGid": 225,
       "backgroundGid": 355,
-      "compositeGid": 575
+      "compositeGid": 574
     },
     {
       "x": 79,
@@ -1763,15 +1978,15 @@
       "y": 220,
       "sourceGid": 269,
       "backgroundGid": 389,
-      "compositeGid": 552
+      "compositeGid": 548
     }
   ],
   "anchor": {
     "x": 30,
     "y": 82,
     "sourceGid": 120,
-    "compositeGid": 532,
-    "originalUses": 6,
+    "compositeGid": 520,
+    "originalUses": 9,
     "preservedOccurrences": [
       {
         "x": 27,
@@ -1792,6 +2007,18 @@
       {
         "x": 28,
         "y": 176
+      },
+      {
+        "x": 9,
+        "y": 189
+      },
+      {
+        "x": 14,
+        "y": 191
+      },
+      {
+        "x": 9,
+        "y": 192
       }
     ],
     "originalTileHashes": {

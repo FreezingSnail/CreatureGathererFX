@@ -630,6 +630,7 @@
 <tile id="503"><properties><property name="walkable" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="504"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="505"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="507"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
  <tile id="564"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/></properties></tile>
  <tile id="536"><properties><property name="walkable" type="bool" value="true"/><property name="plantable" type="bool" value="true"/><property name="spare" type="bool" value="true"/><property name="encounter" type="bool" value="false"/></properties></tile>
  <!-- GIDs 640-651 are paired club doors. ClubDoors.hpp resolves art and collision. -->
@@ -770,4 +771,12 @@
 <tile id="533"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="532"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 <tile id="531"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="530"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="525"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="524"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="523"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="522"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="521"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="520"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
+<tile id="519"><properties><property name="walkable" type="bool" value="false"/><property name="encounter" type="bool" value="false"/></properties></tile>
 </tileset>

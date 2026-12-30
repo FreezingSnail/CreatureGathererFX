@@ -5,12 +5,21 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 183, { 0x01, 0xBF, 0x14, 0x28 } },
-    { 407, { 0x02, 0xBA, 0x32, 0x25 } },
+    { 68, { 0x01, 0x24, 0x09, 0x11 } },
+    { 279, { 0x02, 0xBF, 0x22, 0x38 } },
+    { 280, { 0x02, 0xBF, 0x22, 0x38 } },
     { 408, { 0x02, 0xBF, 0x32, 0x34 } },
     { 1139, { 0x02, 0x9A, 0x8D, 0x07 } },
+    { 1377, { 0x02, 0x0A, 0xAD, 0x26 } },
+    { 1379, { 0x02, 0x1A, 0xAD, 0x28 } },
+    { 1505, { 0x02, 0x0A, 0xBD, 0x28 } },
+    { 1507, { 0x02, 0x1A, 0xBD, 0x28 } },
+    { 1509, { 0x02, 0x2A, 0xBD, 0x28 } },
+    { 1511, { 0x02, 0x3A, 0xBD, 0x28 } },
+    { 1514, { 0x02, 0x52, 0xBD, 0x28 } },
+    { 1546, { 0x01, 0x55, 0xC3, 0x04 } },
 };
-constexpr uint16_t scriptSlotFixtureCount = 4;
+constexpr uint16_t scriptSlotFixtureCount = 13;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
 const ScriptAddressFixture scriptAddressFixtures[] PROGMEM = {
     { 3, { 0x80, 0x01, 0x00 } },
@@ -257,8 +266,19 @@ constexpr uint8_t flag_zzzzzzzzzzzzzz_crystal_lift = 167;
 constexpr uint8_t flag_zzzzzzzzzzzzzz_crystal_west = 168;
 constexpr uint8_t flag_zzzzzzzzzzzzzzz_net = 169;
 constexpr uint8_t flag_zzzzzzzzzzzzzzz_spool = 170;
-constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_surf_done = 171;
-constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_surf_seen = 172;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzz_crystal = 171;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzz_dewcap = 172;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzz_fossil = 173;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzz_huskfield = 174;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzz_market = 175;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_bee_done = 176;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_bee_seen = 177;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_gem_done = 178;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_gem_seen = 179;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_sap_done = 180;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_sap_seen = 181;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_surf_done = 182;
+constexpr uint8_t flag_zzzzzzzzzzzzzzzzz_surf_seen = 183;
 constexpr uint8_t guideX = 81;
 constexpr uint8_t guideY = 77;
 constexpr uint8_t spawnX = 78;

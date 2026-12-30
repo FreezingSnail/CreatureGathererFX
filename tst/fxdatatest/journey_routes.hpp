@@ -78,7 +78,8 @@ const uint8_t ORRERY_WALK[] PROGMEM = {
     D(2), PORTAL(100, 171),
     R(1), U(8), R(2), U(2), R(1), U(2), R(2), U(1), R(3), U(1), R(9),
     D(1), R(4), D(8), L(3), D(5), L(3), D(1), L(1), D(1), L(4), U(8), PORTAL(127, 71),
-    L(8), D(2), L(2),
+    // Return along the street south of the Cast House.
+    D(1), L(6), D(1), L(4),
     0xff};
 
 // Start at (44, 74).
