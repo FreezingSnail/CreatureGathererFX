@@ -922,3 +922,35 @@ sample positions, frame hashes and a host Ardens checker. The retained
 shared lane includes earlier studies and reports outside this change.
 Budget and cleanup rationale are in f0rp. Temporary archive builds and
 packaging copies can be discarded after delivery.
+
+## 2026-12-30 · CreatureGathererFX-vp9e · Speed, field menus and battle feedback
+
+The game and native packer branches are both `review/vp9e` based on `review/ig2i`.
+The game commit identifies the matching Tools revision. Shared checkout work on
+other features is excluded. Open `docs/reviews/2026-12-30-ordered-battle-playtest.html`
+for 50 game screens, eight recorded sequences and the comparison rules.
+Use `../Open-Bay-Review-vp9e/play.sh --checkpoint region_starter` to try Pip.
+
+Overlapping wall times below are UTC. One lane handled builds and emulation.
+
+- .1 (16:04–16:23) measured the sound-enabled battle slice at 28,442 program and 1,928 static bytes. Reused FX plates and compiler savings for the remaining screens.
+- .2 (16:04–17:01) ordered hits and switches by 16 minus the species HP seed. Ties alternate. A knockout cancels the reply. The optional FAST_TYPE_WIN=1 build also cancels it on a first-acting matchup win.
+- .3 (16:09–17:16) split hits into separate reveals and added the first actor, switch target and healing preview. Replaced an AVR-incompatible initializer list in the raster test.
+- .4 (16:04–17:01) added MAKE LEAD with HP and save coverage, Collection and empty states, Compendium, quest and save feedback.
+- .5 (16:09–17:15) added Bag, gathering, shop, Tower and reward panels including survivor XP and a lesson after a loss.
+- .6 (16:04–17:15) aligned both duel models, the mock and balance tools. At level 16, 260,096 simulated one-on-one fights per rule yielded 7.75% one-hit rounds with Speed and 37.50% with --fast. Both had zero draws.
+- .8 (17:25–17:57) optimized AVR Blit shifts. The scroll at (83,75) fell from 309,299 to 207,248 cycles. All 1,627 matched screens were identical. Across 30 routes the peak fell from 19.331 to 13.964 ms with zero overruns in 20,714 post-startup frames.
+- .7 (16:35–18:07) verified the integrated release and debug package. The first gate (408s) caught three obsolete sign-page expectations. The corrected four-page checks passed (326s), then the optimized build passed (324s). The final isolated run took 290s including guide checks and saves.
+
+### Reproduction and evidence
+
+Use the paired packer and sound-enabled FX target. Logs are under `build/studies/open-turn/`.
+
+- `make -j1 final-gate ARDENS="$ARDENS"` passed on the selected source tree in 279s, run 20261230T175202Z-38017. The 62 selected device suites passed 21,218 assertions. Host, world and VM counts were 36,618, 6,125 and 16,852. Minimum painted stack margin was 321 bytes.
+- `make -j1 fxtest-compile-all` compiled 64 non-audio sketches in 92s. `make -j1 audio-smoke AUDIO_SOAK=1 ARDENS="$ARDENS"` passed 89/89 in 57s with zero underruns across eight track wraps.
+- `make test-contracts` passed after correcting an outdated audio flag check. `make test-pack-parity` passed both comparisons after accounting for all 128 roster additions. `cargo test --offline -p cgfx-core --lib` passed 466/466 in Tools.
+- The isolated Git metadata restored the revision check in the JS suite, which passed 212/212. See `verify-clean-docs.zsh` for the exact Node invocations. DOM tests exercised 98 pages, 377 stops, map coordinates, feedback, 50 cards and 672 clip samples. The operating system blocked a full browser screenshot. The seven trial replays used cleared local opponents and fresh puzzles.
+- `make -j1 ram` used 29,258 of 29,696 program bytes and 1,933 of 2,560 static bytes. `FAST_TYPE_WIN=1` used 29,292 and 1,933. The combined cart image was 12,545,792 bytes. Both isolated firmware programs, FX inputs and 19 checkpoints matched the corresponding working outputs.
+- The review ELFs omit .debug_aranges and correct relaxed AVR line offsets using linker markers. `map-program.py` checked all 3,174 and 3,177 surviving locations against identical program bytes. Ardens read 3,110 and 3,113 source addresses. Both launch paths booted all 19 checkpoints, retained distinct regular saves and isolated temporary saves. Packaged replay hashes and timings matched.
+- Retained the control, release data, screenshots, timing summaries, release logs and branch inputs. Removed disposable pack copies, stale compiler objects and the 116 previewed Arduino cache entries. Coalesced identical old build copies on APFS after byte checks. The inherited build and Tools target fell to about 6.1 and 3.6 GiB, with about 10 GiB free. The parent bead records the inherited storage exception.
+- Speaker listening and a first unguided trip through Meadow clinic remain human checks. No physical device run was claimed.

@@ -7,6 +7,12 @@ class DialogMenu {
   public:
     uint16_t pageIndex[6] = {};
     uint8_t dialogCount = 0;
+    // Folded moves gained in the same committed grant as the special report.
+    // This tail is outside the 13-byte trainer reply packet.
+    uint8_t newMoves[3] = {};
+
+    // One input dismisses the same group of ordinary XP rows that we draw.
+    uint8_t visibleCount() const;
 
     bool peek();
     void drawPopMenu();

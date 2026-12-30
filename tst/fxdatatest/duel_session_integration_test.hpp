@@ -68,7 +68,8 @@ void checkAuthoredTrainer(FxTest &test, uint24_t seed, uint8_t species,
     BattleFlow::update(0);
     BattleFlow::update(MENU_EDGE_A);
     BattleFlow::update(0);
-    const bool concealed = !battleSession().isResultDwell() && !state.damage[1];
+    const bool concealed = !battleSession().isResultDwell() && !state.damage[1] &&
+        !state.damage[0] && state.reveal[0] == duel::NO_TYPE && state.reveal[1] == duel::NO_TYPE;
     BattleFlow::update(0);
     test.expectEq(concealed && battleSession().isResultDwell() &&
                   battleSession().result().kind == battle::ResultKind::Attack &&
@@ -168,6 +169,8 @@ inline void test_duel_session(FxTest &test) {
     test.expectEq(boss.partyCount[1], 3, F("boss trio"));
     test.expectEq(boss.active[1].id, 10, F("Ember"));
     test.expectEq(boss.active[1].level, 4, F("Ember lv"));
+    test.expectEq(boss.active[1].speed == 6 && boss.bench[1][0].speed == 3 &&
+                  boss.bench[1][1].speed == 9, true, F("Trail species speeds"));
     test.expectEq(boss.bench[1][0].id, 9, F("Bell"));
     test.expectEq(boss.bench[1][0].level, 6, F("Bell lv"));
     test.expectEq(boss.bench[1][1].id, 1, F("SquableSnail"));
@@ -194,15 +197,10 @@ inline void test_duel_session(FxTest &test) {
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         FxReadCounter::resetFrame();
-        const uint8_t before = boss.activeSlot[1];
-        const uint8_t reserves = boss.bench[1][0].hp + boss.bench[1][1].hp;
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
         if (gameState.state == GameState_t::BATTLE) {
-            // A switch into a KO can restore the original active slot in
-            // the same round. Both loads must be declared transitions.
-            const bool changed = boss.activeSlot[1] != before ||
-                reserves != boss.bench[1][0].hp + boss.bench[1][1].hp;
-            if (!FxReadCounter::markUpdate() || (!changed && FxReadCounter::count()))
+            // Even a switch-KO and immediate return use resident records.
+            if (!FxReadCounter::markUpdate() || FxReadCounter::count())
                 cleanFrames = false;
             if (getFlagById(gameState, flag_beta_complete)) earlyFlag = true;
         }
@@ -292,8 +290,7 @@ inline void test_duel_session(FxTest &test) {
     test.expectEq(gameState.playerLocation,
                   static_cast<uint16_t>((10 << 8) | 18), F("defeat holds healer"));
 
-    // Draw on the same row: simultaneous KO takes the same scripted defeat
-    // path, never completion.
+    // With both leads on one HP, a faster foe cancels the player reply.
     beginTrainerAtTrail(id);
     {
         battle::BattleState &state =
@@ -304,22 +301,29 @@ inline void test_duel_session(FxTest &test) {
         state.active[0].hp = 1;
         state.partyCount[0] = 1;
         state.active[1].hp = 1;
-        // A simultaneous KO is terminal only with both reserves already down.
+        state.first = 1;
         state.bench[1][0].hp = state.bench[1][1].hp = 0;
     }
+    BattleFlow::update(0);
+    BattleFlow::update(MENU_EDGE_A);
+    BattleFlow::update(0);
+    BattleFlow::update(0);
+    test.expectEq(battleSession().isResultDwell() && battleSession().state().damage[0] == 1 &&
+                  battleSession().state().damage[1] == 0 && battleSession().state().active[1].hp == 1,
+                  true, F("fast lethal hit cancels reply"));
     for (uint16_t frame = 0;
          frame < 4096 && gameState.state == GameState_t::BATTLE; ++frame) {
         BattleFlow::update(battleSession().awaitingPlayer() ? MENU_EDGE_A : 0);
     }
-    test.expectEq(gameState.state, GameState_t::WORLD, F("draw returns to world"));
+    test.expectEq(gameState.state, GameState_t::WORLD, F("fast foe returns to world"));
     test.expectEq(getFlagById(gameState, flag_beta_complete), 0,
-                  F("draw never records completion"));
+                  F("fast foe never records completion"));
     worldFrame();
     test.expectEq(gameState.playerLocation,
-                  static_cast<uint16_t>((10 << 8) | 18), F("draw warps to healer"));
-    test.expectEq(dialogTextHasPrefix("Party recovered"), 1, F("draw defeat text"));
+                  static_cast<uint16_t>((10 << 8) | 18), F("fast foe warps to healer"));
+    test.expectEq(dialogTextHasPrefix("Party recovered"), 1, F("fast foe defeat text"));
     pressAFrame();
-    test.expectEq(dialogMenu.peek(), 0, F("draw defeat dismissed"));
+    test.expectEq(dialogMenu.peek(), 0, F("fast foe defeat dismissed"));
 
     // Play out the full fight with the level-nine Trail checkpoint trio.
     player.basic();
@@ -332,6 +336,8 @@ inline void test_duel_session(FxTest &test) {
     battleSession().beginTrainer(id);
     {
         const battle::BattleState &full = battleSession().state();
+        test.expectEq(full.first == 0 && full.active[0].speed == 9 &&
+                      full.active[1].speed == 6, true, F("Snail leads Ember before input"));
         test.expectEq(full.active[1].hp, full.active[1].maxHp,
                       F("full-HP boss enters full"));
         test.expectEq(full.active[0].hp, full.active[0].maxHp,

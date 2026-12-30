@@ -32,38 +32,29 @@ inline bool matchesExpected(const uint8_t *expected) {
     return true;
 }
 
+inline bool matchesCard(uint16_t frame) {
+    for (uint16_t i=0; i<1024; i+=16) {
+        uint8_t chunk[16];
+        FX::readDataBytes(fieldPages + (uint24_t(frame)<<10) + i, chunk, sizeof(chunk));
+        if (memcmp(chunk, Arduboy2Base::sBuffer+i, sizeof(chunk))) return false;
+    }
+    return true;
+}
+
 inline bool matchesChoice() {
-    // Strip exactly the expected overlays from the painted image before
-    // comparing the existing fixed name, cursor, and packed label bytes.
-    // Header digits 1 (held stock) and 3 (shared KEEP level), at y=1.
-    uint8_t *screen = Arduboy2Base::sBuffer;
-    screen[56] ^= 36;
-    screen[57] ^= 62;
-    screen[58] ^= 32;
-    screen[81] ^= 42;
-    screen[82] ^= 42;
-    screen[83] ^= 62;
+    // Remove just the stock count and SEEN/OWNED marks from the native
+    // frame. The first Bell visitor in Trail selects card 476.
+    auto *screen = Arduboy2Base::sBuffer;
+    screen[112] ^= 36;
+    screen[113] ^= 62;
+    screen[114] ^= 32;
     for (uint8_t row = 0; row < 3; ++row) {
         uint8_t badge[40];
         FX::readDataBytes(lureDrawLabels + 23u * 128 + (row == 1 ? 40 : 0), badge, 40);
-        const uint8_t y = 12 + row * 12;
-        for (uint8_t x = 0; x < 40; ++x) {
-            const uint16_t i = (y / 8) * 128 + 88 + x;
-            screen[i] ^= badge[x] << (y & 7);
-            if (y & 7) screen[i + 128] ^= badge[x] >> 4;
-        }
+        for (uint8_t x = 0; x < 40; ++x)
+            screen[(row+1)*128 + 88+x] ^= badge[x];
     }
-    for (uint16_t i = 128; i < 896; ++i)
-        if (Arduboy2Base::sBuffer[i] != pgm_read_byte(kExpectedChoice + i))
-            return false;
-    for (uint8_t offset = 0; offset < 128; offset += 16) {
-        uint8_t bytes[16];
-        FX::readDataBytes(lureDrawLabels + 21u * 128 + offset, bytes, 16);
-        if (memcmp(bytes, Arduboy2Base::sBuffer + offset, 16)) return false;
-        FX::readDataBytes(lureDrawLabels + 20u * 128 + offset, bytes, 16);
-        if (memcmp(bytes, Arduboy2Base::sBuffer + 896 + offset, 16)) return false;
-    }
-    return true;
+    return matchesCard(476);
 }
 
 // One full render+display frame of the visible card (full-screen fill, 48px
@@ -151,9 +142,9 @@ inline void run(FxTest &test) {
                   F("join cue page"));
     test.expectEq(LureStation::active(), false, F("join clears visit"));
     test.expectEq(LureStation::openOverlay(), true, F("join cue open"));
-    // Exact joining screen: chosen species 6 front + frame 9 heart cue.
+    // Exact joining screen: chosen species 6 front, heart and assignment advice.
     paint();
-    test.expectEq(matchesExpected(kExpectedJoin6), true,
+    test.expectEq(matchesCard(318 + 6), true,
                   F("join exact framebuffer"));
     timeCardFrame(test, F("join card frame <= 19230 us"));
     // Fresh edge dismisses the cue and publishes Stored once.

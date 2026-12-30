@@ -52,6 +52,9 @@ struct callback_info {
 
 uint8_t __attribute__((used)) osc_isr_reenter = 0;
 uint8_t osc_int_count __attribute__((used));
+#if ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+volatile uint8_t osc_impact __attribute__((used));
+#endif
 struct osc_params osc_params_array[OSC_CH_COUNT] __attribute__((used));
 uint16_t osc_pha_acc_array[OSC_CH_COUNT] __attribute__((used));
 struct callback_info osc_cb[OSC_TICK_CALLBACK_COUNT];
@@ -181,8 +184,14 @@ ISR(TIMER3_COMPA_vect, ISR_NAKED)
 "	sts  osc_params_array+3*%[osz]+%[phi],   r0                    " ASM_EOL
 "	sts  osc_params_array+3*%[osz]+%[phi]+1, r1                    " ASM_EOL
 "; OSC 3 continued                                                 " ASM_EOL
-"	clr  r18                                                       " ASM_EOL
+/* Share the signed noise sample at the higher volume. The music decoder
+ * retains all four voices. Its registers and stream are untouched. */
+"	lds  r18,                   osc_impact                         " ASM_EOL
 "	lds  r0,                    osc_params_array+3*%[osz]+%[vol]   " ASM_EOL
+"	cp   r0,                    r18                               " ASM_EOL
+"	brsh 3f                                                       " ASM_EOL
+"	mov  r0,                    r18                               " ASM_EOL
+"3:	clr  r18                                                       " ASM_EOL
 "	neg  r1                                                        " ASM_EOL
 "	brpl 1f                                                        " ASM_EOL
 "	com  r18                                                       " ASM_EOL
@@ -276,6 +285,15 @@ ISR(TIMER3_COMPA_vect, ISR_NAKED)
 "	brne isr_done                                                  " ASM_EOL
 "	ldi  r18,                   %[div]                             " ASM_EOL
 "	sts  osc_int_count,         r18                                " ASM_EOL
+#if ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+/* Decay after the existing /8 prescaler. Nothing else clocks the cue. */
+"	lds  r18,                   osc_impact                         " ASM_EOL
+"	tst  r18                                                      " ASM_EOL
+"	breq 3f                                                       " ASM_EOL
+"	dec  r18                                                      " ASM_EOL
+"	sts  osc_impact,            r18                                " ASM_EOL
+"3:                                                                " ASM_EOL
+#endif
 "; check if a tick is due for each OSC                             " ASM_EOL
 "	clr  r27                                                       " ASM_EOL
 "	lds  r26,                   osc_cb+0*%[csz]+%[pre]             " ASM_EOL

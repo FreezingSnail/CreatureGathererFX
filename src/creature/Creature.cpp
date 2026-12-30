@@ -12,6 +12,7 @@ Creature::Creature() {
     this->duelTypes = 0xFF; // folded none/none
     this->level = 0;
     this->hp = 0;
+    this->speed = 0;
     this->attackMask = 0;
 }
 
@@ -22,6 +23,7 @@ void Creature::clearVacancy() {
     this->id = 255;
     this->level = 0;
     this->hp = 0;
+    this->speed = 0;
     this->attackMask = 0;
 }
 
@@ -75,6 +77,7 @@ void Creature::loadDuelTypes(CreatureData_t seed) {
 
 void Creature::setStats(CreatureData_t seed) {
     level = clampLevel(level);
+    speed = 16 - seed.hpSeed;
     this->hp = levelHP(seed.hpSeed, level);
 }
 

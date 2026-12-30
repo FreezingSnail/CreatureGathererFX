@@ -339,9 +339,13 @@ printf '%s\n' "$audio_build" | grep -Fq 'tst/audio/music_catalog_test.cpp'
 printf '%s\n' "$audio_build" | grep -Fq '"build/contract/tests/music" .'
 printf '%s\n' "$audio_build" | grep -Fq 'tools/convert-music.c'
 printf '%s\n' "$audio_build" | grep -Fq 'data/music/source/$theme.bin'
-printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
+printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse -fipa-pta"'
 printf '%s\n' "$audio_build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_AUDIO=1 -DATM_HAS_FX_COMPACT=1 -DATM_FX_COMPACT_LOOP=1 -DATM_FX_COMPACT_LOOP_STREAMING=1 -DATM_FX_COMPACT_RING=64 -fno-tree-dominator-opts -fno-tree-fre -fno-tree-scev-cprop -fno-partial-inlining -fno-tree-loop-im"'
 printf '%s\n' "$audio_build" | grep -E 'compiler.cpp.extra_flags=.*-DCGFX_AUDIO=1' >/dev/null
+if printf '%s\n' "$audio_build" | grep -Fq -- '-DCGFX_FAST_TYPE_WIN=1'; then
+    printf 'default audio FX build unexpectedly enables FAST_TYPE_WIN\n' >&2
+    exit 1
+fi
 audio_fxtest=$(make --no-print-directory -B -n fxtest-build AUDIO=1 \
     ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract \
     FXTEST_INOS=tst/fxdatatest/test_dialog.ino)
@@ -359,9 +363,17 @@ if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_FULL_WORLD_VM'; then
     printf 'shipping build retains the retired full-world VM selector\n' >&2
     exit 1
 fi
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING -DCGFX_VM_CART_PROFILE'
 printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
-printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse"'
+printf '%s\n' "$build" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -fno-gcse -fipa-pta"'
+if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_AUDIO=1'; then
+    printf 'diagnostic AUDIO=0 build unexpectedly enables audio\n' >&2
+    exit 1
+fi
+if printf '%s\n' "$build" | grep -Fq -- '-DCGFX_FAST_TYPE_WIN=1'; then
+    printf 'diagnostic AUDIO=0 FX build unexpectedly enables FAST_TYPE_WIN\n' >&2
+    exit 1
+fi
 printf '%s\n' "$build" | grep -Fq 'check-avr-build-budget.sh "$log" "29696" "2160" FX'
 grep -Fq 'if (initVariant != nullptr)' CreatureGathererFX.ino
 grep -Fq 'Arduboy2Core::exitToBootloader()' CreatureGathererFX.ino
@@ -378,13 +390,21 @@ printf '%s\n' "$mini" | grep -Fq 'fixture-arduino compile --fqbn "fixture:mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-path "build/contract/arduino-build/mini"'
 printf '%s\n' "$mini" | grep -Fq -- '--output-dir "build/contract"'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING'
-printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING "'
+printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.cpp.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X -DCGFX_SHIPPING_NO_USB -fno-inline-small-functions -fno-gcse -DCGFX_BATTLE_NO_FACTS -DCGFX_BATTLE_COMPACT_RESULT -DCGFX_DUEL_BATTLE -DCGFX_ARENA_SHIPPING -DCGFX_VM_CART_PROFILE "'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X "'
 printf '%s\n' "$mini" | grep -Fq -- '--build-property "compiler.c.elf.extra_flags=-mrelax -mcall-prologues -fno-move-loop-invariants -mstrict-X"'
+if printf '%s\n' "$mini" | grep -Fq -- '-DCGFX_FAST_TYPE_WIN=1'; then
+    printf 'Mini build unexpectedly enables FX-only FAST_TYPE_WIN\n' >&2
+    exit 1
+fi
 if printf '%s\n' "$mini" | grep -o -- 'compiler.c.elf.extra_flags=[^"]*' | grep -Fq -- '-fno-gcse'; then
     printf 'Mini build retains the FX-only link flag\n' >&2
     exit 1
 fi
+fast_fx=$(make --no-print-directory -B -n ram FAST_TYPE_WIN=1 \
+    ARDUINO_CLI=fixture-arduino FQBN=fixture:fx BUILD_DIR=build/contract)
+printf '%s\n' "$fast_fx" | grep -Fq -- '-DCGFX_FAST_TYPE_WIN=1'
+printf '%s\n' "$fast_fx" | grep -Fq 'fixture-arduino compile --fqbn "fixture:fx"'
 # Capture actual fxtest-build arguments for a real default, duel and production
 # suite through the fake compiler; profile branches cannot hide behind dry-run
 # output. probe_suite also asserts the link-only -fno-gcse placement.

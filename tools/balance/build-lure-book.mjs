@@ -27,14 +27,15 @@ if(sources.some(rows=>!rows.length)) throw Error('Missing lure source')
 const journal=cart.subarray(address('lurePages'),address('lureItemLabels'))
 const species=128, entries=species+lures.length
 const rows=(9+4*entries+species+1)*1024
-// Storage header, two save frames, four muted roots, two release frames and the 128-species ribbon.
-const menus=9*1024+128
-if(journal.length!==rows+4*entries*256+menus)throw Error('Rebuild the illustrated journal before exporting the lure book')
+// The shared bank already holds Trail. Six more regions follow the
+// collection screens, two tabs of four common lures per area.
+if(journal.length!==980*1024+64*152)throw Error('Rebuild the illustrated journal before exporting the lure book')
 const slice=(start,length)=>journal.subarray(start,start+length)
 const frames=Buffer.concat([
-  slice(7*1024,256),
+  slice(7*1024,256),slice(860*1024,256),
   ...[0,2].map(bank=>slice(rows+(bank*entries+species)*256,lures.length*256)),
   ...[0,1,2,3].map(bank=>slice((9+bank*entries+species)*1024,lures.length*1024)),
+  slice(868*1024,48*1024),
 ]).toString('base64')
 const data={regions,lures,names,routes,sources,frames}
 const file='docs/lure-book.html'

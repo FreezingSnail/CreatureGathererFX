@@ -22,12 +22,13 @@ test('lookup uses advantage first, preserves mock fixtures and flips exactly two
   }
 });
 
-test('simultaneous knockouts count as draws and changing the chart reverses the winner',()=>{
+test('tied round 14 goes to B, stock can draw and changing the chart reverses the winner',()=>{
   assert.equal(hp(8,16),82);
   assert.equal(hp(16,24),142);
   assert.deepEqual(matchup(water,fire,current,settings),{wins:32,losses:0,draws:0,rounds:128});
   assert.equal(matchup(water,fire,b,settings).losses,32);
-  assert.equal(matchup(water,{...water,book:2},current,settings).draws,32);
+  assert.equal(matchup(water,{...water,book:2},current,settings).losses,32);
+  assert.equal(matchup(water,{...water,book:2},current,{...settings,timing:'stock'}).draws,32);
 });
 
 test('same stream per pair, even after roster reorder or filtering',()=>{
@@ -44,4 +45,21 @@ test('same stream per pair, even after roster reorder or filtering',()=>{
         assert.equal(row.pairs[other.book].wins,other.pairs[row.book].losses);
     }
   }
+});
+
+test('clone sweeps alternate tie priority without changing fixed-side comparisons', () => {
+  const clone = {...water, book: 20};
+  for (const timing of ['ordered', 'fastWin', 'stock']) {
+    const opts = {...settings, timing};
+    const result = sweep([clone, water], current, opts);
+    const pair = result.rows[0].pairs[20];
+    assert.deepEqual(result, sweep([water, clone], current, opts));
+    assert.equal(result.rows[0].score, 50);
+    assert.equal(pair.wins, timing === 'stock' ? 0 : 16);
+    assert.equal(pair.losses, pair.wins);
+    assert.equal(pair.draws, timing === 'stock' ? 32 : 0);
+    assert.equal(matchup(water, clone, current, opts).wins, 0);
+  }
+  const odd = sweep([water, clone], current, {...settings, trials: 5});
+  assert.deepEqual(odd.rows[0].pairs[20], {wins: 2, losses: 3, draws: 0, rounds: 70});
 });

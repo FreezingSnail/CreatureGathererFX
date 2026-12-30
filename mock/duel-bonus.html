@@ -21,7 +21,15 @@
       <td><span class="k">X</span> back to setup</td>
     </tr>
   </table>
+  <p id="turn-preview" aria-live="polite">Press Z to start.</p>
   <div id="controls">
+    <label>Turn rule
+      <select id="duel-timing">
+        <option value="ordered" selected>Speed · KO cancels reply</option>
+        <option value="stock">Baseline · simultaneous</option>
+        <option value="fastWin">Experiment · faster type win also cancels reply</option>
+      </select>
+    </label>
     <label><input type="checkbox" id="annotate" checked> annotate</label>
     <label>types
       <select id="duel-matrix">
@@ -72,8 +80,14 @@
     to it (marked ↑ / ↓ on the pick cells). Their hits are scaled the same way against your creature.
     No affinity, no power. Pure spelling without the matchup is <a href="duel-pure.html">E</a>; the power
     comparison is <a href="duel.html">D</a>. Status/utility moves are excluded from this spike.</p>
-  <p class="note"><b>Centre strip:</b> R# = round, icon = the selected move's type, number = move power (0 = utility move). ↑ appears on the cell of a pick whose type beats the opposing creature's type (×1.5).</p>
-  <p class="note"><b>Opponent AI:</b> personas (reader / frequency / anti-repeat / exploiter, plus random) are reused across trainer groups; pick yours in the controls. With no counter against its guess it picks uniformly at random — switching creatures is the real-game answer for that spot and is not in this 1v1 prototype. Teams are 3v3, rolled randomly from the seed when the battle starts (reroll the seed for new teams). Switching forfeits the round: the swap cell sends out the next living member and the other side lands a default win on the arrival (14 in flat mode or 3, 6 or 9 in bonus mode based on the incoming types). The AI switches only when its active kit holds no counter for its guess and a living member does.</p>
+  <p class="note">Both sides commit in secret. Speed is 16 minus the species HP seed.
+    You lead tied odd rounds and the foe leads even ones. A knockout cancels the reply.
+    Changing the rule restarts the same seed. The experimental rule also cancels a slower
+    losing move when the faster move wins the type matchup.</p>
+  <p class="note">On Swap, press Up or Down to select a living partner. The outgoing partner sets
+    priority. A fast switch redirects the hit to the reserve. A slow switch takes the hit first,
+    even if the outgoing partner faints. Damage is 3, 6 or 9 based on the exposed body.
+    Two switches are safe. The AI can switch to counter a predicted type.</p>
   <p><a href="index.html">← mock index</a></p>
 </div>
 <script src="data.js"></script>

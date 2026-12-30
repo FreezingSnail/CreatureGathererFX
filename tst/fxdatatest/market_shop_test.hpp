@@ -1,7 +1,7 @@
 #pragma once
 // SS-3 permanent production-profile (no TEST/FX_READ_COUNTER) proof for the
 // authored A5 Market shop 0 rows and face script on the real packed cart:
-// actual Shops::count/rows reads, shop 0 opened from (131,97) via the authored
+// actual Shops::count/rows and cached directory, shop 0 opened from (131,97) via the authored
 // face record, seven-row list/scrolling, mixed consumable/lure purchases,
 // insufficient-coin and full-stack refusals, fresh-B exit, and explicit
 // save/reload persistence. The transition-read contract for the shared shop
@@ -155,13 +155,14 @@ void test_market_shop(FxTest &test) {
 
     // Fresh purchase, held input and moving the cursor must each have a
     // distinct effect. Compare the exact bottom-page status raster.
-    auto statusMatches = [](uint24_t label) {
+    auto statusMatches = [](uint8_t panel) {
+        const uint24_t label = bagTabs + uint24_t(panel) * 1024 + 7 * 128;
         drawShopMenu();
         for (uint8_t x = 0; x < 95; ++x)
             if (Arduboy2Base::sBuffer[7 * 128 + x] != readByte(label + x)) return false;
         return true;
     };
-    ok = statusMatches(shopBought) && worldFrame(A_BUTTON, 0) &&
+    ok = statusMatches(74) && worldFrame(A_BUTTON, 0) &&
          player.coins == 45 && player.inventory.consumables[0] == 1;
     test.expectEq(ok, true, F("purchase shown once on held A"));
 
@@ -169,11 +170,11 @@ void test_market_shop(FxTest &test) {
     for (uint8_t i = 0; i < 6; ++i) buttonFrame(DOWN_BUTTON);
     ok = worldOverlayRows.bag.view.cursor == 6 &&
          worldOverlayRows.bag.view.windowStart == 3 &&
-         worldOverlayRows.bag.rowId[0] == 2 &&
-         worldOverlayRows.bag.rowKind[3] ==
+         worldOverlayRows.bag.rowId[3] == 2 &&
+         worldOverlayRows.bag.rowKind[6] ==
              static_cast<uint8_t>(item::ItemKind::Lure) &&
-         worldOverlayRows.bag.rowId[3] == 11 &&
-         worldOverlayRows.bag.rowPrice[3] == 5;
+         worldOverlayRows.bag.rowId[6] == 11 &&
+         worldOverlayRows.bag.rowPrice[6] == 5;
     test.expectEq(ok, true, F("shop 0 seven rows scroll"));
 
     // Buy bottom row (top-tier earth lure id 11, price 5).
@@ -183,7 +184,7 @@ void test_market_shop(FxTest &test) {
 
     // Insufficient coins refuse without wallet/bag changes.
     player.coins = 0;
-    ok = buttonFrame(A_BUTTON) && statusMatches(shopPoor) && player.coins == 0 &&
+    ok = buttonFrame(A_BUTTON) && statusMatches(135) && player.coins == 0 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) == 1 &&
          shopMenuWorldOpen();
     test.expectEq(ok, true, F("shop 0 insufficient refused"));
@@ -191,14 +192,14 @@ void test_market_shop(FxTest &test) {
     // Full stack refuses without wallet/stack changes.
     player.coins = 255;
     player.inventory.lures[11] = item::COUNT_MAX;
-    ok = buttonFrame(A_BUTTON) && statusMatches(shopFull) && player.coins == 255 &&
+    ok = buttonFrame(A_BUTTON) && statusMatches(136) && player.coins == 255 &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, 11) ==
              item::COUNT_MAX;
     test.expectEq(ok, true, F("shop 0 full stack refused"));
 
     player.inventory.lures[11] = 0;
     player.coins = 5;
-    ok = buttonFrame(A_BUTTON) && statusMatches(shopBought) && player.coins == 0 &&
+    ok = buttonFrame(A_BUTTON) && statusMatches(134) && player.coins == 0 &&
          player.inventory.lures[11] == 1 && worldFrame(A_BUTTON, 0) &&
          player.inventory.lures[11] == 1;
     test.expectEq(ok, true, F("exact wallet grants once"));

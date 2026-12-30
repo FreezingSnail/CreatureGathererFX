@@ -119,7 +119,7 @@ inline void test_readcounter(FxTest &test) {
                   F("steady frame after wild_win dispatch reads nothing"));
 
     // Packet .13/P06, packet P08, packet P12: the packed battle_open body
-    // queues its three lesson pages through the VM battle reader (FX-offset
+    // queues its four lesson pages through the VM battle reader (FX-offset
     // stream, transition reads declared inside the dispatch, no world-slot
     // borrow); the packed draw_miss body executes its say the same way.
     // Steady frames after either dispatch read nothing. Indices are the
@@ -131,10 +131,10 @@ inline void test_readcounter(FxTest &test) {
     clearFlagById(gameState, flag_lesson);
     {
         ScriptVm vm;
-        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(3),
+        test.expectEq(vm.runBattleSlot(scripts, 6), static_cast<uint8_t>(4),
                       F("battle_open body queues its lesson pages"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
-                      F("battle_open queues three instruction pages"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
+                      F("battle_open queues four instruction pages"));
         dialogMenu.clear();
     }
     test.expectEq(FxReadCounter::transitionCurrent(), true,

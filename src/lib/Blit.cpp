@@ -18,6 +18,11 @@ void draw(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image,
     const uint8_t first = x < 0 ? -x : 0;
     const uint8_t end = x + w > 128 ? 128 - x : w;
     const uint8_t shift = y & 7;
+    uint8_t scale = 1u << shift;
+#ifdef __AVR__
+    // AVR GCC 7.3 folds the products back into two per-column shift loops.
+    asm("" : "+r"(scale));
+#endif
     // Clipping above bounds y to (-h, 64), so its page fits in int8_t.
     const int8_t page = y >> 3;
     for (uint8_t p = 0; p < pages; ++p) {
@@ -41,14 +46,14 @@ void draw(int16_t x, int16_t y, uint8_t w, uint8_t h, uint24_t image,
 #endif
             mask &= heightMask;
             if (mode == NEGATIVE) pixels = static_cast<uint8_t>(~pixels);
-            const uint16_t bits = static_cast<uint16_t>(pixels & mask) << shift;
-            const uint16_t masks = static_cast<uint16_t>(mask) << shift;
+            const uint16_t bits = static_cast<uint16_t>(pixels & mask) * scale;
+            const uint16_t masks = static_cast<uint16_t>(mask) * scale;
             const uint8_t column = x + c;
             if (d >= 0) {
                 uint8_t &dest = Arduboy2Base::sBuffer[d * 128 + column];
                 dest = (dest & ~static_cast<uint8_t>(masks)) | static_cast<uint8_t>(bits);
             }
-            if (shift && d < 7) {
+            if (scale != 1 && d < 7) {
                 uint8_t &dest = Arduboy2Base::sBuffer[(d + 1) * 128 + column];
                 dest = (dest & ~(masks >> 8)) | (bits >> 8);
             }

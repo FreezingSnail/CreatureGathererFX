@@ -1,20 +1,18 @@
 #pragma once
 
 #include "BattleState.hpp"
+#include "ActionResult.hpp"
 
 namespace battle {
 namespace BattleScene {
 
-// Draw the two active creatures and their RAM-resident HP directly from state.
-// This also draws the type badges, team pips and either the compact pick row +
-// centre (duelCursor >= 0, no result) or the result feedback footer
-// (state.feedback != 0). duelCursor is ignored otherwise. resultTick is the
-// elapsed Result-dwell frame (0..67, or 255 outside Result) and resultFlags
-// carries the round's faint flags; both drive the optional compact recoil and
-// HP-drain treatments and default to resting/final rendering.
+// Draw the hit recipient from the committed snapshot until its beat ends.
+// Elapsed result frames are 0..67. A non-result frame uses 255.
 void draw(const BattleState &state, int8_t duelCursor = -1,
-          uint8_t resultTick = 255, uint8_t resultFlags = 0,
-          const uint8_t *resultSpecies = nullptr);
+          uint8_t resultTick = 255, ResultKind kind = ResultKind::None);
+
+// Fixed 128x8 name strips for the switch picker and the result sequence.
+void nameStrip(uint16_t frame, uint8_t page);
 
 // Packet .14 lesson sequence, choice-page leg: the resident guided bit
 // (deposit lesson battle only, reset at every battle entry) on a

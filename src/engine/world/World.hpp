@@ -30,6 +30,7 @@ struct BattleResultFacts {
     uint8_t globalSlot; // Chunk global index, or BATTLE_RESULT_NONE
     uint8_t identity;   // defeated species, or trainer row for a trainer battle
     uint8_t level;      // opponent active level
+    uint8_t lesson;     // 1-based foe/player move pair, zero for ordinary recovery
 };
 constexpr uint8_t BATTLE_RESULT_NONE = 0xFF;
 // Global indices in the P06 slot order (plan SS4: start, wild_win,

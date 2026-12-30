@@ -54,7 +54,7 @@ void test_two_area_reads(FxTest &test) {
     test.expectEq(dialogMenu.peek(), true, F("clue0 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue0 empty bag"));
-    test.expectEq(dismissJourneyPages<pressA>(3), true, F("rest, KEEP and Collection directions"));
+    test.expectEq(dismissJourneyPages<pressA>(4), true, F("rest, KEEP and Collection directions"));
     Serial.print(F("clue0=")); Serial.println(readsClue0);
 
     // --- fresh-A crossing: quiet arrival ------------------------------------

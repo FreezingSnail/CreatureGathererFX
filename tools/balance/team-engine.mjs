@@ -1,4 +1,4 @@
-import {hp} from './sweep.mjs';
+import {hp, leads, cancelReply} from './sweep.mjs';
 
 const MAX_ROUNDS = 200;
 const SWITCH_HIT = 6;
@@ -90,7 +90,7 @@ function incomingDamage(attacker, incoming, rules, base = SWITCH_HIT) {
 }
 
 /**
- * Resolve a simultaneous three-creature match. Teams are arrays of three
+ * Resolve a hidden-pick three-creature match. Teams are arrays of three
  * sweep roster rows ({book,name,seed,moves,mask}); masks, moves and chart
  * indices use the same type order as charts() in run.mjs.
  */
@@ -117,30 +117,14 @@ export function duel(teamA, teamB, rule, options = {}) {
     let targetA = options.swapA ? switchTarget(teamA, hpA, activeA, teamB[activeB], rule, lastB, seqB, usedA) : -1;
     let targetB = options.swapB ? switchTarget(teamB, hpB, activeB, teamA[activeA], rule, lastA, seqA, usedB) : -1;
     const oldA = activeA, oldB = activeB;
+    if (targetA >= 0) { switches[0]++; usedA = seqB; }
+    else attacks[0]++;
+    if (targetB >= 0) { switches[1]++; usedB = seqA; }
+    else attacks[1]++;
+    resolveHits(teamA, teamB, hpA, hpB, oldA, oldB, targetA, targetB,
+      targetA < 0 ? moveA : -1, targetB < 0 ? moveB : -1, rule, rounds + 1, options.timing);
     if (targetA >= 0) activeA = targetA;
     if (targetB >= 0) activeB = targetB;
-    if (targetA >= 0) switches[0]++;
-    if (targetB >= 0) switches[1]++;
-
-    if (targetA >= 0) usedA = seqB;
-    if (targetB >= 0) usedB = seqA;
-    if (targetA < 0) attacks[0]++;
-    if (targetB < 0) attacks[1]++;
-
-    let damageA = 0, damageB = 0;
-    if (targetA >= 0 && targetB >= 0) {
-      // Double switch has no attacks or damage.
-    } else if (targetA >= 0) {
-      damageA = incomingDamage(moveB, teamA[activeA], rule);
-    } else if (targetB >= 0) {
-      damageB = incomingDamage(moveA, teamB[activeB], rule);
-    } else {
-      damageA = rule.hits[teamA[activeA].mask][moveB][moveA];
-      damageB = rule.hits[teamB[activeB].mask][moveA][moveB];
-    }
-
-    hpA[activeA] = Math.max(0, hpA[activeA] - damageA);
-    hpB[activeB] = Math.max(0, hpB[activeB] - damageB);
     rounds++;
     if (targetA < 0) { lastA = moveA; seqA++; }
     if (targetB < 0) { lastB = moveB; seqB++; }
@@ -212,6 +196,22 @@ function campaignDamage(move, reply, victim, switched, rule) {
   return rule.hits[victim.mask][move][reply];
 }
 
+// Resolve both committed choices against the bodies actually exposed.
+// The caller sends in the selected reserve even after a slow outgoing KO.
+function resolveHits(teamA, teamB, hpA, hpB, a, b, targetA, targetB, x, y, rule, round, timing = rule.timing) {
+  const firstA = leads(teamA[a], teamB[b], round);
+  if (targetA >= 0 && (firstA || timing === 'stock')) a = targetA;
+  if (targetB >= 0 && (!firstA || timing === 'stock')) b = targetB;
+  let da = campaignDamage(y, x, teamA[a], targetA >= 0, rule);
+  let db = campaignDamage(x, y, teamB[b], targetB >= 0, rule);
+  if (x >= 0 && y >= 0) {
+    if (firstA && cancelReply(timing, hpB[b], db, rule.chart, x, y)) da = 0;
+    if (!firstA && cancelReply(timing, hpA[a], da, rule.chart, y, x)) db = 0;
+  }
+  hpA[a] = Math.max(0, hpA[a] - da);
+  hpB[b] = Math.max(0, hpB[b] - db);
+}
+
 /**
  * One combat-only encounter, optionally trying GATHER on turn one. Supply
  * sweep rows (ascending unique folded moves) with level and optional current
@@ -222,7 +222,7 @@ function campaignDamage(move, reply, victim, switched, rule) {
  * indicates the study round limit, including mutually unusable kits.
  */
 export function campaignDuel(teamA, teamB, rule, {
-  seed = 1, swapA = false, policyA = 'reader', persona = 'random', readRate = 0, bag: inventory, gatherChance = 0, oneItem = false,
+  timing, seed = 1, swapA = false, policyA = 'reader', persona = 'random', readRate = 0, bag: inventory, gatherChance = 0, oneItem = false,
 } = {}) {
   if (![teamA, teamB].every(team => team.length >= 1 && team.length <= 3))
     throw Error('Each campaign team needs one to three creatures');
@@ -256,10 +256,9 @@ export function campaignDuel(teamA, teamB, rule, {
       ? switchTarget(teamA, hpA, a, teamB[b], rule, lastB, observation, used) : -1;
     const moveA = gathering || heal || targetA >= 0 || !teamA[a].moves.length ? -1
       : chooseAttack(teamA[a], teamB[b], rule, policyA, lastB, player);
+    resolveHits(teamA, teamB, hpA, hpB, a, b, targetA, targetB, moveA, moveB, rule, rounds + 1, timing);
     if (targetA >= 0) { a = targetA; switches[0]++; used = observation; }
     if (targetB >= 0) { b = targetB; switches[1]++; }
-    hpA[a] = Math.max(0, hpA[a] - campaignDamage(moveB, moveA, teamA[a], a !== oldA, rule));
-    hpB[b] = Math.max(0, hpB[b] - campaignDamage(moveA, moveB, teamB[b], b !== oldB, rule));
     if (moveA >= 0) {
       if (history.length === 8) history.shift();
       history.push(moveA);

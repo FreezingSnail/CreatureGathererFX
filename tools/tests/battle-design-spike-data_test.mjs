@@ -23,6 +23,7 @@ test('creature records match authored creatures and carry a folded attackMask', 
   for (const creature of data.creatures) {
     const source = authored.find((entry) => entry.id === creature.id);
     assert.equal(creature.name, source.name);
+    assert.equal(creature.hpSeed, source.hp);
     assert.ok(creature.types.length >= 1 && creature.types.length <= 2);
     assert.ok(creature.maxHp > 30);
     assert.ok(creature.moves.length >= 1, `${creature.name} has at least one attack type`);

@@ -6,15 +6,18 @@
 #include "src/engine/battle/BattleView.hpp"
 #include "src/engine/menu/InventoryMenu.hpp"
 #include "src/item/Inventory.hpp"
+#include "src/player/Player.hpp"
+#include "src/save/SaveFile.hpp"
 #include "src/lib/FxReadCounter.hpp"
 
 // The battle bag page cache lives in the battle arm of ModeState (A15), so any
 // sketch that links BattleMenu::update/draw needs the union instance. This
 // minimal-globals sketch defines only what the linked code references.
 ModeState modeState;
+Player player;
 
 // World list and zoom art are raw strips after the 30 two-frame labels.
-// The separate four-row Heal filter still resolves its effects on open.
+// The healing picker uses the three catalog-verified healing stacks.
 namespace items_read_test_detail {
 
 // Compare the illustration and name to the packed cart. The right gutter
@@ -34,11 +37,11 @@ bool bagPixels(uint8_t strip, uint8_t screenPage, uint8_t pages, uint24_t base =
 }
 
 // Read the 3x5 live digit from the quantity strip (including page crossings).
-uint16_t bagDigit(uint8_t y) {
+uint16_t bagDigit(uint8_t y, uint8_t x = 113) {
     uint16_t bits = 0;
     for (uint8_t row = 0; row < 5; ++row, ++y)
         for (uint8_t col = 0; col < 3; ++col)
-            if (Arduboy2Base::sBuffer[(y >> 3) * 128u + 113 + col] & (1 << (y & 7)))
+            if (Arduboy2Base::sBuffer[(y >> 3) * 128u + x + col] & (1 << (y & 7)))
                 bits |= 1u << (row * 3 + col);
     return bits;
 }
@@ -48,6 +51,7 @@ void bagPage(FxTest &test) {
     item::inventoryClear(inv);
     InventoryMenu &menu = worldOverlayRows.bag;
 
+    saveState.flags[0] = 0;
     FxReadCounter::resetFrame();
     inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
     test.expectEq(FxReadCounter::count(), 0, F("empty bag open reads nothing"));
@@ -55,7 +59,7 @@ void bagPage(FxTest &test) {
     inventoryMenuWorldDraw(inv);
     test.expectEq(FxReadCounter::count(), 0, F("empty bag draw reads nothing"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("empty bag render reads no metadata"));
-    test.expectEq(bagPixels(0, 0, 8, bagTabs), true, F("empty bag art"));
+    test.expectEq(bagPixels(12, 0, 8, bagTabs), true, F("empty bag art"));
     test.expectEq(static_cast<uint8_t>(inventoryMenuSelect(menu).kind),
                   static_cast<uint8_t>(MenuIntentKind::None), F("empty bag selects nothing"));
     inventoryMenuWorldInput(INVENTORY_MENU_A, false, inv);
@@ -67,7 +71,15 @@ void bagPage(FxTest &test) {
     inventoryMenuWorldInput(INVENTORY_MENU_B, true, inv);
     inventoryMenuWorldInput(INVENTORY_MENU_RIGHT, false, inv);
     inventoryMenuWorldDraw(inv);
-    test.expectEq(menu.view.itemCount == 0 && bagPixels(4, 0, 8, bagTabs), true, F("held only"));
+    test.expectEq(menu.view.itemCount == 0 && bagPixels(16, 0, 8, bagTabs), true, F("guide before gift"));
+    saveState.flags[0] = 2;
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(28, 0, 8, bagTabs), true, F("no partner"));
+    player.party[0].id = 0;
+    player.party[0].level = 3;
+    player.creatureHPs[0] = 1;
+    inventoryMenuWorldDraw(inv);
+    test.expectEq(bagPixels(24, 0, 8, bagTabs), true, F("ready to Gather"));
     inventoryMenuWorldInput(INVENTORY_MENU_B, false, inv);
     item::setHeldLure(255);
     item::inventoryClear(inv);
@@ -133,11 +145,15 @@ void healPage(FxTest &test) {
     item::inventoryAdd(inv, item::ItemKind::Consumable, 0, 1); // Heal
     item::inventoryAdd(inv, item::ItemKind::Consumable, 3, 1); // Cure
     InventoryMenu menu = {};
+    ::new (static_cast<void *>(&modeState.battle)) battle::BattleMode();
+    auto &member = const_cast<battle::Combatant &>(battleSession().state().active[0]);
+    member.id = 0;
+    member.hp = 51;
+    member.maxHp = 60;
 
     FxReadCounter::resetFrame();
     inventoryMenuOpenHeal(menu, inv);
-    // Two authored kind records. Labels need no lookup.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("Heal open resolves its filter and rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("Heal open is a transition"));
@@ -146,6 +162,11 @@ void healPage(FxTest &test) {
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("Heal cursor move reads nothing"));
     drawInventoryMenu(menu, inv);
+    test.expectEq(bagDigit(47, 42) == 0x7bcf && bagDigit(47, 85) == 0x79ef,
+                  true, F("51 to 60 gains 9"));
+    member.hp = 60;
+    drawInventoryMenu(menu, inv);
+    test.expectEq(bagPixels(71, 6, 2, bagTabs), true, F("HP full item kept"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("Heal draw reads nothing"));
     test.expectEq(FxReadCounter::renderExact(0), true,
@@ -162,6 +183,8 @@ void healPage(FxTest &test) {
     item::inventoryAdd(inv, item::ItemKind::Lure, 0, 1);
     FxReadCounter::resetFrame();
     inventoryMenuOpenHeal(menu, inv);
+    drawInventoryMenu(menu, inv);
+    test.expectEq(bagPixels(32, 0, 8, bagTabs), true, F("empty healing help"));
     test.expectEq(menu.view.itemCount, static_cast<uint8_t>(0),
                   F("Heal page lists no lures"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -252,8 +275,7 @@ void pages(FxTest &test) {
     item::setBattleInventory(&bag);
     FxReadCounter::resetFrame();
     menu.update(kEdgeA); // the ITEMS row opens the Heal page
-    // Two authored kind records. Labels need no lookup.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("Heal page open resolves its filter and rows"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("Heal page open is a transition"));
@@ -296,15 +318,13 @@ void pages(FxTest &test) {
                   F("empty Heal page refuses A"));
     emptyMenu.update(kEdgeB);
 
-    // The shared party-page transition: one name per living, in-range row.
-    battle::BattleView view = {};
-    view.activeSlot[0] = 0;
-    view.partyCount[0] = 3;
-    view.party[0][0] = {2, 40, 1}; // active slot is skipped
-    view.party[0][1] = {5, 60, 1}; // living bench row
-    view.party[0][2] = {7, 0, 0};  // KO row resolves nothing
-
+    // The switch picker holds resident rows. Even on entry no name table
+    // reads are needed for a living member.
     battle::BattleState noAttack = state;
+    noAttack.activeSlot[0] = 0;
+    noAttack.partyCount[0] = 3;
+    noAttack.bench[0][0] = {5, 0xf0, 10, 60, 60, 1, 7};
+    noAttack.bench[0][1].hp = 0;
     noAttack.active[0].attackMask = 0; // SWAP is the first cell
     battle::BattleMenu partyMenu;
     partyMenu.beginDuel(noAttack, false, false);
@@ -312,8 +332,8 @@ void pages(FxTest &test) {
     partyMenu.update(kEdgeA);
     test.expectEq(partyMenu.partyPending(), true,
                   F("SWAP opens the party page"));
-    partyMenu.beginParty(view); // the flow caches rows in the same update
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+    partyMenu.beginParty(noAttack); // the flow caches rows in the same update
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("party page resolves one living row"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("party page open is a transition"));
@@ -321,7 +341,7 @@ void pages(FxTest &test) {
         partyMenu.update(0);
         partyMenu.draw();
     }
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("steady party frames and draws read nothing"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("party render reads no metadata"));
@@ -332,13 +352,12 @@ void pages(FxTest &test) {
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("party cancel is steady"));
 
-    view.party[0][1] = {5, 0, 0};
-    view.party[0][2] = {255, 20, 1};
+    noAttack.bench[0][0].hp = 0;
     partyMenu.update(kEdgeA);
     FxReadCounter::resetFrame();
-    partyMenu.beginParty(view);
+    partyMenu.beginParty(noAttack);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("dead and out-of-range rows resolve nothing"));
+                  F("dead rows resolve nothing"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("empty party transition stays steady"));
     // The world suite owns the live pointer; this suite wires a local bag.

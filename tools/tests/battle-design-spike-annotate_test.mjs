@@ -55,8 +55,8 @@ test('bonus overlay explains the flat numbers plus creature-type bonus', () => {
   const { legend } = boot({ mode: 'duel', duel: 'wheel', scoring: 'bonus' });
   assert.ok(legend.innerHTML.includes('beats the foe creature'));
   assert.ok(legend.innerHTML.includes('×1.5'));
-  assert.ok(legend.innerHTML.includes('BONUS WIN'));
-  assert.ok(legend.innerHTML.includes('RPS WIN'));
+  assert.ok(legend.innerHTML.includes('actual HP lost'));
+  assert.ok(legend.innerHTML.includes('cancels the reply'));
   assert.ok(legend.innerHTML.includes('carry no power'));
 });
 

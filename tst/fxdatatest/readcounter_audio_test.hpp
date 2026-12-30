@@ -230,7 +230,8 @@ inline void run(FxTest &test) {
     collectionMenuWorldDraw(bag);
     const auto statusChecksum = []() {
         uint16_t checksum = 0;
-        for (uint16_t i = 128; i < 4 * 128; ++i)
+        // The fixed MUSIC shortcut occupies the right half of the footer.
+        for (uint16_t i = 7 * 128 + 66; i < 8 * 128; ++i)
             checksum = static_cast<uint16_t>((checksum * 33u) ^ Arduboy2Base::sBuffer[i]);
         return checksum;
     };
@@ -284,6 +285,8 @@ inline void run(FxTest &test) {
     test.expectEq(gameState.state == GameState_t::SAVING, false,
                   F("save sequence completes"));
     test.expectEq(audio::isMuted(), true, F("mute after save"));
+    audio::impact(6);
+    test.expectEq(osc_impact, 0, F("muted combat stays silent"));
     test.expectEq(audio::isPaused(), true, F("paused after save"));
     test.expectEq(atm_fx_compact_state.active, 1, F("save resume keeps player armed"));
     expectStreamBase(test, MusicTrack_Overworld, F("stream after save"));
@@ -342,15 +345,25 @@ inline void run(FxTest &test) {
     enterBattle();
     expectStreamBase(test, MusicTrack_Combat, F("battle entry starts combat stream"));
     test.expectEq(atm_fx_compact_state.error, 0, F("combat stream accepted"));
+    audio::impact(0);
+    test.expectEq(osc_impact, 0, F("no noise on a canceled reply"));
+    audio::impact(21);
+    test.expectEq(osc_impact > 0, true, F("impact begins during combat"));
     for (uint8_t i = 0; i < 3; ++i) {
         audio::service();
         delay(20);
     }
+    test.expectEq(osc_impact, 0, F("impact decays within 60 ms"));
     expectStreamBase(test, MusicTrack_Combat, F("combat stream remains selected"));
     test.expectEq(atm_fx_compact_state.ticks > 0, true,
                   F("combat stream ticks progress"));
     test.expectEq(atm_fx_compact_state.error, 0, F("combat stream stays accepted"));
     test.expectEq(atm_fx_compact_state.underruns, 0, F("combat stream has no underruns"));
+    audio::impact(3);
+    audio::pause();
+    audio::impact(21);
+    test.expectEq(osc_impact, 0, F("pause silences and blocks impacts"));
+    audio::resume();
     exitBattle();
     expectStreamBase(test, MusicTrack_Overworld, F("direct exit returns to Trail Club"));
 

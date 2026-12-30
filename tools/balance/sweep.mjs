@@ -23,7 +23,16 @@ function pick(plan, policy, last, random) {
   return choices[Math.floor(random() * choices.length)];
 }
 
-export function matchup(a, b, rules, {level, opponentLevel=level, trials, seed, policy}) {
+// Speed is 16 - species HP seed. Compare seeds directly, before swaps.
+export function leads(a, b, round) {
+  return a.seed === b.seed ? round % 2 === 1 : a.seed < b.seed;
+}
+
+export function cancelReply(timing, hp, hit, chart, first, second) {
+  return timing !== 'stock' && (hit >= hp || (timing === 'fastWin' && chart[first][second] === 2));
+}
+
+export function matchup(a, b, rules, {level, opponentLevel=level, trials, seed, policy, timing = rules.timing, alternateTies = false}) {
   let state = (seed ^ Math.imul(a.book, 0x9e3779b1) ^ Math.imul(b.book, 0x85ebca6b)) >>> 0 || 1;
   function random() {
     state ^= state << 13;
@@ -35,13 +44,19 @@ export function matchup(a, b, rules, {level, opponentLevel=level, trials, seed, 
   const hitA = rules.hits[a.mask], hitB = rules.hits[b.mask];
   let wins = 0, losses = 0, rounds = 0;
   for (let trial = 0; trial < trials; trial++) {
-    let ha = hp(a.seed, level), hb = hp(b.seed, opponentLevel), x = -1, y = -1;
+    let round = 0, ha = hp(a.seed, level), hb = hp(b.seed, opponentLevel), x = -1, y = -1;
     while (ha > 0 && hb > 0) {
       const nextX = pick(left, policy, y, random);
       y = pick(right, policy, x, random);
       x = nextX;
-      ha -= hitA[y][x];
-      hb -= hitB[x][y];
+      const da = hitA[y][x], db = hitB[x][y];
+      if (leads(a, b, ++round + (alternateTies ? trial % 2 : 0))) {
+        if (!cancelReply(timing, hb, db, rules.chart, x, y)) ha -= da;
+        hb -= db;
+      } else {
+        if (!cancelReply(timing, ha, da, rules.chart, y, x)) hb -= db;
+        ha -= da;
+      }
       rounds++;
     }
     if (ha > 0) wins++;
@@ -53,6 +68,9 @@ export function matchup(a, b, rules, {level, opponentLevel=level, trials, seed, 
 export function sweep(roster, rules, settings) {
   const rows = [...roster].sort((a,b) => a.book - b.book).map(a =>
     ({...a, wins: 0, losses: 0, draws: 0, rounds: 0, pairs: {}}));
+  // A symmetric pair has no fixed player. Rotate the odd-round tie leader
+  // between trials without changing the pair RNG or campaign matchups.
+  const pairSettings = {...settings, alternateTies: true};
   const games = (rows.length - 1) * settings.trials;
   const add = (a, b, result) => {
     a.pairs[b.book] = result;
@@ -61,7 +79,7 @@ export function sweep(roster, rules, settings) {
   for (let i = 0; i < rows.length; i++) {
     for (let j = i+1; j < rows.length; j++) {
       const a = rows[i], b = rows[j];
-      const game = matchup(a, b, rules, settings);
+      const game = matchup(a, b, rules, pairSettings);
       add(a, b, game);
       add(b, a, {...game, wins:game.losses, losses:game.wins});
     }

@@ -17,6 +17,7 @@
 #include "../../player/Player.hpp"
 #include "../../flags/flags.hpp"
 #include "../../fxdata.h"
+#include "../battle/BattlePanels.hpp"
 #include "../../vm/ScriptVM.hpp"
 #include "../../save/SaveFile.hpp"
 
@@ -336,6 +337,8 @@ void dispatchBattleResult(WorldTransient &world) {
     eventFacts.foeLevel = facts.level;
     const EventRequest request =
         runGlobalSlot(world, facts.globalSlot, eventFacts);
+    if (facts.lesson && dialogMenu.peek())
+        dialogMenu.pageIndex[0] = BattlePanels::Recovery + facts.lesson - 1;
     if (facts.globalSlot == GLOBAL_TRAINER_WIN && facts.identity < 128 && !dialogMenu.peek()) {
         // The generated row carries six little-endian direct IDs and their
         // count. The world owns the dialog again, and the script gets priority.
@@ -864,14 +867,7 @@ void WorldEngine::interact() {
     }
 #endif
 
-    if (FieldSource::tryChest(targetTile)) {
-#ifndef WORLD_TEST
-        const uint8_t result = FieldSource::outcome();
-        if (result >= FieldSource::Treasure)
-            cacheTreasureRow(result - FieldSource::Treasure);
-#endif
-        return;
-    }
+    if (FieldSource::tryChest(targetTile)) return;
 
     // The faced box tile falls through to the script dispatch below once
     // per fresh A; ordinary movement never reaches here.

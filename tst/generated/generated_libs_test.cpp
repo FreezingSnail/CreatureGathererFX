@@ -1552,8 +1552,9 @@ bool checkTowerRoster(const std::vector<uint8_t> &data, const AddressTable &addr
     };
     if (!fits(opts, (first + teams) * 3) || !fits(personas, first + teams) ||
         !fits(rates, first + teams) || !fits(masks, 128) ||
-        !fits(trades, teams * 3) || !fits(deck, 64 * 6) || !fits(pages, 8 * 1024) ||
-        !labels || *labels != *pages + 8 * 1024 || !end || *end > data.size()) {
+        !fits(trades, teams * 3) || !fits(deck, 64 * 6) || !fits(pages, 5 * 1024) ||
+        !fits(labels, 6 * 128 * 1024) || *pages != *labels + 6 * 128 * 1024 ||
+        !end || *pages + 5 * 1024 != *end) {
         error = "missing or incomplete Tower tables";
         return false;
     }
@@ -1581,11 +1582,16 @@ bool checkTowerRoster(const std::vector<uint8_t> &data, const AddressTable &addr
         }
     }
     for (const auto id : pool) {
-        const auto line = *labels + 128U * id;
-        if (line + 128 > *end || std::all_of(data.begin() + line, data.begin() + line + 128,
-                                             [](uint8_t byte) { return byte == 0; })) {
-            error = "missing rental label for species " + std::to_string(id);
-            return false;
+        for (unsigned phase = 0; phase < 6; ++phase) {
+            const auto panel = data.begin() + *labels + (128U * phase + id) * 1024;
+            // One frame per phase and species, including move names and actions.
+            for (const unsigned strip : {0u, 2u, 3u, 5u, 7u}) {
+                const auto line = panel + strip * 128;
+                if (std::all_of(line, line + 128, [](uint8_t byte) { return byte == 0; })) {
+                    error = "incomplete rental panel for species " + std::to_string(id);
+                    return false;
+                }
+            }
         }
     }
     for (unsigned draft = 0; draft < 64; ++draft) {

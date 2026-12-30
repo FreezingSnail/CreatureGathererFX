@@ -24,6 +24,7 @@ const mock = require(path.join(repo, 'mock', 'battle-mock.js'));
 const BUILD_DIR = path.join(repo, 'build', 'duel-sim');
 const DRIVER_SRC = path.join(repo, 'tools', 'duel-parity', 'duel_kernel_driver.cpp');
 const DRIVER_BIN = path.join(BUILD_DIR, 'duel_kernel_driver');
+const FAST_DRIVER_BIN = path.join(BUILD_DIR, 'duel_kernel_driver_fast_type_win');
 
 export const NO_SLOT = 255;
 export const SWITCH_BASE = mock.SWITCH_BASE;
@@ -34,6 +35,8 @@ fs.mkdirSync(BUILD_DIR, { recursive: true });
 execFileSync('c++', ['-std=c++17', '-w', '-O0', '-DTEST', '-I', repo, DRIVER_SRC, '-o', DRIVER_BIN], {
   cwd: repo, stdio: 'inherit',
 });
+execFileSync('c++', ['-std=c++17', '-w', '-O0', '-DTEST', '-DCGFX_FAST_TYPE_WIN=1', '-I', repo,
+  DRIVER_SRC, '-o', FAST_DRIVER_BIN], { cwd: repo, stdio: 'inherit' });
 
 // Seed a duel state with explicit parties, optional per-slot type overrides and
 // explicit HP so damaged/KO/full states are expressible.
@@ -81,7 +84,7 @@ function foldedOptions(state, side, slot) {
 function stateCommands(state) {
   const lines = [`STATE ${state.duelState.partyIndex[0].length} ` +
     `${state.duelState.partyIndex[1].length} ${state.duelState.activeSlot[0]} ` +
-    `${state.duelState.activeSlot[1]} 0`];
+    `${state.duelState.activeSlot[1]} 0 ${state.duelState.round}`];
   for (let side = 0; side < 2; side += 1) {
     for (let slot = 0; slot < state.duelState.partyIndex[side].length; slot += 1) {
       const id = state.duelState.partyIndex[side][slot];
@@ -90,7 +93,7 @@ function stateCommands(state) {
       const maxHp = mock.creature(id).maxHp;
       const hp = state.duelState.hp[side][slot];
       lines.push(`MEM ${side} ${slot} ${id} ${types.length} ${types[0] ?? NO_SLOT} ` +
-        `${types[1] ?? 0} ${hp} ${maxHp} ${options.length} ${options.join(' ')}`.trimEnd());
+        `${types[1] ?? 0} ${hp} ${maxHp} ${mock.speed(mock.creature(id))} ${options.length} ${options.join(' ')}`.trimEnd());
     }
   }
   return lines;
@@ -98,8 +101,8 @@ function stateCommands(state) {
 
 // --- driver plumbing -------------------------------------------------------
 
-function runCommands(commands) {
-  const output = execFileSync(DRIVER_BIN, {
+function runCommands(commands, driverBin = DRIVER_BIN) {
+  const output = execFileSync(driverBin, {
     input: `${commands.join('\n')}\n`, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
   });
   return output.trimEnd().length ? output.trimEnd().split('\n') : [];
@@ -111,9 +114,9 @@ function parseRes(line) {
   const res = {
     rel: +token[1], d0: +token[2], d1: +token[3], hb0: +token[4], hb1: +token[5],
     aid0: +token[6], aid1: +token[7], prev0: +token[8], prev1: +token[9],
-    k0: +token[10], k1: +token[11], outcome: +token[12],
+    k0: +token[10], k1: +token[11], outcome: +token[12], first: +token[13],
   };
-  let i = 13;
+  let i = 14;
   const c0 = +token[i]; i += 1;
   res.hp0 = token.slice(i, i + c0).map(Number); i += c0;
   const c1 = +token[i]; i += 1;
@@ -133,7 +136,8 @@ function parsePick(line) {
 function resolvingSlots(state, picks) {
   const pre = state.duelState.activeSlot;
   return [0, 1].map((side) =>
-    mock.isSwitchPick(picks[side]) ? mock.switchTargetSlot(state, side, picks[side]) : pre[side]);
+    mock.isSwitchPick(picks[side]) && mock.firstSide(state) === side
+      ? mock.switchTargetSlot(state, side, picks[side]) : pre[side]);
 }
 
 function relationIds(state, picks, slots) {
@@ -159,7 +163,7 @@ function fieldsAfterResolve(state, picks, preHp, preActive, slots) {
   const alive1 = mock.sideAlive(state, 1);
   const outcome = (!alive0 && !alive1) ? 3 : (!alive1) ? 1 : (!alive0) ? 2 : 0;
   return {
-    rel: relationIds(state, picks, slots), hpBefore, damage, prev, activeId, outcome,
+    first: duelState.first, rel: relationIds(state, picks, slots), hpBefore, damage, prev, activeId, outcome,
     postHp, active: [duelState.activeSlot[0], duelState.activeSlot[1]],
   };
 }
@@ -171,11 +175,12 @@ function jsPickToAction(state, side, pick) {
 }
 
 function assertRoundMatches(res, expected, label) {
+  assert.equal(res.first, expected.first, `${label}: first side`);
   assert.equal(res.rel, expected.rel, `${label}: relation`);
   assert.equal(res.k0, expected.kind0, `${label}: player action kind`);
   assert.equal(res.k1, expected.kind1, `${label}: foe action kind`);
-  assert.equal(Math.min(res.d0, res.hb0), expected.damage[0], `${label}: player damage`);
-  assert.equal(Math.min(res.d1, res.hb1), expected.damage[1], `${label}: foe damage`);
+  assert.equal(res.d0, expected.damage[0], `${label}: player damage`);
+  assert.equal(res.d1, expected.damage[1], `${label}: foe damage`);
   assert.equal(res.hb0, expected.hpBefore[0], `${label}: player hpBefore`);
   assert.equal(res.hb1, expected.hpBefore[1], `${label}: foe hpBefore`);
   assert.equal(res.aid0, expected.activeId[0], `${label}: player resolving id`);
@@ -224,11 +229,15 @@ const ROUND_CASES = [
   { name: 'switch-resisted', youParty: [CRAB, SQ], foeParty: [CRAB], actions: [swap(1), attack(0)] },
   { name: 'switch-survives', youParty: [SQ], foeParty: [CRAB, CRAB],
     foeHp: [mock.creature(CRAB).maxHp, 10], actions: [attack(0), swap(1)] },
-  { name: 'ko-revert', youParty: [SQ], foeParty: [CRAB, CRAB],
-    foeHp: [mock.creature(CRAB).maxHp, 9], actions: [attack(0), swap(1)] },
+  { name: 'slow-switch-faint', youParty: [SQ], foeParty: [CRAB, SQ, CRAB],
+    foeHp: [1, 20, 20], actions: [attack(0), swap(2)] },
+  { name: 'even-tie', round: 2, youParty: [SQ], foeParty: [SQ],
+    youHp: [1], foeHp: [1], actions: [attack(0), attack(0)] },
+  { name: 'ko-revert', round: 2, youParty: [CRAB], foeParty: [CRAB, SQ],
+    foeHp: [mock.creature(CRAB).maxHp, 1], actions: [attack(0), swap(1)] },
   { name: 'promotion', youParty: [SQ], foeParty: [CRAB, CRAB],
     foeHp: [10, mock.creature(CRAB).maxHp], actions: [attack(0), attack(0)] },
-  { name: 'draw', youParty: [SQ], foeParty: [CRAB], youHp: [2], foeHp: [21],
+  { name: 'lethal-first-hit', youParty: [SQ], foeParty: [CRAB], youHp: [2], foeHp: [21],
     actions: [attack(0), attack(0)] },
 ];
 
@@ -241,6 +250,7 @@ test('duel round resolution matches the mock kernel (fixed committed picks)', ()
       youTypes: scenario.youTypes ?? null, foeTypes: scenario.foeTypes ?? null,
       youHp: scenario.youHp, foeHp: scenario.foeHp,
     });
+    state.duelState.round = scenario.round ?? 1;
     const picks = toPicks(scenario.actions);
     const preHp = [state.duelState.hp[0].slice(), state.duelState.hp[1].slice()];
     const preActive = [state.duelState.activeSlot[0], state.duelState.activeSlot[1]];
@@ -270,6 +280,74 @@ test('duel round resolution matches the mock kernel (fixed committed picks)', ()
     }
     assertRoundMatches(parseRes(output[i]), expect.expected, expect.label);
   }
+});
+
+test('fast type-win kernel variant matches seeded fastWin mock rounds', () => {
+  // Water beats earth; fire beats plant; wind folds to water and beats earth.
+  // The creature speeds make the first two cases faster wins in opposite
+  // directions, while slow-wind-win deliberately puts the winning move second.
+  const cases = [
+    { name: 'player-faster-type-win-cancels-reply', youParty: [SQ], foeParty: [CRAB],
+      actions: [attack(0), attack(0)], expectedDamage: [0, 21] },
+    { name: 'foe-faster-type-win-cancels-reply', youParty: [CRAB], foeParty: [SQ],
+      actions: [attack(0), attack(0)], expectedDamage: [21, 0] },
+    { name: 'same-move-trade-keeps-reply', youParty: [SQ], foeParty: [SQ],
+      actions: [attack(0), attack(0)] },
+    { name: 'slower-side-type-win-does-not-cancel', youParty: [1], foeParty: [CRAB],
+      actions: [attack(0), attack(0)] },
+    { name: 'quick-ko-still-cancels-reply', youParty: [SQ], foeParty: [CRAB],
+      foeHp: [1], actions: [attack(0), attack(0)] },
+    { name: 'switch-round-matches-fast-variant', youParty: [SQ], foeParty: [CRAB, CRAB],
+      actions: [attack(0), swap(1)] },
+  ];
+  const commands = [];
+  const expectations = [];
+  for (const scenario of cases) {
+    const state = makeState({ youParty: scenario.youParty, foeParty: scenario.foeParty,
+      youHp: scenario.youHp, foeHp: scenario.foeHp, seed: 8675309 });
+    state.duel.timing = 'fastWin';
+    const actions = scenario.actions;
+    const picks = toPicks(actions);
+    const preHp = [state.duelState.hp[0].slice(), state.duelState.hp[1].slice()];
+    const preActive = state.duelState.activeSlot.slice();
+    const slots = resolvingSlots(state, picks);
+    state.duelState.picks = picks.slice();
+    mock.duelResolve(state);
+    const expected = fieldsAfterResolve(state, picks, preHp, preActive, slots);
+    expected.kind0 = actions[0].kind;
+    expected.kind1 = actions[1].kind;
+    if (scenario.expectedDamage) assert.deepEqual(expected.damage, scenario.expectedDamage, scenario.name);
+    if (scenario.name === 'same-move-trade-keeps-reply') {
+      assert.equal(expected.rel, 1, scenario.name);
+      assert.ok(expected.damage[0] > 0 && expected.damage[1] > 0, scenario.name);
+    } else if (scenario.name === 'slower-side-type-win-does-not-cancel') {
+      assert.equal(expected.first, 1, scenario.name);
+      assert.equal(expected.rel, 2, scenario.name);
+      assert.ok(expected.damage[0] > 0 && expected.damage[1] > 0, scenario.name);
+    } else if (scenario.name === 'quick-ko-still-cancels-reply') {
+      assert.equal(expected.outcome, 1, scenario.name);
+      assert.deepEqual(expected.damage, [0, 1], scenario.name);
+    } else if (scenario.name === 'switch-round-matches-fast-variant') {
+      assert.equal(expected.rel, NO_SLOT, scenario.name);
+      assert.equal(expected.active[1], 1, scenario.name);
+    }
+
+    commands.push(...stateCommands(makeState({ youParty: scenario.youParty, foeParty: scenario.foeParty,
+      youHp: scenario.youHp, foeHp: scenario.foeHp, seed: 8675309 })));
+    commands.push(`ACT ${actions[0].kind} ${actions[0].index} ${actions[1].kind} ${actions[1].index} -1`);
+    expectations.push({ expected, label: scenario.name });
+  }
+  commands.push('DONE');
+  const output = runCommands(commands, FAST_DRIVER_BIN);
+  let resultIndex = 0;
+  for (const line of output) {
+    if (line.startsWith('OK')) continue;
+    if (line === 'BYE') continue;
+    const expected = expectations[resultIndex++];
+    assert.ok(expected, `unexpected driver output: ${line}`);
+    assertRoundMatches(parseRes(line), expected.expected, expected.label);
+  }
+  assert.equal(resultIndex, cases.length, 'all fastWin cases returned a result');
 });
 
 // --- deterministic RNG stream ----------------------------------------------

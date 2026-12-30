@@ -69,7 +69,10 @@ AVR_SHIPPING_CPP_FLAGS ?= $(AVR_RELAX_FLAGS) -DCGFX_SHIPPING_NO_USB -fno-inline-
 # Measured on the full FX campaign with AVR GCC 7.3. Keep the Mini and
 # diagnostic profiles independent of the FX C++ size experiment.
 AVR_FX_SIZE_FLAGS ?= -fno-early-inlining -fno-tree-reassoc -fno-tree-bit-ccp -fno-shrink-wrap -fno-tree-loop-ivcanon
-AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(if $(filter 1,$(AUDIO)),$(AVR_FX_SIZE_FLAGS) $(AVR_AUDIO_FLAGS))" \
+# Playtest comparison only. The regular game cancels a reply on a knockout.
+# FAST_TYPE_WIN=1 also cancels it when the first move wins the type contest.
+FAST_TYPE_WIN ?= 0
+AVR_SHIPPING_BUILD_PROPERTIES ?= --build-property "compiler.cpp.extra_flags=$(AVR_SHIPPING_CPP_FLAGS) $(if $(filter 1,$(AUDIO)),$(AVR_FX_SIZE_FLAGS) $(AVR_AUDIO_FLAGS))$(if $(filter 1,$(FAST_TYPE_WIN)), -DCGFX_FAST_TYPE_WIN=1)" \
 	--build-property "compiler.c.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_AUDIO_FLAGS)" \
 	--build-property "compiler.c.elf.extra_flags=$(AVR_RELAX_FLAGS) $(AVR_LINK_GCSE_FLAGS) -fipa-pta"
 # Mini keeps its original link flags (no FX-only link flag).

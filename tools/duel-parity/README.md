@@ -33,8 +33,8 @@ Commands (stdin, one per line) and their single output line:
 
 | Command | Output |
 | --- | --- |
-| `STATE <c0> <c1> <a0> <a1> <outcome>` | `OK` |
-| `MEM <side> <slot> <id> <tc> <t0> <t1> <hp> <maxHp> <oc> <o...>` | `OK` (the `o...` folded types become the member's `attackMask`) |
+| `STATE <c0> <c1> <a0> <a1> <outcome> <round>` | `OK` |
+| `MEM <side> <slot> <id> <tc> <t0> <t1> <hp> <maxHp> <speed> <oc> <o...>` | `OK` (the `o...` folded types become the member's `attackMask`) |
 | `CLEARHIST` / `HIST <n> <h...>` | `OK` |
 | `SEED <seed> <skip>` | `OK` |
 | `AICONT <persona> <readRate>` | `PICK <kind> <index>` |
@@ -50,3 +50,10 @@ The parity test always rebuilds this driver, so a modified `DuelKernel.hpp` /
 `BattleRng.hpp` is picked up on every run. Its comparisons are strict: TRADE rounds
 with asymmetric creature modifiers and dual-typed defenders are included, with no
 quarantine or skips.
+
+The same test also builds a second host driver with
+`-DCGFX_FAST_TYPE_WIN=1` and compares the kernel against the mock's seeded
+`timing: 'fastWin'` resolution. Fixed cases cover a faster type win by each side,
+a same-type trade, a slower winning move, a quick KO, and a switch round. The
+default driver remains compiled with the macro disabled, so the existing normal
+parity cases continue to exercise the shipping rules.

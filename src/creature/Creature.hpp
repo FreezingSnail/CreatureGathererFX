@@ -33,6 +33,7 @@ class Creature {
     uint8_t attackMask;
     // Maximum HP follows the capped, half-growth curve in LevelCurve.hpp.
     uint8_t hp;
+    uint8_t speed; // 16 minus the species HP seed, independent of level
 
     Creature();
     // A party slot is occupied only with a real species and a real level.

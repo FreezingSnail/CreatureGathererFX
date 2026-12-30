@@ -19,7 +19,8 @@ test('guide coverage and mapped quest prompts follow all 56 cards', () => {
   ])
   assert.deepEqual([...tables[0][2], ...tables[1][2]], cards)
   const prompts = pages.flatMap(p => p.stops.flatMap(s => s.activities))
-    .filter(a => a[0] === 'Questbook').map(a => [a[3], a[4]]).sort()
+    .filter(a => a[0] === 'Questbook').map(a => [a[3], a[4]])
+    .sort(([a],[b]) => Number(a.slice(0,2))-Number(b.slice(0,2)))
   assert.deepEqual(prompts, cards.slice(0,40).map(([name,steps,done]) => [name,steps+'\n'+done]))
   assert.match(html, /openbay\.playtest\.20261227\.v1/)
   const version = read('src/save/SaveFile.hpp').toString().match(/SAVE_VERSION = (\d+)/)[1]
@@ -88,7 +89,8 @@ test('the first recruit lesson starts empty and returns to the Nellie route', ()
   assert.equal(frames.width,128)
   assert.equal(frames.height,64*box.firstRecruit.length)
   const lesson = box.firstRecruit.map(row => row.join(' ')).join(' ')
-  assert.match(lesson,/No Lures.*GATHER.*miss.*Bell lure.*Escape.*KEEP.*EMPTY.*Check Party/)
+  assert.equal(box.firstRecruit.length,8)
+  assert.match(lesson,/no lures.*Gather.*SkitterCrab.*replies for 7.*Acorn.*Escape.*KEEP.*ADD HERE.*33\/40.*lead/i)
   assert.deepEqual(box.turns.at(-1),[68,76])
   assert.deepEqual(nellie.turns[0],box.turns.at(-1))
   const door = box.activities.find(a => a[3] === 'Manage your collection')
@@ -310,4 +312,27 @@ test('all 19 checkpoint labels, coordinates and goals match the save picker in o
   assert.match(goal('collection_release'), /Right.*Cancel.*Up then A.*B/)
   assert.match(goal('pre_final_captain'), /Orrery is aligned.*Grotto Club/)
   assert.match(goal('postgame_bridge'), /east to Saltwind Bridge.*west door to Starter Town/)
+})
+
+test('ordered battle and menu guidance matches the current player feedback', () => {
+  // Parsing these sections also keeps the embedded, player-facing data valid JSON.
+  assert.ok(pages.length > 0)
+  assert.ok(tables.length > 0)
+  for (const phrase of [
+    'Speed is 16 − the species HP seed',
+    'priority on odd rounds and the foe priority on even rounds',
+    './play.sh --checkpoint region_starter',
+    'IF HIT names the incoming ScatterCrab',
+    'from 67 to 64 HP before SquableSnail returns at 65/65',
+    'An opening knockout cancels the second attack',
+    'Gather then disappears for this battle',
+    'NO REPLY',
+    'MAKE LEAD swaps the chosen partner with slot one',
+    'A shows INFO',
+    'Creatures, Lures and Quests are all visible selectable rows',
+    'A BUY is visible on the selected row',
+    'TRADE + START',
+    'reviews/2026-12-30-ordered-battle-playtest.html',
+  ]) assert.ok(html.includes(phrase), phrase)
+  assert.doesNotMatch(html, /Simultaneous last knockouts|both HP values reach zero|odd speed ties|while party order and HP stay the same/)
 })

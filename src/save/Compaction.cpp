@@ -5,6 +5,7 @@
 #include "../lib/ReadData.hpp"
 #include "../creature/LevelCurve.hpp"
 #include "../creature/Evolution.hpp"
+#include "../player/Player.hpp"
 
 extern SaveFile saveState;
 
@@ -181,6 +182,17 @@ bool storeAssign(uint8_t index,uint8_t slot,uint8_t hp) {
     // unsaved state anyway. Setting them cannot refuse.
     if(index<3) { partySlots[index]=slot; partyHP[index]=hp; }
     return true;
+}
+void storeMakeLead(Player &player, uint8_t index) {
+    if (index >= 3 || !player.creatureHPs[index]) return;
+    const Creature previous = player.party[0];
+    player.party[0] = player.party[index];
+    player.party[index] = previous;
+    const uint8_t slot = partySlots[0], hp = player.creatureHPs[0];
+    partySlots[0] = partySlots[index];
+    partySlots[index] = slot;
+    partyHP[0] = player.creatureHPs[0] = player.creatureHPs[index];
+    partyHP[index] = player.creatureHPs[index] = hp;
 }
 uint8_t storePartyHP(uint8_t index) { return index<3 ? partyHP[index] : 0; }
 void storeSetPartyHP(uint8_t index,uint8_t hp) { if(index<3) partyHP[index]=hp; }

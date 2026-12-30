@@ -15,14 +15,9 @@
 
 namespace battle {
 
-// Compact battle-only menu contract. Payload storage is reused between pages.
-// Text addresses are prepared on page transitions; update/draw are RAM-only.
-// The 27-byte object drives the compact duel pages: a single pick row (attack
-// cells + SWAP + WAIT) whose geometry the duel scene draws from resident state,
-// a two-row living-bench picker, a B action page (GATHER for a gatherable wild,
-// ITEMS in every duel, ESCAPE for a wild), and a Heal-only four-row bag page
-// cached in the battle arm of ModeState (the page storage is mutually
-// exclusive with the live world overlay).
+// Pick cells, two living reserve rows and More share one menu. The creature
+// data travels with the session, including the target of a potential switch.
+// Individual rows are drawn by ID without reading a label directory.
 class BattleMenu {
   public:
     BattleMenu();
@@ -50,30 +45,22 @@ class BattleMenu {
     bool cueA() const;
 
     // CHANGE transition: caches up to two living bench rows for switching.
-    void beginParty(const battle::BattleView &view);
     void beginParty(const BattleState &state);
     bool partyPending() const;
     MenuIntent update(uint8_t freshButtonEdges);
     void draw() const;
 
   private:
-    // Shared by the voluntary party page and forced replacement rows.
     struct PartyPayload {
-        uint8_t slots[2];
-        uint8_t count;
-        uint24_t names[2];
-        uint8_t widths[2];
+        uint8_t slots[2], count, risk;
+        const Combatant *members[2];
     };
-    // The duel pick row and bench picker share one payload so the cell model
-    // survives a trip through the party page (options/slots stay intact).
     struct DuelPayload {
-        uint8_t options;    // usable attack cells (0..5)
-        uint8_t swap;       // 1 when the SWAP cell is offered
-        uint8_t wait;       // 1 when the WAIT cell is offered
+        uint8_t options, swap, wait, previous;
         PartyPayload party;
-        // Pad to the fixed legacy menu payload so BattleUi stays 27 bytes (the
-        // ModeState union ABI assert); ModeState is sized by WorldTransient.
-        uint8_t reserved[11];
+#ifdef __AVR__
+        uint8_t reserved[13];
+#endif
     };
     DuelPayload payload_;
     uint8_t cursor_;

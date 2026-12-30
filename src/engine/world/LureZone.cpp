@@ -85,24 +85,21 @@ __attribute__((noinline)) void readBytes(uint24_t address, uint8_t *destination,
     FxRead::bytes(address, destination, length);
 }
 
-// Scans the allowed spendable lure ids in order and caches the visible names.
-uint8_t refreshPickerRows() {
-#if defined(TEST) || defined(FX_READ_COUNTER)
-    uint8_t reads = 0;
-#endif
+// One byte per spendable stack fits the shared 30-ID bag cache. Inventory
+// cannot change while scrolling, so no window refresh or FX lookup is needed.
+void cachePicker() {
     uint8_t count = 0;
-    uint8_t row = 0;
     const bool field = FieldSource::isField(gStationSite);
-    auto &picker = worldOverlayRows.lure;
+    auto &ids = worldOverlayRows.bag.bagIds;
     if (field) {
-        FieldSource::loadBaits(gStationSite, picker.id);
+        FieldSource::loadBaits(gStationSite, ids);
         // Compact spendable IDs in place. The original first ID distinguishes
         // a second bait selected at cursor zero when the first is unavailable.
-        gStationRow = picker.id[0];
+        gStationRow = ids[0];
     }
     const uint8_t limit = field ? 2 : gStationSite == STATION_NONE ? 12 : 22;
     for (uint8_t i = 0; i < limit; ++i) {
-        const uint8_t id = field ? picker.id[i] : i;
+        const uint8_t id = field ? ids[i] : i;
 #if defined(TEST) || defined(FX_READ_COUNTER)
         // The two-site fixture has a partial group mask. Shipped stations
         // have every common group, validated when compiling the route table.
@@ -114,33 +111,9 @@ uint8_t refreshPickerRows() {
         if (!field && id >= 12 && LureStation::routeForLure(gStationSite, id) ==
                             LureStation::NO_ROUTE)
             continue;
-        if (count >= gPickerWindow && row < LureZone::PICKER_ROWS) {
-            worldOverlayRows.lure.id[row] = id;
-            worldOverlayRows.lure.name[row] =
-                item::itemNameAddr(item::ItemKind::Lure, id);
-            ++row;
-        }
-        ++count;
+        ids[count++] = id;
     }
     gPickerCount = count;
-#if defined(TEST) || defined(FX_READ_COUNTER)
-    return reads;
-#else
-    return 0;
-#endif
-}
-
-// Keeps the cursor inside the list and the window following the cursor.
-void clampPicker() {
-    if (gPickerCount == 0) {
-        gPickerCursor = 0;
-        gPickerWindow = 0;
-        return;
-    }
-    if (gPickerCursor >= gPickerCount) gPickerCursor = static_cast<uint8_t>(gPickerCount - 1);
-    if (gPickerCursor < gPickerWindow) gPickerWindow = gPickerCursor;
-    else if (gPickerCursor >= static_cast<uint8_t>(gPickerWindow + LureZone::PICKER_ROWS))
-        gPickerWindow = static_cast<uint8_t>(gPickerCursor - LureZone::PICKER_ROWS + 1);
 }
 } // namespace
 
@@ -299,7 +272,7 @@ __attribute__((noinline)) void openPickerCommon(bool starter, uint8_t mask,
     gBoxPage = static_cast<uint8_t>(BoxPage::Picker);
     gPickerCursor = 0;
     gPickerWindow = 0;
-    refreshPickerRows();
+    cachePicker();
     FxReadCounter::transitionCurrent();
 }
 } // namespace
@@ -329,10 +302,8 @@ void markOffersSeen() {
     for (uint8_t i = 0; i < gOfferCount; ++i) recordSeen(gOfferSpecies[i]);
 }
 
-__attribute__((noinline)) uint8_t selectedLureId() {
-    const uint8_t row =
-        static_cast<uint8_t>(gPickerCursor - gPickerWindow);
-    return worldOverlayRows.lure.id[row];
+uint8_t selectedLureId() {
+    return worldOverlayRows.bag.bagIds[gPickerCursor];
 }
 
 __attribute__((noinline)) void beginOfferPreview(uint8_t lure, bool starter) {
@@ -351,7 +322,7 @@ void loadOffers(uint8_t group) {
 }
 
 void enterOffers() {
-    // Cursor is clamped inside the count by clampPicker/openPicker, so
+    // Cursor is clamped inside the count by pickerInput/openPicker, so
     // only the empty bag needs its own guard here.
     if (gPickerCount == 0) return;
     // One box session per preview entry (refusals never set the guard, so
@@ -396,8 +367,13 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
         // Sites and bait are constrained by the field picker. beginOfferPreview
         // clears DRAW and the route mark before the picker cache is reused.
         beginOfferPreview(lureId, false);
-        FieldSource::loadOffers(site, lureId != gStationRow);
-        gOfferCount = worldOverlayRows.field.count;
+        const bool second = lureId != gStationRow;
+        FieldSource::loadOffers(site, second);
+        auto &field = worldOverlayRows.field;
+        // Once KEEP level is clamped the ceiling is dead. Cache the
+        // matching set of four offer cards there, after 38 box routes.
+        field.art = 38 + (site & 15) * 8 + second * 4 + field.maxLevel - field.level;
+        gOfferCount = field.count;
         for (uint8_t i = 0; i < gOfferCount; ++i)
             gOfferSpecies[i] = worldOverlayRows.field.species[i];
     } else {
@@ -416,7 +392,7 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
         // and the displayed value also drives KEEP.
         readBytes(Rewards::offerLevel, &worldOverlayRows.field.level, 1);
         gStationRow = row;
-        gOfferRoute = routeIndex;
+        worldOverlayRows.field.art = gOfferRoute = routeIndex;
         gOfferDrawCursor = route[3];
         gOfferDrawReward = route[4];
     }
@@ -493,11 +469,8 @@ bool pickerInput(uint8_t buttons) {
             ++cursor;
         }
         if (page == BoxPage::Picker) {
-            const uint8_t before = gPickerWindow;
-            clampPicker();
-            if (before != gPickerWindow) {
-                FxReadCounter::transitionExact(refreshPickerRows());
-            }
+            if (cursor < gPickerWindow) gPickerWindow = cursor;
+            else if (cursor >= gPickerWindow + PICKER_ROWS) ++gPickerWindow;
         }
     }
     return false;
@@ -552,8 +525,8 @@ bool pickerRow(uint8_t row, uint8_t &id, uint24_t &name) {
     if (row >= PICKER_ROWS ||
         static_cast<uint8_t>(gPickerWindow + row) >= gPickerCount)
         return false;
-    id = worldOverlayRows.lure.id[row];
-    name = worldOverlayRows.lure.name[row];
+    id = worldOverlayRows.bag.bagIds[gPickerWindow + row];
+    name = item::itemNameAddr(item::ItemKind::Lure, id);
     return true;
 }
 

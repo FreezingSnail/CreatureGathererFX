@@ -383,6 +383,9 @@ static void atm_fx_compact_sfx_tick_handler(uint8_t cb_index, void *priv)
 
 void atm_fx_compact_stop(void)
 {
+#if defined(__AVR__) && ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+	osc_impact = 0;
+#endif
 	ATM_FX_COMPACT_ATOMIC {
 		atm_fx_compact_state.active = 0;
 		atm_fx_compact_state.paused = 0;
@@ -404,6 +407,9 @@ uint8_t atm_fx_compact_is_active(void)
 
 void atm_fx_compact_pause(void)
 {
+#if defined(__AVR__) && ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+	osc_impact = 0;
+#endif
 	if (!atm_fx_compact_state.active || atm_fx_compact_state.paused) {
 		return;
 	}

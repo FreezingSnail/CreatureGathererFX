@@ -1,6 +1,6 @@
 #pragma once
 // Device proof for the RPS duel kernel (CreatureGathererFX-d73i.1 spike step 1).
-// Exercises the PROGMEM win masks, the 14/4/6 scaling, simultaneous KO/draw,
+// Exercises the PROGMEM win masks, the 14/2/6 scaling, lethal first hit,
 // switch incoming-KO revert and WAIT directly on AVR. Compiled by the fxtest
 // device harness; assertions use the FxTest P/F reporter.
 
@@ -98,6 +98,8 @@ void battle_duel_device_test(FxTest &test)
                 : kChart[a * duel::TYPE_COUNT + d] == 0 ? duel::REL_LOSE
                                                         : duel::REL_TRADE;
             test.expectEq(duel::relation(a, d), expected, F("relation"));
+            test.expectEq(bool(duel::counterMask(d) & (1 << a)),
+                          expected == duel::REL_WIN, F("counter mask"));
         }
     }
 
@@ -117,7 +119,7 @@ void battle_duel_device_test(FxTest &test)
     test.expectEq(duel::creatureModifier(Plant, earthFire, 2), duel::MOD_HALF,
                   F("dualWeak"));
 
-    // Simultaneous KO -> draw.
+    // A quick chip can stop a winning reply.
     {
         const uint8_t playerOpts[1] = {Spirit};
         const uint8_t foeOpts[1] = {Water};
@@ -133,10 +135,10 @@ void battle_duel_device_test(FxTest &test)
         battle::Rng rng = makeRng();
         duel::RoundResult out = {};
         duel::resolveRound(state, actions, rng, out);
-        test.expectEq(state.sides[0].members[0].hp, 0, F("koP"));
+        test.expectEq(state.sides[0].members[0].hp, 4, F("reply canceled"));
         test.expectEq(state.sides[1].members[0].hp, 0, F("koF"));
         test.expectEq(static_cast<uint8_t>(state.outcome),
-                      static_cast<uint8_t>(duel::Outcome::Draw), F("draw"));
+                      static_cast<uint8_t>(duel::Outcome::Win), F("quick chip wins"));
     }
 
     // Asymmetric trade: damage[side] is the amount RECEIVED, so each side's
@@ -202,6 +204,7 @@ void battle_duel_device_test(FxTest &test)
         state.sides[1].active = 0;
         const uint8_t foeOpts[1] = {Spirit};
         state.sides[1].members[0] = makeMember(2, Spirit, foeOpts, 1, 100);
+        state.sides[1].members[0].speed = 8;
         state.sides[1].members[1] = makeMember(3, Plant, foeOpts, 1, 9);
         const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
                                          {duel::ActionKind::Switch, 1}};

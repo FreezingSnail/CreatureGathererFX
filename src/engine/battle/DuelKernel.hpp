@@ -8,6 +8,9 @@
 // mock reference (mock/battle-mock.js, mock/matrices.js id "5").
 
 #include <stdint.h>
+#ifdef __AVR__
+#include <avr/pgmspace.h>
+#endif
 #include "BattleRng.hpp"
 
 namespace duel {
@@ -44,7 +47,7 @@ enum : uint8_t { REL_LOSE = 0, REL_TRADE = 1, REL_WIN = 2 };
 // every lookup reads RAM. Semantics are identical to the PROGMEM win masks,
 // which remain for host/native kernel tests. Evidence in build/reports/d73i/.
 extern uint8_t duelChart[TYPE_COUNT * TYPE_COUNT];
-inline uint8_t relation(uint8_t moveType, uint8_t defendType)
+__attribute__((noinline)) inline uint8_t relation(uint8_t moveType, uint8_t defendType)
 {
     if (moveType >= TYPE_COUNT || defendType >= TYPE_COUNT) return REL_TRADE;
     return duelChart[static_cast<uint8_t>(moveType * TYPE_COUNT + defendType)];
@@ -53,7 +56,6 @@ inline uint8_t relation(uint8_t moveType, uint8_t defendType)
 // Five PROGMEM win masks: bit b of entry t is set when type t beats type b.
 // Relation is the full tournament's 10 edges; the lose relation is the mirror.
 #ifdef __AVR__
-#include <avr/pgmspace.h>
 constexpr uint8_t WIN_MASKS[TYPE_COUNT] PROGMEM = {0x08, 0x0D, 0x19, 0x10, 0x03};
 inline uint8_t winMask(uint8_t type)
 {
@@ -76,6 +78,18 @@ inline uint8_t relation(uint8_t moveType, uint8_t defendType)
     return REL_TRADE;
 }
 #endif
+
+// Columns of the win chart. Bit t marks an attack that beats the guess.
+inline uint8_t counterMask(uint8_t guessed)
+{
+#ifdef __AVR__
+    static const uint8_t counters[] PROGMEM = {0x16, 0x10, 0x02, 0x07, 0x0c};
+    return pgm_read_byte(counters + guessed);
+#else
+    constexpr uint8_t counters[] = {0x16, 0x10, 0x02, 0x07, 0x0c};
+    return counters[guessed];
+#endif
+}
 
 // All bases are positive and even. Count modifiers in half units so every
 // product is exact and fits in a byte, including 14 x 1.5.
@@ -110,6 +124,7 @@ struct Member {
     uint8_t maxHp;
     // Folded 5-type attack mask (bit i = duel type i). 0 = no usable attack.
     uint8_t attackMask;
+    uint8_t speed;
 };
 
 struct Side {
@@ -136,6 +151,7 @@ struct State {
     uint8_t history[HISTORY_CAP]; // last revealed player attack types
     uint8_t historyCount;
     Outcome outcome;
+    uint8_t round;
 };
 
 enum : uint8_t { NO_TYPE = 255, NO_SLOT = 255 };
@@ -163,8 +179,8 @@ __attribute__((noinline))
 inline uint8_t maskOptionType(uint8_t attackMask, uint8_t option)
 {
     attackMask &= 0x1Fu;
-    for (uint8_t bit = 0; bit < TYPE_COUNT; ++bit) {
-        if (!(attackMask & (1u << bit))) continue;
+    for (uint8_t bit = 0; attackMask; ++bit, attackMask >>= 1) {
+        if (!(attackMask & 1)) continue;
         if (option == 0) return bit;
         --option;
     }
@@ -172,10 +188,11 @@ inline uint8_t maskOptionType(uint8_t attackMask, uint8_t option)
 }
 
 struct RoundResult {
+    uint8_t first;
     uint8_t kind[2];            // ActionKind value per side
     uint8_t damage[2];          // pre-hit HP removed from the resolving member
-    uint8_t hpBefore[2];        // resolving (post-switch) member HP before the hit
-    uint8_t activeId[2];        // resolving (post-switch) member species/preset id
+    uint8_t hpBefore[2];        // struck member HP before the hit
+    uint8_t activeId[2];        // struck member species/preset id
     uint8_t previousActive[2];  // outgoing original slot when the side switched
     uint8_t relation;           // REL_* when both attacked, else NO_TYPE
 };
@@ -221,138 +238,84 @@ inline void recordPlayerHistory(State &state, uint8_t type)
     state.history[HISTORY_CAP - 1] = type;
 }
 
-// Resolve one atomic round. Both sides' damages are computed against the same
-// pre-hit state and then applied together, so simultaneous KO/draw is exact.
+// Priority belongs to the two members that made the choices.
+inline uint8_t firstMover(uint8_t playerSpeed, uint8_t foeSpeed, uint8_t round)
+{
+    return playerSpeed == foeSpeed ? !(round & 1) : foeSpeed > playerSpeed;
+}
+
+inline uint8_t clashBase(uint8_t rel)
+{
+    return rel == REL_WIN ? DMG_WIN : rel == REL_LOSE ? DMG_CHIP : DMG_TRADE;
+}
+
+inline bool cancelReply(uint8_t first, uint8_t rel, uint8_t hit, uint8_t hp)
+{
+#if CGFX_FAST_TYPE_WIN
+    if (rel == (first ? REL_LOSE : REL_WIN)) return true;
+#else
+    (void)first;
+    (void)rel;
+#endif
+    return hit >= hp;
+}
+
+// Reveal both picks, then hit the exposed body. A slower switch completes
+// even if that body faints. Only a fast switch can lose the incoming member.
 inline Outcome resolveRound(State &state, const Action actions[2],
                             battle::Rng &rng, RoundResult &out)
 {
     (void)rng;
-    out.kind[0] = static_cast<uint8_t>(actions[0].kind);
-    out.kind[1] = static_cast<uint8_t>(actions[1].kind);
-    out.damage[0] = out.damage[1] = 0;
+    if (!state.round) state.round = 1;
+    const uint8_t first = out.first = firstMover(
+        state.sides[0].members[state.sides[0].active].speed,
+        state.sides[1].members[state.sides[1].active].speed, state.round);
+    if (++state.round == 0) state.round = 2;
+    const uint8_t second = first ^ 1;
+    uint8_t move[2] = {NO_TYPE, NO_TYPE};
+    for (uint8_t side = 0; side < 2; ++side) {
+        Side &team = state.sides[side];
+        const Action pick = actions[side];
+        out.kind[side] = static_cast<uint8_t>(pick.kind);
+        out.previousActive[side] = NO_SLOT;
+        if (pick.kind == ActionKind::Switch && pick.index < team.count &&
+            pick.index != team.active && team.members[pick.index].hp) {
+            out.previousActive[side] = team.active;
+            if (side == first) team.active = pick.index;
+        }
+        const Member &body = team.members[team.active];
+        out.hpBefore[side] = body.hp;
+        out.activeId[side] = body.id;
+        if (pick.kind == ActionKind::Attack)
+            move[side] = maskOptionType(body.attackMask, pick.index);
+    }
+
     out.relation = NO_TYPE;
-
-    const bool switchPick[2] = {actions[0].kind == ActionKind::Switch,
-                                actions[1].kind == ActionKind::Switch};
-    const bool waitPick[2] = {actions[0].kind == ActionKind::Wait,
-                              actions[1].kind == ActionKind::Wait};
-
-    uint8_t previous[2] = {NO_SLOT, NO_SLOT};
-
-    // Apply switches first so default wins read the incoming creature's types
-    // and the result tracks the incoming member's pre-hit HP, not the outgoing.
+    if (move[0] != NO_TYPE && move[1] != NO_TYPE)
+        out.relation = relation(move[0], move[1]);
+    for (uint8_t target = 0; target < 2; ++target) {
+        const uint8_t attack = move[target ^ 1];
+        const Side &team = state.sides[target];
+        const Member &body = team.members[team.active];
+        const uint8_t base = out.relation != NO_TYPE
+            ? clashBase(target ? out.relation : REL_WIN - out.relation)
+            : out.previousActive[target] != NO_SLOT ? DMG_SWITCH : DMG_WIN;
+        const uint8_t hit = attack == NO_TYPE ? 0 : scaleDamage(
+            base, creatureModifier(attack, body.types, body.typeCount));
+        out.damage[target] = hit > body.hp ? body.hp : hit;
+    }
+    if (cancelReply(first, out.relation, out.damage[second], out.hpBefore[second]))
+        out.damage[first] = 0;
     for (uint8_t side = 0; side < 2; ++side) {
-        if (!switchPick[side]) continue;
-        Side &s = state.sides[side];
-        const uint8_t target = actions[side].index;
-        if (target >= s.count || target == s.active || s.members[target].hp == 0)
-            continue;
-        previous[side] = s.active;
-        s.active = target;
+        Side &team = state.sides[side];
+        team.members[team.active].hp -= out.damage[side];
+        if (side == second && out.previousActive[side] != NO_SLOT)
+            team.active = actions[side].index;
+        else
+            syncActive(state, side, out.previousActive[side]);
     }
-    for (uint8_t side = 0; side < 2; ++side) {
-        const Member &resolving = state.sides[side].members[state.sides[side].active];
-        out.hpBefore[side] = resolving.hp;
-        out.activeId[side] = resolving.id;
-        out.previousActive[side] = previous[side];
-    }
-
-    uint8_t moveType[2] = {NO_TYPE, NO_TYPE};
-    for (uint8_t side = 0; side < 2; ++side) {
-        const Member &active = state.sides[side].members[state.sides[side].active];
-        if (actions[side].kind == ActionKind::Attack &&
-            actions[side].index < maskOptionCount(active.attackMask)) {
-            moveType[side] = maskOptionType(active.attackMask, actions[side].index);
-        }
-    }
-
-    uint8_t damage[2] = {0, 0};
-    const bool bothSwitch = switchPick[0] && switchPick[1];
-
-    if (bothSwitch) {
-        // Both swaps complete and deal zero damage.
-        out.relation = NO_TYPE;
-    } else if (switchPick[0] || switchPick[1]) {
-        // Only an attack can damage the incoming creature.
-        const uint8_t attacker = switchPick[0] ? 1 : 0;
-        const uint8_t defender = 1 - attacker;
-        const Member &incoming = state.sides[defender].members[state.sides[defender].active];
-        if (moveType[attacker] != NO_TYPE) {
-            damage[defender] = scaleDamage(
-                DMG_SWITCH,
-                creatureModifier(moveType[attacker], incoming.types, incoming.typeCount));
-        }
-        out.relation = NO_TYPE;
-    } else if (waitPick[0] && waitPick[1]) {
-        // Both waiting: no attack, no damage.
-        out.relation = NO_TYPE;
-    } else if (waitPick[0] || waitPick[1]) {
-        // The waiting side commits no attack and receives a default win.
-        const uint8_t attacker = waitPick[0] ? 1 : 0;
-        const uint8_t defender = 1 - attacker;
-        const Member &victim = state.sides[defender].members[state.sides[defender].active];
-        if (moveType[attacker] != NO_TYPE) {
-            damage[defender] = scaleDamage(
-                DMG_WIN,
-                creatureModifier(moveType[attacker], victim.types, victim.typeCount));
-        }
-        out.relation = NO_TYPE;
-    } else if (moveType[0] != NO_TYPE && moveType[1] != NO_TYPE) {
-        const Member &m0 = state.sides[0].members[state.sides[0].active];
-        const Member &m1 = state.sides[1].members[state.sides[1].active];
-        const uint8_t rel = relation(moveType[0], moveType[1]);
-        out.relation = rel;
-        const uint8_t mod0 = creatureModifier(moveType[0], m1.types, m1.typeCount);
-        const uint8_t mod1 = creatureModifier(moveType[1], m0.types, m0.typeCount);
-        if (rel == REL_WIN) {
-            damage[1] = scaleDamage(DMG_WIN, mod0);
-            damage[0] = scaleDamage(DMG_CHIP, mod1);
-        } else if (rel == REL_LOSE) {
-            damage[0] = scaleDamage(DMG_WIN, mod1);
-            damage[1] = scaleDamage(DMG_CHIP, mod0);
-        } else {
-            // Trade: damage[side] is the amount RECEIVED, so the player's outgoing
-            // (scaled by its own matchup, mod0) lands on side 1, and the foe's
-            // outgoing (mod1) lands on side 0.
-            damage[1] = scaleDamage(DMG_TRADE, mod0);
-            damage[0] = scaleDamage(DMG_TRADE, mod1);
-        }
-    } else {
-        // One side has an unusable kit and cannot supply an attack. Treat it
-        // like a wait so the round still terminates with a default win.
-        const uint8_t attacker = moveType[0] == NO_TYPE ? 1 : 0;
-        const uint8_t defender = 1 - attacker;
-        if (moveType[attacker] != NO_TYPE) {
-            const Member &victim = state.sides[defender].members[state.sides[defender].active];
-            damage[defender] = scaleDamage(
-                DMG_WIN,
-                creatureModifier(moveType[attacker], victim.types, victim.typeCount));
-        }
-        out.relation = NO_TYPE;
-    }
-
-    // Apply both hits against the same pre-hit state, then clamp at zero.
-    for (uint8_t side = 0; side < 2; ++side) {
-        Member &m = state.sides[side].members[state.sides[side].active];
-        m.hp = damage[side] >= m.hp ? 0 : static_cast<uint8_t>(m.hp - damage[side]);
-        out.damage[side] = damage[side];
-    }
-
-    // Swap-KO reverts to the outgoing member when living; ordinary KO promotes
-    // the first living original slot.
-    for (uint8_t side = 0; side < 2; ++side) {
-        syncActive(state, side, previous[side]);
-    }
-
-    const bool alive0 = sideAlive(state, 0);
-    const bool alive1 = sideAlive(state, 1);
-    if (!alive0 && !alive1) {
-        state.outcome = Outcome::Draw;
-    } else if (!alive1) {
-        state.outcome = Outcome::Win;
-    } else if (!alive0) {
-        state.outcome = Outcome::Lose;
-    }
+    if (!sideAlive(state, 0)) state.outcome = Outcome::Lose;
+    else if (!sideAlive(state, 1)) state.outcome = Outcome::Win;
     return state.outcome;
 }
 
@@ -364,29 +327,22 @@ inline uint8_t predictPlayerType(const uint8_t *history, uint8_t historyCount,
     if (persona == Persona::Reader)
         return history[historyCount - 1];
 
-    // Frequency / anti-repeat: modal of counts; anti-repeat discounts the most
-    // recent entry. Ties resolve uniformly through the seeded rng.
-    uint8_t counts[TYPE_COUNT] = {0, 0, 0, 0, 0};
-    uint8_t total = 0;
-    for (uint8_t i = 0; i < historyCount; ++i) {
-        const uint8_t type = history[i];
-        if (type >= TYPE_COUNT) continue;
-        const bool discount = persona == Persona::AntiRepeat &&
-                              i == historyCount - 1;
-        if (!discount) {
-            ++counts[type];
-            ++total;
-        }
-    }
-    if (total == 0) return history[historyCount - 1];
+    // Only revealed attacks enter history. Anti-repeat omits the newest
+    // one unless it is the sole sample. Preserve the tie draw even for
+    // a single modal type, matching the shared RNG stream.
+    if (persona == Persona::AntiRepeat && --historyCount == 0) return history[0];
+    uint8_t counts[TYPE_COUNT] = {};
+    for (uint8_t i = 0; i < historyCount; ++i) ++counts[history[i]];
 
-    uint8_t bestCount = 0;
-    for (uint8_t t = 0; t < TYPE_COUNT; ++t)
-        if (counts[t] > bestCount) bestCount = counts[t];
     uint8_t tied[TYPE_COUNT];
-    uint8_t tiedCount = 0;
-    for (uint8_t t = 0; t < TYPE_COUNT; ++t)
+    uint8_t tiedCount = 0, bestCount = 0;
+    for (uint8_t t = 0; t < TYPE_COUNT; ++t) {
+        if (counts[t] > bestCount) {
+            bestCount = counts[t];
+            tiedCount = 0;
+        }
         if (counts[t] == bestCount) tied[tiedCount++] = t;
+    }
     return tied[rng.roll(tiedCount)];
 }
 

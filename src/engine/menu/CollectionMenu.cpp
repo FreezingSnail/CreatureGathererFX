@@ -59,9 +59,12 @@ int8_t listDelta(uint8_t edges) {
 constexpr uint8_t directions = INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT |
                                INVENTORY_MENU_UP | INVENTORY_MENU_DOWN;
 
-bool partyHasSlot(uint8_t slot) {
-    return storePartySlot(0) == slot || storePartySlot(1) == slot ||
-           storePartySlot(2) == slot;
+// Zero denotes a boxed instance. Empty slots (255) also identify the
+// first vacancy when opening the assignment picker.
+uint8_t partyNumber(uint8_t slot) {
+    for (uint8_t i = 0; i < kPartySlots; ++i)
+        if (saveState.partySlots[i] == slot) return i + 1;
+    return 0;
 }
 
 void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
@@ -74,7 +77,6 @@ void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
 void refreshRows(CollectionMenu &m) {
     for (uint8_t row = 0; row < kVisibleRows; ++row)
         m.rowSlot[row] = kNoSlot;
-    m.rowParty = 0;
     uint8_t occupied = 0;
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record;
@@ -83,7 +85,6 @@ void refreshRows(CollectionMenu &m) {
         const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
         if (row < kVisibleRows) {
             cacheRow(m, row, slot, record.id, levelFromExp(record.exp));
-            if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
         }
         ++occupied;
     }
@@ -93,7 +94,7 @@ void refreshRows(CollectionMenu &m) {
 // Packed by cgfx-tools in lure_book.rs. Each detail bank has 128
 // creatures followed by 14 lure designs. A row is two display pages.
 constexpr uint8_t entries = 142;
-static_assert(lureItemLabels - lurePages == 857UL * 1024 + 128,
+static_assert(lureItemLabels - lurePages == 980UL * 1024 + 64 * 152,
               "Rebuild cgfx-tools and regenerate the illustrated journal");
 // Independent windows survive leaving a section, including a trip to storage.
 ListView guides[] = {{128,3,0,0}, {14,3,0,0}, {3,3,0,0}};
@@ -112,7 +113,7 @@ __attribute__((noinline)) void gauge(uint8_t x, uint8_t y, uint8_t width, uint8_
 }
 
 void drawSections(const CollectionMenu &m) {
-    drawMenuFrame(lurePages, 4 + m.feedback);
+    drawMenuFrame(lurePages, m.feedback == 2 ? 858 : 4 + m.feedback);
     uint8_t i = 0;
     for (;;) {
         const uint8_t end = i ? entries : 128;
@@ -120,11 +121,15 @@ void drawSections(const CollectionMenu &m) {
         do { total += discovery(i++) == 2; } while (i < end);
         if (total == 128)
             FX::readDataBytes(lurePages + 857UL * 1024, Arduboy2Base::sBuffer + 896, 128);
-        uint8_t y = end == 128 ? 18 : 42;
+        uint8_t y = end == 128 ? 13 : 29;
         PpGlyph::number(82, y, total);
-        gauge(17, y+9, 108, total, end == 128 ? 128 : 14);
+        gauge(17, y+8, 108, total, end == 128 ? 128 : 14);
         if (i == entries) break;
     }
+}
+
+bool emptyParty() {
+    return !(player.party[0].level | player.party[1].level | player.party[2].level);
 }
 
 void drawGuide(const CollectionMenu &m) {
@@ -135,18 +140,28 @@ void drawGuide(const CollectionMenu &m) {
     const ListView &view = guides[section];
     const uint8_t cursor = swap ? m.slotCursor : view.cursor;
     if (swap) {
-        const bool release = cursor >= kRelease;
-        if (release) drawMenuFrame(lurePages, 855 + kCancel - cursor);
-        else FX::readDataBytes(rows + entries*1024UL, Arduboy2Base::sBuffer, 256);
         const uint8_t incoming = m.view.cursor - m.view.windowStart;
-        drawText(32,4,CreatureLabel::address(m.rowId[incoming]),CreatureLabel::width,0);
-        PpGlyph::number(114,5,m.rowLevel[incoming]);
+        const uint8_t id = m.rowId[incoming];
+        const bool release = cursor >= kRelease;
         if (release) {
-            PpGlyph::number(24,33,m.releaseHP);
-            PpGlyph::number(88,33,m.rowSlot[incoming] + 1);
+            drawMenuFrame(lurePages, 855 + kCancel - cursor);
+            PpGlyph::number(37,31,m.rowSlot[incoming] + 1);
+        }
+        const uint8_t header = id + (release ? 128 : 0);
+        FX::readDataBytes(lurePages + 916UL*1024 + (uint24_t(header)<<8),
+                          Arduboy2Base::sBuffer, 256);
+        PpGlyph::number(79,1,m.rowLevel[incoming]);
+        PpGlyph::number(15,9,m.incomingHP);
+        if (release) return;
+    } else if (!zoom) {
+        if (party && emptyParty()) {
+            drawMenuFrame(lurePages, 862 + storyBit(1));
             return;
         }
-    } else if (!zoom) drawMenuFrame(lurePages, 6 + section);
+        const bool readable = party ? player.party[cursor].occupied() :
+            discovery(section ? 128 + cursor : cursor);
+        drawMenuFrame(lurePages, (readable ? 6 : 859) + section);
+    }
     for (uint8_t row = 0; row < 3; ++row) {
         const uint8_t i = zoom ? cursor : view.windowStart + row;
         const Creature &c = player.party[party ? i : 0];
@@ -154,10 +169,15 @@ void drawGuide(const CollectionMenu &m) {
             section ? 128 + i : i;
         uint8_t *dest = Arduboy2Base::sBuffer + (uint16_t(row+1)<<8);
         if (zoom) {
-            drawMenuFrame(lurePages, id + (party ? portraits :
-                9 + (m.slotCursor-1)*entries));
+            uint16_t frame = id + (party ? portraits : 9 + (m.slotCursor-1)*entries);
+            if (section == 1 && cursor < 4 && m.slotCursor >= 3 && m.area)
+                frame = 860 + m.area*8 + (m.slotCursor-3)*4 + cursor;
+            drawMenuFrame(lurePages, frame);
+            if (!section && m.slotCursor == 2 && discovery(id) == 1)
+                FX::readDataBytes(lurePages + 857UL*1024 + 128, Arduboy2Base::sBuffer + 90, 38);
         } else {
-            const uint16_t index = (party ? 3 : discovery(id))*entries + id;
+            const uint16_t index = swap && id == 128 ? entries*4 :
+                (party ? 3 : discovery(id))*entries + id;
             FX::readDataBytes(rows + (uint24_t(index)<<8), dest, 256);
         }
         if (party && id != 128) {
@@ -166,7 +186,11 @@ void drawGuide(const CollectionMenu &m) {
             PpGlyph::number(109,y+1,c.level);
             PpGlyph::number(89,y+9,hp);
             PpGlyph::number(109,y+9,c.hp);
-            gauge(zoom ? 54 : 22, zoom ? 36 : y+10, 62, hp, c.hp);
+            if (hp) gauge(zoom ? 54 : 52, zoom ? 33 : y+10, 32, hp, c.hp);
+            else drawGlyph(zoom ? 90 : 53, zoom ? 32 : y+8, 'X', Blit::OVERWRITE);
+            if (zoom)
+                Blit::draw(52, 48, 76, 16, lurePages + 980UL*1024,
+                           c.attackMask + (cursor && hp ? 32 : 0));
         }
         if (zoom) break;
         if (i == cursor) {
@@ -177,7 +201,9 @@ void drawGuide(const CollectionMenu &m) {
 }
 
 void drawList(const CollectionMenu &m) {
-    drawMenuFrame(menuPages, m.feedback);
+    const uint8_t hint = !m.view.itemCount ? 3 : partyNumber(collectionMenuSelect(m)) ?
+        kFeedbackInParty : m.feedback;
+    drawMenuFrame(lurePages, 864 + hint);
     uint8_t y = 12;
     for (uint8_t row = 0; row < kVisibleRows; ++row, y += 12) {
         if (m.rowSlot[row] == kNoSlot) continue;
@@ -186,8 +212,11 @@ void drawList(const CollectionMenu &m) {
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
         drawText(8, y, CreatureLabel::address(m.rowId[row]), CreatureLabel::width, FRAME(selected));
         PpGlyph::number(92, y+1, m.rowLevel[row]);
-        if (m.rowParty & (1u << row))
-            drawGlyph(122, y, 'P', Blit::OVERWRITE);
+        const uint8_t number = partyNumber(m.rowSlot[row]);
+        if (number) {
+            drawGlyph(112, y, 'P', Blit::OVERWRITE);
+            PpGlyph::number(120,y+1,number);
+        }
     }
 }
 
@@ -285,7 +314,14 @@ __attribute__((noinline)) void drawCollectionMenu(const CollectionMenu &m) {
         break;
     case Page::Sections:
         if (m.rootCursor == kRootBook) drawSections(m);
-        else drawMenuFrame(lurePages, 849 + m.feedback);
+        else {
+            drawMenuFrame(lurePages, 849 + m.feedback);
+            FX::readDataBytes(atlasPages + (uint24_t(regionCue.page)<<10),
+                              Arduboy2Base::sBuffer, 128);
+            uint8_t count = 0;
+            for (uint8_t slot : saveState.partySlots) count += slot != kNoSlot;
+            PpGlyph::number(38,10,count);
+        }
         break;
     case Page::Quests: if (m.view.cursor == 255) drawMenuFrame(questEmpty, 0);
         else drawMenuFrame(questCards, m.slotCursor); break;
@@ -329,10 +365,6 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     // Consume the choice before publication so a refusal cannot retry behind
     // the player's back; a new selection is required.
     worldMenu.choiceSlot = kNoSlot;
-    if (partyHasSlot(slot)) {
-        worldMenu.feedback = kFeedbackInParty;
-        return true;
-    }
     if (index == kPartySlots) {
         if (storeRemove(slot)) {
             // Keep the successor selected, or the previous entry at the end.
@@ -347,35 +379,24 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     // the HP byte changes, so exp and moves stay exact. A refusal here leaves
     // the live party and HP untouched.
     StoreRecord record;
-    const uint8_t outgoing = storePartySlot(index);
+    const uint8_t outgoing = saveState.partySlots[index];
     if (outgoing != kNoSlot) {
-        if (!storeRead(outgoing, record)) {
-            worldMenu.feedback = kFeedbackSaveNeeded;
-            return true;
-        }
+        storeRead(outgoing, record);
         record.hpEncoded = static_cast<uint8_t>(player.creatureHPs[index] + 1);
         if (!storeWrite(outgoing, record)) {
             worldMenu.feedback = kFeedbackSaveNeeded;
             return true;
         }
     }
-    // Read the incoming record before updating the live party.
-    if (!storeRead(slot, record) ||
-        record.id == STORE_RECORD_TOMBSTONE_ID) {
-        worldMenu.feedback = kFeedbackSaveNeeded;
-        return true;
-    }
-    const uint8_t hp = storeInstanceHP(record);
+    // The selected record stays boxed throughout the picker. Its HP was
+    // resolved on entry, and the write above touched only the outgoing slot.
+    storeRead(slot, record);
+    const uint8_t hp = worldMenu.incomingHP;
     storeAssign(index, slot, hp);
-    // Reconstruct only the selected member, installing its exact current HP.
-    // The outgoing record write and this reconstruction are the swap's species
-    // lookups; the encoded HP decides whether a max-HP read is also needed, so
-    // declare the whole boundary instead of a fixed count.
     player.party[index].load(record);
     player.creatureHPs[index] = hp;
-    // Confirming returned to the list page, so rebuild its cached rows to
-    // display the new assignment's party marks.
-    refreshRows(worldMenu);
+    // Assignment leaves the visible records in place. Party numbers come
+    // directly from the new three-slot mapping when the list is redrawn.
     FxReadCounter::transitionCurrent();
     worldMenu.feedback = kFeedbackNone;
     return true;
@@ -405,17 +426,17 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = uint8_t(Page::Sections);
             worldMenu.slotCursor = 0;
-        } else if (index != 255) {
-            if (edges & INVENTORY_MENU_LEFT) seekQuest(index - 1, -1, 10);
-            else if (edges & INVENTORY_MENU_RIGHT) seekQuest(index + 1, 1, 10);
-            else if (edges & INVENTORY_MENU_UP) seekQuest(index - 1, -1, 1);
-            else if (edges & INVENTORY_MENU_DOWN) seekQuest(index + 1, 1, 1);
+        } else if (index != 255 && (edges & directions)) {
+            const int8_t delta = listDelta(edges);
+            const int8_t step = delta > 0 ? 1 : -1;
+            seekQuest(index + step, step, delta > 0 ? delta : -delta);
         }
         return true;
     }
     case Page::Sections:
         if (edges & INVENTORY_MENU_B) worldMenu.page = uint8_t(Page::Root);
-        else if (worldMenu.rootCursor == kRootBook && (edges & INVENTORY_MENU_RIGHT))
+        else if (worldMenu.rootCursor == kRootBook &&
+                 ((edges & INVENTORY_MENU_RIGHT) || (worldMenu.feedback == 2 && (edges & INVENTORY_MENU_A))))
         {
             worldMenu.page = uint8_t(Page::Quests);
             worldMenu.view.cursor = 255;
@@ -429,8 +450,10 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                 worldMenu.page = uint8_t(Page::Closed);
                 SaveController::begin(GameState_t::WORLD);
             }
-        } else if (edges & (INVENTORY_MENU_UP | INVENTORY_MENU_DOWN))
-            worldMenu.feedback = !!(edges & INVENTORY_MENU_DOWN);
+        } else if (edges & INVENTORY_MENU_UP) {
+            if (worldMenu.feedback) --worldMenu.feedback;
+        } else if ((edges & INVENTORY_MENU_DOWN) && worldMenu.feedback < 1 + (worldMenu.rootCursor == kRootBook))
+            ++worldMenu.feedback;
         return true;
     case Page::Status:
     case Page::Book:
@@ -439,24 +462,33 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
         uint8_t &depth = worldMenu.slotCursor;
         ListView &view = guides[worldMenu.page - uint8_t(Page::Book)];
         const uint8_t i = view.cursor;
-        if (depth) {
-            if (edges & INVENTORY_MENU_LEFT) edges |= INVENTORY_MENU_B;
-            if (edges & INVENTORY_MENU_RIGHT) edges |= INVENTORY_MENU_A;
-        }
-        if (edges & (INVENTORY_MENU_A | INVENTORY_MENU_B)) {
-            const uint8_t access = party ? (player.party[i].occupied() ? 2 : 0) :
-                discovery(i + (worldMenu.feedback ? 128 : 0));
-            if (edges & INVENTORY_MENU_B) {
-                if (!depth) worldMenu.page = uint8_t(party ? Page::Root : Page::Sections);
-                else depth = access == 1 ? 0 : depth - 1;
-            } else if (access == 1) {
-                // Seen creatures can only toggle the Habitat and recruit hint.
-                depth = depth ? 0 : 2;
-            } else if (access) {
-                depth = depth == (party ? 1 : 4) ? 0 : depth + 1;
+        if (edges & INVENTORY_MENU_B) {
+            if (!depth) worldMenu.page = uint8_t(party ? Page::Root : Page::Sections);
+            depth = 0;
+        } else if (!depth && (edges & directions)) {
+            if (!party || !emptyParty()) listViewMove(view, listDelta(edges));
+        } else if (party) {
+            if ((edges & INVENTORY_MENU_A) && player.party[i].occupied()) {
+                if (!depth) depth = 1;
+                else if (i && player.creatureHPs[i]) {
+                    storeMakeLead(player, i);
+                    view.cursor = depth = 0;
+                }
             }
-        } else if (!depth && (edges & directions))
-            listViewMove(view, listDelta(edges));
+        } else if (depth >= 3 && worldMenu.feedback && i < 4 &&
+                   (edges & (INVENTORY_MENU_UP | INVENTORY_MENU_DOWN))) {
+            uint8_t &area = worldMenu.area;
+            if (edges & INVENTORY_MENU_UP) area = area ? area-1 : 6;
+            else area = area == 6 ? 0 : area+1;
+        } else if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT | INVENTORY_MENU_A)) {
+            const uint8_t access = discovery(i + (worldMenu.feedback ? 128 : 0));
+            if (access == 1) depth = 2;
+            else if (access) {
+                if (edges & INVENTORY_MENU_LEFT) depth = depth == 1 ? 4 : depth-1;
+                else if (depth == 4) depth = (edges & INVENTORY_MENU_A) ? 0 : 1;
+                else ++depth;
+            }
+        }
         return true;
     }
     case CollectionPage::Root:
@@ -489,11 +521,22 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
             worldMenu.page = uint8_t(Page::Closed);
         } else if (edges & directions) {
             collectionMenuMove(worldMenu, listDelta(edges));
+            worldMenu.feedback = kFeedbackNone;
         } else if (edges & INVENTORY_MENU_A) {
-            if (worldMenu.view.itemCount) {
-                worldMenu.slotCursor = 0;
+            const uint8_t slot = collectionMenuSelect(worldMenu);
+            if (slot != kNoSlot) {
+                if (partyNumber(slot)) {
+                    worldMenu.feedback = kFeedbackInParty;
+                    return true;
+                }
+                StoreRecord record;
+                storeRead(slot, record);
+                worldMenu.incomingHP = storeInstanceHP(record);
+                FxReadCounter::transitionCurrent();
+                const uint8_t empty = partyNumber(kNoSlot);
+                worldMenu.slotCursor = empty ? empty-1 : 0;
                 worldMenu.feedback = kFeedbackNone;
-                worldMenu.page = static_cast<uint8_t>(CollectionPage::Party);
+                worldMenu.page = uint8_t(Page::Party);
             }
         }
         return true;
@@ -511,14 +554,7 @@ bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
             if (edges & INVENTORY_MENU_DOWN) cursor = kCancel;
         } else if (edges == INVENTORY_MENU_RIGHT) {
             const uint8_t row = worldMenu.view.cursor - worldMenu.view.windowStart;
-            if (!(worldMenu.rowParty & (1u << row)) && !isQuestCompanion(worldMenu.rowId[row])) {
-                StoreRecord record;
-                if (storeRead(worldMenu.rowSlot[row], record)) {
-                    worldMenu.releaseHP = storeInstanceHP(record);
-                    FxReadCounter::transitionCurrent();
-                    cursor = kCancel;
-                }
-            }
+            if (!isQuestCompanion(worldMenu.rowId[row])) cursor = kCancel;
         } else if (edges & INVENTORY_MENU_UP) {
             if (cursor) --cursor;
         } else if (edges & INVENTORY_MENU_DOWN) {

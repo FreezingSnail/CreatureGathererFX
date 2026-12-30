@@ -1613,7 +1613,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 continue;
             }
             // Packet P12 authored battle texts: battle_open is the
-            // lesson-gated three-page teaching body. A hit uses one direct
+            // lesson-gated gathering and initiative tutorial. A hit uses one direct
             // panel, miss and full retain their authored replies.
             if (index == 6) {
                 globals.assert(slot[0],
@@ -1625,8 +1625,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped battle_open guards flag_lesson mask");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped battle_open returns no request");
-                globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+                globals.assert(dialogMenu.dialogCount, static_cast<uint8_t>(4),
                                "shipped battle_open queues its lesson pages");
+                globals.assert(textString(dialogText(3)).find("Higher SPD first") == 0, true,
+                               "shipped battle_open explains initiative");
                 globals.assert(textString(dialogText(0)).find("B opens actions") == 0, true,
                                "shipped battle_open first lesson text");
                 globals.assert(getFlagById(gameState, kFlagLesson), true,

@@ -1,11 +1,16 @@
 #include "../../creature/Creature.hpp"
 #include "BattleMenu.hpp"
-#include "BattleNameCache.hpp"
+#include "BattleScene.hpp"
+#include "../PpGlyph.hpp"
 #include "DuelView.hpp"
 
 #include "../../item/Inventory.hpp"
 #include "../../lib/Blit.hpp"
-#include "../../lib/FxReadCounter.hpp"
+#ifdef TEST
+#include "../../../tst/src/FXDataFake.hpp"
+#else
+#include <ArduboyFX.h>
+#endif
 #include "../../lib/Text.hpp"
 #include "../menu/InventoryMenu.hpp"
 #include "../ModeState.hpp"
@@ -46,7 +51,6 @@ constexpr uint8_t NAV_LEFT = 1u << 5;
 constexpr uint8_t NAV_RIGHT = 1u << 6;
 constexpr uint8_t NAV_UP = 1u << 7;
 
-constexpr uint8_t MENU_PARTY_SLOT_COUNT = 3;
 constexpr uint8_t PARTY_ROWS = 2;
 
 MenuIntent noIntent() { return {MenuIntentKind::None, 0}; }
@@ -110,52 +114,20 @@ int8_t BattleMenu::duelCursor() const {
     return static_cast<int8_t>(cursor_);
 }
 
-// Only the two player bench rows are needed here. Preserve original
-// party slot numbers even when the active or a fainted slot comes first.
+// Switch priority is fixed before the pick. A slow lead risks the hit
+// itself. Otherwise the incoming reserve is the one to preview.
 void BattleMenu::beginParty(const BattleState &state) {
-    ::new (static_cast<void *>(&payload_.party)) PartyPayload;
     PartyPayload &party = payload_.party;
     party.count = 0;
+    party.risk = state.first ? state.active[0].id : 255;
     const uint8_t active = state.activeSlot[0];
-    uint8_t reads = 0;
     for (uint8_t i = 0; i < PARTY_ROWS && i + 1 < state.partyCount[0]; ++i) {
         const BenchSlot &member = state.bench[0][i];
         if (!member.hp) continue;
         const uint8_t row = party.count++;
         party.slots[row] = i + (i >= active);
-        if (member.id < Creature::SPECIES_COUNT) {
-            cacheCreatureName(party.names[row], party.widths[row], member.id);
-            ++reads;
-        } else {
-            party.names[row] = 0;
-            party.widths[row] = 0;
-        }
+        party.members[row] = &member;
     }
-    FxReadCounter::transitionExact(reads);
-    cursor_ = 0;
-    flags_ |= PARTY_READY;
-}
-
-void BattleMenu::beginParty(const battle::BattleView &view) {
-    ::new (static_cast<void *>(&payload_.party)) PartyPayload{};
-    const uint8_t player = static_cast<uint8_t>(battle::Side::Player);
-    const uint8_t activeSlot = view.activeSlot[player];
-    const uint8_t count = view.partyCount[player] > MENU_PARTY_SLOT_COUNT
-                              ? MENU_PARTY_SLOT_COUNT
-                              : view.partyCount[player];
-    uint8_t reads = 0;
-    for (uint8_t slot = 0; slot < count; ++slot) {
-        if (slot == activeSlot || payload_.party.count >= PARTY_ROWS) continue;
-        const battle::PartySummary &summary = view.party[player][slot];
-        if (!summary.alive || summary.hp == 0) continue;
-        const uint8_t row = payload_.party.count++;
-        payload_.party.slots[row] = slot;
-        if (summary.id >= Creature::SPECIES_COUNT) continue;
-        cacheCreatureName(payload_.party.names[row],
-                          payload_.party.widths[row], summary.id);
-        ++reads;
-    }
-    FxReadCounter::transitionExact(reads);
     cursor_ = 0;
     flags_ |= PARTY_READY;
 }
@@ -182,7 +154,7 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
     }
     if (page == PAGE_DUEL_PICK) {
         if (buttons & EDGE_B) {
-            // Every duel offers ITEMS on the B page, so B always opens it.
+            payload_.previous = cursor_;
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) |
                                           PAGE_DUEL_ACTION);
             cursor_ = 0;
@@ -211,7 +183,7 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
     if (page == PAGE_DUEL_ACTION) {
         if (buttons & EDGE_B) {
             flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) | PAGE_DUEL_PICK);
-            cursor_ = 0;
+            cursor_ = payload_.previous;
             return noIntent();
         }
         if (!(buttons & EDGE_A)) return noIntent();
@@ -245,14 +217,9 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
         else if (buttons & (NAV_DOWN | NAV_RIGHT))
             inventoryMenuMoveHeal(picker, bag, 1);
         if (!(buttons & EDGE_A)) return noIntent();
-        const MenuIntent selected = inventoryMenuSelectHeal(picker);
-        if (selected.kind != MenuIntentKind::None) {
-            // An accepted item leaves the page before the concealed interval;
-            // a refused use keeps the pick row visible like an attack refusal.
-            flags_ = static_cast<uint8_t>((flags_ & ~PAGE_MASK) | PAGE_DUEL_PICK);
-            cursor_ = 0;
-        }
-        return selected;
+        // A refusal (including full HP) leaves the explanation and cursor
+        // on this page. An accepted use rebuilds the menu on the next choice.
+        return inventoryMenuSelectHeal(picker);
     }
 
     if (page == PAGE_PARTY) {
@@ -266,7 +233,7 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
             return noIntent();
         }
         if (!(buttons & EDGE_A)) return noIntent();
-        if (cursor_ < count && payload_.party.widths[cursor_] != 0) {
+        if (cursor_ < count) {
             const uint8_t originalSlot = payload_.party.slots[cursor_];
             return intent(MenuIntentKind::SelectParty, originalSlot);
         }
@@ -277,46 +244,33 @@ MenuIntent BattleMenu::update(uint8_t buttons) {
 }
 
 void BattleMenu::draw() const {
-    constexpr uint16_t selectedFrame = 0;
-    constexpr uint16_t normalFrame = 1;
     const uint8_t page = flags_ & PAGE_MASK;
-
-    // The pick row + centre are drawn by the duel scene (it owns the resident
-    // state); the menu only paints the pages it owns.
     if (page == PAGE_DUEL_PICK) return;
-
     if (page == PAGE_DUEL_ITEMS) {
         drawInventoryMenu(modeState.battle.itemPicker, *item::battleInventory());
         return;
     }
-
     if (page == PAGE_DUEL_ACTION) {
-        // Two cursor slots per flag combination. The final combination
-        // has a third slot and leaves x80..127 of the scene undisturbed.
-        const uint8_t rows = actionRowCount(flags_);
         const uint8_t frame = ((flags_ & (ALLOW_GATHER | ALLOW_ESCAPE)) >> 1) + cursor_;
-        Blit::draw(0, rows == 3 ? 40 : 48, rows == 3 ? 80 : 128, rows * 8,
-                   duelActions + (uint16_t(frame) << 8), 0, Blit::OVERWRITE);
+        FX::readDataBytes(duelActions + uint16_t(frame) * 384,
+                          Arduboy2Base::sBuffer + 5 * 128, 384);
         return;
     }
 
-    // The bench picker strip matches the pick row: a black band whose selected
-    // row is a white cell.
-    Blit::fillRectInBounds(0, 48, 128, 16, BLACK);
-
-    if (page == PAGE_PARTY) {
-        for (uint8_t row = 0; row < payload_.party.count; ++row) {
-            if (payload_.party.widths[row] == 0) continue;
-            const uint8_t y = row == 0 ? 48 : 56;
-            if (cursor_ == row) {
-                // White selected cell, dark text; unselected rows are white text
-                // on the black strip, matching the pick row convention.
-                Blit::fillRectInBounds(0, y, 128, 8, WHITE);
-            }
-            drawText(4, y, payload_.party.names[row],
-                     payload_.party.widths[row],
-                     cursor_ == row ? normalFrame : selectedFrame);
-        }
+    const auto &party = payload_.party;
+    if (!party.count) return;
+    BattleScene::nameStrip(party.risk == 255 ? party.members[cursor_]->id : party.risk, 5);
+    for (uint8_t row = 0; row < party.count; ++row) {
+        const auto &m = *party.members[row];
+        BattleScene::nameStrip(1280 + 2 * m.id + (cursor_ == row), 6 + row);
+        const uint8_t y = 49 + row * 8;
+        const uint8_t x = PpGlyph::number(73, y, m.hp);
+#ifdef __AVR__
+        PpGlyph::run(x, y, 256 + m.maxHp);
+#else
+        PpGlyph::draw(x, y, 0b001001010100100);
+        PpGlyph::number(x + 4, y, m.maxHp);
+#endif
     }
 }
 

@@ -43,21 +43,22 @@ static void boxPreviewDevice(FxTest &test) {
     test.expectEq(LureZone::pickerCount(), static_cast<uint8_t>(2),
                   F("device preview lists both stacks"));
     // Bounded native framebuffer geometry for the picker page: prompt row,
-    // two rows at y12/y21 with a count at x1 and a single name at x17. Unused
+    // two rows at y8/y16 with a count at x1 and a single name at x17. Unused
     // rows/footer region below the drawn rows stay clear.
     LureZone::drawOverlay();
     test.expectEq(regionPixelLit(0, 0, 45, 8), true,
                   F("PICKER FRAMEBUFFER prompt row lit"));
-    test.expectEq(regionPixelLit(1, 12, 16, 20), true,
+    test.expectEq(regionPixelLit(1, 8, 16, 16), true,
                   F("PICKER FRAMEBUFFER row0 count lit"));
-    test.expectEq(regionPixelLit(17, 12, 97, 20), true,
+    test.expectEq(regionPixelLit(17, 8, 97, 16), true,
                   F("PICKER FRAMEBUFFER row0 label lit"));
-    test.expectEq(regionPixelLit(1, 21, 16, 29), true,
+    test.expectEq(regionPixelLit(1, 16, 16, 24), true,
                   F("PICKER FRAMEBUFFER row1 count lit"));
-    test.expectEq(regionPixelLit(17, 21, 97, 29), true,
+    test.expectEq(regionPixelLit(17, 16, 97, 24), true,
                   F("PICKER FRAMEBUFFER row1 label lit"));
-    test.expectEq(regionPixelLit(0, 30, 128, 64), false,
-                  F("PICKER FRAMEBUFFER rows/footer below count stay clear"));
+    test.expectEq(regionPixelLit(0, 24, 128, 48), false,
+                  F("PICKER FRAMEBUFFER unused rows stay clear"));
+    test.expectEq(regionPixelLit(0,48,128,56),true,F("picker advertises preview and spend"));
     LureZone::pickerInput(LureZone::PICKER_BTN_DOWN); // water stack (id 3)
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.expectEq(static_cast<uint8_t>(LureZone::boxPage()),
@@ -103,6 +104,8 @@ static void boxPreviewDevice(FxTest &test) {
                   F("FRAMEBUFFER PIXEL ASSERT confirm cost header lit"));
     test.expectEq(regionLit(0, 12, 90, 20), true,
                   F("FRAMEBUFFER PIXEL ASSERT confirm selected row lit"));
+    test.expectEq(regionPixelLit(2,27,96,33),true,F("confirm shows opening move"));
+    test.expectEq(regionPixelLit(0,34,128,40),false,F("confirm hides other candidates"));
     test.expectEq(regionLit(0, 56, 60, 64), true,
                   F("FRAMEBUFFER PIXEL ASSERT confirm footer lit"));
     LureZone::pickerInput(LureZone::PICKER_BTN_B);

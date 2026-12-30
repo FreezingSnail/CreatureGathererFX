@@ -130,6 +130,11 @@ void test_arena(FxTest &test) {
     rngSeed(109);
     enter(test);
     edge(test, MENU_EDGE_A);
+    // Reverse from zero wraps, and the opposite direction undoes it.
+    edge(test, LEFT_BUTTON);
+    edge(test, RIGHT_BUTTON);
+    edge(test, DOWN_BUTTON);
+    edge(test, UP_BUTTON);
     for (uint8_t i = 0; i < 3; ++i) {
         page(test);
         // Frequency row 128 shares two species with the first draft.
@@ -146,14 +151,20 @@ void test_arena(FxTest &test) {
     test.expectEq(state.trainerId == 128 && state.active[1].id == offers[2] &&
                   state.bench[1][0].id == offers[0], true, F("two duplicates offered"));
     const uint8_t incoming = state.bench[1][1].id;
-    const uint8_t moves = state.moveUsesSpent[1][2];
+    const uint8_t moves = state.bench[1][1].attackMask;
     FxReadCounter::resetFrame();
     tower::finishBattle(battle::Outcome::Win);
     test.expectEq(cleanFrame() && gameState.state == GameState_t::ARENA,
                   true, F("trade offer reads"));
     page(test);
     edge(test, MENU_EDGE_A);
+    page(test);
+    uint8_t footer[5]; // "on" begins in an otherwise blank action gap
+    memcpy(footer, Arduboy2Base::sBuffer + 896 + 43, sizeof(footer));
     edge(test, MENU_EDGE_A); // duplicate opponent must not enter Give
+    page(test);
+    test.expectEq(memcmp(footer, Arduboy2Base::sBuffer + 896 + 43, sizeof(footer)) != 0,
+                  true, F("duplicate explained"));
     edge(test, MENU_EDGE_A);
     test.expectEq(gameState.state == GameState_t::ARENA && !tower::battleActive(),
                   true, F("duplicate refused"));
@@ -162,8 +173,9 @@ void test_arena(FxTest &test) {
     edge(test, MENU_EDGE_B);
     test.expectEq(gameState.state == GameState_t::ARENA && player.party[1].id == offers[1],
                   true, F("trade cancelled"));
-    chooseOpponent(test, 2);
-    edge(test, DOWN_BUTTON);
+    edge(test, MENU_EDGE_A); // Give backed up to Take, preserving slot 2
+    edge(test, UP_BUTTON);   // wrap to the third member
+    edge(test, LEFT_BUTTON); // return to the second member
     edge(test, MENU_EDGE_A);
     test.expectEq(tower::battleActive() && player.party[0].id == offers[0] &&
                   player.party[1].id == incoming && player.party[1].level == 24 &&

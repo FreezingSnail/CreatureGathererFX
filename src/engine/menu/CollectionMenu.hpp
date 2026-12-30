@@ -24,9 +24,9 @@ struct CollectionMenu {
     uint8_t rowSlot[4];
     uint8_t rowId[4];
     uint8_t rowLevel[4];
-    uint8_t rowParty;  // bit N marks visible row N as a party instance
+    uint8_t area;      // shared box and wild source region
     uint8_t page;
-    union { uint8_t rootCursor; uint8_t releaseHP; };
+    union { uint8_t rootCursor; uint8_t incomingHP; };
     uint8_t slotCursor;
     uint8_t choiceSlot;
     uint8_t choiceParty;
@@ -72,7 +72,7 @@ void collectionMenuWorldDraw(const item::Inventory &inv);
 CollectionPage collectionMenuWorldPage();
 CollectionChoice collectionMenuWorldChoice();
 // Consume a choice confirmed on the party-slot page. Runs only from the WORLD
-// update: an already-assigned instance reports InParty without mutation;
+// update: an assigned instance is blocked in the list before confirmation;
 // otherwise the outgoing member's current HP is mirrored to its own record
 // first, then the selected record is assigned with its encoded HP, and only
 // after the assignment is published is the one live party member rebuilt.

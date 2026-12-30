@@ -3,26 +3,30 @@
     "name": "Fishing rod",
     "flag": "zzz_tools_rod",
     "art": "rod",
-    "note": "Cast at the jetty with Sponge."
+    "note": "Cast at the jetty with Sponge.",
+    "hint": "Sponge at jetty"
   },
   {
     "name": "Ancient hook",
     "flag": "zzz_tools_hook",
     "art": "hook",
-    "note": "Orchard inlet. Bring the rod and Tooth or Pearl."
+    "note": "Orchard inlet. Bring the rod and Tooth or Pearl.",
+    "hint": "Orchard inlet"
   },
   {
     "name": "Fossil brush",
     "flag": "zzz_tools_brush",
     "art": "204-fossil-brush",
-    "note": "Try Acorn at Exposed Roots in Orchard Hills."
+    "note": "Try Acorn at Exposed Roots in Orchard Hills.",
+    "hint": "Exposed Roots"
   },
   {
     "name": "Tobin parcel",
     "flag": "zzzzzzz_favor_packet",
     "art": "parcel",
     "note": "Ask Gil at the mill for wax.",
-    "hide": "zzz_cider_gil"
+    "hide": "zzz_cider_gil",
+    "hint": "Gil at the mill"
   },
   {
     "name": "Sealed parcel",
@@ -30,158 +34,184 @@
     "art": "parcel",
     "note": "Deliver to Weaver Gia in Huskfield.",
     "need": "zzz_cider_gil",
-    "hide": "zzzzzzz_favor_sap"
+    "hide": "zzzzzzz_favor_sap",
+    "hint": "Weaver Gia"
   },
   {
     "name": "Spore envelope",
     "flag": "zzzzzzz_favor_letter",
     "art": "parcel",
     "note": "Take to Miri in Dewcap via Odo at the ford.",
-    "hide": "zzzzzzz_favor_spores"
+    "hide": "zzzzzzz_favor_spores",
+    "hint": "Odo then Miri"
   },
   {
     "name": "Amber apple",
     "flag": "zzz_cider_apple",
     "art": "177-amber-apple",
-    "note": "Show Gil at the mill for Caramel."
+    "note": "Show Gil at the mill for Caramel.",
+    "hint": "Gil at the mill"
   },
   {
     "name": "Caramel",
     "flag": "zzz_cider_caramel",
     "art": "068-sugarglass",
     "note": "Face the fir by the basket west of the mill.",
-    "hide": "zzz_cider_sugar"
+    "hide": "zzz_cider_sugar",
+    "hint": "Fir by basket"
   },
   {
     "name": "Moon cutting",
     "flag": "zzzz_moon_cutting",
     "art": "149-moonbloom",
-    "note": "Show Soli and Lio Penn. You keep the stem."
+    "note": "Show Soli and Lio Penn. You keep the stem.",
+    "hint": "Soli / Lio Penn"
   },
   {
     "name": "Echo pearl",
     "flag": "zzzzz_voice_pearl",
     "art": "181-echo-pearl",
-    "note": "Tell Pax at Fossil Grotto."
+    "note": "Tell Pax at Fossil Grotto.",
+    "hint": "Pax at Grotto"
   },
   {
     "name": "Bay stamp",
     "flag": "wind_stamp",
     "art": "175-bay-route-stamp",
-    "note": "Optional. See Fay with all four stamps and the island badge."
+    "note": "Optional. See Fay with all four stamps and the island badge.",
+    "hint": "Fay: 4 stamps"
   },
   {
     "name": "River stamp",
     "flag": "zzzzzz_story_river",
     "art": "178-river-route-stamp",
-    "note": "The ford is safe. Issued near Dewcap Club."
+    "note": "The ford is safe. Issued near Dewcap Club.",
+    "hint": "Dewcap Club"
   },
   {
     "name": "Market stamp",
     "flag": "zzzzzz_story_market",
     "art": "179-market-route-stamp",
-    "note": "Issued at Market City."
+    "note": "Issued at Market City.",
+    "hint": "Market City"
   },
   {
     "name": "Seed Bank stamp",
     "flag": "zzzzzz_story_seed",
     "art": "180-crystal-stamp",
-    "note": "Issued by Crystal Club on B3."
+    "note": "Issued by Crystal Club on B3.",
+    "hint": "Crystal Club B3"
   },
   {
     "name": "Old Compass",
     "flag": "zzzzzzzzzzz_museum_compass",
     "art": "159-tarnished-compass",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Crystal Feather",
     "flag": "zzzzzzzzzzz_museum_feather",
     "art": "160-crystal-feather",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Petrified Seed",
     "flag": "zzzzzzzzzzz_museum_seed",
     "art": "161-petrified-seed",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Ancient Fang",
     "flag": "zzzzzzzzzzz_museum_fang",
     "art": "162-ancient-fang",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Forgotten Idol",
     "flag": "zzzzzzzzzzz_museum_idol",
     "art": "163-forgotten-idol",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Star Fragment",
     "flag": "zzzzzzzzzzz_museum_fragment",
     "art": "164-star-fragment",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Pocketwatch",
     "flag": "zzzzzzzzzzz_museum_watch",
     "art": "165-collectors-pocketwatch",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Gathering Bell",
     "flag": "zzzzzzzzzzz_museum_bell",
     "art": "166-original-gathering-bell",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Lighthouse Lens",
     "flag": "signal_bell",
     "art": "167-lighthouse-lens",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Heartseed",
     "flag": "heartseed",
     "art": "168-heartseed",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Bay Crest",
     "flag": "shellstone_complete",
     "art": "169-shellstone-crest",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Harvest Emblem",
     "flag": "huskfield_complete",
     "art": "170-harvest-emblem",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Spore Medallion",
     "flag": "dewcap_complete",
     "art": "171-spore-medallion",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Reliquary Crown",
     "flag": "reliquary_complete",
     "art": "172-reliquary-crown",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Crystal Emblem",
     "flag": "crystal_complete",
     "art": "173-crystal-insignia",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   },
   {
     "name": "Fossil Seal",
     "flag": "fossil_complete",
     "art": "174-fossil-seal",
-    "note": "Recorded at the museum."
+    "note": "Recorded at the museum.",
+    "hint": "Museum record"
   }
 ]

@@ -66090,7 +66090,7 @@
    "id": 16,
    "x": 81,
    "y": 73,
-   "script": "on face; say {Rest house west.|Look for a cross.|GATHER in grass.|KEEP at west box.|Collection is NE|of that box.};"
+   "script": "on face; say {Rest house west.|Look for a cross.|GATHER in grass.|KEEP at west box.|Collection is NE|of that box.|Bring a second pal|to take on Pip.};"
   },
   {
    "id": 20,
@@ -66102,7 +66102,7 @@
    "id": 21,
    "x": 0,
    "y": 1,
-   "script": "on battle_open; if flag_lesson stop; set flag_lesson; say {B opens actions.|A picks GATHER.}; say {Your foe replies.|GATHER may miss.}; say {Keep bait even if|you flee or lose.}; stop;"
+   "script": "on battle_open; if flag_lesson stop; set flag_lesson; say {B opens actions.|A picks GATHER.|Foe can hit you.|GATHER may miss.|Keep bait even if|you flee or lose.|Higher SPD first.|Ties take turns.}; stop;"
   },
   {
    "id": 22,
@@ -66312,7 +66312,7 @@
    "id": 92,
    "x": 37,
    "y": 97,
-   "script": "on face; say {Wild wins train|every live pal.|GATHER keeps bait|even on a loss.};"
+   "script": "on face; say {Wild wins train|every live pal.|GATHER keeps bait|even on a loss.|A plus helps vs|their body type.|Their move could|still beat yours.};"
   },
   {
    "id": 93,
@@ -68676,7 +68676,7 @@
    "id": 580,
    "x": 192,
    "y": 25,
-   "script": "on face; say {Beat Pip. Fire or|Earth beats Plant.|Step on the medal|by the west hedge.};"
+   "script": "on face; say {Bring two pals.|Pip uses Plant.|Try Fire or Earth.|Win the duel then|step on the medal|by the west hedge.};"
   },
   {
    "id": 581,
@@ -68952,7 +68952,7 @@
    "id": 626,
    "x": 220,
    "y": 45,
-   "script": "on face; say {Beat Iris & Joss.|Rings warp. Flip|both for gems.|Then flip back.};"
+   "script": "on face; say {Beat Iris & Joss.|Rings warp. Flip|both for gems.|Then flip back.|For the captain,|lead with Earth.};"
   },
   {
    "id": 627,
@@ -69942,7 +69942,7 @@
    "id": 791,
    "x": 61,
    "y": 189,
-   "script": "on face; if !flag_crystal_complete say {I can see the|captain from here|in six mirrors.}; if flag_crystal_complete say {I saw you win|six times!|Same match, mind.};"
+   "script": "on face; if !flag_crystal_complete say {I see the captain|in six mirrors.|Try an Earth move.|At the Crystal box|a Sponge can lure|Zap. Train it up.}; if flag_crystal_complete say {I saw you win|six times!|Same match, mind.};"
   },
   {
    "id": 792,

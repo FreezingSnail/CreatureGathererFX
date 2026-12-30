@@ -17,8 +17,7 @@ void beginTrainer(BattleState &state, uint8_t opponentId);
 // Shared active-combatant import for production setup and simulator fixtures.
 void copyCreature(Combatant &destination, const Creature &source, uint8_t hp);
 
-// Switch by original party slot and emit a separate transition result.
-bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
-                 bool forced, ActionResult &out);
+// Activate a living reserve by original party slot, using the resident team.
+void applySwitch(BattleState &state, uint8_t side, uint8_t target);
 
 } // namespace battle

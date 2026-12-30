@@ -6,6 +6,7 @@
 #include "../../fxdata.h"
 #include "../draw.h"
 #include <Arduboy2.h>
+#include <string.h>
 #include <ArduboyFX.h>
 #include "../battle/BattlePanels.hpp"
 #include "../battle/DuelView.hpp"
@@ -23,16 +24,33 @@ void DialogMenu::drawPopMenu() {
     if (!peek()) return;
     const uint16_t report = pageIndex[0];
     if (report & 0x8000u) {
-        // The dialogue queue blocks party edits until the last report closes.
-        // Use the committed slot so duplicate species keep distinct levels.
-        extern Player player;
-        const uint8_t slot = (report >> 13) & 3;
         const uint8_t frame = (report >> 11) & 15;
-        FX::readDataBytes(xpPanels + uint24_t(frame) * kPanelBytes,
-                          Arduboy2Base::sBuffer + kPanelFirstPage * 128u, kPanelBytes);
-        if ((frame & 3) == 3) return; // No per-member values on summary panels.
-        Blit::draw(80, 45, 20, 8, xpAmounts, report & 0x7ff, Blit::OVERWRITE);
-        PpGlyph::number(44, 53, player.party[slot].level);
+        const uint8_t kind = frame & 3;
+        uint8_t *panel = Arduboy2Base::sBuffer + kPanelFirstPage * 128u;
+        if (kind == 3) {
+            FX::readDataBytes(xpPanels + uint16_t(frame) * kPanelBytes, panel, kPanelBytes);
+            return;
+        }
+        extern Player player;
+        constexpr uint24_t rows = xpPanels + 12 * kPanelBytes;
+        const uint8_t count = visibleCount();
+        if (count < 3) memset(panel, 0, kPanelBytes);
+        for (uint8_t i = 0; i < count; ++i) {
+            const uint16_t entry = pageIndex[i];
+            const uint8_t slot = (entry >> 13) & 3;
+            const auto &member = player.party[slot];
+            const uint16_t id = slot * 128u + member.id;
+            FX::readDataBytes(rows + (uint24_t(id) << 7), panel, 128);
+            const uint8_t y = 41 + i * 8;
+            Blit::draw(89, y, 20, 6, xpAmounts, entry & 0x7ff, Blit::OVERWRITE);
+            PpGlyph::number(116, y, member.level);
+            panel += 128;
+            if (kind) {
+                const uint8_t special = (kind - 1) * 32 + newMoves[slot];
+                FX::readDataBytes(rows + 3UL * 128 * 128 + (uint16_t(special) << 8),
+                                  panel, 256);
+            }
+        }
         return;
     }
     const uint24_t address =
@@ -42,6 +60,6 @@ void DialogMenu::drawPopMenu() {
     FX::readDataBytes(address,
                       Arduboy2Base::sBuffer + kPanelFirstPage * 128u,
                       kPanelBytes);
-    if (pageIndex[0] >= BattlePanels::Hit)
+    if (report >= BattlePanels::Hit && report < BattlePanels::Recovery)
         PpGlyph::number(56, 53, duel::drawLureCache().count);
 }

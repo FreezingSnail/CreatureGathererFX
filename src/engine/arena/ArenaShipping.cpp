@@ -20,8 +20,11 @@ namespace arena {
 namespace shipping {
 namespace {
 
-// The first eight values index the pre-rendered Market Tower pages.
-enum Phase : uint8_t { Draft, Take, Give, Finished, Win, OwnWin, Lobby, NeedParty, Off, Fight, OwnFight };
+// Six species banks precede the five ordinary pages in tower.rs.
+enum Phase : uint8_t {
+    Draft, Second, Third, Take, Duplicate, Give,
+    Finished, Win, OwnWin, Lobby, NeedParty, Off, Fight, OwnFight
+};
 constexpr uint8_t firstTrainer = 122; // checked by the tower data compiler
 uint8_t phase, cursor, streak, rival;
 uint8_t ids[6];
@@ -65,7 +68,12 @@ void request(uint8_t) {
 void update(uint8_t edges) {
     if (!edges) return;
     if (edges & MENU_EDGE_B) {
-        if (phase == Give || phase == Take) {
+        if (phase == Give) {
+            phase = Take;
+            cursor = rival;
+            return;
+        }
+        if (phase == Take || phase == Duplicate) {
             menu(Win);
             return;
         }
@@ -89,40 +97,46 @@ void update(uint8_t edges) {
     }
     if (edges & MENU_EDGE_A) {
         if (phase == Give) {
-            rent(cursor, rival);
+            rent(cursor, ids[rival]);
             start();
             return;
         }
         const uint8_t id = ids[cursor];
-        if (phase == Take) {
+        if (phase >= Take) {
             for (uint8_t i = 0; i < 3; ++i)
-                if (player.party[i].id == id) return;
-            rival = id; // the defeated row is no longer needed
+                if (player.party[i].id == id) {
+                    phase = Duplicate;
+                    return;
+                }
+            rival = cursor; // restore Take focus if Give is canceled
             menu(Give);
             return;
         }
-        // During the draft, streak counts picks. Remove each chosen card
-        // by moving the last available card into its place.
-        rent(streak, id);
-        ids[cursor] = ids[5 - streak];
-        if (++streak == 3) {
-            streak = 0;
-            start();
-            return;
-        }
+        // Slide the next card under the cursor. A never also scrolls.
+        rent(phase, id);
+        for (uint8_t i = cursor; i < 5; ++i) ids[i] = ids[i + 1];
+        if (cursor == 5 - phase) cursor = 0;
+        if (++phase == Take) start();
+        return;
     }
-    const uint8_t count = phase == Draft ? 6 - streak : 3;
-    if (++cursor >= count) cursor = 0;
+    if (phase == Duplicate) phase = Take;
+    const uint8_t count = phase < Take ? 6 - phase : 3;
+    if (edges & (UP_BUTTON | LEFT_BUTTON)) {
+        if (!cursor) cursor = count;
+        --cursor;
+    } else if (++cursor >= count) cursor = 0;
 }
 
 void draw() {
-    drawMenuFrame(Tower::pages, phase);
-    PpGlyph::number(105, 4, streak);
+    uint16_t frame = 6 * 128 + phase - Finished;
+    uint8_t number = streak;
     if (phase <= Give) {
         const uint8_t id = phase == Give ? player.party[cursor].id : ids[cursor];
-        FX::readDataBytes(Tower::species + (static_cast<uint16_t>(id) << 7),
-                          Arduboy2Base::sBuffer + 384, 128);
+        frame = static_cast<uint16_t>(phase) * 128 + id;
+        number = cursor + 1;
     }
+    drawMenuFrame(Tower::species, frame);
+    PpGlyph::number(105, 4, number);
 }
 
 void finishBattle(battle::Outcome outcome) {

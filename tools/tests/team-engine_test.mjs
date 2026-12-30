@@ -28,9 +28,9 @@ test('returns reproducible three-creature result with per-side action counts', (
   assert.ok(first.attacks[0] <= first.rounds && first.attacks[1] <= first.rounds);
 });
 
-test('simultaneous KOs advance in original bench order and can end as a draw', () => {
+test('stock simultaneous KOs advance in original bench order and can end as a draw', () => {
   const result = duel(team(1, 0), team(4, 1), rules({power: 100}), {
-    level: 1, seed: 7, policyA: 'tier', policyB: 'tier',
+    timing: 'stock', level: 1, seed: 7, policyA: 'tier', policyB: 'tier',
   });
   assert.equal(result.winner, -1);
   assert.equal(result.rounds, 3);
@@ -66,12 +66,12 @@ test('rejects unsupported team lengths and policies', () => {
   assert.throws(() => duel(team(1, 0), team(4, 1), rules(), {policyA: 'greedy'}), /Unknown policy/);
 });
 
-test('both promoted members can switch together without taking damage',()=>{
+test('stock both promoted members can switch together without taking damage',()=>{
   const trio=team(1,0);
   trio[1].moves=[1];
   trio[2].moves=[2];
   trio[2].mask=4;
-  const result=duel(trio,trio,rules({power:16}),{level:1,swapA:true,swapB:true});
+  const result=duel(trio,trio,rules({power:16}),{level:1,swapA:true,swapB:true,timing:'stock'});
   // Each slot takes two attacks. After the lead KOs the new member switches
   // once on the previous observation and cannot use that observation again.
   assert.equal(result.rounds,7);
@@ -81,7 +81,7 @@ test('both promoted members can switch together without taking damage',()=>{
 });
 
 test('opponent picks against outgoing defense but hits the incoming mask',()=>{
-  const a=team(1,0,2,0,1,4), b=team(4,2);
+  const a=team(1,0,2,0,1,4), b=team(4,2,1,1);
   a[2].moves=[0];
   a[2].mask=2;
   b.forEach(x=>x.moves=[2,0]);
@@ -103,11 +103,11 @@ test('opponent picks against outgoing defense but hits the incoming mask',()=>{
 const live = charts()[0];
 const member = (type, hp, moves = [type]) => ({mask: 1 << type, moves, hp, seed: 0, level: 1});
 
-test('campaign promotes original slots, carries injuries and resolves simultaneous KOs', () => {
+test('campaign cancels the first KO reply and gives the second round to the tied foe', () => {
   const a = [member(0, 0), member(1, 6), member(3, 6)];
   const b = [member(1, 6), member(3, 6)];
   assert.deepEqual(campaignDuel(a, b, live), {
-    winner: -1, rounds: 2, switches: [0, 0], hpA: [0, 0, 0], hpB: [0, 0],
+    winner: 0, rounds: 2, switches: [0, 0], hpA: [0, 5, 6], hpB: [0, 0],
   });
   assert.equal(a[1].hp, 6);
   assert.equal(b[1].hp, 6);
@@ -135,7 +135,7 @@ test('read after first reveal switches to first living counter and takes resiste
 });
 
 test('player tactical switch spends an action and a fainted incoming returns to outgoing', () => {
-  const result = campaignDuel([member(0, 22), member(4, 3)], [member(1, 32)], live, {swapA: true});
+  const result = campaignDuel([member(0, 22), member(4, 3)], [{...member(1, 32), seed: 1}], live, {swapA: true});
   assert.deepEqual(result, {
     winner: 1, rounds: 3, switches: [1, 0], hpA: [0, 0], hpB: [30],
   });
@@ -169,4 +169,21 @@ test('a first-turn draw can succeed before a lethal reply, without attacking', (
   assert.equal(result.gathered,true);
   assert.equal(result.winner,1);
   assert.deepEqual(result.hpB,[20]);
+});
+
+test('campaign speed uses the outgoing seed, not level or injuries, for slow switch KO', () => {
+  const a = [{...member(0, 22), seed: 9, level: 24}, member(4, 3)];
+  const b = [{...member(1, 32), seed: 4}];
+  assert.deepEqual(campaignDuel(a, b, live, {swapA: true}), {
+    winner: 0, rounds: 4, switches: [1, 0], hpA: [0, 2], hpB: [0],
+  });
+});
+
+test('fastWin skips the weak reply even when the foe survives, stock and ordered differ at KO', () => {
+  const a = [member(1, 12)], b = [{...member(3, 22), seed: 1}];
+  for (const [timing, remaining] of [['stock', 10], ['ordered', 11], ['fastWin', 12]]) {
+    const result = campaignDuel(a, b, live, {timing});
+    assert.deepEqual(result.hpA, [remaining]);
+    assert.equal(result.rounds, 2);
+  }
 });

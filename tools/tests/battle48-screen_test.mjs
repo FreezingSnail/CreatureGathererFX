@@ -8,6 +8,7 @@
 // and glyph bitmaps from dist/fxdata-data.bin at the pinned positions and prove
 // the selected/unselected polarities, empty states and terminal messages with
 // no screenshots or device run.
+import { decodePng } from '../creature-sprite-export.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -113,14 +114,6 @@ function drawText(frame, key, x, y, frameIndex = 0) {
   return width;
 }
 
-// drawDuelLabel skips the retained leading blank cell; `visible` is the glyph
-// run without it, and dark selects the inverted frame.
-function drawDuelLabel(frame, key, x, y, visible, dark = false) {
-  const address = addressOf(key) + (dark ? visible + 10 : GLYPH);
-  blit(frame, x, y, visible, 8, address);
-  return visible;
-}
-
 function drawGlyph(frame, x, y, character) {
   if (character === ' ') return;
   assert.ok(character >= '0' && character <= 'z', `glyph ${character} out of range`);
@@ -167,23 +160,9 @@ const longestCreature = () => {
   entries.sort((a, b) => b[1].length - a[1].length);
   return entries[0];
 };
-const assertRectEquals = (actual, expected, x, y, w, h, label) => {
-  for (let row = 0; row < h; row++) {
-    for (let column = 0; column < w; column++) {
-      const pixel = (y + row) * WIDTH + x + column;
-      assert.equal(actual[pixel], expected[pixel],
-        `${label}: pixel ${x + column},${y + row} differs`);
-    }
-  }
-};
-
 // --- pinned table ----------------------------------------------------------
 // Every first-beta label: authored key, x, y, region right edge (inclusive).
 const LABELS = [
-  // Battle action page (3-row wild strip x0..79; 1-row trainer strip x0..127).
-  { key: 'MenuStrings.gather', x: 4, y: 40, right: 80 },
-  { key: 'BattleActionText.items', x: 4, y: 48, right: 80 },
-  { key: 'MenuStrings.escape', x: 4, y: 56, right: 80 },
   // Battle feedback rows (drawLine x2, rows y48/y56, 124 px usable).
   { key: 'BattleFeedbackStrings.battleWin', x: 2, y: 48, right: 126 },
   { key: 'BattleFeedbackStrings.battleDefeat', x: 2, y: 48, right: 126 },
@@ -220,18 +199,6 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(itemNames, /id >= 22/);
   assert.match(itemNames, /lureItemLabels \+ static_cast<uint16_t>\(id\) \* \(2 \* ITEM_LABEL_WIDTH\)/);
   assert.match(read('src/item/ItemNames.hpp'), /ITEM_LABEL_WIDTH = 80;/);
-  const inventory = read('src/engine/menu/InventoryMenu.cpp');
-  const inventoryRows = inventory.match(
-    /uint8_t y = (\d+);\s*for \(uint8_t row = 0; row < kVisibleRows; \+\+row, y \+= (\d+)\) \{\s*if \([^\n]*>= m\.view\.itemCount\)\s*continue;/);
-  assert.ok(inventoryRows, 'compact labels step y and skip absent rows without resetting');
-  assert.deepEqual([0, 1, 2, 3].map((row) =>
-    Number(inventoryRows[1]) + row * Number(inventoryRows[2])), [8, 21, 34, 47],
-    'compact label positions from the stepped loop');
-  assert.match(inventory, /drawText\(17, y, m\.rowName\[row\], item::ITEM_LABEL_WIDTH,\s*selected \? 1 : 0\);/);
-  assert.doesNotMatch(inventory, /drawText\(66, y,/);
-  // Selected row = white name cell (x12..127) carrying the inverted frame.
-  assert.match(inventory, /if \(selected\) Blit::fillRectInBounds\(12, y, 116, 8, WHITE\);/);
-
   // Collection view: rows, 80-px name cell, level/marker gutter, feedback line.
   const collection = read('src/engine/menu/CollectionMenu.cpp');
   const collectionRows = collection.match(
@@ -246,7 +213,7 @@ test('pinned label widths match authored text and source constants', () => {
   assert.doesNotMatch(collection, /fillRectInBounds\(8, y,/);
   assert.match(collection, /kRootItems = 4;/);
   assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor \+ \(audio::isMuted\(\) \? 851 : 0\)\)/);
-  assert.match(collection, /drawMenuFrame\(menuPages, m.feedback\)/);
+  assert.match(collection, /drawMenuFrame\(lurePages, 864 \+ hint\)/);
   // Feedback captions: every hard-coded character count equals the authored
   // string, so a rename cannot silently strip the tail of a message.
   const feedback = read('src/engine/battle/BattleFeedback.cpp');
@@ -284,16 +251,8 @@ test('pinned label widths match authored text and source constants', () => {
     /resultWords|journalLabel/);
   assert.equal(textWidth(authored('LureText.lureTextExpired')), 50);
 
-  // Lure picker literals: every hard-coded width is its authored width.
   const lurePickerView = read('src/engine/world/LureZoneView.cpp');
-  const pickerPins = [
-    /drawText\(0, 0, lureTextPrompt, 45, 0\);/,
-    /drawText\(0, 24, lureTextEmpty, 45, 0\);/,
-    /drawText\(0, 56, lureTextFooter, 65, 0\);/,
-  ];
-  for (const pin of pickerPins) assert.match(lurePickerView, pin);
-  // LS6 flash reclaim: the picker header is always the generic prompt.
-  assert.ok(!lurePickerView.includes('pickerFeedback()'), 'picker header has no feedback branch');
+  assert.match(lurePickerView, /drawMenuFrame\(fieldPages, frame\)/);
   assert.equal(textWidth(authored('LureText.lureTextSet')), 45);
   assert.equal(textWidth(authored('LureText.lureTextPrompt')), 45);
   assert.equal(textWidth(authored('LureText.lureTextEmpty')), 45);
@@ -305,8 +264,6 @@ test('pinned label widths match authored text and source constants', () => {
   assert.match(read('src/engine/world/LureZone.cpp'),
     /bool introActive\(\) \{ return false; \}/);
 
-  // Duel captions and centre/pick labels.
-  const scene = read('src/engine/battle/BattleScene.cpp');
   const stripCaptions = read('fxsprites.toml').split('[strings.duel_hud]')[1]
     .match(/captions = \[([^\]]+)\]/)[1].match(/"([^"]+)"/g).map(s => s.slice(1,-1));
   assert.equal(stripCaptions.length, 17);
@@ -315,50 +272,7 @@ test('pinned label widths match authored text and source constants', () => {
     assert.ok(42 + textWidth(value) <= WIDTH, `${symbol} fits the strip`);
   }
 
-  assert.match(scene, /drawDuelLabel\(48, 41, gather, 30, false\);/);
-  assert.match(scene, /drawDuelLabel\(18, 51, duelVs, 10, false\);/);
-  assert.match(scene, /drawDuelLabel\(48, 41, duelRound, 5, false\);/);
-  assert.equal(authored('DuelText.duelSwap').length * GLYPH, 20, 'SWAP label is 20 px');
-  assert.equal(authored('DuelText.duelWait').length * GLYPH, 20, 'WAIT label is 20 px');
-});
-
-test('battle action page selected and unselected rows', () => {
-  // Three-row gatherable wild: GATHER / ITEMS / ESCAPE in the 80-px strip.
-  const rows3 = ['MenuStrings.gather', 'BattleActionText.items', 'MenuStrings.escape'];
-  for (let cursor = 0; cursor < rows3.length; cursor++) {
-    const frame = frame0();
-    fillRect(frame, 0, 40, 80, 24, 0);
-    for (let row = 0; row < rows3.length; row++) {
-      const y = 40 + row * 8;
-      const selected = row === cursor;
-      if (selected) fillRect(frame, 0, y, 80, 8, 1);
-      drawText(frame, rows3[row], 4, y, selected ? 1 : 0);
-      assert.ok(4 + textWidth(authored(rows3[row])) <= 80,
-        `${rows3[row]} fits the 80-px strip`);
-      // Selected: exactly the inverted frame inside a white cell. Unselected:
-      // exactly the normal frame on the black strip.
-      const expected = frame0();
-      if (selected) fillRect(expected, 0, y, 80, 8, 1);
-      drawText(expected, rows3[row], 4, y, selected ? 1 : 0);
-      assertRectEquals(frame, expected, 0, y, 80, 8, rows3[row]);
-      assert.ok(lit(frame, 4, y, 80 - 4, 8) > 0, `${rows3[row]} paints its row`);
-    }
-    assert.equal(lit(frame, 80, 40, 48, 24), 0, 'three-row strip keeps x80..127 clear');
-    assert.ok(lit(frame, 0, 40, 80, 8) > 0, 'GATHER row paints');
-    assert.ok(lit(frame, 0, 56, 80, 8) > 0, 'ESCAPE row paints');
-  }
-
-  // One-row trainer page: ITEMS only, full 128-px width at y48.
-  const frame = frame0();
-  fillRect(frame, 0, 48, 128, 8, 0);
-  fillRect(frame, 0, 48, 128, 8, 1);
-  drawText(frame, 'BattleActionText.items', 4, 48, 1);
-  const expected = frame0();
-  fillRect(expected, 0, 48, 128, 8, 1);
-  drawText(expected, 'BattleActionText.items', 4, 48, 1);
-  assertRectEquals(frame, expected, 0, 48, 128, 8, 'trainer ITEMS row');
-  assert.equal(lit(frame, 0, 56, 128, 8), 0, 'no ESCAPE row without escape');
-  assert.equal(lit(frame, 0, 40, 128, 8), 0, 'no GATHER row without gather');
+  assert.equal(addressOf('duelActions') - addressOf('duelFooters'), 18 * 256);
 });
 
 test('battle feedback rows and terminal messages', () => {
@@ -395,7 +309,7 @@ function itemRow(frame, id, y, selected) {
   blit(frame, 17, y, 80, 8, addressOf('lureItemLabels') + 160 * id, Number(selected));
 }
 
-test('all 30 packed bag labels, inverted cells and empty bag', () => {
+test('all 30 packed bag labels and inverted cells', () => {
   for (const [id, label] of itemLabels.entries()) {
     const y = 8 + (id % 4) * 13;
     assert.ok(label.length * GLYPH <= 80, `${label} fits the item cell`);
@@ -414,33 +328,77 @@ test('all 30 packed bag labels, inverted cells and empty bag', () => {
     }
   }
 
-  // Empty bag has no rows and no stray pixels.
-  const empty = frame0();
-  assert.equal(litBounds(empty).count, 0, 'empty bag paints no rows');
+});
+
+test('packed bag help, healing subsets, shop prices and named receipts', () => {
+  const panel = id => menuFrame('bagTabs',id);
+  const matchesLabel = (frame,x,y,text) => {
+    const expected = frame0();
+    drawLabel(expected,x,y,text);
+    for (let line=y;line<y+6;line++) {
+      const at=line*128+x, end=at+text.length*GLYPH;
+      assert.deepEqual(frame.slice(at,end),expected.slice(at,end),text);
+    }
+  };
+  matchesLabel(panel(4),19,35,'Ask the town guide');
+  matchesLabel(panel(8),24,24,'No healing items');
+  matchesLabel(panel(16),3,56,'A USE');
+  matchesLabel(panel(17),46,46,'HP FULL');
+  matchesLabel(panel(17),41,56,'Item kept');
+  const keys=JSON.parse(read('data/bag-keys.json'));
+  for(const [i,key] of keys.entries()) {
+    const row=frame0();
+    blit(row,0,0,128,16,addressOf('bagKeys')+3*keys.length,i);
+    assert.ok(key.hint.length<=15);
+    matchesLabel(row,23,9,key.hint.split('/')[0]);
+  }
+  for (let id=3; id<8; id++) {
+    assert.ok(lit(panel(id),0,20,128,40)>0, 'empty tab has guidance');
+    assert.notDeepEqual(panel(id),panel(id-1));
+  }
+  assert.ok(lit(panel(8),0,20,128,44)>0, 'empty healing picker includes help');
+  for (let mask=1; mask<8; mask++) {
+    const count=mask.toString(2).replaceAll('0','').length;
+    for (let row=0; row<count; row++) {
+      const base=8+8*mask+2*row;
+      const partial=panel(base), full=panel(base+1);
+      assert.ok(lit(partial,0,17+row*9,56,8)>200,'selected name is inverted');
+      assert.equal(lit(partial,65,19+row*9,9,5),0,'clear count cell');
+      assert.notDeepEqual(partial, full, 'full HP has its own footer');
+    }
+  }
+  const directory=fx.subarray(addressOf('bagTabs')+72*1024);
+  assert.deepEqual([...directory.subarray(0,4)],[7,4,0,0]);
+  assert.deepEqual([...directory.subarray(20,27)],[5,10,20,5,5,5,5]);
+  matchesLabel(panel(73),3,56,'A BUY');
+  matchesLabel(panel(78),3,56,'Bought Salve');
+  matchesLabel(panel(134),3,56,'Bought Acorn');
+  const receipts=new Set();
+  for(let index=0;index<7;index++){
+    const start=Math.max(0,index-3), y=12+(index-start)*10;
+    const idle=73+4*(3*start+index), bought=panel(idle+1);
+    assert.ok(lit(bought,103,y,20,6)>0,'shop price');
+    assert.equal(lit(bought,71,y,9,6),0,'clear owned count');
+    assert.notDeepEqual(bought,panel(idle),'buy caption changes');
+    receipts.add(bought.slice(56*128,56*128+94).join(''));
+  }
+  assert.equal(receipts.size,7,'receipts identify each item');
 });
 
 test('lure picker, deposit messages and beta ending', () => {
-  // Five fixed-width rows. The footer belongs to the subsequent offers screen.
-  const frame = frame0();
-  drawText(frame, 'LureText.lureTextPrompt', 0, 0);
+  const frame = menuFrame('fieldPages', 133);
+  assert.equal(lit(frame,0,8,128,40),0,'picker keeps five rows clear');
   for (const [row, id] of [6, 9, 14, 19, 21].entries()) {
-    const y = 12 + row * 9;
+    const y = 8 + row * 8;
     itemRow(frame, id, y, row === 0);
-    assert.ok(lit(frame, 17, y, 80, 8) > 0, `${itemLabels[id]} paints`);
+    assert.ok(lit(frame, 17, y, 80, 8) > 0, itemLabels[id]);
     assert.equal(lit(frame, 97, y, 31, 8), 0, 'no second name column');
   }
-  assert.ok(lit(frame, 0, 0, 128, 8) > 0, 'picker prompt paints');
-  assert.equal(lit(frame, 0, 56, 128, 8), 0, 'picker leaves footer clear');
-  drawText(frame, 'LureText.lureTextFooter', 0, 56);
-  assert.ok(lit(frame, 0, 56, 128, 8) > 0, 'offer footer paints');
-
-  // Empty picker: "No Lures" replaces the rows.
-  const empty = frame0();
-  drawText(empty, 'LureText.lureTextEmpty', 0, 24);
-  drawText(empty, 'LureText.lureTextIntroGather', 0, 36);
-  assert.ok(lit(empty, 0, 36, 95, 8) > 0, 'GATHER hint paints');
-  assert.ok(lit(empty, 0, 24, 45, 8) > 0, 'No Lures message paints');
-  assert.equal(lit(empty, 0, 12, 128, 8), 0, 'empty picker draws no row');
+  assert.ok(lit(frame,0,48,128,8)>0,'A PREVIEW and spend reminder');
+  const empty = menuFrame('fieldPages', 133+19);
+  assert.notDeepEqual(empty,menuFrame('fieldPages',133+38),'empty and incompatible hints differ');
+  assert.ok(lit(empty,0,36,95,8)>0, 'GATHER hint paints');
+  assert.equal(lit(empty,0,12,128,8),0,'empty picker draws no row');
 
   // Terminal ending message: 125 px at x2 ends on column 127.
   const ending = frame0();
@@ -453,7 +411,7 @@ test('lure picker, deposit messages and beta ending', () => {
 
 test('station DRAW and confirmation labels start at the raw cart address', () => {
   const view = read('src/engine/world/LureZoneView.cpp');
-  assert.match(view, /drawText\(17, y, labelAddr, item::ITEM_LABEL_WIDTH, frame\)/);
+  assert.match(view, /drawText\(17, y, label, item::ITEM_LABEL_WIDTH,/);
   assert.match(view, /drawText\(0, 56, lureTextFull, 45, 0\)/);
   assert.match(view, /drawReward\(\) - 12 \+ \(draw \? 10 : 0\)/);
   const full = frame0();
@@ -481,9 +439,18 @@ test('station DRAW and confirmation labels start at the raw cart address', () =>
 
 test('visitor marks use the journal eye and check, leaving stock and level slots clear', () => {
   const base = addressOf('lureDrawLabels');
-  const header = frame0();
-  blit(header, 0, 0, 128, 8, base, 21);
-  for (const x of [56, 81]) assert.equal(lit(header, x, 1, 8, 5), 0);
+  const header = menuFrame('fieldPages',476);
+  assert.equal(lit(header,112,1,8,5),0);
+  assert.equal(lit(header,88,8,40,32),0);
+  assert.ok(lit(header,66,41,60,6)>0, 'speed and HP');
+  assert.notDeepEqual(header,menuFrame('fieldPages',477),'selection moves');
+  assert.equal(addressOf('questPages') - addressOf('fieldPages'),980*1024);
+  for(let i=0;i<3;i++){
+    const confirm=menuFrame('fieldPages',461+i);
+    assert.ok(lit(confirm,4,27,100,6)>0,'starter opening move');
+    assert.ok(lit(confirm,66,41,60,6)>0,'starter speed and HP');
+    assert.equal(lit(confirm,0,34,128,6),0,'other choices hidden');
+  }
   for (const [index, label, icon] of [
     [0, 'SEEN', [0, 0x3c, 0x42, 0x99, 0x99, 0x42, 0x3c, 0]],
     [1, 'OWNED', [0, 1, 3, 0x86, 0xcc, 0x78, 0x30, 0]],
@@ -504,33 +471,25 @@ function menuFrame(symbol, index) {
   return frame;
 }
 
-test('packed root cursor, collection feedback, compendium and party backdrops', () => {
+test('packed root cursor, collection hints and release confirmation', () => {
   const root = ['PARTY', 'BAG', 'COMPENDIUM', 'SAVE'];
   const pages = root.map((_, i) => menuFrame('lurePages', i));
   assert.equal(new Set(pages.map(p=>p.toString())).size, root.length);
-  for (const [i, message] of ['', 'ALREADY IN PARTY', 'SAVE NEEDED'].entries()) {
-    const expected = frame0();
-    drawLabel(expected, 0, 0, 'COLLECTION');
-    drawLabel(expected, 0, 56, message);
-    assert.deepEqual(menuFrame('menuPages', i), expected, message || 'empty list');
+  for (const [i, hint] of ['A ASSIGN', 'IN PARTY', 'SAVE NEEDED', 'EMPTY'].entries()) {
+    const actual = menuFrame('lurePages', 864 + i), expected = frame0();
+    drawLabel(expected, 2, 56, hint);
+    drawLabel(expected, 94, 56, 'B BACK');
+    assert.deepEqual(actual.slice(56 * WIDTH), expected.slice(56 * WIDTH), hint);
+    assert.equal(lit(actual, 0, 12, WIDTH, 44), 0, 'room for all four list rows');
   }
-  const book = frame0();
-  drawLabel(book, 0, 0, 'OWNED');
-  drawLabel(book, 52, 0, `OF ${JSON.parse(read('data/json/creatures.json')).length}`);
-  drawLabel(book, 0, 56, 'S SEEN O OWNED C HELD');
-  assert.deepEqual(menuFrame('menuPages', 3), book, 'compendium');
-  const party = frame0();
-  drawLabel(party, 0, 0, 'PARTY    DOWN TO RELEASE');
-  for (let slot = 0; slot < 3; slot++)
-    drawGlyph(party, 8, 12 + slot * 14, String(slot + 1));
-  drawLabel(party, 0, 54, 'IN');
-  assert.deepEqual(menuFrame('menuPages', 4), party, 'party');
-  const release = frame0();
-  drawLabel(release, 0, 0, 'RELEASE THIS CREATURE?');
-  drawLabel(release, 0, 14, 'LEAVES YOUR COLLECTION');
-  drawLabel(release, 0, 24, 'STAYS IN THE COMPENDIUM');
-  drawLabel(release, 0, 38, 'A RELEASE    B CANCEL');
-  assert.deepEqual(menuFrame('menuPages', 5), release, 'release confirmation');
+  const cancel = menuFrame('lurePages', 855), release = menuFrame('lurePages', 856);
+  assert.ok(lit(cancel, 29, 54, 70, 10) > lit(release, 29, 54, 70, 10));
+  assert.ok(lit(release, 29, 43, 70, 10) > lit(cancel, 29, 43, 70, 10));
+  for (const page of [cancel, release]) {
+    assert.equal(lit(page, 0, 0, WIDTH, 16), 0, 'room for incoming partner header');
+    assert.equal(lit(page, 37, 31, 12, 5), 0, 'live slot number');
+    assert.ok(lit(page, 64, 31, 55, 6) > 0, 'irreversible release warning');
+  }
   for (const [i, label] of ['EMPTY', 'USED'].entries()) {
     const actual = frame0(), expected = frame0();
     blit(actual, 0, 0, 25, 8, addressOf('menuPages') + 6 * 1024 + i * 25);
@@ -540,7 +499,7 @@ test('packed root cursor, collection feedback, compendium and party backdrops', 
 
   // List: longest name in the 80-px inverted cell, level and P outside it.
   const [longestKey, longestName] = longestCreature();
-  const list = menuFrame('menuPages', 0);
+  const list = menuFrame('lurePages', 864);
   drawGlyph(list, 0, 12, '>');
   fillRect(list, 8, 12, 80, 8, 1);
   drawText(list, longestKey, 8, 12, 1);
@@ -614,7 +573,7 @@ test('field previews match every front sprite, name and choice in the packed car
   }
 });
 
-test('illustrated bag has 30 zoom cards with the corresponding file-backed notes', () => {
+test('illustrated bag has 30 zoom cards with healing instructions and file-backed notes', () => {
   const art = addressOf('lureItemLabels') + 30 * 160;
   assert.equal(addressOf('menuPages') - art, 47104);
   const notes = (type) => read('data/text/' + type + '-flavor.md')
@@ -630,6 +589,21 @@ test('illustrated bag has 30 zoom cards with the corresponding file-backed notes
     assert.equal(lit(frame, 113, 2, 8, 5), 0, 'room for the live count');
     const expected = frame0();
     let x = 52, y = 25;
+    if (i >= 22 && i <= 24) {
+      drawLabel(expected, 52, 25, 'B then Items');
+      drawLabel(expected, 52, 33, 'Foe can hit');
+      for (let row = 25; row < 39; row++) {
+        const start = row * WIDTH + 52, len = row < 33 ? 60 : 55;
+        assert.deepEqual(frame.slice(start, start + len), expected.slice(start, start + len));
+      }
+      y += 16;
+      let n = 0, width = 0;
+      for (const word of words) {
+        if (width + word.length > 15) { n++; width = 0; }
+        width += word.length + 1;
+      }
+      if (n >= 3) continue; // A longer note cannot fit after the two instructions.
+    }
     for (const word of words) {
       if (x + word.length * GLYPH > WIDTH) { x = 52; y += 8; }
       for (const ch of word) {
@@ -646,59 +620,114 @@ test('illustrated bag has 30 zoom cards with the corresponding file-backed notes
   }
 });
 
-test('every baked action panel matches its legacy text and selection', () => {
-  for (let flags = 0; flags < 4; ++flags) {
-    const labels = [];
-    if (flags & 1) labels.push('MenuStrings.gather');
-    labels.push('BattleActionText.items');
-    if (flags & 2) labels.push('MenuStrings.escape');
-    const width = labels.length === 3 ? 80 : 128;
-    const y = labels.length === 3 ? 40 : 48;
-    for (let cursor = 0; cursor < labels.length; ++cursor) {
-      const expected = frame0(), actual = frame0();
-      fillRect(expected, 0, y + 8 * cursor, width, 8, 1);
-      labels.forEach((name, i) => drawText(expected, name, 4, y + 8 * i, +(i === cursor)));
-      blit(actual, 0, y, width, labels.length * 8,
-        addressOf('duelActions') + 256 * (flags * 2 + cursor));
-      assert.deepEqual(actual, expected, `actions ${flags}/${cursor}`);
-    }
+// Build 128-pixel page rows from the source images, independently of the
+// cart's trimmed font, packed icon masks and pre-rendered strips.
+const png = file => decodePng(fs.readFileSync(path.join(repo, 'images', file)));
+const font = png('ArduFont_5x6.png'), icons = png('DuelIcons_8x8.png');
+const chart = fs.readFileSync(path.join(repo, 'data/duelchart.bin'));
+const types = ['Spirit', 'Water', 'Earth', 'Fire', 'Plant'];
+
+function ink(row, x, label, end = WIDTH) {
+  assert.ok(Number.isInteger(x) && x >= 0 && x + GLYPH * label.length <= end,
+    `${label} overflows x${x}..${end - 1}`);
+  for (const ch of label) {
+    const start = ch.charCodeAt(0) * GLYPH;
+    assert.ok(start + GLYPH <= font.width);
+    for (let col = 0; col < GLYPH; col++, x++)
+      for (let y = 0; y < font.height; y++)
+        if (font.pixels[4 * (y * font.width + start + col)]) row[x] ^= 2 << y;
   }
+}
+
+function icon(row, x, index) {
+  for (let y = 0; y < 8; y++)
+    for (let col = 0; col < 8; col++) {
+      const p = 4 * (index * 64 + y * 8 + col);
+      if (!icons.pixels[p + 3]) continue;
+      if (icons.pixels[p]) row[x + col] |= 1 << y;
+      else row[x + col] &= ~(1 << y);
+    }
+}
+
+test('duel strip sources, on-device dimensions and B MORE navigation', () => {
+  assert.deepEqual([font.width, font.height], [123 * GLYPH, 6]);
+  assert.deepEqual([icons.width, icons.height], [8, 14 * 8]);
+  assert.equal(chart.length, 25);
+  assert.ok(chart.every(v => v <= 2));
+  assert.deepEqual(fx.subarray(addressOf('duelChartFixture'), addressOf('duelIcons')), chart);
+  assert.equal(addressOf('duelChoices') - addressOf('duelActions'), 9 * 384);
+  assert.equal(addressOf('trainerReplies') - addressOf('duelChoices'), 30 * 64 * 6 * 256);
+  assert.ok(addressOf('trainerReplies') <= Math.min(fx.length, 0x1000000));
+  const scene = read('src/engine/battle/BattleScene.cpp');
+  const menu = read('src/engine/battle/BattleMenu.cpp');
+  assert.match(scene, /duelChoices \+ \(uint24_t\(row\) << 8\),\s*Arduboy2Base::sBuffer \+ 6 \* 128, 256/);
+  assert.match(menu, /duelActions \+ uint16_t\(frame\) \* 384,\s*Arduboy2Base::sBuffer \+ 5 \* 128, 384/);
+  assert.match(menu, /NAV_LEFT \| NAV_UP[\s\S]*?--cursor_[\s\S]*?NAV_RIGHT \| NAV_DOWN[\s\S]*?\+\+cursor_/);
+  assert.match(menu, /if \(page == PAGE_DUEL_PICK\) \{\s*if \(buttons & EDGE_B\) \{\s*payload_\.previous = cursor_;[^;]*PAGE_DUEL_ACTION\);\s*cursor_ = 0;/);
+  assert.match(menu, /if \(page == PAGE_DUEL_ACTION\) \{\s*if \(buttons & EDGE_B\) \{[^;]*PAGE_DUEL_PICK\);\s*cursor_ = payload_\.previous;/);
 });
 
-test('every baked choice strip matches the old move, marker, swap and wait geometry', () => {
-  const chart = addressOf('duelChartFixture'), icons = addressOf('duelIcons') + 4;
-  const win = (move, type) => fx[chart + move * 5 + type];
-  const strips = addressOf('duelChoices');
-  assert.ok(strips + 30 * 64 * 6 * 256 <= Math.min(fx.length, 0x1000000));
-  for (let first = 0; first < 5; ++first) {
-    for (let second = -1; second < 5; ++second) {
-      for (let mask = 0; mask < 64; ++mask) {
-        const types = [0, 1, 2, 3, 4].filter(t => mask & (1 << t));
-        const count = Math.max(1, types.length) + Number(!!(mask & 32));
-        const w = 120 / count;
-        for (let cursor = 0; cursor < count; ++cursor) {
-          const expected = frame0(), actual = frame0();
-          for (let i = 0; i < count; ++i) {
-            const x = 4 + i * w, selected = i === cursor;
-            if (selected) fillRect(expected, x, 48, w - 2, 14, 1);
-            if (i < types.length) {
-              const t = types[i], base = selected ? 7 : 0;
-              blit(expected, x + (w - 10) / 2, 50, 8, 8, icons, base + t, true);
-              const mods = [win(t, first)];
-              if (second >= 0) mods.push(win(t, second));
-              const marker = mods.includes(2) ? 5 : mods.includes(0) ? 6 : null;
-              if (marker) blit(expected, x + w - 10, 50, 8, 8, icons, base + marker, true);
-            } else {
-              const swap = (mask & 32) && i === types.length;
-              drawDuelLabel(expected, swap ? 'DuelText.duelSwap' : 'DuelText.duelWait',
-                x + (w - 22) / 2, 53, 20, selected);
+test('every wild and trainer action panel includes B BACK on its first row', () => {
+  const gather = 'GATHER   Try lure', items = 'ITEMS    Heal', escape = 'ESCAPE   Run';
+  const panels = [[items], [gather, items], [items, escape], [gather, items, escape]];
+  const expected = Buffer.alloc(9 * 384); // index 1 is unused
+  for (const [flags, actions] of panels.entries()) {
+    for (const cursor of actions.keys()) {
+      const start = (2 * flags + cursor) * 384;
+      for (const [i, text] of actions.entries()) {
+        const row = expected.subarray(start + i * WIDTH, start + (i + 1) * WIDTH);
+        if (i === cursor) row.fill(255);
+        ink(row, 2, text, 96);
+        if (!i) ink(row, 96, 'B BACK');
+      }
+    }
+  }
+  assert.deepEqual(fx.subarray(addressOf('duelActions'), addressOf('duelChoices')), expected);
+});
+
+test('every body, attack mask, living bench and cursor has an exact choice strip', () => {
+  let at = addressOf('duelChoices');
+  for (const primary of types.keys()) {
+    for (const secondary of [null, ...types.keys()]) {
+      const defenders = secondary === null ? [primary] : [primary, secondary];
+      const body = defenders.length === 1 ? types[primary] : 'body';
+      for (let mask = 0; mask < 64; mask++) {
+        const options = [...types.keys()].filter(t => mask & (1 << t));
+        if (mask & 32) options.push('SWAP');
+        if (!(mask & 31)) options.push('WAIT');
+        const width = 120 / options.length;
+        assert.ok(Number.isInteger(width) && width >= 20);
+        for (let cursor = 0; cursor < 6; cursor++, at += 256) {
+          const expected = Buffer.alloc(256);
+          const top = expected.subarray(0, WIDTH), row = expected.subarray(WIDTH);
+          if (cursor < options.length) {
+            ink(top, 96, 'B MORE');
+            for (const [i, action] of options.entries()) {
+              const left = 4 + i * width, right = left + width - 2;
+              const active = i === cursor;
+              if (active) row.fill(255, left, right);
+              if (typeof action === 'string') {
+                const label = action === 'SWAP' && width === 20 ? 'IN' : action;
+                ink(row, Math.floor((left + right - GLYPH * label.length) / 2), label, right);
+                if (active) ink(top, 2, action === 'SWAP' ? 'SWAP  Choose ally' : 'WAIT  No moves', 96);
+                continue;
+              }
+              // Attackers are chart rows. A win against either type takes priority.
+              const scores = defenders.map(t => chart[5 * action + t]);
+              const sign = scores.includes(2) ? ' +' : scores.includes(0) ? ' -' : '';
+              if (active) ink(top, 2, types[action] + ' vs ' + body + sign, 96);
+              const frames = [action];
+              if (sign) frames.push(sign === ' +' ? 5 : 6);
+              const x = (left + right) / 2 - frames.length * 4;
+              assert.ok(x >= left && x + 8 * frames.length <= right);
+              frames.forEach((frame, j) => icon(row, x + 8 * j, frame + (active ? 7 : 0)));
             }
           }
-          const index = ((first * 6 + second + 1) * 64 + mask) * 6 + cursor;
-          blit(actual, 0, 48, 128, 16, strips, index);
-          assert.deepEqual(actual, expected, `strip ${first}/${second}/${mask}/${cursor}`);
+          assert.deepEqual(fx.subarray(at, at + 256), expected,
+            `defender ${primary}/${secondary}, mask ${mask}, cursor ${cursor}`);
         }
       }
     }
   }
+  assert.equal(at, addressOf('trainerReplies'));
 });

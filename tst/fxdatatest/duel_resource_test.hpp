@@ -94,7 +94,7 @@ inline void renderCurrent()
         battle::BattleScene::draw(battleSession().state(),
                                   mode.ui.menu.duelCursor(),
                                   battleSession().duelResultTick(),
-                                  battleSession().result().flags, battleSession().resultSpecies());
+                                  battleSession().result().kind);
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
 #if CGFX_DIALOG_QUEUE_ENABLED
@@ -266,7 +266,7 @@ inline void duel_resource_test(FxTest &test)
             state.active[1].attackMask =
                 static_cast<uint8_t>(1u << duel::foldType(WaterAuthored));
         // Foe bench (original slot 1) provides the plant counter.
-        state.moveUsesSpent[1][1] = EarthDuelBit;
+        state.bench[1][0].attackMask = EarthDuelBit;
 
         // Round 1: attack with plant (records plant history).
         const bool firstAccepted =

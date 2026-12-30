@@ -59,6 +59,10 @@ void chooseSlot(uint8_t slot, uint8_t partySlot) {
     for (uint8_t row = 0; row < slot; ++row)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    if (collectionMenuWorldPage() != CollectionPage::Party) return;
+    // Start from the first row even when the picker found a vacancy.
+    for (uint8_t i = 0; i < 2; ++i)
+        collectionMenuWorldInput(INVENTORY_MENU_UP, false, LureZone::inventory());
     for (uint8_t i = 0; i < partySlot; ++i)
         collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
@@ -177,11 +181,12 @@ void test_collection(FxTest &test) {
     test.expectEq(menu.rowLevel[0], levelFromExp(27), F("level derives from exp"));
     test.expectEq(menu.rowLevel[1], levelFromExp(125), F("duplicate level derives"));
     test.expectEq(CreatureLabel::width, 80, F("fixed label width"));
-    test.expectEq(menu.rowParty, 1, F("only the assigned slot marks party"));
     test.expectEq(FxReadCounter::count(), 0, F("duplicate rows need no metadata"));
     const uint8_t opened = FxReadCounter::count();
     drawCollectionMenu(menu);
     test.expectEq(FxReadCounter::count(), opened, F("draw uses direct labels"));
+    test.expectEq(frameInk(120,13,123,17), true, F("first duplicate shows party number"));
+    test.expectEq(frameInk(120,25,123,29), false, F("second duplicate boxed"));
     collectionMenuMove(menu, 1);
     test.expectEq(FxReadCounter::count(), opened, F("in-window move reads nothing"));
     test.expectEq(collectionMenuSelect(menu), slot1, F("selection carries the stable slot"));
@@ -409,8 +414,8 @@ void test_collection(FxTest &test) {
     player.creatureHPs[0] = 0;
     const uint16_t assignedJournal = journalCount();
     chooseSlot(assignedSlot, 0);
-    test.expectEq(collectionMenuWorldApplyChoice(player), true,
-                  F("already-assigned choice consumed"));
+    test.expectEq(collectionMenuWorldApplyChoice(player), false,
+                  F("already-assigned row has no choice"));
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                   static_cast<uint8_t>(CollectionFeedback::InParty),
                   F("already-assigned feedback"));
@@ -536,13 +541,14 @@ void test_collection(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::Party), F("party page opens"));
-    test.expectEq(FxReadCounter::count(), 0, F("party reads live slots"));
+    test.expectEq(FxReadCounter::count(), 1, F("picker reads incoming HP once"));
     test.expectEq(collectionMenuWorldChoice().slot, 255,
                   F("no choice before confirming on party page"));
 
     CollectionMenu expected = {};
     expected.page = static_cast<uint8_t>(CollectionPage::Party);
-    expected.slotCursor = 0;
+    expected.slotCursor = 2;
+    expected.incomingHP = fullHP(incoming);
     setRow(expected, 0, sC, 2, incomingExp);
     drawCollectionMenu(expected);
     const uint32_t partySum = frameSum();
@@ -575,24 +581,22 @@ void test_collection(FxTest &test) {
     setRow(expectedList, 0, sA, 3, 27);
     setRow(expectedList, 1, sB, 3, 125);
     setRow(expectedList, 2, sC, 2, incomingExp);
-    expectedList.rowParty = 0b011;
     drawCollectionMenu(expectedList);
     const uint32_t listSum = frameSum();
     collectionMenuWorldDraw(LureZone::inventory());
     test.expectEq(frameSum(), listSum,
                   F("B-return frame pixels show rebuilt list rows and marks"));
 
-    // Confirm into the vacant third slot and apply: marks rebuild in place.
+    // Default confirmation selects the first vacancy without a direction.
+    FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
+    FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
     test.expectEq(collectionMenuWorldChoice().slot, sC, F("confirm carries incoming"));
     test.expectEq(collectionMenuWorldChoice().partySlot, 3, F("confirm carries slot 3"));
     test.expectEq(collectionMenuWorldApplyChoice(player), true, F("picker swap applied"));
     test.expectEq(storePartySlot(2), sC, F("vacant slot holds the incoming"));
     test.expectEq(player.party[2].id, 2, F("live incoming rebuilt"));
-    expectedList.rowParty = 0b111;
     drawCollectionMenu(expectedList);
     const uint32_t swappedSum = frameSum();
     collectionMenuWorldDraw(LureZone::inventory());
@@ -615,20 +619,8 @@ void test_collection(FxTest &test) {
     closeWorldMenu();
     collectionMenuOpenStorage();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-    test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
-                  static_cast<uint8_t>(CollectionPage::Party),
-                  F("party page reopens after reload"));
-    CollectionMenu expectedReloaded = {};
-    expectedReloaded.page = static_cast<uint8_t>(CollectionPage::Party);
-    expectedReloaded.slotCursor = 0;
-    setRow(expectedReloaded, 0, sA, 3, 27);
-    setRow(expectedReloaded, 1, sB, 3, 125);
-    setRow(expectedReloaded, 2, sC, 2, incomingExp);
-    setRow(expectedReloaded, 3, sA, 3, 27);
-    drawCollectionMenu(expectedReloaded);
-    const uint32_t reloadedSum = frameSum();
+    test.expectEq(collectionMenuWorldPage() == CollectionPage::List, true, F("assigned row stays in list"));
     collectionMenuWorldDraw(LureZone::inventory());
-    test.expectEq(frameSum(), reloadedSum,
-                  F("reloaded party frame pixels show all three saved slots"));
+    test.expectEq(frameInk(120,37,123,41), true, F("saved third assignment marked"));
     closeWorldMenu();
 }

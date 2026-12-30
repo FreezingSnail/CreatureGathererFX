@@ -51,6 +51,13 @@ void faceShop() {
 }
 
 void shopRequest(uint8_t shopId) {
+    // Two independent directory records for the shipping burst reader.
+    fxDataFake::dataBase = bagTabs + 72UL * 1024;
+    static const uint8_t shops[2][32] = {
+        {5,4,0,0, 0,0,1,11,7,0,0,0, 1,0,1,0,1,0,0,0, 10,20,250,25,5},
+        {1,4,0,0, 2,0,0,0,0,0,0,0, 1,0,0,0,0,0,0,0, 1},
+    };
+    memcpy(fxDataFake::dataBytes, shops, sizeof(shops));
     worldInteractionFake::requestKind =
         static_cast<uint8_t>(EventRequestKind::Shop);
     worldInteractionFake::requestA = shopId;
@@ -86,8 +93,8 @@ inline void ShopSuite(TestRunner &runner) {
     Test test("SS-2 shop consumer");
 
     // The world checks the facing tile for treasure before opening the shop.
-    // The host bypasses the script-slot read. Shop setup takes 11 more
-    // lookups and consumes the opening A without buying anything.
+    // The host bypasses the script-slot read. Shop setup takes one more
+    // lookup and consumes the opening A without buying anything.
     resetAll();
     faceShop();
     shopRequest(0);
@@ -101,7 +108,7 @@ inline void ShopSuite(TestRunner &runner) {
                 "entry frame never buys");
     test.assert(worldOverlayRows.bag.view.itemCount, static_cast<uint8_t>(5),
                 "shop 0 caches its five rows");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(12),
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
                 "one treasure lookup plus shop setup, no label lookups");
     test.assert(FxReadCounter::markUpdate(), true,
                 "open transition leaves zero steady reads");
@@ -125,11 +132,6 @@ inline void ShopSuite(TestRunner &runner) {
                 "row 2 price");
     test.assert(worldOverlayRows.bag.rowPrice[3], static_cast<uint8_t>(25),
                 "row 3 price");
-    test.assert(worldOverlayRows.bag.rowName[0] != 0, true,
-                "row 0 name cached");
-    test.assert(worldOverlayRows.bag.rowName[1] != 0, true,
-                "lure row caches its fixed label");
-
     // The open frame must not also buy from the fresh A edge: next frame
     // with no edge stays put and reads no metadata (draw is not called).
     FxReadCounter::resetFrame();
@@ -186,7 +188,7 @@ inline void ShopSuite(TestRunner &runner) {
     test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "full-stack refusal reads no metadata");
 
-    // Navigation: in-window moves read nothing; scrolling refreshes four rows.
+    // Navigation: in-window moves and scrolling both use resident rows.
     player.coins = 50;
     player.inventory.consumables[0] = 0;
     FxReadCounter::resetFrame();
@@ -205,15 +207,15 @@ inline void ShopSuite(TestRunner &runner) {
                 "cursor advances to fifth row");
     test.assert(worldOverlayRows.bag.view.windowStart,
                 static_cast<uint8_t>(1), "window scrolls by one");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4),
-                "scroll reads shifted shop rows without name lookups");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "scroll uses resident shop rows");
     test.assert(FxReadCounter::markUpdate(), true,
                 "scroll transition leaves zero steady reads");
     test.assert(FxReadCounter::renderExact(0), true,
                 "scroll frame declares no render reads");
-    test.assert(worldOverlayRows.bag.rowId[3], static_cast<uint8_t>(7),
+    test.assert(worldOverlayRows.bag.rowId[4], static_cast<uint8_t>(7),
                 "scrolled bottom row is crystal");
-    test.assert(worldOverlayRows.bag.rowPrice[3], static_cast<uint8_t>(5),
+    test.assert(worldOverlayRows.bag.rowPrice[4], static_cast<uint8_t>(5),
                 "scrolled bottom row price");
 
     // Buy the scrolled fifth row (crystal, 5 coins).

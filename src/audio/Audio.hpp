@@ -20,6 +20,7 @@ bool isMuted();
 // No-op until begin() has run, so state routing calls placed in ModeState are
 // harmless during setup.
 void playWorld();
+void impact(uint8_t damage);
 void playTrack(MusicTrack track);
 // Play a bounded result cue; service() counts it down and returns to
 // the current region at zero.
@@ -39,6 +40,7 @@ inline bool isPaused() { return false; }
 inline void setMuted(bool) {}
 inline bool isMuted() { return false; }
 inline void playWorld() {}
+inline void impact(uint8_t) {}
 inline void playTrack(MusicTrack) {}
 inline void playResult(MusicTrack, uint8_t) {}
 inline MusicTrack currentTrack() { return MusicTrack_Overworld; }

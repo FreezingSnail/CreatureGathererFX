@@ -443,6 +443,22 @@ name = "openingScene"
 source = { raw = "fxdata/generated/openingScene.bin" }
 
 [[entry]]
+name = "duelActors"
+source = { raw = "fxdata/generated/duelActors.bin" }
+
+[[entry]]
+name = "duelVital"
+source = { raw = "fxdata/generated/duelVital.bin" }
+
+[[entry]]
+name = "duelLines"
+source = { raw = "fxdata/generated/duelLines.bin" }
+
+[[entry]]
+name = "duelPanels"
+source = { raw = "fxdata/generated/duelPanels.bin" }
+
+[[entry]]
 name = "duelBadges"
 # Leave 136 trailing bytes for isolated playtest save tags.
 align = 256

@@ -30,11 +30,11 @@ test('packed station visitors and DRAW rewards exactly match the reachability mo
 
 test('packed guide rows conceal undiscovered entries and every detail fits',()=>{
   assert.equal(nav.length,142)
-  assert.equal(frames.length,857*1024+128)
+  assert.equal(frames.length,980*1024+64*152)
   for(let i=0;i<142;i++){
     assert.ok(nav[i]>0 && nav[i]<128)
     const row=bank=>frames.subarray(706*1024+(bank*142+i)*256,706*1024+(bank*142+i+1)*256)
-    assert.ok(row(0).every((b,x)=>x%128<22||!b))
+    assert.ok(row(0).every((b,x)=>x%128<22||x%128>=44||!b))
     assert.notDeepEqual(row(0),row(2))
     if(i<128)assert.notDeepEqual(row(1),row(2))
     for(let bank=0;bank<4;bank++)assert.ok(page(9+bank*142+i).some(Boolean))
@@ -42,12 +42,12 @@ test('packed guide rows conceal undiscovered entries and every detail fits',()=>
 })
 
 test('the guide thanks collectors below the intact lure gauge on both selections',()=>{
-  const strip=frames.subarray(857*1024)
+  const strip=frames.subarray(857*1024,857*1024+128)
   const {width,pixels}=decodePng(read('images/ArduFont_5x6.png'))
   const text='All 128! Thanks! - Guide'
-  for(const index of [4,5]){
+  for(const index of [4,5,858]){
     const expected=Buffer.from(page(index).subarray(896))
-    assert.ok(expected.every(b=>b<=1),'only row 56 contains gauge pixels')
+    assert.ok(expected.every(b=>b<=1),'footer is clear for the completion note')
     for(let i=0;i<text.length;i++)for(let x=0;x<5;x++)for(let y=0;y<6;y++){
       const offset=4*(y*width+text.charCodeAt(i)*5+x)
       if(pixels[offset]>=128 && pixels[offset+3]>=128)expected[4+i*5+x]|=1<<(y+2)
@@ -62,9 +62,18 @@ test('release opens on Cancel and leaves live name, level, HP and slot clear',()
     const pixel=(x,y)=>(frame[x+128*(y>>3)]>>(y&7))&1
     assert.equal(pixel(29,54),Number(index===855),'Cancel outline')
     assert.equal(pixel(29,43),Number(index===856),'Release outline')
-    for(const [x,y,w,h] of [[32,4,80,8],[114,5,12,5],[24,33,12,5],[88,33,12,5]]){
+    for(const [x,y,w,h] of [[0,0,128,16],[37,31,12,5]]){
       for(let i=0;i<w;i++)for(let j=0;j<h;j++)assert.equal(pixel(x+i,y+j),0)
     }
+  }
+  for(let id=0;id<128;id++){
+    const header=bank=>frames.subarray(916*1024+bank*32768+id*256,916*1024+bank*32768+id*256+256)
+    const assign=header(0),release=header(1)
+    assert.deepEqual(assign.subarray(0,128),release.subarray(0,128))
+    assert.ok(assign.subarray(0,69).some(Boolean))
+    assert.ok(assign.subarray(79,87).every(b=>!b))
+    assert.ok(assign.subarray(128+15,128+27).every(b=>!b))
+    assert.equal(assign.subarray(128+60,128+105).some(Boolean),![67,91,104,116].includes(id))
   }
 })
 
@@ -117,7 +126,25 @@ test('music toggle preserves every field menu choice including Save',()=>{
     const on=page(cursor), off=page(851+cursor)
     assert.notDeepEqual(on,off)
     for(let i=0;i<1024;i++){
-      if(i%128<80 || i>=4*128)assert.equal(on[i],off[i])
+      if(i%128<66 || i<7*128)assert.equal(on[i],off[i])
     }
+  }
+})
+
+test('regional visitor and wild tabs are distinct and masks include a living reserve action',()=>{
+  for(let region=1;region<7;region++)for(let design=0;design<4;design++){
+    const index=860+region*8+design
+    assert.ok(page(index).some(Boolean))
+    assert.notDeepEqual(page(index),page(index+4))
+    assert.notDeepEqual(page(index),page(9+142*2+128+design))
+  }
+  const moves=frames.subarray(980*1024)
+  for(let mask=0;mask<32;mask++){
+    const offset=mask*152
+    const lead=moves.subarray(offset,offset+152)
+    const reserve=moves.subarray(offset+32*152,offset+33*152)
+    assert.deepEqual(lead.subarray(0,76),reserve.subarray(0,76))
+    assert.ok(lead.subarray(76).every(b=>!b))
+    assert.ok(reserve.subarray(76).some(Boolean))
   }
 })

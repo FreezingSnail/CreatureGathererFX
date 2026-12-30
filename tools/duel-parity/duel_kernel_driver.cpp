@@ -13,8 +13,8 @@
 // the small bounds used here.
 //
 // Commands (one per line on stdin):
-//   STATE <c0> <c1> <active0> <active1> <outcome>   reset the duel state
-//   MEM <side> <slot> <id> <typeCount> <t0> <t1> <hp> <maxHp> <optionCount> <o...>
+//   STATE <c0> <c1> <active0> <active1> <outcome> <round>   reset the duel state
+//   MEM <side> <slot> <id> <typeCount> <t0> <t1> <hp> <maxHp> <speed> <optionCount> <o...>
 //   CLEARHIST                                       empty the revealed history
 //   HIST <count> <h...>                             append revealed player types
 //   SEED <seed> <skip>                              reset the continuous rng
@@ -31,6 +31,10 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+
+#ifndef CGFX_FAST_TYPE_WIN
+#define CGFX_FAST_TYPE_WIN 0
+#endif
 
 #include "src/engine/battle/DuelKernel.hpp"
 
@@ -83,19 +87,20 @@ int main()
         if (!(in >> cmd)) continue;
 
         if (cmd == "STATE") {
-            int c0 = 0, c1 = 0, a0 = 0, a1 = 0, outcome = 0;
-            in >> c0 >> c1 >> a0 >> a1 >> outcome;
+            int c0 = 0, c1 = 0, a0 = 0, a1 = 0, outcome = 0, round = 1;
+            in >> c0 >> c1 >> a0 >> a1 >> outcome >> round;
             state = {};
             state.sides[0].count = static_cast<uint8_t>(c0);
             state.sides[1].count = static_cast<uint8_t>(c1);
             state.sides[0].active = static_cast<uint8_t>(a0);
             state.sides[1].active = static_cast<uint8_t>(a1);
+            state.round = static_cast<uint8_t>(round);
             state.outcome = static_cast<duel::Outcome>(outcome);
             std::cout << "OK\n";
         } else if (cmd == "MEM") {
             int side = 0, slot = 0, id = 0, tc = 0, t0 = 0, t1 = 0, hp = 0,
-                maxHp = 0, oc = 0;
-            in >> side >> slot >> id >> tc >> t0 >> t1 >> hp >> maxHp >> oc;
+                maxHp = 0, speed = 0, oc = 0;
+            in >> side >> slot >> id >> tc >> t0 >> t1 >> hp >> maxHp >> speed >> oc;
             duel::Member &m = state.sides[side].members[slot];
             m = {};
             m.id = static_cast<uint8_t>(id);
@@ -103,6 +108,7 @@ int main()
             m.types[0] = static_cast<uint8_t>(t0);
             m.types[1] = static_cast<uint8_t>(t1);
             m.hp = static_cast<uint8_t>(hp);
+            m.speed = static_cast<uint8_t>(speed);
             m.maxHp = static_cast<uint8_t>(maxHp);
             // The wire line still lists per-option folded types; the kernel now
             // stores the equivalent 5-bit attack mask. Full mask parity
@@ -203,7 +209,7 @@ int main()
                       << static_cast<int>(out.kind[0]) << ' '
                       << static_cast<int>(out.kind[1]) << ' '
                       << static_cast<int>(state.outcome) << ' ';
-            std::cout << static_cast<int>(state.sides[0].count);
+            std::cout << static_cast<int>(out.first) << ' ' << static_cast<int>(state.sides[0].count);
             for (uint8_t i = 0; i < state.sides[0].count; ++i)
                 std::cout << ' ' << static_cast<int>(state.sides[0].members[i].hp);
             std::cout << ' ' << static_cast<int>(state.sides[1].count);

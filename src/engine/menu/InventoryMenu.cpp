@@ -1,13 +1,9 @@
 #include "InventoryMenu.hpp"
 #include "CollectionMenu.hpp"
 
-#include <avr/pgmspace.h>
-#include <string.h>
-
-#include "../../item/ConsumableDef.hpp"
+#include "../ModeState.hpp"
 #include "../../item/Inventory.hpp"
-#include "../../item/ItemNames.hpp"
-#include "../../lib/Blit.hpp"
+#include "../../lib/CreatureLabel.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/Text.hpp"
@@ -19,44 +15,12 @@
 extern Player player;
 
 namespace {
-constexpr uint8_t kVisibleRows = 4;
 enum ShopFeedback : uint8_t { ShopHint, ShopBought, ShopPoor, ShopFull };
 ShopFeedback shopFeedback;
-constexpr uint8_t shopStatusWidth = 95; // 18 characters and one leading blank
-constexpr uint8_t shopStatusStride = 2 * shopStatusWidth;
-static_assert(shopBought - shopHint == shopStatusStride &&
-              shopPoor - shopBought == shopStatusStride &&
-              shopFull - shopPoor == shopStatusStride, "shop caption frame stride");
+constexpr uint8_t kShopOpenBit = 0x80;
+constexpr uint24_t shopDirectory = bagTabs + 72UL * 1024;
 
-
-#ifdef __AVR__
-__attribute__((noinline))
-#endif
-uint8_t cacheItemRow(InventoryMenu &m, uint8_t row, item::ItemKind kind,
-                     uint8_t id) {
-    m.rowId[row] = id;
-    m.rowKind[row] = static_cast<uint8_t>(kind);
-    m.rowName[row] = item::itemNameAddr(kind, id);
-    return 0; // raw label addresses need no FX string-table reads
-}
-
-// Walk the heal mask once, skipping matches above the visible window.
-uint8_t refreshHealRows(InventoryMenu &m) {
-    uint8_t skip = m.view.windowStart;
-    uint8_t row = 0;
-    uint8_t mask = m.healMask;
-    for (uint8_t id = 0; mask; mask >>= 1, ++id) {
-        if (!(mask & 1)) continue;
-        if (skip) { --skip; continue; }
-        cacheItemRow(m, row++, item::ItemKind::Consumable, id);
-        if (row == kVisibleRows) break;
-    }
-    return 0;
-}
-
-// The world bag page lives outside the 193-byte ModeState union but shares
-// its 35 bytes with the mutually exclusive box lure picker rows (A16). The
-// open flag stays outside the reused rows.
+// The bag and box picker share 35 bytes. The open flag stays outside.
 enum : uint8_t { Closed, BagList, BagZoom };
 uint8_t bagPage;
 constexpr uint8_t kLureLabels = 22;
@@ -100,32 +64,7 @@ __attribute__((noinline)) void openBagTab(InventoryMenu &m, const item::Inventor
         if (quantity(inv, i)) m.bagIds[m.view.itemCount++] = i;
 }
 
-uint8_t buildHealMask(const item::Inventory &inv, uint8_t &reads,
-                      uint8_t &count) {
-    uint8_t mask = 0;
-    reads = 0;
-    count = 0;
-    for (uint8_t id = 0; id < item::CONSUMABLE_COUNT; ++id) {
-        if (inv.consumables[id] == 0) continue;
-        ++reads;
-        if (item::readConsumableDef(id).kind ==
-            static_cast<uint8_t>(item::ConsumableKind::Heal)) {
-            mask |= static_cast<uint8_t>(1u << id);
-            ++count;
-        }
-    }
-    return mask;
-}
-
 } // namespace
-
-// A treasure dialog owns the overlay while open, just like a bag page.
-void cacheTreasureRow(uint8_t reward) {
-    InventoryMenu &m = worldOverlayRows.bag;
-    m.view = {1, 1, 0, 0};
-    const auto kind = reward & 128 ? item::ItemKind::Consumable : item::ItemKind::Lure;
-    FxReadCounter::transitionExact(cacheItemRow(m, 0, kind, reward & 127));
-}
 
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv) {
     m.view = {0, 3, 0, 0};
@@ -135,32 +74,25 @@ void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv) {
 }
 
 void inventoryMenuOpenHeal(InventoryMenu &m, const item::Inventory &inv) {
-    uint8_t reads = 0;
-    uint8_t count = 0;
-    m.healMask = buildHealMask(inv, reads, count);
-    m.view.itemCount = count;
-    m.view.rows = kVisibleRows;
-    m.view.windowStart = 0;
-    m.view.cursor = 0;
-    reads = static_cast<uint8_t>(reads + refreshHealRows(m));
-    FxReadCounter::transitionExact(reads);
+    // cgfx-tools verifies that only stacks 0, 1 and 2 heal (16/32/64).
+    m.view = {0, 3, 0, 0};
+    m.healMask = 8;
+    for (uint8_t id = 0; id < 3; ++id) {
+        if (!inv.consumables[id]) continue;
+        const uint8_t row = m.view.itemCount++;
+        m.rowId[row] = id;
+        m.rowKind[row] = inv.consumables[id];
+        m.healMask += 8u << id;
+    }
 }
 
-__attribute__((noinline)) void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t delta) {
-    const uint8_t before = m.view.windowStart;
+void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &, int8_t delta) {
     listViewMove(m.view, delta);
-    // Only a scrolled window changes which names are visible.
-    const uint8_t reads =
-        before != m.view.windowStart ? refreshHealRows(m) : 0;
-    FxReadCounter::transitionExact(reads);
 }
 
 MenuIntent inventoryMenuSelectHeal(const InventoryMenu &m) {
-    if (m.view.itemCount == 0) return {MenuIntentKind::None, 0};
-    const uint8_t row = static_cast<uint8_t>(m.view.cursor - m.view.windowStart);
-    if (!listViewVisible(m.view, row) || m.rowName[row] == 0)
-        return {MenuIntentKind::None, 0};
-    return {MenuIntentKind::SelectItem, m.rowId[row]};
+    if (!m.view.itemCount) return {MenuIntentKind::None, 0};
+    return {MenuIntentKind::SelectItem, m.rowId[m.view.cursor]};
 }
 
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta) {
@@ -174,41 +106,23 @@ MenuIntent inventoryMenuSelect(const InventoryMenu &m) {
             static_cast<uint8_t>(m.view.cursor - m.view.windowStart)};
 }
 
-#ifdef __AVR__
-__attribute__((noinline))
-#endif
-void drawItemPage(const InventoryMenu &m, const item::Inventory &inv,
-                  bool shop) {
-    Blit::fillScreen();
-    if (shop) {
-        drawText(0, 0, shopWallet, 30, 0);
-        PpGlyph::number(32, 1, player.coins);
-        drawText(0, 56, shopHint + uint16_t(shopFeedback) * shopStatusStride,
-                 shopStatusWidth, 0);
-    }
-    uint8_t y = 8;
-    for (uint8_t row = 0; row < kVisibleRows; ++row, y += 13) {
-        if (static_cast<uint8_t>(m.view.windowStart + row) >= m.view.itemCount)
-            continue;
-        const item::ItemKind kind = static_cast<item::ItemKind>(m.rowKind[row]);
-        const uint8_t id = m.rowId[row];
-        PpGlyph::number(
-            1, static_cast<uint8_t>(y + 1),
-            shop ? m.rowPrice[row]
-                 : item::inventorySpendableCount(inv, kind, id));
-        // Black page with white text; the selected row is a white name cell
-        // carrying the inverted (dark) glyph frame, like the battle action
-        // rows. The count/price stays in the black left gutter beside the cell.
-        const bool selected =
-            static_cast<uint8_t>(m.view.windowStart + row) == m.view.cursor;
-        if (selected) Blit::fillRectInBounds(12, y, 116, 8, WHITE);
-        drawText(17, y, m.rowName[row], item::ITEM_LABEL_WIDTH,
-                 selected ? 1 : 0);
-    }
-}
-
 void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv) {
-    drawItemPage(m, inv, false);
+    (void)inv;
+    const auto &member = battleSession().state().active[0];
+    const uint8_t missing = member.maxHp - member.hp;
+    drawMenuFrame(bagTabs, m.healMask + 2 * m.view.cursor + !missing);
+    if (!m.view.itemCount) return;
+    drawText(0, 9, CreatureLabel::address(member.id), CreatureLabel::width, 0);
+    PpGlyph::number(85, 11, member.hp);
+    PpGlyph::number(106, 11, member.maxHp);
+    for (uint8_t i = 0; i < m.view.itemCount; ++i)
+        PpGlyph::number(65, 19 + 9 * i, m.rowKind[i]);
+    if (!missing) return;
+    const uint8_t amount = 16u << m.rowId[m.view.cursor];
+    const uint8_t gain = missing < amount ? missing : amount;
+    PpGlyph::number(18, 47, member.hp);
+    PpGlyph::number(42, 47, member.hp + gain);
+    PpGlyph::number(85, 47, gain);
 }
 
 bool inventoryMenuWorldInput(uint8_t edges, bool worldIdle, const item::Inventory &inv) {
@@ -241,8 +155,14 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
     if (!bagPage) return;
     const InventoryMenu &m = worldOverlayRows.bag;
     const bool zoom = bagPage == BagZoom;
-    // The final page is the empty list backdrop. Its message is covered
-    // by the first populated row. Zoom pages begin after 60 row strips.
+    // Empty tabs have dedicated full frames. A ready party can Gather,
+    // while the guide at flag_gift still has the first lure for a new player.
+    if (!m.view.itemCount) {
+        uint8_t frame = 3 + m.healMask;
+        if (m.healMask == Lures && storyBit(1)) frame = 7 - player.canFight();
+        drawMenuFrame(bagTabs, frame);
+        return;
+    }
     uint8_t i = zoom ? m.view.cursor : m.view.windowStart;
     if (!zoom) drawMenuFrame(bagTabs, m.healMask);
     for (uint8_t y = zoom ? 0 : 1; y < 4 && i < m.view.itemCount; ++y, ++i) {
@@ -259,88 +179,13 @@ void inventoryMenuWorldDraw(const item::Inventory &inv) {
     }
 }
 
-namespace {
-constexpr uint8_t kShopRows = 4;
-// Offset-34 healMask byte is unused by the shop page: bit 7 marks the shop
-// open and bits 0..6 cache the shop's first packed row index.
-constexpr uint8_t kShopOpenBit = 0x80;
-constexpr uint8_t kShopFirstRowMask = 0x7F;
-
-#if defined(TEST) || defined(FX_READ_COUNTER)
-// SS-2 fixture: shop 0 has five rows (scrollable) and shop 1 one row.
-// {id, kind(0 consumable/1 lure), item_id, price}
-const uint8_t kShopFixtureCount = 6;
-const uint8_t kShopFixtureRows[kShopFixtureCount * 4] PROGMEM = {
-    0, 0, 0, 10,  // tonic 10
-    0, 1, 0, 20,  // crude spirit lure 20
-    0, 0, 1, 250, // salve 250
-    0, 1, 11, 25, // pure earth lure 25
-    0, 0, 7, 5,   // crystal 5
-    1, 0, 2, 1,   // elixir 1 (shop 1)
-};
-
-void readShopCount(uint8_t &count) {
-    FxReadCounter::record();
-    count = kShopFixtureCount;
-}
-
-void readShopRow(uint8_t row, uint8_t *dst) {
-    FxReadCounter::record();
-    const uint8_t *source = kShopFixtureRows + static_cast<uint16_t>(row) * 4u;
-    for (uint8_t i = 0; i < 4; ++i) dst[i] = pgm_read_byte(source + i);
-}
-#else
-__attribute__((noinline)) void readShopBytes(uint24_t address, uint8_t *dst,
-                                             uint8_t length) {
-    FxRead::bytes(address, dst, length);
-}
-
-void readShopCount(uint8_t &count) { readShopBytes(Shops::count, &count, 1); }
-
-void readShopRow(uint8_t row, uint8_t *dst) {
-    readShopBytes(Shops::rows + static_cast<uint16_t>(row) * 4u, dst, 4);
-}
-#endif
-
-void shopRefresh() {
-    InventoryMenu &m = worldOverlayRows.bag;
-    for (uint8_t row = 0; row < kShopRows; ++row) {
-        const uint8_t index = static_cast<uint8_t>(m.view.windowStart + row);
-        if (index >= m.view.itemCount) continue;
-        uint8_t entry[4];
-        readShopRow(static_cast<uint8_t>(
-                        (m.healMask & kShopFirstRowMask) + index),
-                    entry);
-        const item::ItemKind kind =
-            entry[1] ? item::ItemKind::Lure : item::ItemKind::Consumable;
-        cacheItemRow(m, row, kind, entry[2]);
-        m.rowPrice[row] = entry[3];
-    }
-}
-} // namespace
-
 void shopMenuOpen(uint8_t shopId) {
-    shopFeedback = ShopHint;
-    uint8_t total = 0;
-    readShopCount(total);
-    uint8_t first = 0;
-    uint8_t count = 0;
-    for (uint8_t row = 0; row < total; ++row) {
-        uint8_t entry[4];
-        readShopRow(row, entry);
-        if (entry[0] < shopId) continue;
-        if (entry[0] > shopId) break;
-        if (count == 0) first = row;
-        ++count;
-    }
     InventoryMenu &m = worldOverlayRows.bag;
-    m.view.itemCount = count;
-    m.view.rows = kShopRows;
-    m.view.windowStart = 0;
-    m.view.cursor = 0;
-    m.healMask = static_cast<uint8_t>(kShopOpenBit | first);
-    shopRefresh();
+    // One packed directory entry installs ListView, IDs, kinds and prices.
+    FxRead::bytes(shopDirectory + uint16_t(shopId) * 32, reinterpret_cast<uint8_t *>(&m), 28);
     FxReadCounter::transitionCurrent();
+    m.healMask = kShopOpenBit | shopId;
+    shopFeedback = ShopHint;
 }
 
 __attribute__((noinline)) void shopMenuInput(uint8_t edges) {
@@ -351,8 +196,7 @@ __attribute__((noinline)) void shopMenuInput(uint8_t edges) {
     }
     if (edges & INVENTORY_MENU_A) {
         if (m.view.itemCount == 0) return;
-        const uint8_t row =
-            static_cast<uint8_t>(m.view.cursor - m.view.windowStart);
+        const uint8_t row = m.view.cursor;
         const uint8_t price = m.rowPrice[row];
         if (player.coins < price) {
             shopFeedback = ShopPoor;
@@ -367,7 +211,6 @@ __attribute__((noinline)) void shopMenuInput(uint8_t edges) {
         player.coins = static_cast<uint8_t>(player.coins - price);
         return;
     }
-    const uint8_t before = m.view.windowStart;
     if (edges & INVENTORY_MENU_UP)
         listViewMove(m.view, -1);
     else if (edges & INVENTORY_MENU_DOWN)
@@ -375,10 +218,6 @@ __attribute__((noinline)) void shopMenuInput(uint8_t edges) {
     else
         return;
     shopFeedback = ShopHint;
-    if (before != m.view.windowStart) {
-        shopRefresh();
-        FxReadCounter::transitionCurrent();
-    }
 }
 
 bool shopMenuWorldOpen() {
@@ -390,6 +229,14 @@ void shopMenuReset() { worldOverlayRows.bag.healMask = 0; }
 #endif
 
 void drawShopMenu() {
-    if (shopMenuWorldOpen())
-        drawItemPage(worldOverlayRows.bag, player.inventory, true);
+    if (!shopMenuWorldOpen()) return;
+    const InventoryMenu &m = worldOverlayRows.bag;
+    const uint8_t start = m.view.windowStart;
+    const uint8_t slot = 3 * start + m.view.cursor; // window * 4 + visible row
+    drawMenuFrame(bagTabs, 73 + 80 * (m.healMask & 7) + 4 * slot + shopFeedback);
+    PpGlyph::number(82, 2, player.coins);
+    for (uint8_t i = start; i < start + 4 && i < m.view.itemCount; ++i) {
+        const auto kind = static_cast<item::ItemKind>(m.rowKind[i]);
+        PpGlyph::number(71, 13 + (i - start) * 10, item::inventoryCount(player.inventory, kind, m.rowId[i]));
+    }
 }

@@ -1384,6 +1384,44 @@ inline void WorldProgressTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+inline void SaveLeadIdentityTest(TestSuite &suite) {
+    using namespace save_test_detail;
+    Test test(__func__);
+    fresh();
+    player = Player();
+    player.basic();
+    player.party[2] = player.party[0];
+    player.party[2].attackMask = 17;
+    player.creatureHPs[2] = 7;
+    player.creatureHPs[1] = 0;
+    SaveController::seedParty();
+    const uint16_t entries = journalLength();
+    player.creatureHPs[0] = 2;
+    storeMakeLead(player, 1);
+    test.assert(storePartySlot(0), 0, "a fainted reserve cannot become lead");
+    storeMakeLead(player, 2);
+    test.assert(journalLength(), entries, "party order uses no journal entries");
+    test.assert(storePartyHP(2), 2, "outgoing slot keeps live HP");
+    test.assert(storePartyHP(0), 7, "incoming slot keeps live HP");
+    test.assert(player.party[0].attackMask, 17, "lead uses the chosen instance's moves");
+    SaveController::begin(GameState_t::WORLD);
+    while (saveInProgress()) SaveController::advance();
+    player = Player();
+    test.assert(SaveController::load(), true, "reordered checkpoint loads");
+    test.assert(storePartySlot(0), 2, "lead stable slot survives reload");
+    test.assert(storePartySlot(2), 0, "previous lead stable slot survives reload");
+    test.assert(player.creatureHPs[0], 7, "duplicate lead HP survives reload");
+    test.assert(player.creatureHPs[2], 2, "duplicate outgoing HP survives reload");
+    test.assert(player.party[0].attackMask, 17, "duplicate lead moves survive reload");
+    player.clearSlot(0);
+    storeAssign(0, 255, 0);
+    storeMakeLead(player, 2);
+    test.assert(storePartySlot(0), 0, "a living reserve fills a vacant lead");
+    test.assert(storePartySlot(2), 255, "vacancy moves to the reserve slot");
+    test.assert(player.party[2].occupied(), false, "vacancy stays empty");
+    suite.addTest(test);
+}
+
 inline void SaveSuite(TestRunner &runner) {
     TestSuite suite("Save Suite");CheckpointCollectionTest(suite);CollectionCapacityTest(suite);
     BoxedInstanceHPTest(suite);BoxedHPPublicationCutsTest(suite);SaveControllerCaptureHPCutsTest(suite);
@@ -1394,6 +1432,7 @@ inline void SaveSuite(TestRunner &runner) {
     BoxedEvolutionTest(suite);SaveAlwaysCompletesTest(suite);
     FullJournalSaveTest(suite);EvolutionPublicationCutTest(suite);
     InventoryPartyCheckpointTest(suite);
+    SaveLeadIdentityTest(suite);
     WorldProgressTest(suite);
     IslandTreasureTest(suite);
     runner.addTestSuite(suite);

@@ -121,7 +121,8 @@ inline void buildCells(const battle::BattleState &state, uint8_t side, Cells &ou
 // so the B action page stays the selector.
 inline bool gatherCue(const battle::BattleState &state)
 {
-    return state.gatherable != 0 && state.trainer == 0;
+    return state.gatherable != 0 && !state.trainer && !state.drawn &&
+           state.gather.drawItem != 255 && state.gather.drawChance != 0;
 }
 
 // Capture-progress track width: round(32*progress/need). Packet P12 retires

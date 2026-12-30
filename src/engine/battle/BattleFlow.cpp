@@ -28,9 +28,7 @@ namespace {
 // resident pair is present (item != 255, chance != 0); trainers never do.
 // P11 retired the guided deposit lesson, so every wild uses this rule.
 bool allowGather(const battle::BattleState &state) {
-    if (state.trainer) return false;
-    return state.gatherable != 0 && state.gather.drawItem != 255 &&
-           state.gather.drawChance != 0;
+    return duel::gatherCue(state);
 }
 
 // Only world-owned wild encounters use battle dialogue.
@@ -52,6 +50,7 @@ bool battleTextEligible(const battle::BattleState &state,
 // or terminal return.
 bool battleEntryPending = true;
 bool battleTextShowing = false;
+bool taughtClash = false;
 
 // Run one battle global through the VM battle reader at this transition.
 // Stale world pages are dropped first: the dialog queue is battle-owned
@@ -185,6 +184,8 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
                          (static_cast<uint16_t>(foeLevel) << 6);
     const uint24_t awards = wildXp + row;
     uint8_t lowest = 255;
+    uint16_t celebration[PARTY_SIZE];
+    uint8_t special = 0;
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         if (player.creatureHPs[i] == 0 || !player.party[i].occupied())
             continue; // vacancy or KO: no reward, no species-255 lookup
@@ -216,6 +217,10 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         }
         record.hpEncoded = newHP >= grown.hp ? 0 : static_cast<uint8_t>(newHP + 1);
         if (!storeWrite(slot, record)) continue;
+        dialogMenu.newMoves[i] = grown.attackMask & ~member.attackMask;
+        // The ordinary row already shows the new level. Give a separate
+        // panel only to a changed kit or a new form.
+        if (kind == 1 && !dialogMenu.newMoves[i]) kind = 0;
         member = grown;
         player.creatureHPs[i] = newHP;
         // If nobody grows, the lowest surviving level distinguishes a
@@ -228,8 +233,11 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         // Bit 15 tags a report, bits 14..13 name the party slot, bits 12..11
         // select progress/level-up/evolution, and bits 10..0 hold 0..1536 XP.
         const uint8_t tag = 0x80 | (i << 5) | (kind << 3);
-        dialogMenu.pushScriptPage((uint16_t(tag) << 8) | delta);
+        const uint16_t entry = (uint16_t(tag) << 8) | delta;
+        if (kind) celebration[special++] = entry;
+        else dialogMenu.pushScriptPage(entry);
     }
+    for (uint8_t i = 0; i < special; ++i) dialogMenu.pushScriptPage(celebration[i]);
     if (lowest != 255 && !dialogMenu.peek()) {
         // Kind 3 selects the static messages in frames 3, 11 and 7.
         const uint8_t summary = lowest == LEVEL_MAX ? 0x98 :
@@ -299,6 +307,13 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
         callback(outcome);
         return;
     }
+    // The first loss to a superior move this play session teaches the
+    // actual pair. The relation of a non-attack (255) cannot be a loss.
+    if (facts.globalSlot == GLOBAL_DEFEAT && !taughtClash &&
+        duel::relation(state.reveal[0], state.reveal[1]) == duel::REL_LOSE) {
+        facts.lesson = 1 + 5 * state.reveal[1] + state.reveal[0];
+        taughtClash = true;
+    }
     exitBattle();
     gameState.state = GameState_t::WORLD;
     // Queue only after exitBattle reconstructs the world (init abandons a
@@ -318,6 +333,12 @@ void finishBattle(battle::BattleSession &session, TerminalCallback callback) {
 }
 
 } // namespace
+
+#ifdef TEST
+void resetDefeatLessonForTest() {
+    taughtClash = false;
+}
+#endif
 
 bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     battle::BattleMode &mode = modeState.battle;
@@ -411,6 +432,11 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     // The result owns this edge. Sync may open Choice below, but its
     // menu cannot process input until the next update.
     session.advance(edgeButtons & MENU_EDGE_A);
+    const uint8_t impactTick = session.duelResultTick();
+    if (impactTick == 0 || impactTick == 16) {
+        const auto &s = session.state();
+        audio::impact(s.damage[s.first ^ (impactTick == 0)]);
+    }
     if (wasResultDwell && !session.isResultDwell() &&
         battleTextEligible(session.state(), onFinished != nullptr)) {
         if (drawAttempt == battle::GatherAttempt::Hit) {

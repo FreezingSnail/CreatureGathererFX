@@ -200,10 +200,10 @@ inline void test_scripts(FxTest &test) {
     setFlagById(gameState, flag_started);
     facePlayer(81, 74, Direction::UP);
     pressInteract();
-    ok = dialogMenu.dialogCount == 3;
+    ok = dialogMenu.dialogCount == 4;
     releaseButtons();
     dialogMenu.clear();
-    test.expectEq(ok, true, F("town sign has three pages"));
+    test.expectEq(ok, true, F("town sign has four pages"));
 
     clearFlags();
     player.basic();

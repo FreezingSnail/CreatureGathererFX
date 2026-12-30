@@ -14,10 +14,10 @@ for layout in "$old_layout" "$new_layout" "$perturbed_layout"; do
         exit 2
     }
 done
-# u0ez removed the eleven superseded legacy packed sheets, so the frozen
-# migration fixture mirrors the slimmer live declaration order (370 entries).
-test "$(grep -c '^\[\[entry\]\]' "$old_layout")" -eq 370 || {
-    printf 'layout equivalence: old fixture must contain 370 entries\n' >&2
+# u0ez removed the eleven superseded legacy packed sheets, then 3lds appended
+# the 128 expanded creature teams. The frozen migration order now has 498 entries.
+test "$(grep -c '^\[\[entry\]\]' "$old_layout")" -eq 498 || {
+    printf 'layout equivalence: old fixture must contain 498 entries\n' >&2
     exit 2
 }
 test "$(grep -c '^\[\[entry\]\]' "$new_layout")" -eq 20 || {

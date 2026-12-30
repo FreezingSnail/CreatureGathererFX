@@ -2,7 +2,11 @@
 // Renders the duel mock (mock/index.html browser boot path) headlessly.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { createHarness } from '../battle-design-spike-frame.mjs';
+
+const require = createRequire(import.meta.url);
+const mock = require('../../mock/battle-mock.js');
 
 const hash = (frame) => {
   let value = 2166136261;
@@ -127,4 +131,81 @@ test('sample team selects drive the duel party with retyped members', () => {
   assert.equal(state.duelState.partyTypes[0].join('/'), 'water/earth/plant');
   assert.equal(state.duelState.partyTypes[1].join('/'), 'water/water/earth');
   assert.ok(state.duelState.hp[0].length === 3 && state.duelState.hp[1].length === 3);
+});
+
+test('timing comparison restarts the same teams and separates two visible impacts', () => {
+  const harness = createHarness({ duel: 'wheel', scoring: 'bonus', search: '?seed=4242' });
+  harness.advances(2);
+  harness.setControl('team-you', 'balanced');
+  harness.setControl('team-foe', 'trap');
+  const state = harness.state();
+  const tickMs = 1000 / 52;
+  const copyHp = (rows) => Array.from(rows, (row) => Array.from(row));
+  let teams = null;
+  const comparisons = {};
+
+  for (const timing of ['stock', 'fastWin', 'ordered']) {
+    harness.setControl('duel-timing', timing);
+    assert.equal(state.duel.timing, timing);
+    assert.equal(state.duelState.phase, 'choice');
+    const teamKey = JSON.stringify(state.duelState.partyIndex);
+    if (teams === null) teams = teamKey;
+    assert.equal(teamKey, teams, `${timing} restarts the same teams`);
+    const startingHp = copyHp(state.duelState.hp);
+
+    harness.press('z');
+    harness.advance(0);
+    assert.equal(state.duelState.phase, 'reveal', `${timing} starts reveal`);
+    assert.ok(Math.abs(state.duelState.timer - 2 * tickMs) < 1e-6,
+      `${timing} reveal opens for two ticks`);
+    harness.advance(tickMs);
+    assert.equal(state.duelState.phase, 'reveal', `${timing} keeps the first reveal tick`);
+    assert.ok(Math.abs(state.duelState.timer - tickMs) < 1e-6,
+      `${timing} has one reveal tick left`);
+    harness.advance(tickMs);
+    assert.equal(state.duelState.phase, 'result', `${timing} resolves after two reveal ticks`);
+    assert.ok(Math.abs(state.duelState.timer - 68 * tickMs) < 1e-6,
+      `${timing} result lasts 16 + 16 + 36 ticks`);
+
+    const visibleHp = () => copyHp(mock.impactFrame(state).duelState.hp);
+    assert.deepEqual(visibleHp(), startingHp, `${timing} starts both impacts at original HP`);
+    const impact = state.duelState.impact;
+    assert.equal(state.duelState.first, 0, `${timing} fixture gives player first move`);
+    assert.equal(mock.duelValue(state, impact.moves[0], impact.moves[1]), 2,
+      `${timing} fixture is a player type win`);
+    assert.equal(impact.canceled, timing === 'fastWin', `${timing} reply behavior`);
+
+    harness.advances(16, tickMs);
+    assert.equal(state.duelState.phase, 'result', `${timing} keeps result after first impact`);
+    assert.ok(Math.abs(state.duelState.timer - 52 * tickMs) < 1e-5,
+      `${timing} has completed its first 16 ticks`);
+    const at16 = visibleHp();
+    if (timing === 'stock') {
+      assert.deepEqual(at16, copyHp(state.duelState.hp),
+        'stock applies both impacts during the first 16 ticks');
+    } else {
+      const firstImpactHp = startingHp.map((row) => Array.from(row));
+      firstImpactHp[1][impact.slots[1]] -= impact.damage[1];
+      assert.deepEqual(at16, firstImpactHp,
+        `${timing} shows only the faster player's first impact after 16 ticks`);
+    }
+
+    harness.advances(16, tickMs);
+    assert.equal(state.duelState.phase, 'result', `${timing} keeps result after second impact`);
+    assert.ok(Math.abs(state.duelState.timer - 36 * tickMs) < 1e-5,
+      `${timing} begins its 36 tick result dwell`);
+    const finalHp = copyHp(state.duelState.hp);
+    assert.deepEqual(visibleHp(), finalHp, `${timing} finishes both impact HP changes`);
+    comparisons[timing] = { at16, finalHp };
+
+    harness.advances(35, tickMs);
+    assert.equal(state.duelState.phase, 'result', `${timing} keeps the final dwell tick`);
+    harness.advance(tickMs);
+    assert.equal(state.duelState.phase, 'choice', `${timing} completes its 36 tick dwell`);
+  }
+
+  assert.notDeepEqual(comparisons.stock.at16, comparisons.ordered.at16,
+    'simultaneous and ordered comparisons show different HP after 16 ticks');
+  assert.notDeepEqual(comparisons.fastWin.finalHp, comparisons.ordered.finalHp,
+    'fastWin cancels the winning faster side reply');
 });

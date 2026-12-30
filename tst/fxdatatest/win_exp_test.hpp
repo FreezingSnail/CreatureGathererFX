@@ -110,15 +110,17 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory,
                                        item::ItemKind::Consumable, 1),
                   static_cast<uint8_t>(0), F("no ordinary win item 2"));
-    test.expectEq(dialogMenu.dialogCount, 3, F("three committed XP reports"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("three level-only gains are queued"));
+    test.expectEq(dialogMenu.visibleCount(), 3, F("three gains fit one panel"));
     test.expectEq(player.party[1].level, static_cast<uint8_t>(4),
                   F("one level"));
     for (uint8_t i = 0; i < 3; ++i) {
-        test.expectEq(dialogMenu.pageIndex[0], 0x8800u | (uint16_t(i) << 13) | 37,
-                      F("level report identifies the slot and exact gain"));
-        dialogMenu.drawPopMenu();
-        dialogMenu.popMenu();
+        test.expectEq(dialogMenu.pageIndex[i], 0x8000u | (uint16_t(i) << 13) | 37,
+                      F("grouped report identifies slot and gain"));
     }
+    dialogMenu.drawPopMenu();
+    dialogMenu.popMenu();
+    test.expectEq(dialogMenu.peek(), false, F("one press clears grouped level gains"));
     for (uint8_t i = 0; i < 8; ++i) wildWinToWorld();
     test.expectEq(dialogMenu.peek(), false, F("no duplicate report"));
     test.expectEq(storedExp(1), static_cast<uint16_t>(start + 37),
@@ -244,7 +246,7 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
                   F("plain win grants no item"));
     test.expectEq(storedExp(0), static_cast<uint16_t>(start + 37),
                   F("xp still grants"));
-    test.expectEq(dialogMenu.dialogCount, 3, F("three committed XP reports"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("three level-only gains are queued"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);
@@ -252,7 +254,7 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 1),
                   F("below cap no lure"));
-    test.expectEq(dialogMenu.dialogCount, 3, F("fresh reports for repeat win"));
+    test.expectEq(dialogMenu.dialogCount, 3, F("repeat gains queue all three slots"));
 
     item::inventoryTake(player.inventory, item::ItemKind::Lure, 8, 1);
     beginWildWinSession(4, false);
@@ -260,6 +262,15 @@ __attribute__((noinline)) void duelDeviceWildWinNoLureRepeat(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure, 8),
                   static_cast<uint8_t>(item::COUNT_MAX - 2),
                   F("repeat grants no lure"));
+
+    const uint16_t ordinary[PARTY_SIZE] = {125,125,125};
+    seedPartyInstances(ordinary, kFull);
+    beginWildWinSession(1, false);
+    wildWinToWorld();
+    test.expectEq(dialogMenu.visibleCount(), 3, F("three progress rows together"));
+    dialogMenu.drawPopMenu();
+    dialogMenu.popMenu();
+    test.expectEq(dialogMenu.peek(), false, F("one press for routine XP"));
 }
 
 // P01 relocation: duelDeviceBoxedEvolution (boxed storeEvolve device proof)

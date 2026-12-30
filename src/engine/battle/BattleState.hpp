@@ -29,14 +29,11 @@ struct Combatant {
     uint8_t id;
     uint8_t duelTypes;
     uint8_t level, hp, maxHp;
-    uint8_t attackMask;
+    uint8_t attackMask, speed;
 };
 
-// Cached bench member. The duel reads only identity/level/HP (SWAP availability,
-// pips, roster).
-struct BenchSlot {
-    uint8_t id, level, hp;
-};
+// Keep the authored kit and speed with the member through every switch.
+using BenchSlot = Combatant;
 
 // P04 (piaw.5): the capture gauge bytes are reused for the opponent-dependent
 // lure draw. `drawItem`/`drawChance` hold the pair read once at wild entry
@@ -56,23 +53,20 @@ struct BattleState {
     Combatant active[2];
     BenchSlot bench[2][PARTY_SIZE - 1];
     uint8_t partyCount[2], activeSlot[2];
-    // Two bits per move slot, indexed by original party slot (not bench order).
-    // The duel aliases it for per-member attack-type masks.
-    uint8_t moveUsesSpent[2][PARTY_SIZE] = {};
     GatherState gather;
     uint8_t gatherable : 1;
     // Packet .13: the deposit `wild ... gather` lesson battle. Resident
     // for this battle only (clearState resets it at every entry); copied
     // by value into the result facts at finish so the world dispatch can
     // supply the script `guided` fact. Uses a spare bit of the existing
-    // flag byte, so the 46-byte AVR contract is unchanged.
+    // flag byte, so the 78-byte AVR contract is unchanged.
     uint8_t guided : 1;
     uint8_t trainer : 1;
     uint8_t over : 1;
     // Opponent-only guard: set when the AI switches, cleared when it acts.
     uint8_t switchLockMask : 2;
     // P04: one successful lure draw per battle. A spare bit of the existing
-    // flag byte, so the 46-byte AVR contract is unchanged.
+    // flag byte, so the 78-byte AVR contract is unchanged.
     uint8_t drawn : 1;
     uint8_t trainerId;
     // Duel compact-UI facts (CreatureGathererFX-d73i.2): the 1-based round, the
@@ -82,12 +76,20 @@ struct BattleState {
     uint8_t feedback;
     uint8_t damage[2];
     uint8_t reveal[2];
+    // Priority is fixed on Choice entry, before either member switches.
+    uint8_t first;
+    // Actual recipients after any early switch and heal, before promotion
+    // or a late switch. Damage is the HP removed, capped by hit[side].hp.
+    Combatant hit[2];
+    uint8_t hitSlot[2];
+    uint8_t switched[2]; // one-based voluntary target, zero if no switch
+    uint8_t healed;
 };
 
 #ifdef __AVR__
-static_assert(sizeof(Combatant) == 6, "duel active combatant AVR contract");
-static_assert(sizeof(BenchSlot) == 3, "duel bench slot AVR contract");
-static_assert(sizeof(BattleState) == 46, "duel battle state AVR contract");
+static_assert(sizeof(Combatant) == 7, "duel active combatant AVR contract");
+static_assert(sizeof(BenchSlot) == 7, "duel bench slot AVR contract");
+static_assert(sizeof(BattleState) == 78, "duel battle state AVR contract");
 #endif
 
 } // namespace battle

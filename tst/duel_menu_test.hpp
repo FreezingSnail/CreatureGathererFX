@@ -12,6 +12,7 @@
 #include "../src/engine/battle/BattleMenu.hpp"
 #include "../src/engine/battle/BattleState.hpp"
 #include "../src/engine/menu/MenuV2.hpp"
+#include "../src/engine/menu/InventoryMenu.hpp"
 #include <string.h>
 
 namespace duel_menu_test_detail {
@@ -49,16 +50,6 @@ battle::BattleState fullMaskState()
     state.bench[0][1].hp = 10;
     state.active[0].attackMask = 0x1F; // five attack cells, then SWAP
     return state;
-}
-
-// Host fake for the authored consumable kind byte (ids keep their derived
-// names through the fake index-table path).
-void installItemKinds(const uint8_t kinds[8])
-{
-    fxDataFake::dataBase = consumable_table;
-    memset(fxDataFake::dataBytes, 0, sizeof(fxDataFake::dataBytes));
-    for (uint8_t id = 0; id < 8; ++id)
-        fxDataFake::dataBytes[static_cast<uint16_t>(id) * 2] = kinds[id];
 }
 
 } // namespace duel_menu_test_detail
@@ -203,8 +194,6 @@ inline void DuelMenuSuite(TestSuite &suite)
     // The trainer ITEMS page lists only authored Heal consumables and
     // translates the visible row to its semantic consumable id.
     {
-        static const uint8_t kinds[8] = {1, 1, 1, 2, 2, 2, 3, 3};
-        installItemKinds(kinds);
         item::Inventory inv;
         item::inventoryClear(inv);
         item::inventoryAdd(inv, item::ItemKind::Lure, 4, 3); // never selectable
@@ -218,8 +207,8 @@ inline void DuelMenuSuite(TestSuite &suite)
         FxReadCounter::resetFrame();
         test.assert(menu.update(MENU_EDGE_A).kind, MenuIntentKind::None,
                     "A on the ITEMS row opens the bag without an action");
-        test.assert(FxReadCounter::count() > 0, true,
-                    "opening resolves the filtered bag rows");
+        test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                    "opening filters resident counts without metadata");
         test.assert(FxReadCounter::markUpdate(), true,
                     "the bag-open reads are transition-only");
         test.assert(item::inventoryCount(inv, item::ItemKind::Consumable, 0),
@@ -238,76 +227,30 @@ inline void DuelMenuSuite(TestSuite &suite)
                     static_cast<uint8_t>(2), "selection alone spends nothing");
     }
 
-    // A mixed bag skips non-Heal ids: the visible rows are the semantic ids,
-    // never an aliased inventory index.
-    {
-        static const uint8_t kinds[8] = {2, 1, 3, 1, 2, 3, 2, 3};
-        installItemKinds(kinds);
-        item::Inventory inv;
-        item::inventoryClear(inv);
-        item::inventoryAdd(inv, item::ItemKind::Consumable, 0, 1); // Cure
-        item::inventoryAdd(inv, item::ItemKind::Consumable, 1, 1); // Heal
-        item::inventoryAdd(inv, item::ItemKind::Consumable, 3, 1); // Heal
-        item::setBattleInventory(&inv);
-
-        battle::BattleMenu menu;
-        menu.beginDuel(waitState(), false, false);
-        menu.update(MENU_EDGE_B);
-        menu.update(MENU_EDGE_A);
-        const MenuIntent first = menu.update(MENU_EDGE_A);
-        test.assert(first.kind, MenuIntentKind::SelectItem,
-                    "the first visible Heal row selects an item");
-        test.assert(first.index, static_cast<uint8_t>(1),
-                    "the leading Cure id is skipped, not aliased to row 0");
-
-        menu.update(MENU_EDGE_B); // reopen the bag
-        menu.update(MENU_EDGE_A);
-        menu.update(MENU_NAV_DOWN);
-        const MenuIntent second = menu.update(MENU_EDGE_A);
-        test.assert(second.kind, MenuIntentKind::SelectItem,
-                    "the second visible row selects an item");
-        test.assert(second.index, static_cast<uint8_t>(3),
-                    "the skipped Cure id is not aliased into row 1");
-
-        menu.update(MENU_EDGE_B); // a third step clamps: only two rows exist
-        menu.update(MENU_EDGE_A);
-        menu.update(MENU_NAV_DOWN);
-        menu.update(MENU_NAV_DOWN);
-        menu.update(MENU_NAV_DOWN);
-        const MenuIntent clamped = menu.update(MENU_EDGE_A);
-        test.assert(clamped.kind, MenuIntentKind::SelectItem,
-                    "the last visible row still selects");
-        test.assert(clamped.index, static_cast<uint8_t>(3),
-                    "the filtered list ends at the second Heal stack");
-    }
-
-    // Scrolling: a fake all-Heal bag of seven stacks moves the four-row window
-    // and keeps the visible rows mapped to their ids.
-    {
-        static const uint8_t kinds[8] = {1, 1, 1, 1, 1, 1, 1, 2};
-        installItemKinds(kinds);
-        item::Inventory inv;
-        item::inventoryClear(inv);
-        for (uint8_t id = 0; id < 7; ++id)
-            item::inventoryAdd(inv, item::ItemKind::Consumable, id, 1);
-        item::setBattleInventory(&inv);
-
-        battle::BattleMenu menu;
-        menu.beginDuel(waitState(), false, false);
-        menu.update(MENU_EDGE_B);
-        menu.update(MENU_EDGE_A);
-        for (uint8_t step = 0; step < 4; ++step) menu.update(MENU_NAV_DOWN);
-        const MenuIntent scrolled = menu.update(MENU_EDGE_A);
-        test.assert(scrolled.kind, MenuIntentKind::SelectItem,
-                    "a scrolled row still selects an item");
-        test.assert(scrolled.index, static_cast<uint8_t>(4),
-                    "the scrolled cursor row keeps its semantic id");
+    // Every legal subset of the current heal catalog. The three Cure and
+    // two Charge stacks must never alias a visible heal, even in a full bag.
+    for (uint8_t mask = 0; mask < 8; ++mask) {
+        item::Inventory inv = {};
+        for (uint8_t id = 0; id < 8; ++id)
+            inv.consumables[id] = id >= 3 || (mask & (1u << id));
+        InventoryMenu picker;
+        inventoryMenuOpenHeal(picker, inv);
+        uint8_t last = 255;
+        for (uint8_t id = 0; id < 3; ++id) {
+            if (!inv.consumables[id]) continue;
+            const MenuIntent picked = inventoryMenuSelectHeal(picker);
+            test.assert(picked.kind, MenuIntentKind::SelectItem, "healing row selects an item");
+            test.assert(picked.index, id, "filtered heal keeps its authored ID");
+            last = id;
+            inventoryMenuMoveHeal(picker, inv, 1);
+        }
+        const MenuIntent clamped = inventoryMenuSelectHeal(picker);
+        if (mask) test.assert(clamped.index, last, "last heal clamps");
+        else test.assert(clamped.kind, MenuIntentKind::None, "non-heals alone select nothing");
     }
 
     // Cancel and reopen cost no item; a held edge never reuses activation.
     {
-        static const uint8_t kinds[8] = {1, 1, 1, 2, 2, 2, 3, 3};
-        installItemKinds(kinds);
         item::Inventory inv;
         item::inventoryClear(inv);
         item::inventoryAdd(inv, item::ItemKind::Consumable, 0, 1);
@@ -338,8 +281,6 @@ inline void DuelMenuSuite(TestSuite &suite)
     // world arm owns while the world is live. Stale world bytes must never
     // surface: opening the page rebuilds every visible row from the bag.
     {
-        static const uint8_t kinds[8] = {1, 1, 1, 1, 1, 1, 1, 1};
-        installItemKinds(kinds);
         memset(&modeState, 0xA5, sizeof(modeState)); // clobbered world overlay
         item::Inventory inv;
         item::inventoryClear(inv);

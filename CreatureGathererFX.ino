@@ -286,7 +286,7 @@ uint8_t render() {
         battle::BattleScene::draw(battleSession().state(),
                                   mode.ui.menu.duelCursor(),
                                   battleSession().duelResultTick(),
-                                  battleSession().result().flags, battleSession().resultSpecies());
+                                  battleSession().result().kind);
         if (battleSession().state().feedback == 0 && mode.ui.menu.initialized())
             mode.ui.menu.draw();
         break;

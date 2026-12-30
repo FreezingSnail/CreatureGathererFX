@@ -65,6 +65,11 @@ struct osc_params {
 };
 
 extern struct osc_params osc_params_array[OSC_CH_COUNT];
+#if defined(__AVR__) && ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+// A single byte is atomic across the foreground/interrupt boundary.
+// Each unit is one 2 kHz tick of the independent impact envelope.
+extern volatile uint8_t osc_impact;
+#endif
 
 typedef void (*osc_tick_callback)(const uint8_t cb_index, void *priv);
 

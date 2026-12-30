@@ -5,6 +5,8 @@
 #include "test.hpp"
 #include <Arduboy2.h>
 #include <cstring>
+#include <fstream>
+#include "src/FXDataFake.hpp"
 
 inline battle::ActionResult presentationHostResult(bool knockout = false) {
     battle::ActionResult result{};
@@ -52,7 +54,7 @@ inline battle::BattleView presentationAfterView(const battle::ActionResult &resu
 }
 
 // One 28px HP track inner-line pixel count. The compact duel HUD draws the
-// player track at x50..77 y36 (panel y20) and the foe track at y11.
+// player track at x50..77 y38 (panel y24) and the foe track at y14.
 inline uint8_t presentationTrackFill(uint8_t lineY) {
     uint8_t count = 0;
     for (uint8_t col = 0; col < 28; ++col)
@@ -62,25 +64,33 @@ inline uint8_t presentationTrackFill(uint8_t lineY) {
 
 // Exact HP-track framebuffer edges: a living creature with a positive maximum
 // keeps at least one visible pixel (1/100 rounds down), zero HP stays empty and
-// full HP fills all 28. The 100/255 row is the 3-digit case.
+// full HP fills all 28. The 100/137 row is the 3-digit case.
 inline void presentationHpTrackEdges(Test &test) {
     using namespace battle;
     battle::BattleState state = {};
     state.partyCount[0] = state.partyCount[1] = 1;
     state.activeSlot[0] = state.activeSlot[1] = 0;
     const uint8_t hps[] = {0, 1, 100, 100};
-    const uint8_t maxs[] = {100, 100, 100, 255};
-    const uint8_t expected[] = {0, 1, 28, 10};
+    const uint8_t maxs[] = {100, 100, 100, 137};
+    const uint8_t expected[] = {0, 1, 28, 20};
+    std::ifstream image("dist/fxdata-data.bin", std::ios::binary);
+    const auto oldBase = fxDataFake::dataBase;
     for (uint8_t i = 0; i < 4; ++i) {
         state.active[0].hp = hps[i]; state.active[0].maxHp = maxs[i];
         state.active[1].hp = hps[i]; state.active[1].maxHp = maxs[i];
         std::memset(Arduboy2Base::sBuffer, 0, Arduboy2Base::BUFFER_BYTES);
-        BattleScene::draw(state);
-        test.assert(presentationTrackFill(36), expected[i],
-                    "player HP track matches the live value");
-        test.assert(presentationTrackFill(11), expected[i],
-                    "foe HP track matches the live value");
+        for (uint8_t side = 0; side < 2; ++side) {
+            // Read a real frame from each bank into the host's limited cart window.
+            fxDataFake::dataBase = duelVital + ((side * 144 + maxs[i]) * 144 + hps[i]) * 64;
+            image.seekg(fxDataFake::dataBase);
+            image.read(reinterpret_cast<char *>(fxDataFake::dataBytes), 64);
+            test.assert(bool(image), true, "the selected HP plate exists");
+            BattleScene::draw(state);
+            test.assert(presentationTrackFill(side ? 14 : 38), expected[i],
+                        "28-pixel HP track matches the live value");
+        }
     }
+    fxDataFake::dataBase = oldBase;
 }
 
 inline void BattlePresentationSuite(TestRunner &runner) {

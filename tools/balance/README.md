@@ -32,11 +32,23 @@ Defaults are level 16 (1–24), 32 trials per pair (1–512), seed 42 (unsigned
 compares every stage at the selected level. Changing the pool changes the
 opponents and therefore the denominator.
 
-The engine precomputes simultaneous attack damage with the parity-tested
+The engine precomputes attack damage with the parity-tested
 battle mock. Both alternatives reverse two edges of the current chart.
 A reverses Water over Spirit and Earth over Fire. B reverses Water over
 Fire and Earth over Spirit. Each type then beats two and loses to two.
 Each pair uses its own seeded stream. Both sides play the same strategy.
+
+The default timing is `ordered`. Both sides commit before resolution. Speed is
+16 minus the species HP seed. Side A leads equal speeds on odd rounds and
+side B on even rounds. A KO cancels the reply but preserves the revealed
+pick. A switch uses the outgoing member's speed. A slow switch takes the hit
+before the selected partner enters, even if the outgoing member faints.
+
+For matched comparisons, pass `timing: 'stock'` (simultaneous, incoming takes
+the hit) or `timing: 'fastWin'` (also cancel the reply on a faster move win)
+in the options to `matchup`, `sweep`, `duel`, `campaignDuel` or the scenario
+to `simulate`. The same field on a chart selects timing for a tournament.
+The browser comparison in `mock/duel-bonus.html` restarts the selected seed.
 
 - uniform samples every move equally.
 - tier samples moves with the best defensive matchup multiplier.
@@ -95,7 +107,7 @@ lineup. The page keeps the study table fixed when experimenting.
   (settings, roster, chart, finalists, strategy and species summaries).
 
 Scores count draws as half wins and exclude 200-round timeouts. The party
-engine uses the mock's simultaneous damage table, carries HP through swaps,
+engine uses the mock's damage table, carries HP through swaps,
 and resolves a KO on entry by returning to the outgoing member when alive.
 The first living original slot replaces other KOs. The policy simulator
 does not reproduce trainer scripts, consumables, progression or player

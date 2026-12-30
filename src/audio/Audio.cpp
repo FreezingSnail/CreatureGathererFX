@@ -64,6 +64,15 @@ void service() {
     playWorld();
 }
 
+void impact(uint8_t damage) {
+#if ATM_HAS_OSC_CH3 && ATM_HAS_NOISE
+    // Brief unpitched hits. Reactions follow HP actually removed, so an
+    // avoided counter, switch, draw or heal never sounds like a strike.
+    if (damage && atm_fx_compact_is_active() && !atm_fx_compact_is_paused())
+        osc_impact = damage > 6 ? 86 : 52;
+#endif
+}
+
 void playWorld() {
     if (muted || savePaused) return;
     lastWorldTile = gameState.playerLocation;

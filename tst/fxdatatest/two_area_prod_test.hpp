@@ -243,7 +243,7 @@ void test_two_area_prod(FxTest &test) {
     placeAt(TOWN_SIGN_X, TOWN_SIGN_Y + 1, Direction::UP);
     pressA();
     JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
-    JOURNEY_CHECK(dismissJourneyPages<pressA>(3));
+    JOURNEY_CHECK(dismissJourneyPages<pressA>(4));
 
     // --- fresh-A board gated before beta victory, unlocked crossing --------
     placeAt(41, 74, Direction::DOWN);

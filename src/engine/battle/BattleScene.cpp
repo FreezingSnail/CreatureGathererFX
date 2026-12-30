@@ -20,249 +20,134 @@ namespace battle {
 namespace BattleScene {
 namespace {
 
-uint8_t hpWidth(uint8_t hp, uint8_t maximum) {
-    if (maximum == 0) return 0;
-    if (hp > maximum) hp = maximum;
-    uint8_t width = static_cast<uint8_t>(static_cast<uint16_t>(hp) * 28u / maximum);
-    // A living creature with a positive maximum always shows at least one track
-    // pixel, so a low HP that still rounds down stays visible. Zero HP is empty.
-    if (width == 0 && hp != 0) width = 1;
-    return width;
+static_assert(duelVital - duelActors == 4UL * 256 * 288, "repack duel portraits");
+static_assert(duelLines - duelVital == 2UL * 144 * 144 * 64, "repack duel HP plates");
+static_assert(duelPanels - duelLines == 11UL * 65 * 8 * 128, "repack duel results");
+
+void marker(uint8_t page, uint8_t frame) {
+    FX::readDataBytes(duelPanels + uint16_t(frame) * 32,
+                      Arduboy2Base::sBuffer + 48 + uint16_t(page) * 128, 32);
 }
 
-void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
-    Blit::fillRectInBounds(48, y, 32, 20, BLACK);
-    // The duel HUD shows numerals on both sides; the foe panel drops the FOE
-    // label and hugs its numerals to the top so they stay disjoint from the
-    // y=10 bar.
-    if (y != 0) {
-#ifdef __AVR__
-        PpGlyph::run(50, y, 512);
-#else
-        PpGlyph::draw(50, y, 9389);
-        PpGlyph::draw(54, y, 31599);
-        PpGlyph::draw(58, y, 31597);
-#endif
+// FOE and YOU each own two complete pages of the centre column. The only
+// variable drawing over a plate is the three-slot team indicator.
+void actor(const BattleState &s, uint8_t side, const Combatant &body,
+           uint8_t slot, uint8_t hp, uint8_t recoil) {
+    const uint8_t x = side ? 0 : 80;
+    if (body.level) {
+        const uint16_t frame = uint16_t(recoil) * 256 + 2 * body.id + (side ^ 1);
+        Blit::draw(x, 0, 48, 48, duelActors, frame);
     }
-    const uint8_t numberY = y == 0 ? 1 : y + 7;
-    const uint8_t end = PpGlyph::number(50, numberY, hp);
-#ifdef __AVR__
-    PpGlyph::run(end, numberY, 256 + creature.maxHp);
-#else
-    PpGlyph::draw(end, numberY, 0b001001010100100);
-    PpGlyph::number(end + 4, numberY, creature.maxHp);
-#endif
-
-    const uint8_t barY = y == 0 ? 10 : 35;
-    Blit::fillRectInBounds(49, barY, 30, 3, WHITE);
-    const uint8_t width = hpWidth(hp, creature.maxHp);
-    Blit::fillRectInBounds(50 + width, barY + 1, 28 - width, 1, BLACK);
-}
-
-// Duel team pips: one cell per original member, alive = 2x3, active underline
-// 2x1 at y+4. Both tracks start at x=72. The foe uses y=13 and the
-// player uses y=21. No additional reads are needed.
-void drawPips(const BattleState &state, uint8_t side, uint8_t y) {
-    const uint8_t count = state.partyCount[side] > PARTY_SIZE
-        ? PARTY_SIZE : state.partyCount[side];
-    const uint8_t active = state.activeSlot[side];
+    const uint8_t y = side ? 0 : 24;
+    const uint16_t plate = (uint16_t(side) * 144 + body.maxHp) * 144 + hp;
+    Blit::draw(48, y, 32, 16, duelVital, plate);
+    uint8_t *pip = Arduboy2Base::sBuffer + uint16_t(y) * 16 + 68;
     uint8_t bench = 0;
-    for (uint8_t original = 0; original < count; ++original) {
-        const uint8_t hp = original == active
-            ? state.active[side].hp : state.bench[side][bench].hp;
-        if (original != active) ++bench;
-        const uint8_t x = static_cast<uint8_t>(72 + original * 3);
-        if (hp != 0) Blit::fillRectInBounds(x, y, 2, 3, WHITE);
-        if (original == active) Blit::fillRectInBounds(x, y + 4, 2, 1, WHITE);
+    for (uint8_t i = 0; i < s.partyCount[side]; ++i, pip += 4) {
+        const uint8_t current = i == s.activeSlot[side] ? s.active[side].hp
+            : s.bench[side][bench++].hp;
+        const uint8_t lit = (i == slot ? hp : current) ? 14 : 0;
+        pip[0] |= lit | (i == slot ? 32 : 0);
+        pip[1] |= lit | (i == slot ? 32 : 0);
     }
 }
 
-#ifdef __AVR__
-__attribute__((noinline))
-#endif
-void drawDuelIcon(uint8_t x, uint8_t y, uint8_t frame) {
-    Blit::draw(x, y, 8, 8, duelIcons + 4, frame, Blit::PLUSMASK);
-}
-
-// Type badges pinned to each creature art: white 12x12 frame, black 10x10 inner,
-// 8x8 type icon. The player creature sits at the right (Side::Player == 0), so
-// player chips read bottom-right and foe chips bottom-left (mock).
-void drawBadges(const BattleState &state, uint8_t hiddenSides) {
-    for (uint8_t side = 0; side < 2; ++side) {
-        // An empty active slot (level 0) has no real types; skip its badge so a
-        // drained side never renders a fold-of-NONE (type 255) chip.
-        if (state.active[side].level == 0 || (hiddenSides & (1 << side))) continue;
-        const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
-        uint8_t types[2];
-        const uint8_t count = duel::activeTypes(state.active[side].duelTypes, types);
-        for (uint8_t i = 0; i < count && i < 2; ++i) {
-            const uint8_t x = isPlayer ? static_cast<uint8_t>(113 - i * 12)
-                                       : static_cast<uint8_t>(1 + i * 12);
-            Blit::draw(x - 1, 36, 12, 12, duelBadges, types[i], Blit::OVERWRITE);
-        }
-    }
-}
-
-// A text string raster retains one leading blank glyph slot (5 bytes for the
-// 5x6 font), and each frame is (chars+1)*5 bytes wide. Draw only the authored
-// glyphs so labels fit their cells: skip the leading blank (frame 0) or the
-// leading blank of the inverted frame (frame 1), always compiled at frame 0
-// with the trimmed visible width as the stride.
-void drawDuelLabel(uint8_t x, uint8_t y, uint24_t address, uint8_t visibleWidth,
-                   bool dark) {
-    const uint24_t base = address + (dark ? visibleWidth + 10 : 5);
-    Blit::draw(x, y, visibleWidth, 8, base, 0, Blit::OVERWRITE);
-}
-
-// One 256-byte strip per folded defender pair, available moves and cursor.
-// A missing secondary (15) maps to zero, types 0..4 map to 1..5.
-void drawDuelChoice(const BattleState &state, int8_t cursor) {
-    const uint8_t pair = state.active[1].duelTypes;
+void choice(const BattleState &s, uint8_t cursor) {
+    const uint8_t pair = s.active[1].duelTypes;
     const uint8_t defender = (pair & 15) * 6 + (((pair >> 4) + 1) & 15);
-    const uint8_t moves = state.active[0].attackMask | (duel::livingBench(state, 0) ? 32 : 0);
+    const uint8_t moves = s.active[0].attackMask | (duel::livingBench(s, 0) ? 32 : 0);
     const uint16_t row = (uint16_t(defender) * 64 + moves) * 6 + cursor;
     FX::readDataBytes(duelChoices + (uint24_t(row) << 8),
                       Arduboy2Base::sBuffer + 6 * 128, 256);
+    marker(5, s.first);
+    if (duel::gatherCue(s)) marker(2, 6);
+}
 
-    // Centre: R# then the selected cell's type icon (or SWAP label). The visible
-    // glyphs keep the strip within x48..79 (R 5px, digits, then content). A
-    // gatherable wild replaces that content with the persistent GATHER cue (30px
-    // label, 35px frame) at the same origin and no track row below it (P12).
-    if (duel::gatherCue(state)) {
-        // Packet P12: the centre GATHER label is the retained discoverable
-        // cue on every gatherable wild. The interim guided lesson's gauge
-        // fill and B-glyph prompt are retired with it: no production entry
-        // creates a guided battle since P11, and the flash reserve cannot
-        // carry presentation for a path ordinary play never reaches. The
-        // guided mechanics (progress banking, predicates) are unchanged.
-        drawDuelLabel(48, 41, gather, 30, false);
+// Unlike the HP totals, which are already final in game state, the two
+// displayed numbers advance one at a time. Wide multiply keeps Elixir exact.
+uint8_t pending(uint8_t amount, uint8_t elapsed) {
+    return elapsed >= 16 ? 0 : (uint16_t(amount) * (16 - elapsed) + 15) >> 4;
+}
+
+void resultLine(const BattleState &s, uint8_t side, uint8_t tick, ResultKind kind) {
+    const uint8_t order = side ^ s.first;
+    const uint8_t page = 6 + order;
+    uint8_t action = s.reveal[side];
+    uint8_t amount = s.damage[side ^ 1];
+    if (s.switched[side]) {
+        const uint8_t id = order ? s.active[side].id : s.hit[side].id;
+        const uint8_t bank = 2 + order * 2 + side + (tick / 16 == order ? 4 : 0);
+        nameStrip(uint16_t(bank) * 128 + id, page);
         return;
     }
-    drawDuelLabel(48, 41, duelRound, 5, false);
-    const uint8_t numberEnd = PpGlyph::number(53, 41, state.round);
-    const uint8_t contentX = numberEnd > 60 ? 60 : numberEnd;
-    const uint8_t options = duel::usableOptionCount(state, 0);
-    if (cursor < options) {
-        drawDuelIcon(contentX, 40, duel::optionType(state, 0, cursor));
-    } else if ((moves & 32) && cursor == options) {
-        drawDuelLabel(contentX, 41, duelSwap, 20, false);
+    // Show the reply's committed type from frame zero. Its damage only
+    // appears when it lands. An attack can deal at most 21, so its 64 row
+    // is the "NEXT" caption, separate from the canceled zero row.
+    if (order && tick < 16 && amount) amount = 64;
+    if (action == duel::NO_TYPE) {
+        action = 9; // WAIT
+        if (!side) {
+            if (kind == ResultKind::UseItem) { action = 6; amount = s.healed; }
+            if (kind == ResultKind::Gather) action = 7 + s.drawn;
+            if (kind == ResultKind::Escape) action = 10;
+        }
     }
-}
-
-// One signed damage figure: a dash then the number.
-void drawDamage(uint8_t x, uint8_t y, uint8_t amount) {
-    Blit::fillRectInBounds(x, y + 2, 3, 1, WHITE);
-    PpGlyph::number(static_cast<uint8_t>(x + 4), y, amount);
-}
-
-// Result footer: both revealed move icons with 'vs', the caption and both
-// damage figures. The mock prints the player's outgoing damage first, so
-// damage[opponent] (dealt to the foe) precedes damage[player].
-void drawDuelFeedback(const BattleState &state) {
-    const duel::DrawLureResult &lure = duel::drawLureCache();
-    const bool namedHit =
-        state.feedback == static_cast<uint8_t>(duel::Feedback::Gathered) && lure.itemId != 255;
-    const uint8_t strip = namedHit ? 0 : state.feedback;
-    FX::readDataBytes(duelFooters + (uint16_t(strip) << 8),
-                      Arduboy2Base::sBuffer + 6 * 128, 256);
-    if (state.reveal[0] != duel::NO_TYPE)
-        drawDuelIcon(6, 50, state.reveal[0]);
-    if (state.reveal[1] != duel::NO_TYPE)
-        drawDuelIcon(30, 50, state.reveal[1]);
-    if (state.reveal[0] != duel::NO_TYPE || state.reveal[1] != duel::NO_TYPE)
-        drawDuelLabel(18, 51, duelVs, 10, false);
-
-    // A gather round deals no move damage to the foe, so its figure would
-    // only print a misleading "-0"; the foe's reply figure stays.
-    const bool gathering =
-        state.feedback == static_cast<uint8_t>(duel::Feedback::Gather) ||
-        lure.itemId != 255;
-    if (!gathering) drawDamage(42, 56, state.damage[1]);
-    drawDamage(66, 56, state.damage[0]);
-}
-
-void drawCreature(uint8_t species, uint8_t side, uint8_t inset) {
-    const bool isPlayer = side == static_cast<uint8_t>(Side::Player);
-    const uint8_t base = isPlayer ? battle_layout::playerX : 0;
-    // A target reaction shifts the sprite inward by at most 2px; clear the
-    // 50px union of the resting and inset positions so no stale column stays.
-    const uint8_t clearX = isPlayer
-        ? static_cast<uint8_t>(battle_layout::playerX - 2) : 0;
-    Blit::fillRectInBounds(clearX, 0, battle_layout::spriteSize + 2,
-                   battle_layout::spriteSize, BLACK);
-    // level 0 is the empty-active sentinel (empty or exhausted party). Draw no
-    // sprite, so a drained slot never renders species 0 as an occupied creature.
-    // Species 0 at a real level is a normal creature and still draws.
-    if (species >= Creature::SPECIES_COUNT) return;
-
-    const uint16_t frame = static_cast<uint16_t>(species) * 2u +
-        (isPlayer ? 1u : 0u);
-    const uint8_t x = static_cast<uint8_t>(
-        isPlayer ? base - inset : base + inset);
-    Blit::draw(x, 0, battle_layout::spriteSize, battle_layout::spriteSize,
-               battleSprites48 + 4, frame, Blit::PLUSMASK);
+    const uint16_t strip = ((uint16_t(action) * 65 + amount) * 8) +
+        order * 4 + side * 2 + (tick / 16 == order);
+    FX::readDataBytes(duelLines + (uint24_t(strip) << 7),
+                      Arduboy2Base::sBuffer + uint16_t(page) * 128, 128);
 }
 
 } // namespace
 
-void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
-          uint8_t resultFlags, const uint8_t *resultSpecies) {
-    // Index only the two active slots. This renderer does not construct a
-    // BattleView or scan the party and move tables.
-    uint8_t hiddenBadges = 0;
-    const uint8_t reactTick = resultTick < 4 ? resultTick : 4;
-    uint8_t hp[2] = {
-        state.active[static_cast<uint8_t>(Side::Player)].hp,
-        state.active[static_cast<uint8_t>(Side::Opponent)].hp};
-    for (uint8_t side = 0; side < 2; ++side) {
-        // Optional target-only recoil: for the first four Result frames each
-        // side that took damage this round (and did not faint) shifts 2px then
-        // 1px inward, away from the screen edge. Fainted sides auto-promote
-        // and stay put; zero-damage/switch/escape rounds never shift.
-        const bool faint = (resultFlags >> (3 + side)) & 1;
-        uint8_t inset = 0;
-        if (state.damage[side] != 0 && !faint)
-            inset = reactTick < 2 ? 2 : (reactTick < 4 ? 1 : 0);
-        const Combatant &active = state.active[side];
-        uint8_t species = active.level ? active.id : 255;
-        if (faint && resultSpecies && resultTick != 255) {
-            // Show the actual KO target for eight frames, then clear its
-            // position for eight frames before revealing a living replacement.
-            if (resultTick < 16 || active.hp == 0) {
-                hiddenBadges |= 1 << side;
-                hp[side] = 0;
-                species = resultTick < 8 ? resultSpecies[side] : 255;
-            }
-        }
-        drawCreature(species, side, inset);
-        // Optional compact HP drain: displayed numbers and bars interpolate
-        // from clamped pre-hit HP at tick 0 to exact final HP by tick 16, then
-        // settle for the remaining 52 Result frames. Resident HP is final
-        // immediately; faint sides and zero-damage rounds draw final at once.
-        if (resultTick < 16 && !faint) {
-            const uint8_t end = hp[side];
-            uint16_t start = static_cast<uint16_t>(end) + state.damage[side];
-            if (start > state.active[side].maxHp)
-                start = state.active[side].maxHp;
-            if (start > end) {
-                const uint16_t delta = start - end;
-                hp[side] = static_cast<uint8_t>(
-                    start - (delta * resultTick) / 16);
-            }
-        }
+void nameStrip(uint16_t frame, uint8_t page) {
+    FX::readDataBytes(duelPanels + 256 + (uint24_t(frame) << 7),
+                      Arduboy2Base::sBuffer + uint16_t(page) * 128, 128);
+}
+
+void draw(const BattleState &s, int8_t cursor, uint8_t tick, ResultKind kind) {
+    uint8_t centre = tick < 16 ? 2 : 3;
+    if (tick != 255) {
+        resultLine(s, 0, tick, kind);
+        if (kind != ResultKind::Escape) resultLine(s, 1, tick, kind);
     }
-    // The canonical duel HUD shows numeric HP and a bar on both sides.
-    drawHp(state.active[static_cast<uint8_t>(Side::Opponent)], 0, hp[1]);
-    drawHp(state.active[static_cast<uint8_t>(Side::Player)], 20, hp[0]);
-    drawBadges(state, hiddenBadges);
-    // The native HUD keeps three-digit HP numerals (up to x77) and the pips both
-    // visible: the pips move below the foe numerals (y13) and above the player
-    // numerals, right of the YOU label (y21). Documented layout accommodation;
-    // see tst/fxdatatest/duel_session_integration_test.hpp.
-    drawPips(state, static_cast<uint8_t>(Side::Opponent), 13);
-    drawPips(state, static_cast<uint8_t>(Side::Player), 21);
-    if (state.feedback != 0) drawDuelFeedback(state);
-    else if (duelCursor >= 0) drawDuelChoice(state, duelCursor);
+    for (uint8_t side = 0; side < 2; ++side) {
+        const Combatant *body = &s.active[side];
+        uint8_t hp = body->hp, slot = s.activeSlot[side], recoil = tick == 255 && cursor < 0 ? 3 : 0;
+        if (tick != 255) {
+            const uint8_t hit = s.damage[side];
+            const Combatant &recipient = s.hit[side];
+            const bool out = hit && hit == recipient.hp;
+            // On a slow switch hold the outgoing member through hit one.
+            // A KO gets its full drain and an extra interval to read zero.
+            const bool late = s.switched[side] && side != s.first;
+            if (tick < (out ? 48 : late ? 16 : 32)) {
+                slot = s.hitSlot[side];
+                body = &recipient;
+                const uint8_t delay = side == s.first ? 16 : 0;
+                const uint8_t elapsed = tick < delay ? 0 : tick - delay;
+                // Show the final outgoing HP for half a beat before arrival.
+                const uint8_t drainElapsed = late && !out ? tick * 2 : elapsed;
+                hp = body->hp - hit + pending(hit, drainElapsed);
+                if (!side) hp -= pending(s.healed, tick);
+                if (tick >= delay && elapsed < 4 && hit)
+                    recoil = hit > 6 && elapsed < 2 ? 2 : 1;
+            }
+            // Keep the settled second hit readable until the new body
+            // actually arrives. Only then use its line for the reserve.
+            if (out && tick >= (s.active[side].hp ? 48 : 32)) {
+                if (s.active[side].hp) {
+                    centre = 7;
+                    nameStrip(128 + s.active[side].id, 7);
+                } else {
+                    centre = side ? 4 : 5;
+                }
+            }
+        }
+        actor(s, side, *body, slot, hp, recoil);
+    }
+    if (tick != 255) marker(5, centre);
+    else if (cursor >= 0) choice(s, cursor);
 }
 
 } // namespace BattleScene

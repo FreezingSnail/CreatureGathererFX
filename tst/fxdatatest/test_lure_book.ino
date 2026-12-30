@@ -26,6 +26,25 @@ static bool sameFrame(uint16_t frame, uint24_t bank = lurePages) {
     return true;
 }
 
+// A seen-only habitat has a LIST label composited over the right edge of its
+// normal detail image. Build that expected frame in 16-byte chunks so the
+// device test does not need another 1024-byte framebuffer.
+static bool sameSeenHabitatWithList(uint8_t id) {
+    uint8_t bytes[16];
+    uint8_t strip[38];
+    FX::readDataBytes(lurePages + 857UL * 1024 + 128, strip, sizeof(strip));
+    const uint16_t frame = 151 + id;
+    for (uint16_t start = 0; start < 1024; start += sizeof(bytes)) {
+        FX::readDataBytes(lurePages + (static_cast<uint24_t>(frame) << 10) + start,
+                          bytes, sizeof(bytes));
+        const uint16_t lo = start < 90 ? 90 : start;
+        const uint16_t hi = start + sizeof(bytes) > 128 ? 128 : start + sizeof(bytes);
+        if (lo < hi) memcpy(bytes + lo - start, strip + lo - 90, hi - lo);
+        if (memcmp(bytes, Arduboy2Base::sBuffer + start, sizeof(bytes))) return false;
+    }
+    return true;
+}
+
 void setup() {
     fxTestSetup();
     FxTest test;
@@ -95,8 +114,8 @@ void setup() {
     // #042 is zero-based ID 41. Also check ID 42 and the shared progress
     // bytes at the 63/64 boundary and the last species.
     const uint8_t ids[] = {0, 41, 42, 63, 64, 127};
-    const uint8_t exits[] = {INVENTORY_MENU_A, INVENTORY_MENU_B,
-                             INVENTORY_MENU_LEFT, INVENTORY_MENU_RIGHT};
+    const uint8_t stays[] = {INVENTORY_MENU_A, INVENTORY_MENU_LEFT,
+                             INVENTORY_MENU_RIGHT};
     uint8_t cursor = 0;
     for (uint8_t id : ids) {
         while (cursor < id) {
@@ -106,13 +125,16 @@ void setup() {
         pressMenu(INVENTORY_MENU_A);
         test.expectEq(sameFrame(9 + id) || sameFrame(151 + id), false, F("unknown hidden"));
         recordSeen(id);
-        for (uint8_t key : exits) {
+        for (uint8_t key : stays) {
             pressMenu(INVENTORY_MENU_A);
-            test.expectEq(sameFrame(151 + id), true, F("seen habitat"));
+            test.expectEq(sameSeenHabitatWithList(id), true, F("seen habitat list strip"));
             pressMenu(key);
-            test.expectEq(sameFrame(9 + id) || sameFrame(151 + id) ||
-                          sameFrame(293 + id) || sameFrame(435 + id), false, F("seen returns"));
+            test.expectEq(collectionMenuWorldOpen(), true, F("seen stays in book"));
+            test.expectEq(sameSeenHabitatWithList(id), true, F("A/L/R keep habitat open"));
         }
+        pressMenu(INVENTORY_MENU_B);
+        test.expectEq(collectionMenuWorldOpen(), true, F("B keeps book open"));
+        test.expectEq(sameSeenHabitatWithList(id), false, F("B returns to list"));
     }
     // Both chains retain the source and target after evolution and release.
     for (uint8_t id = 0; id <= 64; id += 64) {
@@ -136,7 +158,7 @@ void setup() {
         if (owned) test.expectEq(speciesStatus(id + 1), 'O', F("released target owned"));
     }
     pressMenu(INVENTORY_MENU_A);
-    test.expectEq(sameFrame(151 + 127), true, F("reloaded seen habitat"));
+    test.expectEq(sameSeenHabitatWithList(127), true, F("reloaded seen habitat"));
     pressMenu(INVENTORY_MENU_B);
     for (uint8_t i = 0; i < 127; ++i)
         collectionMenuWorldInput(INVENTORY_MENU_UP, true, player.inventory);

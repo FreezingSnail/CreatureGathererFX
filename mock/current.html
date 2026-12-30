@@ -8,7 +8,7 @@
 </head>
 <body data-mode="current">
 <div id="wrap">
-  <h1>A · current — shipping 8-type dual menu</h1>
+  <h1>A · current — five-type speed duel</h1>
   <canvas id="screen" width="128" height="64"></canvas>
   <table>
     <tr>
@@ -17,7 +17,15 @@
       <td><span class="k">X</span> back to setup</td>
     </tr>
   </table>
+  <p id="turn-preview" aria-live="polite">Press Z to start.</p>
   <div id="controls">
+    <label>Turn rule
+      <select id="duel-timing">
+        <option value="ordered" selected>Speed · KO cancels reply</option>
+        <option value="stock">Baseline · simultaneous</option>
+        <option value="fastWin">Experiment · faster type win also cancels reply</option>
+      </select>
+    </label>
     <label>scale
       <select id="scale">
         <option value="1">1×</option>
@@ -30,12 +38,14 @@
     <label>seed <span id="seed-value">–</span> <button id="new-seed" type="button">reroll</button></label>
   </div>
   <div id="status">ready</div>
-  <p class="note">Baseline: nothing on screen tells you type matchups and foe HP is hidden (bar only), like the
-    shipping build. Memorize-to-play is the point being measured against modes B and C.</p>
+  <p class="note">Choose a move with Left or Right. On Swap, use Up or Down to select the reserve.
+    Your outgoing partner sets the order. If it leads, your reserve risks the hit.
+    Ties favor you on odd rounds and your foe on even rounds.</p>
   <p><a href="index.html">← mock index</a></p>
 </div>
 <script src="data.js"></script>
 <script src="icons.js"></script>
+<script src="matrices.js"></script>
 <script src="battle-mock.js"></script>
 </body>
 </html>

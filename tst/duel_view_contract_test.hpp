@@ -202,7 +202,12 @@ inline void DuelViewContractSuite(TestSuite &suite)
     BattleState cue = {};
     test.assert(duel::gatherCue(cue), false, "an ordinary wild shows no cue");
     cue.gatherable = 1;
+    test.assert(duel::gatherCue(cue), false, "no draw chance hides Gather");
+    cue.gather.drawChance = 75;
     test.assert(duel::gatherCue(cue), true, "a gatherable wild shows the cue");
+    cue.drawn = 1;
+    test.assert(duel::gatherCue(cue), false, "drawn lure retires Gather for this battle");
+    cue.drawn = 0;
     cue.trainer = 1;
     test.assert(duel::gatherCue(cue), false, "a gatherable trainer shows no cue");
     cue.gatherable = 0;

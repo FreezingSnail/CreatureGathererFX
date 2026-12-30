@@ -1,6 +1,7 @@
 #pragma once
 #include "SaveFile.hpp"
 #include "StoreRecord.hpp"
+class Player;
 enum class SaveStep : uint8_t {
     Idle, PrepareSpare, CopySnapshot, CopyStore, StoreHeader,
     Commit, EraseJournal, EraseJournalWait, Done
@@ -37,6 +38,9 @@ bool storeRemove(uint8_t slot);
 // Sets the live three-entry party arrays. Party state is copied into the
 // checkpoint snapshot at save, so an assignment consumes no journal capacity.
 bool storeAssign(uint8_t partyIndex, uint8_t slot, uint8_t hp);
+// Called from a living reserve's party page. Reorder the two instances
+// without moving either collection record or consuming journal space.
+void storeMakeLead(Player &player, uint8_t partyIndex);
 uint8_t storePartyHP(uint8_t partyIndex);
 void storeSetPartyHP(uint8_t partyIndex, uint8_t hp);
 uint8_t storePartySlot(uint8_t partyIndex);

@@ -90,6 +90,8 @@ void DuelRelationSuite(TestSuite &suite)
                 kChart[a * duel::TYPE_COUNT + d] == 2 ? duel::REL_WIN
                 : kChart[a * duel::TYPE_COUNT + d] == 0 ? duel::REL_LOSE
                 : duel::REL_TRADE;
+            test.assert(bool(duel::counterMask(d) & (1 << a)), expected == duel::REL_WIN,
+                        "AI counter mask agrees with move chart");
             test.assert(duel::relation(a, d), expected,
                         std::string("relation ") + std::to_string(a) + "->" +
                             std::to_string(d));
@@ -146,6 +148,11 @@ void DuelRoundSuite(TestSuite &suite)
     using namespace duel_kernel_test_detail;
     Test test(__func__);
 
+#if CGFX_FAST_TYPE_WIN
+    const uint8_t reply = 0;
+#else
+    const uint8_t reply = 2;
+#endif
     // Win/chip with no creature modifier: player spirit beats foe fire.
     {
         const uint8_t playerTypes[1] = {Fire};
@@ -162,9 +169,9 @@ void DuelRoundSuite(TestSuite &suite)
         duel::resolveRound(state, actions, rng, out);
         test.assert(out.relation, duel::REL_WIN, "spirit beats fire");
         test.assert(out.damage[1], static_cast<uint8_t>(14), "win deals 14");
-        test.assert(out.damage[0], static_cast<uint8_t>(2), "chip deals 2");
+        test.assert(out.damage[0], reply, "type win reply rule");
         test.assert(state.sides[1].members[0].hp, static_cast<uint8_t>(86), "foe hp");
-        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(98), "player hp");
+        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(100 - reply), "player hp");
     }
 
     // Bonus/weak scaling on a winning hit: spirit beats fire and also beats the
@@ -184,7 +191,7 @@ void DuelRoundSuite(TestSuite &suite)
         duel::resolveRound(state, actions, rng, out);
         test.assert(out.relation, duel::REL_WIN, "spirit beats fire move relation");
         test.assert(out.damage[1], static_cast<uint8_t>(21), "bonus win deals 21");
-        test.assert(out.damage[0], static_cast<uint8_t>(2), "chip deals 2");
+        test.assert(out.damage[0], reply, "type win reply rule");
     }
 
     // Trade: mirrored same type deals 6/6.
@@ -201,9 +208,17 @@ void DuelRoundSuite(TestSuite &suite)
         test.assert(out.relation, duel::REL_TRADE, "mirror is neutral");
         test.assert(out.damage[0], static_cast<uint8_t>(6), "trade 6 player");
         test.assert(out.damage[1], static_cast<uint8_t>(6), "trade 6 foe");
+        test.assert(out.first, uint8_t(0), "odd tie player first");
+        state.sides[0].members[0].hp = 1;
+        state.sides[1].members[0].hp = 1;
+        duel::resolveRound(state, actions, rng, out);
+        test.assert(out.first, uint8_t(1), "even tie foe first");
+        test.assert(out.damage[0], uint8_t(1), "clamp to remaining HP");
+        test.assert(out.damage[1], uint8_t(0), "no return hit");
+        test.assert(state.outcome, duel::Outcome::Lose, "foe wins even tie");
     }
 
-    // Simultaneous KO -> draw (both sides' last members faint in one round).
+    // Both hits would be lethal. The quicker chip still wins.
     {
         const uint8_t types[1] = {Spirit};
         const uint8_t playerOpts[1] = {Spirit};
@@ -215,11 +230,11 @@ void DuelRoundSuite(TestSuite &suite)
                                          {duel::ActionKind::Attack, 0}};
         battle::Rng rng = makeRng();
         duel::RoundResult out = {};
-        // water beats spirit: water wins 21 vs chip 2, both fall in one round.
+        // Water beats spirit but never gets to reply.
         duel::resolveRound(state, actions, rng, out);
-        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(0), "player KO");
+        test.assert(state.sides[0].members[0].hp, static_cast<uint8_t>(4), "reply canceled");
         test.assert(state.sides[1].members[0].hp, static_cast<uint8_t>(0), "foe KO");
-        test.assert(state.outcome, duel::Outcome::Draw, "simultaneous KO draws");
+        test.assert(state.outcome, duel::Outcome::Win, "quick chip wins");
     }
 
     // Ordinary KO promotes the first living original slot.
@@ -253,7 +268,7 @@ void DuelSwitchSuite(TestSuite &suite)
     using namespace duel_kernel_test_detail;
     Test test(__func__);
 
-    // Default win: the non-switching side hits the incoming creature's type.
+    // On an odd tie the switch goes second and exposes the outgoing body.
     {
         const uint8_t playerTypes[1] = {Fire};
         const uint8_t foeTypes[1] = {Spirit}; // incoming type
@@ -275,6 +290,8 @@ void DuelSwitchSuite(TestSuite &suite)
         test.assert(out.damage[0], static_cast<uint8_t>(0), "switcher deals no damage");
         // A neutral attack catches a voluntary switch for the base trade hit.
         test.assert(out.damage[1], static_cast<uint8_t>(6), "switch hit base 6");
+        test.assert(out.activeId[1], uint8_t(2), "outgoing struck before switch");
+        test.assert(state.sides[1].members[1].hp, uint8_t(100), "reserve unharmed");
     }
 
     // Both switch: zero damage, both active change.
@@ -307,6 +324,7 @@ void DuelSwitchSuite(TestSuite &suite)
         duel::State state = makeState(
             makeMember(1, playerTypes, 1, playerOpts, 1, 100),
             makeMember(2, foeTypes, 1, foeOpts, 1, 100));
+        state.sides[1].members[0].speed = 8;
         // Fire beats plant: the switch hit is base 6 x1.5 = 9.
         const uint8_t incomingTypes[1] = {Plant};
         const uint8_t incomingOpts[1] = {Spirit};
@@ -322,6 +340,30 @@ void DuelSwitchSuite(TestSuite &suite)
                     "incoming KO'd");
         test.assert(state.sides[1].active, static_cast<uint8_t>(0),
                     "incoming KO reverts to the outgoing member");
+    }
+
+    // A slower foe switches to its chosen third slot even when the first
+    // reserve is alive, with duplicate species and a lethal outgoing hit.
+    {
+        const uint8_t fire[] = {Fire}, plant[] = {Plant}, spirit[] = {Spirit};
+        duel::State state = makeState(makeMember(1, fire, 1, fire, 1, 80),
+                                      makeMember(2, plant, 1, fire, 1, 8));
+        state.sides[0].members[0].speed = 9;
+        state.sides[1].members[0].speed = 8;
+        state.sides[1].members[1] = makeMember(2, plant, 1, fire, 1, 30);
+        state.sides[1].members[2] = makeMember(3, spirit, 1, fire, 1, 70);
+        state.sides[1].members[2].speed = 13;
+        state.sides[1].count = 3;
+        state.round = 2;
+        const duel::Action actions[2] = {{duel::ActionKind::Attack, 0},
+                                         {duel::ActionKind::Switch, 2}};
+        battle::Rng rng = makeRng();
+        duel::RoundResult out = {};
+        duel::resolveRound(state, actions, rng, out);
+        test.assert(out.first, uint8_t(0), "incoming speed ignored");
+        test.assert(out.damage[1], uint8_t(8), "outgoing plant takes capped bonus");
+        test.assert(state.sides[1].active, uint8_t(2), "specific reserve enters");
+        test.assert(state.sides[1].members[2].hp, uint8_t(70), "no second hit");
     }
 
     // A weak matchup scales the switch hit down from 6 to 3.

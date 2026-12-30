@@ -20,4 +20,9 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished = nullptr);
 void awardWildHeals();
 void awardWildXp(uint8_t foeLevel);
 
+#ifdef TEST
+// Host regression isolation for the one-time first-clash lesson latch.
+void resetDefeatLessonForTest();
+#endif
+
 } // namespace BattleFlow

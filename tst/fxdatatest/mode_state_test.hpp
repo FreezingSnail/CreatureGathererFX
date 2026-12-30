@@ -41,14 +41,14 @@ inline void test_mode_state(FxTest &test)
                   F("battle arm owns the 35-byte bag cache"));
     test.expectEq(sizeof(battle::BattleMode) <= 191, true,
                   F("battle arm stays inside the 191-byte cap"));
-    test.expectEq(sizeof(battle::Combatant), 6, F("AVR duel combatant size"));
-    test.expectEq(sizeof(battle::BattleState), 46, F("AVR duel battle state size"));
+    test.expectEq(sizeof(battle::Combatant), 7, F("AVR duel combatant size"));
+    test.expectEq(sizeof(battle::BattleState), 78, F("AVR duel battle state size"));
 #ifdef CGFX_BATTLE_COMPACT_RESULT
     // Sizes track the ActionResult.hpp contracts (8 compact / 29 resident
     // after P04 added gatherAttempt); the stale 7/28 expectations failed
     // this suite in the default profile before P08.
     test.expectEq(sizeof(battle::ActionResult), 8, F("compact action result size"));
-    test.expectEq(sizeof(battle::BattleSession), 142, F("compact battle session size"));
+    test.expectEq(sizeof(battle::BattleSession), 106, F("compact battle session size"));
 #else
     test.expectEq(sizeof(battle::ActionResult), 29, F("AVR action result size"));
 #endif
@@ -172,7 +172,7 @@ void rigFaintToReply() {
 inline void testBattleText(FxTest &test) {
     using namespace battle_text_test_detail;
 
-    // --- Entry name followed by three lessons, frozen, no turn spent ---------
+    // --- Entry name followed by four lessons, frozen, no turn spent ---------
     beginEligibleWild(hitRng);
     {
         const battle::BattleState &state = battleSession().state();
@@ -182,8 +182,8 @@ inline void testBattleText(FxTest &test) {
         BattleFlow::update(0); // entry dispatch transition
         test.expectEq(FxReadCounter::markUpdate(), true,
                       F("entry dispatch reads are transition reads"));
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
-                      F("intro and three lessons"));
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(5),
+                      F("intro and four lessons"));
         test.expectEq(dialogMenu.pageIndex[0], BattlePanels::Wild + 9, F("wild species"));
         test.expectEq(getFlagById(gameState, flag_lesson), true,
                       F("battle_open records the lesson flag"));
@@ -202,18 +202,19 @@ inline void testBattleText(FxTest &test) {
                           F("frozen battle frame reads nothing"));
         }
         BattleFlow::update(MENU_EDGE_B);
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(5),
                       F("B cannot skip lesson pages"));
         test.expectEq(battleSession().awaitingPlayer(), true,
                       F("lesson pages keep the fresh choice pending"));
         BattleFlow::update(MENU_EDGE_A); // fresh A pops exactly one page
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
                       F("one fresh A pops one lesson page"));
         test.expectEq(battleSession().isResultDwell(), false,
                       F("page pop selects no action"));
         BattleFlow::update(0); // held A (no edge) pops nothing more
-        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(3),
+        test.expectEq(dialogMenu.dialogCount, static_cast<uint8_t>(4),
                       F("held A cannot advance lesson pages"));
+        BattleFlow::update(MENU_EDGE_A);
         BattleFlow::update(MENU_EDGE_A);
         BattleFlow::update(MENU_EDGE_A);
         BattleFlow::update(MENU_EDGE_A);

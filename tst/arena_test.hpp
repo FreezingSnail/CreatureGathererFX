@@ -175,6 +175,11 @@ void lobbyAndDraft(Test &test) {
         update(MENU_EDGE_A);
         test.assert(player.party[0].id, offers[i % 6], "cycle through the six offers and wrap");
         test.assert(player.party[0].level, 24, "draft loads rentals at level 24");
+        if (i == 1) {
+            update(LEFT_BUTTON);
+            update(MENU_EDGE_A);
+            test.assert(player.party[1].id, offers[0], "picking card two does not also scroll");
+        }
         update(MENU_EDGE_B);
         checkReturn(test, fainted);
     }
@@ -310,15 +315,16 @@ void rentalRun(Test &test) {
     update(DOWN_BUTTON);
     update(MENU_EDGE_A); // choose outgoing member
     update(MENU_EDGE_B);
-    test.assert(gameState.state, GameState_t::ARENA, "either swap screen cancels to victory");
+    test.assert(gameState.state, GameState_t::ARENA, "back from outgoing returns to opponent");
     test.assert(memcmp(&player, &rented, offsetof(Player, inventory)), 0,
                 "cancelling a trade changes no rental");
 
+    update(LEFT_BUTTON); // resumed on slot two, move back to duplicate lead
     update(MENU_EDGE_A);
-    update(MENU_EDGE_A); // lead already rented, stay on opponent list
-    update(DOWN_BUTTON);
     update(MENU_EDGE_A);
     test.assert(gameState.state, GameState_t::ARENA, "duplicate opponent cannot be rented twice");
+    update(RIGHT_BUTTON);
+    update(MENU_EDGE_A); // opponent two, outgoing cursor starts at one
     update(DOWN_BUTTON);
     update(MENU_EDGE_A);
     test.assert(gameState.state, GameState_t::BATTLE, "swapping starts the next fight");

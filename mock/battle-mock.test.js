@@ -10,6 +10,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const M = require('./battle-mock.js');
 
+const tick = 1000 / 52;
 const index = (name) => M.DATA.creatures.findIndex((entry) => entry.name === name);
 
 // Active-slot HP accessor.
@@ -105,9 +106,13 @@ test('duel flow advances through step() edges and timers', () => {
   assert.equal(state.duelState.phase, 'choice');
   M.step(state, { edges: ['right', 'a'], dtMs: 0 });
   assert.equal(state.duelState.phase, 'reveal');
-  M.step(state, { edges: [], dtMs: 600 });
+  M.step(state, { edges: [], dtMs: tick });
+  assert.equal(state.duelState.phase, 'reveal');
+  M.step(state, { edges: [], dtMs: tick });
   assert.equal(state.duelState.phase, 'result');
-  M.step(state, { edges: [], dtMs: 1400 });
+  M.step(state, { edges: [], dtMs: 67 * tick });
+  assert.equal(state.duelState.phase, 'result');
+  M.step(state, { edges: [], dtMs: tick });
   assert.equal(state.duelState.phase, 'choice');
 });
 
@@ -506,4 +511,120 @@ test('the 8-type analysis web stays a non-trivial neutral-rich graph', () => {
     assert.equal(chart[order.indexOf(to)][order.indexOf(from)], 0.5, `${to}<${from} chart`);
   }
   assert.ok(chart.some((row) => row.includes(1)), 'some pairs stay neutral');
+});
+
+test('Snail acts before Ember, with the weak hit and losing reply shown separately', () => {
+  const state = duelMock({you: index('SquibbleSnail'), foe: index('ember')});
+  const ds = state.duelState;
+  ds.hp = [[40], [46]];
+  ds.picks = [0, 2]; // Water vs Plant
+  M.duelResolve(state);
+  assert.equal(M.speed(M.creature(index('SquibbleSnail'))), 12);
+  assert.equal(ds.first, 0);
+  assert.deepEqual(M.impactFrame(state).duelState.hp, [[40], [46]]);
+  M.duelUpdate(state, 8 * tick);
+  assert.deepEqual(M.impactFrame(state).duelState.hp, [[40], [45]]);
+  M.duelUpdate(state, 8 * tick);
+  assert.deepEqual(M.impactFrame(state).duelState.hp, [[40], [43]]);
+  M.duelUpdate(state, 8 * tick);
+  assert.deepEqual(M.impactFrame(state).duelState.hp, [[30], [43]]);
+  M.duelUpdate(state, 8 * tick);
+  assert.deepEqual(M.impactFrame(state).duelState.hp, [[19], [43]]);
+  assert.deepEqual(M.impactFrame(state).duelState.lines, ['FOE -3', 'YOU -21']);
+});
+
+test('KO shows only removed HP, keeps the old slot, cancels the reply and records both picks', () => {
+  const state = duelMock({you: index('SquableSnail')});
+  pinTeam(state, 1, [index('hedge'), index('ember')]);
+  const ds = state.duelState;
+  ds.hp = [[56], [2, 41]];
+  ds.picks = [1, 1];
+  M.duelResolve(state);
+  assert.deepEqual(ds.last, ['plant', 'plant']);
+  assert.deepEqual(ds.impact.damage, [0, 2]);
+  assert.equal(ds.impact.canceled, true);
+  assert.deepEqual(M.impactFrame(state).duelState.activeSlot, [0, 0]);
+  assert.deepEqual(ds.activeSlot, [0, 1]);
+  assert.deepEqual(ds.hp, [[56], [0, 41]]);
+});
+
+test('a slow switch holds the outgoing final HP before the reserve arrives', () => {
+  const state = duelMock({foe: index('hedge')});
+  pinTeam(state, 0, [index('ScatterCrab'), index('SquableSnail')]);
+  const ds = state.duelState;
+  ds.hp = [[67, 65], [44]];
+  ds.picks = [M.SWITCH_BASE + 1, 1]; // Switch out against Plant.
+  M.duelResolve(state);
+  const view = () => M.impactFrame(state).duelState;
+  assert.equal(ds.first, 1);
+  assert.deepEqual(ds.hp[0], [64, 65]);
+  assert.equal(view().hp[0][0], 67);
+  M.duelUpdate(state, 7 * tick);
+  assert.equal(view().hp[0][0], 65);
+  M.duelUpdate(state, tick);
+  for (let frame = 8; frame < 16; ++frame) {
+    assert.equal(view().activeSlot[0], 0);
+    assert.equal(view().hp[0][0], 64);
+    M.duelUpdate(state, tick);
+  }
+  assert.equal(view().activeSlot[0], 1);
+  assert.equal(view().hp[0][1], 65);
+});
+
+test('slower player can choose a second reserve and the outgoing KO does not hurt it', () => {
+  const state = duelMock({foe: index('squid')});
+  pinTeam(state, 0, [index('ember'), index('hedge'), index('cloud')]);
+  const ds = state.duelState;
+  ds.hp[0] = [2, 30, 31];
+  M.step(state, {edges: ['left', 'down', 'a']});
+  assert.deepEqual(ds.picks, [M.SWITCH_BASE + 2, 0]);
+  M.duelUpdate(state, 18 * tick);
+  assert.equal(M.impactFrame(state).duelState.hp[0][0], 0);
+  assert.deepEqual(ds.hp[0], [0, 30, 31]);
+  assert.equal(M.impactFrame(state).duelState.activeSlot[0], 0);
+  assert.equal(ds.activeSlot[0], 2);
+});
+
+test('tied KO order alternates and the canceled player pick enters history', () => {
+  for (const round of [1, 2]) {
+    const state = duelMock({you: index('squid'), foe: index('squid')});
+    const ds = state.duelState;
+    ds.hp = [[1], [1]];
+    ds.round = round;
+    ds.picks = [0, 0];
+    M.duelResolve(state);
+    assert.deepEqual(ds.hp, round === 1 ? [[1], [0]] : [[0], [1]]);
+    assert.deepEqual(ds.history, ['water']);
+  }
+});
+
+test('faster type win comparison suppresses nonlethal chip only when enabled', () => {
+  for (const timing of ['stock', 'ordered', 'fastWin']) {
+    const state = duelMock({you: index('squid'), foe: index('ember'), timing});
+    state.duelState.picks = [0, 1];
+    M.duelResolve(state);
+    assert.deepEqual(state.duelState.impact.damage, [timing === 'fastWin' ? 0 : 1, 21]);
+  }
+});
+
+test('second strike KO keeps its hit line and zero HP until NEXT at tick 48', () => {
+  const state = duelMock({foe: index('ember')});
+  pinTeam(state, 0, [index('SquibbleSnail'), index('hedge')]);
+  const ds = state.duelState;
+  ds.hp = [[21, 31], [46]];
+  ds.picks = [0, 2];
+  M.duelResolve(state);
+  const view = () => M.impactFrame(state).duelState;
+  M.duelUpdate(state, 31 * tick);
+  assert.equal(view().hp[0][0], 2);
+  for (const delta of [1, 15]) {
+    M.duelUpdate(state, delta * tick);
+    assert.equal(view().hp[0][0], 0);
+    assert.equal(view().activeSlot[0], 0);
+    assert.equal(view().lines[1], 'YOU -21 KO');
+  }
+  M.duelUpdate(state, tick);
+  assert.equal(view().activeSlot[0], 1);
+  assert.equal(view().lines[1], 'NEXT hedge');
+  assert.deepEqual(ds.hp, [[0, 31], [43]]);
 });

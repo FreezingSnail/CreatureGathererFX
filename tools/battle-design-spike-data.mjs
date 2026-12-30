@@ -173,6 +173,7 @@ export function buildSpikeData() {
         spcDef: stat(SPIKE_LEVEL, seed),
         speed: stat(SPIKE_LEVEL, seed),
       },
+      hpSeed: seed,
       maxHp: stat(SPIKE_LEVEL, seed) + 30,
       moves,
       attackMask: duelMask(moves),

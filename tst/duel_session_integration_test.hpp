@@ -4,7 +4,7 @@
 //
 // These suites drive the ACTUAL battle::BattleSession shipped by the duel build:
 // the Choice-entry concealed commitment, the 2 Concealed frame updates, the default 68
-// Result dwell frames, the one atomic simultaneous round, original-slot HP
+// Result dwell frames, the ordered round, original-slot HP
 // ownership, WAIT and the gather/escape ordering. The pure kernel relations and
 // personas stay in tst/duel_kernel_test.hpp; this file proves the session/flow
 // wiring around them.
@@ -24,6 +24,7 @@
 #include "test.hpp"
 #include "src/FXDataFake.hpp"
 #include "../src/engine/battle/DuelView.hpp"
+#include "../src/engine/battle/BattlePanels.hpp"
 #include "../src/engine/battle/BattleSession.hpp"
 #include "../src/engine/battle/BattleFlow.hpp"
 #include "../src/engine/battle/BattlePresets.hpp"
@@ -59,6 +60,17 @@ inline bool openWildChoice() {
     if (BattleFlow::update(0)) return true;
     while (dialogMenu.peek()) BattleFlow::update(MENU_EDGE_A);
     return BattleFlow::update(0);
+}
+
+// Spirit beats Fire, both into Fire bodies. The optional variant
+// suppresses the two-point Fire reply only when Spirit attacks first.
+uint8_t hpAfterSpiritWin(const battle::BattleState &state) {
+#if CGFX_FAST_TYPE_WIN
+    if (state.first == 0) return 100;
+#else
+    (void)state;
+#endif
+    return 98;
 }
 
 // Default duel timing owned by BattleSession (see its DUEL_*_TICKS).
@@ -251,8 +263,8 @@ void duelConcealAndDwellFlow(Test &test) {
                 "the reveal publishes the round");
     test.assert(battleSession().state().active[1].hp, static_cast<uint8_t>(79),
                 "winning hit lands 21 at the reveal");
-    test.assert(battleSession().state().active[0].hp, static_cast<uint8_t>(98),
-                "chip lands 2 at the reveal");
+    test.assert(battleSession().state().active[0].hp, hpAfterSpiritWin(battleSession().state()),
+                "correct chip rule at the reveal");
 
     uint16_t dwell = 0;
     bool dwellReads = true;
@@ -287,8 +299,8 @@ void duelConcealAndDwellFlow(Test &test) {
     for (uint8_t i = 0; i < 31; ++i)
         BattleFlow::update(i == 28 ? MENU_EDGE_A : 0);
     test.assert(battleSession().duelResultTick(), uint8_t(31), "early A is discarded");
-    test.assert(battleSession().state().feedback, uint8_t(duel::Feedback::BonusWin),
-                "repeat retains bonus caption");
+    test.assert(battleSession().state().damage[1], uint8_t(21),
+                "repeat retains the full bonus hit");
     BattleFlow::update(MENU_EDGE_A);
     test.assert(battleSession().awaitingPlayer(), true, "fresh A ends repeat at 32");
     test.assert(battleSession().state().active[1].hp, uint8_t(58), "only two hits land");
@@ -349,7 +361,8 @@ void duelRepeatCursor(Test &test) {
     test.assert(battleSession().result().index, uint8_t(1), "same move used on fresh A");
     BattleFlow::update(MENU_EDGE_B);
     BattleFlow::update(MENU_EDGE_B);
-    test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(0), "cancel returns to first attack");
+    test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(1), "cancel restores the selected attack");
+    BattleFlow::update(MENU_NAV_LEFT);
     BattleFlow::update(MENU_NAV_LEFT);
     BattleFlow::update(MENU_EDGE_A);
     BattleFlow::update(MENU_NAV_DOWN);
@@ -436,7 +449,7 @@ void duelEscapeEntryConsumedSameFrame(Test &test) {
 }
 
 // One atomic round at the session level: concealed first, then a single shared
-// result, with both hits applied against the same pre-hit state.
+// result. The first hit leaves the defender alive to reply.
 void duelAtomicAttackRound(Test &test) {
     preparePlayer();
     battle::BattleSession session;
@@ -457,8 +470,8 @@ void duelAtomicAttackRound(Test &test) {
     test.assert(revealTicks, kConcealTicks, "the reveal is 2 updates later");
     test.assert(session.result().kind, battle::ResultKind::Attack,
                 "the revealed result is the shared attack");
-    test.assert(session.state().active[0].hp, static_cast<uint8_t>(98),
-                "chip keeper loses 2");
+    test.assert(session.state().active[0].hp, hpAfterSpiritWin(session.state()),
+                "winning player takes any eligible chip");
     test.assert(session.state().active[1].hp, static_cast<uint8_t>(79),
                 "winning hit lands 21");
 
@@ -467,43 +480,36 @@ void duelAtomicAttackRound(Test &test) {
     test.assert(dwellTicks, kResultTicks, "the dwell is 68 updates");
 }
 
-// Simultaneous KO is a Draw, terminal, with both faint flags and original-slot
-// zeroing.
-void duelSimultaneousDraw(Test &test) {
+// A lethal first hit cancels even a matching move, with no overkill.
+void duelFirstHitCancelsReply(Test &test) {
     preparePlayer();
     player.creatureHPs[1] = 0;
     player.creatureHPs[2] = 0;
     battle::BattleSession session;
     session.setRng({scriptedRng});
     rngDraws = 0;
+    player.party[0].loadSpecies(4, 9);
     session.beginWild(4, 1, false, 0);
-    // Mirrored Spirit trades 6/6, both into 5 HP.
     configureMatchup(session, SpiritAuthored, SpiritAuthored, SpiritAuthored,
                      SpiritAuthored, 5, 5);
+    test.assert(session.state().first, uint8_t(0), "odd tie favors player");
 
     test.assert(session.submitIntent({MenuIntentKind::SelectMove, 0}), true,
                 "the mirror trade submits");
     uint16_t revealTicks = 0;
     test.assert(runToResult(session, revealTicks), true, "the trade reveals");
-    test.assert(session.state().active[0].hp, static_cast<uint8_t>(0),
-                "player active faints");
-    test.assert(session.state().active[1].hp, static_cast<uint8_t>(0),
-                "opponent active faints");
-    test.assert(session.result().outcome, battle::Outcome::Draw,
-                "simultaneous KO is a draw");
-    test.assert((session.result().flags & battle::PLAYER_FAINTED) != 0, true,
-                "player faint is flagged on the shared result");
-    test.assert((session.result().flags & battle::OPPONENT_FAINTED) != 0, true,
-                "opponent faint is flagged on the shared result");
-
+    test.assert(session.state().active[0].hp, uint8_t(5), "no reply");
+    test.assert(session.state().damage[0], uint8_t(0), "canceled hit removes zero");
+    test.assert(session.state().damage[1], uint8_t(5), "display clamps overkill");
+    test.assert(session.state().reveal[1], uint8_t(0), "canceled move still revealed");
+    test.assert(session.result().outcome, battle::Outcome::Win, "first hit wins");
+    test.assert(session.result().flags, uint8_t(battle::OPPONENT_FAINTED),
+                "only opponent fainted");
     uint16_t dwellTicks = 0;
-    test.assert(runToBoundary(session, dwellTicks), true, "the draw dwell settles");
-    test.assert(session.exitReady(), true, "a draw is terminal");
-    test.assert(player.creatureHPs[0], static_cast<uint8_t>(0),
-                "draw syncs the faint to its original slot");
-    test.assert(session.state().feedback,
-                static_cast<uint8_t>(duel::Feedback::Draw),
-                "a simultaneous KO shows the DRAW caption");
+    test.assert(runToBoundary(session, dwellTicks), true, "the win dwell settles");
+    test.assert(session.exitReady(), true, "the win is terminal");
+    test.assert(player.creatureHPs[0], uint8_t(5), "winner keeps all HP");
+    test.assert(session.state().feedback, uint8_t(duel::Feedback::Win), "win caption");
 }
 
 // An unusable kit carries empty sentinels in the shipping move snapshot and its
@@ -558,7 +564,8 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
     // retyped (demo retype fixture).
     const uint8_t slot0Id = player.party[0].id;
     const uint8_t slot0Level = player.party[0].level;
-    player.party[0].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
+    state.first = 0;
+    state.bench[0][0].duelTypes = duelPairFromAuthored(static_cast<Type>(FireAuthored));
 
     state.partyCount[0] = 3;
     state.activeSlot[0] = 2;
@@ -593,6 +600,58 @@ void duelSwapKoRevertsToOutgoing(Test &test) {
                 "incoming switch damage uses base 6 with the type bonus");
     test.assert(state.feedback, static_cast<uint8_t>(duel::Feedback::DefaultWin),
                 "switch hit keeps the default-win feedback caption");
+}
+
+// Neither level nor damage changes a tie. On round two, a lethal hit on
+// the outgoing lead must still bring in the selected duplicate exactly once.
+void duelLateSwitch(Test &test) {
+    CreatureData_t seed = {};
+    seed.hpSeed = 4;
+    Creature partner;
+    partner.level = 3;
+    partner.setStats(seed);
+    test.assert(partner.speed, uint8_t(12), "speed uses inverse HP seed");
+    partner.level = 9;
+    partner.setStats(seed);
+    test.assert(partner.speed, uint8_t(12), "leveling preserves speed");
+    seed.hpSeed = 7;
+    partner.setStats(seed);
+    test.assert(partner.speed, uint8_t(9), "a new form can change speed");
+
+    preparePlayer();
+    player.party[0].loadSpecies(4, 9);
+    player.party[2] = player.party[0];
+    player.creatureHPs[2] = 30;
+    battle::BattleSession session;
+    rngDraws = 0;
+    session.setRng({scriptedRng});
+    session.beginWild(4, 1, false, 0);
+    configureMatchup(session, FireAuthored, SpiritAuthored, SpiritAuthored,
+                     SpiritAuthored, 15, 80);
+    battle::BattleState &state = session.stateForTest();
+    test.assert(state.active[0].speed, state.active[1].speed, "level independent speed");
+    test.assert(state.first, uint8_t(0), "player leads first tie");
+    uint16_t ticks = 0;
+    test.assert(session.submitIntent({MenuIntentKind::SelectMove, 0}), true, "open trade");
+    runToResult(session, ticks);
+    runToBoundary(session, ticks);
+    test.assert(state.active[0].hp, uint8_t(6), "first trade leaves six HP");
+    test.assert(state.first, uint8_t(1), "foe leads even tie");
+    test.assert(session.submitIntent({MenuIntentKind::SelectParty, 2}), true, "late switch");
+    runToResult(session, ticks);
+    test.assert(state.first, uint8_t(1), "original priority retained");
+    test.assert(state.hitSlot[0], uint8_t(0), "old slot identified");
+    test.assert(state.hit[0].maxHp, uint8_t(15), "old maximum retained");
+    test.assert(state.hit[0].hp, uint8_t(6), "old HP retained");
+    test.assert(state.hit[0].duelTypes, duelPairFromAuthored(Type::FIRE), "old badges retained");
+    test.assert(state.damage[0], uint8_t(6), "switch damage capped");
+    test.assert(state.bench[0][0].hp, uint8_t(0), "outgoing partner fainted");
+    test.assert(state.activeSlot[0], uint8_t(2), "selected duplicate enters");
+    test.assert(state.active[0].hp, uint8_t(30), "incoming unharmed");
+    test.assert(session.result().flags, uint8_t(battle::PLAYER_FAINTED), "faint reported");
+    session.syncPlayerHp();
+    test.assert(player.creatureHPs[0], uint8_t(0), "original slot synced");
+    test.assert(player.creatureHPs[2], uint8_t(30), "selected slot synced");
 }
 
 // A switch does not create an attack when the opponent is waiting or has an
@@ -1057,6 +1116,7 @@ void duelOriginalSlotHpSync(Test &test) {
     session.beginWild(4, 1, false, 0);
     configureMatchup(session, FireAuthored, SpiritAuthored, FireAuthored,
                      FireAuthored, 100, 1); // one winning hit ends the fight
+    session.stateForTest().first = 1; // foe chips before the winning reply
 
     test.assert(session.submitIntent({MenuIntentKind::SelectMove, 0}), true,
                 "an authored attack submits");
@@ -1234,9 +1294,8 @@ void duelTrainerOpponentSeenOnEntry(Test &test) {
     }
 
     if (state.partyCount[1] > 1) {
-        battle::ActionResult switched;
-        test.assert(battle::applySwitch(session.stateForTest(), battle::Side::Opponent,
-                                        1, false, switched), true,
+        battle::applySwitch(session.stateForTest(), 1, 1);
+        test.assert(session.state().activeSlot[1], uint8_t(1),
                     "bench trainer opponent can switch in for coverage");
         const uint8_t incomingId = session.state().active[1].id;
         test.assert(speciesStatus(incomingId), uint8_t('S'),
@@ -1304,9 +1363,8 @@ void duelGappedPartyEntryAndSync(Test &test) {
                 leadSpecies, "gap party lead is real slot 0");
     test.assert(state.bench[static_cast<uint8_t>(battle::Side::Player)][0].id,
                 tailSpecies, "gap party bench is real slot 2");
-    battle::ActionResult result;
-    test.assert(battle::applySwitch(state, battle::Side::Player, 1, false, result),
-                true, "gap bench switch applies");
+    battle::applySwitch(state, 0, 1);
+    test.assert(state.activeSlot[0], uint8_t(1), "gap bench switch applies");
     test.assert(state.active[static_cast<uint8_t>(battle::Side::Player)].id,
                 tailSpecies, "switched-in member is real slot 2");
     state.active[static_cast<uint8_t>(battle::Side::Player)].hp = 3;
@@ -1369,7 +1427,7 @@ void duelBenchMaskSkipsEmptySlots(Test &test) {
     session.beginWild(4, 1, false, 0);
 
     const uint8_t mask =
-        session.state().moveUsesSpent[static_cast<uint8_t>(battle::Side::Player)][1];
+        session.state().bench[0][0].attackMask;
     test.assert(mask, plantBit, "bench mask is exactly the real plant attack");
     test.assert(static_cast<uint8_t>(mask & 1u), static_cast<uint8_t>(0),
                 "no phantom spirit bench bit");
@@ -1381,7 +1439,7 @@ void duelBenchMaskSkipsEmptySlots(Test &test) {
     battle::BattleSession emptyKit;
     emptyKit.setRng({scriptedRng});
     emptyKit.beginWild(4, 1, false, 0);
-    test.assert(emptyKit.state().moveUsesSpent[static_cast<uint8_t>(battle::Side::Player)][1],
+    test.assert(emptyKit.state().bench[0][0].attackMask,
                 static_cast<uint8_t>(0), "empty bench mask is zero");
 }
 
@@ -1449,11 +1507,10 @@ void settleToChoiceFlow() {
     if (dialogMenu.peek()) openWildChoice();
 }
 
-// Escape through the live wild action page (GATHER, ITEMS, ESCAPE) to the world.
+// ESCAPE is the last wild action with or without a remaining draw.
 void escapeFlowToWorld() {
     BattleFlow::update(MENU_EDGE_B);    // wild action page
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ITEMS
-    BattleFlow::update(MENU_NAV_DOWN);  // cursor -> ESCAPE
+    BattleFlow::update(MENU_NAV_UP);    // wrap to ESCAPE
     BattleFlow::update(MENU_EDGE_A);    // submit Escape
     for (uint16_t f = 0; f < 4096 && gameState.state != GameState_t::WORLD; ++f)
         BattleFlow::update(0);
@@ -1679,11 +1736,26 @@ void duelGatherHitNoStoreWriteJournal(Test &test) {
                 "dispatch commits nothing after a gather hit");
 }
 
-// Packet .11 terminal matrix, Draw row: a simultaneous KO through the live
-// flow queues nothing during the result dwell, then queues defeat once at
-// the terminal edge (Draw takes the defeat path, never a victory).
-void duelDrawQueuesDefeatOnce(Test &test) {
+// A faster foe queues defeat once, after the dwell completes.
+void duelFasterFoeQueuesDefeatOnce(Test &test) {
     flashFakeReset();
+    BattleFlow::resetDefeatLessonForTest();
+    // Exhaustion is a non-attack loss. It must leave the first-clash lesson
+    // available for the actual losing move matchup below.
+    player = Player();
+    menu.clear();
+    dialogMenu.clear();
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    battleSession().setRng({scriptedRng});
+    battleSession().beginWild(4, 1, false, 0);
+    BattleFlow::update(0);
+    test.assert(gameState.state, GameState_t::WORLD,
+                "empty-party defeat returns through the flow");
+    drainBattleResultFrame();
+    test.assert(dialogMenu.pageIndex[0] != BattlePanels::Recovery + 3, true,
+                "non-attack defeat does not show a matchup lesson");
+
     preparePlayer();
     player.creatureHPs[1] = 0;
     player.creatureHPs[2] = 0;
@@ -1694,14 +1766,27 @@ void duelDrawQueuesDefeatOnce(Test &test) {
     rngDraws = 0;
     battleSession().setRng({scriptedRng});
     battleSession().beginWild(4, 1, false, 0);
-    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, SpiritAuthored,
+    configureMatchup(battleSession(), FireAuthored, FireAuthored, SpiritAuthored,
                      SpiritAuthored, 5, 5);
 
+    battleSession().stateForTest().first = 1;
     openWildChoice();              // choice entry -> pick row
+    // The menu is now built from the live combatant. Pin its exact authored
+    // choice mask after entry so the selected index resolves to Fire (3).
+    battleSession().stateForTest().active[0].attackMask =
+        static_cast<uint8_t>(1u << duel::foldType(FireAuthored));
+    battleSession().stateForTest().active[1].attackMask =
+        static_cast<uint8_t>(1u << duel::foldType(SpiritAuthored));
     BattleFlow::update(MENU_EDGE_A);    // commit the single attack cell
     bool queuedDuringDwell = false;
+    uint8_t revealPlayer = duel::NO_TYPE;
+    uint8_t revealFoe = duel::NO_TYPE;
     for (uint16_t f = 0; f < 4096 && gameState.state == GameState_t::BATTLE; ++f) {
         BattleFlow::update(0);
+        if (battleSession().isResultDwell()) {
+            revealPlayer = battleSession().state().reveal[0];
+            revealFoe = battleSession().state().reveal[1];
+        }
         if (gameState.state == GameState_t::BATTLE &&
             WorldEngine::pendingBattleResultForTest() != nullptr)
             queuedDuringDwell = true;
@@ -1709,20 +1794,63 @@ void duelDrawQueuesDefeatOnce(Test &test) {
     test.assert(queuedDuringDwell, false,
                 "no result is queued during the terminal dwell");
     test.assert(gameState.state, GameState_t::WORLD,
-                "the draw terminal returns to the world");
+                "the loss returns to the world");
+    test.assert(revealPlayer, duel::foldType(FireAuthored),
+                "player Fire move is in the reveal");
+    test.assert(revealFoe, duel::foldType(SpiritAuthored),
+                "foe Spirit move is in the reveal");
+    test.assert(duel::relation(revealPlayer, revealFoe),
+                static_cast<uint8_t>(duel::REL_LOSE),
+                "the actual revealed matchup is a player loss");
     const BattleResultFacts *pending = WorldEngine::pendingBattleResultForTest();
-    test.assert(pending != nullptr, true, "a draw queues a world result");
+    test.assert(pending != nullptr, true, "a loss queues a world result");
     if (pending != nullptr) {
         test.assert(pending->globalSlot, static_cast<uint8_t>(GLOBAL_DEFEAT),
-                    "a draw routes to the defeat global");
+                    "a loss routes to the defeat global");
         test.assert(pending->identity, static_cast<uint8_t>(4),
                     "the defeat facts carry the foe species by value");
         test.assert(pending->level, static_cast<uint8_t>(1),
                     "the defeat facts carry the foe level by value");
+        test.assert(pending->lesson, static_cast<uint8_t>(4),
+                    "the copied first-clash lesson encodes Spirit versus Fire");
     }
+    // TEST routes global scripts through WorldInteractionFake, which records
+    // the request but does not execute the script's `say`. Seed the authored
+    // defeat body's first say page so dispatchBattleResult can prove it
+    // replaces that page with the copied matchup lesson.
+    dialogMenu.pushScriptPage(BattlePanels::Wild + 4);
     drainBattleResultFrame();
     test.assert(WorldEngine::pendingBattleResultForTest() == nullptr, true,
-                "the draw defeat dispatches exactly once");
+                "the defeat dispatches exactly once");
+    test.assert(dialogMenu.peek(), true, "defeat body page remains visible");
+    test.assert(dialogMenu.pageIndex[0],
+                static_cast<uint16_t>(BattlePanels::Recovery + 3),
+                "one lost Fire versus Spirit clash reports both types");
+
+    // A later lost clash in the same boot gets the ordinary defeat text only.
+    preparePlayer();
+    player.creatureHPs[1] = 0;
+    player.creatureHPs[2] = 0;
+    menu.clear();
+    dialogMenu.clear();
+    enterBattle();
+    gameState.state = GameState_t::BATTLE;
+    battleSession().setRng({scriptedRng});
+    battleSession().beginWild(4, 1, false, 0);
+    configureMatchup(battleSession(), FireAuthored, FireAuthored, SpiritAuthored,
+                     SpiritAuthored, 5, 5);
+    battleSession().stateForTest().first = 1;
+    openWildChoice();
+    battleSession().stateForTest().active[0].attackMask =
+        static_cast<uint8_t>(1u << duel::foldType(FireAuthored));
+    battleSession().stateForTest().active[1].attackMask =
+        static_cast<uint8_t>(1u << duel::foldType(SpiritAuthored));
+    BattleFlow::update(MENU_EDGE_A);
+    for (uint16_t f = 0; f < 4096 && gameState.state == GameState_t::BATTLE; ++f)
+        BattleFlow::update(0);
+    drainBattleResultFrame();
+    test.assert(dialogMenu.pageIndex[0] != BattlePanels::Recovery + 3, true,
+                "the matchup lesson is shown once per boot");
 }
 
 bool callbackSeen = false;
@@ -1752,8 +1880,7 @@ void duelCallbackOwnsTerminal(Test &test) {
     test.assert(callbackSeen, false,
                 "a gather hit is not a terminal callback");
     BattleFlow::update(MENU_EDGE_B, recordingTerminalCallback);    // action page
-    BattleFlow::update(MENU_NAV_DOWN, recordingTerminalCallback);  // ITEMS
-    BattleFlow::update(MENU_NAV_DOWN, recordingTerminalCallback);  // ESCAPE
+    BattleFlow::update(MENU_NAV_DOWN, recordingTerminalCallback);  // ESCAPE after successful draw
     BattleFlow::update(MENU_EDGE_A, recordingTerminalCallback);    // Escape
     for (uint16_t f = 0; f < 4096 && !callbackSeen; ++f)
         BattleFlow::update(0, recordingTerminalCallback);
@@ -2685,6 +2812,9 @@ void duelItemHealBeforeOpponent(Test &test) {
                 "concealed item frames leak neither HP nor metadata");
 
     // Heal 16 clamps 20 -> 30 before the foe's Spirit-vs-Fire default win (21).
+    test.assert(state.first, uint8_t(0), "heal shown before reply");
+    test.assert(state.healed, uint8_t(10), "only effective healing is displayed");
+    test.assert(state.hit[0].hp, uint8_t(30), "hit starts at clamped HP");
     test.assert(state.active[0].hp, static_cast<uint8_t>(9),
                 "the clamped heal lands before the committed opponent hit");
     test.assert(state.damage[0], static_cast<uint8_t>(21),
@@ -3095,13 +3225,17 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     duelAtomicAttackRound(round);
     suite.addTest(round);
 
-    Test draw("duelSimultaneousDraw");
-    duelSimultaneousDraw(draw);
-    suite.addTest(draw);
+    Test finish("duelFirstHitCancelsReply");
+    duelFirstHitCancelsReply(finish);
+    suite.addTest(finish);
 
     Test wait("duelWaitReceivesDefaultWin");
     duelWaitReceivesDefaultWin(wait);
     suite.addTest(wait);
+
+    Test lateSwitch("duelLateSwitch");
+    duelLateSwitch(lateSwitch);
+    suite.addTest(lateSwitch);
 
     Test swapKo("duelSwapKoRevertsToOutgoing");
     duelSwapKoRevertsToOutgoing(swapKo);
@@ -3197,9 +3331,9 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     duelGatherHitNoStoreWriteJournal(journalRefusal);
     suite.addTest(journalRefusal);
 
-    Test drawDefeat("duelDrawQueuesDefeatOnce");
-    duelDrawQueuesDefeatOnce(drawDefeat);
-    suite.addTest(drawDefeat);
+    Test fastDefeat("duelFasterFoeQueuesDefeatOnce");
+    duelFasterFoeQueuesDefeatOnce(fastDefeat);
+    suite.addTest(fastDefeat);
 
     Test callbackOwns("duelCallbackOwnsTerminal");
     duelCallbackOwnsTerminal(callbackOwns);

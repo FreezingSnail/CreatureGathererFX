@@ -284,6 +284,60 @@ void GrowthCampaignXpTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+void GrowthGroupedReportTest(TestSuite &suite) {
+    Test test(__func__);
+    installGrowthTable();
+    resetGame();
+    dialogMenu.clear();
+    for (uint8_t i = 0; i < 3; ++i)
+        seedPartyMember(i, 13, levelExpThreshold(5), kPlant);
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.visibleCount(), 3, "ordinary XP fits one panel");
+    for (uint8_t i = 0; i < 3; ++i) {
+        test.assert(dialogMenu.pageIndex[i], uint16_t(0x8000u | (i << 13) | 9),
+                    "a progress row identifies its own slot and exact award");
+    }
+    dialogMenu.popMenu();
+    test.assert(dialogMenu.peek(), false, "one A clears all three routine awards");
+
+    resetGame();
+    setLearnRow(0, 10, 7, kFire);
+    seedPartyMember(0, 13, levelExpThreshold(5), kPlant);
+    seedPartyMember(1, 10, levelExpThreshold(7)-1, kPlant);
+    seedPartyMember(2, 13, levelExpThreshold(5), kPlant);
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.visibleCount(), 2, "routine rows group across a level up");
+    test.assert(dialogMenu.pageIndex[1], 0xc009u, "third slot stays identified");
+    dialogMenu.popMenu();
+    test.assert(dialogMenu.dialogCount, 1, "level up keeps its own celebration");
+    test.assert(dialogMenu.pageIndex[0], 0xa804u, "second slot earns its exact four XP");
+    test.assert(dialogMenu.newMoves[1], kFire, "the report names only the newly learned move");
+    dialogMenu.popMenu();
+    test.assert(dialogMenu.peek(), false, "the next edge dismisses the celebration");
+    suite.addTest(test);
+}
+
+void GrowthAuthoredLevelFourLearnTest(TestSuite &suite) {
+    Test test(__func__);
+    installGrowthTable();
+    // The packed authored table has one level-4 unlock: species 9 learns
+    // Spirit. Keep this bound to the generated fixture so a data edit updates
+    // the regression alongside the firmware inputs.
+    test.assert(EvolutionFixture::learnSpecies[0], static_cast<uint8_t>(9),
+                "authored level-four learner is species 9");
+    test.assert(EvolutionFixture::learnLevel[0], static_cast<uint8_t>(4),
+                "species 9 unlocks at level 4");
+    test.assert(EvolutionFixture::learnMask[0], kSpirit,
+                "species 9 unlocks Spirit");
+    setLearnRow(0, EvolutionFixture::learnSpecies[0], EvolutionFixture::learnLevel[0],
+                EvolutionFixture::learnMask[0]);
+    test.assert(CreatureEvolution::learnMaskFor(9, 3, 0), static_cast<uint8_t>(0),
+                "level 3 does not learn early");
+    test.assert(CreatureEvolution::learnMaskFor(9, 4, 0), kSpirit,
+                "level 4 applies the authored unlock");
+    suite.addTest(test);
+}
+
 void GrowthNoProgressTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
@@ -310,7 +364,8 @@ void GrowthNoProgressTest(TestSuite &suite) {
     setFlagById(gameState, flag_fossil_complete);
     BattleFlow::awardWildXp(10);
     test.assert(dialogMenu.dialogCount, 1, "progress replaces the summary");
-    test.assert(dialogMenu.pageIndex[0], 0x8800u | 331, "level and actual award remain visible");
+    test.assert(dialogMenu.pageIndex[0], 0x8000u | 331,
+                "level-only gain stays in the grouped progress row");
 
     dialogMenu.clear();
     drainSave();
@@ -620,6 +675,8 @@ inline void GrowthSuite(TestRunner &runner) {
     GrowthLaterEdgeTest(suite);
     GrowthCampaignXpTest(suite);
     GrowthNoProgressTest(suite);
+    GrowthGroupedReportTest(suite);
+    GrowthAuthoredLevelFourLearnTest(suite);
     GrowthWildWinKitThenLearnTest(suite);
     GrowthWildWinLevelUpLearnTest(suite);
     GrowthWildWinRefusalRetryTest(suite);

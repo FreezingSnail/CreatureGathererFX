@@ -8,37 +8,26 @@
 #include "../../lib/uint24.h"
 #include "MenuIntent.hpp"
 
-// Shop, treasure and battle healing cache four labels. The world bag
-// instead caches every spendable packed item index for its frozen lifetime.
+// Shops cache all eight authored rows at entry. Battle healing
+// reuses the IDs, and the world bag holds all spendable packed item indices.
 struct InventoryMenu {
     ListView view;
     union {
         struct {
-            uint8_t rowId[4];
-            uint8_t rowKind[4];
-            uint24_t rowName[4];
-            uint8_t rowPrice[4];
+            uint8_t rowId[8];
+            uint8_t rowKind[8]; // Heal picker caches its open-time quantity here.
+            uint8_t rowPrice[8];
         };
         uint8_t bagIds[30];
     };
     // Keep shop state outside bagIds and the field offer overlay.
-    // Battle Heal-only page filter: one bit per consumable id. Built on open.
+    // Battle: heal panel base. World: bag tab or open shop ID.
     uint8_t healMask;
 };
 
-// AVR layout: 4 ListView + 30 packed bag ids + filter.
-#ifdef __AVR__
 static_assert(sizeof(InventoryMenu) == 35, "inventory menu cache must remain 35 bytes");
-#else
-static_assert(sizeof(InventoryMenu) == 40, "host uint24_t padding must remain understood");
-#endif
-
-// The box lure picker's five-row name cache (20 B on AVR). It is declared
-// here, beside the inventory cache, so both owners share one row page.
-struct LurePickerRowCache {
-    uint8_t id[5];
-    uint24_t name[5];
-};
+static_assert(offsetof(InventoryMenu, rowId) == 4 && offsetof(InventoryMenu, rowKind) == 12 &&
+              offsetof(InventoryMenu, rowPrice) == 20, "shop directory layout");
 
 // Matches one bait pool within a packed FieldSources::fieldChoices row. The picker closes
 // before this cache is displayed. The floor becomes the clamped KEEP level.
@@ -46,46 +35,24 @@ struct FieldOfferCache {
     uint8_t species[4];
     uint8_t count;
     uint8_t level;
-    uint8_t maxLevel;
+    union { uint8_t maxLevel; uint8_t art; };
 };
 static_assert(sizeof(FieldOfferCache) == 7 && offsetof(FieldOfferCache, count) == 4 &&
               offsetof(FieldOfferCache, level) == 5 && offsetof(FieldOfferCache, maxLevel) == 6,
               "field choices must match the packed FX layout");
 
-// Mutually exclusive world overlays share one page: the root menu's BAG page
-// (InventoryMenu, also reused to cache the shop list rows), the shop list page
-// and the box lure picker rows. WorldEngine dispatches the picker/shop first
-// and returns before the root menu accepts edges, and the root menu owns every
-// edge while its BAG page is up, so interaction can never open one over
-// another. Both owners rebuild their whole page on open (inventoryMenuOpen /
-// openPicker / shopMenuOpen), so inactive bytes are never shown.
-// The picker cursor/window/count and the bag/root/page flags stay outside.
+// The world bag, lure picker and shop all own the same row cache while
+// open. The field offer takes it over after the picker closes.
 union WorldOverlayRows {
     InventoryMenu bag;
-    LurePickerRowCache lure;
     FieldOfferCache field;
 };
-#ifdef __AVR__
-static_assert(sizeof(LurePickerRowCache) == 20,
-              "lure picker rows must fit the 35-byte shared page");
-static_assert(sizeof(WorldOverlayRows) == 35,
-              "shared world overlay page must remain the 35-byte bag page");
-#else
-static_assert(sizeof(LurePickerRowCache) == 28,
-              "host uint24_t padding must remain understood");
-static_assert(sizeof(WorldOverlayRows) == 40,
-              "host shared overlay page tracks InventoryMenu");
-#endif
-static_assert(offsetof(WorldOverlayRows, bag) == 0,
-              "bag page must start the shared row storage");
-static_assert(offsetof(WorldOverlayRows, lure) == 0,
-              "lure rows must overlay the bag page");
+static_assert(sizeof(WorldOverlayRows) == 35, "shared world overlay must fit the bag page");
 
 // Defined in LureZone.cpp: the host world-test binary links that unit but not
 // the menu renderer, so the shared page lives beside the lure picker state.
 extern WorldOverlayRows worldOverlayRows;
 
-void cacheTreasureRow(uint8_t reward);
 void inventoryMenuOpen(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMove(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
 // The bag selection is a visible row. Its packed item index lives at
@@ -95,8 +62,7 @@ MenuIntent inventoryMenuSelect(const InventoryMenu &m);
 void drawInventoryMenu(const InventoryMenu &m, const item::Inventory &inv);
 
 // Battle page: only consumables whose authored effect is Heal are listed, with
-// non-Heal rows skipped so a mixed bag never aliases a visible row. Open and
-// scroll build/resolve the cached rows (transition reads); draw never does.
+// catalog checked at pack time. The opening filter uses resident counts only.
 void inventoryMenuOpenHeal(InventoryMenu &m, const item::Inventory &inv);
 void inventoryMenuMoveHeal(InventoryMenu &m, const item::Inventory &inv, int8_t delta);
 MenuIntent inventoryMenuSelectHeal(const InventoryMenu &m);
@@ -120,8 +86,7 @@ bool inventoryMenuWorldOpen();
 void inventoryMenuWorldDraw(const item::Inventory &inv);
 
 // --- SS-2 shop list overlay ------------------------------------------------
-// Transition-only reads of Shops rows/names on open and window scroll; draw
-// and steady input read no FX metadata. Fresh A buys one unit atomically when
+// One directory read on open. Scrolling and rendering read no FX metadata. Fresh A buys one unit atomically when
 // coins >= price and the bag stack has room; refusals leave wallet/bag intact.
 // Fresh B exits. Uses the same up/down/A/B fresh-edge bit encoding.
 void shopMenuOpen(uint8_t shopId);

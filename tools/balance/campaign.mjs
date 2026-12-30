@@ -78,7 +78,8 @@ function check(r){
 // onCaptain observes the live party before the first attempt. Retained
 // snapshots must copy player records, which keep growing on later legs.
 export function simulate(data,runs,scenario){
-  const {legs,roster,rule,wildByBase,starter}=data
+  const {legs,roster,wildByBase,starter}=data
+  const rule=scenario.timing ? {...data.rule,timing:scenario.timing} : data.rule
   const {interval=1,items=false,policyA='reader',swapA=true,probe=false}=scenario
   const totals=legs.map(counters)
   for(let index=0;index<runs;index++){

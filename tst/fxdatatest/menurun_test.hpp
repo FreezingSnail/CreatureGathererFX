@@ -456,8 +456,8 @@ void menuRunWorld(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // confirm slot 2
     test.expectEq(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(2),
                   F("confirmation carries party slot 2"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
-                  F("party confirm reuses cached list"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("picker resolves HP on entry"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("party page navigation is steady"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag); // list
@@ -514,8 +514,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // already in party
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag); // confirm slot 1
-    test.expectEq(collectionMenuWorldApplyChoice(player), true,
-                  F("already-assigned choice is consumed"));
+    test.expectEq(collectionMenuWorldApplyChoice(player), false,
+                  F("already-assigned row publishes no choice"));
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldFeedback()),
                   static_cast<uint8_t>(CollectionFeedback::InParty),
                   F("already-assigned refusal is reported"));
@@ -526,12 +526,13 @@ void menuRunWorld(FxTest &test) {
 
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag); // row 1
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // party page
+    collectionMenuWorldInput(INVENTORY_MENU_UP, false, bag);   // first vacancy -> lead
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // confirm slot 1
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("box-to-party swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("swap checks HP and loads member"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("swap loads member with cached HP"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(6),
@@ -542,12 +543,13 @@ void menuRunWorld(FxTest &test) {
     // Both full and encoded HP are checked against the current HP curve.
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag); // row 2
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // party page
+    collectionMenuWorldInput(INVENTORY_MENU_UP, false, bag);   // first vacancy -> lead
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);    // confirm slot 1
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("full-HP swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("full-HP swap checks HP and loads member"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("full-HP swap loads member with cached HP"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("full-HP swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(9),

@@ -349,8 +349,8 @@ void attackRound() {
     drainToChoiceOrWorld();
 }
 
-// Leave a non-gatherable wild through the real ESCAPE row (it never grants a
-// reward), so a proof duel can end without a KO.
+// A successful Gather removes its row. Both that follow-up and a wild
+// without a draw offer place ESCAPE directly below ITEMS.
 void escapeRound() {
     edge(0);               // choice entry builds the pick row
     edge(MENU_EDGE_B);     // action page
@@ -740,12 +740,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                 "the duplicate gather stores no creature");
     flow.assert(gameState.state, GameState_t::BATTLE,
                 "the duplicate gather battle continues");
-    edge(0);               // choice entry
-    edge(MENU_EDGE_B);     // action page: GATHER, ITEMS, ESCAPE
-    edge(MENU_NAV_DOWN);   // ITEMS
-    edge(MENU_NAV_DOWN);   // ESCAPE
-    edge(MENU_EDGE_A);     // submit Escape
-    drainFrames(4096);
+    escapeRound();
     flow.assert(gameState.state, GameState_t::WORLD, "the duplicate gather returns");
     flow.assert(item::inventoryCount(player.inventory, item::ItemKind::Lure, 2),
                 static_cast<uint8_t>(lure2Before + 1),
@@ -1077,8 +1072,8 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
     const uint8_t missingBefore = player.party[0].hp - player.creatureHPs[0];
     ordinaryWin(14, 5);
     flow.assert(player.creatureHPs[0],
-                static_cast<uint8_t>(player.party[0].hp - missingBefore - DUEL_HALF_CHIP * 3),
-                "the level-9 increase preserves missing HP including the final chip damage");
+                static_cast<uint8_t>(player.party[0].hp - missingBefore - DUEL_HALF_CHIP * 2),
+                "the level-9 increase preserves prior damage and two chips before the finishing KO");
 
     // --- explicit checkpoint: six live categories together ------------------
     uint16_t saveFrames = 0;
@@ -1212,12 +1207,7 @@ inline void FirstBetaAreaFlowSuite(TestRunner &runner) {
                      "the full-store gather grants its lure to the bag");
     fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
                      "a full store gains no slot from a gather hit");
-    edge(0);               // choice entry
-    edge(MENU_EDGE_B);     // action page: GATHER, ITEMS, ESCAPE
-    edge(MENU_NAV_DOWN);   // ITEMS
-    edge(MENU_NAV_DOWN);   // ESCAPE
-    edge(MENU_EDGE_A);     // submit Escape
-    drainFrames(4096);
+    escapeRound();
     fullStore.assert(gameState.state, GameState_t::WORLD,
                      "a full-store gather battle still ends cleanly");
     fullStore.assert(occupiedSlots(), static_cast<uint8_t>(STORE_CAPACITY),
@@ -1511,12 +1501,7 @@ inline void P11RouteSuite(TestRunner &runner) {
                                         item::ItemKind::Lure, LURE_TIER1_TYPE0),
                    static_cast<uint8_t>(drawnBefore + 1),
                    "the gather grants one drawn lure");
-    edge(0);
-    edge(MENU_EDGE_B);
-    edge(MENU_NAV_DOWN);
-    edge(MENU_NAV_DOWN);
-    edge(MENU_EDGE_A);
-    drainFrames(4096);
+    escapeRound();
     recruit.assert(gameState.state, GameState_t::WORLD,
                    "the drawn lure battle ends in the world");
     consumePendingMirror();

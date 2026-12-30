@@ -173,6 +173,7 @@ __attribute__((noinline)) inline void runWorldMenuChain()
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
     collectionMenuWorldInput(INVENTORY_MENU_UP, false, bag);
+    collectionMenuWorldInput(INVENTORY_MENU_UP, false, bag);
     collectionMenuWorldDraw(bag);
     collectionMenuWorldInput(INVENTORY_MENU_A, false, bag);
     // The world update consumes the confirmed choice on the following frame.
@@ -413,12 +414,12 @@ inline void test_stack(FxTest &test)
     enterBattle();
     gameState.state = GameState_t::BATTLE;
     battleSession().beginWild(9, 3, true, 2);
-    // P12: battle_open queues its three lesson pages and sets the lesson
+    // P12: battle_open queues its four lesson pages and sets the lesson
     // flag; the flow's own entry dispatch below then sees the taught
     // state. The reader depth is painted by the same FX-offset stream.
     ScriptVm battleTextVm;
     test.expectEq(battleTextVm.runBattleSlot(scripts, 6),
-                  static_cast<uint8_t>(3), F("battle text entry"));
+                  static_cast<uint8_t>(4), F("battle text entry"));
     dialogMenu.clear();
     BattleFlow::update(0);
     dialogMenu.drawPopMenu();

@@ -1,7 +1,6 @@
 // CreatureGathererFX-ffm: this TU is the sole battle setup FX-reader boundary.
 #include "BattleSetup.hpp"
 #include "../../save/SaveFile.hpp"
-#include "MoveUses.hpp"
 #include "../../lib/ReadData.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/FxRead.hpp"
@@ -74,32 +73,7 @@ const CreatureSeed &trainerSeed(const OpponentSeed &seed, uint8_t index)
     }
 }
 
-uint8_t wildNeed(uint8_t level)
-{
-    const uint16_t raw = static_cast<uint16_t>(8) +
-                         static_cast<uint16_t>(level) / 2;
-    if (raw < 8) return 8;
-    if (raw > 24) return 24;
-    return static_cast<uint8_t>(raw);
-}
-
-// Battle indices are dense over the occupied members in party order
-// (0..count-1); vacancies (empty slots, at any position) never enter the
-// battle party, so no phantom member or species-255 lookup can occur. The
-// real party slot for a battle index is recovered by the same occupancy
-// scan at the two boundaries that touch the persistent roster
-// (loadIncoming here, syncPlayerHp in BattleSession).
-uint8_t playerSlotForBattleIndex(uint8_t battleIndex)
-{
-    uint8_t compact = 0;
-    for (uint8_t slot = 0; slot < PARTY_SIZE; ++slot) {
-        if (!player.party[slot].occupied()) continue;
-        if (compact == battleIndex) return slot;
-        ++compact;
-    }
-    return 255;
-}
-
+// Battle indices are dense over occupied members in original party order.
 bool initializePlayer(BattleState &state)
 {
     const uint8_t playerSide = static_cast<uint8_t>(Side::Player);
@@ -123,12 +97,8 @@ bool initializePlayer(BattleState &state)
                 ++count;
                 break;
             }
-            state.bench[playerSide][benchSlot].id = player.party[slot].id;
-            state.bench[playerSide][benchSlot].level = player.party[slot].level;
-            state.bench[playerSide][benchSlot].hp = player.creatureHPs[slot];
-            // Bench attack-type mask, indexed by battle slot.
-            state.moveUsesSpent[playerSide][count] =
-                duelAttackMask(player.party[slot]);
+            copyCreature(state.bench[playerSide][benchSlot], player.party[slot],
+                         player.creatureHPs[slot]);
             ++benchSlot;
         }
         ++count;
@@ -141,16 +111,6 @@ bool initializePlayer(BattleState &state)
 bool validCreatureSeed(const CreatureSeed &seed)
 {
     return seed.lvl != 0 && seed.id < Creature::SPECIES_COUNT;
-}
-
-void setWildState(BattleState &state, bool gatherable, uint8_t tierRate,
-                  uint8_t level)
-{
-    state.gatherable = gatherable;
-    state.gather.progress = 0;
-    state.gather.need = wildNeed(level);
-    state.gather.fleeTurns = 6;
-    state.gather.tierRate = gatherable ? tierRate : 0;
 }
 
 uint8_t speciesCreatureReads(const Creature &creature)
@@ -181,131 +141,11 @@ uint8_t fillTrainer(BattleState &state, const OpponentSeed &seed, uint8_t count)
         const CreatureSeed &authored = trainerSeed(seed, slot);
         loadTrainerCreature(creature, authored, slot);
         reads = static_cast<uint8_t>(reads + trainerCreatureReads(authored));
-        if (slot == 0) {
-            copyCreature(state.active[static_cast<uint8_t>(Side::Opponent)],
-                         creature, creature.hp);
-            continue;
-        }
-        const uint8_t benchSlot = static_cast<uint8_t>(slot - 1);
-        state.bench[static_cast<uint8_t>(Side::Opponent)][benchSlot].id =
-            creature.id;
-        state.bench[static_cast<uint8_t>(Side::Opponent)][benchSlot].level =
-            creature.level;
-        state.bench[static_cast<uint8_t>(Side::Opponent)][benchSlot].hp =
-            creature.hp;
-        // Bench attack-type mask, indexed by original slot.
-        state.moveUsesSpent[static_cast<uint8_t>(Side::Opponent)][slot] =
-            duelAttackMask(creature);
+        copyCreature(slot ? state.bench[1][slot - 1] : state.active[1],
+                     creature, creature.hp);
     }
     return reads;
 }
-
-// Detailed host/legacy results retain the complete transition view.
-#ifndef CGFX_BATTLE_COMPACT_RESULT
-void captureTransitionBefore(const BattleState &state, ActionResult &out)
-{
-    for (uint8_t side = 0; side < 2; ++side) {
-        out.speciesBefore[side] = state.active[side].id;
-        out.maxHpBefore[side] = state.active[side].maxHp;
-        out.hpBefore[side] = state.active[side].hp;
-        out.hpAfter[side] = state.active[side].hp;
-    }
-    out.progressBefore = state.gather.progress;
-    out.progressAfter = state.gather.progress;
-}
-
-void captureTransitionAfter(const BattleState &state, ActionResult &out)
-{
-    for (uint8_t side = 0; side < 2; ++side) {
-        out.hpAfter[side] = state.active[side].hp;
-    }
-    out.progressAfter = state.gather.progress;
-}
-#endif
-
-bool loadIncoming(const BattleState &state, Side side, uint8_t originalSlot,
-                  const BenchSlot &slot, Combatant &incoming,
-                  uint8_t &reads)
-{
-    reads = 0;
-    if (slot.id >= Creature::SPECIES_COUNT || slot.hp == 0) {
-        return false;
-    }
-
-    // Player battle indices are dense over occupied members; map back to
-    // the real party slot (gaps included) before touching the roster.
-    const uint8_t playerSlot =
-        side == Side::Player ? playerSlotForBattleIndex(originalSlot) : 255;
-#ifdef __AVR__
-    // The shipping caller is the paused menu's original-slot snapshot. The
-    // persistent player roster cannot change before this replacement boundary.
-    if (side == Side::Player && playerSlot != 255) {
-        copyCreature(incoming, player.party[playerSlot], slot.hp);
-        return true;
-    }
-#else
-    // Player records already carry their authored move IDs; reuse that cache
-    // when it still names the same original slot. Synthetic/native fixtures
-    // fall through to the canonical FX species record.
-    if (side == Side::Player && playerSlot != 255 &&
-        player.party[playerSlot].id == slot.id &&
-        player.party[playerSlot].level == slot.level) {
-        copyCreature(incoming, player.party[playerSlot], slot.hp);
-        return true;
-    }
-#endif
-
-    Creature creature;
-#if defined(__AVR__) && !defined(CGFX_TRAINER_DEMO_EXPANSION)
-    // The resident bench already owns the accepted species and level.
-    // Only the original trainer slot's kit can differ from the species kit.
-    creature.loadSpecies(slot.id, slot.level);
-    reads = 1;
-    if (side == Side::Opponent && state.trainer) {
-        static_assert(sizeof(OpponentSeed) == 9 && sizeof(CreatureSeed) == 3 &&
-                      offsetof(CreatureSeed, attackMask) == 2, "trainer row layout");
-        const uint24_t row = opponent_seeds + uint16_t(state.trainerId) * 9;
-        creature.attackMask = FxRead::indexed8(row, originalSlot * 3 + 2);
-        ++reads;
-    }
-    copyCreature(incoming, creature, slot.hp);
-#else
-    if (side == Side::Opponent && state.trainer) {
-        const OpponentSeed trainer = readOpponentSeed(state.trainerId);
-        const CreatureSeed &authored = trainerSeed(trainer, originalSlot);
-#ifndef __AVR__
-        // Host fixtures can be synthetic; packaged trainer rows were already
-        // validated when the party was counted and loaded.
-        if (!validCreatureSeed(authored) ||
-            trainerSpeciesForSlot(originalSlot, authored.id) != slot.id ||
-            authored.lvl != slot.level) {
-            return false;
-        }
-#endif
-        loadTrainerCreature(creature, authored, originalSlot);
-        reads = static_cast<uint8_t>(trainerReads + trainerCreatureReads(authored));
-        copyCreature(incoming, creature, slot.hp);
-        return true;
-    }
-
-    creature.loadSpecies(slot.id, slot.level);
-    reads = speciesCreatureReads(creature);
-    copyCreature(incoming, creature, slot.hp);
-#endif
-    return true;
-}
-
-#ifndef __AVR__
-bool validSwitchRequest(const BattleState &state, Side side,
-                        uint8_t originalSlot)
-{
-    const uint8_t sideIndex = static_cast<uint8_t>(side);
-    const uint8_t count = state.partyCount[sideIndex];
-    return !state.over && count > 0 && count <= PARTY_SIZE &&
-           originalSlot < count && originalSlot != state.activeSlot[sideIndex] &&
-           state.activeSlot[sideIndex] < count;
-}
-#endif
 
 } // namespace
 
@@ -315,6 +155,7 @@ void copyCreature(Combatant &destination, const Creature &source, uint8_t hp)
     destination.duelTypes = source.duelTypes;
     destination.level = source.level;
     destination.hp = hp;
+    destination.speed = source.speed;
     destination.maxHp = source.hp;
     destination.attackMask = duelAttackMask(source);
 }
@@ -323,7 +164,8 @@ void beginWild(BattleState &state, uint8_t creatureId, uint8_t level,
                bool gatherable, uint8_t tierRate)
 {
     clearState(state);
-    setWildState(state, gatherable, tierRate, level);
+    state.gatherable = gatherable;
+    state.gather.tierRate = gatherable ? tierRate : 0;
     if (!initializePlayer(state) || creatureId >= Creature::SPECIES_COUNT || level == 0) {
         state.over = true;
         return;
@@ -367,74 +209,30 @@ void beginTrainer(BattleState &state, uint8_t opponentId)
     FxReadCounter::transitionExact(static_cast<uint8_t>(trainerReads + reads));
 }
 
-bool applySwitch(BattleState &state, Side side, uint8_t originalSlot,
-                 bool forced, ActionResult &out)
+// Bytewise swap avoids a stack copy of a complete member.
+__attribute__((noinline)) static void swapMembers(Combatant &a, Combatant &b)
 {
-    resetActionResult(out);
-    const uint8_t sideIndex = static_cast<uint8_t>(side);
-    out.kind = ResultKind::Switch;
-    out.actor = side;
-    out.flags = forced ? FORCED_SWITCH : 0;
-
-#ifndef CGFX_BATTLE_COMPACT_RESULT
-    // Refused detailed results retain their pre/post transition snapshots.
-    if (sideIndex < 2) {
-        captureTransitionBefore(state, out);
+    uint8_t *left = reinterpret_cast<uint8_t *>(&a);
+    uint8_t *right = reinterpret_cast<uint8_t *>(&b);
+    for (uint8_t n = sizeof(a); n; --n) {
+        const uint8_t saved = *left;
+        *left++ = *right;
+        *right++ = saved;
     }
-#endif
-#ifndef __AVR__
-    if (sideIndex >= 2 || !validSwitchRequest(state, side, originalSlot)) {
-        out.flags |= REFUSED;
-        return false;
-    }
-#endif
+}
 
-    const uint8_t activeSlot = state.activeSlot[sideIndex];
-    const uint8_t targetBenchSlot = originalSlot < activeSlot
-        ? originalSlot : static_cast<uint8_t>(originalSlot - 1);
-    const BenchSlot incomingSlot = state.bench[sideIndex][targetBenchSlot];
-    if (incomingSlot.hp == 0 || incomingSlot.id >= Creature::SPECIES_COUNT) {
-        out.flags |= REFUSED;
-#ifndef CGFX_BATTLE_COMPACT_RESULT
-        captureTransitionAfter(state, out);
-#endif
-        return false;
-    }
-
-    BenchSlot outgoing;
-    outgoing.id = state.active[sideIndex].id;
-    outgoing.level = state.active[sideIndex].level;
-    outgoing.hp = state.active[sideIndex].hp;
-    Combatant incoming;
-    uint8_t reads = 0;
-    if (!loadIncoming(state, side, originalSlot, incomingSlot, incoming, reads)) {
-        out.flags |= REFUSED;
-#ifndef CGFX_BATTLE_COMPACT_RESULT
-        captureTransitionAfter(state, out);
-#endif
-        return false;
-    }
-    FxReadCounter::transitionExact(reads);
-
-    state.active[sideIndex] = incoming;
-    if (side == Side::Opponent) recordSeen(incoming.id);
-    state.activeSlot[sideIndex] = originalSlot;
-    const uint8_t outgoingBenchSlot = activeSlot < originalSlot
-        ? activeSlot : static_cast<uint8_t>(activeSlot - 1);
-    // At most one member lies between the outgoing and incoming slots.
-    static_assert(PARTY_SIZE == 3, "two-member bench");
-    if (targetBenchSlot != outgoingBenchSlot)
-        state.bench[sideIndex][targetBenchSlot] = state.bench[sideIndex][outgoingBenchSlot];
-    state.bench[sideIndex][outgoingBenchSlot] = outgoing;
-    const uint8_t usedBenchSlots = static_cast<uint8_t>(state.partyCount[sideIndex] - 1);
-    if (usedBenchSlots < PARTY_SIZE - 1)
-        state.bench[sideIndex][usedBenchSlots] = {};
-
-    out.index = incoming.id;
-#ifndef CGFX_BATTLE_COMPACT_RESULT
-    out.hpAfter[sideIndex] = state.active[sideIndex].hp;
-#endif
-    return true;
+void applySwitch(BattleState &state, uint8_t side, uint8_t target)
+{
+    // Choices, AI counters and promotions already name a living reserve.
+    const uint8_t active = state.activeSlot[side];
+    BenchSlot *bench = state.bench[side];
+    const uint8_t incoming = target < active ? target : target - 1;
+    swapMembers(state.active[side], bench[incoming]);
+    // Only switching between the two end slots crosses a third member.
+    static_assert(PARTY_SIZE == 3, "at most one intervening reserve");
+    if ((active ^ target) == 2) swapMembers(bench[0], bench[1]);
+    state.activeSlot[side] = target;
+    if (side) recordSeen(state.active[side].id);
 }
 
 } // namespace battle

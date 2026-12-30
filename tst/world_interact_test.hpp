@@ -155,7 +155,8 @@ void WorldInteractionSuite(TestRunner &runner) {
     WorldEngine::interact();
     test.assert(FieldSource::dialogOpen(), true, "chest opens a result page");
     test.assert(player.inventory.consumables[0], 1, "A grants the locker reward");
-    test.assert(worldOverlayRows.bag.view.itemCount, 1, "reward page caches one item");
+    test.assert(FieldSource::outcome(), static_cast<uint8_t>(FieldSource::Treasure + 0x80),
+                "reward page identifies consumable zero");
     test.assert(worldInteractionFake::readCount, 0, "chest consumes the face edge");
     FieldSource::dismiss();
     WorldEngine::interact();

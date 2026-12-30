@@ -26,7 +26,7 @@
  * Fidelity: relation/damage/scoring follow the production C++ duel kernel
  * (src/engine/battle/DuelKernel.hpp) ported to integer JS. Not simulated:
  * statuses, stages, effects, accuracy, escape, gather, animations. Feedback
- * text replaces the staged presenter; HP updates immediately. Sprite layout
+ * shows the two impacts separately within the result window. Sprite layout
  * matches BattleLayout.hpp (foe 0,0; you 80,0; menu y=48..63; HP column
  * x=48..79; 48x48 front/back frames).
  */
@@ -96,6 +96,7 @@ const num = (value) => String(value);
 function newMock(options = {}) {
   const state = {
     duel: {
+      timing: options.timing || 'ordered', // stock | ordered | fastWin
       kind: options.duelKind || 'wheel', // wheel | stances
       scoring: options.scoring || 'bonus', // flat (pure RPS) | bonus (creature matchup)
       matrixId: options.matrixId || '5', // type-count table: 8 | 6 | 5 (default) | 4
@@ -173,8 +174,8 @@ function stanceBeats(order, stance, other) {
   return step === 1;
 }
 // Duel parties: a random 3-creature team per side (rolled from the battle seed
-// at start) plus a benchless spike mode. Switching forfeits the round: the side
-// that did not switch lands a default win on the incoming creature.
+// at start) plus a benchless spike mode. The outgoing member sets priority.
+// Only a quick switch redirects an attack to the incoming creature.
 const benchIndexFor = (index) => (index + 1) % DATA.creatures.length;
 const SWITCH_BASE = 100; // pick encoding: >= 100 means "switch to party slot pick-100"
 const isSwitchPick = (pick) => pick === -1 || pick >= SWITCH_BASE;
@@ -408,11 +409,13 @@ function benchCounterSlot(state, targetType) {
 function benchCounterExists(state, targetType) {
   return benchCounterSlot(state, targetType) >= 0;
 }
+const TICK_MS = 1000 / 52;
+const RESULT_MS = (16 + 16 + 36) * TICK_MS;
 function duelPick(state, index) {
   const duelState = state.duelState;
   duelState.picks = [index, aiDuelPick(state)];
   duelState.phase = 'reveal';
-  duelState.timer = 550;
+  duelState.timer = duelKind(state) === 'wheel' ? 2 * TICK_MS : 550;
 }
 // Flat scoring: relation only, fixed damage, no power or affinity. Two
 // spellings ride on it — pure RPS (flat) and RPS plus the creature-type bonus
@@ -443,6 +446,12 @@ function syncActive(state, side, preferredSlot) {
   }
   const slot = duelState.hp[side].findIndex((hp) => hp > 0);
   if (slot >= 0) duelState.activeSlot[side] = slot;
+}
+
+const speed = member => 16 - member.hpSeed;
+function firstSide(state) {
+  const a = speed(duelCreature(state, 0)), b = speed(duelCreature(state, 1));
+  return a === b ? (state.duelState.round - 1) % 2 : Number(b > a);
 }
 
 function duelResolve(state) {
@@ -499,6 +508,8 @@ function duelResolve(state) {
     return;
   }
 
+  const ordered = state.duel.timing !== 'stock';
+  const first = duelState.first = firstSide(state);
   const mine = duelMoves(state, 0), theirs = duelMoves(state, 1);
   const yourMove = (youSwitch || isWaitPick(duelState.picks[0]))
     ? null : (mine[duelState.picks[0]] || mine[0] || null);
@@ -510,6 +521,7 @@ function duelResolve(state) {
   const foeWait = !foeSwitch && !foeMove;
   let yourDamage = 0, foeDamage = 0;
   const scoring = state.duel.scoring;
+  let lateSlot = -1;
   const previous = [null, null];
 
   if (youSwitch && foeSwitch) {
@@ -522,8 +534,10 @@ function duelResolve(state) {
   } else if (youSwitch || foeSwitch) {
     const switcher = youSwitch ? 0 : 1;
     previous[switcher] = duelState.activeSlot[switcher];
-    duelState.activeSlot[switcher] = switchTargetSlot(state, switcher, duelState.picks[switcher]);
+    const slot = switchTargetSlot(state, switcher, duelState.picks[switcher]);
     const attackerSide = 1 - switcher;
+    if (ordered && first === attackerSide) lateSlot = slot;
+    else duelState.activeSlot[switcher] = slot;
     const attackerMove = attackerSide === 0 ? yourMove : foeMove;
     const hit = !attackerMove ? 0 : scoring === 'bonus'
       ? Math.round(SWITCH_HIT * duelCreatureBonus(state, attackerSide, attackerMove.type))
@@ -570,8 +584,18 @@ function duelResolve(state) {
     }
   }
 
-  duelState.hp[0][duelState.activeSlot[0]] = Math.max(0, duelState.hp[0][duelState.activeSlot[0]] - foeDamage);
-  duelState.hp[1][duelState.activeSlot[1]] = Math.max(0, duelState.hp[1][duelState.activeSlot[1]] - yourDamage);
+  const slots = duelState.activeSlot.slice();
+  if (ordered && youSwitch && foeSwitch) slots[1 - first] = previous[1 - first];
+  const damage = [foeDamage, yourDamage].map((hit, side) => Math.min(hit, duelState.hp[side][slots[side]]));
+  const moves = [yourMove?.type, foeMove?.type];
+  const second = 1 - first;
+  const canceled = ordered && yourMove && foeMove && (
+    damage[second] === duelState.hp[second][slots[second]] ||
+    (state.duel.timing === 'fastWin' && duelBeats(state, moves[first], moves[second])));
+  if (canceled) damage[first] = 0;
+  for (const side of [0, 1]) duelState.hp[side][slots[side]] -= damage[side];
+  duelState.impact = { slots, damage, canceled: !!canceled, moves, lateSlot };
+  if (lateSlot >= 0) duelState.activeSlot[second] = lateSlot;
   syncActive(state, 0, previous[0]);
   syncActive(state, 1, previous[1]);
   if (yourMove) {
@@ -579,7 +603,7 @@ function duelResolve(state) {
     recordPlayerPick(state, yourMove.type);
   }
   duelState.phase = 'result';
-  duelState.timer = 1300;
+  duelState.timer = RESULT_MS;
 }
 // Player history for the persona models: last 8 revealed types plus counts of
 // picks made after an AI read fired (exploiter input).
@@ -597,10 +621,13 @@ function duelUpdate(state, dt) {
   const duelState = state.duelState;
   if (duelState.phase === 'reveal') {
     duelState.timer -= dt;
-    if (duelState.timer <= 0) duelResolve(state);
-  } else if (duelState.phase === 'result') {
+    if (duelState.timer > 1e-8) return;
+    dt = Math.max(0, -duelState.timer);
+    duelResolve(state);
+  }
+  if (duelState.phase === 'result') {
     duelState.timer -= dt;
-    if (duelState.timer <= 0) {
+    if (duelState.timer <= 1e-8) {
       if (!sideAlive(state, 0) || !sideAlive(state, 1)) {
         state.endText = !sideAlive(state, 0) && !sideAlive(state, 1) ? 'DRAW'
           : !sideAlive(state, 1) ? 'WIN' : 'LOSE';
@@ -608,6 +635,8 @@ function duelUpdate(state, dt) {
       } else {
         duelState.round += 1;
         duelState.phase = 'choice';
+        duelState.cursor = Math.min(duelState.cursor, Math.max(0, duelOptions(state, 0).length - 1));
+        duelState.bench = 0;
         duelState.picks = [null, null];
         duelState.lines = ['', ''];
       }
@@ -633,12 +662,15 @@ function step(state, input) {
         const options = duelOptions(state, 0);
         const showSwap = livingBenchSlots(state, 0).length > 0;
         const count = Math.max(1, options.length + (showSwap ? 1 : 0));
-        if (edge === 'left' || edge === 'up') duelState.cursor = (duelState.cursor + count - 1) % count;
+        if (showSwap && duelState.cursor === options.length && (edge === 'up' || edge === 'down')) {
+          const n = livingBenchSlots(state, 0).length;
+          duelState.bench = ((duelState.bench || 0) + (edge === 'up' ? -1 : 1) + n) % n;
+        } else if (edge === 'left' || edge === 'up') duelState.cursor = (duelState.cursor + count - 1) % count;
         else if (edge === 'right' || edge === 'down') duelState.cursor = (duelState.cursor + 1) % count;
         else if (edge === 'a') {
           // No usable attack and no bench: commit WAIT (kernel Skip -> Wait).
           const pick = duelState.cursor >= options.length
-            ? (showSwap ? -1 : WAIT_PICK)
+            ? (showSwap ? SWITCH_BASE + livingBenchSlots(state, 0)[duelState.bench || 0] : WAIT_PICK)
             : duelState.cursor;
           duelPick(state, pick);
         }
@@ -742,7 +774,7 @@ function drawSetup(ctx, state) {
 
 function drawEnd(ctx, state) {
   const battleState = state.battle;
-  const foe = creature(state.foeIndex), you = creature(state.youIndex);
+  const foe = duelCreature(state, 1), you = duelCreature(state, 0);
   drawSprite(ctx, state, battleState ? battleState.foe.front : foe.front, 0, 0);
   drawSprite(ctx, state, battleState ? battleState.you.back : you.back, 80, 0);
   text(ctx, state.endText, (W - textWidth(state.endText)) / 2, 28, true);
@@ -775,20 +807,65 @@ function drawDuelMoveRow(ctx, state) {
   }
 }
 
+// The simulation commits atomically. Reconstruct visible HP with the
+// device's rounded-up pending damage, without mutating committed slots.
+function impactFrame(state) {
+  const ds = state.duelState;
+  if (duelKind(state) !== 'wheel' || ds.phase !== 'result') return state;
+  const { slots, damage, moves, canceled } = ds.impact;
+  const simultaneous = state.duel.timing === 'stock';
+  const tick = Math.floor((RESULT_MS - ds.timer) / TICK_MS + 1e-9);
+  const beatOne = !simultaneous && tick < 16;
+  const hp = ds.hp.map(row => row.slice());
+  for (const side of [0, 1]) {
+    const delay = !simultaneous && side === ds.first ? 16 : 0;
+    const lateNonlethalSwitch = ds.impact.lateSlot >= 0 && side !== ds.first &&
+      ds.hp[side][slots[side]] > 0;
+    const elapsed = lateNonlethalSwitch
+      ? Math.min(16, tick * 2)
+      : Math.min(16, Math.max(0, tick - delay));
+    hp[side][slots[side]] += Math.ceil(damage[side] * (16 - elapsed) / 16);
+  }
+  const names = ['YOU', 'FOE'];
+  const action = side => {
+    const target = 1 - side;
+    if (!moves[side]) return names[side] + (isSwitchPick(ds.picks[side]) ? ' SWAP' : ' WAIT');
+    if (canceled && side !== ds.first) return names[side] + ' CANCELED';
+    return names[target] + ' -' + damage[target] + (hp[target][slots[target]] ? '' : ' KO');
+  };
+  const first = simultaneous ? 0 : ds.first;
+  const lines = [action(first), beatOne ? '' : action(1 - first)];
+  const activeSlot = slots.slice();
+  for (const side of [0, 1]) {
+    if (ds.activeSlot[side] === slots[side]) continue;
+    const fainted = ds.hp[side][slots[side]] === 0;
+    if (tick < (fainted ? 48 : 16)) continue;
+    activeSlot[side] = ds.activeSlot[side];
+    if (fainted) lines[1] = 'NEXT ' + creature(ds.partyIndex[side][activeSlot[side]]).name;
+  }
+  return {...state, duelState: {...ds, activeSlot, hp, lines}};
+}
+
 function drawDuelFeedback(ctx, state) {
   const duelState = state.duelState;
   rect(ctx, 0, 48, 128, 16, false);
-  const mine = duelOptions(state, 0), theirs = duelOptions(state, 1);
-  const yourMove = mine[duelState.picks[0]] || mine[0];
-  const foeMove = theirs[duelState.picks[1]] || theirs[0];
-  if (yourMove) {
-    drawIcon(ctx, typeIcon(yourMove.type), 6, 50, true);
-    text(ctx, 'vs', 18, 51, true);
-    drawIcon(ctx, typeIcon(foeMove.type), 30, 50, true);
+  if (duelState.phase === 'reveal' && duelKind(state) === 'wheel') {
+    text(ctx, 'PICKS LOCKED', 32, 51);
+    return;
   }
+  for (const side of [0, 1]) {
+    const pick = duelState.picks[side];
+    const move = duelState.phase === 'result' && duelKind(state) === 'wheel'
+      ? duelState.impact.moves[side] : duelOptions(state, side)[pick]?.type;
+    const x = 5 + side * 24;
+    if (move) drawIcon(ctx, typeIcon(move), x, 50);
+    else text(ctx, isSwitchPick(pick) ? 'SW' : '--', x, 51);
+  }
+  text(ctx, 'vs', 17, 51);
+  if (state.duel.explain && duelState.aiRead) text(ctx, 'AI READ', 42, 41);
   if (duelState.lines[0]) text(ctx, duelState.lines[0], 42, 48, true);
   if (duelState.lines[1]) text(ctx, duelState.lines[1].slice(0, 17), 42, 56, true);
-  if (state.duel.explain && duelState.aiRead) text(ctx, 'AI READ', 93, 48, true);
+
 }
 
 function drawTeamPips(ctx, state, side, y) {
@@ -801,6 +878,7 @@ function drawTeamPips(ctx, state, side, y) {
 }
 
 function drawDuel(ctx, state) {
+  state = impactFrame(state);
   const duelState = state.duelState;
   const you = duelCreature(state, 0), foe = duelCreature(state, 1);
   drawSprite(ctx, state, foe.front, 0, 0);
@@ -812,13 +890,18 @@ function drawDuel(ctx, state) {
   drawTeamPips(ctx, state, 1, 27);
   if (duelState.phase === 'choice') {
     const options = duelOptions(state, 0);
-    text(ctx, `R${num(duelState.round)}`, 48, 41, true);
-    const onSwap = duelState.cursor >= options.length;
-    const option = onSwap ? null : options[Math.min(duelState.cursor, options.length - 1)];
-    if (onSwap) {
-      text(ctx, 'swap', 60, 41, true);
-    } else if (option) {
-      drawIcon(ctx, typeIcon(option.type), 60, 40);
+    const simultaneous = state.duel.timing === 'stock' || duelKind(state) === 'stances';
+    const priority = simultaneous ? 'BOTH' : firstSide(state) ? 'FOE' : 'YOU';
+    const slot = livingBenchSlots(state, 0)[duelState.bench || 0];
+    const move = options[duelState.cursor];
+    rect(ctx, 0, 40, 128, 8, false);
+    if (!move && slot != null) {
+      const next = creature(duelState.partyIndex[0][slot]);
+      const target = simultaneous || !firstSide(state) ? next : you;
+      text(ctx, 'HIT? ' + target.name, 1, 41);
+      text(ctx, 'IN ' + (slot + 1), 104, 41);
+    } else {
+      text(ctx, 'R' + duelState.round + ' ' + priority + (simultaneous ? ' ' : ' 1ST ') + (move?.type || 'WAIT'), 1, 41);
     }
     drawDuelMoveRow(ctx, state);
   } else {
@@ -891,6 +974,11 @@ function boot() {
     const element = control(id);
     if (element) element.addEventListener(type, handler);
   };
+  wire('duel-timing', 'change', (event) => {
+    state.duel.timing = event.target.value;
+    startBattle(state);
+    syncControls();
+  });
   wire('duel-stances', 'change', (event) => {
     state.duel.stances = Number(event.target.value);
     state.scene = 'setup';
@@ -966,6 +1054,24 @@ function boot() {
     const edges = pending.splice(0, pending.length);
     step(state, { edges, dtMs: dt });
     render(ctx, state);
+    const preview = control('turn-preview');
+    if (preview) {
+      const ds = state.duelState;
+      let label = 'Press Z to start.';
+      if (state.scene === 'battle') {
+        const you = duelCreature(state, 0), foe = duelCreature(state, 1);
+        if (ds.phase === 'choice') {
+          label = you.name + ' · speed ' + speed(you) + ' vs ' + foe.name + ' · speed ' + speed(foe);
+          const slot = livingBenchSlots(state, 0)[ds.bench || 0];
+          if (slot != null && ds.cursor >= duelOptions(state, 0).length) {
+            const next = creature(ds.partyIndex[0][slot]);
+            label += ' · Switch to ' + next.name + ' · ' +
+              (state.duel.timing === 'stock' || !firstSide(state) ? next.name : you.name) + ' risks the hit.';
+          }
+        } else label = ds.phase === 'reveal' ? 'Picks locked' : impactFrame(state).duelState.lines.filter(Boolean).join(' · ');
+      } else if (state.scene === 'end') label = state.endText;
+      if (preview.textContent !== label) preview.textContent = label;
+    }
     if (edges.includes('a')) syncControls();
     requestAnimationFrame(frame);
   }
@@ -974,7 +1080,7 @@ function boot() {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    newMock, step, render, startBattle, duelPick, duelResolve, duelUpdate,
+    newMock, speed, firstSide, impactFrame, step, render, startBattle, duelPick, duelResolve, duelUpdate,
     newSeed, makeRng, duelMoves, foldedKit, wheelValue, wheelBeats, duelCreatureBonus,
     duelKind, stanceSet, stanceBeats, duelOptions, duelOptionsFor,
     DUEL_PERSONAS, duelPersona, predictPlayerType, counterOptions, recordPlayerPick,

@@ -57,19 +57,19 @@ void test_shop(FxTest &test) {
     test.expectEq(shopMenuWorldOpen(), true, F("shop opens"));
     test.expectEq(collectionMenuWorldOpen(), false, F("shop no root menu"));
     test.expectEq(player.coins, static_cast<uint8_t>(50), F("entry no buy"));
-    test.expectEq(worldOverlayRows.bag.view.itemCount, static_cast<uint8_t>(5),
-                  F("shop five rows"));
+    test.expectEq(worldOverlayRows.bag.view.itemCount, static_cast<uint8_t>(7),
+                  F("shop seven rows"));
     test.expectEq(worldOverlayRows.bag.rowId[0], static_cast<uint8_t>(0),
                   F("row0 tonic id"));
-    test.expectEq(worldOverlayRows.bag.rowPrice[0], static_cast<uint8_t>(10),
+    test.expectEq(worldOverlayRows.bag.rowPrice[0], static_cast<uint8_t>(5),
                   F("row0 price"));
-    test.expectEq(worldOverlayRows.bag.rowKind[1],
+    test.expectEq(worldOverlayRows.bag.rowKind[3],
                   static_cast<uint8_t>(item::ItemKind::Lure),
-                  F("row1 lure kind"));
-    test.expectEq(worldOverlayRows.bag.rowPrice[1], static_cast<uint8_t>(20),
-                  F("row1 price"));
+                  F("row3 lure kind"));
+    test.expectEq(worldOverlayRows.bag.rowPrice[3], static_cast<uint8_t>(5),
+                  F("row3 price"));
     // The interaction now checks worldTreasure before reading the shop script.
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(13),
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(3),
                   F("shop open reads exact"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("shop open update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("shop open render zero"));
@@ -94,10 +94,10 @@ void test_shop(FxTest &test) {
     test.expectEq(WorldEngine::location(), location, F("shop frozen no walk"));
     test.expectEq(shopMenuWorldOpen(), true, F("shop stays open"));
 
-    // Fresh A buys one tonic for 10 coins with zero metadata reads.
+    // Fresh A buys one tonic for 5 coins with zero metadata reads.
     FxReadCounter::resetFrame();
     buttonFrame(A_BUTTON);
-    test.expectEq(player.coins, static_cast<uint8_t>(40), F("tonic price deducted"));
+    test.expectEq(player.coins, static_cast<uint8_t>(45), F("tonic price deducted"));
     test.expectEq(bagCount(item::ItemKind::Consumable, 0),
                   static_cast<uint8_t>(1), F("tonic added once"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -106,10 +106,10 @@ void test_shop(FxTest &test) {
     test.expectEq(FxReadCounter::renderExact(0), true, F("shop buy render zero"));
 
     // Insufficient coins refuses with no state change.
-    player.coins = 9;
+    player.coins = 4;
     FxReadCounter::resetFrame();
     buttonFrame(A_BUTTON);
-    test.expectEq(player.coins, static_cast<uint8_t>(9), F("refuse keeps coins"));
+    test.expectEq(player.coins, static_cast<uint8_t>(4), F("refuse keeps coins"));
     test.expectEq(bagCount(item::ItemKind::Consumable, 0),
                   static_cast<uint8_t>(1), F("refuse keeps stack"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -128,7 +128,7 @@ void test_shop(FxTest &test) {
                   F("full zero reads"));
 
     // Navigation: in-window move reads zero; fourth down scrolls and
-    // refreshes four visible shop rows. Name labels need no lookup.
+    // uses the same resident shop directory.
     player.coins = 50;
     player.inventory.consumables[0] = 0;
     FxReadCounter::resetFrame();
@@ -147,13 +147,13 @@ void test_shop(FxTest &test) {
                   F("cursor fourth move"));
     test.expectEq(worldOverlayRows.bag.view.windowStart,
                   static_cast<uint8_t>(1), F("window scrolls"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("scroll reads exact"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("scroll reads nothing"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("scroll update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("scroll render zero"));
-    test.expectEq(worldOverlayRows.bag.rowId[3], static_cast<uint8_t>(7),
-                  F("scrolled bottom crystal"));
-    test.expectEq(worldOverlayRows.bag.rowPrice[3], static_cast<uint8_t>(5),
+    test.expectEq(worldOverlayRows.bag.rowId[4], static_cast<uint8_t>(5),
+                  F("scrolled bottom Sponge"));
+    test.expectEq(worldOverlayRows.bag.rowPrice[4], static_cast<uint8_t>(5),
                   F("scrolled bottom price"));
 
     // Buy scrolled row, then fresh B exits without opening root menu.
@@ -161,8 +161,8 @@ void test_shop(FxTest &test) {
     buttonFrame(A_BUTTON);
     test.expectEq(player.coins, static_cast<uint8_t>(45),
                   F("scrolled row buys"));
-    test.expectEq(bagCount(item::ItemKind::Consumable, 7),
-                  static_cast<uint8_t>(1), F("crystal added"));
+    test.expectEq(bagCount(item::ItemKind::Lure, 5),
+                  static_cast<uint8_t>(1), F("Sponge added"));
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("scrolled buy zero reads"));
     FxReadCounter::resetFrame();
@@ -182,8 +182,8 @@ void test_shop(FxTest &test) {
     test.expectEq(player.coins, static_cast<uint8_t>(45), F("coins reload"));
     test.expectEq(bagCount(item::ItemKind::Consumable, 0),
                   static_cast<uint8_t>(2), F("tonic reload"));
-    test.expectEq(bagCount(item::ItemKind::Consumable, 7),
-                  static_cast<uint8_t>(1), F("crystal reload"));
+    test.expectEq(bagCount(item::ItemKind::Lure, 5),
+                  static_cast<uint8_t>(1), F("Sponge reload"));
 }
 
 } // namespace shop_fx_test_detail

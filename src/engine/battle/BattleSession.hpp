@@ -72,7 +72,7 @@ class BattleSession {
     TurnCursor cursor_;
     Rng rng_;
 
-    void resetCursor(SessionPhase phase);
+    void beginChoice();
     // Shared encounter-entry tail (result reset, resident chart load, round
     // state reset, Choice commit and exhausted-party terminal loss). Shared
     // across wild/trainer entry so the sequence exists once in flash.
@@ -91,22 +91,9 @@ class BattleSession {
     // empty filtered, original slot order), so no duplicate option maps are
     // stored; only the concealed opponent pick and the revealed history are
     // resident.
-    // The opponent pick has already been copied before either combatant can
-    // faint. The result dwell reuses its two bytes for the outgoing artwork.
-    union {
-        duel::Action duelCommittedOpponent_;
-        uint8_t resultSpecies_[2];
-    };
+    duel::Action duelCommittedOpponent_;
     uint8_t duelHistory_[duel::HISTORY_CAP];
     uint8_t duelHistoryCount_;
-    // Authored heal amount of the UseItem committed for the pending round. The
-    // def is read once on the Choice transition that accepts and takes the item;
-    // the heal itself lands in the atomic round before the opponent's action.
-    uint8_t duelItemHeal_;
-    // P04: the accepted GATHER attempt awaiting its atomic round. Rolled and
-    // granted (on a hit) exactly once on the Choice acceptance frame; the
-    // round and feedback playback only ever read it, never re-grant.
-    uint8_t duelGatherAttempt_;
     // Authored duel persona/rate for this encounter, read once at entry (one
     // transition): the trainer row's DuelData entry, or the demo preset under
     // CGFX_ARENA_DEMO. Wild encounters stay Random/0 without a read. Every
@@ -116,7 +103,7 @@ class BattleSession {
 
     void duelCommitOpponent();
     void duelRecordHistory(uint8_t type);
-    bool duelResolveRound();
+    void duelResolveRound();
 
   public:
     // True once per fresh duel Choice so the flow can rebuild its menu on the
@@ -125,13 +112,12 @@ class BattleSession {
     // True once when the duel result dwell begins, so the flow can prepare the
     // feedback captions on the transition rather than per frame.
     bool consumeResultEntry();
-    const uint8_t *resultSpecies() const { return resultSpecies_; }
     bool isResultDwell() const { return cursor_.phase == SessionPhase::Result; }
-    // Elapsed Result-dwell frames (0..67), or 255 outside the dwell, for the
-    // optional compact result presentation. Resident only.
+    // Hold the last beat during terminal handoff and any final lure receipt.
+    // Choice, concealment and an exhausted entry have no result to draw.
     uint8_t duelResultTick() const {
         return cursor_.phase == SessionPhase::Result
-            ? static_cast<uint8_t>(68u - cursor_.next) : 255u;
+            ? static_cast<uint8_t>(68u - cursor_.next) : state_.feedback ? 67u : 255u;
     }
     // Encounter persona/rate the Choice commit uses (pinned by the session
     // suites; inline so unused shipping calls cost nothing).

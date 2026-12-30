@@ -32,8 +32,8 @@
     ['6', 'Round number (R#).'],
     ['7', scoring === 'power'
       ? 'Selected move: type icon + power.'
-      : 'Selected move: type icon only — moves carry no power in this spelling.'],
-    ['8', 'Your picks — attack moves plus the swap cell (switch to the next living member); the white box is the cursor. Switching forfeits the round: the other side lands a default win.'],
+      : 'Move name and first side. Moves carry no power in this spelling.'],
+    ['8', 'Highlight Swap and choose a reserve with Up or Down. HIT? names the partner exposed if the foe attacks.'],
     ['9', scoring === 'power'
       ? '✱ on a cell = affinity (move type is your creature\'s type), ×1.5.'
       : scoring === 'bonus'
@@ -42,7 +42,7 @@
     ['10', scoring === 'flat'
       ? 'Result — RPS WIN / RPS LOSE (flat 14 / 4), TRADE (6 both), or DEFAULT WIN (14) when the other side swaps.'
       : scoring === 'bonus'
-        ? 'Result — BONUS WIN / BONUS LOSE (×1.5), WEAK WIN / WEAK LOSE (×0.5), base RPS WIN / RPS LOSE (14 / 4), TRADE; DEFAULT WIN (3, 6 or 9) when the other side swaps.'
+        ? 'YOU and FOE show actual HP lost. Move win, loss and trade start at 14, 2 and 6. A knockout cancels the reply. Switch hits cost 3, 6 or 9.'
         : 'Result — WHEEL WIN / WHEEL LOSE (damage scales with power), TRADE, or DEFAULT WIN when the other side swaps.'],
     ['11', 'AI READ — appears when the AI countered your previous type at the read rate.'],
   ];

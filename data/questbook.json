@@ -7,7 +7,7 @@
       ["flag_gift", "Ask the guide for a lure", "in Starter Town."],
       ["flag_started", "Pick a partner at the", "East House box."]
     ],
-    "done": ["Exit by the south mat.", "Nellie's pond lies west."]
+    "done": ["Met my first partner.", "Nellie's pond lies west."]
   },
   {
     "discovery": {"flag": "flag_quest_start_01", "event": "face", "x": 63, "y": 78},
@@ -70,7 +70,7 @@
       ["flag_signal_bell", "Ring the Signal Bell in", "Sunken Works."],
       ["flag_windwatch_paid", "See Bram by the tower.", "Tooth full? Use one."]
     ],
-    "done": ["Try Tooth at the Bay box", "in Orchard Hills."],
+    "done": ["Bram gave me Tooth.", "It works at the Bay box."],
     "portrait": "147-tooth"
   },
   {
@@ -104,7 +104,7 @@
     "steps": [
       ["flag_zzz_tools_rod", "Beat Angler Kit on the", "Bay's south shore."]
     ],
-    "done": ["Face a fishing spot.", "Try Sponge at the jetty."]
+    "done": ["Kit gave me a rod.", "Try Sponge at the jetty."]
   },
   {
     "discovery": {"flag": "flag_quest_start_09", "event": "face", "x": 147, "y": 35},
@@ -113,7 +113,7 @@
     "steps": [
       ["flag_zzz_tools_brush", "Moss Hollow Seed Bank.", "Face stars. Open chest."]
     ],
-    "done": ["Dig with Acorn at Exposed", "Roots in Orchard Hills."],
+    "done": ["Found the brush.", "Acorn works at Exposed Roots."],
     "portrait": "204-fossil-brush"
   },
   {

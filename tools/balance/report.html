@@ -23,13 +23,14 @@ tr.selected{background:#f6dfab}.scroll{max-height:490px;overflow:auto}.down{colo
 <label>Trials per pair<input type="number" id="trials" min="1" max="512" required></label>
 <label>Random seed<input type="number" id="seed" min="0" max="4294967295" required></label>
 <label>Both sides<select id="policy"><option value="reader">Counter last · 50%</option><option value="uniform">Uniform random</option><option value="tier">Best type matchup</option></select></label>
+<label>Timing<select id="timing"><option value="ordered">Speed · KO cancels reply</option><option value="stock">Simultaneous</option><option value="fastWin">Faster type win cancels reply</option></select></label>
 <label>Pool<select id="scope"><option value="final">Final forms</option><option value="all">All stages</option></select></label>
 <button>Run comparison</button></nav></form>
 <div id="status" role="status"></div><section></section>
 <details><summary>Reading the results</summary>
-<p>Each pair fights at full HP with simultaneous attacks until one or both faint. Both sides use the same policy. Best matchup picks randomly among attacks with the highest modifier against the defender. Counter last takes a 50% chance to counter the previous opposing move when possible, otherwise uses best matchup. Uniform samples all attacks equally.</p>
+<p>Each pair starts at full HP. Speed equals 16 minus the species HP seed. On a tie, the lower book number leads odd rounds and the higher leads even rounds. Both sides use the same policy. Best matchup picks randomly among attacks with the highest modifier against the defender. Counter last takes a 50% chance to counter the previous opposing move when possible, otherwise uses best matchup. Uniform samples all attacks equally.</p>
 <p>Score is the percentage of wins plus half the draw percentage. Spread is the standard deviation of creature scores in percentage points. A smaller spread means scores cluster nearer 50%. Check individual counters and fight length too. Δ is the change in score from the unedited current chart. W/D/L counts wins, draws and losses.</p>
-<p>Each pair has a reproducible random stream. Vary the seed and increase trials to check close results. These are symmetric 1v1 experiments without switching, items, trainer overrides or progression. All stages includes unevolved creatures at the same level. Alternatives change both move clashes and defensive modifiers.</p></details>
+<p>Each pair has a reproducible random stream. Vary the seed and increase trials to check close results. These are 1v1 experiments without switching, items, trainer overrides or progression. All stages includes unevolved creatures at the same level. Alternatives change both move clashes and defensive modifiers.</p></details>
 <div class="controls"><label>Candidate chart<select id="choice"><option>Current</option><option>Alternative A</option><option>Alternative B</option></select></label>
 <label>Sort by<select id="sort"><option>Highest score</option><option>Lowest score</option><option>Biggest change</option></select></label>
 <button id="save">Save comparison JSON</button><button id="csv">Save candidate CSV</button></div>
@@ -57,7 +58,7 @@ function run(){
   const nextScope=by('scope').value;
   if(nextScope==='final'&&data.roster.filter(a=>a.final).length<2)return alert('Select all stages for this roster.');
   scope=nextScope;
-  settings={policy:by('policy').value};
+  settings={policy:by('policy').value,timing:by('timing').value};
   for(const k of ['level','trials','seed'])settings[k]=Number(by(k).value);
   results=data.rules.map(rule=>sweep(candidate().filter(pool),rule,settings));
   baseline=Object.keys(edits).length?sweep(data.roster.filter(pool),data.rules[0],settings):results[0];
@@ -79,7 +80,7 @@ function render(){
   by('ranking').innerHTML=table(['Creature','Score','Δ pp','W/D/L'],sorted.map(a=>
     '<tr class="'+(a.book===selected?'selected':'')+'"><td>'+link(a)+'</td><td>'+one(a.score)+'%</td><td>'+delta(change(a))+'</td><td>'+wdl(a)+'</td></tr>'));
   const a=rows.find(x=>x.book===selected);
-  by('name').textContent=a.name+' · '+hp(a.seed,settings.level)+' HP';
+  by('name').textContent=a.name+' · '+hp(a.seed,settings.level)+' HP · Speed '+(16-a.seed);
   by('description').textContent='Defense · '+data.order.filter((_,k)=>a.mask&(1<<k)).join(' / ')+' · '+one(a.score)+'% score';
   by('hpseed').value=a.seed;
   by('moves').innerHTML=data.order.map((t,k)=>'<label><input type="checkbox" value="'+k+'" '+(a.moves.includes(k)?'checked':'')+'>'+t+'</label>').join('');
