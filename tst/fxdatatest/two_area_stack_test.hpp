@@ -94,7 +94,7 @@ void test_two_area_stack(FxTest &test) {
     const uint16_t hHead = hLow - base;
     const bool signOpen = dialogMenu.peek();
 
-    // Production box selection reads the route and caches offer names.
+    // Production box selection reads the route and level.
     clearState();
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 5, 1);
     const uint16_t sTop = paintStack();

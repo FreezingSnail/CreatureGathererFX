@@ -153,7 +153,7 @@ __attribute__((noinline)) void duelDeviceWildWinExp(FxTest &test) {
     wildWinToWorld();
     test.expectEq(dialogMenu.dialogCount, 2, F("KO gets no report"));
     test.expectEq(dialogMenu.pageIndex[0] & 0xe7ffu, 0x8001u, F("only one XP fit"));
-    test.expectEq(dialogMenu.pageIndex[1] & 0xe7ffu, 0xa000u, F("cap reports zero"));
+    test.expectEq(dialogMenu.pageIndex[1], 0xb000u, F("cap evolution with zero XP"));
     test.expectEq(storedExp(0), cap, F("exp caps at lvl-24"));
     test.expectEq(player.party[0].level, static_cast<uint8_t>(LEVEL_COUNT - 1),
                   F("lvl caps at 24"));

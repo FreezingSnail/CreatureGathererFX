@@ -336,11 +336,29 @@ void loop() {
     // Reveal alternating strips from opposite edges over sixteen frames.
     // Keep polling so presses during the wipe never reach the action menu.
     extern uint8_t battleCover;
+    // Keep polling during the receipt so a press here cannot reach the world.
+    static uint8_t receiptFrames;
+    if (receiptFrames) {
+        --receiptFrames;
+        audio::service();
+        return;
+    }
+    const bool advancingSave = gameState.state == GameState_t::SAVING;
     if (!battleCover) run();
+    // The opening SAVING render preceded the first erase. The OLED retains
+    // that frame without another FX transfer while compaction is active.
+    if (advancingSave && gameState.state == GameState_t::SAVING) return;
 #if defined(FX_READ_COUNTER) || defined(DEBUG)
     FxReadCounter::markUpdate();
 #endif
-    const uint8_t expectedRenderReads = render();
+    uint8_t expectedRenderReads = 0;
+    if (advancingSave) {
+        // Done includes the final journal erase. FX is now safe to read.
+        SaveController::drawStatus();
+        receiptFrames = 25; // This frame plus 25 more at 52 Hz.
+    } else {
+        expectedRenderReads = render();
+    }
 #if defined(FX_READ_COUNTER) || defined(DEBUG)
     FxReadCounter::renderExact(expectedRenderReads);
     if (!FxReadCounter::framePassed()) {

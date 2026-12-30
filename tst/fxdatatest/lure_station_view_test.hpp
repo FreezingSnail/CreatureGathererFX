@@ -15,6 +15,7 @@
 #include "src/item/Inventory.hpp"
 #include "src/item/ItemIds.hpp"
 #include "src/player/Player.hpp"
+#include "src/save/SaveFile.hpp"
 #include <string.h>
 
 namespace lure_station_view_test_detail {
@@ -32,6 +33,26 @@ inline bool matchesExpected(const uint8_t *expected) {
 }
 
 inline bool matchesChoice() {
+    // Strip exactly the expected overlays from the painted image before
+    // comparing the existing fixed name, cursor, and packed label bytes.
+    // Header digits 1 (held stock) and 3 (shared KEEP level), at y=1.
+    uint8_t *screen = Arduboy2Base::sBuffer;
+    screen[56] ^= 36;
+    screen[57] ^= 62;
+    screen[58] ^= 32;
+    screen[81] ^= 42;
+    screen[82] ^= 42;
+    screen[83] ^= 62;
+    for (uint8_t row = 0; row < 3; ++row) {
+        uint8_t badge[40];
+        FX::readDataBytes(lureDrawLabels + 23u * 128 + (row == 1 ? 40 : 0), badge, 40);
+        const uint8_t y = 12 + row * 12;
+        for (uint8_t x = 0; x < 40; ++x) {
+            const uint16_t i = (y / 8) * 128 + 88 + x;
+            screen[i] ^= badge[x] << (y & 7);
+            if (y & 7) screen[i + 128] ^= badge[x] >> 4;
+        }
+    }
     for (uint16_t i = 128; i < 896; ++i)
         if (Arduboy2Base::sBuffer[i] != pgm_read_byte(kExpectedChoice + i))
             return false;
@@ -64,6 +85,7 @@ inline void timeCardFrame(FxTest &test, const __FlashStringHelper *label) {
 inline void run(FxTest &test) {
     save_fx_test_detail::fresh();
     player = Player();
+    recordOwned(0); // deliberately mark only the middle visitor
     item::inventoryClear(player.inventory);
     item::setHeldLure(LureStation::LURE_NONE);
     LureStation::reset();

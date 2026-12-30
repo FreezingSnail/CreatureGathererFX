@@ -50,11 +50,11 @@ current HP. The table gives zero-based door coordinates on the world map.
 
 ## Collection and captain checks
 
-- At the first box, observe whether the player distinguishes recruiting with KEEP from exchanging with DRAW. Record the first use of the Lure Book.
+- Watch the first partner confirmation in the East House. At a later box with a DRAW offer, ask how the player would recruit the visitor or exchange it. Record the first use of the Lure Book.
 - Note whether each recruitment sign helps the player find and train a useful partner. Record each captain’s opening creature, any switches and the final opponent.
-- At a fishing or fossil preview, observe one decline and one acceptance. Compare the bag before and after. Declining costs nothing. A successful fish costs one Sponge.
+- At a fishing or fossil preview, observe one decline and one acceptance. Compare the bag before and after. Declining costs nothing. KEEP spends one selected lure.
 - On a disposable save, cancel a release, try a party member, then release a duplicate. Save and reload. Check that the other copy remains and the ownership check survives.
-- After Grotto, return to the guide. Ask what the six lights mean and what remains to collect.
+- After Grotto, find Fay on Saltwind Bridge, take the report to Gran Dot, then return to the guide. Ask what the six lights mean and what remains to collect.
 
 ## What to observe
 
@@ -88,14 +88,11 @@ and controls encounter rolls. After saving, reloading and defeat recovery
 it walks through both island chains and checks the ferry landings.
 Keep human timing, difficulty and readability observations separate.
 
-## Follow-up · Fishing and fossils (CreatureGathererFX-8ygq)
+## Fishing and fossils
 
-Revisit both activities together. The shell at Fossil Skull Arch currently
-allows repeated free fossil recruits. Fishing checks for a Sponge but spends
-one only on KEEP, so declining allows unlimited rerolls.
-
-The goal is for both activities to require a lure. Leave the exact cost and
-timing open until the next design pass. Compare the effect on duplicates
-and the last missing species against the [collection study](collection-effort.md).
-Test a decline, a full box and a reserved lure in both regions. Selector
-entries 17 and 18 put the player beside the Shellstone sites.
+Selectors 17 and 18 start beside the Shellstone sites. Check fishing with the
+Rod and digging with the Brush. Try a preview, a decline, a full collection
+and one successful KEEP at each. The tool stays in your bag. Only a successful
+KEEP spends one selected lure. Check the same cases with the last lure in a stack.
+Compare duplicates and the last missing species with the
+[collection study](collection-effort.md).

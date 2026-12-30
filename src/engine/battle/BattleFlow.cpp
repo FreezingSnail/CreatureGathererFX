@@ -23,10 +23,6 @@
 namespace BattleFlow {
 namespace {
 
-void beginMenu(battle::BattleMode &mode) {
-    ::new (static_cast<void *>(&mode.ui.menu)) battle::BattleMenu();
-}
-
 // P05: the B-page GATHER row is populated from the foe draw rule read once
 // at wild entry (P04): an ordinary wild battle offers GATHER only when the
 // resident pair is present (item != 255, chance != 0); trainers never do.
@@ -99,11 +95,13 @@ bool duelSyncUi(battle::BattleMode &mode, battle::BattleSession &session) {
         return true;
     }
     if (session.consumeChoiceEntry()) {
-        beginMenu(mode);
-        const battle::BattleState &state = session.state();
-        // P11 retired the guided deposit lesson: every wild uses the
-        // ordinary GATHER row rule and battle sequence.
-        mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer);
+        // BattleMode constructs the menu at encounter entry. Feedback draws
+        // directly from state, so that menu remains alive throughout the duel.
+        const auto &state = session.state();
+        const auto &result = session.result();
+        const uint8_t move = state.reveal[0] == duel::NO_TYPE ||
+                             (result.flags & battle::PLAYER_FAINTED) ? 0 : result.index;
+        mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer, false, move);
         return true;
     }
     return false;
@@ -182,9 +180,11 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
     foeLevel = clampLevel(foeLevel);
     // The row is shared by all survivors. Only its displacement fits in
     // 16 bits, the cart base stays 24-bit and the member level is 0..24.
-    const uint16_t row = (static_cast<uint16_t>(mainlandXpMax()) << 11) |
+    const uint8_t frontier = mainlandXpMax();
+    const uint16_t row = (static_cast<uint16_t>(frontier) << 11) |
                          (static_cast<uint16_t>(foeLevel) << 6);
     const uint24_t awards = wildXp + row;
+    uint8_t lowest = 255;
     for (uint8_t i = 0; i < PARTY_SIZE; ++i) {
         if (player.creatureHPs[i] == 0 || !player.party[i].occupied())
             continue; // vacancy or KO: no reward, no species-255 lookup
@@ -218,11 +218,23 @@ __attribute__((noinline)) void awardWildXp(uint8_t foeLevel) {
         if (!storeWrite(slot, record)) continue;
         member = grown;
         player.creatureHPs[i] = newHP;
-        // One queued page per successful write, even for capped survivors.
+        // If nobody grows, the lowest surviving level distinguishes a
+        // weak foe from the six-level campaign limit and the level cap.
+        const uint16_t delta = record.exp - before;
+        if (!kind && !delta) {
+            if (level < lowest) lowest = level;
+            continue;
+        }
         // Bit 15 tags a report, bits 14..13 name the party slot, bits 12..11
         // select progress/level-up/evolution, and bits 10..0 hold 0..1536 XP.
         const uint8_t tag = 0x80 | (i << 5) | (kind << 3);
-        dialogMenu.pushScriptPage((uint16_t(tag) << 8) | (record.exp - before));
+        dialogMenu.pushScriptPage((uint16_t(tag) << 8) | delta);
+    }
+    if (lowest != 255 && !dialogMenu.peek()) {
+        // Kind 3 selects the static messages in frames 3, 11 and 7.
+        const uint8_t summary = lowest == LEVEL_MAX ? 0x98 :
+            lowest >= uint8_t(frontier + 6) ? 0xd8 : 0xb8;
+        dialogMenu.pushScriptPage(uint16_t(summary) << 8);
     }
     FxReadCounter::transitionCurrent();
 }
@@ -363,12 +375,7 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
 #endif
 
     if (session.awaitingPlayer()) {
-        if (!mode.ui.menu.initialized()) {
-            const battle::BattleState &state = session.state();
-            mode.ui.menu.beginDuel(state, allowGather(state), !state.trainer);
-            return false;
-        }
-
+        // Every Choice entry initializes the picker in duelSyncUi above.
         const MenuIntent intent = mode.ui.menu.update(edgeButtons);
         // The party page caches its living rows on the CHANGE transition.
         if (mode.ui.menu.partyPending())
@@ -401,7 +408,9 @@ bool update(uint8_t edgeButtons, TerminalCallback onFinished) {
     // Capture the attempt before advance can replace the action result.
     const bool wasResultDwell = session.isResultDwell();
     const battle::GatherAttempt drawAttempt = session.result().gatherAttempt;
-    session.advance();
+    // The result owns this edge. Sync may open Choice below, but its
+    // menu cannot process input until the next update.
+    session.advance(edgeButtons & MENU_EDGE_A);
     if (wasResultDwell && !session.isResultDwell() &&
         battleTextEligible(session.state(), onFinished != nullptr)) {
         if (drawAttempt == battle::GatherAttempt::Hit) {

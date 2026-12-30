@@ -85,9 +85,9 @@ inline void ShopSuite(TestRunner &runner) {
     TestSuite suite("Shop runtime and thin menu");
     Test test("SS-2 shop consumer");
 
-    // Open via World Shop request: entry frame consumes the fresh A, reads
-    // the fixture count + scan rows + four visible rows/names (17 logical
-    // lookups; host fake bypasses the script-slot read), and does not buy.
+    // The world checks the facing tile for treasure before opening the shop.
+    // The host bypasses the script-slot read. Shop setup takes 11 more
+    // lookups and consumes the opening A without buying anything.
     resetAll();
     faceShop();
     shopRequest(0);
@@ -101,8 +101,8 @@ inline void ShopSuite(TestRunner &runner) {
                 "entry frame never buys");
     test.assert(worldOverlayRows.bag.view.itemCount, static_cast<uint8_t>(5),
                 "shop 0 caches its five rows");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(11),
-                "open reads shop rows but resolves labels without FX reads");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(12),
+                "one treasure lookup plus shop setup, no label lookups");
     test.assert(FxReadCounter::markUpdate(), true,
                 "open transition leaves zero steady reads");
     test.assert(FxReadCounter::renderExact(0), true,

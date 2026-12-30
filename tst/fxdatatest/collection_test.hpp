@@ -1,7 +1,7 @@
 #pragma once
 // Device proof for the four-row stable-slot collection view and the world
 // BAG/COLLECTION root menu (jp8.11.8). Complements the host suite: this one
-// runs the real v3 save store, the real FX name-address lookups and the
+// runs the real v3 save store, the real FX name rasters and the
 // metadata-read counter on AVR.
 //
 // Wired by tst/fxdatatest/test_collection.ino.
@@ -16,6 +16,7 @@
 #include "src/engine/world/LureZone.hpp"
 #include "src/fxdata.h"
 #include "src/item/Inventory.hpp"
+#include "src/lib/CreatureLabel.hpp"
 #include "src/lib/FxReadCounter.hpp"
 #include "src/lib/ReadData.hpp"
 #include "src/player/Player.hpp"
@@ -90,15 +91,12 @@ uint32_t frameSum() {
 }
 
 // Fill one cache row the way a store record resolves: stable slot, species,
-// exp-derived level, name address and width capped at the 80 px cell.
+// and exp-derived level. Species IDs select fixed-width label rasters.
 void setRow(CollectionMenu &m, uint8_t row, uint8_t slot, uint8_t id,
             uint16_t exp) {
     m.rowSlot[row] = slot;
     m.rowId[row] = id;
     m.rowLevel[row] = levelFromExp(exp);
-    const uint8_t width = readCreatureNameWidth(id);
-    m.rowWidth[row] = width > 80 ? 80 : width;
-    m.rowName[row] = readCreatureNameAddress(id);
 }
 
 // Both v3 checkpoint sectors are cleared before each scenario so storeFresh
@@ -121,6 +119,7 @@ void fresh() {
 void test_collection(FxTest &test) {
     using namespace collection_fx_test_detail;
     CollectionMenu menu = {};
+    menu.page = static_cast<uint8_t>(CollectionPage::List);
 
     fresh();
     for (uint8_t attempt = 0; attempt < 2; ++attempt) {
@@ -177,12 +176,12 @@ void test_collection(FxTest &test) {
     test.expectEq(menu.rowId[1], 3, F("duplicate is not deduped"));
     test.expectEq(menu.rowLevel[0], levelFromExp(27), F("level derives from exp"));
     test.expectEq(menu.rowLevel[1], levelFromExp(125), F("duplicate level derives"));
-    test.expectEq(menu.rowWidth[0], readCreatureNameWidth(3), F("cached name width"));
+    test.expectEq(CreatureLabel::width, 80, F("fixed label width"));
     test.expectEq(menu.rowParty, 1, F("only the assigned slot marks party"));
-    test.expectEq(FxReadCounter::count(), 2, F("open resolves two visible names"));
+    test.expectEq(FxReadCounter::count(), 0, F("duplicate rows need no metadata"));
     const uint8_t opened = FxReadCounter::count();
     drawCollectionMenu(menu);
-    test.expectEq(FxReadCounter::count(), opened, F("draw uses cached names"));
+    test.expectEq(FxReadCounter::count(), opened, F("draw uses direct labels"));
     collectionMenuMove(menu, 1);
     test.expectEq(FxReadCounter::count(), opened, F("in-window move reads nothing"));
     test.expectEq(collectionMenuSelect(menu), slot1, F("selection carries the stable slot"));
@@ -200,13 +199,13 @@ void test_collection(FxTest &test) {
     collectionMenuOpen(menu);
     test.expectEq(menu.view.itemCount, 8, F("eight occupied rows"));
     test.expectEq(menu.rowSlot[3], 3, F("first window ends at slot 3"));
-    test.expectEq(FxReadCounter::count(), 4, F("open resolves four names"));
+    test.expectEq(FxReadCounter::count(), 0, F("open needs no name lookups"));
     collectionMenuMove(menu, 100);
     test.expectEq(menu.view.cursor, 7, F("down clamps at the last row"));
     test.expectEq(menu.view.windowStart, 4, F("end window holds four rows"));
     test.expectEq(menu.rowSlot[0], 4, F("scrolled window starts at slot 4"));
     test.expectEq(menu.rowSlot[3], 7, F("scrolled window ends at slot 7"));
-    test.expectEq(FxReadCounter::count(), 8, F("scroll resolves one window"));
+    test.expectEq(FxReadCounter::count(), 0, F("scroll needs no name lookups"));
     collectionMenuMove(menu, 1);
     test.expectEq(menu.view.cursor, 7, F("down at the end does not wrap"));
     collectionMenuMove(menu, -100);
@@ -243,15 +242,26 @@ void test_collection(FxTest &test) {
     collectionMenuOpen(menu);
     test.expectEq(menu.view.itemCount, 128, F("full collection lists 128 rows"));
     test.expectEq(menu.rowSlot[3], 3, F("full first window holds slots 0..3"));
-    test.expectEq(FxReadCounter::count(), 4, F("full open resolves four names"));
+    test.expectEq(FxReadCounter::count(), 0, F("full open needs no name lookups"));
     collectionMenuMove(menu, 127);
     test.expectEq(menu.view.cursor, 127, F("full collection reaches the last row"));
     test.expectEq(menu.view.windowStart, 124, F("last window starts at row 124"));
     test.expectEq(menu.rowSlot[3], 127, F("last window reaches slot 127"));
     test.expectEq(collectionMenuSelect(menu), 127, F("last selection is slot 127"));
-    test.expectEq(FxReadCounter::count(), 8, F("full scroll resolves one window"));
+    test.expectEq(FxReadCounter::count(), 0, F("full scroll needs no name lookups"));
     drawCollectionMenu(menu);
-    test.expectEq(FxReadCounter::count(), 8, F("full draw reads cached names"));
+    test.expectEq(FxReadCounter::count(), 0, F("full draw uses direct labels"));
+
+    menu.page = static_cast<uint8_t>(CollectionPage::Sections);
+    menu.rootCursor = 2;
+    for (uint8_t id = 0; id < 127; ++id) recordOwned(id);
+    recordSeen(127);
+    drawCollectionMenu(menu);
+    test.expectEq(frameInk(4, 58, 123, 63), false, F("seen is not owned"));
+    recordOwned(127);
+    drawCollectionMenu(menu);
+    test.expectEq(frameInk(4, 58, 123, 63), true, F("guide thanks for all 128"));
+    menu.page = static_cast<uint8_t>(CollectionPage::List);
 
     // World root menu: BAG/COLLECTION/SAVE, fresh edges only, B closes, and the
     // collection page owns every steady frame without metadata reads.
@@ -307,7 +317,7 @@ void test_collection(FxTest &test) {
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     FxReadCounter::resetFrame();
     collectionMenuOpenStorage();
-    test.expectEq(FxReadCounter::count(), 1, F("list open resolves one name"));
+    test.expectEq(FxReadCounter::count(), 0, F("one row needs no lookups"));
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_A, false,
                                            LureZone::inventory()),
                   true, F("A opens party-slot selection"));
@@ -519,7 +529,7 @@ void test_collection(FxTest &test) {
     collectionMenuOpenStorage();
     test.expectEq(static_cast<uint8_t>(collectionMenuWorldPage()),
                   static_cast<uint8_t>(CollectionPage::List), F("picker list opens"));
-    test.expectEq(FxReadCounter::count(), 3, F("list open resolves three names"));
+    test.expectEq(FxReadCounter::count(), 0, F("three rows need no lookups"));
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     FxReadCounter::resetFrame();

@@ -3,10 +3,8 @@
 // Exercises the real packed cart learn columns and authored growth rows
 // through the real VM/World/store wild-win transition, storeEvolve, trainer
 // and arena battle terminals, plus transition-only FX read counts. Host
-// suite tst/growth_test.hpp owns arbitrary mock-row ordering/cap-4 oracles;
-// here the authored rows are consistent with species kits, so the packed
-// checks confirm generation and the real transitions, while target learn rows
-// on evolution are already-known no-ops after kit adoption (disclosed).
+// suite tst/growth_test.hpp owns arbitrary mock-row ordering/cap-4 oracles.
+// Exercise the new Plant move on both an evolved and a recruited flitfly.
 
 #include <string.h>
 #include <ArduboyFX.h>
@@ -56,7 +54,8 @@ void checkLearnTable(FxTest &test) {
         if (levels[i] < 2 || species[i] < 9 || species[i] > 31 ||
             species[i] == 21 || species[i] == 22)
             consistent = false;
-        if ((readCreatureMask(species[i]) & masks[i]) == 0) consistent = false;
+        const bool newMove = species[i] == 14 || species[i] == 28;
+        if (bool(readCreatureMask(species[i]) & masks[i]) == newMove) consistent = false;
     }
     test.expectEq(rowsMatch, true, F("rows match"));
     test.expectEq(sorted, true, F("rows sort"));
@@ -150,11 +149,11 @@ void test_growth(FxTest &test) {
     FxReadCounter::resetFrame();
 
     // --- real wild-win transition: evolve kit + cap-4 + multi-row learn -----
-    // slot0: 15 level 13 -> 14 evolves to 16, source mask 8 -> target kit 15;
+    // slot0: 27 level 13 -> 14 evolves to 28, target kit 10 + Plant = 26;
     // slot1: 31 level 9 -> 10 cap-4 learns spirit (mask 30 -> 29);
     // slot2: 13 level 11 -> 12 learns water@6 and fire@12 (mask 16 -> 26).
-    const uint8_t species[3] = {15, 31, 13};
-    const uint8_t masks[3] = {8, 30, 16};
+    const uint8_t species[3] = {27, 31, 13};
+    const uint8_t masks[3] = {10, 30, 16};
     const uint16_t exps[3] = {
         static_cast<uint16_t>(levelExpThreshold(14) - 1), 999,
         static_cast<uint16_t>(levelExpThreshold(12) - 360)};
@@ -186,15 +185,15 @@ void test_growth(FxTest &test) {
     StoreRecord r0 = readRecord(0);
     StoreRecord r1 = readRecord(1);
     StoreRecord r2 = readRecord(2);
-    test.expectEq(r0.id, static_cast<uint8_t>(16), F("15->16"));
+    test.expectEq(r0.id, static_cast<uint8_t>(28), F("27->28"));
     test.expectEq(r0.exp, static_cast<uint16_t>(exps[0] + 360), F("exp kept"));
-    test.expectEq(r0.attackMask, static_cast<uint8_t>(15), F("kit mask"));
+    test.expectEq(r0.attackMask, static_cast<uint8_t>(26), F("kit mask"));
     test.expectEq(r1.exp, 999 + 271, F("level step capped"));
     test.expectEq(r1.id, static_cast<uint8_t>(31), F("31 id"));
     test.expectEq(r1.attackMask, static_cast<uint8_t>(29), F("cap4 29"));
     test.expectEq(r2.attackMask, static_cast<uint8_t>(26), F("multi mask"));
-    test.expectEq(player.party[0].id, static_cast<uint8_t>(16), F("live id"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(15),
+    test.expectEq(player.party[0].id, static_cast<uint8_t>(28), F("live id"));
+    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(26),
                   F("live kit"));
     test.expectEq(player.party[1].attackMask, static_cast<uint8_t>(29),
                   F("live cap4"));
@@ -227,25 +226,23 @@ void test_growth(FxTest &test) {
     test.expectEq(readRecord(0).exp, 1331, F("foe clamped"));
 
     // --- level-up learn without evolve; none without a level rise -----------
-    const uint8_t s10[1] = {10};
-    const uint8_t m16[1] = {16};
-    const uint16_t e400[1] = {400};
-    seedParty(s10, m16, e400, 1);
-    beginWin(3); // 400 + 33 = 433, still level 7: no learn
+    const uint8_t flitfly[] = {28};
+    const uint8_t kit[] = {10};
+    const uint16_t directExp[] = {levelExpThreshold(13)};
+    seedParty(flitfly, kit, directExp, 1);
+    beginWin(10); // +360, still level 13
     winToWorld();
     WorldEngine::runMap(worldState());
-    StoreRecord r10 = readRecord(0);
-    test.expectEq(r10.exp, static_cast<uint16_t>(433), F("flat exp"));
-    test.expectEq(r10.attackMask, static_cast<uint8_t>(16), F("flat mask"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(16),
-                  F("flat live"));
-    beginWin(31); // +169 = 602 crosses level 8: applies row 10@7 fire
+    StoreRecord direct = readRecord(0);
+    test.expectEq(direct.exp, static_cast<uint16_t>(directExp[0] + 360), F("flat exp"));
+    test.expectEq(direct.attackMask, uint8_t(10), F("flat mask"));
+    test.expectEq(player.party[0].attackMask, uint8_t(10), F("flat live"));
+    beginWin(10); // +360 crosses level 14, now with Plant
     winToWorld();
     WorldEngine::runMap(worldState());
-    r10 = readRecord(0);
-    test.expectEq(r10.attackMask, static_cast<uint8_t>(24), F("rise mask"));
-    test.expectEq(player.party[0].attackMask, static_cast<uint8_t>(24),
-                  F("rise live"));
+    direct = readRecord(0);
+    test.expectEq(direct.attackMask, uint8_t(26), F("rise mask"));
+    test.expectEq(player.party[0].attackMask, uint8_t(26), F("rise live"));
 
     // --- storeEvolve path and refusal/retry ---------------------------------
     storeFresh();

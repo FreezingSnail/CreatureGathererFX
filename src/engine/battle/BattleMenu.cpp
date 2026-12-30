@@ -77,11 +77,11 @@ bool BattleMenu::initialized() const {
 }
 
 void BattleMenu::beginDuel(const BattleState &state, bool allowGather,
-                           bool allowEscape, bool guidedCue) {
+                           bool allowEscape, bool guidedCue, uint8_t previousMove) {
     payload_.options = duel::usableOptionCount(state, 0);
     payload_.swap = duel::livingBench(state, 0) ? 1 : 0;
     payload_.wait = payload_.options == 0 ? 1 : 0;
-    cursor_ = 0;
+    cursor_ = previousMove < payload_.options ? previousMove : 0;
     flags_ = static_cast<uint8_t>(
         INITIALIZED | PAGE_DUEL_PICK | (allowGather ? ALLOW_GATHER : 0) |
         (allowEscape ? ALLOW_ESCAPE : 0) |

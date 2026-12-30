@@ -198,7 +198,7 @@ inline void test_read_budget(FxTest &test) {
 // ordinary collision samples below remain on the reachable starting path.
 inline void test_spawn_reachability(FxTest &test) {
     // Open Bay ordinary start (data/beta-area.toml): (78,76) connects the
-    // guide, box and sign safely; the Trail captain and bridge require grass.
+    // guide, box and sign safely. The lower way into Meadow skips the grass.
     const uint16_t spawn = rawTileWordAt(78, 76);
     test.expectEq(TileProps::tileId(spawn), 57, F("Open Bay spawn raw tile id"));
     test.expectEq(TileProps::hasTileProp(spawn, TileProps::PROP_WALKABLE), true,
@@ -247,11 +247,14 @@ inline void test_spawn_reachability(FxTest &test) {
                   F("guide sign is not walkable"));
     test.expectEq(packedWalkableAt(81, 74), true, F("guide sign approach walkable"));
 
-    // The Open Bay town+Trail connected terrain reaches 203 walkable cells including the pier and line winder door;
-    // the safe-only graph still reaches the guide, box and sign approaches.
+    // The Open Bay town+Trail connected terrain reaches 205 walkable cells including the lower path, pier and line winder door.
+    // Both new tiles must be walkable without an encounter roll.
+    for (uint8_t x = 67; x <= 68; ++x)
+        test.expectEq(TileProps::tileProps(rawTileWordAt(x, 77)), TileProps::PROP_WALKABLE,
+                      F("lower meadow path stays clear"));
     uint16_t seen[255];
     const uint8_t fromStart = clearingBfs(static_cast<uint16_t>((76u << 8) | 78u), seen, 255);
-    test.expectEq(fromStart, static_cast<uint8_t>(203), F("Open Bay town+Trail cell count"));
+    test.expectEq(fromStart, static_cast<uint8_t>(205), F("Open Bay town+Trail cell count"));
     bool boxReachable = false;
     bool signReachable = false;
     for (uint8_t at = 0; at < fromStart; ++at) {

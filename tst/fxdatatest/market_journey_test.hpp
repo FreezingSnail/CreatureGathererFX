@@ -36,6 +36,7 @@
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -190,20 +191,13 @@ void eraseSaves() {
     }
 }
 
-uint8_t occupiedRecords() {
+// 255 selects every occupied species.
+__attribute__((noinline)) uint8_t occupiedRecords(uint8_t species = 255) {
     uint8_t count = 0;
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record = {};
-        if (storeRead(slot, record) && record.id != 255) ++count;
-    }
-    return count;
-}
-
-uint8_t recordsOfSpecies(uint8_t id) {
-    uint8_t count = 0;
-    for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
-        StoreRecord record = {};
-        if (storeRead(slot, record) && record.id == id) ++count;
+        if (storeRead(slot, record) && record.id != 255 &&
+            (species == 255 || record.id == species)) ++count;
     }
     return count;
 }
@@ -245,9 +239,7 @@ bool rebootLoad() {
 bool enterClub(uint8_t lobbyX);
 bool leaveClub(uint8_t lobbyX, uint8_t doorX, uint8_t returnY);
 
-bool enterTrainer(uint8_t id, uint8_t species, uint8_t level) {
-    const uint8_t x = id == 92 ? 20 : id == 88 ? 36 : id == 38 ? 52 :
-                      id == 15 ? 68 : id == 49 ? 84 : 0;
+bool enterTrainer(uint8_t x, uint8_t id, uint8_t species, uint8_t level) {
     return (!x || enterClub(x)) && greetTrainer<pressA>() &&
            battleSession().isActive() &&
            battleSession().state().trainer &&
@@ -264,6 +256,20 @@ void winTrainer(uint8_t id, uint8_t level) {
 }
 
 #include "journey_routes.hpp"
+
+__attribute__((noinline)) bool quietArrival(uint16_t destination) {
+    return pressA() && gameState.state == GameState_t::WORLD &&
+           gameState.playerLocation == destination && !dialogMenu.peek();
+}
+
+__attribute__((noinline)) bool winClub(uint8_t lobby, uint8_t trainer, uint8_t lead,
+        uint8_t level, uint8_t peak, uint8_t cleared, uint16_t inside, uint16_t outside) {
+    if (!enterTrainer(lobby, trainer, lead, level)) return false;
+    winTrainer(trainer, peak);
+    return captainsCleared(cleared) && gameState.playerLocation == inside &&
+           dismissJourneyPages<pressA>(cleared == 1 ? 3 : 1) &&
+           leaveClub(lobby, uint8_t(outside), uint8_t(outside >> 8));
+}
 
 __attribute__((noinline)) bool marketProgressIntact() {
     return getFlagById(gameState, flag_gift) &&
@@ -304,12 +310,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
-    pressA();
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // gift
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // gift
 
     for (uint8_t frame = 0; frame < 35; ++frame) {
         drawMapFast(worldState());
@@ -331,10 +332,7 @@ inline void test_market_journey(FxTest &test) {
           static_cast<uint8_t>(player.party[0].id) == 0 &&
           player.party[0].level == 3 && dialogMenu.peek() &&
           occupiedRecords() == 1;
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // starter
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // starter
 
     face(Direction::DOWN);
     ok = pressA() && gameState.playerLocation == at(83,73);
@@ -345,17 +343,11 @@ inline void test_market_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_TRAIL)) && gameState.playerLocation == at(44, 74);
     face(Direction::UP);
-    ok &= enterTrainer(92, 10, 4);
-    winTrainer(92, 8);
-    ok &= captainsCleared(1) &&
-          gameState.playerLocation == at(191, 19) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(20, 44, 74);
+    ok &= winClub(20, 92, 10, 4, 8, 1, at(191, 19), at(44, 74));
     JOURNEY_CHECK(ok); // t24 win
 
     ok = walk(Direction::LEFT, 3) && gameState.playerLocation == at(41, 74) &&
-         pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(38, 74) && !dialogMenu.peek();
+         quietArrival(at(38, 74));
     JOURNEY_CHECK(ok); // board
 
     // --- A2 captain 25 -> flag_shellstone_complete, arrow -> A3 -------------
@@ -363,18 +355,11 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_BAY_NEAR)) && gameState.playerLocation == at(36, 81);
     JOURNEY_CHECK(completeObjective(36, flag_signal_bell, BELL_WALK)); // Signal bell
     face(Direction::DOWN);
-    ok &= enterTrainer(88, 43, 8);
-    winTrainer(88, 13);
-    ok &= captainsCleared(2) &&
-          gameState.playerLocation == at(191, 35) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(36, 36, 81);
+    ok &= winClub(36, 88, 43, 8, 13, 2, at(191, 35), at(36, 81));
     JOURNEY_CHECK(ok); // t25 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BAY_OUT)) &&
-         gameState.playerLocation == at(28, 37) && pressA() &&
-         gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(28, 34) && !dialogMenu.peek() &&
+         gameState.playerLocation == at(28, 37) && quietArrival(at(28, 34)) &&
          getFlagById(gameState, flag_shellstone_complete);
     JOURNEY_CHECK(ok); // Bay>>
 
@@ -383,17 +368,11 @@ inline void test_market_journey(FxTest &test) {
     ok = walkRoute(ROUTE(R_HUSK_BOSS)) &&
          gameState.playerLocation == at(32, 26);
     face(Direction::LEFT);
-    ok &= enterTrainer(38, 9, 10);
-    winTrainer(38, 15);
-    ok &= captainsCleared(3) &&
-          gameState.playerLocation == at(191, 51) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(52, 32, 26);
+    ok &= winClub(52, 38, 9, 10, 15, 3, at(191, 51), at(32, 26));
     JOURNEY_CHECK(ok); // t26 win
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_RIVER)) && gameState.playerLocation == at(62, 30) &&
-         pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(65, 30) && !dialogMenu.peek() &&
+         quietArrival(at(65, 30)) &&
          getFlagById(gameState, flag_huskfield_complete);
     JOURNEY_CHECK(ok); // forks>>
 
@@ -413,12 +392,7 @@ inline void test_market_journey(FxTest &test) {
          gameState.playerLocation == at(69, 30);
     JOURNEY_CHECK(completeObjective(68, flag_heartseed, HEARTSEED_WALK)); // Heartseed
     face(Direction::LEFT);
-    ok &= enterTrainer(15, 35, 12);
-    winTrainer(15, 17);
-    ok &= captainsCleared(4) &&
-          gameState.playerLocation == at(191, 67) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(68, 69, 30);
+    ok &= winClub(68, 15, 35, 12, 17, 4, at(191, 67), at(69, 30));
     ok &= revisitCaptain(68) && pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(191, 67) && dialogMenu.peek() &&
           getFlagById(gameState, flag_dewcap_complete);
@@ -431,17 +405,13 @@ inline void test_market_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = walkRoute(ROUTE(R_BOSS_WOODS)) &&
          gameState.playerLocation == at(110, 28) &&
-         pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(113, 28) && !dialogMenu.peek();
+         quietArrival(at(113, 28));
     ok &= walk(Direction::LEFT, 1) &&
           gameState.playerLocation == at(112, 28) &&
-          pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(109, 28) && !dialogMenu.peek() &&
+          quietArrival(at(109, 28)) &&
           captainsCleared(4);
     ok &= walk(Direction::RIGHT, 1) &&
-          gameState.playerLocation == at(110, 28) && pressA() &&
-          gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(113, 28) && !dialogMenu.peek();
+          gameState.playerLocation == at(110, 28) && quietArrival(at(113, 28));
     JOURNEY_CHECK(ok); // market gate
 
     // --- mandatory wild-patch crossing + production GATHER ------------------
@@ -524,7 +494,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= !LureStation::active() &&
           item::heldLure() == LureStation::LURE_NONE &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM8) == 0 &&
-          occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
+          occupiedRecords() == 2 && occupiedRecords(56) == 1;
     menuEdge(A_BUTTON); // dismiss joining cue; dispatch chosen say
     JOURNEY_CHECK(collectionMenuWorldPage() == CollectionPage::Joined && pressA());
     ok &= !LureStation::active() && !LureStation::openOverlay() &&
@@ -538,8 +508,7 @@ inline void test_market_journey(FxTest &test) {
     ok = followJourney(MARKET_BOX_BACK) && followJourney(R_TO_SHOP) &&
          gameState.playerLocation == at(195, 109);
     face(Direction::UP);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(131, 98) && !dialogMenu.peek();
+    ok &= quietArrival(at(131, 98));
     ok &= pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(131, 98) &&
           shopMenuWorldOpen();
@@ -556,8 +525,7 @@ inline void test_market_journey(FxTest &test) {
     ok = followJourney(R_TO_TOWER) &&
          gameState.playerLocation == at(214, 110);
     face(Direction::UP);
-    ok &= pressA() && gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(147, 98) && !dialogMenu.peek();
+    ok &= quietArrival(at(147, 98));
     pressA();
     ok &= gameState.state == GameState_t::ARENA &&
           !arena::shipping::battleActive() &&
@@ -576,7 +544,7 @@ inline void test_market_journey(FxTest &test) {
     ok = followJourney(R_TO_COURIER) &&
          gameState.playerLocation == at(215, 113);
     face(Direction::RIGHT);
-    ok &= enterTrainer(8, 13, 11);
+    ok &= enterTrainer(0, 8, 13, 11);
     exitBattle();
     gameState.state = GameState_t::WORLD;
     ok &= gameState.playerLocation == at(215, 113) && !dialogMenu.peek();
@@ -597,12 +565,7 @@ inline void test_market_journey(FxTest &test) {
     ok = followJourney(R_MOSS_BOSS) &&
          gameState.playerLocation == at(220, 109);
     face(Direction::RIGHT);
-    ok &= enterTrainer(49, 55, 14);
-    winTrainer(49, 19);
-    ok &= captainsCleared(5) &&
-          gameState.playerLocation == at(219, 19) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(84, 220, 109);
+    ok &= winClub(84, 49, 55, 14, 19, 5, at(219, 19), at(220, 109));
     ok &= revisitCaptain(84) && pressA() && gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(219, 19) &&
           dialogMenu.peek() &&
@@ -635,7 +598,7 @@ inline void test_market_journey(FxTest &test) {
           marketProgressIntact() &&
           player.party[0].occupied() && player.party[0].id == 0 &&
           player.party[0].level == 3 && player.creatureHPs[0] == savedHP &&
-          occupiedRecords() == 2 && recordsOfSpecies(56) == 1 &&
+          occupiedRecords() == 2 && occupiedRecords(56) == 1 &&
           storeRead(storePartySlot(0), reloaded) && reloaded.id == 0;
     JOURNEY_CHECK(ok); // reload
 
@@ -643,12 +606,9 @@ inline void test_market_journey(FxTest &test) {
     rngSeed(MISS_SEED);
     ok = followJourney(R_BOSS_MOSS) &&
          gameState.playerLocation == at(150, 38) &&
-         pressA() && gameState.state == GameState_t::WORLD &&
-         gameState.playerLocation == at(150, 41) && !dialogMenu.peek();
+         quietArrival(at(150, 41));
     ok &= walk(Direction::UP, 1) &&
-          gameState.playerLocation == at(150, 40) && pressA() &&
-          gameState.state == GameState_t::WORLD &&
-          gameState.playerLocation == at(150, 37) && !dialogMenu.peek() &&
+          gameState.playerLocation == at(150, 40) && quietArrival(at(150, 37)) &&
           getFlagById(gameState, flag_market_complete);
     JOURNEY_CHECK(ok); // moss
 
@@ -673,7 +633,7 @@ inline void test_market_journey(FxTest &test) {
           gameState.playerLocation == at(82, 10) && dialogMenu.peek() &&
           player.creatureHPs[0] == player.party[0].hp &&
           marketProgressIntact() &&
-          occupiedRecords() == 2 && recordsOfSpecies(56) == 1;
+          occupiedRecords() == 2 && occupiedRecords(56) == 1;
     pressA();
     ok &= !dialogMenu.peek();
     JOURNEY_CHECK(ok); // defeat
@@ -691,11 +651,7 @@ inline void test_market_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           gameState.playerLocation == at(81, 76) &&
           getFlagById(gameState, flag_started);
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // A1 intact
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // A1 intact
 
     test.report(F("test_market_journey"));
 }

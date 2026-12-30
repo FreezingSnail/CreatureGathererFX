@@ -32,6 +32,7 @@
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -306,12 +307,7 @@ inline void test_dewcap_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
-    pressA();
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // gift
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // gift and escort directions
 
     for (uint8_t frame = 0; frame < 35; ++frame) {
         drawMapFast(worldState());
@@ -319,7 +315,7 @@ inline void test_dewcap_journey(FxTest &test) {
     }
     ok = gameState.playerLocation == at(83,76) && walk(Direction::UP,3);
     face(Direction::UP);
-    ok &= pressA() && gameState.playerLocation == at(35,98);
+    ok &= walk(Direction::UP, 1) && gameState.playerLocation == at(35,98);
     JOURNEY_CHECK(ok); // enter the partner house
     face(Direction::UP);
     ok &= pressA() && LureZone::pickerOpen() && !player.party[0].occupied();
@@ -339,7 +335,7 @@ inline void test_dewcap_journey(FxTest &test) {
     JOURNEY_CHECK(ok); // starter
 
     face(Direction::DOWN);
-    ok = pressA() && gameState.playerLocation == at(83,73);
+    ok = walk(Direction::DOWN, 1) && gameState.playerLocation == at(83,73);
     ok &= walk(Direction::DOWN,3) && walk(Direction::LEFT,15);
     JOURNEY_CHECK(ok && gameState.playerLocation == at(68,76)); // ordinary meadow station
 
@@ -356,8 +352,7 @@ inline void test_dewcap_journey(FxTest &test) {
           !getFlagById(gameState, flag_huskfield_complete) &&
           !getFlagById(gameState, flag_dewcap_complete) &&
           gameState.playerLocation == at(191, 19) && dialogMenu.peek();
-    pressA();
-    ok &= leaveClub(20, 44, 74);
+    ok &= dismissJourneyPages<pressA>(3) && leaveClub(20, 44, 74);
     JOURNEY_CHECK(ok); // t24 win
 
     // The cape pier serves Market City only after its captain.

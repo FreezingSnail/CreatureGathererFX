@@ -30,7 +30,7 @@ test('packed station visitors and DRAW rewards exactly match the reachability mo
 
 test('packed guide rows conceal undiscovered entries and every detail fits',()=>{
   assert.equal(nav.length,142)
-  assert.equal(frames.length,855*1024)
+  assert.equal(frames.length,857*1024+128)
   for(let i=0;i<142;i++){
     assert.ok(nav[i]>0 && nav[i]<128)
     const row=bank=>frames.subarray(706*1024+(bank*142+i)*256,706*1024+(bank*142+i+1)*256)
@@ -38,6 +38,33 @@ test('packed guide rows conceal undiscovered entries and every detail fits',()=>
     assert.notDeepEqual(row(0),row(2))
     if(i<128)assert.notDeepEqual(row(1),row(2))
     for(let bank=0;bank<4;bank++)assert.ok(page(9+bank*142+i).some(Boolean))
+  }
+})
+
+test('the guide thanks collectors below the intact lure gauge on both selections',()=>{
+  const strip=frames.subarray(857*1024)
+  const {width,pixels}=decodePng(read('images/ArduFont_5x6.png'))
+  const text='All 128! Thanks! - Guide'
+  for(const index of [4,5]){
+    const expected=Buffer.from(page(index).subarray(896))
+    assert.ok(expected.every(b=>b<=1),'only row 56 contains gauge pixels')
+    for(let i=0;i<text.length;i++)for(let x=0;x<5;x++)for(let y=0;y<6;y++){
+      const offset=4*(y*width+text.charCodeAt(i)*5+x)
+      if(pixels[offset]>=128 && pixels[offset+3]>=128)expected[4+i*5+x]|=1<<(y+2)
+    }
+    assert.deepEqual(strip,expected)
+  }
+})
+
+test('release opens on Cancel and leaves live name, level, HP and slot clear',()=>{
+  for(const index of [855,856]){
+    const frame=page(index)
+    const pixel=(x,y)=>(frame[x+128*(y>>3)]>>(y&7))&1
+    assert.equal(pixel(29,54),Number(index===855),'Cancel outline')
+    assert.equal(pixel(29,43),Number(index===856),'Release outline')
+    for(const [x,y,w,h] of [[32,4,80,8],[114,5,12,5],[24,33,12,5],[88,33,12,5]]){
+      for(let i=0;i<w;i++)for(let j=0;j<h;j++)assert.equal(pixel(x+i,y+j),0)
+    }
   }
 })
 

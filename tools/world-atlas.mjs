@@ -26,7 +26,11 @@ for(let y=0;y<height;y++) for(let x=0;x<width;x++){
   }
   // Like the other travel previews, show routes after the local victory.
   // Keep the packed-map check above against the original, closed threshold.
-  const route=(word&1023)-652;
+  const id=word&1023;
+  // The illustrated guide shows solved scenery just like the open roads.
+  // Each entry shares its GID and collision contract with ClubDoors.hpp.
+  if(id>=625&&id<=628)world.tiles[y][x]=[357,475,475,427][id-625];
+  const route=id-652;
   if(route>=0 && route<7){
     crossings.add([x,y].join());
     world.tiles[y][x]=route===0?56:route===6?476:28;

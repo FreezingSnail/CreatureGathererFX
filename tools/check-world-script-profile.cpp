@@ -131,6 +131,7 @@ const char* opcodeName(EventOpcode opcode) {
     switch (opcode) {
     case EventOpcode::End: return "end";
     case EventOpcode::Say: return "say";
+    case EventOpcode::HintIfMissing: return "hint_if_missing";
     case EventOpcode::SetFlag: return "set";
     case EventOpcode::ClearFlag: return "clear";
     case EventOpcode::Stop: return "stop";
@@ -195,6 +196,9 @@ bool payloadWidth(EventOpcode opcode, std::size_t& width) {
     case EventOpcode::Xp:
     case EventOpcode::Say:
         width = 0; // variable: see payloadAt
+        return true;
+    case EventOpcode::HintIfMissing:
+        width = 4; // saved byte, mask, big-endian page
         return true;
     case EventOpcode::IfFlag:
     case EventOpcode::IfNotFlag:
@@ -286,7 +290,8 @@ bool isSupportedOpcode(uint8_t raw) {
            raw == static_cast<uint8_t>(EventOpcode::IfAllCaptainsNotDefeated) ||
            raw == static_cast<uint8_t>(EventOpcode::GrantCompanion) ||
            raw == static_cast<uint8_t>(EventOpcode::WarpLastHealer) ||
-           raw == static_cast<uint8_t>(EventOpcode::Rest);
+           raw == static_cast<uint8_t>(EventOpcode::Rest) ||
+           raw == static_cast<uint8_t>(EventOpcode::HintIfMissing);
 }
 
 bool isGuard(EventOpcode opcode) {
@@ -380,8 +385,7 @@ bool readFlagOperand(const std::vector<uint8_t>& image, std::size_t base,
 // Decode one body in [bodyStart, bodyLimit) of a slot.  Every command
 // boundary is visited, guarded or not, so an unsupported opcode behind a
 // false guard is still rejected.  A guard is accepted only when its skip
-// byte equals the exact encoded length of the single following ordinary
-// instruction; any other value addresses an operand, a guard or End.
+// byte covers exactly one operation or the local dialogue pair below.
 bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                 std::size_t bodyStart, std::size_t bodyLimit,
                 std::size_t textCount, std::vector<Statement>& statements,
@@ -489,6 +493,9 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                   std::to_string(nextRaw) + " behind guard");
             }
             const EventOpcode nextOpcode = static_cast<EventOpcode>(nextRaw);
+            if (nextOpcode == EventOpcode::HintIfMissing) {
+                return failAt(error, slot, nextPos, "hint_if_missing cannot be guarded");
+            }
             if (isGuard(nextOpcode)) {
                 return failAt(error, slot, commandOffset,
                               "guard before another guard");
@@ -501,7 +508,16 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                   opcodeName(nextOpcode));
             }
             const std::size_t nextLength = 1 + nextPayload;
-            if (guard.skip != nextLength) {
+            const auto following = nextPos + nextLength < bodyLimit ?
+                static_cast<EventOpcode>(image[base + nextPos + nextLength]) : EventOpcode::End;
+            const bool paired = slot < kLocalSlotCount &&
+                (opcode == EventOpcode::IfFlag || opcode == EventOpcode::IfNotFlag ||
+                 opcode == EventOpcode::IfOk || opcode == EventOpcode::IfNotOk) &&
+                nextOpcode == EventOpcode::Say &&
+                ((following == EventOpcode::Stop && guard.skip == nextLength + 1) ||
+                 ((following == EventOpcode::SetFlag || following == EventOpcode::ClearFlag) &&
+                  guard.skip == nextLength + 3));
+            if (guard.skip != nextLength && !paired) {
                 return failAt(error, slot, commandOffset,
                               "guard skip " + std::to_string(guard.skip) +
                                   " does not equal guarded instruction length " +
@@ -515,13 +531,33 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             op.kind = opcode;
             op.offset = commandOffset;
             switch (opcode) {
+            case EventOpcode::HintIfMissing:
+                if (slot >= kLocalSlotCount) {
+                    return failAt(error, slot, commandOffset,
+                                  "hint_if_missing requires a local event");
+                }
+                // Lower to the same two guarded statements as a paired Say/Stop.
+                // The synthetic four-byte IfNotFlag skips one byte to reach
+                // the actual command boundary at offset + 5.
+                pending = GuardInfo{};
+                pending.kind = EventOpcode::IfNotFlag;
+                pending.offset = commandOffset;
+                pending.skip = 1;
+                if (!readFlagOperand(image, base, pos, slot, commandOffset,
+                                     opcodeName(opcode), pending.a, error)) {
+                    return false;
+                }
+                hasPending = true;
+                op.kind = EventOpcode::Say;
+                [[fallthrough]];
             case EventOpcode::Say: {
                 // Paged span (packet P07): page_count then that many
                 // big-endian u16 text indices. The whole span is
                 // validated here -- count in 1..6 and every index in
                 // range -- before the statement is recorded, so an
                 // invalid span can never partially reach the queue.
-                op.pages = image[base + pos];
+                const bool hint = opcode == EventOpcode::HintIfMissing;
+                op.pages = hint ? 1 : image[base + pos];
                 if (op.pages < 1 || op.pages > 6) {
                     return failAt(error, slot, commandOffset,
                                   "Say page count " +
@@ -529,7 +565,7 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
                                       " is outside 1..6");
                 }
                 for (std::size_t page = 0; page < op.pages; ++page) {
-                    const std::size_t at = pos + 1 + 2 * page;
+                    const std::size_t at = pos + (hint ? 2 : 1) + 2 * page;
                     const std::size_t textIndex =
                         (static_cast<std::size_t>(image[base + at]) << 8) |
                         image[base + at + 1];
@@ -627,7 +663,15 @@ bool decodeBody(const std::vector<uint8_t>& image, std::size_t slot,
             if (hasPending) statement.guard = pending;
             statement.op = op;
             statements.push_back(statement);
-            hasPending = false;
+            if (opcode == EventOpcode::HintIfMissing) {
+                statement.op.kind = EventOpcode::Stop;
+                statement.op.pages = 0;
+                statements.push_back(statement);
+            }
+            // Model the paired command as a second statement with the same
+            // predicate. Say cannot change either the flag or the grant.
+            hasPending = hasPending && opcode == EventOpcode::Say &&
+                         pending.skip > payload + 1;
         }
         pos += payload;
     }
@@ -1220,6 +1264,7 @@ bool validateLocalSlot(const std::vector<uint8_t>& image, std::size_t slot,
                        std::size_t textCount, std::string& error) {
     const std::size_t base = slot * kSlotSize;
     std::size_t pos = 0;
+    std::array<bool, kSlotSize> standHeaders{};
     bool havePrevious = false;
     uint8_t previousTag = 0;
     uint8_t previousY = 0;
@@ -1243,14 +1288,15 @@ bool validateLocalSlot(const std::vector<uint8_t>& image, std::size_t slot,
             return failAt(error, slot, recordOffset,
                           "truncated local record header");
         }
-        const uint8_t tag = image[base + pos];
+        const uint8_t rawTag = image[base + pos];
+        const uint8_t tag = rawTag == 3 ? 2 : rawTag;
         const uint8_t x = image[base + pos + 1];
         const uint8_t y = image[base + pos + 2];
         const uint8_t length = image[base + pos + 3];
         if (tag != 1 && tag != 2) {
             return failAt(error, slot, recordOffset,
                           "invalid handler kind " + std::to_string(tag) +
-                              " in local record (want 1 stand or 2 face)");
+                              " in local record (want 1 stand, 2 face or 3 shared face)");
         }
         if (havePrevious) {
             const bool equal = previousTag == tag && previousY == y &&
@@ -1298,8 +1344,22 @@ bool validateLocalSlot(const std::vector<uint8_t>& image, std::size_t slot,
                           "local record body length " + std::to_string(length) +
                               " exceeds the slot (mid-record length)");
         }
-        const std::size_t bodyStart = recordOffset + 4;
-        const std::size_t bodyEnd = bodyStart + length;
+        // A shared face uses one byte counting back to a stand header.
+        // Require a real record boundary and recheck the body as a face.
+        std::size_t source = recordOffset;
+        if (rawTag == 3) {
+            const std::size_t back = image[base + recordOffset + 4];
+            if (length != 1 || back > recordOffset ||
+                !standHeaders[recordOffset - back] ||
+                image[base + recordOffset - back + 1] != x ||
+                image[base + recordOffset - back + 2] != y) {
+                return failAt(error, slot, recordOffset,
+                              "invalid stand reference in shared face");
+            }
+            source -= back;
+        }
+        const std::size_t bodyStart = source + 4;
+        const std::size_t bodyEnd = bodyStart + image[base + source + 3];
         std::vector<Statement> statements;
         std::size_t endOffset = 0;
         if (!decodeBody(image, slot, bodyStart, bodyEnd, textCount, statements,
@@ -1316,11 +1376,12 @@ bool validateLocalSlot(const std::vector<uint8_t>& image, std::size_t slot,
                           "empty handler body in local record");
         }
         if (!validateStatements(slot, trigger, statements, error)) return false;
+        standHeaders[recordOffset] = tag == 1;
         previousTag = tag;
         previousY = y;
         previousX = x;
         havePrevious = true;
-        pos = bodyEnd;
+        pos = recordOffset + 4 + length;
     }
 }
 

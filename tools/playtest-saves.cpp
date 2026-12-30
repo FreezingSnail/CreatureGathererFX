@@ -48,11 +48,11 @@ constexpr uint8_t CREATURE_ROW_BYTES = 6;
 const char *const kCreatureNames[128] = {
     "SquibbleSnail", "SquableSnail", "ScrambleSnail", "SkitterCrab",
     "ScatterCrab", "ShatterCrab", "squid", "bigsquid",
-    "BiggestSquid", "bell", "ember", "cuircuit",
+    "BiggestSquid", "bell", "ember", "circuit",
     "hedge", "cloud", "rock", "wiggleworm",
     "waggleworm", "skimskate", "skimray", "billow",
-    "howl", "item1", "item2", "zip",
-    "zap", "suculent", "cactus", "flickerfly",
+    "howl", "DriftPod", "TwinFlip", "zip",
+    "zap", "succulent", "cactus", "flickerfly",
     "flitfly", "dragon", "skull", "ardu",
     "NibWeevil", "HuskWeevil", "GranaryWeevil", "DewBud",
     "NectarBloom", "Sporeling", "SporeKeeper", "MossMole",
@@ -384,13 +384,13 @@ std::vector<CheckpointSpec> buildSpecs()
 
     {
         CheckpointSpec s = makeSpec("fresh_start", "Fresh Start",
-            "At (78,76) with an empty bag and no party; follow the guide, open the starter box, and begin the first-beta route.",
+            "Walk right three tiles and face down. Press A for the guide's lure. Follow the escort east, enter the house to the north and choose a partner at the box.",
             "starter", "fresh", 78, 76);
         specs.push_back(s);
     }
     {
         CheckpointSpec s = makeSpec("starter_gather", "Starter & First Gather",
-            "At (68,76) with SquibbleSnail Lv3 and lure 1; challenge the first wild encounters.",
+            "You have SquibbleSnail and one Bell. Walk into the meadow grass, read the battle lesson and try GATHER in a wild fight.",
             "starter", "starter", 68, 76);
         setFlags(s, {flag_gift, flag_started});
         setParty(s, {{0, 3}});
@@ -398,8 +398,8 @@ std::vector<CheckpointSpec> buildSpecs()
         specs.push_back(s);
     }
     {
-        CheckpointSpec s = makeSpec("region_starter", "Starter Town Captain",
-            "At (44,74). Enter the trophy door to face the Trail trio. Try a Dandelion at the meadow box for Cloud.",
+        CheckpointSpec s = makeSpec("region_starter", "Trail Club",
+            "Enter the trophy door just north. Beat Pip, step on the medal by the west hedge and challenge the Trail captain.",
             "starter", "region", 44, 74);
         setFlags(s, {flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 9}, {4, 9}, {7, 9}});
@@ -410,7 +410,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_shellstone", "Shellstone Bay",
-            "At (38,74). Ring the signal bell, then try Cloud against the Bay trio. Set an Acorn for BorerBit.",
+            "Enter the lighthouse at (21,72). Ring the Signal Bell in Sunken Works, then try cloud against the Bay captain.",
             "shellstone", "region", 38, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 11}, {4, 11}, {13, 10}});
@@ -422,7 +422,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_huskfield", "Huskfield Village",
-            "At (28,34). Try BorerBit against the Huskfield trio. Use Bell or Sap for Syrupip.",
+            "Enter the club at (32,25). Match each sack to its press and try BorerBit against the captain.",
             "huskfield", "region", 28, 34);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_signal_bell});
@@ -435,7 +435,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_dewcap", "Dewcap Grove",
-            "At (69,30). Enter the trophy door for the Heartseed hint. Train Syrupip for the Dewcap trio and try a Dandelion for Billow.",
+            "Enter the club and try the middle stair for a clue. Find the Heartseed through the hollow stump, then return with Syrupip.",
             "dewcap", "region", 69, 30);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -449,7 +449,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_market", "Market City",
-            "Walk east through the west gate. Cross the boulevard for the docks or head northeast for the Tower.",
+            "Go east through the gate at (119,28). Head northeast to Market Tower for a rental run or visit the club beside it.",
             "market", "region", 115, 28);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -463,7 +463,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_crystal", "Crystal Cavern",
-            "Cross the west bridge into Crystal Cavern. Step on both plates on B2 and take the south stair to the club.",
+            "Cross the west bridge and enter Crystal Cavern at (141,44). Take the east stair on B1, step on both chain plates on B2 and descend to the club.",
             "crystal", "region", 150, 41);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -478,7 +478,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("region_fossil", "Fossil Grotto",
-            "At (134,80). Align the Orrery and try Flickerfly against the Grotto trio. Try Scale at the box or Tooth at the dig.",
+            "Enter the skull arch at (126,70) and align the Orrery. Try Scale at the Grotto box before challenging the final captain.",
             "fossil", "region", 134, 80);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -493,7 +493,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("dungeon_bell", "Shellstone Sunken Works",
-            "At (21,72) after delivering the report to Pella. Talk to Bram just southwest, ring the bell and return for a Tooth.",
+            "Pella has heard the warning. Speak to Bram at (19,73), enter the lighthouse, ring the Signal Bell and return to Bram for Tooth.",
             "shellstone", "dungeon", 21, 72);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_wind_p2, flag_wind_p5});
@@ -506,7 +506,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("dungeon_heartseed", "Dewcap Hollow Stump",
-            "At the Dewcap hollow stump stair (78,24) with Lv13 party; descend to the Heartseed objective before heartseed is set.",
+            "Enter the hollow stump. Follow the roots to the south fork, step on either sluice and wake the Heartseed. Return to Lin in Dewcap.",
             "dewcap", "dungeon", 78, 24);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -520,7 +520,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("dungeon_orrery", "Fossil Skull Arch",
-            "At the Fossil skull arch stair (126,70) with Lv18 party; enter the Orrery before reliquary or fossil completion.",
+            "Enter the Reliquary. Step on both dials in either order, then go north through the centre to align the Orrery.",
             "fossil", "dungeon", 126, 70);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -534,8 +534,8 @@ std::vector<CheckpointSpec> buildSpecs()
         specs.push_back(s);
     }
     {
-        CheckpointSpec s = makeSpec("pre_final_captain", "Reliquary Steps",
-            "At (117,73) before the Reliquary Steps final captain with Lv20 party; reliquary_complete is set and fossil_complete is still clear.",
+        CheckpointSpec s = makeSpec("pre_final_captain", "Grotto Club",
+            "At (117,73) the Orrery is aligned. Enter Grotto Club, solve the footprint trial and beat the final captain.",
             "reliquary", "pre_final", 117, 73);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -550,8 +550,8 @@ std::vector<CheckpointSpec> buildSpecs()
         specs.push_back(s);
     }
     {
-        CheckpointSpec s = makeSpec("postgame_bridge", "Postgame Bridge",
-            "At the postgame bridge (12,138) with Lv22 party and all story flags set; cross to the postgame island and test ferry landings.",
+        CheckpointSpec s = makeSpec("postgame_bridge", "Saltwind Gatehouse",
+            "All seven captains are beaten. Exit east to Saltwind Bridge for Fay's report. Return through the west door to Starter Town and deliver it to Gran Dot.",
             "postgame", "postgame", 12, 138);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -566,8 +566,8 @@ std::vector<CheckpointSpec> buildSpecs()
         specs.push_back(s);
     }
     {
-        CheckpointSpec s = makeSpec("postgame_west", "Postgame West",
-            "At the postgame west landing (74,64) with Lv22 party and all captains beaten; test the west island chain and return ferry.",
+        CheckpointSpec s = makeSpec("postgame_west", "Windward Shoals",
+            "Meet Una, Eli and Moss on the western islands. Return to Windward Shoals and sail from (74,65) to Cliff Walk.",
             "postgame", "postgame", 74, 64);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -582,8 +582,8 @@ std::vector<CheckpointSpec> buildSpecs()
         specs.push_back(s);
     }
     {
-        CheckpointSpec s = makeSpec("postgame_east", "Postgame East",
-            "At the postgame east landing (99,50) with Lv24 party and all captains beaten; test the east islands and all 14 lure designs.",
+        CheckpointSpec s = makeSpec("postgame_east", "Crown Reef",
+            "Meet Pia on Crown Reef, Ivo on Gull Island and Soli at Starfall. Check all 14 lure designs and sail from (99,51) to Orchard Hills.",
             "postgame", "postgame", 99, 50);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson,
                      flag_shellstone_complete, flag_huskfield_complete,
@@ -599,7 +599,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fishing", "Shellstone Fishing Preview",
-            "Face north and press A. Choose a Sponge, select from the catches and confirm KEEP. B cancels for free.",
+            "Face north and press A at the jetty. Select Sponge and preview a catch. B cancels for free. Confirm KEEP to spend one Sponge.",
             "shellstone", "field", 17, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson, flag_zzz_tools_rod});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
@@ -611,7 +611,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("field_fossil", "Shellstone Fossil Preview",
-            "Face north and press A. Choose a Sponge, select from the fossils and confirm KEEP. Only KEEP spends a Sponge.",
+            "Face north and press A at Tide Fossil. Select Sponge and preview a fossil. Only KEEP spends a Sponge.",
             "shellstone", "field", 26, 82);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson, flag_zzz_tools_brush});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});
@@ -623,7 +623,7 @@ std::vector<CheckpointSpec> buildSpecs()
     }
     {
         CheckpointSpec s = makeSpec("collection_release", "Shellstone Collection Release",
-            "In COLLECTION select the fourth creature, a spare SquableSnail. Scroll past slot three and press A to release or B to cancel.",
+            "Open Collection and select the fourth creature, a spare SquableSnail. Press Right at the party picker. Cancel is selected. Press Up then A to release, or B to go back.",
             "shellstone", "collection", 38, 74);
         setFlags(s, {flag_beta_complete, flag_gift, flag_started, flag_lesson});
         setParty(s, {{1, 8}, {4, 8}, {7, 8}});

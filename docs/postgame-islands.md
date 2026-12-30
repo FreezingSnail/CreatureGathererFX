@@ -24,7 +24,7 @@ Briar Isle and Wreck Cove. The second locker on Wreck Cove holds an Elixir
 at (55,58).
 
 From Orchard Hills, take the ferry to Crown Reef. Explore Gull Island
-and Starfall Crater, where a Crystal waits at (116,50). You can also
+and Starfall Crater, where a Scale waits at (116,50). You can also
 reach Gull Island through either hatch on Saltwind Bridge. Tideway
 has a Sponge at (115,186) and Quartz Cut has an Acorn at (162,194).
 
@@ -37,8 +37,8 @@ seal for three successful box recruitments, in any order.
 
 | Lure | Box |
 | --- | --- |
-| Old Seed | Dewcap |
-| Moonbloom | Huskfield |
+| Old Seed | High Woods |
+| Moonbloom | River Forks |
 | Scale | Fossil Grotto |
 
 Choose KEEP and make sure the visitor joins your collection. Earlier

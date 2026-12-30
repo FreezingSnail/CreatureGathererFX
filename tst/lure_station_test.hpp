@@ -170,7 +170,7 @@ inline void LureStationStateTest(TestSuite &suite) {
     LureStation::open(0);
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4), "route and three names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2), "route and offer level");
     test.assert(LureZone::pickerOpen(), false, "selection closes picker");
     test.assert(LureStation::page(), LureStation::Page::Reveal, "selection immediately reveals");
     test.assert(item::heldLure(), lure, "session reserves selected lure");
@@ -587,7 +587,8 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
     test.assert(s0, static_cast<uint8_t>(9), "site 0 triple 0");
     test.assert(s1, static_cast<uint8_t>(0), "site 0 triple 1");
     test.assert(s2, static_cast<uint8_t>(6), "site 0 triple 2");
-    test.assert(n0 != 0 && n1 != 0 && n2 != 0, true, "site 0 names cached");
+    test.assert(n0 == creatureLabels + s0 * 160u && n1 == creatureLabels + s1 * 160u &&
+                n2 == creatureLabels + s2 * 160u, true, "site 0 species labels");
     test.assert(LureZone::boxOfferLure(), lure, "site 0 offer lure");
     test.assert(LureZone::boxOfferGroup(), static_cast<uint8_t>(1),
                 "site 0 offer group");
@@ -604,7 +605,7 @@ inline void LureStationStationTriplesTest(TestSuite &suite) {
     test.assert(r0 == s0 && r1 == s1 && r2 == s2, true,
                 "re-entry keeps same triple");
     test.assert(m0 == n0 && m1 == n1 && m2 == n2, true,
-                "re-entry keeps same cached names");
+                "re-entry keeps same label addresses");
     // Re-selecting the same lure after cancellation yields the same triple.
     LureStation::input(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Choice,
@@ -663,6 +664,7 @@ inline void LureStationCommitTest(TestSuite &suite) {
     resetWorld();
     const uint8_t lure = item::lureId(0, 1);
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, lure, 2);
+    recordOwned(0); // middle visitor is in the Compendium, even without a live copy
     LureStation::open(0);
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.assert(LureStation::page(), LureStation::Page::Reveal,
@@ -673,6 +675,15 @@ inline void LureStationCommitTest(TestSuite &suite) {
                 "skip enters choice without selecting");
     test.assert(LureZone::boxOfferCursor(), static_cast<uint8_t>(0),
                 "skip keeps cursor at first row");
+    test.assert(worldOverlayRows.field.level, uint8_t(3), "preview uses packed KEEP level");
+    test.assert(speciesStatus(9), uint8_t('S'), "first visitor seen without KEEP");
+    test.assert(speciesStatus(0), uint8_t('O'), "preview preserves ever-owned middle visitor");
+    test.assert(speciesStatus(6), uint8_t('S'), "skipped third visitor still marked seen");
+    LureStation::input(LureZone::PICKER_BTN_UP);
+    test.assert(LureStation::cursor(), uint8_t(2), "box wraps up like field");
+    LureStation::input(LureZone::PICKER_BTN_DOWN);
+    test.assert(LureStation::cursor(), uint8_t(0), "box wraps down like field");
+    test.assert(player.inventory.lures[lure], uint8_t(2), "preview stock includes held copy");
     // Select third offer (species 6 at site 0 group 0).
     LureStation::input(LureZone::PICKER_BTN_DOWN);
     LureStation::input(LureZone::PICKER_BTN_DOWN);
@@ -934,16 +945,15 @@ inline void LureStationRevealTest(TestSuite &suite) {
                 "reveal starts first front");
     uint8_t triple[3] = {};
     uint24_t names[3] = {};
-    for (uint8_t i = 0; i < 3; ++i)
-        test.assert(LureZone::boxOfferName(i, triple[i], names[i]), true,
-                    "reveal offer cached");
-    // Longest offered name fits on the Choice screen: names draw at x8 and
-    // the longest runtime bitmap is 70px (13 chars + leading space), ending
-    // at x78. The LS4 reveal card itself carries only the front and cue.
-    test.assert(readCreatureNameWidth(0), static_cast<uint8_t>(70),
-                "longest name width");
-    test.assert(8 + readCreatureNameWidth(0) <= 128, true,
-                "long name fits choice screen");
+    FxReadCounter::resetFrame();
+    for (uint8_t i = 0; i < 3; ++i) {
+        uint8_t width = 0;
+        test.assert(LureZone::boxOfferRow(i, triple[i], names[i], width), true,
+                    "reveal offer row");
+        test.assert(8 + width, 88, "label ends where the status badge begins");
+        test.assert(names[i], uint24_t(creatureLabels + triple[i] * 160u), "label address");
+    }
+    test.assert(FxReadCounter::exact(0), true, "resolving labels needs no metadata");
 
     // Watched path: one front per 16 idle frames, in offered order.
     for (uint8_t i = 0; i < 15; ++i) LureStation::input(0);
@@ -960,7 +970,7 @@ inline void LureStationRevealTest(TestSuite &suite) {
     test.assert(LureZone::boxOfferName(LureStation::revealStep(), shown, shownName),
                 true, "shown front cached");
     test.assert(shown, triple[2], "fronts follow offered order");
-    test.assert(shownName, names[2], "shown name is cached offer name");
+    test.assert(shownName, names[2], "shown label matches offer");
 
     // Cancel mid-reveal and select again to restart the watch.
     LureStation::input(LureZone::PICKER_BTN_B);

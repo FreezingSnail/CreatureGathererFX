@@ -69,9 +69,15 @@ inline void test_beta_area_refusals(FxTest &test) {
     pressT(test); // gift page 1
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
-    pressA(); // gift page 2
-    pressA(); // gift dismissed
-    pressT(test); // repeat talk: the gifted branch explains, never duplicates
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("gift pages"));
+    // Let both scripted steps finish. Return to the guide before testing
+    // repeat talk so the fresh A cannot be consumed by the escort.
+    for (uint8_t frame = 0; frame < 32; ++frame) worldFrame(0, 0);
+    test.expectEq(gameState.playerLocation, static_cast<uint16_t>((76 << 8) | 83), F("escort"));
+    walkT(test, Direction::LEFT, 2);
+    face(Direction::DOWN);
+    pressT(test);
+    test.expectEq(dialogMenu.dialogCount, 1, F("repeat gift hint"));
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("no dup gift"));
     pressA(); // dismiss the explanation

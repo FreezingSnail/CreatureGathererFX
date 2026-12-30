@@ -16,6 +16,7 @@ uint16_t flag_reliquary_complete = 10;
 uint16_t flag_arena_market_0 = 12;
 uint16_t flag_arena_market_1 = 13;
 uint16_t flag_arena_market_2 = 14;
+uint16_t flag_tower_champion = 19;
 uint16_t flag_signal_bell = 20;
 uint16_t flag_heartseed = 21;
 uint16_t flag_lighthouse_cache_open = 22;

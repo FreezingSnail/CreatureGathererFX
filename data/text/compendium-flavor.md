@@ -46,7 +46,7 @@ It rings once for every footstep it hears in the dark.
 
 Buried in cold ash, it glows when you whisper.
 
-## 12 cuircuit
+## 12 circuit
 
 It runs a lap of the board each time you press a button.
 
@@ -86,13 +86,13 @@ It puffs up to twice its size to scare off birds.
 
 Just before a storm it howls through gaps in fences.
 
-## 22 item1
+## 22 DriftPod
 
-A lost capsule floats an inch above the floor.
+It floats one inch above the floor. Even on the stairs.
 
-## 23 item2
+## 23 TwinFlip
 
-One floats upside down. They wink as they trade places.
+They flip at every blink. Nobody has seen them turn.
 
 ## 24 zip
 
@@ -102,7 +102,7 @@ A blue streak races the comb through your hair.
 
 It skips from drop to drop along a wet wire.
 
-## 26 suculent
+## 26 succulent
 
 Blooms for just one morning after the rain.
 

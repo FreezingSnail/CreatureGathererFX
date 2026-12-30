@@ -284,6 +284,54 @@ void GrowthCampaignXpTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
+void GrowthNoProgressTest(TestSuite &suite) {
+    Test test(__func__);
+    installGrowthTable();
+    resetGame();
+    dialogMenu.clear();
+    seedPartyMember(0, 13, levelExpThreshold(10), kPlant);
+    player.creatureHPs[0] = 0;
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.peek(), false, "KO and vacant slots queue nothing");
+
+    seedPartyMember(1, 13, LEVEL_EXP_CAP, kPlant);
+    seedPartyMember(2, 13, LEVEL_EXP_CAP, kPlant);
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.dialogCount, 1, "two capped survivors share a report");
+    test.assert(dialogMenu.pageIndex[0], 0x9800u, "a KO cannot hide the maximum-level reason");
+
+    dialogMenu.clear();
+    player.creatureHPs[0] = player.party[0].hp;
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.dialogCount, 1, "mixed no-gain survivors share a report");
+    test.assert(dialogMenu.pageIndex[0], 0xb800u, "later capped survivors preserve tougher-foe advice");
+
+    dialogMenu.clear();
+    setFlagById(gameState, flag_fossil_complete);
+    BattleFlow::awardWildXp(10);
+    test.assert(dialogMenu.dialogCount, 1, "progress replaces the summary");
+    test.assert(dialogMenu.pageIndex[0], 0x8800u | 331, "level and actual award remain visible");
+
+    dialogMenu.clear();
+    drainSave();
+    fillPendingIndex();
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.peek(), false, "refused writes cannot imply a level gap");
+
+    resetGame();
+    dialogMenu.clear();
+    seedPartyMember(0, 13, LEVEL_EXP_CAP, kPlant);
+    seedPartyMember(1, 13, levelExpThreshold(11), kPlant);
+    BattleFlow::awardWildXp(24);
+    test.assert(dialogMenu.dialogCount, 1, "even the toughest foe cannot raise the starting limit");
+    test.assert(dialogMenu.pageIndex[0], 0xd800u, "send the player to the next captain");
+    dialogMenu.clear();
+    seedPartyMember(2, 13, levelExpThreshold(10), kPlant);
+    BattleFlow::awardWildXp(1);
+    test.assert(dialogMenu.pageIndex[0], 0xb800u, "the lowest survivor can still grow against a stronger foe");
+    suite.addTest(test);
+}
+
 void GrowthWildWinKitThenLearnTest(TestSuite &suite) {
     Test test(__func__);
     installGrowthTable();
@@ -571,6 +619,7 @@ inline void GrowthSuite(TestRunner &runner) {
     GrowthLearnMaskTest(suite);
     GrowthLaterEdgeTest(suite);
     GrowthCampaignXpTest(suite);
+    GrowthNoProgressTest(suite);
     GrowthWildWinKitThenLearnTest(suite);
     GrowthWildWinLevelUpLearnTest(suite);
     GrowthWildWinRefusalRetryTest(suite);

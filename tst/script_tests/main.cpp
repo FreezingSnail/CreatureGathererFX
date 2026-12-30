@@ -11,6 +11,7 @@
 #include "warp_test.hpp"
 #include "open_bay_test.hpp"
 #include "club_routes_test.hpp"
+#include "travel_puzzles_test.hpp"
 
 GameState gameState;
 uint8_t sBuffer[1024];
@@ -28,6 +29,7 @@ int main() {
     EventFixtureTest(tests);
     OpenBayTest(tests);
     ClubRoutesTest(tests);
+    TravelPuzzlesTest(tests);
     std::cout << "Event VM suites finished" << std::endl;
 
     std::cout << "Tests Finished" << std::endl;

@@ -1,0 +1,178 @@
+// After a map edit, run make gen and then node tools/world-atlas.mjs build/studies/guide-atlas.
+// Copy only gameworld.png from that directory into docs/assets/guidebook/.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {decodePng} from '../creature-sprite-export.mjs'
+
+const read = path => readFileSync(new URL('../../'+path, import.meta.url))
+const html = read('docs/playtest-guide.html').toString()
+const section = (start, end) => JSON.parse(html.split(start)[1].split(end)[0])
+const pages = section('const bookPages=', ';\nconst optionalWalks=')
+const tables = section(',tables=', ',seeds=')
+
+test('guide coverage and mapped quest prompts follow all 56 cards', () => {
+  const cards = JSON.parse(read('data/questbook.json')).map((q, i) => [
+    String(i+1).padStart(2, '0')+' · '+q.title+' / '+q.reward,
+    q.steps.map(([,a,b]) => a+' '+b).join(' → '),
+    q.done.join(' '),
+  ])
+  assert.deepEqual([...tables[0][2], ...tables[1][2]], cards)
+  const prompts = pages.flatMap(p => p.stops.flatMap(s => s.activities))
+    .filter(a => a[0] === 'Questbook').map(a => [a[3], a[4]]).sort()
+  assert.deepEqual(prompts, cards.slice(0,40).map(([name,steps,done]) => [name,steps+'\n'+done]))
+  assert.match(html, /openbay\.playtest\.20261227\.v1/)
+  const version = read('src/save/SaveFile.hpp').toString().match(/SAVE_VERSION = (\d+)/)[1]
+  assert.ok(html.includes('Save v'+version))
+})
+
+test('guide walks stay on open tiles and distinguish pressure plates from A stops', () => {
+  const raw = read('fxdata/generated/raw_map.bin')
+  const props = (x,y) => raw.readUInt16LE(2*(x+y*256)) >> 10
+  for (const x of [66,67]) assert.ok(props(x,76) & 16, 'grass beside the west station')
+  for (const p of pages) for (const s of p.stops) {
+    const label = p.name+' / '+s.title
+    if (['Walk onto tile','Step on tile'].includes(s.action))
+      assert.equal(props(s.x,s.y), 37, label)
+    if (s.action === 'Stand on tile + A') assert.notEqual(props(s.x,s.y), 37, label)
+    if (!s.turns.length) continue
+    let [x,y] = s.turns[0]
+    for (const [index,[u,v]] of s.turns.entries()) {
+      if (index === s.warpAfter + 1) {
+        assert.equal(props(x,y), 37, label)
+        assert.ok(props(u,v) & 1, label)
+        x = u
+        y = v
+        continue
+      }
+      assert.ok(x === u || y === v, label)
+      while (x !== u || y !== v) {
+        x += Math.sign(u-x)
+        y += Math.sign(v-y)
+        assert.ok(props(x,y) & 1, label+' at '+x+','+y)
+        if (s.title === 'Find Scout Nellie' || s.title === 'Enter Trail Club')
+          assert.equal(props(x,y) & 16, 0, 'safe walk through '+label+' at '+x+','+y)
+      }
+    }
+  }
+})
+
+test('guide terrain follows the atlas with open crossings', () => {
+  const project = JSON.parse(read('cgfx-project.json'))
+  const world = JSON.parse(read(project.map_json))
+  const sheet = decodePng(read(project.tileset_png))
+  const map = decodePng(read('docs/assets/guidebook/gameworld.png'))
+  assert.equal(map.width, world.width*16)
+  assert.equal(map.height, world.height*16)
+  const pixels = Buffer.from(map.pixels.buffer, map.pixels.byteOffset, map.pixels.length)
+  for (const [y,row] of world.tiles.entries()) for (const [x,tile] of row.entries()) {
+    if (!tile) continue
+    // The atlas depicts the open routes, lowered plank and restored landmarks.
+    const frame = (tile >= 652 && tile <= 658 ? [56,28,28,28,28,28,476][tile-652] :
+      tile >= 625 && tile <= 628 ? [357,475,475,427][tile-625] : tile)-1
+    const col = frame % (sheet.width/16), line = Math.floor(frame/(sheet.width/16))
+    for (let i=0; i<16; ++i) {
+      const a = ((y*16+i)*map.width+x*16)*4
+      const b = ((line*16+i)*sheet.width+col*16)*4
+      if (!pixels.subarray(a,a+64).equals(sheet.pixels.subarray(b,b+64)))
+        assert.fail('Refresh the guide atlas at '+x+','+y)
+    }
+  }
+})
+
+test('guide explains the live fork, dials, ferry warnings and Starter sign', () => {
+  const world = JSON.parse(read('maps/world_map.json'))
+  const script = id => world.scripts.find(s => s.id === id)
+  const here = id => [script(id).x,script(id).y]
+  const mentions = (body,id) => assert.ok(body.includes('('+here(id).join(',')+')'), 'script '+id)
+  const root = pages[18].stops[0]
+  for (const id of [906,907,908]) mentions(root.body,id)
+  assert.deepEqual(root.turns[root.warpAfter], here(906))
+  assert.ok(script(906).script.includes('warp '+root.turns[root.warpAfter+1].join(' ')+';'))
+  assert.deepEqual(root.turns.at(-1), here(192))
+  const orrery = pages[35].stops[0]
+  let last = -1
+  for (const id of [909,910,911,236]) {
+    const index = orrery.turns.findIndex(point => point.join() === here(id).join())
+    assert.ok(index > last, 'dial route at script '+id)
+    last = index
+  }
+  for (const [page,stop,id] of [['25A',1,902],['30A',0,903],['38A',3,904],['38A',3,905]]) {
+    const ferry = pages.find(p => p.id === page).stops[stop]
+    mentions(ferry.body,id)
+    assert.match(ferry.body,/one way/)
+    assert.equal(ferry.action,'Stand on tile + A')
+  }
+  const starter = pages[0].stops
+  mentions(starter.flatMap(s => s.activities.map(a => a[4])).join(' '),901)
+  assert.deepEqual([starter[2].x,starter[2].y],here(501))
+})
+
+test('guide and checkpoint party summaries use the 128 display names in roster order', () => {
+  const names = []
+  for (const [,id,name] of read('data/text/strings.txt').toString().matchAll(/creature(\d+)\s*=\s*"([^"]+)"/g))
+    names[Number(id)] = name
+  assert.equal(names.length,128)
+  const species = tables.find(([title]) => title === 'Species')[2]
+  assert.deepEqual(species.map(([title]) => title.split(' · ')[1]), names)
+  const roster = read('tools/playtest-saves.cpp').toString().split('kCreatureNames[128] = {')[1].split('};')[0]
+  assert.deepEqual([...roster.matchAll(/"([^"]+)"/g)].map(m => m[1]), names)
+  assert.doesNotMatch(html,/\b(cuircuit|item1|item2|suculent)\b/i)
+})
+
+test('guide keeps chest feedback keys and explains the new rewards and progress reports', () => {
+  const activities = pages.flatMap(p => p.stops.flatMap(s => s.activities))
+  for (const [x,y,label,reward] of [[150,124,'Archive chest','Tooth'],[116,50,'Crater cache','Scale']]) {
+    const a = activities.find(a => a[0] === 'Treasure' && a[1] === x && a[2] === y)
+    assert.equal(a[3],label+' · '+reward)
+    assert.equal(a[5],label+' · Crystal')
+  }
+  assert.match(html,/Use Scale at the Grotto box.*Hook and Rod to Sheltered Inlet/)
+  assert.match(html,/Market News at \(51,189\)/)
+  assert.match(html,/try tougher foes.*beat the next captain.*train a new friend/i)
+})
+
+test('Moon Garden ring instructions match the eight automatic crossings', () => {
+  const world = JSON.parse(read('maps/world_map.json'))
+  const rings = [[131,141],[134,141],[141,141],[144,141],[149,144],[145,144],[140,144],[135,144]]
+  for (const [x,y] of rings) {
+    const scripts = world.scripts.filter(s => s.x === x && s.y === y)
+    assert.ok(scripts.some(s => /^on stand;.*warp /.test(s.script)), 'ring at '+x+','+y)
+  }
+  const stops = pages.flatMap(p => p.stops)
+  for (const [x,y] of rings.slice(0,5)) {
+    const stop = stops.find(s => s.x === x && s.y === y)
+    assert.equal(stop.action,'Walk onto tile')
+    assert.match(stop.body,/step on/i)
+  }
+  assert.match(html,/Step on the east, west, east, west rings/)
+  assert.doesNotMatch(html,/Use A on east, west|Stand on the Heartseed|stand on the hatch and press A/i)
+})
+
+test('completion walkthrough covers early discovery, hints and visible rewards', () => {
+  const stops = pages.flatMap(p => p.stops)
+  const body = title => stops.find(s => s.title === title).body
+  assert.match(body('Become Island Correspondent'),/six islanders or the examiner/)
+  assert.match(body('Read the Roll of Honour'),/one missing exhibit and a lead/)
+  assert.match(body('Return to Gran Dot'),/six islanders.*Market museum.*duel Lee/)
+  assert.match(body('Finish the collection'),/All 128! Thanks! - Guide/)
+  assert.match(body('Speak to Una'),/lamp/)
+  assert.match(body('Pull the east winch'),/gangway/)
+  assert.match(body('Enter the Reliquary'), /pier.*one reflection/)
+  assert.match(body('Enter Grotto Club'), /six stars.*125,79/)
+  assert.match(body('Grotto Captain'),/six stars.*125,79/)
+  assert.doesNotMatch(html,/\(125,75\)/)
+})
+
+test('all 19 checkpoint labels, coordinates and goals match the save picker in order', () => {
+  const seeds = section(',seeds=', ';\nconst $')
+  const picker = read('tools/playtest-saves.cpp').toString()
+  const spec = /makeSpec\("([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"[^"]+",\s*"[^"]+",\s*(\d+),\s*(\d+)\)/g
+  const specs = [...picker.matchAll(spec)].map(([,id,label,goal,x,y]) => [id,label,+x,+y,goal])
+  assert.equal(specs.length,19)
+  assert.deepEqual(seeds.map(([id,label,x,y,,goal]) => [id,label,x,y,goal]),specs)
+  const goal = id => seeds.find(s => s[0] === id)[5]
+  assert.match(goal('collection_release'), /Right.*Cancel.*Up then A.*B/)
+  assert.match(goal('pre_final_captain'), /Orrery is aligned.*Grotto Club/)
+  assert.match(goal('postgame_bridge'), /east to Saltwind Bridge.*west door to Starter Town/)
+})

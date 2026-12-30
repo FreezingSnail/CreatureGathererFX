@@ -12,7 +12,7 @@ namespace battle {
 enum class SessionPhase : uint8_t {
     Choice,
     Concealed,   // duel: hidden commitment, 2 accepted frame updates
-    Result,      // duel: fixed 68-frame result dwell
+    Result,      // duel: up to 68 frames, repeat clashes can advance
     Ready,
     Presenting,
     Replacement,
@@ -45,7 +45,7 @@ class BattleSession {
     void setRng(Rng rng);
 #endif
     bool submitIntent(MenuIntent intent);
-    bool advance();
+    bool advance(bool freshA = false);
     const ActionResult &result() const;
     void finishPresentation();
 

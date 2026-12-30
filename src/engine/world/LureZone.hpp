@@ -109,10 +109,12 @@ enum class BoxPage : uint8_t { Picker, Offers, Confirm };
 BoxPage boxPage();
 // The lure chosen for preview, its derived offer group (lure type + 1),
 // and the cached offer identity. Row data is false outside the current
-// offer rows (three for boxes, one to four for fields). Species/level/name addresses are cached on offer
-// entry; steady frames and views read no FX metadata.
+// offer rows (three for boxes, one to four for fields). The cached species
+// selects the fixed-size name raster without another FX lookup.
 bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width);
-// Lean view form used by the renderer (width resolved from species).
+// The joining cue may still refer to the fourth cached card after the
+// field choice closes. An out-of-range cache index returns 255.
+uint8_t boxOfferSpecies(uint8_t row);
 bool boxOfferName(uint8_t row, uint8_t &species, uint24_t &name);
 uint8_t boxOfferCursor();
 uint8_t boxOfferLure();

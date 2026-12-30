@@ -1255,11 +1255,11 @@ inline void IslandTreasureTest(TestSuite &suite) {
     player = Player();
     gameState.state = GameState_t::WORLD;
     struct Reward { uint8_t x, y, id; };
-    // Six island lures, the two tunnel lockers and two side chests.
+    // Six island lures, both tunnel lockers, the side chests and the archive.
     constexpr Reward rewards[] = {
         {99, 60, 8}, {65, 64, 5}, {69, 44, 2}, {103, 45, 5},
         {50, 46, 8}, {122, 59, 11}, {115, 186, 5}, {162, 194, 11},
-        {55, 58, 130}, {116, 50, 135},
+        {55, 58, 130}, {116, 50, 21}, {150, 124, 18},
     };
     for (bool reload : {false, true}) {
         if (reload) {

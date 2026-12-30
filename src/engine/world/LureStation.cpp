@@ -2,7 +2,6 @@
 #include "LureStation.hpp"
 
 #include "LureZone.hpp"
-#include "FieldSource.hpp"
 #include "../../save/SaveFile.hpp"
 #include "../../item/ItemIds.hpp"
 #include "../../lib/FxRead.hpp"
@@ -39,7 +38,7 @@ const uint8_t kFixtureSpecies[24] PROGMEM = {
     9, 0, 6, 6, 3, 9, 0, 13, 9, 3, 14, 9,
     10, 13, 12, 255, 255, 255, 255, 255, 255, 255, 255, 255,
 };
-const uint8_t kFixtureSpecialSites[10] = {2, 5, 3, 2, 6, 3, 1, 3, 2, 6};
+const uint8_t kFixtureSpecialSites[10] PROGMEM = {2, 5, 3, 2, 6, 3, 1, 3, 2, 6};
 #ifdef TEST
 const uint8_t kFixtureSpecialRoutes[50] = {
     64, 32, 39, 0, 14, 52, 49, 51, 0, 17, 36, 35, 75, 0, 20,
@@ -72,9 +71,7 @@ void commitChoice() {
         item::heldLure() == sLure && LureZone::boxOfferLure() == sLure) {
         // Offer cache was populated by openStationOffers with a generated
         // visitor pool. Reject a stale cursor before reading the card.
-        uint8_t species;
-        uint24_t name;
-        LureZone::boxOfferName(cursor, species, name);
+        const uint8_t species = LureZone::boxOfferSpecies(cursor);
         const LureZone::BoxOffer offer{
             sLure, LureZone::boxOfferGroup(), cursor, species};
         uint8_t slot;
@@ -126,7 +123,7 @@ uint8_t routeForLure(uint8_t siteId, uint8_t lureId) {
         return static_cast<uint8_t>(siteId * 4u + lureId / 3u);
     if (lureId >= 22) return NO_ROUTE;
 #if defined(TEST) || defined(FX_READ_COUNTER)
-    const uint8_t allowedSite = kFixtureSpecialSites[lureId - 12];
+    const uint8_t allowedSite = pgm_read_byte(kFixtureSpecialSites + (lureId - 12));
 #else
     uint8_t allowedSite = NO_SITE;
     readBytes(lureSites + static_cast<uint8_t>(lureId - 12), &allowedSite, 1);
@@ -263,11 +260,10 @@ void input(uint8_t buttons) {
         }
         const uint8_t current = LureZone::boxOfferCursor();
         const uint8_t last = LureZone::boxOfferCount() - 1;
-        const bool wrap = FieldSource::isField(sSite);
         if (buttons & LureZone::PICKER_BTN_UP) {
-            if (current || wrap) LureZone::setBoxOfferCursor(current ? current - 1 : last);
+            LureZone::setBoxOfferCursor(current ? current - 1 : last);
         } else if (buttons & LureZone::PICKER_BTN_DOWN) {
-            if (current < last || wrap) LureZone::setBoxOfferCursor(current < last ? current + 1 : 0);
+            LureZone::setBoxOfferCursor(current < last ? current + 1 : 0);
         }
     }
 }

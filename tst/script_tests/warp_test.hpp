@@ -122,6 +122,33 @@ inline void EventFixtureTest(TestRunner &runner) {
     using namespace event_fixture_detail;
     TestSuite suite("Event fixture VM (real compiler output)");
 
+    Test shared("Shared stair faces keep stand priority");
+    {
+        constexpr uint8_t warp = static_cast<uint8_t>(EventOpcode::Warp);
+        constexpr uint8_t end = static_cast<uint8_t>(EventOpcode::End);
+        const uint8_t slot[128] = {
+            1, 41, 1, 4, warp, 11, 1, end,
+            1, 42, 1, 4, warp, 12, 2, end,
+            3, 41, 1, 1, 16,
+            3, 42, 1, 1, 13,
+            2, 43, 1, 4, warp, 13, 3, end,
+            0
+        };
+        ScriptVm vm = {};
+        const auto use = [&](uint16_t here, uint16_t faced) {
+            return vm.runLocal(slot, here, faced, EventFacts());
+        };
+        assertRequest(shared, use(To1D(42,1), To1D(41,1)), EventRequestKind::Warp,
+                      12, 2, 0, "stand wins over an earlier stair's face");
+        assertRequest(shared, use(To1D(41,2), To1D(41,1)), EventRequestKind::Warp,
+                      11, 1, 0, "first face resolves to the first stand");
+        assertRequest(shared, use(To1D(42,2), To1D(42,1)), EventRequestKind::Warp,
+                      12, 2, 0, "second face resolves past the first stand");
+        assertRequest(shared, use(To1D(43,2), To1D(43,1)), EventRequestKind::Warp,
+                      13, 3, 0, "ordinary face after both references");
+    }
+    suite.addTest(shared);
+
     // All four guide approaches now share a single script chunk.
     Test guide("guide fixture: four approaches, both guard paths");
     {
@@ -134,9 +161,6 @@ inline void EventFixtureTest(TestRunner &runner) {
             uint8_t before[128];
             std::memcpy(before, slot, sizeof(slot));
             for (uint16_t current : approaches) {
-                // Fresh gift path: grants one lure, sets no flag itself
-                // until the authored `set flag_gift`, and queues the four
-                // adjacent explanation pages.
                 resetState(current);
                 const uint8_t beforeLures = item::inventoryCount(
                     player.inventory, item::ItemKind::Lure, 2);
@@ -152,18 +176,10 @@ inline void EventFixtureTest(TestRunner &runner) {
                              "the fresh guide grants exactly one lure");
                 guide.assert(getFlagById(gameState, kFlagGift), true,
                              "the fresh guide sets the gift flag");
-                guide.assert(dialogMenu.dialogCount,
-                             static_cast<uint8_t>(4),
-                             "guide queues starter and survey pages");
-                guide.assert(textString(dialogText(3)).find("Gather 128 kinds!") == 0,
-                             true, "guide gives the gathering goal");
-                guide.assert(dialogText(0), static_cast<uint16_t>(8),
-                             "guide first gift page text");
-                guide.assert(dialogText(1), static_cast<uint16_t>(9),
-                             "guide second gift page text");
-                guide.assert(textString(dialogText(0)).compare(0, 14,
-                                                               "Take this lure"),
-                             0, "guide gift text resolves in real text.bin");
+                guide.assert(dialogMenu.dialogCount, uint8_t(3), "loss, gift, directions");
+                guide.assert(textString(dialogText(0)).find("The wreck took") == 0, true, "lost field notes");
+                guide.assert(textString(dialogText(1)).find("Follow me east.") != std::string::npos, true, "escort direction");
+                guide.assert(textString(dialogText(2)).find("Face the box: A.") != std::string::npos, true, "box controls");
                 guide.assert(gameState.playerLocation, current,
                              "guide leaves caller location intact");
 
@@ -182,16 +198,27 @@ inline void EventFixtureTest(TestRunner &runner) {
                 guide.assert(dialogMenu.dialogCount,
                              static_cast<uint8_t>(1),
                              "repeat talk queues one page");
-                guide.assert(dialogText(0), static_cast<uint16_t>(6),
-                             "repeat page text");
+                guide.assert(textString(dialogText(0)).find("East house, north.") == 0, true,
+                             "repeat points to the starter");
                 dialogMenu.clear();
             }
             resetState(approaches[0]);
             setFlagById(gameState, kFlagStarted);
+            vm.runLocal(slot, approaches[0], kGuide, EventFacts());
+            guide.assert(dialogMenu.dialogCount, uint8_t(2), "collection goal after choosing");
+            guide.assert(textString(dialogText(1)).find("Record 128 kinds!") != std::string::npos, true, "survey goal");
+            dialogMenu.clear();
             setFlagById(gameState, kFlagFossilComplete);
             vm.runLocal(slot, approaches[0], kGuide, EventFacts());
-            guide.assert(dialogMenu.dialogCount, uint8_t(3), "guide reflects on the island lights");
-            guide.assert(dialogText(0), uint16_t(0), "guide returns to the shipwreck story");
+            guide.assert(dialogMenu.dialogCount, uint8_t(2), "guide reflects on the island lights");
+            guide.assert(textString(dialogText(1)).find("Show Gran Dot") == 0, true, "report still pending");
+            dialogMenu.clear();
+            extern uint16_t flag_zzzzzz_story_dot;
+            setFlagById(gameState, flag_zzzzzz_story_dot);
+            vm.runLocal(slot, approaches[0], kGuide, EventFacts());
+            guide.assert(dialogMenu.dialogCount, uint8_t(2), "guide acknowledges archive");
+            guide.assert(textString(dialogText(0)).find("I lost a book.") == 0, true, "shipwreck remembered");
+            guide.assert(textString(dialogText(1)).find("a whole coast.") == 0, true, "report delivered");
             dialogMenu.clear();
             // Gift refusal: a full stack leaves the bag and flag unchanged,
             // queues the authored refusal page, and never marks the gift.
@@ -213,7 +240,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                          "refused gift sets no gift flag");
             guide.assert(dialogMenu.dialogCount, static_cast<uint8_t>(1),
                          "refused gift queues one page");
-            guide.assert(dialogText(0), static_cast<uint16_t>(7),
+            guide.assert(textString(dialogText(0)).find("Bag is full.") == 0, true,
                          "refused gift text");
             guide.assert(std::memcmp(before, slot, sizeof(slot)), 0,
                          "guide execution does not mutate the slot");
@@ -567,9 +594,9 @@ inline void EventFixtureTest(TestRunner &runner) {
         const Gate ferries[] = {
             {83, 80, 124, 37, kFlagMarketComplete, "Clear Market City"},
             {18, 76, 227, 157, kFlagCrystalComplete, "Clear the Cavern"},
-            {52, 35, 113, 80, kFlagFossilComplete, "Finish journey"},
-            {37, 53, 99, 50, kFlagFossilComplete, "Finish journey"},
-            {139, 62, 74, 64, kFlagFossilComplete, "Finish journey"},
+            {52, 35, 113, 80, kFlagFossilComplete, "River to Fossil."},
+            {37, 53, 99, 50, kFlagFossilComplete, "Crown Reef"},
+            {139, 62, 74, 64, kFlagFossilComplete, "Windward Shoals"},
             {14, 138, 90, 74, kFlagFossilComplete, "Finish journey"},
             {116, 74, 114, 74, kFlagFossilComplete, "Bridge closed"},
         };
@@ -760,7 +787,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         talk(pella, "Get a partner at", 1);
         progress(false, false, false);
         setFlagById(gameState, kFlagStarted);
-        talk(pella, "I am Pella. Ask", 2);
+        talk(pella, "Ask Nellie by the", 1);
         talk(clerk, "Find Scout Nellie", 1);
         // Leave the counter, use the healer and return before accepting.
         gameState.playerLocation = To1D(34, 10);
@@ -769,7 +796,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             dialogMenu.clear();
             const auto rest = vm.runLocal(baySlot, gameState.playerLocation, To1D(34, 9), EventFacts());
             assertRequest(wind, rest, EventRequestKind::None, 0, 0, 0, "Bay healer");
-            wind.assert(textString(dialogText(0)).find("Stamp at star") != std::string::npos,
+            wind.assert(textString(dialogText(0)).find("Stamp at") != std::string::npos,
                         true, "examiner sign");
         }
         talk(clerk, "Find Scout Nellie", 1);
@@ -778,14 +805,14 @@ inline void EventFixtureTest(TestRunner &runner) {
         talk(nellie, "Find Pella at the", 2);
         talk(clerk, "Find Pella at the", 1);
         progress(true, false, false);
-        talk(pella, "A west wind?", 3);
-        talk(pella, "Bay Club is SE.", 1);
+        talk(pella, "A west wind?", 4);
+        talk(pella, "Stamp at club SE.", 3);
         progress(true, true, false);
-        talk(clerk, "Bay route stamp", 1, "awarded!");
+        talk(clerk, "Bay route stamp!", 2, "See Keeper Bram");
         progress(true, true, true);
         talk(clerk, "Bay route stamp", 1, "already earned.");
-        talk(pella, "Bram needs help.", 1);
-        talk(nellie, "Pella got word?", 1);
+        talk(pella, "Stamp at club SE.", 3);
+        talk(nellie, "Pella got word?", 2);
         progress(true, true, true);
 
         // A first visit to the club must recognize an existing delivery.
@@ -793,7 +820,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         setFlagById(gameState, kFlagStarted);
         setFlagById(gameState, flag_wind_p2);
         setFlagById(gameState, flag_wind_p5);
-        talk(clerk, "Bay route stamp", 1, "awarded!");
+        talk(clerk, "Bay route stamp!", 2, "See Keeper Bram");
         progress(true, true, true);
         talk(clerk, "Bay route stamp", 1, "already earned.");
         progress(true, true, true);
@@ -813,8 +840,8 @@ inline void EventFixtureTest(TestRunner &runner) {
         const Voice locals[] = {
             {To1D(99, 58), To1D(99, 57), flag_witness_p20, "Birdwatcher Ivo", "Find Ivo"},
             {To1D(67, 65), To1D(67, 64), flag_witness_p21, "Diver Una", "Find Una"},
-            {To1D(71, 45), To1D(71, 44), flag_witness_p22, "Hedge keeper Eli", "Find Eli"},
-            {To1D(102, 47), To1D(102, 46), flag_witness_p23, "Carver Pia", "Find Pia"},
+            {To1D(71, 45), To1D(71, 44), flag_witness_p22, "Eli", "Find Eli"},
+            {To1D(102, 47), To1D(102, 46), flag_witness_p23, "Pia", "Find Pia"},
             {To1D(48, 48), To1D(48, 47), flag_witness_p24, "Rigger Moss", "Find Moss"},
             {To1D(120, 61), To1D(120, 60), flag_witness_p25, "Star reader Soli", "Find Soli"},
         };
@@ -825,9 +852,14 @@ inline void EventFixtureTest(TestRunner &runner) {
             gameState.playerLocation = from;
             uint8_t slot[128];
             if (!loadSlot(islands, Chunk::chunkOfLocation(from), slot)) return;
+            const bool claimed = getFlagById(gameState, flag_witness_stamp);
+            if (target == locals[2].target)
+                prefix = getFlagById(gameState, flag_witness_p23) ? "Hedge keeper Eli" : "Eli here.";
+            if (target == locals[3].target)
+                prefix = getFlagById(gameState, flag_witness_p22) ? "Pia here." : "Carver Pia";
             const auto request = vm.runLocal(slot, from, target, EventFacts());
             assertRequest(islands, request, EventRequestKind::None, 0, 0, 0, "talk on face");
-            islands.assert(dialogMenu.dialogCount, uint8_t(target == examiner ? 1 : 2), prefix);
+            islands.assert(dialogMenu.dialogCount, uint8_t(target == examiner && claimed ? 1 : 2), prefix);
             islands.assert(textString(dialogText(0)).find(prefix) != std::string::npos, true, prefix);
         };
         auto check = [&](uint8_t visited, bool awarded) {
@@ -859,7 +891,8 @@ inline void EventFixtureTest(TestRunner &runner) {
             }
             talk(locals[last].from, locals[last].target, locals[last].name);
             check(0x3F, false);
-            talk(desk, examiner, "Correspondent!");
+            talk(desk, examiner, "Six tales for the");
+            islands.assert(textString(dialogText(1)).find("Correspondent!") == 0, true, "award named");
             check(0x3F, true);
             talk(desk, examiner, "already earned.");
             check(0x3F, true);
@@ -906,12 +939,12 @@ inline void EventFixtureTest(TestRunner &runner) {
         resetState(shore);
         companionRequests = 0;
         companionAllowed = false;
-        offer("A drifting light.", 0, false);
+        offer("A drifting light!", 0, false);
         setFlagById(gameState, flag_wind_p2);
         talk("Keeper Bram here.", 2, false, false, 0);
         setFlagById(gameState, flag_wind_p5);
-        talk("Three boats lost", 2, true, false, 0);
-        talk("Three boats lost", 2, true, false, 0);
+        talk("West wind. No star", 3, true, false, 0);
+        talk("West wind. No star", 3, true, false, 0);
         const auto bell = To1D(23, 216);
         uint8_t slot[128];
         if (loadSlot(harbor, Chunk::chunkOfLocation(bell), slot)) {
@@ -920,15 +953,15 @@ inline void EventFixtureTest(TestRunner &runner) {
             vm.runLocal(slot, bell, bell, EventFacts());
             harbor.assert(getFlagById(gameState, flag_signal_bell), true, "rang the Signal Bell");
             item::inventoryAdd(player.inventory, lure, tooth, item::COUNT_MAX);
-            talk("Tooth stack full.", 3, true, false, item::COUNT_MAX);
+            talk("Crews safe! Take", 3, true, false, item::COUNT_MAX);
             offer("Make room", 1, false);
             companionAllowed = true;
             offer("Beacon offered!", 2, true);
             offer("BuoyBud followed", 2, true);
             item::inventoryTake(player.inventory, lure, tooth, 1);
-            talk("Take a Tooth lure.", 3, true, true, item::COUNT_MAX);
+            talk("Three crews home!", 3, true, true, item::COUNT_MAX);
             item::inventoryTake(player.inventory, lure, tooth, 1);
-            talk("All boats home.", 2, true, true, item::COUNT_MAX - 1);
+            talk("All crews safe.", 2, true, true, item::COUNT_MAX - 1);
             offer("BuoyBud followed", 2, true);
         }
 
@@ -937,8 +970,8 @@ inline void EventFixtureTest(TestRunner &runner) {
         setFlagById(gameState, flag_signal_bell);
         talk("Keeper Bram here.", 2, false, false, 0);
         setFlagById(gameState, flag_wind_p5);
-        talk("Take a Tooth lure.", 3, true, true, 1);
-        talk("All boats home.", 2, true, true, 1);
+        talk("Three crews home!", 3, true, true, 1);
+        talk("All crews safe.", 2, true, true, 1);
     }
     suite.addTest(harbor);
     Test desks("Club desks: missing clues, prior clears, explicit requests, one badge per trial");
@@ -952,7 +985,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         const uint16_t awards[] = {flag_zzz_won_clinic, flag_zzz_won_wheel, flag_zzz_won_herbs};
         const uint8_t branches[] = {22, 54, 70};
         const char *names[] = {"Swift Steps", "Millwright", "Green Thumb"};
-        const char *localHints[] = {"Meadow clinic.", "Mill Shed, Forks.", "High Woods hut."};
+        const char *localHints[] = {"Meadow clinic.", "River Forks mill.", "High Woods hut."};
         const char *missing[] = {"Try Meadow clinic.", "River Forks mill.", "Hut in High Woods."};
         ScriptVm vm = {};
         auto inspect = [&](uint8_t x, const char *expected, bool faced = true) {
@@ -1002,7 +1035,7 @@ inline void EventFixtureTest(TestRunner &runner) {
         resetState(To1D(102,10));
         inspect(118, "Wreck Cove");
         setFlagById(gameState, flag_zzz_tools_hook);
-        inspect(118, "Fish the Bay");
+        inspect(118, "Orchard inlet.");
     }
     suite.addTest(desks);
 
@@ -1020,7 +1053,10 @@ inline void EventFixtureTest(TestRunner &runner) {
             const auto r = vm.runLocal(slot, from, at, EventFacts());
             assertRequest(gear, r, warp ? EventRequestKind::Warp : EventRequestKind::None,
                           warp & 255, warp >> 8, 0, label);
-            if (text) gear.assert(textString(dialogText(0)).find(text) == 0, true, label);
+            if (text) {
+                const uint8_t page = at == To1D(57,133) && !getFlagById(gameState, flag_zzz_tools_brush) ? 2 : 0;
+                gear.assert(dialogMenu.dialogCount > page && textString(dialogText(page)).find(text) == 0, true, label);
+            }
             else gear.assert(dialogMenu.dialogCount, uint8_t(0), label);
         };
         const uint8_t sites[][2] = {{17,73},{26,81},{125,78},{118,76},{68,70},
@@ -1043,18 +1079,21 @@ inline void EventFixtureTest(TestRunner &runner) {
             local(here, target, full);
             gear.assert(getFlagById(gameState, flag), false, "full bag leaves the chest available");
             item::inventoryTake(player.inventory, kind, itemId, 1);
-            local(here, target, success);
+            local(here, target, itemId == 19 ? "Root Runner!" : success);
+            if (itemId == 19) gear.assert(dialogMenu.dialogCount == 5 &&
+                textString(dialogText(2)).find(success) == 0, true, "Brush follows the trial receipt");
             gear.assert(getFlagById(gameState, flag), true, "tool collected");
             gear.assert(item::inventoryCount(player.inventory, kind, itemId),
                         item::COUNT_MAX, "lure collected");
             item::inventoryTake(player.inventory, kind, itemId, 1);
-            local(here, target, "Chest empty.");
+            local(here, target, itemId == 19 ? "Root Runner!" : "Chest empty.");
             gear.assert(item::inventoryCount(player.inventory, kind, itemId),
                         uint8_t(item::COUNT_MAX - 1), "no duplicate lure");
         };
         resetState(To1D(29,82));
         for (uint8_t i = 0; i < 11; ++i)
-            field(i, i % 2 ? "Find the Brush" : "Win a Rod");
+            field(i, i < 4 ? (i % 2 ? "Find the Brush" : "Win a Rod") :
+                             (i % 2 ? "Brush chest in" : "Angler Kit has a"));
         if (loadSlot(gear, Chunk::GLOBAL_SCRIPT_SLOT_BASE + 3, slot)) {
             EventFacts facts;
             facts.trainer = 88;
@@ -1067,7 +1106,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             gear.assert(textString(dialogText(0)).find("You won the Rod!") == 0, true, "Kit explains fishing");
         }
         for (uint8_t i = 0; i < 10; i += 2) field(i);
-        field(10, "Find the Hook");
+        field(10, "Hook chest in");
         auto gate = [&](uint8_t x, uint8_t y, uint16_t bounce = 0) {
             local(To1D(x,y), To1D(x,y), nullptr, bounce);
         };
@@ -1081,21 +1120,21 @@ inline void EventFixtureTest(TestRunner &runner) {
         gate(56,134,To1D(56,135));
         local(To1D(56,136),To1D(56,137),"Circle open.");
         gate(56,134);
-        chest(To1D(56,133), To1D(57,133), 19, flag_zzz_tools_brush, "Old Seed full.", "Fossil Brush!");
+        chest(To1D(56,133), To1D(57,133), 19, flag_zzz_tools_brush, "Stack full.", "Fossil Brush!");
         gate(50,137,To1D(151,35));
         gate(151,34,To1D(50,136));
         gate(52,134,To1D(51,134));
         for (uint8_t i = 1; i < 10; i += 2) field(i);
         gate(54,41,To1D(65,136));
         local(To1D(70,136), To1D(70,135), "West crate first.");
-        local(To1D(72,134), To1D(72,133), "Pull both winches.");
-        local(To1D(66,136), To1D(66,135), "West crate up!");
+        local(To1D(72,134), To1D(72,133), "Pull west then");
+        local(To1D(66,136), To1D(66,135), "Gangway down.");
         gate(65,137,To1D(54,42));
         local(To1D(54,42), To1D(54,41), nullptr, To1D(65,136));
         local(To1D(70,136), To1D(70,135), "West crate first.");
-        local(To1D(66,136), To1D(66,135), "West crate up!");
-        local(To1D(70,136), To1D(70,135), "East crate up!");
-        chest(To1D(72,134), To1D(72,133), 21, flag_zzz_tools_hook, "Scale stack full.", "Ancient Hook!");
+        local(To1D(66,136), To1D(66,135), "Gangway down.");
+        local(To1D(70,136), To1D(70,135), "East up. Get loot!");
+        chest(To1D(72,134), To1D(72,133), 21, flag_zzz_tools_hook, "Scale stack full.", "Hook and Scale!");
         gate(65,137,To1D(54,42));
         field(10);
     }
@@ -1136,15 +1175,15 @@ inline void EventFixtureTest(TestRunner &runner) {
             item::inventoryAdd(player.inventory, lure, quartz, item::COUNT_MAX);
             talk("Quartz stack full.", 1, false, item::COUNT_MAX);
             item::inventoryTake(player.inventory, lure, quartz, 1);
-            talk("The Heartseed", 2, true, item::COUNT_MAX);
+            talk("My leaf unfurled!", 2, true, item::COUNT_MAX);
             item::inventoryTake(player.inventory, lure, quartz, 1);
-            talk("The new shoot", 1, true, item::COUNT_MAX - 1);
+            talk("I kept this leaf.", 2, true, item::COUNT_MAX - 1);
         }
 
         resetState(path);
         setFlagById(gameState, flag_heartseed);
-        talk("The Heartseed", 2, true, 1);
-        talk("The new shoot", 1, true, 1);
+        talk("My leaf unfurled!", 2, true, 1);
+        talk("I kept this leaf.", 2, true, 1);
     }
     suite.addTest(shoot);
 
@@ -1161,9 +1200,9 @@ inline void EventFixtureTest(TestRunner &runner) {
             {23, 216, 68, 98, 191, 34, 88, 20, // shellstone dense row
              "Three boats lost", "Ring the bell", "Three horns reply", "made it home"},
             {71, 215, 79, 25, 191, 66, 15, 21, // dewcap dense row
-             "no leaves grew", "inside the stump", "Buds line the path", "have leaves again"},
+             "no leaves grew", "inside the stump", "Take a fresh leaf.", "have leaves again"},
             {111, 165, 127, 71, 219, 50, 31, 10, // grotto dense row
-             "star chart", "Align the Orrery", "Six islands glow", "Island boats sail"},
+             "star chart", "Align the Orrery", "Six islands glow", "Fay is west."},
         };
         for (const auto &g : goals) {
             const auto boss = To1D(g.bossX, g.bossY);
@@ -1185,7 +1224,7 @@ inline void EventFixtureTest(TestRunner &runner) {
             assertRequest(objectives, request, EventRequestKind::Warp, g.exitX, g.exitY, 0,
                           "objective returns to the entrance");
             objectives.assert(getFlagById(gameState, g.flag), true, "objective recorded");
-            objectives.assert(dialogMenu.dialogCount, uint8_t(2), "objective has a two-page payoff");
+            objectives.assert(dialogMenu.dialogCount, uint8_t(g.x == 71 ? 2 : 3), "objective payoff and next step");
             objectives.assert(textString(dialogText(0)).find(g.result) != std::string::npos,
                               true, "objective resolves the local problem");
             dialogMenu.clear();
@@ -1408,7 +1447,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), true,
                                "boss trainer_win sets flag_beta_complete");
                 globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
+                               static_cast<uint8_t>(3),
                                "boss trainer_win queues the ending");
                 globals.assert(
                     textString(dialogText(0)).compare(0, 13, "Trail cleared"),
@@ -1437,7 +1476,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(getFlagById(gameState, kFlagDewcapComplete),
                                false, "Huskfield trainer_win keeps dewcap clear");
                 globals.assert(
-                    textString(dialogText(0)).compare(0, 17, "East to the river") == 0,
+                    textString(dialogText(0)).find("East to the river") != std::string::npos,
                     true, "Huskfield trainer_win directions text");
                 dialogMenu.clear();
                 EventFacts dewFacts;
@@ -1512,7 +1551,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(getFlagById(gameState, kFlagCrystalComplete), true,
                                "fossil trainer_win preserves crystal flag");
                 globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(2),
+                               static_cast<uint8_t>(3),
                                "fossil trainer_win queues Grotto ending");
                 globals.assert(textString(dialogText(1)).find("Ships find home.") == 0,
                                true, "island lights guide ships home");
@@ -1529,7 +1568,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                 // page (text 14).
                 globals.assert(slot[0],
                                static_cast<uint8_t>(EventOpcode::IfFlag),
-                               "shipped chosen starts with started guard");
+                               "shipped chosen checks Trail victory first");
                 assertRequest(globals, request, EventRequestKind::None, 0, 0,
                               0, "shipped chosen returns no request");
                 globals.assert(getFlagById(gameState, kFlagStarted), true,
@@ -1537,18 +1576,18 @@ inline void EventFixtureTest(TestRunner &runner) {
                 globals.assert(dialogMenu.dialogCount,
                                static_cast<uint8_t>(2),
                                "shipped chosen queues its two prompts");
-                globals.assert(textString(dialogText(0)).find("Your starter waits") == 0, true,
+                globals.assert(textString(dialogText(0)).find("First friend!") == 0, true,
                                "shipped chosen first prompt text");
-                globals.assert(textString(dialogText(1)).find("Wild foes") == 0, true,
+                globals.assert(textString(dialogText(1)).find("West by the pond.") == 0, true,
                                "shipped chosen second prompt text");
                 dialogMenu.clear();
                 const EventRequest later = vm.runGlobal(slot, EventFacts());
                 assertRequest(globals, later, EventRequestKind::None, 0, 0,
                               0, "later chosen returns no request");
                 globals.assert(dialogMenu.dialogCount,
-                               static_cast<uint8_t>(1),
-                               "later chosen queues one page");
-                globals.assert(textString(dialogText(0)).find("Your friend joins") == 0, true,
+                               static_cast<uint8_t>(3),
+                               "later chosen explains Collection");
+                globals.assert(textString(dialogText(0)).find("New friend stored!") == 0, true,
                                "later chosen text");
                 continue;
             }
@@ -1565,7 +1604,7 @@ inline void EventFixtureTest(TestRunner &runner) {
                                "shipped refused queues its message");
                 globals.assert(textString(dialogText(0)).find("Could not store") == 0, true,
                                "shipped refused text");
-                globals.assert(textString(dialogText(1)).find("Make room or SAVE") == 0, true,
+                globals.assert(textString(dialogText(1)).find("Free a slot or") == 0, true,
                                "shipped refused second text");
                 globals.assert(getFlagById(gameState, kFlagBetaComplete), false,
                                "shipped refused sets no beta flag");

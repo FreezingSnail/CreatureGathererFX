@@ -29,6 +29,7 @@
 extern SaveFile saveState;
 #include "src/vm/ScriptVM.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -218,15 +219,8 @@ inline void freshStarter(FxTest &test, uint8_t choice) {
     ok = pressA() && dialogMenu.peek();
     ok &= item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
-    pressA();
-    pressA();
-    JOURNEY_CHECK(ok); // guide gift
-    pressA();
-    JOURNEY_CHECK(dialogMenu.peek()); // gift page2
-    pressA();
-    JOURNEY_CHECK(!dialogMenu.peek()); // gift closed
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // gift and escort directions
 
-    // --- box starter acquired on foot -------------------------------------
     for (uint8_t frame = 0; frame < 35; ++frame) {
         drawMapFast(worldState());
         worldFrame(0, 0);
@@ -313,8 +307,7 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
          occupiedRecords() == records24 &&
          exp24After.exp == exp24Before.exp && exp24After.id == exp24Before.id;
     JOURNEY_CHECK(ok); // trainer24 win sets beta only
-    pressA();
-    JOURNEY_CHECK(!dialogMenu.peek()); // ending closed
+    JOURNEY_CHECK(dismissJourneyPages<pressA>(3)); // Trail win, clinic and pond house
     face(Direction::UP);
     ok = pressA() && gameState.state == GameState_t::WORLD &&
          gameState.playerLocation == at(191, 19) && dialogMenu.peek() &&
@@ -486,10 +479,12 @@ inline uint8_t setup_through_bay_reboot(FxTest &test) {
     ok &= gameState.state == GameState_t::WORLD &&
           gameState.playerLocation == at(36, 81) && !dialogMenu.peek();
     JOURNEY_CHECK(ok); // Bay grass to captain 25
-    // Locked hint: facing the trial stairs before the Signal Bell rings shows
-    // the lighthouse hint and starts no battle (biug.9 regression leg).
-    ok = enterLobby(36) && pressA() && gameState.playerLocation == at(36, 10);
-    JOURNEY_CHECK(ok); // locked hint press stays world
+    // Walk onto the stairs first. completeObjective repeats this check
+    // with a faced A input, then returns with the bell to enter the trial.
+    ok = enterLobby(36) && gameState.playerLocation == at(36, 10);
+    // walk reports no displacement when the locked stair warps us back.
+    ok &= !walk(Direction::UP, 1) && gameState.playerLocation == at(36, 10);
+    JOURNEY_CHECK(ok); // locked stair returns to lobby
     JOURNEY_CHECK(gameState.state == GameState_t::WORLD); // locked hint world state
     JOURNEY_CHECK(dialogMenu.dialogCount == 2); // locked hint queued
     JOURNEY_CHECK(dialogMenu.peek()); // locked hint before bell

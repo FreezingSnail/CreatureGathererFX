@@ -3,7 +3,7 @@
 // (CreatureGathererFX-d73i.5, spike step 1).
 //
 // These suites drive the ACTUAL battle::BattleSession shipped by the duel build:
-// the Choice-entry concealed commitment, the 2 Concealed frame updates, the 68
+// the Choice-entry concealed commitment, the 2 Concealed frame updates, the default 68
 // Result dwell frames, the one atomic simultaneous round, original-slot HP
 // ownership, WAIT and the gather/escape ordering. The pure kernel relations and
 // personas stay in tst/duel_kernel_test.hpp; this file proves the session/flow
@@ -61,7 +61,7 @@ inline bool openWildChoice() {
     return BattleFlow::update(0);
 }
 
-// Frozen duel timing owned by BattleSession (see its DUEL_*_TICKS).
+// Default duel timing owned by BattleSession (see its DUEL_*_TICKS).
 constexpr uint16_t kConcealTicks = 2;
 constexpr uint16_t kResultTicks = 68;
 
@@ -259,7 +259,7 @@ void duelConcealAndDwellFlow(Test &test) {
     bool boundaryConsumed = false;
     while (battleSession().isResultDwell() && dwell < 400) {
         FxReadCounter::resetFrame();
-        BattleFlow::update(0);
+        BattleFlow::update(dwell == 31 ? MENU_EDGE_A : 0);
         if (battleSession().isResultDwell() &&
             gameState.state == GameState_t::BATTLE) {
             // A steady result frame (still Result after the update) performs no
@@ -278,6 +278,91 @@ void duelConcealAndDwellFlow(Test &test) {
     test.assert(boundaryConsumed, true, "the boundary frame consumes the choice entry");
     test.assert(battleSession().awaitingPlayer(), true,
                 "the round returns to a fresh choice");
+
+    // A new edge on the second clash may advance only after the 16-frame
+    // HP animation and 16 settled frames. Never feed that edge to Choice.
+    BattleFlow::update(MENU_EDGE_A);
+    BattleFlow::update(0);
+    BattleFlow::update(0);
+    for (uint8_t i = 0; i < 31; ++i)
+        BattleFlow::update(i == 28 ? MENU_EDGE_A : 0);
+    test.assert(battleSession().duelResultTick(), uint8_t(31), "early A is discarded");
+    test.assert(battleSession().state().feedback, uint8_t(duel::Feedback::BonusWin),
+                "repeat retains bonus caption");
+    BattleFlow::update(MENU_EDGE_A);
+    test.assert(battleSession().awaitingPlayer(), true, "fresh A ends repeat at 32");
+    test.assert(battleSession().state().active[1].hp, uint8_t(58), "only two hits land");
+    test.assert(battleSession().consumeChoiceEntry(), false, "picker built on dismissal");
+    BattleFlow::update(0);
+    test.assert(battleSession().awaitingPlayer(), true, "held dismissal cannot attack");
+
+    // The handheld passes zero fresh edges while A stays held.
+    configureMatchup(battleSession(), SpiritAuthored, SpiritAuthored, SpiritAuthored,
+                     SpiritAuthored, 100, 100);
+    BattleFlow::update(MENU_EDGE_A);
+    BattleFlow::update(0);
+    BattleFlow::update(0);
+    for (uint8_t i = 0; i < 67; ++i) BattleFlow::update(0);
+    test.assert(battleSession().duelResultTick(), uint8_t(67), "held A keeps full result");
+    test.assert(battleSession().state().feedback, uint8_t(duel::Feedback::Trade),
+                "trade stays visible until last frame");
+    BattleFlow::update(0);
+    test.assert(battleSession().awaitingPlayer(), true, "repeat timeout opens choice");
+    exitBattle();
+    gameState.state = GameState_t::WORLD;
+}
+
+// Attack indices belong to one combatant, even with identical reserves.
+void duelRepeatCursor(Test &test) {
+    preparePlayer();
+    for (uint8_t i = 0; i < 3; ++i) {
+        player.party[i] = player.party[0];
+        player.party[i].attackMask = 7;
+        player.creatureHPs[i] = 50;
+    }
+    auto open = [&]() {
+        menu.clear();
+        dialogMenu.clear();
+        enterBattle();
+        gameState.state = GameState_t::BATTLE;
+        battleSession().setRng({scriptedRng});
+        battleSession().beginWild(4, 1, false, 0);
+        configureMatchup(battleSession(), FireAuthored, SpiritAuthored,
+                         FireAuthored, FireAuthored, 100, 100);
+        battleSession().stateForTest().active[0].attackMask = 7;
+        openWildChoice();
+        test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(0), "fresh battle starts at zero");
+    };
+    auto accept = [&](uint8_t frames, int8_t expected) {
+        BattleFlow::update(MENU_EDGE_A);
+        BattleFlow::update(0);
+        BattleFlow::update(0);
+        for (uint8_t i = 0; i < frames; ++i)
+            BattleFlow::update(i == 31 ? MENU_EDGE_A : 0);
+        test.assert(battleSession().awaitingPlayer(), true, "cursor recall never commits");
+        test.assert(modeState.battle.ui.menu.duelCursor(), expected, "next picker selection");
+    };
+    open();
+    BattleFlow::update(MENU_NAV_RIGHT);
+    accept(68, 1);
+    accept(32, 1);
+    test.assert(battleSession().result().index, uint8_t(1), "same move used on fresh A");
+    BattleFlow::update(MENU_EDGE_B);
+    BattleFlow::update(MENU_EDGE_B);
+    test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(0), "cancel returns to first attack");
+    BattleFlow::update(MENU_NAV_LEFT);
+    BattleFlow::update(MENU_EDGE_A);
+    BattleFlow::update(MENU_NAV_DOWN);
+    accept(68, 0);
+    test.assert(battleSession().state().activeSlot[0], uint8_t(2), "same species swap");
+    battleSession().stateForTest().active[0].hp = 1;
+    BattleFlow::update(MENU_NAV_RIGHT);
+    accept(68, 0);
+    test.assert(battleSession().state().activeSlot[0], uint8_t(0), "same species promotion");
+    BattleFlow::update(MENU_NAV_RIGHT);
+    accept(32, 1);
+    exitBattle();
+    open();
     exitBattle();
     gameState.state = GameState_t::WORLD;
 }
@@ -642,6 +727,39 @@ void duelGatherHitPromotesReserve(Test &test) {
     test.assert(session.state().feedback,
                 static_cast<uint8_t>(duel::Feedback::Gathered),
                 "a non-terminal hit shows the gathered caption");
+}
+
+// Exercise the special-result guards after enough attacks to allow
+// dismissal. A first-round fixture alone would mask a missing guard.
+void duelProtectedRepeatResults(Test &test) {
+    preparePlayer();
+    item::inventoryClear(player.inventory);
+    item::setBattleInventory(&player.inventory);
+    installDrawPairFixture(0, 8, 75);
+    resetGatherRng(74);
+    battle::BattleSession session;
+    session.setRng({scriptedGatherRng});
+    session.beginWild(0, 1, true, 1);
+    auto round = [&](MenuIntentKind kind, uint8_t hp, uint8_t foeHp, uint8_t expected) {
+        configureMatchup(session, SpiritAuthored, SpiritAuthored, SpiritAuthored,
+                         SpiritAuthored, hp, foeHp);
+        test.assert(session.submitIntent({kind, 0}), true, "repeat submits");
+        session.advance(true);
+        test.assert(session.isResultDwell(), false, "A never skips concealment");
+        session.advance();
+        uint8_t frames = 0;
+        while (session.isResultDwell() && frames < 80)
+            session.advance(++frames == 32);
+        test.assert(frames, expected, "only an ordinary repeat can advance");
+    };
+    round(MenuIntentKind::SelectMove, 100, 100, 68);
+    round(MenuIntentKind::SelectMove, 100, 100, 32);
+    round(MenuIntentKind::Gather, 100, 100, 68);
+    test.assert(lureCount(8), uint8_t(1), "gather grants once");
+    round(MenuIntentKind::SelectMove, 1, 100, 68);
+    test.assert(session.awaitingPlayer(), true, "faint promotes a reserve");
+    round(MenuIntentKind::SelectMove, 100, 1, 68);
+    test.assert(session.exitReady(), true, "terminal result finishes in full");
 }
 
 // A surviving hit grants exactly one lure and the battle continues (no
@@ -1409,6 +1527,7 @@ void duelGatherMissFlowNoGrant(Test &test) {
     settleToChoiceFlow();
     test.assert(battleSession().awaitingPlayer(), true,
                 "the battle continues after a miss");
+    test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(0), "GATHER resets cursor");
     test.assert(static_cast<uint8_t>(battleSession().result().gatherAttempt),
                 static_cast<uint8_t>(battle::GatherAttempt::Miss),
                 "the flow round reports the miss attempt");
@@ -2900,6 +3019,7 @@ void duelItemPageFlow(Test &test) {
         BattleFlow::update(0);
     test.assert(battleSession().awaitingPlayer(), true,
                 "the item round returns to a fresh choice");
+    test.assert(modeState.battle.ui.menu.duelCursor(), int8_t(0), "ITEMS resets cursor");
     BattleFlow::update(MENU_EDGE_A); // cursor 0 is the attack cell
     test.assert(battleSession().awaitingPlayer(), false,
                 "the pick row still attacks after the bag round");
@@ -2954,6 +3074,14 @@ inline void DuelSessionIntegrationSuite(TestRunner &runner) {    using namespace
     Test flow("duelConcealAndDwellFlow");
     duelConcealAndDwellFlow(flow);
     suite.addTest(flow);
+
+    Test protectedResults("duelProtectedRepeatResults");
+    duelProtectedRepeatResults(protectedResults);
+    suite.addTest(protectedResults);
+
+    Test recall("duelRepeatCursor");
+    duelRepeatCursor(recall);
+    suite.addTest(recall);
 
     Test entries("duelEntryFlagsConsumedSameFrame");
     duelEntryFlagsConsumedSameFrame(entries);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string.h>
+#include <cstdio>
 
 #include "test.hpp"
 #include "src/FXDataFake.hpp"
@@ -12,6 +13,7 @@
 #include "../src/globals.hpp"
 #include "../src/item/Inventory.hpp"
 #include "../src/item/ItemIds.hpp"
+#include "../src/lib/CreatureLabel.hpp"
 #include "../src/lib/FxReadCounter.hpp"
 #include "../src/lib/ReadData.hpp"
 #include "../src/save/Compaction.hpp"
@@ -74,6 +76,41 @@ bool frameInk(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1) {
     return false;
 }
 
+// Map just the two packed frames for this species into the host FX window.
+// Calculate the offset independently of the firmware's address helper.
+struct LabelFixture {
+    uint24_t base = fxDataFake::dataBase;
+    uint8_t backup[160];
+    bool loaded = false;
+
+    explicit LabelFixture(uint8_t id) {
+        memcpy(backup, fxDataFake::dataBytes, sizeof(backup));
+        fxDataFake::dataBase = creatureLabels + id * 160;
+        if (auto *file = std::fopen("fxdata/generated/creatureLabels.bin", "rb")) {
+            loaded = !std::fseek(file, id * 160, SEEK_SET) &&
+                     std::fread(fxDataFake::dataBytes, 1, 160, file) == 160;
+            std::fclose(file);
+        }
+    }
+
+    ~LabelFixture() {
+        fxDataFake::dataBase = base;
+        memcpy(fxDataFake::dataBytes, backup, sizeof(backup));
+    }
+
+    bool matches(uint8_t x, uint8_t y, bool selected) const {
+        if (!loaded) return false;
+        const auto *pixels = fxDataFake::dataBytes + (selected ? 80 : 0);
+        for (uint8_t col = 0; col < 80; ++col) {
+            for (uint8_t bit = 0; bit < 8; ++bit) {
+                const bool expected = (pixels[col] >> bit) & 1;
+                if (frameInk(x + col, y + bit, x + col, y + bit) != expected) return false;
+            }
+        }
+        return true;
+    }
+};
+
 uint32_t frameSum() {
     uint32_t sum = 0;
     for (uint16_t i = 0; i < 1024; ++i) sum += Arduboy2Base::sBuffer[i];
@@ -81,15 +118,12 @@ uint32_t frameSum() {
 }
 
 // Fill one cache row the way a store record resolves: stable slot, species,
-// exp-derived level, name address and width capped at the 80 px cell.
+// and exp-derived level. Species IDs select fixed-width label rasters.
 void setRow(CollectionMenu &m, uint8_t row, uint8_t slot, uint8_t id,
             uint16_t exp) {
     m.rowSlot[row] = slot;
     m.rowId[row] = id;
     m.rowLevel[row] = levelFromExp(exp);
-    const uint8_t width = readCreatureNameWidth(id);
-    m.rowWidth[row] = width > 80 ? 80 : width;
-    m.rowName[row] = readCreatureNameAddress(id);
 }
 
 SaveStep save(SaveFile &state) {
@@ -103,11 +137,13 @@ SaveStep save(SaveFile &state) {
 
 // jp8.11.8: four-row stable-slot collection view plus the field
 // root menu. The suite proves occupancy/tombstone/duplicate/slot127/full128
-// ordering, transition-only name reads and the root/page/cancel state machine.
+// ordering, lookup-free name drawing and the root/page/cancel state machine.
 void CollectionMenuTest(TestSuite &suite) {
     using namespace collection_menu_test_detail;
     Test test(__func__);
     CollectionMenu menu = {};
+    // Match collectionMenuOpenStorage. collectionMenuOpen only loads rows.
+    menu.page = static_cast<uint8_t>(CollectionPage::List);
 
     // Empty store: no rows, no cached facts, no metadata lookup.
     flashFakeReset();
@@ -151,17 +187,22 @@ void CollectionMenuTest(TestSuite &suite) {
                 "duplicate row keeps the same species, not deduped");
     test.assert(menu.rowLevel[0], levelFromExp(27), "first row derives level from exp");
     test.assert(menu.rowLevel[1], levelFromExp(125), "duplicate derives its own level");
-    test.assert(menu.rowWidth[0], static_cast<uint8_t>(60), "cached name width");
-    test.assert(menu.rowName[0], static_cast<uint24_t>(0x10003),
-                "cached name address");
+    test.assert(CreatureLabel::width, uint8_t(80), "fixed label width");
+    test.assert(CreatureLabel::address(menu.rowId[0]), creatureLabels + 3 * 160,
+                "two label frames per species");
     test.assert(menu.rowParty, static_cast<uint8_t>(0b01),
                 "only the assigned stable slot shows the party marker");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(2),
-                "open resolves only the two occupied visible names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "duplicate rows need no metadata");
     const uint8_t duplicateReads = FxReadCounter::count();
-    drawCollectionMenu(menu);
+    {
+        LabelFixture label(3);
+        drawCollectionMenu(menu);
+        test.assert(label.matches(8, 12, true), true, "selected duplicate uses inverse label");
+        test.assert(label.matches(8, 24, false), true, "other duplicate uses normal label");
+    }
     test.assert(FxReadCounter::count(), duplicateReads,
-                "draw reads cached names only");
+                "draw uses direct labels");
     collectionMenuMove(menu, 1);
     test.assert(menu.view.cursor, static_cast<uint8_t>(1), "move advances selection");
     test.assert(FxReadCounter::count(), duplicateReads,
@@ -251,10 +292,13 @@ void CollectionMenuTest(TestSuite &suite) {
         press(INVENTORY_MENU_B);
         for (uint8_t i = 0; i < questPagesCount; ++i) startQuest(i);
         press(INVENTORY_MENU_RIGHT);
+        test.assert(render(), first + 3UL * 1024, "skip completed starter on entry");
         press(INVENTORY_MENU_RIGHT);
-        test.assert(render(), first + 12UL * 1024, "jump ten quest entries");
+        test.assert(render(), first + 13UL * 1024, "jump ten from first unfinished quest");
         press(INVENTORY_MENU_LEFT);
-        test.assert(render(), first + 2UL * 1024, "jump back to first quest");
+        test.assert(render(), first + 3UL * 1024, "jump back to first unfinished quest");
+        press(INVENTORY_MENU_UP);
+        test.assert(render(), first + 2UL * 1024, "completed starter still accessible");
         for (uint8_t i = 0; i < (questPagesCount + 9) / 10; ++i) press(INVENTORY_MENU_RIGHT);
         test.assert(render(), first + (lastFrame + 7) * 1024, "jump clamps at last quest");
         press(INVENTORY_MENU_DOWN);
@@ -329,15 +373,15 @@ void CollectionMenuTest(TestSuite &suite) {
     collectionMenuOpen(menu);
     test.assert(menu.view.itemCount, static_cast<uint8_t>(8), "eight occupied rows");
     test.assert(menu.rowSlot[3], static_cast<uint8_t>(3), "first window ends at slot 3");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4),
-                "open resolves four visible names once");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "four rows need no name lookups");
     collectionMenuMove(menu, 100);
     test.assert(menu.view.cursor, static_cast<uint8_t>(7), "down clamps at the last row");
     test.assert(menu.view.windowStart, static_cast<uint8_t>(4), "end window holds four rows");
     test.assert(menu.rowSlot[0], static_cast<uint8_t>(4), "scrolled window starts at slot 4");
     test.assert(menu.rowSlot[3], static_cast<uint8_t>(7), "scrolled window ends at slot 7");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
-                "scroll resolves only the shifted window");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "scroll needs no name lookups");
     test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(7),
                 "scrolled selection is the stable slot");
     collectionMenuMove(menu, 1);
@@ -346,8 +390,8 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(menu.view.cursor, static_cast<uint8_t>(0), "up clamps at the first row");
     test.assert(menu.view.windowStart, static_cast<uint8_t>(0), "window returns to the start");
     test.assert(menu.rowSlot[0], static_cast<uint8_t>(0), "scroll back refreshes row 0");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(12),
-                "scroll back refreshes one window");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "reverse scroll needs no lookups");
     collectionMenuMove(menu, -1);
     test.assert(menu.view.cursor, static_cast<uint8_t>(0), "up at the start does not wrap");
 
@@ -357,10 +401,11 @@ void CollectionMenuTest(TestSuite &suite) {
     FxReadCounter::resetFrame();
     collectionMenuOpen(menu);
     test.assert(menu.view.itemCount, static_cast<uint8_t>(1), "slot 127 is listed");
+    collectionMenuMove(menu, 10);
     test.assert(menu.rowSlot[0], static_cast<uint8_t>(127), "slot 127 keeps its stable identity");
     test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(127),
                 "slot 127 selection stays 127");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(1), "one visible name resolved");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0), "last slot needs no lookup");
 
     // Full 128-slot collection: ascending stable order, slot 127 selectable.
     flashFakeReset();
@@ -382,8 +427,8 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(menu.view.itemCount, static_cast<uint8_t>(128), "full collection lists 128 rows");
     test.assert(menu.rowSlot[0], static_cast<uint8_t>(0), "full window starts at slot 0");
     test.assert(menu.rowSlot[3], static_cast<uint8_t>(3), "full window holds slots 0..3");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(4),
-                "full open resolves only four names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "full open needs no metadata");
     collectionMenuMove(menu, 127);
     test.assert(menu.view.cursor, static_cast<uint8_t>(127), "full collection reaches the last row");
     test.assert(menu.view.windowStart, static_cast<uint8_t>(124), "last window starts at row 124");
@@ -391,10 +436,10 @@ void CollectionMenuTest(TestSuite &suite) {
     test.assert(menu.rowSlot[3], static_cast<uint8_t>(127), "window ends at slot 127");
     test.assert(collectionMenuSelect(menu), static_cast<uint8_t>(127),
                 "last selection is the real slot 127");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
-                "full scroll refreshes one window");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "full scroll needs no metadata");
     drawCollectionMenu(menu);
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(8),
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "full page draw performs no metadata lookup");
 
     FxReadCounter::resetFrame();
@@ -409,7 +454,18 @@ void CollectionMenuTest(TestSuite &suite) {
     CollectionMenu sections = {};
     sections.page = uint8_t(CollectionPage::Sections);
     sections.rootCursor = 2;
+    const uint8_t saved = worldProgress().species[63];
+    worldProgress().species[63] &= 0x7f;
+    recordSeen(127);
     drawCollectionMenu(sections);
+    test.assert(fxDataFake::lastDataAddress, lurePages + 4UL * 1024, "127 owned and one seen has no note");
+    worldProgress().species[63] = saved;
+    drawCollectionMenu(sections);
+    test.assert(fxDataFake::lastDataAddress, lurePages + 857UL * 1024, "128 owned unlocks the guide note");
+    test.assert(fxDataFake::lastDataLength, size_t(128), "one strip for the guide note");
+    sections.feedback = 1;
+    drawCollectionMenu(sections);
+    test.assert(fxDataFake::lastDataAddress, lurePages + 857UL * 1024, "note remains on lure selection");
     test.assert(frameInk(90, 18, 92, 22), true, "three-digit OWNED count is visible");
     test.assert(frameInk(124, 27, 124, 31), true, "all 128 species fill the progress bar");
 
@@ -590,17 +646,17 @@ void CollectionMenuTest(TestSuite &suite) {
     // Steady world frames on the open collection page perform no lookups.
     FxReadCounter::resetFrame();
     collectionMenuOpenStorage();
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
-                "opening the list resolves only its one visible name");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "single row needs no name lookup");
     for (uint8_t frame = 0; frame < 3; ++frame) {
         test.assert(collectionMenuWorldInput(0, false, LureZone::inventory()), true,
                     "open list owns every steady frame");
     }
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
                 "steady world frames resolve no names");
     collectionMenuWorldDraw(LureZone::inventory());
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(1),
-                "steady world draw reads only cached names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "steady world draw uses direct labels");
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory());
     item::inventoryClear(LureZone::inventory());
@@ -898,7 +954,7 @@ void BoxToPartyReplacementTest(TestSuite &suite) {
     suite.addTest(test);
 }
 
-// Fourth party-page row releases a non-party stable slot. Release is journaled,
+// Deliberate release of a non-party stable slot is journaled,
 // leaves the species' owned history intact and makes the exact slot reusable.
 void CollectionReleaseTest(TestSuite &suite) {
     using namespace collection_menu_test_detail;
@@ -912,43 +968,81 @@ void CollectionReleaseTest(TestSuite &suite) {
     StoreRecord duplicate = creature(3, 27);
     test.assert(storeAdd(protectedMember, partySlot), true, "party member added");
     test.assert(storeAdd(duplicate, duplicateA), true, "first duplicate added");
-    duplicate.exp = 125;
+    duplicate.hpEncoded = 2; // same species and level, one HP left
     test.assert(storeAdd(duplicate, duplicateB), true, "second duplicate added");
     test.assert(storeAssign(0, partySlot, fullHP(protectedMember)), true,
                 "first instance assigned to party");
     party.party[0].load(protectedMember);
     party.creatureHPs[0] = fullHP(protectedMember);
 
-    // The release row cannot remove any currently assigned party instance.
-    chooseSlot(partySlot, 3);
-    test.assert(collectionMenuWorldChoice().partySlot, static_cast<uint8_t>(4),
-                "fourth row carries the release choice");
-    test.assert(collectionMenuWorldApplyChoice(party), true,
-                "protected release choice is consumed");
-    test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
-                static_cast<uint8_t>(CollectionFeedback::InParty),
-                "party member release is refused");
-    test.assert(storePartySlot(0), partySlot, "refusal keeps party assignment");
-    StoreRecord record = {};
-    test.assert(storeRead(partySlot, record), true, "protected record remains readable");
-    test.assert(record.id, protectedMember.id, "refusal keeps protected record");
-
-    // B from the fourth row returns to the list and publishes no choice.
+    auto press = [](uint8_t key) {
+        collectionMenuWorldInput(key, false, LureZone::inventory());
+    };
     closeWorldMenu();
     collectionMenuOpenStorage();
-    for (uint8_t row = 0; row < duplicateB; ++row)
-        collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
-    for (uint8_t row = 0; row < 3; ++row)
-        collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
-    test.assert(collectionMenuWorldInput(INVENTORY_MENU_B, false, LureZone::inventory()), true,
-                "B cancels release confirmation");
-    test.assert(collectionMenuWorldPage(), CollectionPage::List,
-                "cancel returns to collection list");
-    test.assert(collectionMenuWorldChoice().slot, static_cast<uint8_t>(255),
-                "cancel publishes no release choice");
-    test.assert(storeRead(duplicateB, record), true, "cancelled duplicate remains readable");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Party, "party release blocked");
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldApplyChoice(party), true, "assigned member choice consumed");
+    test.assert(collectionMenuWorldFeedback(), CollectionFeedback::InParty, "party protected");
+    test.assert(storePartySlot(0), partySlot, "refusal keeps party assignment");
+
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_RIGHT);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Release, "separate release panel");
+    FxReadCounter::resetFrame();
+    {
+        LabelFixture label(3);
+        collectionMenuWorldDraw(LureZone::inventory());
+        test.assert(label.matches(32, 4, false), true, "release header uses the incoming label");
+    }
+    test.assert(frameInk(28, 33, 30, 37), true, "healthy duplicate shows two-digit HP");
+    test.assert(frameInk(88, 33, 90, 37), true, "stable number on panel");
+    test.assert(FxReadCounter::count(), uint8_t(0), "steady panel uses cached HP");
+    press(INVENTORY_MENU_UP | INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::Release, "single chord cannot release");
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::List, "default A cancels");
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(255), "default publishes nothing");
+    press(INVENTORY_MENU_DOWN);
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_RIGHT);
+    collectionMenuWorldDraw(LureZone::inventory());
+    test.assert(frameInk(24, 33, 26, 37), true, "wounded duplicate shows HP");
+    test.assert(frameInk(28, 33, 30, 37), false, "one HP distinguishes duplicate");
+    press(INVENTORY_MENU_UP);
+    press(INVENTORY_MENU_B);
+    test.assert(collectionMenuWorldPage(), CollectionPage::List, "B cancels armed release");
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(255), "B leaves spare untouched");
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_RIGHT);
+    press(INVENTORY_MENU_UP);
+    press(INVENTORY_MENU_B | INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldPage(), CollectionPage::List, "B overrides armed A");
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(255), "cancel publishes nothing");
+    StoreRecord record = {};
+    test.assert(storeRead(duplicateB, record), true, "cancelled duplicate readable");
     test.assert(record.id, duplicate.id, "cancel leaves duplicate intact");
+
+    auto releaseLast = [&]() {
+        closeWorldMenu();
+        collectionMenuOpenStorage();
+        for (uint8_t i = 0; i < 13; ++i) press(INVENTORY_MENU_RIGHT);
+        press(INVENTORY_MENU_LEFT);
+        press(INVENTORY_MENU_A);
+        press(INVENTORY_MENU_A);
+        test.assert(collectionMenuWorldChoice().slot, uint8_t(117), "left jumps ten rows");
+        collectionMenuOpenStorage();
+        for (uint8_t i = 0; i < 13; ++i) press(INVENTORY_MENU_RIGHT);
+        press(INVENTORY_MENU_A);
+        press(INVENTORY_MENU_RIGHT);
+        test.assert(collectionMenuWorldPage(), CollectionPage::Release, "confirm last spare");
+        press(INVENTORY_MENU_UP);
+        press(INVENTORY_MENU_A);
+        test.assert(collectionMenuWorldChoice().partySlot, uint8_t(4), "confirmed release");
+    };
 
     // Fill the store to capacity, then release the duplicate at slot 127.
     // The other copy remains and species history is still OWNED after save/load.
@@ -959,6 +1053,14 @@ void CollectionReleaseTest(TestSuite &suite) {
         uint8_t slot = 255;
         test.assert(storeAdd(fill, slot), true, "full fixture add");
         test.assert(slot, i, "full fixture stable slot");
+        if (i == 3 || i == 4 || i == 119) {
+            collectionMenuOpenStorage();
+            for (uint8_t jump = 0; jump < 12; ++jump) press(INVENTORY_MENU_RIGHT);
+            press(INVENTORY_MENU_A);
+            press(INVENTORY_MENU_A);
+            test.assert(collectionMenuWorldChoice().slot, i, "jump clamps at last slot");
+            closeWorldMenu();
+        }
         if ((i & 15) == 15) {
             state.progress = worldProgress();
             test.assert(save(state), SaveStep::Done, "full fixture checkpoint");
@@ -979,7 +1081,7 @@ void CollectionReleaseTest(TestSuite &suite) {
     test.assert(speciesStatus(3), static_cast<uint8_t>('O'),
                 "duplicate species is owned before release");
     const uint16_t beforeRelease = journalCount();
-    chooseSlot(duplicateB, 3);
+    releaseLast();
     test.assert(collectionMenuWorldChoice().slot, duplicateB,
                 "release targets the duplicate's stable slot");
     test.assert(collectionMenuWorldApplyChoice(party), true, "release choice consumed");
@@ -995,6 +1097,10 @@ void CollectionReleaseTest(TestSuite &suite) {
     test.assert(speciesStatus(3), static_cast<uint8_t>('O'),
                 "release preserves owned history");
 
+    press(INVENTORY_MENU_A);
+    press(INVENTORY_MENU_A);
+    test.assert(collectionMenuWorldChoice().slot, uint8_t(126), "previous row after last release");
+    closeWorldMenu();
     state.progress = worldProgress();
     SaveFile loaded = snapshot();
     test.assert(save(state), SaveStep::Done, "save commits released slot and history");
@@ -1012,6 +1118,14 @@ void CollectionReleaseTest(TestSuite &suite) {
 
     // BuoyBud occupies stable slot 91 in this scrolled fixture. Repeated DOWN
     // must stop on the third party member without exposing the release row.
+    for (uint8_t slot : {67, 91, 104, 116}) {
+        collectionMenuOpenStorage();
+        for (uint8_t i = 0; i < slot; ++i) press(INVENTORY_MENU_DOWN);
+        press(INVENTORY_MENU_A);
+        press(INVENTORY_MENU_RIGHT);
+        test.assert(collectionMenuWorldPage(), CollectionPage::Party, "quest companion protected");
+        closeWorldMenu();
+    }
     chooseSlot(91, 4);
     test.assert(collectionMenuWorldChoice().slot, uint8_t(91), "selected BuoyBud");
     test.assert(collectionMenuWorldChoice().partySlot, uint8_t(3),
@@ -1026,7 +1140,7 @@ void CollectionReleaseTest(TestSuite &suite) {
     while (journalLength() < JOURNAL_CAPACITY && storeWrite(recoveredSlot, reused)) {}
     test.assert(journalLength(), JOURNAL_CAPACITY, "fill journal on one stable slot");
     const uint16_t fullJournal = journalCount();
-    chooseSlot(recoveredSlot, 3);
+    releaseLast();
     test.assert(collectionMenuWorldApplyChoice(party), true,
                 "full-journal release choice consumed");
     test.assert(static_cast<uint8_t>(collectionMenuWorldFeedback()),
@@ -1076,8 +1190,8 @@ void PartyPickerRowsTest(TestSuite &suite) {
     FxReadCounter::resetFrame();
     collectionMenuOpenStorage();
     test.assert(collectionMenuWorldPage(), CollectionPage::List, "picker list opens");
-    test.assert(FxReadCounter::count(), static_cast<uint8_t>(3),
-                "list open resolves three visible names");
+    test.assert(FxReadCounter::count(), static_cast<uint8_t>(0),
+                "three visible rows need no lookups");
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     FxReadCounter::resetFrame();
@@ -1088,7 +1202,11 @@ void PartyPickerRowsTest(TestSuite &suite) {
     test.assert(collectionMenuWorldChoice().slot, static_cast<uint8_t>(255),
                 "no choice before confirming on the party page");
 
-    collectionMenuWorldDraw(LureZone::inventory());
+    {
+        LabelFixture label(2);
+        collectionMenuWorldDraw(LureZone::inventory());
+        test.assert(label.matches(32, 4, false), true, "swap header uses the incoming label");
+    }
     test.assert(frameInk(114, 5, 117, 9), true, "incoming level is in the header");
     test.assert(frameInk(109, 33, 116, 37), true, "second duplicate shows its level");
     test.assert(frameInk(89, 41, 100, 45), true, "second duplicate shows live HP");
@@ -1127,6 +1245,7 @@ void PartyPickerRowsTest(TestSuite &suite) {
     // Confirm into the vacant third slot and apply: marks rebuild in place.
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());
+    collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, LureZone::inventory());
     collectionMenuWorldInput(INVENTORY_MENU_A, false, LureZone::inventory());

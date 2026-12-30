@@ -170,7 +170,8 @@ void test_market_arena(FxTest &test) {
         const uint8_t flags = floor == 1 ? 0x10 : floor == 2 ? 0x30 : 0x70;
         test.expectEqIdx(gameState.state == GameState_t::ARENA &&
                          !tower::battleActive() && player.coins == coins &&
-                         gameState.flags[1] == flags && !gameState.flags[0],
+                         gameState.flags[1] == flags && !gameState.flags[0] &&
+                         gameState.flags[2] == (floor >= 5 ? 8 : 0),
                          true, F("first clears only"), floor);
         tower::update(floor == 6 ? MENU_EDGE_B : RIGHT_BUTTON);
     }
@@ -182,7 +183,7 @@ void test_market_arena(FxTest &test) {
     memset(saveState.flags, 0, sizeof(saveState.flags));
     gameState.playerLocation = 0;
     test.expectEq(SaveController::load() && atCounter() &&
-                  player.coins == 110 && gameState.flags[1] == 0x70 &&
+                  player.coins == 110 && gameState.flags[1] == 0x70 && gameState.flags[2] == 8 &&
                   memcmp(original, &player, PARTY_BYTES) == 0,
                   true, F("reload own party and prizes"));
     test.expectEq(enterCounter(), true, F("repeat lobby"));

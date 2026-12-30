@@ -240,9 +240,10 @@ test('pinned label widths match authored text and source constants', () => {
   assert.deepEqual([0, 1, 2, 3].map((row) =>
     Number(collectionRows[1]) + row * Number(collectionRows[2])), [12, 24, 36, 48],
     'collection row positions from the stepped loop');
-  assert.match(collection, /constexpr uint8_t kNameMaxWidth = 80;/);
-  assert.match(collection, /fillRectInBounds\(8, y, kNameMaxWidth, 8, WHITE\)/);
-  assert.match(collection, /FRAME\(selected\)/);
+  const names = read('src/lib/CreatureLabel.hpp');
+  assert.match(names, /constexpr uint8_t width = 80;/);
+  assert.match(collection, /drawText\(8, y, CreatureLabel::address\(m\.rowId\[row\]\), CreatureLabel::width, FRAME\(selected\)\);/);
+  assert.doesNotMatch(collection, /fillRectInBounds\(8, y,/);
   assert.match(collection, /kRootItems = 4;/);
   assert.match(collection, /drawMenuFrame\(lurePages,\s*m.rootCursor \+ \(audio::isMuted\(\) \? 851 : 0\)\)/);
   assert.match(collection, /drawMenuFrame\(menuPages, m.feedback\)/);
@@ -269,7 +270,7 @@ test('pinned label widths match authored text and source constants', () => {
   assert.ok(!read('src/engine/world/World.cpp').includes('lureTextBetaComplete'),
     'native ending message is gone from World.cpp (packet .16)');
   const gatherHint = authored('LureText.lureTextIntroGather');
-  assert.equal(gatherHint, 'GATHER in battles.');
+  assert.equal(gatherHint, 'Wild: B for GATHER');
   assert.equal(textWidth(gatherHint), 95, 'hint fits the empty lure picker');
   assert.doesNotMatch(read('src/engine/world/World.cpp'),
     /lureTextGathered|lureTextFull/);
@@ -459,18 +460,42 @@ test('station DRAW and confirmation labels start at the raw cart address', () =>
   assert.equal(drawText(full, 'LureText.lureTextFull', 0, 56), 45);
   assert.ok(lit(full, 0, 56, 45, 8) > 0, 'refusal replaces the station footer');
   assert.equal(lit(full, 0, 36, 128, 8), 0, 'refusal leaves the third row clear');
-  const extra = ['A KEEP', '1 LURE             B BACK', 'Pearl: Bell > EchoPearl'];
+  const extra = ['A KEEP IN COLLECTION', '1 LURE  BAG   LV   B BACK', 'Pearl: Bell > EchoPearl'];
   for (let i = 0; i < 23; i++) {
     const name = itemLabels[12 + i % 10];
-    const label = i < 10 ? `A KEEP  > DRAW ${name}` :
-      i < 20 ? `A DRAW ${name}   B BACK` : extra[i - 20];
+    const label = i < 10 ? `A KEEP RIGHT DRAW ${name}` :
+      i < 20 ? `A GET ${name}  NO KEEP` : extra[i - 20];
     const actual = frame0(), expected = frame0();
     blit(actual, 0, 56, 128, 8, addressOf('lureDrawLabels'), i);
-    drawLabel(expected, 0, 57, label);
+    if (i < 10) {
+      drawLabel(expected, 0, 57, 'A KEEP');
+      drawLabel(expected, 34, 57, 'RIGHT');
+      drawLabel(expected, 61, 57, 'DRAW');
+      drawLabel(expected, 83, 57, name);
+    } else drawLabel(expected, 0, 57, label);
     assert.deepEqual(actual, expected, `station footer ${i} ${label}`);
   }
-  assert.match(view, /Blit::draw\(0, 56, 128, 8, lureDrawLabels,\s*FRAME\(frame\)/,
+  assert.match(view, /drawText\(0, 56, lureDrawLabels, 128, frame\)/,
     'raw station footers have no image header');
+});
+
+test('visitor marks use the journal eye and check, leaving stock and level slots clear', () => {
+  const base = addressOf('lureDrawLabels');
+  const header = frame0();
+  blit(header, 0, 0, 128, 8, base, 21);
+  for (const x of [56, 81]) assert.equal(lit(header, x, 1, 8, 5), 0);
+  for (const [index, label, icon] of [
+    [0, 'SEEN', [0, 0x3c, 0x42, 0x99, 0x99, 0x42, 0x3c, 0]],
+    [1, 'OWNED', [0, 1, 3, 0x86, 0xcc, 0x78, 0x30, 0]],
+  ]) {
+    const expected = frame0(), actual = frame0();
+    blit(actual, 88, 48, 40, 8, base + 23 * 128, index);
+    drawLabel(expected, 99, 49, label);
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 8; x++)
+        expected[(48 + y) * WIDTH + 88 + x] = (icon[y] >> (7 - x)) & 1;
+    assert.deepEqual(actual, expected, label);
+  }
 });
 
 function menuFrame(symbol, index) {
@@ -528,20 +553,23 @@ test('packed root cursor, collection feedback, compendium and party backdrops', 
   assert.ok(8 + textWidth(longestName) <= 88, 'longest name fits the 80-px cell');
 });
 
-test('save status removed and duel caption geometry', () => {
-  const save = read('src/save/SaveController.cpp');
-  const tables = [...save.matchAll(
-    /static const uint8_t (saving|failedText)\[6\]\[5\] PROGMEM = \{([\s\S]*?)\n    \};/g)];
-  assert.equal(tables.length, 0, 'no save status glyph tables remain in the bare firmware');
-  assert.doesNotMatch(save, /Blit::fillRect\(34 \+ \(glyph \* 10\) \+ \(column \* 2\),/,
-    'the status glyph drawing loop is removed');
-  assert.doesNotMatch(save, /27 \+ \(row \* 2\), 2, 2, BLACK\);/,
-    'the status glyph scaling loop is removed');
-  assert.match(save, /void drawStatus\(\)\n\{\n\}/,
-    'the SAVING render hook stays as a no-op');
+test('save transition screens share the menu art after both slot labels', () => {
+  const base = addressOf('menuPages') + 50;
+  for (const [page, title, hint] of [
+    [6, 'SAVING', 'KEEP POWER ON'],
+    [7, 'SAVED', 'PROGRESS STORED'],
+  ]) {
+    const expected = frame0(), actual = frame0();
+    drawLabel(expected, Math.floor((WIDTH - title.length * GLYPH) / 2), 22, title);
+    for (let y = 17; y < 32; ++y)
+      for (let x = 27; x < 101; ++x) expected[y * WIDTH + x] ^= 1;
+    drawLabel(expected, Math.floor((WIDTH - hint.length * GLYPH) / 2), 39, hint);
+    blit(actual, 0, 0, WIDTH, HEIGHT, base, page);
+    assert.deepEqual(actual, expected, title);
+  }
+});
 
-  // The duel caption geometry is unchanged: the status removal never touches
-  // the battle caption path, whose glyph run starts at the pinned x34.
+test('duel caption geometry', () => {
   const frame = frame0();
   for (let glyph = 0; glyph < 6; glyph++)
     for (let row = 0; row < 5; row++)
@@ -555,9 +583,27 @@ test('save status removed and duel caption geometry', () => {
   assert.equal(bounds.y1, 36, 'glyph run ends above the message baseline');
 });
 
+test('all 128 list labels match the authored name rasters with selected padding', () => {
+  const base = addressOf('creatureLabels');
+  assert.equal(addressOf('worldTreasure') - base, 128 * 160);
+  for (let id = 0; id < 128; ++id) {
+    const name = authored(`CreatureNames.creature${id}`);
+    const width = textWidth(name);
+    assert.ok(width <= 80, name);
+    const original = addressOf('creature' + id);
+    for (let selected = 0; selected < 2; ++selected) {
+      const start = base + id * 160 + selected * 80;
+      const expected = Buffer.alloc(80, selected ? 255 : 0);
+      fx.copy(expected, 0, original + selected * width, original + (selected + 1) * width);
+      assert.deepEqual(fx.subarray(start, start + 80), expected, name + ' frame ' + selected);
+    }
+  }
+});
+
 test('field previews match every front sprite, name and choice in the packed cart', () => {
   const roster = JSON.parse(read('data/json/creatures.json'));
-  for (const [id, {name}] of roster.entries()) {
+  for (const id of roster.keys()) {
+    const name = authored(`CreatureNames.creature${id}`);
     const expected = frame0();
     drawLabel(expected, 64 - Math.floor(5 * name.length / 2), 1, name);
     drawLabel(expected, 55, 21, 'KEEP THIS ONE?');

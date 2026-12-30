@@ -10,6 +10,7 @@
 #include "../../save/Compaction.hpp"
 #include "../../creature/LevelCurve.hpp"
 #include "../../lib/ReadData.hpp"
+#include "../../lib/CreatureLabel.hpp"
 #include "../../item/ItemNames.hpp"
 #include "../../lib/FxRead.hpp"
 #include "../../fxdata.h"
@@ -54,7 +55,6 @@ uint8_t gOfferLure = 0;
 uint8_t gOfferCursor = 0;
 uint8_t gOfferCount = LureZone::BOX_OFFER_CHOICES;
 uint8_t gOfferSpecies[4];
-uint24_t gOfferName[4];
 uint8_t gOfferRoute = LureStation::NO_ROUTE;
 uint8_t gOfferDrawCursor = 0xFF;
 uint8_t gOfferDrawReward = 0xFF;
@@ -223,7 +223,7 @@ static StoreAddResult addRecruit(uint8_t species, uint8_t level,
     return result;
 }
 
-bool grantCompanion(uint8_t species) {
+__attribute__((noinline)) bool grantCompanion(uint8_t species) {
     StoreRecord record;
     uint8_t slot;
     return addRecruit(species, 5, record, slot) == StoreAddResult::Stored;
@@ -254,7 +254,7 @@ BoxResult boxCommit(BoxOffer offer, uint8_t &slotOut) {
         LureStation::routeData(gOfferRoute, route);
         species = route[choice];
         if (species == 0xFF) return BoxResult::InvalidOffer;
-        readBytes(Rewards::offerLevel, &offerLevel, 1);
+        offerLevel = worldOverlayRows.field.level;
     } else {
         uint8_t offers[BOX_OFFER_GROUPS * BOX_OFFER_CHOICES + 1];
         readBytes(Rewards::offerSpecies, offers, sizeof(offers));
@@ -322,19 +322,11 @@ void closePicker() {
 // P10: cache the three offers for the cursor lure. The group is derived
 // from the selected lure (type + 1; P09 groups 1..4). Each preview entry
 // resets the box session (boxReset below; openPicker also resets). The
-// offer bytes and the three species
-// names are the only FX reads, declared at this transition. The name-cache
-// step is one shared noinline body: the loop must not unroll three copies
-// of the indexed24 lookup into pickerInput (measured 468B for enterOffers).
+// offer bytes include the IDs needed for both label and portrait rasters.
 namespace {
 
-__attribute__((noinline)) void cacheOfferNames() {
-    uint24_t *name = gOfferName;
-    for (uint8_t i = 0; i < gOfferCount; ++i) {
-        const uint8_t id = gOfferSpecies[i];
-        recordSeen(id);
-        *name++ = readCreatureNameAddress(id);
-    }
+void markOffersSeen() {
+    for (uint8_t i = 0; i < gOfferCount; ++i) recordSeen(gOfferSpecies[i]);
 }
 
 __attribute__((noinline)) uint8_t selectedLureId() {
@@ -354,8 +346,8 @@ void loadOffers(uint8_t group) {
     readBytes(Rewards::offerSpecies +
                   static_cast<uint8_t>(group * BOX_OFFER_CHOICES),
               gOfferSpecies, BOX_OFFER_CHOICES);
-    cacheOfferNames();
-    FxReadCounter::transitionExact(4);
+    markOffersSeen();
+    FxReadCounter::transitionExact(1);
 }
 
 void enterOffers() {
@@ -420,12 +412,15 @@ bool openStationOffers(uint8_t row, uint8_t site, uint8_t lureId) {
             FxReadCounter::transitionCurrent();
             return false;
         }
+        // Share the field preview's level byte. The bait picker is done
+        // and the displayed value also drives KEEP.
+        readBytes(Rewards::offerLevel, &worldOverlayRows.field.level, 1);
         gStationRow = row;
         gOfferRoute = routeIndex;
         gOfferDrawCursor = route[3];
         gOfferDrawReward = route[4];
     }
-    cacheOfferNames();
+    markOffersSeen();
     gStationSite = site;
     gBoxPage = static_cast<uint8_t>(BoxPage::Offers);
     FxReadCounter::transitionCurrent();
@@ -513,18 +508,20 @@ bool pickerFeedback() { return false; }
 BoxPage boxPage() { return static_cast<BoxPage>(gBoxPage); }
 
 bool boxOfferRow(uint8_t row, uint8_t &species, uint24_t &name, uint8_t &width) {
-    if (row >= gOfferCount || gOfferName[row] == 0) return false;
-    species = gOfferSpecies[row];
-    name = gOfferName[row];
-    width = readCreatureNameWidth(species);
-    return true;
+    if (row >= gOfferCount) return false;
+    width = CreatureLabel::width;
+    return boxOfferName(row, species, name);
+}
+
+uint8_t boxOfferSpecies(uint8_t row) {
+    return row < sizeof(gOfferSpecies) ? gOfferSpecies[row] : 255;
 }
 
 bool boxOfferName(uint8_t row, uint8_t &species, uint24_t &name) {
-    // The joining cue can still use the fourth card after the field closes.
-    species = gOfferSpecies[row];
-    name = gOfferName[row];
-    return name != 0;
+    species = boxOfferSpecies(row);
+    if (species >= Creature::SPECIES_COUNT) return false;
+    name = CreatureLabel::address(species);
+    return true;
 }
 
 uint8_t boxOfferCursor() { return gOfferCursor; }

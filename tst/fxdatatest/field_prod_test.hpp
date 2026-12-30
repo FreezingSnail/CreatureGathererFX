@@ -12,6 +12,7 @@
 #include <ArduboyFX.h>
 
 #include "fxtest.hpp"
+#include "journey_dialog.hpp"
 #include "generated/field_source_data.hpp"
 #include "flag_operand.hpp"
 #include "src/GameState.hpp"
@@ -240,7 +241,10 @@ bool keepField(uint8_t site, uint8_t choice = 0, bool refusal = false,
     if (!refusal && (LureStation::page() != LureStation::Page::Reveal || !pressA()))
         return false;
     if (!refusal && (collectionMenuWorldPage() != CollectionPage::Joined || !pressA())) return false;
-    return !collectionMenuWorldOpen() && !LureStation::openOverlay() && dialogMenu.peek();
+    // These fixtures have a starter but no Trail victory. The chosen
+    // script gives three storage pages, while either refusal gives two.
+    return !collectionMenuWorldOpen() && !LureStation::openOverlay() &&
+           dismissJourneyPages<pressA>(refusal ? 2 : 3);
 }
 
 // Real regional offers must survive the trip through the collection, party
@@ -383,9 +387,7 @@ void test_crystal_site5_roster(FxTest &test) {
         menuEdge(A_BUTTON); // joining cue -> profile, chosen dialogue stays queued
         ok &= collectionMenuWorldPage() == CollectionPage::Joined && pressA();
         ok &= !LureStation::openOverlay() && !LureStation::active() &&
-              dialogMenu.peek() && dialogMenu.dialogCount == 1;
-        pressA();
-        ok &= !dialogMenu.peek();
+              dismissJourneyPages<pressA>(3);
         test.expectEqIdx(ok, true, F("site5 pick/store"), species);
         ++expectedCount;
     }
@@ -523,9 +525,7 @@ void test_fossil_site6_roster(FxTest &test) {
         menuEdge(A_BUTTON); // joining cue -> profile, chosen dialogue stays queued
         ok &= collectionMenuWorldPage() == CollectionPage::Joined && pressA();
         ok &= !LureStation::openOverlay() && !LureStation::active() &&
-              dialogMenu.peek() && dialogMenu.dialogCount == 1;
-        pressA();
-        ok &= !dialogMenu.peek();
+              dismissJourneyPages<pressA>(3);
         test.expectEqIdx(ok, true, F("site6 pick/store"), species);
         ++expectedCount;
     }
@@ -632,16 +632,13 @@ void test_field_prod(FxTest &test) {
          storeRead(0, catchRecord) && catchRecord.id == 99 &&
          !lureCount(13) && lureCount(sponge) == 2;
     test.expectEq(ok, true, F("second bait spent"));
-    pressA();
     ok = keepField(0, 3) && recordBelongsTo(1, 0, 4) && storeRead(1, catchRecord) &&
          catchRecord.id == 83 && lureCount(sponge) == 1 && !player.party[0].occupied();
     test.expectEq(ok, true, F("A2 fourth fish"));
-    pressA();
     placeAt(26, 82, Direction::UP);
     ok = keepField(1) && recordBelongsTo(2, 2, 4) && !lureCount(sponge) &&
          !player.party[0].occupied();
     test.expectEq(ok, true, F("A2 fossil"));
-    pressA();
 
     freshBoot();
     addLure(bell, 2);
@@ -654,7 +651,6 @@ void test_field_prod(FxTest &test) {
     ok = keepField(2, 2) && recordBelongsTo(0, 3, 14) &&
          storeRead(0, catchRecord) && catchRecord.id == 18 && lureCount(sponge) == 1;
     test.expectEq(ok, true, F("A7 lake"));
-    pressA();
     placeAt(118, 77, Direction::UP);
     ok = pressA() && LureZone::pickerOpen() && !LureZone::pickerCount();
     menuEdge(B_BUTTON);
@@ -663,13 +659,11 @@ void test_field_prod(FxTest &test) {
     ok = keepField(3) && recordBelongsTo(1, 5, 14) && lureCount(tooth) == 1 &&
          !player.party[0].occupied() && occupiedRecords() == 2 && lureCount(sponge) == 1;
     test.expectEq(ok, true, F("A7 fossil min"));
-    pressA();
     player.party[0].id = 0;
     player.party[0].level = 20;
     ok = keepField(3) && recordBelongsTo(2, 5, 16) && !lureCount(tooth) &&
          player.party[0].id == 0 && player.party[0].level == 20;
     test.expectEq(ok, true, F("A7 fossil max"));
-    pressA();
 
     // --- CollectionFull refusal on authored fish source: exact lure restored
     freshBoot();
@@ -690,7 +684,6 @@ void test_field_prod(FxTest &test) {
          lureCount(sponge) == 1 &&
          lureCount(bell) == 2 && journalCount() == 0;
     test.expectEq(ok, true, F("A7 fish full refund"));
-    pressA();
 
     // --- JournalBlocked on authored fish source: exact lure restored, SAVE
     // drains, retry stores, and explicit SAVE/reload preserves record + bag.
@@ -707,15 +700,12 @@ void test_field_prod(FxTest &test) {
          lureCount(sponge) == 1 &&
          lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 fish journal refund"));
-    pressA(); // first refusal page
-    pressA();
     ok = !dialogMenu.peek() && runSave() && journalCount() == 0;
     placeAt(125, 79, Direction::UP);
     ok &= keepField(2, 1) && recordBelongsTo(16, 3, 14) &&
           lureCount(sponge) == 0 &&
           lureCount(bell) == 2;
     test.expectEq(ok, true, F("A7 fish retry after save"));
-    pressA();
 
     ok = runSave();
     player = Player();

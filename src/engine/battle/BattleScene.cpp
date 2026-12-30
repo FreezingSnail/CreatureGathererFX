@@ -55,13 +55,13 @@ void drawHp(const Combatant &creature, uint8_t y, uint8_t hp) {
 
     const uint8_t barY = y == 0 ? 10 : 35;
     Blit::fillRectInBounds(49, barY, 30, 3, WHITE);
-    Blit::fillRectInBounds(50, barY + 1, 28, 1, BLACK);
-    Blit::fillRectInBounds(50, barY + 1, hpWidth(hp, creature.maxHp), 1, WHITE);
+    const uint8_t width = hpWidth(hp, creature.maxHp);
+    Blit::fillRectInBounds(50 + width, barY + 1, 28 - width, 1, BLACK);
 }
 
 // Duel team pips: one cell per original member, alive = 2x3, active underline
-// 2x1 at y+4. Positions match mock/duel-bonus.html (x = 72 + slot*3; foe y=2,
-// you y=27). Uses only resident state, so it is metadata-read free.
+// 2x1 at y+4. Both tracks start at x=72. The foe uses y=13 and the
+// player uses y=21. No additional reads are needed.
 void drawPips(const BattleState &state, uint8_t side, uint8_t y) {
     const uint8_t count = state.partyCount[side] > PARTY_SIZE
         ? PARTY_SIZE : state.partyCount[side];
@@ -205,7 +205,7 @@ void drawCreature(uint8_t species, uint8_t side, uint8_t inset) {
 
 } // namespace
 
-__attribute__((noinline)) void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
+void draw(const BattleState &state, int8_t duelCursor, uint8_t resultTick,
           uint8_t resultFlags, const uint8_t *resultSpecies) {
     // Index only the two active slots. This renderer does not construct a
     // BattleView or scan the party and move tables.

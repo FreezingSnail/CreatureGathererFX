@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 
+// cgfx-tools packs these rows into worldTreasure.bin. The save editor also reads them.
 // Row index is the saved chest bit. Append new chests without reordering.
 // Columns are tile X, tile Y and inventory ID (bit 7 selects consumables).
 static const uint8_t treasureData[][3] PROGMEM = {
@@ -19,7 +20,7 @@ static const uint8_t treasureData[][3] PROGMEM = {
     {119, 122, 130}, // Pilgrim chest - Elixir
     {111, 114, 2}, // Ivory chest - Bell
     {140, 111, 5}, // Crown chest - Sponge
-    {150, 124, 135}, // Archive chest - Crystal
+    {150, 124, 18}, // Archive chest - Tooth for an excavation or a Scale
     {105, 166, 11}, // Fault chest - Acorn
     {117, 165, 130}, // Eclipse chest - Elixir
     {99, 60, 8}, // Driftwood chest - Dandelion
@@ -31,7 +32,7 @@ static const uint8_t treasureData[][3] PROGMEM = {
     {50, 46, 8}, // Wreck locker - Dandelion
     {55, 58, 130}, // Keel chest - Elixir
     {122, 59, 11}, // Basalt chest - Acorn
-    {116, 50, 135}, // Crater cache - Crystal
+    {116, 50, 21}, // Crater cache - Scale for the lake or Grotto box
     {92, 134, 128}, // Clinic - Tonic
     {93, 134, 128}, // Clinic - Tonic
     {108, 134, 129}, // Mill - Salve

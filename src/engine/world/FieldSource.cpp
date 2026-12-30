@@ -10,8 +10,7 @@
 #include "../../player/Player.hpp"
 #include "../../save/SaveFile.hpp"
 #include <avr/pgmspace.h>
-#include "TreasureData.hpp"
-#if !defined(TEST) && !defined(FX_READ_COUNTER)
+#ifndef TEST
 #include "../../fxdata.h"
 #endif
 
@@ -21,22 +20,11 @@ namespace FieldSource {
 namespace {
 
 uint8_t sOutcome = Closed;
-constexpr uint8_t chestCount = sizeof(treasureData) / sizeof(treasureData[0]);
-static_assert(chestCount <= 64, "Too many saved chests");
 
-uint8_t chestAt(uint16_t tile) {
-    for (uint8_t i = 0; i < chestCount; ++i) {
-#ifdef __AVR__
-        // Rows are 3 bytes, so this word read is unaligned in address terms;
-        // AVR pgm_read_word tolerates it byte-wise, and one 16-bit compare
-        // replaces two byte compares. Host keeps portable byte reads below.
-        if (pgm_read_word(&treasureData[i][0]) == tile) return i;
-#else
-        if (pgm_read_byte(&treasureData[i][0]) == static_cast<uint8_t>(tile) &&
-            pgm_read_byte(&treasureData[i][1]) == (tile >> 8)) return i;
-#endif
-    }
-    return chestCount;
+// Each tile holds a big-endian reward and absolute progress bit. A zero
+// low byte means no chest. Widen before doubling the 16-bit tile index.
+uint16_t chestAt(uint16_t tile) {
+    return FxRead::indexed16(worldTreasure + (static_cast<uint24_t>(tile) << 1), 0);
 }
 
 struct FieldRow {
@@ -66,18 +54,20 @@ void readField(uint8_t site, uint8_t offset, uint8_t *dst, uint8_t size) {
 } // namespace
 
 bool chestOpened(uint16_t tile) {
-    const uint8_t i = chestAt(tile);
-    return i < chestCount && progressBit(CHEST_BIT_BASE + i);
+    const uint8_t bit = chestAt(tile);
+    return bit && progressBit(bit);
 }
 
 bool tryChest(uint16_t tile) {
-    const uint8_t i = chestAt(tile);
-    if (i == chestCount) return false;
-    if (!progressBit(CHEST_BIT_BASE + i)) {
-        const uint8_t reward = pgm_read_byte(&treasureData[i][2]);
+    const uint16_t chest = chestAt(tile);
+    FxReadCounter::transitionExact(1);
+    const uint8_t bit = chest;
+    if (!bit) return false;
+    if (!progressBit(bit)) {
+        const uint8_t reward = chest >> 8;
         const auto kind = reward & 128 ? item::ItemKind::Consumable : item::ItemKind::Lure;
         if (item::inventoryAdd(player.inventory, kind, reward & 127, 1)) {
-            progressBit(CHEST_BIT_BASE + i, true);
+            progressBit(bit, true);
             sOutcome = Treasure + reward;
         } else {
             sOutcome = BagFull;

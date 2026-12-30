@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {campaignData} from '../balance/campaign-data.mjs';
+import {journey} from '../balance/campaign-routes.mjs';
 import {award, cases, simulate} from '../balance/campaign.mjs';
 import {hp} from '../balance/sweep.mjs';
 import {execFileSync} from 'node:child_process';
@@ -39,7 +40,11 @@ test('use the authored trainer kit even when the species default differs', () =>
   const boss=data.legs[1].captain[2];
   assert.deepEqual(boss.moves,[0]);
   assert.notDeepEqual(boss.moves,data.roster[boss.id].moves);
-  assert.equal(data.legs.reduce((n,l)=>n+Math.round(l.natural*10),0),163);
+  const raw=readFileSync(new URL('../../fxdata/generated/raw_map.bin',import.meta.url));
+  const rolls=journey.map(({paths})=>paths.reduce((n,path)=>n+path.slice(1).filter(([x,y])=>
+    raw.readUInt16LE(2*(x+256*y)) & (16<<10)).length,0));
+  assert.deepEqual(rolls,[8,17,15,42,17,2,24]);
+  assert.deepEqual(data.legs.map(l=>Math.round(l.natural*10)),rolls);
   assert.equal(data.draw(0,0).chance,75);
 });
 

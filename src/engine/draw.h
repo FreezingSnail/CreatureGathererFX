@@ -355,8 +355,10 @@ static uint8_t drawMapFast(WorldTransient &world) {
                 frame = 4; // Idle box. Visitors appear in the interaction overlay.
             }
             // Guide and trainers are already visible on solid terrain tiles.
-            if (tileId == 419 && FieldSource::chestOpened((mapY << 8) | mapX))
-                frame = 507 - 1;
+            if (tileId == 419) {
+                ++rowReads; // One packed treasure lookup per visible chest.
+                if (FieldSource::chestOpened((mapY << 8) | mapX)) frame = 507 - 1;
+            }
             Blit::draw(x, y, 16, 16, image, FRAME(frame), Blit::OVERWRITE);
 #ifdef CGFX_DUNGEON_DEMO
             extern void dungeonMark(int16_t, int16_t, int16_t, int16_t);

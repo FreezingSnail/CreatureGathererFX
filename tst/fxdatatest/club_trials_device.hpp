@@ -9,7 +9,7 @@ using namespace shellstone_journey_detail;
 bool enterTrial(uint8_t x) {
     face(Direction::UP);
     return pressA() && gameState.playerLocation == trialLanding(x) &&
-           dialogMenu.dialogCount == 2 && pressA() && pressA() && !dialogMenu.peek();
+           dismissJourneyPages<pressA>(2);
 }
 
 __attribute__((noinline)) bool trail() {
@@ -26,16 +26,18 @@ __attribute__((noinline)) bool trail() {
     setFlagById(gameState, flag_gift);
     setFlagById(gameState, flag_started);
     if (!walk(Direction::UP, 1) || gameState.playerLocation != at(191, 24) ||
+        !dismissJourneyPages<pressA>(2) ||
         !walk(Direction::DOWN, 1) || gameState.playerLocation != at(20, 10) ||
         !walk(Direction::LEFT, 1) || !walk(Direction::DOWN, 1) ||
         gameState.playerLocation != at(44, 74)) return false;
     setFlagById(gameState, flag_beta_complete);
     if (!walk(Direction::UP, 1) || !walk(Direction::UP, 1) ||
-        gameState.playerLocation != at(191, 19)) return false;
+        gameState.playerLocation != at(191, 19) || dialogMenu.peek()) return false;
     clearFlagById(gameState, flag_beta_complete);
     WorldEngine::setPos(worldState(), 44, 74);
     if (!walk(Direction::UP, 1) || !walk(Direction::UP, 1) ||
-        gameState.playerLocation != at(191, 24) || !walk(Direction::RIGHT, 1) ||
+        gameState.playerLocation != at(191, 24) ||
+        !dismissJourneyPages<pressA>(2) || !walk(Direction::RIGHT, 1) ||
         !walk(Direction::UP, 3) || !walk(Direction::RIGHT, 2) ||
         gameState.playerLocation != at(194, 21)) return false;
     face(Direction::RIGHT);
@@ -47,7 +49,7 @@ __attribute__((noinline)) bool trail() {
     exitBattle();
     gameState.state = GameState_t::WORLD;
     WorldEngine::queueBattleResult({GLOBAL_TRAINER_WIN, 97, 3});
-    if (!worldFrame(0, 0) || dialogMenu.dialogCount != 1 || !pressA() || dialogMenu.peek() ||
+    if (!worldFrame(0, 0) || !dismissJourneyPages<pressA>(2) ||
         !progressBit(97) || getFlagById(gameState, flag_beta_complete))
         return false;
 
@@ -97,9 +99,10 @@ __attribute__((noinline)) bool bayDoors() {
     clearFlagById(gameState, flag_signal_bell);
     if (!walk(Direction::UP, 1) || gameState.playerLocation != at(36, 10) ||
         walk(Direction::UP, 1) || gameState.playerLocation != at(36, 10) ||
-        dialogMenu.dialogCount != 2 || !pressA() || !pressA() || dialogMenu.peek()) return false;
+        !dismissJourneyPages<pressA>(2)) return false;
     setFlagById(gameState, flag_signal_bell);
     return walk(Direction::UP, 1) && gameState.playerLocation == at(191, 40) &&
+           dismissJourneyPages<pressA>(2) &&
            walk(Direction::DOWN, 1) && gameState.playerLocation == at(36, 10) &&
            exitLobby() && gameState.playerLocation == at(36, 81);
 }

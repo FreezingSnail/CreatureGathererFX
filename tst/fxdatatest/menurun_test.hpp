@@ -193,8 +193,8 @@ void menuRunPicker(FxTest &test) {
     test.expectEq(item::inventoryCount(LureZone::inventory(), item::ItemKind::Lure,
                                        item::lureId(0, 0)),
                   static_cast<uint8_t>(1), F("preview spends nothing"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("offer entry reads options plus three names"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("offer entry reads the trio once, names use fixed offsets"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("offer entry is a transition"));
     FxReadCounter::resetFrame();
@@ -279,8 +279,8 @@ void menuRunPicker(FxTest &test) {
                   F("single-lure open uses raw label"));
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("last-lure preview reads offers plus names"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(1),
+                  F("last-lure preview reads one trio"));
     FxReadCounter::resetFrame();
     LureZone::pickerInput(LureZone::PICKER_BTN_A);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -315,7 +315,7 @@ void menuRunPicker(FxTest &test) {
 
 // --- World BAG/COLLECTION root --------------------------------------------
 // Root navigation is RAM-only. The bag page uses three rows of packed art;
-// the collection list resolves one name per occupied visible row on open and on
+// the collection list uses direct labels on open and on
 // a window scroll, and a swap checks max HP and loads the incoming member.
 void menuRunWorld(FxTest &test) {
     item::Inventory &bag = LureZone::inventory();
@@ -419,8 +419,8 @@ void menuRunWorld(FxTest &test) {
     closeWorldMenu();
     FxReadCounter::resetFrame();
     collectionMenuOpenStorage();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
-                  F("two live rows resolve two names"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("two rows use direct labels"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("collection open is a transition"));
     FxReadCounter::resetFrame();
@@ -454,8 +454,8 @@ void menuRunWorld(FxTest &test) {
     closeWorldMenu();
     FxReadCounter::resetFrame();
     collectionMenuOpenStorage();
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("eight-row collection open resolves one window"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("eight-row collection opens without lookups"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("collection open stays in budget"));
     FxReadCounter::resetFrame();
@@ -464,13 +464,13 @@ void menuRunWorld(FxTest &test) {
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
                   F("three in-window steps read nothing"));
     collectionMenuWorldInput(INVENTORY_MENU_DOWN, false, bag);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("the fourth step scrolls one window"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("the fourth step scrolls without lookups"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("collection scroll is a transition"));
     collectionMenuWorldDraw(bag);
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("collection draw reads only the cache"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
+                  F("collection draw uses direct labels"));
     test.expectEq(FxReadCounter::renderExact(0), true,
                   F("collection render reads no metadata"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
@@ -509,8 +509,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("box-to-party swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
-                  F("swap checks HP, loads member and rebuilds three rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("swap checks HP and loads member"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(6),
@@ -525,8 +525,8 @@ void menuRunWorld(FxTest &test) {
     FxReadCounter::resetFrame();
     test.expectEq(collectionMenuWorldApplyChoice(player), true,
                   F("full-HP swap is consumed"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(5),
-                  F("full-HP swap adds max-HP plus rebuilt rows"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("full-HP swap checks HP and loads member"));
     test.expectEq(FxReadCounter::markUpdate(), true,
                   F("full-HP swap transition is declared"));
     test.expectEq(player.party[0].id, static_cast<uint8_t>(9),

@@ -1,10 +1,11 @@
 #pragma once
 // W2-P permanent instrumented (FX_READ_COUNTER duel profile) proof: two-site
-// clue sign transition reads (1 each for the script slot),
-// picker selection reads (4), steady far-shore world frame reads (0),
+// clue sign transition reads (one treasure lookup and one script slot each),
+// picker selection reads (2), steady far-shore world frame reads (0),
 // cancellation, both crossings
 // and save/reload on the actual packed cart.
 #include "beta_area_fixture.hpp"
+#include "journey_dialog.hpp"
 #include "flag_operand.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/FieldSource.hpp"
@@ -48,17 +49,12 @@ void test_two_area_reads(FxTest &test) {
     // Each clue queues a dialog from one script slot without granting items.
     placeAt(CLUE_X, CLUE_Y + 1, Direction::UP);
     readsClue0 = readClueAt(Direction::UP);
-    test.expectEq(readsClue0, static_cast<uint8_t>(1), F("clue0 slot"));
+    test.expectEq(readsClue0, static_cast<uint8_t>(2), F("clue0 chest and slot"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("clue0 declared"));
     test.expectEq(dialogMenu.peek(), true, F("clue0 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue0 empty bag"));
-    test.expectEq(dialogMenu.dialogCount, uint8_t(4), F("rest and recruitment pages"));
-    pressT(test); // rest house directions
-    pressT(test); // healer location
-    pressT(test); // recruitment hint
-    pressT(test); // dismiss
-    test.expectEq(dialogMenu.peek(), false, F("town sign dismissed"));
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("rest, KEEP and Collection directions"));
     Serial.print(F("clue0=")); Serial.println(readsClue0);
 
     // --- fresh-A crossing: quiet arrival ------------------------------------
@@ -74,17 +70,15 @@ void test_two_area_reads(FxTest &test) {
     // Each clue queues a dialog from one script slot without granting items.
     placeAt(32, 76, Direction::UP);
     readsClue1 = readClueAt(Direction::UP);
-    test.expectEq(readsClue1, static_cast<uint8_t>(1), F("clue1 slot"));
+    test.expectEq(readsClue1, static_cast<uint8_t>(2), F("clue1 chest and slot"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("clue1 declared"));
     test.expectEq(dialogMenu.peek(), true, F("clue1 dialog"));
     test.expectEq(item::inventoryNonZeroCount(player.inventory),
                   static_cast<uint8_t>(0), F("clue1 empty bag"));
-    pressT(test); // local lure
-    pressT(test); // recruit
-    pressT(test); // dismiss
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("Sponge, Acorn and BorerBit clues"));
     Serial.print(F("clue1=")); Serial.println(readsClue1);
 
-    // Selection reads one route and the three offer names.
+    // Selection reads the route and level. Label addresses are computed.
     item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 1);
     placeAt(32, 63, Direction::UP);
     pressT(test); // station 1 picker (mask group 0 -> Bell)
@@ -95,9 +89,10 @@ void test_two_area_reads(FxTest &test) {
     readsStation = FxReadCounter::count();
     ok = static_cast<uint8_t>(LureStation::page()) ==
              static_cast<uint8_t>(LureStation::Page::Reveal) &&
-         readsStation == 4 && LureStation::activeSite() == 1 &&
+         LureZone::boxOfferCount() == 3 && LureStation::activeSite() == 1 &&
          LureStation::boxFrameForSite(1) == 4 &&
          LureStation::boxFrameForSite(0) == 4;
+    test.expectEq(readsStation, uint8_t(2), F("route and level"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("selection declared"));
     test.expectEq(ok, true, F("reads station offers"));
     Serial.print(F("st=")); Serial.println(readsStation);
@@ -136,7 +131,9 @@ void test_two_area_reads(FxTest &test) {
     face(Direction::UP);
     pressT(test);
     test.expectEq(LureZone::pickerOpen(), true, F("reload picker"));
+    FxReadCounter::resetFrame();
     menuEdge(A_BUTTON);
+    test.expectEq(FxReadCounter::exact(2) && FxReadCounter::markUpdate(), true, F("reload selection reads"));
     test.expectEq(static_cast<uint8_t>(LureStation::page()),
                   static_cast<uint8_t>(LureStation::Page::Reveal),
                   F("reads reload offers page"));
@@ -186,6 +183,7 @@ void test_two_area_reads(FxTest &test) {
     WorldEngine::setInteractionScriptForTest(kFishSlot);
     ok = pressA() && LureZone::pickerOpen() && LureZone::pickerCount() == 1 &&
          pressA() && LureStation::page() == LureStation::Page::Reveal &&
+         FxReadCounter::exact(1) && FxReadCounter::markUpdate() &&
          item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 1 &&
          item::heldLure() == water && LureStation::active();
     FxReadCounter::resetFrame();
@@ -196,7 +194,7 @@ void test_two_area_reads(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, water) == 0 &&
           pressA() && collectionMenuWorldPage() == CollectionPage::Joined && dialogMenu.peek() &&
           pressA() && !collectionMenuWorldOpen() && dialogMenu.peek() &&
-          pressA() && !dialogMenu.peek();
+          dismissJourneyPages<pressA>(3);
     test.expectEq(ok, true, F("fishing uses released bait"));
     test.report(F("test_two_area_reads"));
 }

@@ -38,4 +38,5 @@ enum class EventOpcode : uint8_t {
     GrantCompanion = 32,
     WarpLastHealer = 33,
     Rest = 34,
+    HintIfMissing = 35,
 };

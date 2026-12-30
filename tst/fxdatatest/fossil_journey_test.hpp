@@ -37,6 +37,7 @@
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 
@@ -153,11 +154,11 @@ const uint8_t R_A7_WILD[] PROGMEM = {
 
 // Unique authored interaction coordinates inside the twelve A7 map chunks.
 // Any A8 crossing link would compile into an additional stand/face record.
-const uint16_t A7_SCRIPTS[16] PROGMEM = {
+const uint16_t A7_SCRIPTS[] PROGMEM = {
     at(117, 72), at(127, 79), at(131, 74),
     at(118, 76), at(125, 78), at(112, 80), at(135, 80),
     at(126, 70), at(113, 73), at(116, 74), at(112, 73), at(114, 74), at(124, 69),
-    at(129, 71), at(119, 80), at(121, 71)};
+    at(129, 71), at(119, 80), at(121, 71), at(114, 80), at(113, 81), at(114, 75)};
 
 void setButtons(uint8_t current, uint8_t previous) {
     arduboy.currentButtonState = current;
@@ -325,7 +326,7 @@ bool keepFieldOffer(uint8_t lure) {
            pressA() && LureStation::page() == LureStation::Page::Choice &&
            pressA() && !LureStation::active() && LureStation::openOverlay() &&
            pressA() && collectionMenuWorldPage() == CollectionPage::Joined &&
-           pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
+           pressA() && dismissJourneyPages<pressA>(1);
 }
 
 // Production packed FieldSources row membership plus stored-record fields.
@@ -350,9 +351,10 @@ bool recordBelongs(uint8_t slot, uint8_t row, uint8_t level) {
 }
 
 // A8 is undecided: every in-bounds A7 script record must match one of the
-// sixteen authored local/link coordinates, so no A8 crossing trigger exists.
+// eighteen authored local/link coordinates, so no A8 crossing trigger exists.
 bool a7ScriptsOnlyExpected() {
-    uint16_t mask = 0;
+    constexpr uint8_t count = sizeof(A7_SCRIPTS) / sizeof(A7_SCRIPTS[0]);
+    uint32_t mask = 0;
     for (uint8_t row = 17; row <= 20; ++row) {
         for (uint8_t col = 14; col <= 16; ++col) {
             const uint16_t chunk = static_cast<uint16_t>(row * 32 + col);
@@ -364,9 +366,9 @@ bool a7ScriptsOnlyExpected() {
                 if (hdr[0] == 0) break;
                 const uint16_t coord = at(hdr[1], hdr[2]);
                 bool known = false;
-                for (uint8_t i = 0; i < 16; ++i) {
+                for (uint8_t i = 0; i < count; ++i) {
                     if (coord == pgm_read_word(&A7_SCRIPTS[i])) {
-                        mask |= static_cast<uint16_t>(1u << i);
+                        mask |= 1UL << i;
                         known = true;
                         break;
                     }
@@ -376,7 +378,7 @@ bool a7ScriptsOnlyExpected() {
             }
         }
     }
-    return mask == 0xFFFF;
+    return mask == (1UL << count) - 1;
 }
 
 #include "journey_routes.hpp"
@@ -389,7 +391,8 @@ __attribute__((noinline)) bool winClub(uint8_t lobbyX, uint8_t row, uint8_t lead
     winTrainer(row, peak);
     if (gameState.flags[0] != uint8_t(flags) ||
         gameState.flags[1] != uint8_t(flags >> 8)) return false;
-    return pressA() && leaveClub(lobbyX, uint8_t(outside), uint8_t(outside >> 8));
+    return dismissJourneyPages<pressA>(lobbyX == 20 ? 3 : 1) &&
+           leaveClub(lobbyX, uint8_t(outside), uint8_t(outside >> 8));
 }
 
 __attribute__((noinline)) bool followTo(const uint8_t *route, uint16_t destination) {
@@ -469,12 +472,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
-    pressA();
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // gift
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // gift
 
     for (uint8_t frame = 0; frame < 35; ++frame) {
         drawMapFast(worldState());
@@ -495,10 +493,7 @@ inline void test_fossil_journey(FxTest &test) {
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&
           static_cast<uint8_t>(player.party[0].id) == 0 &&
           player.party[0].level == 3 && dialogMenu.peek();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // starter
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // starter
 
     face(Direction::DOWN);
     ok = pressTo(at(83,73));
@@ -513,7 +508,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok = followTo(MARKET_LOCK, at(83, 80)) &&
          !getFlagById(gameState, flag_market_complete) && pressA() &&
          gameState.playerLocation == at(83, 80) && dialogMenu.peek() &&
-         pressA() && !dialogMenu.peek() && followJourney(BACK_TO_BAY) &&
+         dismissJourneyPages<pressA>(1) && followJourney(BACK_TO_BAY) &&
          gameState.playerLocation == at(38, 74);
     JOURNEY_CHECK(ok); // Market locked
 
@@ -530,7 +525,7 @@ inline void test_fossil_journey(FxTest &test) {
     ok &= followTo(FORKS_LOCK, at(52, 35)) &&
           !getFlagById(gameState, flag_fossil_complete) && pressA() &&
           dialogMenu.peek() && gameState.playerLocation == at(52, 35) &&
-          pressA() && !dialogMenu.peek() && followJourney(FORKS_RETURN) &&
+          dismissJourneyPages<pressA>(1) && followJourney(FORKS_RETURN) &&
           gameState.playerLocation == at(62, 30);
     JOURNEY_CHECK(ok); // Grotto locked
     ok &= walkRoute(ROUTE(R_FORKS_BOSS26), at(32, 26));
@@ -629,10 +624,9 @@ inline void test_fossil_journey(FxTest &test) {
     winTrainer(31, 23);
     ok &= getFlagById(gameState, flag_fossil_complete) && allRegions() &&
           WorldEngine::location() == at(219, 51) && dialogMenu.peek() &&
-          dialogTextHasPrefix("Journey complete");
-    pressA();
-    ok &= dialogTextHasPrefix("Ships find home.");
-    pressA();
+          dialogMenu.dialogCount == 3 && dialogTextHasPrefix("Journey complete");
+    ok &= pressA() && dialogMenu.dialogCount == 2 && dialogTextHasPrefix("Ships find home.");
+    ok &= pressA() && dialogTextHasPrefix("Bridge. Tell Fay.") && dismissJourneyPages<pressA>(1);
     ok &= leaveClub(116, 117, 73);
     // Trail and the six regional captains are now cleared, so
     // the revisit enters the grotto rematch (row 110) instead
@@ -641,7 +635,7 @@ inline void test_fossil_journey(FxTest &test) {
     face(Direction::UP);
     ok &= enterTrainer(110, 59, 23);
     winTrainer(110, 24);
-    ok &= dialogMenu.dialogCount == 1 && pressA() && !dialogMenu.peek();
+    ok &= dismissJourneyPages<pressA>(1);
     ok &= WorldEngine::location() == at(219, 51) &&
           getFlagById(gameState, flag_fossil_complete);
     face(Direction::UP);
@@ -736,11 +730,7 @@ inline void test_fossil_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, ITEM2) == 1 &&
           WorldEngine::location() == at(81, 76) &&
           getFlagById(gameState, flag_started);
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // A1 intact
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // A1 intact
 
     // Visit the western islands, then sail from River Forks to Grotto and back.
     ok = followTo(GROTTO_REVISIT, at(113, 80)) &&

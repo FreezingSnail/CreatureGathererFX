@@ -5,8 +5,10 @@
 #endif
 #include "../../common.hpp"
 #include "../../player/Player.hpp"
+#include "../../save/SaveFile.hpp"
 #include "LureStation.hpp"
 #include "FieldSource.hpp"
+#include "../menu/CollectionMenu.hpp"
 #include "../../item/Inventory.hpp"
 #include "../../engine/menu/InventoryMenu.hpp"
 #include "../../item/ItemNames.hpp"
@@ -14,7 +16,7 @@
 #include "../PpGlyph.hpp"
 #include "../../lib/Blit.hpp"
 #include "../../lib/Text.hpp"
-#include "../../lib/ReadData.hpp"
+#include "../../lib/CreatureLabel.hpp"
 #include "../../fxdata.h"
 
 extern Player player;
@@ -56,20 +58,16 @@ void drawPicker() {
     }
     // Shellstone's Pearl clue is visible even without compatible bait.
     if (LureZone::pickerSite() == 1)
-        Blit::draw(0, 56, 128, 8, lureDrawLabels, FRAME(22), Blit::OVERWRITE);
+        drawText(0, 56, lureDrawLabels, 128, 22);
 }
 
-// One cached offer identity at (nameX,y): the <=80px name cell (authored
-// names are at most 70px). The offers screen marks selection with '>';
-// confirmation drops the marker, leaving the chosen row as the armed
-// state. (Offer level is the authored constant in the generated
-// offerLevel byte; the frozen P10 packet does not display it.)
-void drawOfferIdentity(uint8_t row, uint8_t y, uint8_t nameX) {
-    // Cache is populated on offer entry with authored names; no guard.
-    uint8_t species;
-    uint24_t name;
-    LureZone::boxOfferName(row, species, name);
-    drawText(nameX, y, name, readCreatureNameWidth(species), 0);
+// Preview already records every visitor as seen. Owned history survives
+// a release, matching the two journal marks packed after the 23 labels.
+void drawOfferIdentity(uint8_t row, uint8_t y, bool visit) {
+    const uint8_t species = LureZone::boxOfferSpecies(row);
+    drawText(8, y, CreatureLabel::address(species), CreatureLabel::width, 0);
+    if (visit)
+        drawText(88, y, lureDrawLabels + 23u * 128, 40, speciesStatus(species) == 'O');
 }
 
 // LS7 staged card: one cached offer's 48px front (battleSprites48 frame
@@ -81,9 +79,7 @@ void drawCreatureCard(uint8_t row, uint8_t cue) {
     Blit::fillScreen();
     // The cache is populated by openStationOffers before Reveal/Join can
     // open, and species is a generated authored byte.
-    uint8_t species;
-    uint24_t name;
-    LureZone::boxOfferName(row, species, name);
+    const uint8_t species = LureZone::boxOfferSpecies(row);
     Blit::draw(8, 8, 48, 48, battleSprites48 + 4, FRAME(species * 2),
                Blit::PLUSMASK);
     Blit::draw(72, 24, 16, 16, pocketProps + 4, FRAME(cue), Blit::OVERWRITE);
@@ -95,7 +91,10 @@ void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Clo
     Blit::fillScreen();
     const bool visit = station != LureStation::Page::Closed;
     if (visit) {
-        Blit::draw(0, 0, 128, 8, lureDrawLabels, FRAME(21), Blit::OVERWRITE);
+        drawText(0, 0, lureDrawLabels, 128, 21);
+        // Include the held copy. Cancellation returns it to spendable stock.
+        PpGlyph::number(56, 1, player.inventory.lures[LureStation::activeLure()]);
+        PpGlyph::number(81, 1, worldOverlayRows.field.level);
     } else {
         drawGlyph(0, 0, '1', Blit::OVERWRITE);
         drawText(8, 0, lureTextPrompt, 45, 0);
@@ -104,7 +103,7 @@ void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Clo
     for (uint8_t row = 0; row < LureZone::boxOfferCount(); ++row) {
         const uint8_t y = static_cast<uint8_t>(12 + row * 12);
         if (!confirm && row == cursor) drawGlyph(0, y, '>', Blit::OVERWRITE);
-        drawOfferIdentity(row, y, 8);
+        drawOfferIdentity(row, y, visit);
     }
     if (visit) {
         const bool draw = station == LureStation::Page::DrawConfirm;
@@ -113,7 +112,7 @@ void drawOffers(bool confirm, LureStation::Page station = LureStation::Page::Clo
         if (draw && LureStation::drawFull())
             drawText(0, 56, lureTextFull, 45, 0);
         else
-            Blit::draw(0, 56, 128, 8, lureDrawLabels, FRAME(frame), Blit::OVERWRITE);
+            drawText(0, 56, lureDrawLabels, 128, frame);
     } else {
         drawText(0, 56, lureTextFooter, 65, 0);
     }
@@ -157,9 +156,7 @@ void drawOverlay() {
     const uint8_t o = outcome();
     if (o == Closed) return;
     if (o >= Treasure) return drawInventoryMenu(worldOverlayRows.bag, player.inventory);
-    const uint8_t frame = o - 1;
-    FX::readDataBytes(fieldPages + (static_cast<uint24_t>(frame) << 10),
-                      Arduboy2Base::sBuffer, 1024);
+    drawMenuFrame(fieldPages, o - 1);
 }
 
 } // namespace FieldSource

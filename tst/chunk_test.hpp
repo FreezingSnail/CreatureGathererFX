@@ -209,7 +209,10 @@ void OneSaveQuestTest(TestSuite &suite) {
             if (i == 0) vm.runGlobal(slot(Chunk::GLOBAL_SCRIPT_SLOT_BASE), EventFacts());
             else {
                 const auto target = To1D(discoveries[i].x, discoveries[i].y);
-                const auto from = To1D(discoveries[i].x, discoveries[i].y + 1);
+                // Fossil's stair shares a body between face and stand. Each must discover it independently.
+                const bool stand = i == 22 && attempt == 1;
+                if (stand) gameState.flags[bit >> 3] &= ~mask;
+                const auto from = stand ? target : To1D(discoveries[i].x, discoveries[i].y + 1);
                 gameState.playerLocation = from;
                 vm.runLocal(slot(Chunk::chunkOfLocation(from)), from, target, EventFacts());
             }

@@ -743,8 +743,6 @@ inline __attribute__((noinline)) void test_saveJournalPublication(FxTest &test)
     test.expectEq(out.id, 255, F("capped slot reads the empty checkpoint record"));
 }
 
-// Preserve the device-only status renderer coverage: the SAVING/FAILED glyphs
-// are internal-flash and must render while save flash is busy.
 inline __attribute__((noinline)) void test_savePlayerStore(FxTest &test)
 {
     using namespace save_fx_test_detail;
@@ -880,29 +878,31 @@ inline __attribute__((noinline)) void test_saveStatusRender(FxTest &test)
     SaveFile state = snapshot();
     test.expectEq(static_cast<uint8_t>(save(state)),
                   static_cast<uint8_t>(SaveStep::Done), F("status baseline save"));
-    // The bare save path draws no status screen: drawStatus is a no-op.
+    SaveController::begin(GameState_t::WORLD);
     Arduboy2Base::clear();
     SaveController::drawStatus();
-    expectPixel(test, 34, 27, 0, F("no SAVING glyph is drawn"));
-    expectPixel(test, 36, 27, 0, F("no status ink is drawn"));
+    expectPixel(test, 27, 17, 1, F("SAVING banner visible before erase"));
 
     FX::eraseSaveBlock(0); // unused save_main block forces a busy save flash
-    const bool busyBeforeDraw = flash.busy();
-    SaveController::begin(GameState_t::WORLD);
-    test.expectEq(busyBeforeDraw, true, F("save flash busy before status draw"));
-    test.expectEq(saveInProgress(), true, F("save remains active before status draw"));
+    Arduboy2Base::clear();
+    test.expectEq(flash.busy(), true, F("save flash busy before status draw"));
     SaveController::drawStatus();
-    test.expectEq(flash.busy(), true, F("save flash remains busy after status draw"));
-    test.expectEq(saveInProgress(), true, F("save remains active after status draw"));
-    expectPixel(test, 34, 27, 0, F("busy save draws no status pixels"));
-    expectPixel(test, 36, 27, 0, F("busy save draws no ink pixels"));
-    // The packed move table is retired; the save path issues no move-table read.
+    expectPixel(test, 27, 17, 0, F("busy draw leaves framebuffer alone"));
+    test.expectEq(saveInProgress(), true, F("save still active after status draw"));
+    FX::waitWhileBusy();
+    for (uint16_t frame = 0; frame < 256 && saveInProgress(); ++frame) {
+        SaveController::advance();
+        FX::waitWhileBusy();
+    }
+    test.expectEq(saveInProgress(), false, F("receipt waits for completion"));
+    SaveController::drawStatus();
+    expectPixel(test, 27, 17, 1, F("SAVED banner visible after erase"));
 }
 
 // Worst-case frame-time proof on the shipping save chain. Shipping drives the
 // save one SaveController::advance() step per frame: the sector erase stays in
 // flight and saveStepAdvance() returns while flash is busy, so this times that
-// exact frame (advance + status render + the real FX display). The deliberately
+// frame plus a conservative extra redraw and display. The deliberately
 // slowed frame is the permanent negative control for the budget assertion.
 inline __attribute__((noinline)) void test_saveFrameBudget(FxTest &test)
 {

@@ -20,19 +20,20 @@ Run `make gen` and then `make run` to play in Ardens. The default project
 is `cgfx-project.json`. Its map includes six routes, seven gathering stations,
 seven Gatherer’s Clubs, four story dungeons, two tunnels and six offshore islands.
 
-Walk southeast to the guide and face them with the D-pad. Press A for a lure,
-then use the box northwest of the guide to choose a starter. Head west past
-the windmill. Look for the trophy above the club door in each town. Face the
-door and press A to enter. Face the middle stair and press A for the club trial.
+From the starting tile, walk right three tiles, face down and press **A**
+for a lure. Let the guide lead you east. Walk north into the East House,
+face the box and press **A** to choose a starter. Leave by the south mat
+and head west past the windmill. Walk through the door under the trophy
+to enter Trail Club. Step on the middle stair for the club trial.
 Beat the members and solve the room to pass the north gate. Talk to a
 defeated member for a hint or read the sign by the exit. You can leave
 to heal and come back. Once you win, face the stair again for a shortcut
 to the captain.
 Beating the Trail captain opens the west crossing to Shellstone Bay, the two
 Starter Town buildings, the mill and the west pier.
-Stand on an arrow or doorway and press A to cross. Use the mat to leave a room.
+Walk through doors and step on mats to leave rooms. Stand on a route arrow and press A to cross.
 
-Stand on a stair, hatch or ferry tile and press A to travel. Each ferry
+Step on marked stairs and hatches. Stand on a ferry and press A to sail. Each ferry
 has a fixed destination. Face a collector or chest and press A to interact.
 If your bag is full, make room and try the chest again. Use SAVE to keep
 your rewards and victories.
@@ -43,20 +44,23 @@ your rewards and victories.
 | Wake the Heartseed inside the hollow stump | Dewcap captain |
 | Align the Orrery inside the skull arch | Fossil Grotto captain |
 
-See the [captain dialogue](docs/captain-dialogue.html) for the clues,
-objective messages and return visits. The preview includes ending spoilers.
+See [the illustrated review build](docs/reviews/2026-12-30-open-bay-implementation.html)
+for current screenshots, route changes and playtest ideas. Its ending section
+contains spoilers. The [captain dialogue study](docs/captain-dialogue.html)
+shows the earlier version of these three storylines.
 
 | Crossing | Unlock |
 | --- | --- |
 | Starter Town west pier → Shellstone Bay | Trail captain |
-| Starter Town south pier ↔ Market City | Market captain |
-| Shellstone Bay ↔ Crystal Cavern | Crystal captain |
+| Starter Town south pier ↔ Market City | Market captain to sail from Starter Town |
+| Shellstone Bay ↔ Crystal Cavern | Crystal captain to sail from the Bay |
 | River Forks ↔ Fossil Grotto | Grotto captain for the outbound trip |
 | Orchard Hills ↔ Crown Reef | Finish the journey |
 | Cliff Walk ↔ Windward Shoals | Finish the journey |
 
-After the final captain, take Saltwind Bridge between Starter Town and
-Fossil Grotto. Its two hatches lead through Tideway and Quartz Cut to Gull
+After the final captain, head west onto Saltwind Bridge. Talk to Fay, then
+bring her report to Gran Dot in Starter Town. The bridge connects Starter
+Town and Fossil Grotto. Its two hatches lead through Tideway and Quartz Cut to Gull
 Island. Footbridges connect Gull Island to Crown Reef and Starfall Crater,
 and Windward Shoals to Briar Isle and Wreck Cove. See the
 [island guide](docs/postgame-islands.md) for optional challenges and chest locations.
@@ -67,16 +71,19 @@ generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtes
 ### Collecting all 128 creatures
 
 Press **B** in the overworld for **Party**, **Bag**, **Compendium** and
-**Save**. Party shows the three active slots, levels and remaining HP.
+**Save**. From this menu, **Left** opens the map and **Right** toggles sound.
+Party shows the three active slots, levels and remaining HP.
 Press **A** for a larger portrait and type information. To change the party,
 find the small house with a sign on its right in any mainland town. Face the
-center door and press **A** to open Collection. Select a stored creature,
+center door and press **A** to open Collection. Use **Up** and **Down** to
+move one row or **Left** and **Right** to jump ten. Select a creature with **A**,
 then choose the party slot it should take. **B** cancels.
 
 To open the Questbook, choose **Compendium** and press **Right** on
-the section screen. Use **Up** and **Down** to browse 40 quests and the museum catalog, **Left**
-and **Right** to jump ten entries and **B** to return. Each card shows a reward and the next action based on saved
-progress. Island Voices points to a missing local in any order.
+the section screen. The book opens on the first unfinished job you have
+started, falling back to a completed card. Use **Up** and **Down** to browse
+unlocked cards, **Left** and **Right** to jump ten entries and **B** to return.
+The 40 quest cards show rewards and next steps based on your progress. Island Voices points to a missing local in any order.
 
 The museum begins on card 41. In Shellstone Bay, ask the sailor east
 of Tide Fossil about a missing compass. Face the anchor and press A.
@@ -84,19 +91,23 @@ Finds reveal illustrated cards and take no space in your bag.
 Cards 41–48 track eight hidden finds. Cards 49–56 display milestones
 from Sunken Works, Rootheart and six captain wins. Take the left stair
 in Huskfield Club and face the cases on the south wall of Badge Hall
-for clues. Show all 16 exhibits to Curator Mara there.
+for clues. Check in with Curator Mara there and visit the Coastal Museum
+in Market City for all 16 cases and the Roll of Honour.
 
 The Compendium tracks 128 creatures and 14 lures. Pick a section and use
 Up and Down to scroll one entry or Left and Right to jump ten. Unknown
 entries show only their number. An eye marks a seen creature and reveals
 its name and region. Collecting it adds a check and unlocks its portrait,
 field note, habitat map, battle information and growth path. Each species
-counts once, even after evolution or release. A lure unlocks when it enters
+counts once, even after evolution or release. Collect all 128 to see the
+guide’s thank-you on the section screen. A lure unlocks when it enters
 your inventory and stays known after you spend it.
 
 Press **A** to inspect an unlocked entry. Use **A** or Right to advance,
 and **B** or Left to go back. Related entries use catalog numbers to keep
-undiscovered names hidden. Choose Save and confirm with A to keep discoveries between sessions.
+undiscovered names hidden. To save, press **B** in the overworld, select **SAVE** with **A** and
+press **A** again to confirm or **B** to cancel. Wait for **SAVED** before
+closing. Resting sets your return point after defeat.
 
 Bell, Sponge, Dandelion and Acorn each use a single stack in the bag.
 Beat Angler Kit on the Shellstone shore to earn the Fishing Rod. Solve
@@ -110,9 +121,10 @@ and Tooth at the Ammonite Bed. The same spot can offer a different set of
 creatures with another lure. Use Up and Down to browse up to four choices.
 Only a successful KEEP spends the lure. The tools stay with you.
 
-To free space, open Collection in town, select a creature with A and press Down
-past the third party slot. Check the name and level on the release screen.
-A releases that individual and B cancels. Party members and all four quest companions are protected.
+To free space, select a spare in Collection with **A**, then press **Right**
+on the party-slot screen. Check its name, level, HP and storage number.
+**Cancel** is selected first. Press **Up**, then **A** to release that individual.
+**B** cancels. Party members and all four quest companions are protected.
 The Compendium remembers ownership. SAVE records the change. See the
 [collection effort study](docs/collection-effort.md) for a route to all 128.
 
@@ -122,19 +134,31 @@ in the party before asking it to lead. Beat all seven captains to unlock
 the eight Master challenges and seven captain rematches.
 
 The [roster](docs/battle-roster-balance.html) lists a recruitment source for every
-creature. Search by name, region, lure or move. Use GATHER during wild battles
-to earn lures. Use one at a gathering box to reveal visitors immediately.
+creature. Search by name, region, lure or move.
+
+In battle, use the directions to select a move and **A** to commit. **B**
+opens actions. When available in a wild battle, **GATHER** lets you try for a lure. The foe
+can hit you that turn, and you can earn one lure per battle. After the first
+attack, the cursor remembers your last available move. Once an ordinary
+clash result has been visible for a moment, tap **A** to finish viewing it.
+Press **A** again to attack. The first clash and faints play out in full.
+
+Choose a lure at a gathering box to reveal visitors. The choice screen
+shows stock including the selected lure, recruit level and whether you have
+ever owned each visitor.
 Press A to skip the animation or B to cancel without spending the lure.
 Each visit offers three choices. A confirms KEEP. If the footer shows DRAW,
-press B to preview the reward and A to exchange that visitor for the next lure.
-Press B again to cancel. Choose Compendium → Lures for field notes, maps,
+press Right to preview the reward and A to exchange that visitor for the next lure.
+Press **B** to return to the choices and **B** again to leave. Choose Compendium → Lures for field notes, maps,
 visitors and sources. See the [lure book](docs/lure-book.html)
 and [38 station routes](docs/lure-routes.md).
 
-Each wild victory trains all surviving party members, including those
+Each wild victory can train all surviving party members, including those
 you never sent out. A win grants XP only. Rest or stock up on healing items
-before a long trip. Bring new recruits along to catch up. If a creature
-has stopped earning XP, try stronger opponents or clear the next captain.
+before a long trip. Bring new recruits along to catch up. Each gain, level-up
+or evolution gets a report. When nobody progresses, one message suggests
+tougher foes, the next captain or a new recruit if every survivor is at
+the level cap.
 See the [wild XP rules](docs/game-design-spec/07-progression.md) for the
 level gaps and regional limits.
 
@@ -142,9 +166,9 @@ The level cap is 24 (13,824 XP). After level 8, each creature gains half
 its previous additional HP, rounded up.
 
 Both capsule creatures appear in the wild in Market City. Try a Bell
-at the city box for Item1 or a Sponge for Item2. Item1 evolves at level 14.
+at the city box for DriftPod or a Sponge for TwinFlip. DriftPod evolves at level 14.
 Ardu is a Dandelion choice in Fossil Grotto. Existing species IDs are unchanged.
-The game loads only version 14 saves (`SAVE_VERSION` 14 in
+The game loads only version 15 saves (`SAVE_VERSION` 15 in
 `src/save/SaveFile.hpp`): trainer defeat bits are dense rows 0–107 for the
 108 initial battles plus rows 108–114 for the seven captain rematches, chest
 bits start at 128, and row 255 is the absent-trainer sentinel. If neither
@@ -159,11 +183,10 @@ sprite/font sources through `cgfx-tools`. The opt-in `arena-demo` and `lure-demo
 `gen-if-needed` to reuse generated outputs only when authored inputs, packed artifacts, generator
 tooling, and generated-header mirrors still match; explicit `make gen` remains forceful.
 
-Build the matching CreatureGathererTools CLI with support for the local
-`if defeated <row>` guard for club gates. Edit [lure notes](data/text/lure-flavor.md), then run
-`make gen`. This build
-supports 192 progression flags in a 168-byte snapshot. Save version 14 starts fresh with earlier saves. To use a matching sibling checkout locally,
-run these commands from the game root.
+Use the matching CreatureGathererTools CLI from `review/ig2i` (3707bad)
+for the compact local hints, coastal atlas, journal and creature labels. Edit [lure notes](data/text/lure-flavor.md), then run
+`make gen`. This build supports 240 story flags in a 176-byte snapshot.
+To use a matching sibling checkout locally, run these commands from the game root.
 
 ```sh
 (cd ../CreatureGathererTools && cargo build --locked -p cgfx-core --bin cgfx-tools)
@@ -185,9 +208,9 @@ are historical.
 Run `make check` for generation, host tests, and FX tests when [Ardens](https://github.com/tiberiusbrown/Ardens)
 is available. `fxtest` delegates only to the `fxtest-headless` serial harness: each selected
 concrete `tst/fxdatatest/*.ino` suite must emit an exact `P` or `F` serial marker with a matched,
-non-empty executed check count. The default selection is 57 silent sketches; `make fxtest-demo`
-runs the 3 demo sketches and `make audio-smoke` runs the required audio sketch (61 available
-in total; the final gate selects 58: the 57 default suites plus audio smoke). Set
+non-empty executed check count. The default selection runs 61 silent sketches. `make fxtest-demo`
+runs three demo sketches and `make audio-smoke` runs the required audio sketch.
+The final gate selects 62 of the 65 sketches, including audio smoke. Set
 `ARDENS=/path/to/Ardens` to run the device stage. `make check` can skip that stage
 when Ardens is unavailable. An Ardens binary without `captureserial` is blocked (the
 installed 0.24.4 bundle is incompatible). CI builds the pinned headless Ardens source with
@@ -324,8 +347,8 @@ and [docs/trainer-rematch-balance.md](docs/trainer-rematch-balance.md).
 ## Trainer battle demo (opt-in)
 
 Battles use the reviewed native48×48 front/back sprites and compact two-row menu by default.
-Playback feedback uses white text on black. The compact HUD labels FOE (bar only) and YOU (current/max HP and bar), with
-3×5 numbers and thin tracks above the feedback area.
+Playback feedback uses white text on black. Both FOE and YOU show current and
+maximum HP in 3×5 digits alongside a health bar.
 
 After `make gen`, build the developer demo with the `CGFX_TRAINER_DEMO` flag. It starts a three-on-three
 trainer battle with the named `opening` player and trainer preset, using the normal battle controls.
@@ -359,6 +382,8 @@ optional submenus, and the directions to navigate. Trainer battles refuse Gather
 Face the Market City arena counter and press **A**. Both modes face trios at
 level 24. Every fifth floor brings a champion. The first clear of each of
 floors 1, 2 and 3 pays 20, 30 and 60 coins respectively, shared across modes.
+Beat the fifth-floor champion in either mode to make the rooftop newspaper
+in the Market Collections Office. Save after leaving to keep the headline.
 
 - **A** lets you rent three creatures from six offers, even with an empty
   party. Tap a direction to cycle and **A** to pick. The letters S, W, E, F
@@ -582,8 +607,8 @@ cp -f dist/fxdata-save.bin build/wild-demo/isolated/fxdata-save.bin
   save=build/wild-demo/isolated/fxdata-save.bin
 ```
 
-Use the normal controls to attack, switch, wait through faint feedback, select Gather (refused in
-this ordinary wild encounter), and escape. Battle HP returns to the player party when the battle
+Use the normal controls to attack, switch and wait through faint feedback.
+Press **B** to see available actions, including Escape. Battle HP returns to the player party when the battle
 exits. The isolated save file prevents this run from using or updating a personal Ardens save.
 
 ## Tooling
@@ -766,8 +791,9 @@ make fxtest-demo         # run the 3 demo device sketches
 make check               # gen, host tests, VM tests, manifest, generated libs, optional fxtest
 ```
 
-The default device selection runs 57 silent sketches; the full available set is 61, including three demo
-sketches (`make fxtest-demo`) and one required audio smoke sketch (`make audio-smoke`); the final gate selects 58 (57 default + audio smoke). The
+The default device selection runs 61 silent sketches. The full set of 65 includes
+three demo sketches (`make fxtest-demo`) and one required audio smoke sketch
+(`make audio-smoke`). The final gate runs the 61 defaults plus audio smoke. The
 `make test-music` target is retired while music is in active development.
 
 `make gen` and `make pack` invoke `cgfx-tools` from `PATH`. To use a specific installation,
@@ -782,11 +808,11 @@ PATH=/absolute/path/to/bin:$PATH make gen
 `make fxtest` is an alias for `make fxtest-headless`. It requires an Ardens executable with
 `captureserial` and a generated FX image. The installed 0.24.4 bundle lacks this capability.
 
-The harness compiles the 57 default silent `tst/fxdatatest/*.ino` suites, runs each through
+The harness compiles the 61 default silent `tst/fxdatatest/*.ino` suites, runs each through
 `ARDENS captureserial=... fxport=d1 display=ssd1306`, and accepts only an exact normalized serial
 `P` or `F` marker with a matched, non-empty executed assertion count. Empty output, a failing
 marker, a non-zero Ardens exit, or any other output is failure. The three demo sketches and the
-required audio smoke sketch are selected separately (`make fxtest-demo`, `make audio-smoke`), 61
+required audio smoke sketch are selected separately (`make fxtest-demo`, `make audio-smoke`), 65
 sketches available in total.
 
 The CI workflow builds the pinned Ardens source with SDL/player/flashcart disabled, verifies the

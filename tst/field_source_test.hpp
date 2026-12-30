@@ -160,6 +160,7 @@ inline void FieldSourceSuite(TestRunner &runner) {
         test.assert(LureZone::pickerCount(), 1, "only Sponge offered");
         edge(accept);
         test.assert(LureStation::page(), Page::Reveal, "selection immediately reveals");
+        test.assert(FxReadCounter::exact(1), true, "only the selected pool is read");
         test.assert(item::heldLure(), sponge, "only selected bait held");
         test.assert(LureZone::boxOfferRoute(), LureStation::NO_ROUTE, "field has no station mark");
         test.assert(LureStation::drawAvailable(), false, "no field DRAW");
@@ -361,15 +362,14 @@ inline void FieldSourceSuite(TestRunner &runner) {
 
     suite.addTest(regress);
 
-    // fsgc.4: every authored chest coordinate resolves to its own row
-    // (progress bit CHEST_BIT_BASE+i, reward = treasureData[i][2]) with the
-    // byte-wise host lookup; the AVR word-compare path is exercised on
-    // device by test_scripts. A non-chest tile must not match.
+    // Check the packed lookup against the original save order and rewards.
     Test chests("Every chest ID resolves its coordinate and reward");
     resetAll();
     memset(saveState.flags, 0, sizeof(saveState.flags));
     chests.assert(FieldSource::tryChest(0), false, "non-chest tile opens nothing");
     chests.assert(FieldSource::chestOpened(0), false, "non-chest tile is not opened");
+    chests.assert(FieldSource::tryChest(72u | (133u << 8)), false,
+                  "Salvage Hold chest still dispatches its Hook script");
     constexpr uint8_t chestRows = sizeof(treasureData) / sizeof(treasureData[0]);
     for (uint8_t i = 0; i < chestRows; ++i) {
         const uint16_t tile = static_cast<uint16_t>(
@@ -377,7 +377,11 @@ inline void FieldSourceSuite(TestRunner &runner) {
             (static_cast<uint16_t>(pgm_read_byte(&treasureData[i][1])) << 8));
         const uint8_t reward = pgm_read_byte(&treasureData[i][2]);
         chests.assert(FieldSource::chestOpened(tile), false, "chest starts unopened");
+        FxReadCounter::resetFrame();
         chests.assert(FieldSource::tryChest(tile), true, "chest coordinate found");
+        chests.assert(FxReadCounter::exact(1) && FxReadCounter::markUpdate(), true,
+                      "one declared chest interaction read");
+        chests.assert(progressBit(CHEST_BIT_BASE + i), true, "original chest save bit");
         chests.assert(FieldSource::outcome(),
                       static_cast<uint8_t>(FieldSource::Treasure + reward),
                       "chest reward matches its row");

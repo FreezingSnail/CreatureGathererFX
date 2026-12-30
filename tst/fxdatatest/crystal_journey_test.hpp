@@ -31,6 +31,7 @@
 #include "src/save/SaveController.hpp"
 #include "src/save/SaveFile.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 // Reuse the live checkpoint buffer to keep device test stack usage bounded.
 extern SaveFile saveState;
 
@@ -280,12 +281,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= pressA() && dialogMenu.peek() &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
           getFlagById(gameState, flag_gift);
-    pressA();
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // gift
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // gift
 
     for (uint8_t frame = 0; frame < 35; ++frame) {
         drawMapFast(worldState());
@@ -306,10 +302,7 @@ inline void test_crystal_journey(FxTest &test) {
           getFlagById(gameState, flag_started) && player.party[0].occupied() &&
           static_cast<uint8_t>(player.party[0].id) == 0 &&
           player.party[0].level == 3 && dialogMenu.peek();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // starter
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // starter
 
     face(Direction::DOWN);
     ok = pressA() && gameState.playerLocation == at(83,73);
@@ -326,7 +319,7 @@ inline void test_crystal_journey(FxTest &test) {
     ok &= getFlagById(gameState, flag_beta_complete) &&
           !getFlagById(gameState, flag_shellstone_complete) &&
           WorldEngine::location() == at(191, 19) && dialogMenu.peek();
-    pressA();
+    ok &= dismissJourneyPages<pressA>(3);
     ok &= leaveClub(20, 44, 74);
     JOURNEY_CHECK(ok); // t24
 
@@ -677,11 +670,7 @@ inline void test_crystal_journey(FxTest &test) {
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 0 &&
           WorldEngine::location() == at(81, 76) &&
           getFlagById(gameState, flag_started);
-    pressA();
-    pressA();
-    pressA();
-    ok &= !dialogMenu.peek();
-    JOURNEY_CHECK(ok); // A1 intact
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // A1 intact
 
     // West pier to Shellstone, then sail to Crystal and back.
     ok = followJourney(CRYSTAL_REVISIT) && gameState.playerLocation == at(18, 75) &&

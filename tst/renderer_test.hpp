@@ -2,8 +2,10 @@
 
 #include <stdint.h>
 #include <cstring>
+#include <fstream>
 
 #include "test.hpp"
+#include "src/FXDataFake.hpp"
 #include "../src/common.hpp"
 #include "../src/engine/PpGlyph.hpp"
 #include "../src/save/Compaction.hpp"
@@ -157,6 +159,17 @@ inline void NativeFrameSavePathTest(TestSuite &suite)
     test.assert(arduboy.frameDurationForTest(), static_cast<uint8_t>(19),
                 "native frame rate is 52 Hz");
 
+    // Mirror just the two shipped screens, preserving the host FX window.
+    constexpr uint32_t statusBase = menuPages + 50UL + 6UL * 1024;
+    const auto oldBase = fxDataFake::dataBase;
+    uint8_t backup[2048];
+    std::memcpy(backup, fxDataFake::dataBytes, sizeof backup);
+    fxDataFake::dataBase = statusBase;
+    std::ifstream cart("dist/fxdata-data.bin", std::ios::binary);
+    cart.seekg(statusBase);
+    cart.read(reinterpret_cast<char *>(fxDataFake::dataBytes), sizeof backup);
+    test.assert(bool(cart), true, "both status pages are present in the cart");
+
     gameState.state = GameState_t::WORLD;
     SaveController::begin(GameState_t::WORLD);
     test.assert(gameState.state, GameState_t::SAVING,
@@ -170,8 +183,15 @@ inline void NativeFrameSavePathTest(TestSuite &suite)
         arduboy.pollButtons();
         SaveController::drawStatus();
     }
-    test.assert(renderer_test_detail::litPixels(), static_cast<uint16_t>(0),
-                "save path draws no status screen in the bare firmware");
+    test.assert(fxDataFake::lastDataAddress, statusBase, "opening frame fetches SAVING");
+    test.assert(renderer_test_detail::litPixels() > 0, true, "saving screen has visible ink");
+    test.assert(std::memcmp(Arduboy2Base::sBuffer, fxDataFake::dataBytes, 1024), 0,
+                "opening screen matches the packed SAVING frame");
+    const uint32_t reads = fxDataFake::readCount;
+    flashFakeSetBusy(true);
+    SaveController::drawStatus();
+    test.assert(fxDataFake::readCount, reads, "busy flash blocks status reads");
+    flashFakeSetBusy(false);
     test.assert(Arduboy2Base::pollCountForTest(), static_cast<uint16_t>(1),
                 "frame polls buttons once");
 
@@ -183,12 +203,30 @@ inline void NativeFrameSavePathTest(TestSuite &suite)
     test.assert(arduboy.nextFrame(), false,
                 "second update does not render without a new frame");
 
-    for (uint8_t step = 0; step < 160 && saveInProgress(); ++step) {
-        SaveController::advance();
-    }
+    SaveStep phase = SaveStep::Idle;
+    for (uint8_t step = 0; step < 160 && phase != SaveStep::EraseJournalWait; ++step)
+        phase = saveStepAdvance(saveState);
+    test.assert(phase, SaveStep::EraseJournalWait, "journal erase started after commit");
+    flashFakeSetBusy(true);
+    const auto beforeWait = fxDataFake::readCount;
+    SaveController::advance();
+    SaveController::drawStatus();
+    test.assert(gameState.state, GameState_t::SAVING, "retain SAVING until final erase is idle");
+    test.assert(fxDataFake::readCount, beforeWait, "no receipt read during final erase");
+    flashFakeSetBusy(false);
+    SaveController::advance();
     test.assert(saveInProgress(), false, "save path completes through frame advances");
     test.assert(gameState.state, GameState_t::WORLD,
                 "save path restores its return state");
+    SaveController::drawStatus();
+    test.assert(fxDataFake::lastDataAddress, statusBase + 1024u, "idle completion fetches SAVED");
+    test.assert(renderer_test_detail::litPixels() > 0, true, "receipt has visible ink");
+    test.assert(std::memcmp(Arduboy2Base::sBuffer, fxDataFake::dataBytes + 1024, 1024), 0,
+                "completion screen matches the packed SAVED frame");
+    test.assert(std::memcmp(Arduboy2Base::sBuffer, fxDataFake::dataBytes, 1024) != 0,
+                true, "receipt visibly differs from the in-progress screen");
+    fxDataFake::dataBase = oldBase;
+    std::memcpy(fxDataFake::dataBytes, backup, sizeof backup);
     suite.addTest(test);
 }
 

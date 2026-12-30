@@ -1,6 +1,7 @@
 #pragma once
 
 #include "beta_area_fixture.hpp"
+#include "journey_dialog.hpp"
 #include "flag_operand.hpp"
 #include "src/engine/menu/CollectionMenu.hpp"
 #include "src/engine/world/LureStation.hpp"
@@ -68,7 +69,9 @@ void test_lure_station(FxTest &test) {
     test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
                   F("frame hold"));
     test.expectEq(player.party[0].occupied(), false, F("empty party"));
+    FxReadCounter::resetFrame();
     menuEdge(A_BUTTON);
+    test.expectEq(FxReadCounter::exact(1) && FxReadCounter::markUpdate(), true, F("starter species only"));
     menuEdge(A_BUTTON);
     menuEdge(A_BUTTON);
     test.expectEq(LureZone::pickerOpen(), false, F("starter closes"));
@@ -130,8 +133,8 @@ void test_lure_station(FxTest &test) {
                   static_cast<uint8_t>(LureStation::Page::Reveal), F("reveal"));
     test.expectEq(worldState().motion.step, static_cast<uint8_t>(0),
                   F("reveal hold"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(4),
-                  F("offer reads"));
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(2),
+                  F("route and level"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("offer reads ok"));
     uint8_t s0 = 0, s1 = 0, s2 = 0;
     uint24_t n0 = 0, n1 = 0, n2 = 0;
@@ -141,7 +144,8 @@ void test_lure_station(FxTest &test) {
     test.expectEq(s0, 9, F("offer0"));
     test.expectEq(s1, 0, F("offer1"));
     test.expectEq(s2, 6, F("offer2"));
-    test.expectEq(n0 != 0 && n1 != 0 && n2 != 0, true, F("names"));
+    test.expectEq(n0 == creatureLabels + 9u * 160 && n1 == creatureLabels &&
+                  n2 == creatureLabels + 6u * 160, true, F("label stride"));
     FxReadCounter::resetFrame();
     worldFrame(0, 0);
     test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(0),
@@ -199,7 +203,7 @@ void test_lure_station(FxTest &test) {
     test.expectEq(collectionMenuWorldPage() == CollectionPage::Joined, true, F("recruit card"));
     pressT(test); // close the profile
     test.expectEq(dialogMenu.peek(), true, F("chosen retained"));
-    pressT(test); // chosen page
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("pre-Trail storage instructions"));
     face(Direction::DOWN);
     pressT(test); // fresh A does not duplicate outcome or interaction
     test.expectEq(countRecords(), 2, F("no duplicate"));

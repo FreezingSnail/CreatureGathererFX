@@ -100,6 +100,8 @@ uint8_t duelTrainerReadRate(uint8_t trainerId)
 // update between commit and reveal (~38 ms total), then 1.31 s for feedback.
 constexpr uint8_t DUEL_CONCEAL_TICKS = 2;
 constexpr uint8_t DUEL_RESULT_TICKS = 68;
+// The HP animation takes 16 frames. Leave the settled result up for 16 more.
+constexpr uint8_t MIN_CLASH_TICKS = 32;
 
 // Options are the active member's set mask bits in ascending type order.
 uint8_t duelUsableOptionCount(const BattleState &state, uint8_t side)
@@ -711,15 +713,18 @@ bool BattleSession::consumeResultEntry()
     return entered;
 }
 
-bool BattleSession::advance()
+bool BattleSession::advance(bool freshA)
 {
-    // Duel timing phases own these frames; no button edges are consumed here.
-    // The transition fires exactly on the frame the counter decrements to zero,
-    // giving exactly DUEL_CONCEAL_TICKS concealed updates and DUEL_RESULT_TICKS
-    // result updates.
     const bool concealed = cursor_.phase == SessionPhase::Concealed;
     if (!concealed && cursor_.phase != SessionPhase::Result) return false;
-    if (!cursor_.next || --cursor_.next) return false;
+    if (!cursor_.next) return false;
+    // BonusWin through Trade are the ordinary attack clashes. Keep the
+    // first attack of each encounter and every faint at the full dwell.
+    if (--cursor_.next &&
+        !(freshA && !concealed && cursor_.next <= DUEL_RESULT_TICKS - MIN_CLASH_TICKS &&
+          duelHistoryCount_ > 1 && !result_.flags &&
+          state_.feedback <= static_cast<uint8_t>(duel::Feedback::Trade)))
+        return false;
 
     if (concealed) {
         duelResolveRound();

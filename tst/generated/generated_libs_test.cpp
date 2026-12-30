@@ -1017,13 +1017,13 @@ void checkAuthoredTiles(Report &report, const std::vector<uint8_t> &source,
 }
 
 // Decode the packed ground without warps. The guide, box and clue sign should
-// be approachable safely. The Trail requires grass before the bridge.
+// be approachable safely. The lower Trail skirts the grass by the box.
 void checkSpawnReachability(Report &report, const std::string &image, uint32_t address) {
     constexpr int START_X = 78, START_Y = 76;
     constexpr int BOX_X = 68, BOX_Y = 75;
     constexpr int SIGN_X = 81, SIGN_Y = 73;
     constexpr int WIDTH = Chunk::MAP_WIDTH_TILES, HEIGHT = Chunk::MAP_HEIGHT_TILES;
-    constexpr std::size_t TOWN_CELLS = 203; // Includes the pier, clinic and line winder’s door at (63,72).
+    constexpr std::size_t TOWN_CELLS = 205; // Includes the two new path tiles south of the west box.
     const int neighbours[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
 
     auto wordAt = [&](int x, int y) -> uint16_t {
@@ -1162,11 +1162,12 @@ void checkSpawnReachability(Report &report, const std::string &image, uint32_t a
     else
         report.fail("town approaches", "guide, pier, box and clue sign must be reachable without grass");
 
-    if (reached(fromStart, 44, 74) && reached(fromStart, 41, 74) &&
-        !reached(safe, 44, 74) && !reached(safe, 41, 74))
+    if (reached(safe, 44, 74) && reached(safe, 41, 74) && reached(safe, 47, 70) &&
+        reached(fromStart, 67, 76) && reached(fromStart, 66, 76) &&
+        !reached(safe, 67, 76) && !reached(safe, 66, 76))
         report.pass();
     else
-        report.fail("Trail grass", "captain and bridge must require crossing encounter tiles");
+        report.fail("Trail grass", "keep optional grass north of a safe way to the club, clinic and bridge");
 
     if (!reached(fromStart, 39, 74) && !reached(fromStart, 38, 74))
         report.pass();

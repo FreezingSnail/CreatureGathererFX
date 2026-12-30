@@ -590,9 +590,9 @@ void BoxPreviewTest(TestSuite &suite) {
         test.assert(species, windSpecies[row], "offer species in group order");
         test.assert(speciesStatus(species), uint8_t('S'),
                     "each visible offer counts as seen before accepting");
-        test.assert(width <= 80, true, "offer name width capped at 80px");
-        test.assert(name, static_cast<uint24_t>(0x10000u + species),
-                    "offer name address cached");
+        test.assert(width, uint8_t(80), "fixed offer label width");
+        test.assert(name, static_cast<uint24_t>(creatureLabels + 160u * windSpecies[row]),
+                    "offer label uses species stride");
     }
     LureZone::pickerInput(D);
     LureZone::pickerInput(D);

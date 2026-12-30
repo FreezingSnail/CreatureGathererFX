@@ -23,8 +23,7 @@ inline void test_shellstone_rematch(FxTest &test) {
          !getFlagById(gameState, flag_huskfield_complete) &&
          !getFlagById(gameState, flag_crystal_complete);
     JOURNEY_CHECK(ok); // unrelated win sets no captain flag
-    pressA();
-    JOURNEY_CHECK(!dialogMenu.peek()); // unrelated win say closed
+    JOURNEY_CHECK(dismissJourneyPages<pressA>(3)); // Trail victory, clinic and pond house
     face(Direction::UP);
     ok = pressA();
     JOURNEY_CHECK(ok); // cleared reply press stays world

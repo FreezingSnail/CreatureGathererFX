@@ -65,7 +65,8 @@ const uint8_t HEARTSEED_WALK[] PROGMEM = {
     D(13), L(1), D(1), L(1), D(2), L(3), D(4), L(1), D(5), PORTAL(61, 218),
     L(1), U(5), R(4), U(7), R(4), U(1), R(2), D(1), R(2), U(1), R(7),
     D(1), R(1), D(1), R(3), D(10), L(2), D(1), L(2), D(1), L(3), D(1),
-    L(8), U(5), R(3), PORTAL(79, 25),
+    // Choose the west watercourse. The sluice carries us into the heart.
+    L(7), U(3), PORTAL(70, 216), R(1), U(1), PORTAL(79, 25),
     L(3), D(1), L(3), D(5), L(4), U(1),
     0xff};
 
@@ -77,7 +78,10 @@ const uint8_t ORRERY_WALK[] PROGMEM = {
     L(1), U(1), L(4), U(5), L(2), D(2), L(11), U(1), L(3), D(4), L(1),
     D(2), PORTAL(100, 171),
     R(1), U(8), R(2), U(2), R(1), U(2), R(2), U(1), R(3), U(1), R(9),
-    D(1), R(4), D(8), L(3), D(5), L(3), D(1), L(1), D(1), L(4), U(8), PORTAL(127, 71),
+    D(1), R(4), D(8), L(3), D(5), L(3), D(1), L(1), D(1), L(4), U(5),
+    // Three western lights, three eastern lights, then the centre.
+    L(2), U(1), PORTAL(109, 167), D(1), R(4), U(1), PORTAL(113, 167),
+    D(1), L(2), U(1), PORTAL(111, 167), U(2), PORTAL(127, 71),
     // Return along the street south of the Cast House.
     D(1), L(6), D(1), L(4),
     0xff};
@@ -244,9 +248,8 @@ __attribute__((noinline)) bool followJourney(const uint8_t *route) {
             const uint8_t y = pgm_read_byte(route++);
             if (gameState.playerLocation != at(x, y) &&
                 (!pressA() || gameState.playerLocation != at(x, y))) return false;
-            for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page)
-                if (!pressA()) return false;
-            if (dialogMenu.peek()) return false;
+            const uint8_t pages = dialogMenu.dialogCount;
+            if (pages > 3 || !dismissJourneyPages<pressA>(pages)) return false;
         } else {
             // Reset on each step so these long routes test the actual
             // terrain and warps independently of random encounter rolls.
@@ -284,8 +287,7 @@ bool enterClub(uint8_t lobbyX) {
     if (gameState.playerLocation == captainApproach(lobbyX)) return true;
     if (!enterLobby(lobbyX) || !pressA() ||
         gameState.playerLocation != trialLanding(lobbyX) ||
-        dialogMenu.dialogCount != 2 || !pressA() || !dialogMenu.peek() ||
-        !pressA() || dialogMenu.peek()) return false;
+        !dismissJourneyPages<pressA>(2)) return false;
     gameState.playerLocation = captainApproach(lobbyX);
     drawMapFast(worldState());
     face(Direction::UP);
@@ -325,9 +327,8 @@ bool completeObjective(uint8_t lobbyX, uint16_t flag, const uint8_t *route) {
     if (!enterLobby(lobbyX)) return false;
     // The first page gives the stakes, the second names the landmark.
     if (getFlagById(gameState, flag) || !pressA() ||
-        gameState.playerLocation != at(lobbyX, 10) || dialogMenu.dialogCount != 2 ||
-        !pressA() || !dialogMenu.peek() ||
-        !pressA() || dialogMenu.peek()) return false;
+        gameState.playerLocation != at(lobbyX, 10) ||
+        !dismissJourneyPages<pressA>(2)) return false;
     if (!exitLobby()) return false;
     const uint16_t outside = gameState.playerLocation;
     return followJourney(route) && gameState.playerLocation == outside &&

@@ -312,9 +312,20 @@ test('packed names, moves, HP seeds and all evolution routes match the level-24 
   assert.equal(edges.size,49);
   assert.equal([...edges.keys()].filter(id=>targets.has(id)).length,11);
   for(const id of [33,49])assert.equal(creatures[id].evelevel,20);
+  const additions=[];
   for(let i=0;i<addr.learnLevel-addr.learnSpecies;i++){
     const id=cart[addr.learnSpecies+i],bit=cart[addr.learnMask+i];
-    assert.equal(bit & cart[addr.attackMask+id],bit,'unexpected learned move '+id);
+    if(!(bit & cart[addr.attackMask+id])) additions.push([id,cart[addr.learnLevel+i],bit]);
+  }
+  assert.deepEqual(additions,[[14,10,folded.plant],[28,14,folded.plant]]);
+  assert.equal(edges.get(27),28);
+  assert.equal(cart[addr.growthTargets+14*128+27],28);
+  for(const [id,level,move] of additions){
+    const kit=cart[addr.attackMask+id];
+    const outcome=l=>cart[addr.growthMasks+l*4096+id*32+kit];
+    assert.equal(outcome(level-1),kit);
+    assert.equal(outcome(level),kit|move);
+    assert.equal(outcome(level+1),kit|move);
   }
 });
 

@@ -38,6 +38,9 @@ inline void clubTrialsTest(TestSuite &suite) {
             dialogMenu.clear();
             setFlagById(gameState, kFlagStarted);
             assertRequest(stairs, arrive(), EventRequestKind::Warp, 191, 24, 0, "trial landing");
+            stairs.assert(dialogMenu.dialogCount, 2, "walk-in player gets the same lesson as A");
+            stairs.assert(textString(dialogText(1)).find("medal") != std::string::npos, true, "medal explained");
+            dialogMenu.clear();
             setFlagById(gameState, kFlagBetaComplete);
             assertRequest(stairs, arrive(), EventRequestKind::Warp, 191, 19, 0, "captain shortcut");
             stairs.assert(dialogMenu.dialogCount, uint8_t(0), "movement needs no confirmation");
@@ -68,10 +71,19 @@ inline void clubTrialsTest(TestSuite &suite) {
                 setFlagById(gameState, keys[i]);
             }
             assertRequest(arrivals, step(), EventRequestKind::Warp, tx,ty,0,"walk in");
-            arrivals.assert(dialogMenu.dialogCount,uint8_t(0),"no redundant confirmation");
+            arrivals.assert(dialogMenu.dialogCount,uint8_t(2),"walk-in trial directions");
+            const std::string directions = textString(dialogText(0)) + textString(dialogText(1));
+            dialogMenu.clear();
+            assertRequest(arrivals,vm.runLocal(slot,To1D(x,10),stair,EventFacts()),
+                          EventRequestKind::Warp,tx,ty,0,"A trial entry");
+            arrivals.assert(dialogMenu.dialogCount,uint8_t(2),"A trial directions");
+            arrivals.assert(directions == textString(dialogText(0)) + textString(dialogText(1)),
+                            true,"step and A give identical directions");
+            dialogMenu.clear();
             setFlagById(gameState,wins[i]);
             const auto revisit=vm.runLocal(slot,To1D(x,10),stair,EventFacts());
             assertRequest(arrivals,revisit,EventRequestKind::Warp,tx,i<3?ty-5:ty-9,0,"A shortcut");
+            arrivals.assert(dialogMenu.dialogCount, 0, "no redundant lesson on shortcut");
         }
     }
     suite.addTest(arrivals);
@@ -149,7 +161,8 @@ inline void clubTrialsTest(TestSuite &suite) {
             progressBit(member.row, true);
             assertRequest(test, run(member.tile), EventRequestKind::None, 0, 0, 0,
                           "defeated member no longer challenges");
-            test.assert(dialogMenu.dialogCount, 1, "defeated member has a clue");
+            const bool twoPages = member.row == 97 || member.row == 106 || member.row == 107;
+            test.assert(dialogMenu.dialogCount, twoPages ? 2 : 1, "defeated member has a clue");
             const auto clue = textString(dialogText(0));
             test.assert(clue.find(title) == 0 && clue != intro && clue.size() > 18,
                         true, title + " gives a new clue");

@@ -48,7 +48,13 @@ inline void expectStreamBase(FxTest &test, MusicTrack track,
 // decoder itself, including revisiting each boundary in reverse order.
 struct Stop { uint8_t x, y; MusicTrack track; };
 const Stop route[] PROGMEM = {
-    {191, 36, MusicTrack_MarketCity}, {219, 20, MusicTrack_MarketCity},
+    {191, 36, MusicTrack_ShellstoneBay}, {219, 20, MusicTrack_MarketCity},
+    {36, 10, MusicTrack_ShellstoneBay}, {191, 56, MusicTrack_HuskfieldVillage},
+    {191, 72, MusicTrack_DewcapGrove}, {219, 44, MusicTrack_CrystalCavern},
+    {219, 60, MusicTrack_FossilGrotto}, {119, 28, MusicTrack_MarketCity},
+    {186, 114, MusicTrack_MarketCity}, {203, 113, MusicTrack_MarketCity},
+    {131, 98, MusicTrack_MarketCity}, {195, 109, MusicTrack_MarketCity},
+    {235, 117, MusicTrack_MarketCity}, {214, 110, MusicTrack_MarketCity},
     {44, 74, MusicTrack_Overworld}, {20, 10, MusicTrack_Overworld},
     {191, 24, MusicTrack_Overworld}, {194, 21, MusicTrack_Overworld},
     {195, 20, MusicTrack_Overworld}, {191, 19, MusicTrack_Overworld},
@@ -159,16 +165,19 @@ inline void run(FxTest &test) {
     const uint16_t startServiced = atm_fx_compact_state.serviced;
 
     bool audioReadsSeen = false;
+    bool idleReadFree = false;
     bool metadataDirty = false;
     for (uint8_t i = 0; i < 100; ++i) {
         FX::display(CLEAR_BUFFER);
         FxReadCounter::resetFrame();
         audio::service();
         if (FxReadCounter::audioCount() != 0) audioReadsSeen = true;
+        else idleReadFree = true;
         if (FxReadCounter::count() != 0) metadataDirty = true;
         delay(20);
     }
     test.expectEq(audioReadsSeen, true, F("audio service reads FX data"));
+    test.expectEq(idleReadFree, true, F("idle region cached"));
     test.expectEq(metadataDirty, false, F("audio reads stay out of metadata budget"));
 
     Serial.print(F("audio ticks="));
@@ -217,7 +226,7 @@ inline void run(FxTest &test) {
     audio::service();
     const item::Inventory &bag = LureZone::inventory();
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_B, true, bag), true,
-                  F("music control opens from the root menu"));
+                  F("open music menu"));
     collectionMenuWorldDraw(bag);
     const auto statusChecksum = []() {
         uint16_t checksum = 0;
@@ -231,24 +240,26 @@ inline void run(FxTest &test) {
     test.expectEq(audio::isMuted(), true, F("RIGHT mutes music"));
     test.expectEq(audio::isPaused(), true, F("user mute is a pause"));
     audio::service();
-    test.expectEq(FxReadCounter::audioCount(), 0, F("muted service performs no music reads"));
+    test.expectEq(FxReadCounter::audioCount(), 0, F("muted reads"));
     collectionMenuWorldDraw(bag);
     const uint16_t musicOffStatus = statusChecksum();
     test.expectEq(musicOnStatus != musicOffStatus, true,
-                  F("root menu visibly changes Music ON to OFF"));
+                  F("mute indicator"));
 
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     test.expectEq(audio::isMuted(), false, F("RIGHT restores music"));
     test.expectEq(audio::isPaused(), false, F("music resumes after unmute"));
-    test.expectEq(FxReadCounter::audioCount(), 6, F("unmute reads directory and primes stream"));
+    // Region tile, directory entry, stream header and the initial ring fill.
+    constexpr uint8_t unmuteReads = 3 + ATM_FX_COMPACT_RING / ATM_FX_COMPACT_CHUNK;
+    test.expectEq(FxReadCounter::audioCount(), unmuteReads, F("unmute reads"));
     expectStreamBase(test, MusicTrack_Overworld, F("unmute starts Trail Club"));
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
-    test.expectEq(audio::isMuted(), true, F("repeated toggle mutes again"));
+    test.expectEq(audio::isMuted(), true, F("second mute"));
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
-    test.expectEq(audio::isMuted(), false, F("repeated toggle restores music again"));
+    test.expectEq(audio::isMuted(), false, F("second unmute"));
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
-    test.expectEq(audio::isMuted(), true, F("menu can leave music muted for save"));
+    test.expectEq(audio::isMuted(), true, F("mute before save"));
     collectionMenuWorldInput(INVENTORY_MENU_B, false, bag);
 
     gameState.playerLocation = To1D(194, 21);
@@ -257,8 +268,8 @@ inline void run(FxTest &test) {
     gameState.state = GameState_t::WORLD;
     saveState.lastHealer = STARTER_HOME;
     SaveController::begin(GameState_t::WORLD);
-    test.expectEq(audio::isMuted(), true, F("save preserves the session mute"));
-    test.expectEq(audio::isPaused(), true, F("mute and save pause remain distinct"));
+    test.expectEq(audio::isMuted(), true, F("save mute"));
+    test.expectEq(audio::isPaused(), true, F("save pause"));
     test.expectEq(atm_fx_compact_state.active, 1, F("pause keeps player armed"));
     expectStreamBase(test, MusicTrack_Overworld, F("pause retains Trail Club music"));
     bool saveReadAudio = false;
@@ -269,13 +280,13 @@ inline void run(FxTest &test) {
         saveReadAudio |= FxReadCounter::audioCount() != 0;
         FX::waitWhileBusy();
     }
-    test.expectEq(saveReadAudio, false, F("no music reads during muted save writes"));
+    test.expectEq(saveReadAudio, false, F("muted save reads"));
     test.expectEq(gameState.state == GameState_t::SAVING, false,
                   F("save sequence completes"));
-    test.expectEq(audio::isMuted(), true, F("save completion keeps mute enabled"));
-    test.expectEq(audio::isPaused(), true, F("save resume does not undo user mute"));
+    test.expectEq(audio::isMuted(), true, F("mute after save"));
+    test.expectEq(audio::isPaused(), true, F("paused after save"));
     test.expectEq(atm_fx_compact_state.active, 1, F("save resume keeps player armed"));
-    expectStreamBase(test, MusicTrack_Overworld, F("muted save retains stream identity"));
+    expectStreamBase(test, MusicTrack_Overworld, F("stream after save"));
     const uint16_t ticksAfterSave = atm_fx_compact_state.ticks;
     FxReadCounter::resetFrame();
     for (uint8_t i = 0; i < 3; ++i) {
@@ -283,37 +294,37 @@ inline void run(FxTest &test) {
         delay(20);
     }
     test.expectEq(atm_fx_compact_state.ticks, ticksAfterSave,
-                  F("muted music does not advance during save recovery"));
+                  F("paused recovery"));
     test.expectEq(FxReadCounter::audioCount(), 0,
-                  F("muted save recovery performs no music reads"));
+                  F("recovery reads"));
 
     audio::stop();
     gameState.playerLocation = To1D(78, 76);
     test.expectEq(SaveController::load(), true, F("reload saved interior"));
     audio::begin();
-    test.expectEq(audio::isMuted(), true, F("reload in same session keeps mute"));
+    test.expectEq(audio::isMuted(), true, F("reload mute"));
     FxReadCounter::resetFrame();
     audio::service();
-    test.expectEq(FxReadCounter::audioCount(), 0, F("muted reload starts without music reads"));
+    test.expectEq(FxReadCounter::audioCount(), 0, F("reload reads"));
 
     const MusicTrack beforeMutedBattle = audio::currentTrack();
     enterBattle();
     audio::playResult(MusicTrack_Victory, kResultCueFrames);
     audio::service();
     test.expectEq(audio::currentTrack(), beforeMutedBattle,
-                  F("muted battle and victory cue stay silent"));
+                  F("muted victory"));
     exitBattle();
     enterBattle();
     audio::playResult(MusicTrack_Defeat, kResultCueFrames);
     audio::service();
     test.expectEq(audio::currentTrack(), beforeMutedBattle,
-                  F("muted battle and defeat cue stay silent"));
+                  F("muted defeat"));
     exitBattle();
     test.expectEq(FxReadCounter::audioCount(), 0,
-                  F("muted battle and result cues perform no music reads"));
+                  F("muted battle reads"));
 
     test.expectEq(collectionMenuWorldInput(INVENTORY_MENU_B, true, bag), true,
-                  F("root menu reopens after muted reload"));
+                  F("menu after reload"));
     FxReadCounter::resetFrame();
     collectionMenuWorldInput(INVENTORY_MENU_RIGHT, false, bag);
     test.expectEq(audio::isMuted(), false, F("unmute after reload"));

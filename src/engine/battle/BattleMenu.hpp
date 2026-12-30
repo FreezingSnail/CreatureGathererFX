@@ -34,8 +34,9 @@ class BattleMenu {
     // into the spare flags_ bit 6, so the object stays 27 bytes; it is
     // true only for the deposit lesson battle (cue 2), never for an
     // ordinary gatherable wild or a trainer.
+    // A previous attack may be highlighted for this same active member.
     void beginDuel(const BattleState &state, bool allowGather, bool allowEscape,
-                   bool guidedCue = false);
+                   bool guidedCue = false, uint8_t previousMove = 0);
     // Pick-cell cursor for the scene draw; -1 when the pick row is not shown.
     int8_t duelCursor() const;
     // Packet .14 guided-cue page/row predicates (resident only). cueB()

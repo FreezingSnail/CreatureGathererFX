@@ -201,6 +201,17 @@ void ownRun(Test &test) {
     memcpy(savedFlash, flashFakeData(), sizeof(savedFlash));
     arena::shipping::request(0);
     update(RIGHT_BUTTON);
+    for (uint8_t floor = 1; floor < 5; ++floor) {
+        arena::shipping::finishBattle(battle::Outcome::Win);
+        update(RIGHT_BUTTON);
+    }
+    arena::shipping::finishBattle(battle::Outcome::Lose);
+    update(MENU_EDGE_B);
+    test.assert(gameState.flags[2], 0, "losing to the champion earns no headline");
+    checkReturn(test, original);
+    test.assert(SaveController::load(), true, "retry from before the first run");
+    arena::shipping::request(0);
+    update(RIGHT_BUTTON);
     const uint8_t payout[] = {20, 50, 110, 110, 110, 110};
     for (uint8_t floor = 1; floor <= 6; ++floor) {
         test.assert(gameState.state, GameState_t::BATTLE, "own team starts each floor");
@@ -219,6 +230,7 @@ void ownRun(Test &test) {
         arena::shipping::finishBattle(battle::Outcome::Win);
         test.assert(gameState.state, GameState_t::ARENA, "victory returns to the Tower");
         test.assert(arena::shipping::battleActive(), false, "no battle callback on the win page");
+        test.assert(gameState.flags[2], floor >= 5 ? 8 : 0, "first champion earns the headline");
         test.assert(player.coins, payout[floor - 1], "one-time floor prizes");
         if (floor == 1) {
             memset(Arduboy2Base::sBuffer, 0, sizeof(Arduboy2Base::sBuffer));
@@ -251,10 +263,12 @@ void ownRun(Test &test) {
     saveAll();
     player = Player();
     gameState.flags[1] = 0;
+    gameState.flags[2] = 0;
     test.assert(SaveController::load(), true, "party and prizes reload from an explicit save");
     test.assert(player.creatureHPs[0], 3, "Tower healing never leaks into a save");
     test.assert(player.coins, 110, "saved balance includes all three prizes");
     test.assert(gameState.flags[1], 0x70, "prize flags survive reload");
+    test.assert(gameState.flags[2], 8, "champion headline survives reload");
     StoreRecord after{};
     test.assert(storeRead(0, after) && sameRecord(before, after), true,
                 "stored HP, fractional XP and learned moves survive the run");

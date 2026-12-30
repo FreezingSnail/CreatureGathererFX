@@ -63,7 +63,11 @@ export function readRecruits(){
   ),([,name,value])=>[name,Number(value)]))
   const level=cart[addr.offerLevel]
   const starter=[...cart.subarray(addr.offerSpecies,addr.offerSpecies+3)]
-  const names=JSON.parse(read('data/json/creatures.json')).map(c=>c.name)
+  // The trainer editor stores stable keys. Show the names printed on the device.
+  const names=[]
+  for (const [,id,label] of read('data/text/strings.txt').toString().matchAll(/^\s*creature(\d+)\s*=\s*"([^"]+)"/gm))
+    names[Number(id)]=label
+  assert.equal(names.filter(Boolean).length,128,'all Compendium display names')
   const edges={}
   for(let k=0;k<addr.evolutionTarget-addr.evolutionSource;k++){
     edges[cart[addr.evolutionSource+k]]={to:cart[addr.evolutionTarget+k],level:cart[addr.evolutionLevel+k]}

@@ -28,6 +28,7 @@
 #include "src/save/SaveFile.hpp"
 #include "src/vm/ScriptVM.hpp"
 #include "trainer_greeting.hpp"
+#include "journey_dialog.hpp"
 
 extern uint16_t flag_beta_complete;
 extern uint16_t flag_gift;
@@ -242,19 +243,14 @@ void test_two_area_prod(FxTest &test) {
     placeAt(TOWN_SIGN_X, TOWN_SIGN_Y + 1, Direction::UP);
     pressA();
     JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
-    pressA();
-    JOURNEY_CHECK(dialogMenu.dialogCount == 3);
-    pressA();
-    pressA();
-    pressA();
-    JOURNEY_CHECK(!dialogMenu.peek());
+    JOURNEY_CHECK(dismissJourneyPages<pressA>(3));
 
     // --- fresh-A board gated before beta victory, unlocked crossing --------
     placeAt(41, 74, Direction::DOWN);
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((74U << 8) | 41U) &&
          dialogMenu.peek();
-    pressA(); // dismiss the requirement say
+    ok &= dismissJourneyPages<pressA>(1); // locked crossing
     JOURNEY_CHECK(ok); // board inert pre-victory
     setFlagById(gameState, flag_beta_complete);
     placeAt(41, 74, Direction::DOWN);
@@ -269,11 +265,7 @@ void test_two_area_prod(FxTest &test) {
     placeAt(BAY_SIGN_X, BAY_SIGN_Y + 1, Direction::UP);
     pressA();
     JOURNEY_CHECK(dialogMenu.peek() && item::inventoryNonZeroCount(player.inventory) == 0);
-    pressA();
-    JOURNEY_CHECK(dialogMenu.peek());
-    pressA();
-    JOURNEY_CHECK(dialogMenu.peek());
-    pressA();
+    JOURNEY_CHECK(dismissJourneyPages<pressA>(3));
 
     // --- immediate Bay box, cancellation and idle box frame -----------------
     item::inventoryClear(player.inventory);
@@ -422,8 +414,7 @@ void test_two_area_prod(FxTest &test) {
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     stepOntoObjective(23, 216);
     ok &= getFlagById(gameState, flag_signal_bell) && dialogMenu.peek();
-    for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
-    JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 25
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(3)); // Objective 25
     placeAt(191, 35, Direction::UP);
     ok = greetTrainer<pressA>() &&
          battleSession().state().active[1].id == 43 &&
@@ -459,7 +450,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer26 win sets huskfield flag
-    pressA(); // dismiss Village cleared
+    pressA(); // dismiss press news
     placeAt(191, 51, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
@@ -475,8 +466,7 @@ void test_two_area_prod(FxTest &test) {
          dialogMenu.dialogCount == 2 && pressA() && dialogMenu.peek() && pressA() && !dialogMenu.peek();
     stepOntoObjective(71, 215);
     ok &= getFlagById(gameState, flag_heartseed) && dialogMenu.peek();
-    for (uint8_t page = 0; page < 3 && dialogMenu.peek(); ++page) pressA();
-    JOURNEY_CHECK(ok && !dialogMenu.peek()); // Objective 27
+    JOURNEY_CHECK(ok && dismissJourneyPages<pressA>(2)); // Objective 27
     placeAt(191, 67, Direction::UP);
     ok &= greetTrainer<pressA>() &&
           battleSession().state().active[1].id == 35 &&
@@ -505,7 +495,7 @@ void test_two_area_prod(FxTest &test) {
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((28U << 8) | 110U) &&
          dialogMenu.peek();
-    pressA(); // dismiss the requirement say
+    ok &= dismissJourneyPages<pressA>(1); // locked crossing
     JOURNEY_CHECK(ok); // Dewcap->Market stays gated pre-flag
     setFlagById(gameState, flag_dewcap_complete);
     placeAt(110, 28, Direction::DOWN);
@@ -538,7 +528,7 @@ void test_two_area_prod(FxTest &test) {
          getFlagById(gameState, flag_shellstone_complete) &&
          getFlagById(gameState, flag_beta_complete) && dialogMenu.peek();
     JOURNEY_CHECK(ok); // trainer28 win sets market flag
-    pressA(); // dismiss Market cleared
+    pressA(); // dismiss Market news
     placeAt(219, 19, Direction::UP);
     pressA();
     ok = gameState.state == GameState_t::WORLD && dialogMenu.peek() &&
@@ -556,7 +546,7 @@ void test_two_area_prod(FxTest &test) {
     pressA();
     ok = WorldEngine::location() == static_cast<uint16_t>((38U << 8) | 150U) &&
          dialogMenu.peek();
-    pressA(); // dismiss the requirement say
+    ok &= dismissJourneyPages<pressA>(1); // locked crossing
     setFlagById(gameState, flag_market_complete);
     placeAt(150, 38, Direction::DOWN);
     pressA();

@@ -54,13 +54,7 @@ inline void test_beta_area(FxTest &test) {
     test.expectEq(item::inventoryCount(player.inventory, item::ItemKind::Lure,
                                        LURE_ITEM), 1, F("gift"));
     test.expectEq(getFlagById(gameState, flag_gift), 1, F("gift flag"));
-    test.expectEq(dialogMenu.peek(), true, F("gift page"));
-    pressT(test);
-    test.expectEq(dialogMenu.peek(), true, F("gift page 2"));
-    pressT(test);
-    pressT(test);
-    pressT(test);
-    test.expectEq(dialogMenu.peek(), false, F("gift dismissed"));
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("gift pages"));
 
     // --- box starter choice spends exactly one and installs slot 1 ----------
     gameState.playerLocation = static_cast<uint16_t>((98 << 8) | 35);
@@ -136,7 +130,7 @@ inline void test_beta_area(FxTest &test) {
     // act as an interact) dispatches it: flag set + ending say queued.
     worldFrame(0, A_BUTTON);
     test.expectEq(getFlagById(gameState, flag_beta_complete), 1, F("flag"));
-    pressA(); // fresh A dismisses the ending dialog
+    test.expectEq(dismissJourneyPages<pressA>(3), true, F("win pages"));
     // P08 trim: this sketch exceeded the flashable image by 66 B once the
     // battle-text reader linked; the first post-boss save/reload pair (no
     // field oracle) stood here and was removed. Post-boss persistence

@@ -68,7 +68,8 @@ void test_shop(FxTest &test) {
                   F("row1 lure kind"));
     test.expectEq(worldOverlayRows.bag.rowPrice[1], static_cast<uint8_t>(20),
                   F("row1 price"));
-    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(12),
+    // The interaction now checks worldTreasure before reading the shop script.
+    test.expectEq(FxReadCounter::count(), static_cast<uint8_t>(13),
                   F("shop open reads exact"));
     test.expectEq(FxReadCounter::markUpdate(), true, F("shop open update zero"));
     test.expectEq(FxReadCounter::renderExact(0), true, F("shop open render zero"));

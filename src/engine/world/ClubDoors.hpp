@@ -4,7 +4,15 @@
 
 // Resolve both the artwork and the cached collision before drawing a row.
 inline uint16_t worldDoorTile(uint16_t word, const uint8_t *flags) {
-    const uint16_t offset = TileProps::tileId(word) - 640u;
+    // The west winch (54) drops the short gangway. Aligning the Orrery
+    // (10) lights five more stars on the pond. The battery (103) lights
+    // Una's lamp, and the Heartseed (21) makes the grove bloom.
+    const uint16_t gid = TileProps::tileId(word);
+    if (gid == 625) return flags[6] & 64 ? TileProps::packTile(357, TileProps::PROP_WALKABLE) : 363;
+    if (gid == 626) return flags[1] & 4 ? 475 : 13;
+    if (gid == 627) return flags[12] & 128 ? 475 : 607;
+    if (gid == 628) return flags[2] & 32 ? 427 : 31;
+    const uint16_t offset = gid - 640u;
     if (offset >= 19) return word;
     const uint8_t index = offset;
     if (index < 12) {

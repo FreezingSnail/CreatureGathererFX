@@ -252,7 +252,7 @@ const OpponentSeed opponentSeeds[] PROGMEM = {
     {
         { 55, 14, 24 },
         { 54, 16, 17 },
-        { 24, 19, 12 },
+        { 24, 19, 14 },
     },
     {
         { 40, 8, 6 },

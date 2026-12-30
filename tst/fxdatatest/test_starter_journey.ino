@@ -21,10 +21,10 @@ void setup() {
         JOURNEY_CHECK(walk(Direction::DOWN, 3) && walk(Direction::RIGHT, 2));
         face(Direction::UP);
         for (uint8_t visit = 0; visit < 2; ++visit) {
-            JOURNEY_CHECK(pressA() && dialogMenu.peek());
+            JOURNEY_CHECK(pressA() && dialogMenu.dialogCount == 1);
             worldFrame(A_BUTTON, 0);
             JOURNEY_CHECK(dialogMenu.peek() && getFlagById(gameState, flag_zzzzzzz_favor_packet));
-            JOURNEY_CHECK(pressA() && !dialogMenu.peek());
+            JOURNEY_CHECK(dismissJourneyPages<pressA>(1));
             JOURNEY_CHECK(getFlagById(gameState, flag_quest_start_24) && occupiedRecords() == 1);
         }
         JOURNEY_CHECK(menuSave() && rebootLoad());

@@ -32,6 +32,8 @@ namespace {
 
 // The decoder owns the pause state, including during result cues.
 MusicTrack current = MusicTrack_Overworld;
+// The track index lives on FX. Idle decoder ticks need no region lookup.
+uint16_t lastWorldTile = 0;
 uint8_t resultFrames = 0;
 bool ready = false;
 bool muted = false;
@@ -56,13 +58,16 @@ void service() {
     // A defeat can warp home while the result cue plays. Resolve the live
     // location after the countdown, including on a warp or restored save.
     if (current == MusicTrack_Combat || atm_fx_compact_is_paused()) return;
-    if (resultFrames && --resultFrames) return;
+    if (resultFrames) {
+        if (--resultFrames) return;
+    } else if (lastWorldTile == gameState.playerLocation) return;
     playWorld();
 }
 
 void playWorld() {
     if (muted || savePaused) return;
-    const MusicTrack next = worldMusic(gameState.playerLocation);
+    lastWorldTile = gameState.playerLocation;
+    const MusicTrack next = worldMusic(lastWorldTile);
     if (next != current) playTrack(next);
 }
 

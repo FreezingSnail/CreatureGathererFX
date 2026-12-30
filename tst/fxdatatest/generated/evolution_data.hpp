@@ -10,7 +10,7 @@ const uint8_t evolutionTarget[] PROGMEM = { 1, 2, 4, 5, 7, 8, 16, 18, 20, 24, 26
 const uint8_t evolutionLevel[] PROGMEM = { 8, 16, 8, 16, 8, 16, 14, 14, 14, 14, 14, 14, 14, 16, 20, 16, 8, 16, 16, 16, 16, 20, 16, 16, 8, 16, 16, 16, 16, 14, 14, 8, 16, 8, 16, 14, 14, 14, 14, 14, 8, 16, 14, 8, 16, 16, 14, 8, 14 };
 constexpr uint8_t evolutionEdgeCount = 49;
 constexpr uint8_t learnRowCount = 15;
-const uint8_t learnSpecies[] PROGMEM = { 9, 10, 13, 13, 15, 15, 16, 17, 18, 20, 24, 26, 28, 30, 31 };
-const uint8_t learnLevel[] PROGMEM = { 4, 7, 6, 12, 5, 14, 14, 10, 14, 14, 14, 14, 14, 12, 10 };
-const uint8_t learnMask[] PROGMEM = { 1, 8, 2, 8, 4, 8, 2, 16, 2, 8, 2, 4, 8, 4, 1 };
+const uint8_t learnSpecies[] PROGMEM = { 9, 10, 13, 13, 14, 15, 16, 17, 18, 20, 24, 26, 28, 30, 31 };
+const uint8_t learnLevel[] PROGMEM = { 4, 7, 6, 12, 10, 5, 14, 10, 14, 14, 14, 14, 14, 12, 10 };
+const uint8_t learnMask[] PROGMEM = { 1, 8, 2, 8, 16, 4, 2, 16, 2, 8, 2, 4, 16, 4, 1 };
 } // namespace EvolutionFixture

@@ -15,12 +15,12 @@ Shellstone | Sponge | Squid, Conelet, Skimskate | —
 Shellstone | Dandelion | GlassGill, RentClaw, Horseshoe | —
 Shellstone | Acorn | RentClaw, BorerBit, Shieldshoe | —
 Shellstone | Tooth | ReefReaper, BorerBit, Shieldshoe | ReefReaper → Scale
-Huskfield | Bell | Syrupip, HuskWeevil, Suculent | —
+Huskfield | Bell | Syrupip, HuskWeevil, Succulent | —
 Huskfield | Sponge | Hedge, NibWeevil, Wiggleworm | —
 Huskfield | Dandelion | Syrupip, Waggleworm, NibWeevil | —
 Huskfield | Acorn | HuskWeevil, MossMole, Cactus | —
 Huskfield | Sap | Syrupip, NibWeevil, MossMole | Syrupip → Honeycomb
-Huskfield | Mushroom | GranaryWeevil, MossMole, Suculent | GranaryWeevil → Honeycomb
+Huskfield | Mushroom | GranaryWeevil, MossMole, Succulent | GranaryWeevil → Honeycomb
 Huskfield | Moonbloom | Staglet, HoneyPot, Thimble | —
 Dewcap | Bell | Inkcap, Sporeling, Puffpin | —
 Dewcap | Sponge | DewBud, Inkcap, Puffpin | —
@@ -29,8 +29,8 @@ Dewcap | Acorn | SaplingSage, Howl, DewBud | SaplingSage → Mushroom
 Dewcap | Honeycomb | NectarBloom, DustBun, Puffpin | NectarBloom → Moonbloom
 Dewcap | Quartz | GroveKeeper, NectarBloom, SporeKeeper | GroveKeeper → Old Seed
 Dewcap | Old Seed | Dragon, FernPrint, SporeKing | —
-Market | Bell | Item1, ChimeSeed, StaticMite | —
-Market | Sponge | Item2, Cuircuit, Zip | Cuircuit → Battery
+Market | Bell | DriftPod, ChimeSeed, StaticMite | —
+Market | Sponge | TwinFlip, Circuit, Zip | Circuit → Battery
 Market | Dandelion | Tuftling, ChimeSeed, Whiff | —
 Market | Acorn | GustTuft, BoughBell, Ember | —
 Crystal | Bell | Chiplet, CoalGrub, Flickerfly | —

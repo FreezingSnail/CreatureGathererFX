@@ -74,7 +74,7 @@ void setup() {
     FxTest test;
     test.expectEq(worldPlayerSpritesWidth, 16, F("player width"));
     test.expectEq(worldPlayerSpritesHeight, 16, F("player height"));
-    test.expectEq(worldPlayerSpritesFrames, 12, F("four directions times three poses"));
+    test.expectEq(worldPlayerSpritesFrames, 12, F("4 dirs x 3 poses"));
     uint16_t minimumHeadroom = 65535;
     // The source PNG is row-major with three horizontally adjacent poses per
     // row group: UP, RIGHT, DOWN, LEFT. Probe every rendered direction/pose.
@@ -84,7 +84,7 @@ void setup() {
         world.activateMotion(); world.motion.directionAndFlags = d;
         world.motion.step = pose == 0 ? 0 : pose == 1 ? 4 : 12;
         const uint8_t frame = sourceBase[d] + pose;
-        test.expectEq(WorldEngine::playerFrame(world), frame, F("direction and phase select ordered source frame"));
+        test.expectEq(WorldEngine::playerFrame(world), frame, F("dir/phase frame"));
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         const uint16_t base = reinterpret_cast<uint16_t>(&stack_fx_test_detail::__bss_end);
         const uint16_t top = stack_fx_test_detail::paintStack();
@@ -99,15 +99,15 @@ void setup() {
             const uint8_t expected = (0xA5 & ~bytes[1]) | (bytes[0] & bytes[1]);
             if (Arduboy2Base::sBuffer[(page + 4) * 128 + 48 + col] != expected) pixelsMatch = false;
         }
-        test.expectEq(pixelsMatch, true, F("all masked columns match over terrain pattern"));
+        test.expectEq(pixelsMatch, true, F("terrain mask"));
         bool outsideUnchanged = true;
         for (uint16_t i = 0; i < 1024; ++i) {
             const uint8_t page = i / 128, col = i % 128;
             if ((page < 4 || page > 5 || col < 48 || col > 63) && Arduboy2Base::sBuffer[i] != 0xA5) outsideUnchanged = false;
         }
-        test.expectEq(outsideUnchanged, true, F("outside player slot unchanged"));
+        test.expectEq(outsideUnchanged, true, F("outside player"));
     }
-    test.expectEq(minimumHeadroom >= stack_fx_test_detail::MIN_HEADROOM, true, F("player render preserves stack reserve"));
+    test.expectEq(minimumHeadroom >= stack_fx_test_detail::MIN_HEADROOM, true, F("player stack"));
     Serial.print(F("player render headroom=")); Serial.println(minimumHeadroom);
 
     // Keep the pixel probe for the deposit box.
@@ -121,7 +121,7 @@ void setup() {
         memset(Arduboy2Base::sBuffer, 0xA5, 1024);
         drawMapFast(worldState());
         test.expectEq(pocketFramePixelsMatch(4), true,
-                      F("deposit box renders the lure-box frame"));
+                      F("box frame"));
     }
 
     // The authored guide is visible on the floor cell and its fixed collision
@@ -134,13 +134,13 @@ void setup() {
     memset(Arduboy2Base::sBuffer, 0xA5, 1024);
     drawMapFast(worldState());
     test.expectEq(npcSpritePixelsMatch(), true,
-                  F("guide NPC renders over its floor tile"));
+                  F("guide floor"));
     gameState.playerLocation = static_cast<uint16_t>((78u << 8) | 81u);
     WorldEngine::init(worldState());
     worldState().motion.directionAndFlags =
         static_cast<uint8_t>(Direction::UP);
     test.expectEq(WorldEngine::moveable(worldState()), false,
-                  F("guide NPC blocks its authored cell"));
+                  F("guide solid"));
 
     // Frame-budget proof on the real world step: runMap + map/player/overlay
     // render + the real FX display, using the shared micros() instrumentation.
@@ -217,10 +217,10 @@ void setup() {
         test.expectEq(dialogMenu.peek(), true, F("device clue queues dialog"));
         test.expectEq(item::inventoryNonZeroCount(LureZone::inventory()),
                       static_cast<uint8_t>(0), F("device clue leaves bag empty"));
-        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(1),
-                      F("device clue reads one script slot"));
+        test.expectEq(FxReadCounter::count(), static_cast<uint16_t>(2),
+                      F("chest + clue"));
         test.expectEq(FxReadCounter::markUpdate(), true,
-                      F("device clue read is transition-declared"));
+                      F("clue transition"));
         dialogMenu.clear();
     }
 

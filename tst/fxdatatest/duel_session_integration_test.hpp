@@ -93,6 +93,14 @@ void pressAFrame() {
     arduboy.previousButtonState = 0;
 }
 
+bool dismissTrailEnding() {
+    for (uint8_t remaining = 3; remaining; --remaining) {
+        if (dialogMenu.dialogCount != remaining) return false;
+        pressAFrame();
+    }
+    return !dialogMenu.peek();
+}
+
 // True when the queued script dialog's packed text starts with prefix
 // (the beta_area sketch's reader, trimmed): asserts authored words,
 // never a literal text index.
@@ -220,8 +228,7 @@ inline void test_duel_session(FxTest &test) {
                   static_cast<uint16_t>((74 << 8) | 44), F("boss win stays put"));
     test.expectEq(dialogTextHasPrefix("Trail cleared"), 1,
                   F("boss win ending immediately"));
-    pressAFrame(); // fresh A dismisses the ending dialog
-    test.expectEq(dialogMenu.peek(), 0, F("ending dismissed once"));
+    test.expectEq(dismissTrailEnding(), true, F("three ending pages"));
     worldFrame();
     test.expectEq(dialogMenu.peek(), 0, F("ending fires once"));
 
@@ -338,7 +345,9 @@ inline void test_duel_session(FxTest &test) {
         if (battleSession().awaitingPlayer()) {
             const auto &state = battleSession().state();
             // Water against Ember and Bell, Plant against the rival snail.
-            if (state.active[0].id == 1 && state.active[1].id == 1)
+            // Choice retains the previous move. A second RIGHT would select Swap.
+            if (state.active[0].id == 1 && state.active[1].id == 1 &&
+                state.reveal[0] != static_cast<uint8_t>(duel::DType::Plant))
                 BattleFlow::update(RIGHT_BUTTON);
             BattleFlow::update(MENU_EDGE_A);
         } else BattleFlow::update(0);
@@ -352,8 +361,7 @@ inline void test_duel_session(FxTest &test) {
                   F("full-HP win completes the area"));
     test.expectEq(dialogTextHasPrefix("Trail cleared"), 1,
                   F("full-HP ending immediately"));
-    pressAFrame();
-    test.expectEq(dialogMenu.peek(), 0, F("full-HP ending dismissed"));
+    test.expectEq(dismissTrailEnding(), true, F("full-HP ending dismissed"));
 
     // Gatherable KO (P05): a Win against a gatherable foe is an ordinary
     // wild win now -- the packet .13 missed dispatch is retired for

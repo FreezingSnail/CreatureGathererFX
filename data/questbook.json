@@ -5,21 +5,21 @@
     "reward": "First partner",
     "steps": [
       ["flag_gift", "Ask the guide for a lure", "in Starter Town."],
-      ["flag_started", "Pick a partner at the", "east house box."]
+      ["flag_started", "Pick a partner at the", "East House box."]
     ],
-    "done": ["Your partner joined you.", "Find Nellie by the pond."]
+    "done": ["Exit by the south mat.", "Nellie's pond lies west."]
   },
   {
     "discovery": {"flag": "flag_quest_start_01", "event": "face", "x": 63, "y": 78},
     "title": "Way out west",
     "reward": "Bay route stamp",
     "steps": [
-      ["flag_started", "Choose a partner at the", "east house box."],
+      ["flag_started", "Choose a partner at the", "East House box."],
       ["flag_wind_p2", "Ask Scout Nellie about", "the pond on the Trail."],
       ["flag_wind_p5", "Warn Pella at the fish", "market in Shellstone."],
-      ["flag_wind_stamp", "Visit the examiner at", "the Bay Club to the SE."]
+      ["flag_wind_stamp", "Optional stamp. See the", "Bay Club examiner SE."]
     ],
-    "done": ["Pella stowed the awnings", "before the wind hit."],
+    "done": ["Awnings safe!", "Ask Bram about the missing boats."],
     "portrait": "175-bay-route-stamp"
   },
   {
@@ -28,10 +28,10 @@
     "reward": "Signal Bell",
     "steps": [
       ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
-      ["flag_windwatch_bram", "Find Keeper Bram beside", "the Bay lighthouse."],
+      ["flag_windwatch_bram", "Report to Keeper Bram", "at the Bay lighthouse."],
       ["flag_signal_bell", "Enter Sunken Works east", "of Bram. Ring the bell."]
     ],
-    "done": ["Boats came home. Visit", "the Line Winder lookout."],
+    "done": ["Boats home! Try Meadow's", "Line Winder lookout."],
     "portrait": "176-signal-bell"
   },
   {
@@ -39,14 +39,14 @@
     "title": "Harvest time",
     "reward": "Amber Apple",
     "steps": [
-      ["flag_windwatch_bram", "Deliver the Bay report.", "Ask Keeper Bram."],
-      ["flag_signal_bell", "Ring the Signal Bell.", "Return to the mill."],
+      ["flag_windwatch_bram", "See Keeper Bram at", "the Bay lighthouse."],
+      ["flag_signal_bell", "Ring the Signal Bell", "in Sunken Works."],
       ["flag_zzz_cider_gil", "Meet Gil by the mill", "in Orchard Hills."],
-      ["flag_zzz_cider_first", "Enter the Cider Cellar.", "Read the press sign."],
-      ["flag_zzz_cider_second", "Go east downstairs.", "Read the second sign."],
+      ["flag_zzz_cider_first", "Cider Cellar. Step on", "shapes by press one."],
+      ["flag_zzz_cider_second", "Take the east stair.", "Start press two."],
       ["flag_zzz_cider_apple", "Check the chest beside", "the second cider press."]
     ],
-    "done": ["Both presses are back.", "Show the Apple to Gil."],
+    "done": ["Gil has Caramel.", "Show him the Apple."],
     "portrait": "177-amber-apple"
   },
   {
@@ -68,9 +68,9 @@
     "steps": [
       ["flag_wind_p5", "Take Nellie's warning to", "Pella at the Bay market."],
       ["flag_signal_bell", "Ring the Signal Bell in", "Sunken Works."],
-      ["flag_windwatch_paid", "See Bram by the tower.", "Full Tooth? Use one."]
+      ["flag_windwatch_paid", "See Bram by the tower.", "Tooth full? Use one."]
     ],
-    "done": ["Bram gave you a Tooth.", "Try the Hills box."],
+    "done": ["Try Tooth at the Bay box", "in Orchard Hills."],
     "portrait": "147-tooth"
   },
   {
@@ -91,7 +91,7 @@
     "title": "A new shoot",
     "reward": "Quartz lure",
     "steps": [
-      ["flag_heartseed", "Explore the hollow stump", "in Dewcap Grove."],
+      ["flag_heartseed", "Lin wants news of the", "Heartseed in the stump."],
       ["flag_woods_seed", "Tell Lin in Dewcap Grove", "the Heartseed bloomed."]
     ],
     "done": ["Lin gave you Quartz.", "Try the Woods box."],
@@ -102,7 +102,7 @@
     "title": "A first cast",
     "reward": "Fishing Rod",
     "steps": [
-      ["flag_zzz_tools_rod", "Beat Angler Kit near", "the Shellstone shore."]
+      ["flag_zzz_tools_rod", "Beat Angler Kit on the", "Bay's south shore."]
     ],
     "done": ["Face a fishing spot.", "Try Sponge at the jetty."]
   },
@@ -111,9 +111,9 @@
     "title": "Ancient seeds",
     "reward": "Fossil Brush",
     "steps": [
-      ["flag_zzz_tools_brush", "Seed Bank, Moss Hollow.", "Try the star switches."]
+      ["flag_zzz_tools_brush", "Moss Hollow Seed Bank.", "Face stars. Open chest."]
     ],
-    "done": ["Face a dig with bait.", "Try Acorn at the roots."],
+    "done": ["Dig with Acorn at Exposed", "Roots in Orchard Hills."],
     "portrait": "204-fossil-brush"
   },
   {
@@ -121,7 +121,7 @@
     "title": "First aid drill",
     "reward": "Swift Steps",
     "steps": [
-      ["flag_zzz_visit_clinic_best", "Touch five pads in order", "No diamonds or repeats."],
+      ["flag_zzz_visit_clinic_best", "Step on 5 pads in order.", "No diamonds or repeats."],
       ["flag_zzz_won_clinic", "Ask the examiner at", "Trail Club."]
     ],
     "done": ["Five pads. Clean run.", "The ward is ready."],
@@ -129,13 +129,13 @@
   },
   {
     "discovery": {"flag": "flag_quest_start_11", "event": "face", "x": 54, "y": 9},
-    "title": "Five good pushes",
+    "title": "Five clean turns",
     "reward": "Millwright",
     "steps": [
-      ["flag_zzz_visit_wheel_best", "River Forks mill. Push", "east 3, then north 2."],
+      ["flag_zzz_visit_wheel_best", "Forks mill winches. Tap", "A west 3, then east 2."],
       ["flag_zzz_won_wheel", "Ask the examiner at", "Huskfield Club."]
     ],
-    "done": ["Five pushes put the", "mill back to work."],
+    "done": ["Five turns put the mill", "back to work."],
     "portrait": "185-millwright"
   },
   {
@@ -143,7 +143,7 @@
     "title": "Careful picking",
     "reward": "Green Thumb",
     "steps": [
-      ["flag_zzz_visit_herbs_best", "High Woods hut. Wake", "top, bottom, west."],
+      ["flag_zzz_visit_herbs_best", "High Woods hut. Top,", "bottom, west. No slips."],
       ["flag_zzz_won_herbs", "Ask the examiner at", "Dewcap Club."]
     ],
     "done": ["Every sprout woke up", "on the first try."],
@@ -155,12 +155,12 @@
     "unordered": true,
     "reward": "Field Medic",
     "steps": [
-      ["flag_zzz_visit_clinic", "Solve all three rooms.", "Try the Meadow clinic."],
-      ["flag_zzz_visit_wheel", "Solve all three rooms.", "Try River Forks mill."],
-      ["flag_zzz_visit_herbs", "Solve all three rooms.", "Try the High Woods hut."],
+      ["flag_zzz_visit_clinic", "Clear all 3. Slips OK.", "Try the Meadow clinic."],
+      ["flag_zzz_visit_wheel", "Clear all 3. Slips OK.", "Try River Forks mill."],
+      ["flag_zzz_visit_herbs", "Clear all 3. Slips OK.", "Try the High Woods hut."],
       ["flag_zzz_won_medic", "Claim your badge at", "the Market City Club."]
     ],
-    "done": ["You solved all three", "medicine rooms."],
+    "done": ["All three rooms clear.", "The ward has supplies."],
     "portrait": "190-field-medic"
   },
   {
@@ -168,10 +168,10 @@
     "title": "Dawn bloom",
     "reward": "LilyStar",
     "steps": [
+      ["flag_zzzz_moon_cutting", "Moon Garden NE of Soli.", "Step on the rings."],
       ["flag_zzz_visit_herbs", "Wake the sprouts at the", "High Woods herbalist."],
       ["flag_heartseed", "Seek the Heartseed in", "the Dewcap stump."],
       ["flag_fossil_complete", "Beat all seven captains.", "Finish at Fossil Grotto."],
-      ["flag_zzzz_moon_cutting", "Moon Garden at Starfall", "NE of Soli. A on rings."],
       ["flag_zzzz_moon_dawn", "Bring the Moon Garden", "cutting to Soli."],
       ["flag_zzzz_moon_lily", "Offer Dawn at the shrine", "inside Moon Garden."]
     ],
@@ -185,7 +185,7 @@
     "steps": [
       ["flag_zzzzz_voice_ada", "Ask Ada about the arch", "at Cliff Walk."],
       ["flag_zzzzz_voice_arches", "Step on the diamond,", "circle, then triangle."],
-      ["flag_zzzzz_voice_pearl", "Circle, then diamond.", "Open the middle chest."]
+      ["flag_zzzzz_voice_pearl", "Next room. Circle, then", "diamond. Middle chest."]
     ],
     "done": ["The Pearl still echoes.", "Tell Pax at the Grotto."],
     "portrait": "181-echo-pearl"
@@ -199,20 +199,20 @@
       ["flag_zzzzz_voice_pearl", "Find the Echo Pearl.", "Look in Echo Vault."],
       ["flag_zzzzz_voice_stars", "Reliquary west stair.", "Find the hidden stars."],
       ["flag_zzzzz_voice_chime", "Ask Pax for Chime at", "the Grotto ruins."],
-      ["flag_zzzzz_voice_song", "Offer Chime beside the", "west stair entrance."]
+      ["flag_zzzzz_voice_song", "Offer Chime at the west", "stair pedestal."]
     ],
     "done": ["Carillon answered the", "missing eighth note."],
     "portrait": "117-carillon"
   },
   {
     "discovery": {"flag": "flag_quest_start_17", "event": "face", "x": 102, "y": 9},
-    "title": "Twin echoes",
+    "title": "Cellar Key badge",
     "reward": "Cellar Key",
     "unordered": true,
     "steps": [
-      ["flag_zzzzz_voice_reserve", "Try the Reserve stair", "by the second press."],
-      ["flag_zzzzz_voice_refrain", "Last Refrain is above", "the Echo Pearl chest."],
-      ["flag_zzzzz_voice_key", "Claim your badge at", "the Crystal Club."]
+      ["flag_zzzzz_voice_reserve", "Get Apple at press two.", "Take the Reserve stair."],
+      ["flag_zzzzz_voice_refrain", "Take the Echo Pearl.", "Climb to Last Refrain."],
+      ["flag_zzzzz_voice_key", "Claim the Cellar Key", "badge at Crystal Club."]
     ],
     "done": ["Both hidden rooms rang", "out in harmony."],
     "portrait": "192-cellar-key"
@@ -226,7 +226,7 @@
       ["flag_zzzzzz_story_miri", "Take word to Miri at", "Dewcap west entrance."],
       ["flag_zzzzzz_story_river", "See the clerk east of", "the Dewcap Club."]
     ],
-    "done": ["The ford is open.", "Ferries run again."],
+    "done": ["The ford is safe.", "Your route is stamped."],
     "portrait": "178-river-route-stamp"
   },
   {
@@ -234,7 +234,7 @@
     "title": "Wake the grove",
     "reward": "Heartseed",
     "steps": [
-      ["flag_heartseed", "Ask Lin in Dewcap. Try", "the hollow stump north."]
+      ["flag_heartseed", "Wake the Heartseed in", "Dewcap's hollow stump."]
     ],
     "done": ["The Heartseed bloomed.", "Tell Lin in Dewcap."],
     "portrait": "168-heartseed"
@@ -245,7 +245,7 @@
     "reward": "Market stamp",
     "steps": [
       ["flag_zzzzzz_story_val", "Ask Val on the road", "east of Dewcap."],
-      ["flag_zzzzzz_story_tess", "Take measurements to", "Tess by Market docks."],
+      ["flag_zzzzzz_story_tess", "Tell Tess at the Market", "docks. Eight spans."],
       ["flag_zzzzzz_story_market", "Find the stamp clerk", "by the Market stalls."]
     ],
     "done": ["Eight spans of cloth.", "The bridge is ready."],
@@ -256,11 +256,11 @@
     "title": "Old roots",
     "reward": "Seed Bank stamp",
     "steps": [
-      ["flag_zzz_tools_brush", "Ask Sen in Moss Hollow.", "Open the Seed Bank."],
-      ["flag_zzzzzz_story_bo", "Tell Bo at the B1 camp", "about your Old Seed."],
-      ["flag_zzzzzz_story_seed", "See the clerk east of", "Crystal Club on B3."]
+      ["flag_zzz_tools_brush", "Get the Brush at Moss", "Hollow Seed Bank."],
+      ["flag_zzzzzz_story_bo", "Tell Bo at B1 camp.", "Spent Old Seed counts."],
+      ["flag_zzzzzz_story_seed", "Pass both plates. Clerk", "east of Crystal Club B3."]
     ],
-    "done": ["Bo logged the sample.", "Seeds grow in crystal."],
+    "done": ["Bo logged it.", "Try Old Seed at the High Woods box."],
     "portrait": "180-crystal-stamp"
   },
   {
@@ -268,7 +268,7 @@
     "title": "Turn the sky",
     "reward": "Orrery",
     "steps": [
-      ["flag_reliquary_complete", "Skull arch by the lake.", "Fit three seals inside."]
+      ["flag_reliquary_complete", "Skull arch by the lake.", "Align the Orrery."]
     ],
     "done": ["The Orrery turns.", "The islands shine."],
     "portrait": "182-orrery"
@@ -278,11 +278,11 @@
     "title": "The field report",
     "reward": "Expedition seal",
     "steps": [
-      ["flag_fossil_complete", "Beat all seven captains.", "Cross Saltwind Bridge."],
+      ["flag_fossil_complete", "Beat all seven captains.", "Finish at Fossil Grotto."],
       ["flag_zzzzzz_story_fay", "Ask Fay for the report", "on Saltwind Bridge."],
-      ["flag_zzzzzz_story_dot", "Visit Gran Dot by the", "town green."]
+      ["flag_zzzzzz_story_dot", "Take the report to Gran", "Dot in Starter Town."]
     ],
-    "done": ["Show Fay four stamps and", "your island badge!"],
+    "done": ["Report filed", "with Dot."],
     "portrait": "183-orchard-expedition-badge"
   },
   {
@@ -292,9 +292,9 @@
     "steps": [
       ["flag_zzzzzzz_favor_packet", "Find Tobin in town", "on the east side."],
       ["flag_zzz_cider_gil", "Visit Gil by the mill.", "Get his wax seal."],
-      ["flag_zzzzzzz_favor_sap", "Bring the sealed parcel", "to May in Huskfield."]
+      ["flag_zzzzzzz_favor_sap", "Weaver May in Huskfield", "needs the sealed parcel."]
     ],
-    "done": ["Sap received.", "May received the parcel."],
+    "done": ["May broke the wax seal.", "Sap lure in return!"],
     "portrait": "141-sap"
   },
   {
@@ -303,10 +303,10 @@
     "reward": "Honeycomb lure",
     "steps": [
       ["flag_zzzzzzz_favor_order", "Visit Weaver May", "in Huskfield."],
-      ["flag_zzzzz_voice_reserve", "Clear Cider Reserve", "inside Cider Cellar."],
+      ["flag_zzzzz_voice_reserve", "Get the Amber Apple.", "Clear Cider Reserve."],
       ["flag_zzzzzzz_favor_stores", "Tell Gus in Market City", "the stock is ready."]
     ],
-    "done": ["Honeycomb received.", "The cellar is stocked."],
+    "done": ["Gus stocked the cellar", "for winter."],
     "portrait": "143-honeycomb"
   },
   {
@@ -314,11 +314,11 @@
     "title": "Moonwater",
     "reward": "Moonbloom lure",
     "steps": [
-      ["flag_witness_p25", "Find Soli at Starfall", "Crater after the clubs."],
+      ["flag_witness_p25", "See Soli at Starfall.", "You keep the cutting."],
       ["flag_zzzz_moon_cutting", "Find a cutting inside", "Moon Garden."],
-      ["flag_zzzzzzz_favor_moon", "Take the cutting to Kit", "Reed in Huskfield."]
+      ["flag_zzzzzzz_favor_moon", "Show Kit Reed the stem", "in Huskfield Village."]
     ],
-    "done": ["Moonbloom received.", "Kit planted the cutting."],
+    "done": ["Kit planted a sprout.", "You kept the cutting."],
     "portrait": "149-moonbloom"
   },
   {
@@ -328,9 +328,9 @@
     "steps": [
       ["flag_zzzzzzz_favor_letter", "Get the spores from Kit", "Reed in Huskfield."],
       ["flag_zzzzzz_story_odo", "Talk to Odo near the", "River Forks crossing."],
-      ["flag_zzzzzzz_favor_spores", "Keep the envelope dry.", "Find Miri in Dewcap."]
+      ["flag_zzzzzzz_favor_spores", "Take Kit Reed's spores", "to Miri in Dewcap."]
     ],
-    "done": ["Honeycomb received.", "Miri has the spores."],
+    "done": ["Miri unwrapped a dry", "packet of spores."],
     "portrait": "143-honeycomb"
   },
   {
@@ -339,10 +339,10 @@
     "reward": "Mushroom lure",
     "steps": [
       ["flag_zzzzzzz_favor_rue", "Ask Rue by the clinic", "what the ward needs."],
-      ["flag_zzz_visit_herbs", "Solve the herbalist hut", "in High Woods."],
-      ["flag_zzzzzzz_favor_herbs", "Bring Rue a sample.", "Visit Meadow clinic."]
+      ["flag_zzz_visit_herbs", "Clear High Woods hut.", "Mistakes are fine."],
+      ["flag_zzzzzzz_favor_herbs", "Return to Rue outside", "the Meadow clinic."]
     ],
-    "done": ["Mushroom received.", "Rue can rest at last."],
+    "done": ["Rue can sit down at last.", "The shift is over."],
     "portrait": "144-mushroom"
   },
   {
@@ -351,7 +351,7 @@
     "reward": "Battery lure",
     "steps": [
       ["flag_witness_p21", "Ask Una about the glow", "at Windward Shoals."],
-      ["flag_zzz_tools_hook", "Clear both winches in", "Salvage Hold."],
+      ["flag_zzz_tools_hook", "Pull both winches.", "Open the Hook chest."],
       ["flag_zzzzzzz_favor_lamp", "Ask Moss for a cell", "in Wreck Cove."]
     ],
     "done": ["Battery received.", "The shoals shine again."],
@@ -362,8 +362,8 @@
     "title": "Lost pattern",
     "reward": "Quartz lure",
     "steps": [
-      ["flag_witness_p23", "Ask Pia for a sketch", "on Crown Reef."],
-      ["flag_witness_p22", "Show it to Eli on", "Briar Isle."],
+      ["flag_witness_p23", "Ask Pia about the wave", "on Crown Reef."],
+      ["flag_witness_p22", "Get Eli's sketch on", "Briar Isle."],
       ["flag_zzz_tools_brush", "Take the Brush from", "Moss Hollow Seed Bank."],
       ["flag_zzzzzzz_favor_pattern", "Show Bo the pattern", "at Crystal Camp on B1."]
     ],
@@ -379,7 +379,7 @@
       ["flag_zzzzzz_story_val", "Ask Val for sailcloth", "west of Market City."],
       ["flag_zzzzzzz_favor_net", "Ask Tess in Market City", "to repair the net."]
     ],
-    "done": ["Tess gave a Pearl lure.", "Bay guide gives a Bell."],
+    "done": ["Tess mended the net and", "gave you a Pearl lure."],
     "portrait": "142-pearl"
   },
   {
@@ -391,7 +391,7 @@
       ["flag_wind_p5", "Visit the fish market.", "Help Pella at the Bay."],
       ["flag_zzzzzzz_favor_gull", "Ask Odo by the ford", "about the stray gull."]
     ],
-    "done": ["Tooth received.", "The gull is flying."],
+    "done": ["Odo saw the gull fly", "across the ford."],
     "portrait": "147-tooth"
   },
   {
@@ -401,7 +401,7 @@
     "steps": [
       ["flag_zzzzzzz_favor_pax", "Speak to Pax at the", "Grotto ruins."],
       ["flag_zzzzz_voice_refrain", "Solve Last Refrain", "above Echo Vault."],
-      ["flag_zzzzzzz_favor_dusk", "Tell Ada on Cliff Walk", "what you heard."]
+      ["flag_zzzzzzz_favor_dusk", "Tell Ada on Cliff Walk.", "Ask for a Scale lure."]
     ],
     "done": ["Scale received.", "The cliff answered."],
     "portrait": "150-scale"
@@ -411,7 +411,7 @@
     "title": "Thread the vines",
     "reward": "Root Runner",
     "steps": [
-      ["flag_zzzzzzzz_trial_vine", "Seed Bank chest. Try", "just three gate swaps."],
+      ["flag_zzzzzzzz_trial_vine", "Visit Seed Bank chest", "after just three swaps."],
       ["flag_zzzzzzzz_trial_vine_badge", "Left stair in Huskfield", "Club. Ask desk 1."]
     ],
     "done": ["Three moves untangled", "the bank gates."],
@@ -433,7 +433,7 @@
     "title": "Short orbit",
     "reward": "Moon Walker",
     "steps": [
-      ["flag_zzzz_moon_best", "Cross Moon Garden and", "back in eight rings."],
+      ["flag_zzzz_moon_best", "Moon Garden. Four rings", "out, four back below."],
       ["flag_zzzzzzzz_trial_moon_badge", "Left stair in Huskfield", "Club. Ask desk 3."]
     ],
     "done": ["Eight rings made a", "perfect orbit."],
@@ -444,8 +444,8 @@
     "title": "Lure collector",
     "reward": "Rare Finds",
     "steps": [
-      ["flag_zzz_tools_brush", "Open the Old Seed chest", "at the Seed Bank."],
-      ["flag_zzz_tools_hook", "Get Scale from Salvage", "Hold in Wreck Cove."],
+      ["flag_zzz_tools_brush", "Three chests. Try the", "Seed Bank in Moss Hollow"],
+      ["flag_zzz_tools_hook", "Open the Scale chest in", "Wreck Cove's hold."],
       ["flag_zzzz_moon_cutting", "Find Moonbloom at the", "Moon Garden chest."],
       ["flag_zzzzzzzz_trial_rare_badge", "Left stair in Huskfield", "Club. Ask desk 4."]
     ],
@@ -458,8 +458,8 @@
     "title": "Habitat survey",
     "reward": "Habitat Keeper",
     "steps": [
-      ["flag_zzzzzzzz_trial_water", "Sunken Works side room.", "Find the lower pumps."],
-      ["flag_zzzzzzzz_trial_roots", "Rootheart side room.", "Follow the vine gates."],
+      ["flag_zzzzzzzz_trial_water", "Sunken Works west stair.", "Find the lower pumps."],
+      ["flag_zzzzzzzz_trial_roots", "Rootheart east stair.", "Follow the vine gates."],
       ["flag_zzzzz_voice_stars", "Reliquary west stair.", "Find the hidden stars."],
       ["flag_zzzzzzzz_trial_haven_badge", "Left stair in Huskfield", "Club. Ask desk 5."]
     ],
@@ -473,13 +473,13 @@
     "unordered": true,
     "reward": "Island badge",
     "steps": [
-      ["flag_witness_p20", "Find Birdwatcher Ivo", "on Gull Island."],
-      ["flag_witness_p21", "Find Diver Una", "on Windward Shoals."],
-      ["flag_witness_p22", "Find Hedge keeper Eli", "on Briar Isle."],
-      ["flag_witness_p23", "Find Carver Pia", "on Crown Reef."],
-      ["flag_witness_p24", "Find Rigger Moss", "in Wreck Cove."],
-      ["flag_witness_p25", "Find Star reader Soli", "at Starfall Crater."],
-      ["flag_witness_stamp", "Claim your island badge", "south of Trail Club."]
+      ["flag_witness_p21", "Cliff Walk ferry. Una", "on Windward Shoals."],
+      ["flag_witness_p22", "North of Windward.", "Eli on Briar Isle."],
+      ["flag_witness_p24", "West of Windward.", "Moss in Wreck Cove."],
+      ["flag_witness_p23", "Orchard Hills ferry.", "Find Pia on Crown Reef."],
+      ["flag_witness_p20", "South of Crown Reef.", "Ivo on Gull Island."],
+      ["flag_witness_p25", "East of Gull Island.", "Soli at Starfall."],
+      ["flag_witness_stamp", "See the island examiner", "south of Trail Club."]
     ],
     "done": ["Six islanders shared", "their stories with you."],
     "portrait": "194-island-correspondent"
@@ -489,7 +489,7 @@
     "title": "Exhibit 01",
     "reward": "Old Compass",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_compass", "Anchor by Tide Fossil", "in Shellstone Bay."]
+      ["flag_zzzzzzzzzzz_museum_compass", "Check the anchor west", "of the Bay sailor."]
     ],
     "done": ["Salt ate the", "case. The needle still points north."],
     "portrait": "159-tarnished-compass"
@@ -499,7 +499,7 @@
     "title": "Exhibit 02",
     "reward": "Crystal Feather",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_feather", "Past Crystal captain,", "check the prism seam."]
+      ["flag_zzzzzzzzzzz_museum_feather", "Beat Crystal. Cliff Walk", "prism seam outdoors."]
     ],
     "done": ["Light splits", "into seven colors along the quill."],
     "portrait": "160-crystal-feather"
@@ -509,9 +509,9 @@
     "title": "Exhibit 03",
     "reward": "Petrified Seed",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_seed", "Check the barrel east", "of the cider press."]
+      ["flag_zzzzzzzzzzz_museum_seed", "Orchard Hills. Outdoor", "barrel east of press."]
     ],
-    "done": ["A stone seed", "from the first orchard here."],
+    "done": ["The first orchard grain", "turned to stone."],
     "portrait": "161-petrified-seed"
   },
   {
@@ -519,7 +519,7 @@
     "title": "Exhibit 04",
     "reward": "Ancient Fang",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_fang", "Brush the rock south", "of the Ammonite Bed."]
+      ["flag_zzzzzzzzzzz_museum_fang", "Beat Fossil. Brush rock", "south of Ammonite Bed."]
     ],
     "done": ["Layers of shell", "hid this tooth for ages."],
     "portrait": "162-ancient-fang"
@@ -529,7 +529,7 @@
     "title": "Exhibit 05",
     "reward": "Forgotten Idol",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_idol", "Lift a stone near", "the Reed Pool."]
+      ["flag_zzzzzzzzzzz_museum_idol", "River Forks. Lift stone", "by the Reed Pool."]
     ],
     "done": ["Water has worn", "the tiny face smooth."],
     "portrait": "163-forgotten-idol"
@@ -539,7 +539,7 @@
     "title": "Exhibit 06",
     "reward": "Star Fragment",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_fragment", "Study the old lens at", "Meteor Hollow."]
+      ["flag_zzzzzzzzzzz_museum_fragment", "Starfall. Study the lens", "at Meteor Hollow."]
     ],
     "done": ["It fell on the", "night the moon flowers opened."],
     "portrait": "164-star-fragment"
@@ -549,7 +549,7 @@
     "title": "Exhibit 07",
     "reward": "Pocketwatch",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_watch", "Check the shelf on", "Saltwind Bridge."]
+      ["flag_zzzzzzzzzzz_museum_watch", "Beat Fossil. Check the", "Saltwind west gate shelf"]
     ],
     "done": ["The hands stop", "at high tide each day."],
     "portrait": "165-collectors-pocketwatch"
@@ -559,9 +559,9 @@
     "title": "Exhibit 08",
     "reward": "Gathering Bell",
     "steps": [
-      ["flag_zzzzzzzzzzz_museum_bell", "Search the shrine at", "Reef Sanctuary."]
+      ["flag_zzzzzzzzzzz_museum_bell", "Align the Orrery. Check", "Reef Sanctuary shrine."]
     ],
-    "done": ["A soft ring", "once called a whole reef to shore."],
+    "done": ["The original bell once", "called a reef to shore."],
     "portrait": "166-original-gathering-bell"
   },
   {
@@ -569,9 +569,9 @@
     "title": "Exhibit 09",
     "reward": "Lighthouse Lens",
     "steps": [
-      ["flag_signal_bell", "Restore the signal at", "Sunken Works."]
+      ["flag_signal_bell", "Ring Sunken Works bell.", "It earns the lens too."]
     ],
-    "done": ["This lens once", "lit the way home through fog."],
+    "done": ["Three boats shine", "in the glass."],
     "portrait": "167-lighthouse-lens"
   },
   {
@@ -579,7 +579,7 @@
     "title": "Exhibit 10",
     "reward": "Heartseed",
     "steps": [
-      ["flag_heartseed", "Wake the sprouts in", "Rootheart."]
+      ["flag_heartseed", "Wake the Heartseed", "in Rootheart."]
     ],
     "done": ["Its roots run", "beneath the whole grove."],
     "portrait": "168-heartseed"
@@ -619,7 +619,7 @@
     "title": "Exhibit 14",
     "reward": "Reliquary Crown",
     "steps": [
-      ["flag_reliquary_complete", "Beat the captain in", "Reliquary Club."]
+      ["flag_reliquary_complete", "Reliquary.", "Align the Orrery."]
     ],
     "done": ["A tiny sky", "turns inside its brass rim."],
     "portrait": "172-reliquary-crown"
@@ -641,7 +641,7 @@
     "steps": [
       ["flag_fossil_complete", "Beat the captain in", "Fossil Club."]
     ],
-    "done": ["The mark of a", "shell from an ancient lake."],
+    "done": ["Your footprint lies by", "an ancient shell."],
     "portrait": "174-fossil-seal"
   }
 ]

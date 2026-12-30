@@ -175,13 +175,58 @@ int main() {
         rejectsAt(image, {0, 0}, 2048, 0, "on face or on stand");
     }
 
+    // HintIfMissing is a single local instruction with two correlated effects.
+    {
+        static_assert(static_cast<uint8_t>(EventOpcode::HintIfMissing) == 35);
+        auto local = [](const Bytes& body, uint8_t tag = 2) {
+            Bytes image = templateImage();
+            putLocal(image, 0, {makeRecord(tag, 2, 2, body)});
+            return image;
+        };
+        const Bytes hint = {35, 0, 1, 0, 0};
+        require(accepts(local({35, 0, 1, 0, 0, 0}, 1), oneText), "stand hint rejected");
+        std::string error;
+        require(validateWorldScriptProfile(local({35, 29, 128, 5, 255, 0}),
+                    makeTextTable(1536), error, 240, kMaxFieldSources, true),
+                "shipping hint at flag 239 and page 1535 rejected");
+        rejectsAt(local({35, 0, 1, 0}), oneText, 0, 4, "truncated operands");
+        rejectsAt(local({35, 0, 0, 0, 0, 0}), oneText, 0, 4, "single-bit");
+        rejectsAt(local({35, 0, 3, 0, 0, 0}), oneText, 0, 4, "single-bit");
+        rejectsAt(local({35, 0, 32, 0, 0, 0}), oneText, 0, 4, "declared flag count");
+        rejectsAt(local({35, 30, 1, 0, 0, 0}), oneText, 0, 4, "saved flag capacity");
+        rejectsAt(local({35, 0, 1, 1, 0, 0}), oneText, 0, 4, "text index 256");
+        rejectsAt(local({oc(EventOpcode::IfFlag), 0, 1, 5, 35, 0, 1, 0, 0, 0}),
+                  oneText, 0, 8, "cannot be guarded");
+        for (std::size_t slot : {2048, 2054}) {
+            Bytes image = templateImage();
+            putBody(image, slot, {35, 0, 1, 0, 0, 0});
+            rejectsAt(image, oneText, slot, 0, "requires a local event");
+        }
+        Bytes six = {oc(EventOpcode::Say), 6};
+        six.insert(six.end(), 12, 0);
+        Bytes body = hint;
+        body.insert(body.end(), six.begin(), six.end());
+        body.push_back(0);
+        require(accepts(local(body), oneText), "stopped hint path reached the six-page tail");
+        body.insert(body.end() - 1, {oc(EventOpcode::Say), 1, 0, 0});
+        rejectsAt(local(body), oneText, 0, 23, "seventh page");
+        body = six;
+        body.insert(body.end(), hint.begin(), hint.end());
+        body.push_back(0);
+        rejectsAt(local(body), oneText, 0, 18, "seventh page");
+        body.insert(body.begin(), {oc(EventOpcode::SetFlag), 0, 1});
+        require(accepts(local(body), oneText), "known set flag queued a hint");
+        body[0] = oc(EventOpcode::ClearFlag);
+        rejectsAt(local(body), oneText, 0, 21, "seventh page");
+    }
+
     // Unsupported opcode behind a false guard, and in the last global.
     {
         Bytes image = templateImage();
         putBody(image, 2048,
-                {oc(EventOpcode::IfFlag), 0, 1, 2, 35, 0,
+                {oc(EventOpcode::IfFlag), 0, 1, 2, 36, 0,
                  oc(EventOpcode::Heal), oc(EventOpcode::End)});
-        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 35");
+        rejectsAt(image, {0, 0}, 2048, 4, "unsupported opcode 36");
         image = templateImage();
         putBody(image, 2059, {255, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2059, 0, "unsupported opcode 255");
@@ -190,9 +235,9 @@ int main() {
     // Invalid handler kinds and mid-record lengths.
     {
         Bytes image = templateImage();
-        putBody(image, 5, {3, 41, 1, 2, oc(EventOpcode::Heal),
+        putBody(image, 5, {4, 41, 1, 2, oc(EventOpcode::Heal),
                            oc(EventOpcode::End), 0});
-        rejectsAt(image, {0, 0}, 5, 0, "invalid handler kind 3");
+        rejectsAt(image, {0, 0}, 5, 0, "invalid handler kind 4");
         image = templateImage();
         putBody(image, 5, {2, 41, 1, 200, oc(EventOpcode::Heal),
                            oc(EventOpcode::End), 0});
@@ -218,6 +263,23 @@ int main() {
         image = templateImage();
         putLocal(image, 5, {makeRecord(2, 41, 1, {oc(EventOpcode::End)})});
         rejectsAt(image, {0, 0}, 5, 4, "empty handler body");
+    }
+
+    // A shared local guard covers all Say pages and exactly one Stop.
+    // If the guard fails, the six-page answer below must still be checked.
+    {
+        Bytes image = templateImage();
+        Bytes body = {14, 0, 1, 5, 1, 1, 0, 0, 4, 1, 6, 0, 0, 0, 0,
+                      0, 0, 0, 0, 0, 0, 0, 0, 0};
+        putLocal(image, 5, {makeRecord(2, 41, 1, body)});
+        require(accepts(image, oneText), "shared Say + Stop should preserve both paths");
+        body[8] = oc(EventOpcode::Heal);
+        putLocal(image, 5, {makeRecord(2, 41, 1, body)});
+        rejectsAt(image, oneText, 5, 4, "guard skip");
+        body[8] = oc(EventOpcode::Stop);
+        image = templateImage();
+        putBody(image, 2048, body);
+        rejectsAt(image, oneText, 2048, 0, "guard skip");
     }
 
     // Missing terminators: a filled global slot and a record ending
@@ -525,6 +587,28 @@ int main() {
         putBody(image, 2056,
                 {oc(EventOpcode::Warp), 1, 2, oc(EventOpcode::End)});
         rejectsAt(image, {0, 0}, 2056, 0, "not legal in battle text");
+    }
+
+    // A backreference is legal only to an earlier stand at the same
+    // coordinate, and participates in ordinary face ordering.
+    {
+        const auto stand = makeRecord(1, 41, 1, healEnd);
+        const auto face = makeRecord(2, 40, 1, healEnd);
+        const auto shared = makeRecord(3, 41, 1, {12});
+        Bytes image = templateImage();
+        putLocal(image, 5, {stand, face, shared, makeRecord(2, 42, 1, healEnd)});
+        require(accepts(image), "shared face between ordinary faces rejected");
+        for (const Bytes& invalid : std::vector<Bytes>{
+                 makeRecord(3, 41, 1, {0}), makeRecord(3, 41, 1, {13}),
+                 makeRecord(3, 41, 1, {11}), makeRecord(3, 41, 1, {6}),
+                 makeRecord(3, 42, 1, {12}), makeRecord(3, 41, 1, {12, 0})}) {
+            image = templateImage();
+            putLocal(image, 5, {stand, face, invalid});
+            rejectsAt(image, {0, 0}, 5, 12, "invalid stand reference");
+        }
+        image = templateImage();
+        putLocal(image, 5, {stand, face, shared, makeRecord(2, 41, 1, healEnd)});
+        rejectsAt(image, {0, 0}, 5, 17, "duplicate local handler");
     }
 
     // Canonical record order, duplicates and stand placement.

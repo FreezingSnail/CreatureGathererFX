@@ -108,16 +108,16 @@ test('base-table odds combine encounter weights and packed item drop chances', (
 test('each regional sign names a visitor available with the indicated local lure', () => {
   const load = path => JSON.parse(readFileSync(new URL('../../' + path, import.meta.url)));
   const {scripts} = load('maps/world_map.json');
-  const roster = load('data/json/creatures.json');
+  const {names} = readRecruits();
   const routes = packedLureRoutes();
   const pools = regionalOffers(campaignData());
   const lures = ['Bell', 'Sponge', 'Dandelion', 'Acorn'];
-  const signs = [16, 36, 44, 50, 56, 64];
+  const signs = [900, 36, 44, 50, 56, 64];
   const visitors = [13, 89, 64, 19, 11, 27];
   for (const [site, id] of visitors.entries()) {
     const sign = scripts.find(s => s.id === signs[site]).script;
     const recruit = pools[site].find(row => row.id === id);
-    assert.ok(sign.toLowerCase().includes(roster[id].name.toLowerCase()), sign);
+    assert.ok(sign.toLowerCase().includes(names[id].toLowerCase()), sign);
     assert.ok(recruit.stationSources.some(source => {
       const route = routes[source.route];
       return !source.special && route.site === site && route.ids.includes(id)

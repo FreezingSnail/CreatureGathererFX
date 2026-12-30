@@ -140,6 +140,8 @@ void finishBattle(battle::Outcome outcome) {
             FxReadCounter::transitionExact(1);
         }
     }
+    // Market newspaper, pinned to bit 19. Both teams share the headline.
+    if (streak == 4) gameState.flags[2] |= 0x08;
     // Floor 255 is a champion and the last score the counter can show.
     if (++streak == 255) {
         menu(Finished);

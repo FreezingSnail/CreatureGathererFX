@@ -34,9 +34,9 @@ EventRequest makeRequest(EventRequestKind kind, uint8_t a = 0, uint8_t b = 0,
 } // namespace
 
 // Shared world/battle interpreter. The host profile re-decodes every slot
-// before packing: opcodes and contexts are supported, guards prefix exactly
-// one ordinary instruction with an exact skip length, bodies terminate at End
-// with zero padding, Say spans fit with indices below the 1536-page bound, and
+// before packing: opcodes and contexts are supported, guards skip one
+// operation or a local Say followed by Stop or a flag write, bodies terminate at End
+// with zero padding, Say and HintIfMissing use indices below 1536, and
 // every path queues at most six pages. The interpreter therefore decodes a
 // complete instruction stream and omits per-instruction validation. Battle
 // bodies are restricted by the same profile to text/flag/stop ops (and
@@ -88,6 +88,15 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
             passes = allCaptainsCleared() && !(row < 128 && progressBit(row));
             break;
         }
+        case EventOpcode::HintIfMissing:
+            // Compact local form of consecutive identical one-page
+            // "if !flag say" and "if !flag stop" guards.
+            if (!gameState.getFlag(p[0], p[1])) {
+                dialogMenu.pushScriptPage((uint16_t(p[2]) << 8) | p[3]);
+                return pending;
+            }
+            p += 4;
+            continue;
         case EventOpcode::Say: {
             uint8_t pages = *p++;
             while (pages--) {
@@ -185,12 +194,13 @@ EventRequest ScriptVm::runBody(const uint8_t *body, uint8_t length,
 EventRequest ScriptVm::runLocal(const uint8_t *slot, uint16_t current,
                                 uint16_t faced, EventFacts facts) const {
     // The host profile canonicalizes local records: stand records (tag 1)
-    // precede face records (tag 2), each record fits the slot and the list is
-    // zero-terminated. Stand therefore wins over face by first exact match.
+    // precede faces (tags 2/3). Tag 3 points back to a validated stand
+    // header in this slot. Resolve it only after the face has matched.
     while (slot[0] != 0) {
         const uint8_t length = slot[3];
         if ((slot[0] == 1 ? current : faced) == To1D(slot[1], slot[2])) {
-            return runBody(slot + 4, length, facts);
+            if (slot[0] == 3) slot -= slot[4];
+            return runBody(slot + 4, slot[3], facts);
         }
         slot += static_cast<uint8_t>(4 + length);
     }

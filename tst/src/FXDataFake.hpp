@@ -2,6 +2,7 @@
 
 #include "../../src/lib/uint24.h"
 #include <stddef.h>
+#include <cstdio>
 #include <stdint.h>
 
 // Let the generated AVR header publish its real symbols in host tests.
@@ -59,6 +60,15 @@ inline uint16_t readIndexedUInt16(uint24_t base, uint8_t index) {
     ++fxDataFake::readCount;
     fxDataFake::lastDataAddress = base + 2u * index;
     fxDataFake::lastDataLength = 2;
+    if (base >= worldTreasure && base < worldTreasure + 131072UL) {
+        // Use the generated lookup so host interaction tests also exercise
+        // the 17-bit byte offset and the big-endian hardware read.
+        static auto *file = std::fopen("fxdata/generated/worldTreasure.bin", "rb");
+        uint8_t bytes[2];
+        if (!file || std::fseek(file, fxDataFake::lastDataAddress - worldTreasure, SEEK_SET) ||
+            std::fread(bytes, 1, 2, file) != 2) return 0;
+        return static_cast<uint16_t>(bytes[0]) << 8 | bytes[1];
+    }
     const uint32_t offset = base - wildXp;
     if (offset >= 51200 || offset % 64 || index > LEVEL_MAX) return UINT16_MAX;
     return scaledWildXpGain((offset / 64) % 32, index, offset / 2048);

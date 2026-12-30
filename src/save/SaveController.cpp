@@ -7,6 +7,8 @@
 #include "../audio/Audio.hpp"
 #include "../common.hpp"
 #include "../globals.hpp"
+#include "../engine/menu/CollectionMenu.hpp"
+#include "FlashBackend.hpp"
 #include "Compaction.hpp"
 #include "SaveFile.hpp"
 #include "../creature/LevelCurve.hpp"
@@ -81,6 +83,10 @@ void advance()
 
 void drawStatus()
 {
+    // Only the two transition frames fetch art. Never issue a data read
+    // during a pending erase, even if a caller requests a redraw early.
+    if (!flash.busy())
+        drawMenuFrame(menuPages + 50, gameState.state == GameState_t::SAVING ? 6 : 7);
 }
 
 void seedEmptyParty()

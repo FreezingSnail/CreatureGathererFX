@@ -250,10 +250,10 @@ for id in $checkpoint_ids; do
     assert_contains "$test_root/list.out" "$id | " "list missing id $id"
 done
 assert_contains "$test_root/list.out" \
-    'pre_final_captain | reliquary/pre_final | Reliquary Steps | party: ScrambleSnail Lv20, ShatterCrab Lv20, BiggestSquid Lv20 | coords: (117,73) | goal: ' \
+    'pre_final_captain | reliquary/pre_final | Grotto Club | party: ScrambleSnail Lv20, ShatterCrab Lv20, BiggestSquid Lv20 | coords: (117,73) | goal: ' \
     'list pre_final_captain fields'
 assert_contains "$test_root/list.out" \
-    'At (117,73) before the Reliquary Steps final captain with Lv20 party' \
+    'At (117,73) the Orrery is aligned. Enter Grotto Club, solve the footprint trial and beat the final captain.' \
     'list pre_final_captain goal'
 assert_contains "$test_root/list.out" \
     'region_dewcap | dewcap/region | Dewcap Grove | party: SquableSnail Lv15, ScatterCrab Lv15, Syrupip Lv12 | coords: (69,30) | goal: ' \
@@ -265,14 +265,14 @@ if ! (cd "$cwd_spaces" && "$fixture/playtest.command" show pre_final_captain) \
     fail "show failed from cwd with spaces"
 fi
 assert_contains "$test_root/show.out" 'id: pre_final_captain' 'show id'
-assert_contains "$test_root/show.out" 'label: Reliquary Steps' 'show label'
+assert_contains "$test_root/show.out" 'label: Grotto Club' 'show label'
 assert_contains "$test_root/show.out" 'region: reliquary' 'show region'
 assert_contains "$test_root/show.out" 'category: pre_final' 'show category'
 assert_contains "$test_root/show.out" 'coordinates: (117,73)' 'show coordinates'
 assert_contains "$test_root/show.out" \
     'party: ScrambleSnail Lv20, ShatterCrab Lv20, BiggestSquid Lv20' 'show party'
 assert_contains "$test_root/show.out" \
-    'goal: At (117,73) before the Reliquary Steps final captain' 'show goal'
+    'goal: At (117,73) the Orrery is aligned. Enter Grotto Club' 'show goal'
 assert_contains "$test_root/show.out" \
     "save path: $fixture/build/playtest-saves/pre_final_captain.bin" 'show save path'
 assert_contains "$test_root/show.out" 'save sha256: ' 'show save sha'
@@ -323,11 +323,11 @@ if ! ARDENS="$fake_ardens" \
 fi
 assert_contains "$test_root/dry.out" 'dry-run: preflight passed' 'dry-run header'
 assert_contains "$test_root/dry.out" 'selected id: pre_final_captain' 'dry-run selected id'
-assert_contains "$test_root/dry.out" 'label: Reliquary Steps' 'dry-run label'
+assert_contains "$test_root/dry.out" 'label: Grotto Club' 'dry-run label'
 assert_contains "$test_root/dry.out" 'coordinates: (117,73)' 'dry-run coordinates'
 assert_contains "$test_root/dry.out" \
     'party: ScrambleSnail Lv20, ShatterCrab Lv20, BiggestSquid Lv20' 'dry-run party'
-assert_contains "$test_root/dry.out" 'goal: At (117,73) before the Reliquary Steps' 'dry-run goal'
+assert_contains "$test_root/dry.out" 'goal: At (117,73) the Orrery is aligned.' 'dry-run goal'
 assert_contains "$test_root/dry.out" "data bytes: $fixture_data_bytes" 'dry-run data bytes'
 assert_contains "$test_root/dry.out" "padding: $fixture_padding" 'dry-run padding'
 assert_contains "$test_root/dry.out" "data offset: $fixture_data_offset" 'dry-run data offset'

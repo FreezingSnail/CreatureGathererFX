@@ -27,7 +27,9 @@ if(sources.some(rows=>!rows.length)) throw Error('Missing lure source')
 const journal=cart.subarray(address('lurePages'),address('lureItemLabels'))
 const species=128, entries=species+lures.length
 const rows=(9+4*entries+species+1)*1024
-if(journal.length!==rows+4*entries*256+3072)throw Error('Rebuild the illustrated journal before exporting the lure book')
+// Storage header, two save frames, four muted roots, two release frames and the 128-species ribbon.
+const menus=9*1024+128
+if(journal.length!==rows+4*entries*256+menus)throw Error('Rebuild the illustrated journal before exporting the lure book')
 const slice=(start,length)=>journal.subarray(start,start+length)
 const frames=Buffer.concat([
   slice(7*1024,256),

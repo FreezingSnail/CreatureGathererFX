@@ -185,7 +185,7 @@ inline void OpenBayTest(TestRunner &runner) {
         const auto speak = [&](const char *text, uint8_t pages = 1) {
             dispatch(To1D(29, 56), gil, 0, text, pages);
         };
-        const auto take = [&](const char *text) { dispatch(To1D(40, 134), chest, 0, text); };
+        const auto take = [&](const char *text, uint8_t pages = 1) { dispatch(To1D(40, 134), chest, 0, text, pages); };
         const auto offer = [&](const char *text, uint8_t calls, bool claimed) {
             dispatch(To1D(22, 52), To1D(22, 53), 0, text);
             cider.assert(companionRequests, calls, "SugarGlass recruitment attempts");
@@ -204,12 +204,12 @@ inline void OpenBayTest(TestRunner &runner) {
                 speak("Ring the bell in");
                 cider.assert(has(flag_zzz_cider_gil), false, "Gil waits for the bell");
                 setFlagById(gameState, flag_signal_bell);
-                speak("I am Gil.", 2);
+                speak("I am Gil.", 3);
                 speak("Two presses.");
             }
             cider.assert(has(flag_zzz_cider_caramel), false, "Gil needs the Amber Apple");
             dispatch(outside, gate, entry);
-            dispatch(To1D(18, 136), To1D(18, 137), 0, "Cider Cellar", 2);
+            dispatch(To1D(18, 136), To1D(18, 137), 0, "Step on shapes.", 2);
             stage(3);
             dispatch(stair, stair, landing);
             take("Wake press one.");
@@ -235,8 +235,8 @@ inline void OpenBayTest(TestRunner &runner) {
             cider.assert(has(flag_zzz_cider_first), true, "west press fixed");
             dispatch(stair, stair, landing);
             stage(3);
-            dispatch(To1D(35, 136), To1D(35, 137), 0, "Barrel store", 2);
-            if (!early) take("Wake press two.");
+            dispatch(To1D(35, 136), To1D(35, 137), 0, "Step on shapes.", 2);
+            if (!early) take("Start press two.");
             cider.assert(has(flag_zzz_cider_apple), false, "locked chest gives nothing");
             if (!early) {
                 step(eastThree, "Click!", 2);
@@ -251,7 +251,7 @@ inline void OpenBayTest(TestRunner &runner) {
             }
             cider.assert(has(flag_zzz_cider_second), true, "east press fixed");
             step(eastThree, nullptr, early ? 3 : 0);
-            take("Amber Apple!");
+            take("Amber Apple!", 2);
             take("Chest empty.");
             cider.assert(has(flag_zzz_cider_apple), true, "Amber Apple recorded once");
             dispatch(back, back, To1D(22, 133));
@@ -266,7 +266,7 @@ inline void OpenBayTest(TestRunner &runner) {
                 cider.assert(has(flag_zzz_cider_caramel), false, "early Apple still requires bell");
                 setFlagById(gameState, flag_signal_bell);
             }
-            speak("An Amber Apple!", 2);
+            speak("An Amber Apple!", 3);
             cider.assert(has(flag_zzz_cider_gil), true, "Gil recognizes either route");
             cider.assert(has(flag_zzz_cider_caramel), true, "Gil offers Caramel");
             offer("Make room or SAVE.", 1, false);
@@ -383,13 +383,13 @@ inline void OpenBayTest(TestRunner &runner) {
             const auto p = To1D(x,y);
             dispatch(p, p, tx ? To1D(tx,ty) : 0, text, count);
         };
-        const auto desk = [&](int x, const char *text) {
+        const auto desk = [&](int x, const char *text, uint8_t pages = 1) {
             gameState.playerLocation = To1D(90,144);
-            dispatch(To1D(x,142),To1D(x,141),0,text);
+            dispatch(To1D(x,142),To1D(x,141),0,text,pages);
         };
         const auto claim = [&](int x, uint16_t flag, const char *name) {
             trials.assert(has(flag), false, "prior evidence alone does not award");
-            desk(x, name);
+            desk(x, name, x == 93 ? 2 : 1);
             trials.assert(has(flag), true, "badge awarded by examiner");
             desk(x, name);
             trials.assert(textString(dialogText(0)).find("already earned.") != std::string::npos,
@@ -402,15 +402,16 @@ inline void OpenBayTest(TestRunner &runner) {
             if (mask & 4) setFlagById(gameState,flag_zzzz_moon_cutting);
             if (mask == 7) claim(93,flag_zzzzzzzz_trial_rare_badge,"Rare Finds");
             else {
-                desk(93,!(mask&1) ? "Old Seed" : !(mask&2) ? "Scale" : "Moonbloom");
+                desk(93,"Chests found",2);
+                trials.assert(textString(dialogText(0)).find(!(mask&1) ? "Old Seed" : !(mask&2) ? "Scale" : "Moonbloom") != std::string::npos, true, "missing chest");
                 trials.assert(has(flag_zzzzzzzz_trial_rare_badge),false,"one missing lure source");
             }
         }
         resetState(To1D(51,10));
         dispatch(To1D(49,10),To1D(49,9),To1D(90,144));
         desk(82,"Seed Bank chest.");
-        desk(85,"Wreck Cove hold.");
-        desk(90,"Moon Garden.");
+        desk(85,"Wreck Cove hold.",2);
+        desk(90,"Moon Garden.",2);
         desk(98,"Sunken Works.");
         step(90,145,49,10);
         for (bool clean : {false,true}) {
@@ -426,17 +427,18 @@ inline void OpenBayTest(TestRunner &runner) {
             step(54,135,0,0);
             dispatch(To1D(56,136),To1D(56,137),0,"Circle open.");
             step(56,134,0,0);
-            dispatch(To1D(56,133),To1D(57,133),0,clean?"Chest empty.":"Fossil Brush!",clean?1:2);
+            dispatch(To1D(56,133),To1D(57,133),0,clean?"Root Runner!":"Return here in",clean?2:5);
+            if (!clean) trials.assert(textString(dialogText(2)).find("Fossil Brush!") == 0, true, "first brush");
             trials.assert(has(flag_zzzzzzzz_trial_vine),clean,"three toggles even on repeat visit");
             gameState.playerLocation=To1D(54,42);
             step(54,41,65,136);
-            if (!clean) dispatch(To1D(70,136),To1D(70,135),0,"West crate first.");
-            dispatch(To1D(66,136),To1D(66,135),0,"West crate up!");
-            dispatch(To1D(70,136),To1D(70,135),0,"East crate up!");
+            if (!clean) dispatch(To1D(70,136),To1D(70,135),0,"West crate first.",2);
+            dispatch(To1D(66,136),To1D(66,135),0,clean?"West crate up!":"Gangway down.",2);
+            dispatch(To1D(70,136),To1D(70,135),0,clean?"Both crates up!":"East up. Get loot!",clean?2:1);
             trials.assert(has(flag_zzzzzzzz_trial_cargo),clean,"no false start on winches");
             if (!clean) {
                 desk(82,"Seed Bank chest.");
-                desk(85,"Wreck Cove hold.");
+                desk(85,"Wreck Cove hold.",2);
             }
         }
         claim(82,flag_zzzzzzzz_trial_vine_badge,"Root Runner");
@@ -478,7 +480,7 @@ inline void OpenBayTest(TestRunner &runner) {
         step(27,150,0,0);
         dispatch(To1D(27,149),To1D(28,149),0,"Grove restored!");
         trials.assert(has(flag_zzzzzzzz_trial_roots),true,"grove clear");
-        desk(98,"Reliquary stairs.");
+        desk(98,"Reliquary west",2);
         setFlagById(gameState,flag_zzzzz_voice_stars);
         claim(98,flag_zzzzzzzz_trial_haven_badge,"Habitat Keeper");
     }
@@ -503,7 +505,9 @@ inline void OpenBayTest(TestRunner &runner) {
             const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
             const auto r = vm.runLocal(slot, here, here-256, EventFacts());
             assertRequest(favors, r, EventRequestKind::None, 0, 0, 0, "local favor");
-            return dialogMenu.dialogCount ? textString(dialogText(dialogMenu.dialogCount-1)) : std::string();
+            std::string speech;
+            for (uint8_t i = 0; i < dialogMenu.dialogCount; ++i) speech += textString(dialogText(i));
+            return speech;
         };
         resetState(home);
         talk(85,75); talk(21,25); talk(27,29); talk(48,71); talk(124,69);
@@ -525,10 +529,10 @@ inline void OpenBayTest(TestRunner &runner) {
             for (auto flag : needs) setFlagById(gameState,flag);
             setFlagById(gameState,flag_zzzzz_voice_pearl);
             item::inventoryAdd(player.inventory,kind,id,item::COUNT_MAX);
-            favors.assert(talk(x,y).find("Bag full.") == 0, true, line);
+            favors.assert(talk(x,y).find("Stack full.") != std::string::npos, true, line);
             favors.assert(getFlagById(gameState,paid), false, "full bag keeps favor open");
             item::inventoryTake(player.inventory,kind,id,1);
-            favors.assert(talk(x,y).find(line) == 0, true, line);
+            favors.assert(talk(x,y).find(line) != std::string::npos, true, line);
             favors.assert(getFlagById(gameState,paid), true, "favor paid");
             favors.assert(count(),item::COUNT_MAX,line);
             item::inventoryTake(player.inventory,kind,id,1);
@@ -536,7 +540,7 @@ inline void OpenBayTest(TestRunner &runner) {
             favors.assert(count(),uint8_t(item::COUNT_MAX-1),"repeat visit");
         };
         resetState(home);
-        talk(85,75);
+        favors.assert(talk(85,75).find("Tobin here.") == 0, true, "parcel sender");
         talk(85,75);
         talk(21,25);
         favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), false, "unsealed parcel");
@@ -544,7 +548,8 @@ inline void OpenBayTest(TestRunner &runner) {
         setFlagById(gameState,flag_signal_bell);
         talk(29,55);
         favors.assert(getFlagById(gameState,flag_zzz_cider_gil), true, "Gil seals parcel");
-        talk(21,25);
+        favors.assert(talk(21,25).find("Sap lure! Thanks") == 0, true, "delivery reward");
+        favors.assert(textString(dialogText(1)).find("Gus needs cider.") == 0, true, "next delivery");
         favors.assert(getFlagById(gameState,flag_zzzzzzz_favor_sap), true, "May receives parcel");
         favors.assert(talk(85,75).find("May has my parcel.") != std::string::npos,
                       true, "Tobin remembers delivery");
@@ -604,9 +609,9 @@ inline void OpenBayTest(TestRunner &runner) {
         talk(238,150,"Show Bo");
         story.assert(has(flag_zzzzzz_story_bo) || has(flag_zzzzzz_story_seed), false, "Old Seed required");
         setFlagById(gameState, flag_zzz_tools_brush);
-        talk(183,148,"That seed grew");
+        talk(183,148,"Seed in crystal!");
         story.assert(has(flag_zzzzzz_story_bo) && !has(flag_zzzzzz_story_seed), true, "earlier chest counts");
-        talk(147,35,"Bo studies seeds");
+        talk(147,35,"Bo at Crystal B1");
         talk(238,150,"Seed Bank");
         story.assert(has(flag_zzzzzz_story_seed), true, "seed stamp");
         talk(238,150,"Seed Bank");
@@ -621,16 +626,20 @@ inline void OpenBayTest(TestRunner &runner) {
         talk(97,73,"Saltwind Bridge!");
         story.assert(has(flag_zzzzzz_story_fay), true, "Fay hands over report");
         talk(77,73,"Welcome home!");
+        story.assert(dialogMenu.dialogCount, 5, "homecoming and three invitations");
+        story.assert(textString(dialogText(2)).find("Meet six people") == 0, true, "island stories");
+        story.assert(textString(dialogText(3)).find("Fill the museum") == 0, true, "naturalist");
+        story.assert(textString(dialogText(4)).find("Or duel Lee") == 0, true, "duelist");
         story.assert(has(flag_zzzzzz_story_dot), true, "expedition complete");
-        talk(77,73,"Your journey");
+        talk(77,73,"Report filed!");
         extern uint16_t flag_witness_stamp;
-        talk(97,73,"The chart is safe!");
+        talk(97,73,"Eight masters.");
         story.assert(dialogMenu.dialogCount, 2, "a Bay stamp is still missing");
         setFlagById(gameState, flag_wind_stamp);
-        talk(97,73,"The chart is safe!");
+        talk(97,73,"Eight masters.");
         story.assert(dialogMenu.dialogCount, 3, "all four club stamps recognized");
         setFlagById(gameState, flag_witness_stamp);
-        talk(97,73,"The chart is safe!");
+        talk(97,73,"Eight masters.");
         story.assert(dialogMenu.dialogCount, 4, "Fay recognizes the six islands");
         story.assert(textString(dialogText(3)).find("Six islands") == 0, true, "island tribute");
     }
@@ -687,8 +696,9 @@ inline void OpenBayTest(TestRunner &runner) {
         }
         use(120,60);
         moon.assert(has(flag_zzzz_moon_dawn), true, "early cutting credited");
-        moon.assert(dialogMenu.dialogCount, 1, "no stale Heartseed reminder");
-        moon.assert(textString(dialogText(0)).find("Dawn lure!") == 0, true, "Dawn offered");
+        moon.assert(dialogMenu.dialogCount, 2, "Dawn, then the leaf from Dewcap");
+        moon.assert(textString(dialogText(1)).find("A leaf in Dewcap.") == 0, true, "Soli recalls Lin");
+        moon.assert(textString(dialogText(0)).find("Dawn at the shrine") == 0, true, "Dawn offered");
         use(152,142);
         moon.assert(has(flag_zzzz_moon_lily), false, "failed storage permits retry");
         companionAllowed = true;
@@ -697,6 +707,11 @@ inline void OpenBayTest(TestRunner &runner) {
         moon.assert(has(flag_zzzz_moon_lily), true, "LilyStar joined");
         moon.assert(companionSpecies, 104, "Dawn attracts LilyStar");
         moon.assert(companionRequests, 2, "successful storage closes shrine");
+        clearFlagById(gameState,flag_zzzz_moon_best);
+        use(120,60);
+        moon.assert(textString(dialogText(1)).find("Tell Lin one leaf") == 0, true, "Soli acknowledges the garden");
+        use(76,31);
+        moon.assert(textString(dialogText(0)).find("A whole garden?") == 0, true, "Lin remembers the leaf");
     }
     suite.addTest(moon);
 
@@ -761,9 +776,9 @@ inline void OpenBayTest(TestRunner &runner) {
             gameState.playerLocation = To1D(126,71);
             dispatch(To1D(124,70), To1D(124,69), 0, text, pages);
         };
-        const auto badge = [&](const char *text) {
+        const auto badge = [&](const char *text, uint8_t pages = 1) {
             gameState.playerLocation = To1D(99,10);
-            dispatch(To1D(102,10), To1D(102,9), 0, text);
+            dispatch(To1D(102,10), To1D(102,9), 0, text, pages);
         };
         const auto bell = [&](const char *text, uint8_t requests, bool claimed) {
             gameState.playerLocation = To1D(151,165);
@@ -791,7 +806,11 @@ inline void OpenBayTest(TestRunner &runner) {
             step(152,134,148,136);
             dispatch(To1D(148,135), To1D(148,134), 0, "Try three echoes.");
             step(149,133,24,144);
-            step(27,141,0,0,"Check the chest.");
+            dispatch(To1D(23,144), To1D(23,145), 0, "Last Refrain", 3);
+            echo.assert(textString(dialogText(1)).find("Reverse the arches") != std::string::npos, true, "hint first");
+            dispatch(To1D(25,144), To1D(25,145), 0, "Last Refrain", 3);
+            echo.assert(textString(dialogText(1)).find("diamond, circle,") == 0, true, "optional full solution");
+            step(27,141,0,0,"Take Echo Pearl.");
             step(24,145,149,134);
             step(148,137,145,136);
             step(145,137,136,134);
@@ -801,14 +820,14 @@ inline void OpenBayTest(TestRunner &runner) {
             echo.assert(has(flag_zzzzz_voice_arches), false, "wrong arch order resets");
             step(135,133,132,136,"One echo.");
             step(129,133,132,136,"Two echoes.");
-            step(132,133,132,136,"The stair opens!");
+            step(132,133,132,136,"Chest unlocked!",2);
             step(136,133,145,136);
             step(146,133,152,136);
             step(151,136,145,136);
             step(146,135,152,133);
             step(152,134,148,136);
             dispatch(To1D(148,135), To1D(148,134), 0, "Echo Pearl!", 2);
-            dispatch(To1D(148,135), To1D(148,134), 0, "Pearl recovered.");
+            dispatch(To1D(148,135), To1D(148,134), 0, "Echo Pearl found.");
             echo.assert(has(flag_zzzzz_voice_pearl), true, "the Echo Pearl survives a revisit");
             if (!early) {
                 step(149,133,24,144);
@@ -819,7 +838,7 @@ inline void OpenBayTest(TestRunner &runner) {
                 step(24,141,24,144,"Two echoes.");
                 step(21,141,24,144,"Three echoes.");
                 step(24,141,24,144,"Four echoes.");
-                step(27,141,149,134,"Last Refrain!");
+                step(27,141,149,134,"Tell Ada on Cliff");
                 echo.assert(has(flag_zzzzz_voice_refrain), true, "refrain earned");
                 echo.assert(has(flag_zzzzz_voice_stars), false, "refrain is separate from constellation");
             }
@@ -846,21 +865,21 @@ inline void OpenBayTest(TestRunner &runner) {
             if (early) {
                 pax("Ask Climber Ada");
                 gameState.playerLocation = To1D(151,58);
-                dispatch(To1D(149,58), To1D(149,57), 0, "The Echo Pearl!",2);
+                dispatch(To1D(149,58), To1D(149,57), 0, "Last Refrain lies",2);
                 echo.assert(has(flag_zzzzz_voice_refrain), false,"Carillon does not require bonus");
             }
             pax("Take this Chime!",2);
-            pax("Offer Chime by");
+            pax("Face the pedestal",2);
             bell("Make room or SAVE.",1,false);
             echo.assert(has(flag_zzzzz_voice_chime), true, "retry keeps token");
             companionAllowed = true;
             bell("Chime offered!",2,true);
             bell("Carillon joined!",2,true);
-            pax("The eighth note!");
-            badge("Cider Reserve is");
+            pax("The eighth note!",2);
+            badge("Amber Apple first.",2);
             gameState.playerLocation = To1D(39,136);
             step(40,136,44,144);
-            step(44,141,0,0,"Check the chest.");
+            step(44,141,0,0,"Get Amber Apple.");
             step(44,145,39,136);
             setFlagById(gameState,flag_zzz_cider_apple);
             step(40,136,44,144);
@@ -871,7 +890,7 @@ inline void OpenBayTest(TestRunner &runner) {
             step(46,143,44,144,"Cider Reserve!");
             step(44,145,39,136);
             echo.assert(has(flag_zzzzz_voice_key),false,"no automatic badge");
-            if (early) badge("Last Refrain is");
+            if (early) badge("Take Echo Pearl.",2);
             else {
                 badge("Cellar Key");
                 echo.assert(has(flag_zzzzz_voice_key),true,"both bonuses earn Cellar Key at Crystal");
@@ -881,13 +900,42 @@ inline void OpenBayTest(TestRunner &runner) {
     suite.addTest(echo);
 
 
+    Test directions("Collection and recovery signs");
+    {
+        const auto read = [&](uint16_t here, uint16_t target, uint8_t pages, const char *first, const char *last) {
+            directions.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, first);
+            gameState.playerLocation = here;
+            dialogMenu.clear();
+            const auto slot = slots.data() + Chunk::scriptSlotOffset(Chunk::chunkOfLocation(here));
+            const auto r = vm.runLocal(slot, here, target, EventFacts());
+            assertRequest(directions, r, EventRequestKind::None, 0, 0, 0, first);
+            directions.assert(dialogMenu.dialogCount, pages, first);
+            directions.assert(textString(dialogText(0)).find(first) == 0, true, first);
+            directions.assert(textString(dialogText(pages-1)).find(last) != std::string::npos, true, last);
+        };
+        resetState(home);
+        read(To1D(76,78), To1D(75,78), 2, "Shellstone Bay", "sail after Trail.");
+        read(To1D(82,80), To1D(82,81), 2, "Market City", "the Market win.");
+        read(To1D(113,75), To1D(114,75), 2, "Saltwind Bridge", "Quartz Cut.");
+        read(To1D(100,50), To1D(100,49), 2, "Crown Reef", "of Lark.");
+        read(To1D(229,152), To1D(229,151), 2, "B3 Crystal Hall", "East for the lift.");
+        read(To1D(70,76), To1D(70,75), 4, "KEEP a friend.", "Safe path below.");
+        directions.assert(textString(dialogText(2)).find("then party slot 2.") == 0, true, "party swap");
+        directions.assert(textString(dialogText(3)).find("Grass for GATHER.") == 0, true, "optional encounters");
+        read(To1D(72,74), To1D(73,74), 3, "Collection west.", "you wake if beaten");
+        directions.assert(textString(dialogText(1)).find("SAVE in B menu.") == 0, true, "save location");
+        setFlagById(gameState, kFlagBetaComplete);
+        read(To1D(70,76), To1D(70,75), 1, "Dandelion at box.", "Cloud vs Bay foes.");
+    }
+    suite.addTest(directions);
+
     Test roadside("Roadside medicine rooms, mistakes and clean retries");
     {
         extern uint16_t flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs;
         extern uint16_t flag_zzz_visit_clinic_best, flag_zzz_visit_wheel_best, flag_zzz_visit_herbs_best;
         extern uint16_t flag_zzz_visit_dirty;
         const auto has = [](uint16_t id) { return getFlagById(gameState, id); };
-        const auto act = [&](uint16_t here, uint16_t target, uint16_t dest, const char *line = nullptr) {
+        const auto act = [&](uint16_t here, uint16_t target, uint16_t dest, const char *line = nullptr, uint8_t pages = 1) {
             const auto label = line ? line : "room travel";
             roadside.assert(TileProps::hasTileProp(tiles[here], TileProps::PROP_WALKABLE), true, label);
             gameState.playerLocation = here;
@@ -896,16 +944,31 @@ inline void OpenBayTest(TestRunner &runner) {
             const auto r = vm.runLocal(slot, here, target, EventFacts());
             assertRequest(roadside, r, dest ? EventRequestKind::Warp : EventRequestKind::None,
                           dest & 255, dest >> 8, 0, label);
-            const uint8_t pages = here == To1D(83,136) ? 2 : here == To1D(89,133) && dest ? (has(flag_zzz_visit_dirty) ? 2 : 3) : line ? 1 : 0;
-            roadside.assert(dialogMenu.dialogCount, pages, label);
+            roadside.assert(dialogMenu.dialogCount, uint8_t(line ? pages : 0), label);
             if (line) roadside.assert(textString(dialogText(0)).find(line) == 0, true, label);
         };
-        const auto step = [&](uint16_t p) {
+        const auto step = [&](uint16_t p, const char *line = nullptr) {
             roadside.assert(TileProps::tileProps(tiles[p]) == TileProps::PRESSURE_PLATE, true, "automatic");
-            act(p, p, 0, p == To1D(83,136) ? "Five marked pads." : nullptr);
+            const bool first = p == To1D(83,136) && !line;
+            act(p, p, 0, first ? "Step on five pads." : line, first ? 2 : 1);
         };
         resetState(home);
         act(To1D(47,71), To1D(47,70), 0, "Beat the Trail");
+        const uint16_t clinic[] = {To1D(83,136), To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)};
+        for (uint8_t i = 0; i < 5; ++i) {
+            if (i) {
+                step(clinic[i], "Clean run lost.");
+                roadside.assert(has(flag_zzz_visit_dirty), true, "skipping a pad costs the badge");
+                roadside.assert(textString(dialogText(0)).find("Start at circle.") != std::string::npos, true, "restart clue");
+                resetState(home);
+            }
+            for (uint8_t j = 0; j <= i; ++j) step(clinic[j]);
+            roadside.assert(has(flag_zzz_visit_dirty), false, "correct sequence");
+            step(clinic[i], "Clean run lost.");
+            roadside.assert(has(flag_zzz_visit_dirty), true, "repeating a pad costs the badge");
+            roadside.assert(textString(dialogText(0)).find("Still get meds.") != std::string::npos, true, "medicine still available");
+            resetState(home);
+        }
         setFlagById(gameState, kFlagBetaComplete);
         const uint16_t doors[] = {To1D(47,70), To1D(59,24), To1D(109,26)};
         const uint16_t done[] = {flag_zzz_visit_clinic, flag_zzz_visit_wheel, flag_zzz_visit_herbs};
@@ -920,37 +983,37 @@ inline void OpenBayTest(TestRunner &runner) {
                 roadside.assert(has(flag_zzz_visit_dirty), false, "fresh attempt");
                 if (room == 0) {
                     if (!clean) {
-                        step(To1D(82,135));
-                        for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
-                        act(To1D(89,133), To1D(89,133), 0, "Five pads in order");
+                        step(To1D(82,135), "Clean run lost.");
+                        for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p, "Clean run lost.");
+                        act(To1D(89,133), To1D(89,133), 0, "Clean run lost.");
                         if (round == 0) roadside.assert(has(done[room]), false, "wrong order gives no medicine");
-                        for (auto p : {To1D(89,134), To1D(87,134), To1D(85,134), To1D(84,135)}) step(p);
+                        for (auto p : {To1D(89,134), To1D(87,134), To1D(85,134), To1D(84,135)}) step(p, "Clean run lost.");
                     }
                     step(To1D(83,136));
-                    if (!clean) act(To1D(89,133), To1D(89,133), 0, "Five pads in order");
+                    if (!clean) act(To1D(89,133), To1D(89,133), 0, "Clean run lost.");
                     if (round == 0) roadside.assert(has(best[room]), false, "first circle alone gives no badge");
                     for (auto p : {To1D(84,135), To1D(85,134), To1D(87,134), To1D(89,134)}) step(p);
-                    act(To1D(89,133), To1D(89,133), vault, result);
+                    act(To1D(89,133), To1D(89,133), vault, result, clean ? 3 : 2);
                 } else if (room == 1) {
-                    if (!clean) act(To1D(105,135), To1D(105,134), 0, "Push east first.");
-                    for (auto line : {"East 1.", "East 2.", "East 3."})
+                    if (!clean) act(To1D(105,135), To1D(105,134), 0, "West first! Retry");
+                    for (auto line : {"West 1.", "West 2.", "West 3. Turn the"})
                         act(To1D(98,136), To1D(98,135), 0, line);
-                    if (!clean) act(To1D(98,136), To1D(98,135), 0, "East limit!");
-                    act(To1D(105,135), To1D(105,134), 0, "North 1.");
-                    act(To1D(105,135), To1D(105,134), vault, result);
+                    if (!clean) act(To1D(98,136), To1D(98,135), 0, "Extra turn! Retry");
+                    act(To1D(105,135), To1D(105,134), 0, "East 1.");
+                    act(To1D(105,135), To1D(105,134), vault, clean ? "East 2. Clean run!" : "Medicine ready!", 2);
                 } else {
                     if (!clean) {
-                        act(To1D(116,136), To1D(116,137), 0, "Top first!");
-                        act(To1D(113,136), To1D(113,135), 0, "Start at the top.");
+                        act(To1D(116,136), To1D(116,137), 0, "Clean run lost.");
+                        act(To1D(113,136), To1D(113,135), 0, "Clean run lost.");
                     }
                     act(To1D(116,134), To1D(116,133), 0, "Top awake.");
                     act(To1D(116,136), To1D(116,137), 0, "Bottom awake.");
-                    act(To1D(113,136), To1D(113,135), vault, result);
+                    act(To1D(113,136), To1D(113,135), vault, clean ? "Clean run! See" : "Meds ready! Retry");
                 }
                 roadside.assert(has(done[room]), true, "medicine access");
                 roadside.assert(has(best[room]), round != 0, "clean result persists across later mistakes");
                 act(To1D(x+13,136), To1D(x+13,136), To1D(x+2,136));
-                if (!room) step(To1D(81,136));
+                if (!room) step(To1D(81,136), "Clean run lost.");
                 act(To1D(x+1,137), To1D(x+1,137), doors[room]+256);
             }
         }
@@ -973,7 +1036,7 @@ inline void OpenBayTest(TestRunner &runner) {
         item::inventoryAdd(player.inventory, item::ItemKind::Lure, 2, 255);
         const auto bag = player.inventory;
         inspect(To1D(34,81), To1D(33,81), "I lost");
-        inspect(To1D(29,82), To1D(30,82), "Found a Tarnished");
+        inspect(To1D(29,82), To1D(30,82), "Found Old Compass!");
         inspect(To1D(30,81), To1D(30,82), "A rusty anchor");
         inspect(To1D(34,81), To1D(33,81), "The needle");
         inspect(To1D(26,49), To1D(26,48), "That barrel");
@@ -990,15 +1053,15 @@ inline void OpenBayTest(TestRunner &runner) {
         inspect(To1D(126,52), To1D(126,51), "A piece of sky");
 
         extern uint16_t flag_crystal_complete, flag_fossil_complete, flag_zzz_tools_brush, flag_reliquary_complete;
-        inspect(To1D(154,62), To1D(155,62), "North of here");
+        inspect(To1D(154,62), To1D(155,62), "Beat Crystal.");
         inspect(To1D(154,58), To1D(154,57), "Beat the Crystal");
         setFlagById(gameState, flag_crystal_complete);
         inspect(To1D(154,58), To1D(154,57), "Found a");
         inspect(To1D(154,58), To1D(154,57), "A cold crystal");
         inspect(To1D(154,62), To1D(155,62), "That feather");
-        inspect(To1D(113,10), To1D(113,9), "Brush the rock");
+        inspect(To1D(113,10), To1D(113,9), "Beat Fossil. Brush");
         inspect(To1D(119,79), To1D(119,80), "Beat the Fossil");
-        inspect(To1D(10,138), To1D(10,137), "Still ticking");
+        inspect(To1D(10,138), To1D(10,137), "Beat Fossil first.");
         inspect(To1D(13,138), To1D(13,137), "Win seven clubs");
         setFlagById(gameState, flag_fossil_complete);
         inspect(To1D(119,79), To1D(119,80), "Need a Brush");
@@ -1009,13 +1072,22 @@ inline void OpenBayTest(TestRunner &runner) {
         inspect(To1D(13,138), To1D(13,137), "Found a");
         inspect(To1D(13,138), To1D(13,137), "A dusty shelf");
         inspect(To1D(10,138), To1D(10,137), "Right on time");
-        inspect(To1D(92,150), To1D(92,149), "Our first bell");
-        inspect(To1D(89,150), To1D(89,149), "Win at Reliquary");
+        inspect(To1D(92,150), To1D(92,149), "Align the Orrery.");
+        inspect(To1D(89,150), To1D(89,149), "Reliquary");
         setFlagById(gameState, flag_reliquary_complete);
-        inspect(To1D(89,150), To1D(89,149), "Found the Original");
+        inspect(To1D(89,150), To1D(89,149), "The original");
         inspect(To1D(89,150), To1D(89,149), "A quiet shrine");
         inspect(To1D(92,150), To1D(92,149), "Hear that");
         museum.assert(memcmp(&player.inventory, &bag, sizeof(bag)), 0, "finds leave bag intact");
+
+        resetState(home);
+        inspect(To1D(241,115), To1D(241,114), "Empty case");
+        museum.assert(textString(dialogText(1)).find("Align the Orrery.") == 0, true, "crown clue");
+        setFlagById(gameState, flag_reliquary_complete);
+        inspect(To1D(241,115), To1D(241,114), "Reliquary Crown");
+        inspect(To1D(245,115), To1D(245,114), "Empty case");
+        setFlagById(gameState, flag_fossil_complete);
+        inspect(To1D(245,115), To1D(245,114), "Fossil Seal");
 
         // Badge Hall's south cases read existing progress on demand.
         extern uint16_t flag_zzzzzzzzzzz_museum_compass, flag_zzzzzzzzzzz_museum_seed;
@@ -1032,10 +1104,15 @@ inline void OpenBayTest(TestRunner &runner) {
             flag_zzzzzzzzzzz_museum_watch, flag_zzzzzzzzzzz_museum_bell,
             flag_signal_bell, flag_heartseed, flag_shellstone_complete, flag_huskfield_complete,
             flag_dewcap_complete, flag_crystal_complete, flag_fossil_complete, flag_reliquary_complete};
-        const char *hints[] = {"Check the anchor", "Try a barrel", "Look under", "Study the lens",
-                               "Beat Crystal", "Beat Fossil", "Saltwind Bridge", "Reef Sanctuary",
-                               "Ring the bell", "Wake the sprouts", "Beat the captain", "Beat the captain",
-                               "Beat the captain", "Beat the captain", "Beat the captain", "Beat the captain"};
+        const char *hints[] = {"Try the anchor at", "Orchard Hills.", "River Forks. Stone", "Starfall. Lens at",
+                               "Beat Crystal.", "Beat Fossil. Brush", "Beat Fossil.", "Align the Orrery.",
+                               "Ring the bell", "Wake the Heartseed", "Beat the captain", "Beat the captain",
+                               "Beat the captain", "Beat the captain", "Beat the captain", "Reliquary"};
+        const char *exhibitNames[] = {
+            "Old Compass", "Petrified Seed", "Forgotten Idol", "Star Fragment",
+            "Crystal Feather", "Ancient Fang", "Pocketwatch", "Gathering Bell",
+            "Lighthouse Lens", "Heartseed", "Bay Crest", "Harvest Emblem",
+            "Spore Medallion", "Crystal Emblem", "Fossil Seal", "Reliquary Crown"};
         const uint8_t cases[] = {82, 85, 97, 100};
         const char *filled[] = {"Coast and grove", "Expedition case", "Roots and tides", "Peak and hollow"};
         for (int missing = 0; missing <= 16; ++missing) {
@@ -1046,24 +1123,49 @@ inline void OpenBayTest(TestRunner &runner) {
                 const auto x = cases[c];
                 inspect(To1D(x,144), To1D(x,145), c == missing / 4 ? hints[missing] : filled[c]);
             }
-            inspect(To1D(93,144), To1D(93,145), missing == 0 ? "Curator Mara" : "Mara here.");
-            museum.assert(dialogMenu.dialogCount, uint8_t(missing == 0 ? 1 : missing == 16 ? 4 : 2),
+            inspect(To1D(93,144), To1D(93,145), "Curator Mara");
+            museum.assert(dialogMenu.dialogCount, uint8_t(missing == 16 ? 3 : 2),
                           "inscription requires all sixteen exhibits");
-            if (missing == 16)
-                museum.assert(textString(dialogText(2)).find("All 16 on display!") == 0, true,
-                              "curator credits the collection");
-            else
+            museum.assert(textString(dialogText(1)).find(
+                              missing == 16 ? "All 16 on display!" : "Four cases here.") == 0,
+                          true, "the dedication replaces the introduction");
+            inspect(To1D(242,118), To1D(242,117), "Roll of Honour");
+            museum.assert(dialogMenu.dialogCount, uint8_t(missing == 16 ? 3 : 2),
+                          "one missing exhibit or the dedication");
+            museum.assert(textString(dialogText(1)).find(
+                              missing == 16 ? "Master Gatherer" : exhibitNames[missing]) == 0,
+                          true, "name the remaining exhibit");
+            if (missing < 16)
                 museum.assert(getFlagById(gameState, exhibits[missing]), false, "viewing never grants an exhibit");
+        }
+        resetState(home);
+        inspect(To1D(242,118), To1D(242,117), "Roll of Honour");
+        museum.assert(dialogMenu.dialogCount, 2, "one lead even when all sixteen are missing");
+        museum.assert(textString(dialogText(1)).find("Old Compass") == 0, true, "first missing case");
+        setFlagById(gameState, flag_zzzzzzzzzzz_museum_compass);
+        inspect(To1D(242,118), To1D(242,117), "Roll of Honour");
+        museum.assert(textString(dialogText(1)).find("Crystal Feather") == 0, true, "skip a filled case");
+        extern uint16_t flag_tower_champion;
+        for (bool market : {false, true}) {
+            resetState(home);
+            if (market) setFlagById(gameState, kFlagMarketComplete);
+            inspect(To1D(51,190), To1D(51,189), "Market News");
+            museum.assert(textString(dialogText(0)).find(market ? "We were wrong." : "Captain will win!") != std::string::npos,
+                          true, "local news before the first Tower champion");
+            setFlagById(gameState, flag_tower_champion);
+            inspect(To1D(51,190), To1D(51,189), "Market News");
+            museum.assert(dialogMenu.dialogCount, 2, "champion headline replaces both captain stories");
+            museum.assert(textString(dialogText(1)).find("Tower champ!") != std::string::npos, true, "Tower headline");
         }
         resetState(home);
         setFlagById(gameState, flag_signal_bell);
         setFlagById(gameState, flag_windwatch_paid);
-        inspect(To1D(19,74), To1D(19,73), "All boats home.");
+        inspect(To1D(19,74), To1D(19,73), "All crews safe.");
         museum.assert(textString(dialogText(1)).find("tidal pool") != std::string::npos, true, "pool clue");
         setFlagById(gameState, flag_heartseed);
         setFlagById(gameState, flag_woods_seed);
-        inspect(To1D(76,32), To1D(76,31), "The new shoot");
-        museum.assert(textString(dialogText(0)).find("Inner Grove") != std::string::npos, true, "grove clue");
+        inspect(To1D(76,32), To1D(76,31), "I kept this leaf.");
+        museum.assert(textString(dialogText(1)).find("Inner Grove") != std::string::npos, true, "grove clue");
         setFlagById(gameState, flag_reliquary_complete);
         inspect(To1D(52,30), To1D(52,29), "Reef Sanctuary");
 
@@ -1078,7 +1180,7 @@ inline void OpenBayTest(TestRunner &runner) {
             flag_heartseed, flag_zzzzz_voice_pearl, flag_zzzz_moon_cutting, flag_zzz_tools_hook};
         const uint16_t clerk[] = {flag_zzz_tools_brush, flag_reliquary_complete,
             flag_zzzzzzzzzzzz_guild_seed, flag_zzzzzzzzzzzz_guild_moon, flag_zzzzzzzzzzzz_guild_scale};
-        const char *missing[] = {"Guild registry", "Guild registry", "Use Old Seed", "Use Moonbloom", "Use Scale"};
+        const char *missing[] = {"Guild registry", "Reliquary", "Use Old Seed", "Use Moonbloom", "Scale at Grotto."};
         auto sign = [&](const char *hint){ inspect(To1D(94,46), To1D(94,45), hint); };
         auto lark = [&](const char *hint){ inspect(To1D(95,50), To1D(94,50), hint); };
         for (auto absent : registry) {
@@ -1093,14 +1195,16 @@ inline void OpenBayTest(TestRunner &runner) {
             for (auto id : registry) setFlagById(gameState,id);
             for (uint8_t i=0; i<5; ++i) if (i!=absent) setFlagById(gameState,clerk[i]);
             lark("I am Lark");
-            sign("Six sites open");
+            sign("Six sites clear!");
             if (absent<5) {
-                lark(missing[absent]);
+                lark(absent < 2 ? missing[absent] : "KEEP at boxes.");
+                if (absent >= 2) museum.assert(textString(dialogText(3)).find(missing[absent]) != std::string::npos, true, "missing visitor");
                 museum.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seal), false, "no early seal");
                 setFlagById(gameState,clerk[absent]);
             }
-            lark("Three rare KEEPs");
-            sign("Six sites open");
+            lark("KEEP at boxes.");
+            museum.assert(textString(dialogText(3)).find("Three rare KEEPs!") == 0, true, "all visitors");
+            sign("Six sites clear!");
             lark("Guildmaster");
             museum.assert(getFlagById(gameState, flag_zzzzzzzzzzzz_guild_seal), true, "seal awarded once");
         }

@@ -749,3 +749,91 @@ zero on the committed VM. The existing development tree retains random gifts.
 The scoped build uses generated quest IDs for its own map. Rebuild saves
 for the chosen content. Gate 20261228T232953Z-79323, suite report and compile-all passed at
 29352 program bytes, 1936 static. Logs under build/studies/fsgc-walk.
+
+## 2026-12-30 · CreatureGathererFX-ig2i · Open Bay review implementation
+
+See [the illustrated changes](docs/reviews/2026-12-30-open-bay-implementation.html).
+Direct Astra low workers and separate readers covered the December 29 review.
+Both repositories have a local `review/ig2i` branch. The game starts from
+4f7c6e1, the prior v15 content, and uses Tools 3707bad on f7e767e. Private
+indexes keep the existing editor work off both branches. The working copies
+and their previous branches remain available. No remote publication.
+
+The recorded window runs from Dec 29 13:50 to the Dec 30 10:38 UTC handoff checks, including long gaps in the system clock. Individual worker clocks were unavailable. Each row records the
+elapsed window from assignment to a logged integration check, including waits.
+The one shared gate took 4,669 s by its clock. These intervals overlap.
+
+| Child | What changed | Evidence | Elapsed to check |
+|---|---|---|---|
+| .1 | 40 jobs, 16 exhibits, first unfinished job, six island leads | cards2, script tests | 49 min |
+| .2 | Page jumps, party HP, protected release and default Cancel | host2, test_collection | 49 min |
+| .3 | Display names, journal, field advice, type and HP labels | host-names3, packed raster tests | 13 h 58 min |
+| .4 | Escort, first partner, parcel, seven town handoffs, Fay and Dot | vm2, starter journey | 53 min |
+| .5 | Boat warnings, route clues, region and room music | hints-audio, travel puzzles | 14 h 05 min |
+| .6 | Favors, full stacks, tools, Guild and usable treasures | effects-vm | 14 h 15 min |
+| .7 | Duels, trainer tells, growth kits, XP advice and result timing | xp-reason-host | 14 h 19 min |
+| .8 | Offer history, saving receipt, Tower champion headline | effects-vm, arena tests | 14 h 15 min |
+| .9 | Coastal atlas, safe Meadow path, club rooms, Rootheart and Orrery | final-directions, packed paths | 14 h 38 min |
+| .10 | Integration, resource work, checkpoint package and evidence | signed-gate, signed-all, signed-picker | 20 h 45 min |
+
+With the matching compiler first on PATH and CGFX_TOOLS unset, ran
+`make doctor`, `make gen`, `make verify-generated`, `make test`, `make testvm`,
+`make final-gate ARDENS="$ARDENS"`, `make suite-report`,
+`make fxtest-compile-all ARDENS="$ARDENS"`, and
+`make audio-smoke AUDIO_SOAK=1 ARDENS="$ARDENS"`.
+Gate 20261230T043414Z-65972 passed 62/62 in Ardens. The host counts were
+36,461 and 6,125 plus 16,833 VM assertions and 219 generated checks. All 64
+ordinary sketches compiled. The audio smoke passed 590 checks and the extended
+run passed 89 with zero reported underruns across eight tracks. The lowest
+reported painted margin was 328 bytes in the field action. The player sample
+reported 7,536 µs and the duel sample reported 8,252 µs. These are samples.
+
+The control used 29,526 program and 1,945 static bytes. After a 29,708-byte
+probe overran the limit, fixed-width cart labels, generated screens, compact
+local hints and shared paths brought the build to **29,524/29,696 program
+bytes and 1,920/2,560 static bytes**. That leaves 172 program bytes. The text
+bank holds 1,364 of 1,536 pages. All 2,060 script slots, 240 story flags and
+11 field sources passed the packed profile. Saves retain version 15.
+
+The clean Tools branch passed `cargo build --offline -p cgfx-core --bin cgfx-tools`
+and `cargo test --offline -p cgfx-core --no-fail-fast` with 736 passes and one
+existing ignored live parity test. The existing unused U24 import warning remains.
+A clean game source archive reproduced the combined image, runtime data, FX
+header and fixtures byte for byte. `make test-playtest-saves test-playtest-picker`
+passed there. Also ran the following checks from the game root.
+
+```sh
+node --test tools/tests/{battle48-screen,lure-book,lure-atlas,lure-plan,open-bay-roster,open-bay-contracts,playtest-guide,collection-effort,collection-progression,compendium-mock,regional-offers,campaign-data}_test.mjs
+node tools/test-world-atlas.mjs
+node tools/balance/build-lure-book.mjs --check
+make playtest-saves
+for f in build/playtest-saves/*.bin; do ./playtest.sh "$(basename "$f" .bin)" --dry-run; done
+git diff --check
+```
+
+All 107 Node tests and 19 picker preflights passed. The packaged debug ELF
+retains symbols and lines, with only the redundant debug range index removed.
+Its loadable bytes match the shipping ELF and HEX. `./tst/ardens/checkpoint_boot.sh`
+observed all 19 correct locations. Eighteen button replays captured 154 frames.
+One walked from the west box to the healer and into Trail trial without a fight.
+Headless Chrome and Firefox exited in the sandbox. A jsdom replay with fixed
+map bounds traversed 377 stops over 98 maps and round-tripped section, general
+and CPU pins. The previous annotation keys match. Hardware listening, physical
+timing and an unguided human run remain open under ccss.1 and ccss.2.
+
+Recovery notes for this batch follow.
+
+- Early integration exposed stale menu, label, flag, guard and dialogue fixtures.
+  Updated the crate and Heartseed checks, corrected the fixture assumptions and reran focused host, VM and Rust tests.
+- Gate 041658 inherited an explicit compiler that displaced the manifest mock.
+  PATH selection fixed it. Gates 042236 and 042341 found stale sign page and
+  forced-grass assertions. Checks now cover the safe path and optional grass.
+- Gate 042930 reported the new Saltwind sign missing from the Fossil interaction
+  set and the offer screen reading one trio instead of four records. Updated the
+  exact checks. The extra Node pass caught an old sign name and fixture travel
+  total. Cross-checked the seven walks against packed tiles. The reduced source
+  archive needed the existing battle gallery for its roster test.
+- Retained evidence in `build/studies/ig2i` and `build/final-gate/20261230T043414Z-65972`.
+  Reused the shared AVR and sibling Cargo caches. The cleanup preview selected
+  about 3 MB in the active lane. No abandoned packing directory remained and
+  the data volume had 14 GiB free. Existing unrelated experiments were preserved.

@@ -73,6 +73,15 @@ inline void DuelMenuSuite(TestSuite &suite)
     item::inventoryClear(suiteBag);
     item::setBattleInventory(&suiteBag);
 
+    // A stale index must not land on SWAP or an out-of-bounds cell.
+    {
+        battle::BattleMenu menu;
+        menu.beginDuel(oneAttackState(), false, false, false, 1);
+        test.assert(menu.duelCursor(), int8_t(0), "invalid move never recalls SWAP");
+        menu.beginDuel(fullMaskState(), false, false, false, 255);
+        test.assert(menu.duelCursor(), int8_t(0), "sentinel selects first attack");
+    }
+
     // Pick row: A on an attack cell commits that original move slot.
     {
         battle::BattleMenu menu;

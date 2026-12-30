@@ -26,7 +26,7 @@ starts with all 14 lure designs in the bag.
 |---|---|---|
 | 17 | `field_fishing` | Face north at (17,74) and press A. Choose a Sponge and browse with Up or Down. Cancel with B and try again. KEEP spends one selected Sponge. |
 | 18 | `field_fossil` | Face north at (26,82) and press A. Choose a Sponge. Check that cancelling costs nothing and a successful KEEP spends one Sponge. |
-| 19 | `collection_release` | Open COLLECTION and select the spare outside the party. Scroll past party slot three. Cancel with B, then try A to release. Confirm the party copy and the Compendium mark remain. |
+| 19 | `collection_release` | In Collection select the fourth creature, a spare SquableSnail. Press Right at the party picker and try A on Cancel. Reopen the prompt with A then Right. Check the slot and HP, press Up, then press A to release. Confirm the party copy and the Compendium mark remain. |
 
 ## Optional Finder picker
 
@@ -58,7 +58,7 @@ Useful environment overrides: `ARDENS=/path/to/Ardens` selects the emulator exec
 ## Generated catalog and saves
 
 The single shared catalog is `build/playtest-saves/catalog.json`; its seeds are the sibling
-`build/playtest-saves/<id>.bin` raw 32,768-byte version 12 saves. The picker reads that catalog
+`build/playtest-saves/<id>.bin` raw 32,768-byte version 15 saves. The picker reads that catalog
 with `/usr/bin/python3` and never creates a second catalog. Do not hand-edit it.
 
 Regenerate the saves and catalog after generation:

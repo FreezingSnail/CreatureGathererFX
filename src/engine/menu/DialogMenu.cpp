@@ -30,6 +30,7 @@ void DialogMenu::drawPopMenu() {
         const uint8_t frame = (report >> 11) & 15;
         FX::readDataBytes(xpPanels + uint24_t(frame) * kPanelBytes,
                           Arduboy2Base::sBuffer + kPanelFirstPage * 128u, kPanelBytes);
+        if ((frame & 3) == 3) return; // No per-member values on summary panels.
         Blit::draw(80, 45, 20, 8, xpAmounts, report & 0x7ff, Blit::OVERWRITE);
         PpGlyph::number(44, 53, player.party[slot].level);
         return;

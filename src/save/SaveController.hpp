@@ -24,8 +24,8 @@ void begin(GameState_t returnState);
 // Run once per SAVING frame after begin(). On completion restore returnState.
 void advance();
 
-// The save sequence runs without a status screen; the render hook stays so the
-// SAVING state keeps its own frame path.
+// Paint the initial saving screen or the completed receipt on idle flash.
+// The OLED retains the last displayed frame throughout asynchronous writes.
 void drawStatus();
 
 } // namespace SaveController

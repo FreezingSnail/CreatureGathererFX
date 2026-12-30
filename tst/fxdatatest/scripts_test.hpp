@@ -154,28 +154,30 @@ inline void test_scripts(FxTest &test) {
     releaseButtons();
     test.expectEq(splash && !WorldEngine::showingOpening(), true, F("opening framebuffer"));
 
-    // --- guide gift, repeat talk and paged dismissal -----------------------
+    // --- guide gift, reminder and survey after choosing -----------------------
     clearFlags();
     item::inventoryClear(player.inventory);
     facePlayer(81, 76, Direction::DOWN);
     pressInteract();
-    bool ok = dialogMenu.dialogCount == 4 &&
+    bool ok = dialogMenu.dialogCount == 3 &&
               item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1 &&
-              getFlagById(gameState, flag_gift);
+              getFlagById(gameState, flag_gift) && !getFlagById(gameState, flag_started);
+    test.expectEq(ok, true, F("guide gives one lure before starter"));
     releaseButtons();
     dialogMenu.clear();
     facePlayer(81, 76, Direction::DOWN);
     pressInteract();
-    ok &= dialogMenu.dialogCount == 1 &&
-          item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
+    ok = dialogMenu.dialogCount == 1 &&
+         item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     releaseButtons();
     dialogMenu.clear();
+    setFlagById(gameState, flag_started);
     pressInteract();
-    ok &= dialogMenu.dialogCount == 1 &&
+    ok &= dialogMenu.dialogCount == 2 &&
           item::inventoryCount(player.inventory, item::ItemKind::Lure, 2) == 1;
     releaseButtons();
     dialogMenu.clear();
-    test.expectEq(ok, true, F("guide gift and repeat"));
+    test.expectEq(ok, true, F("guide reminder and survey"));
 
     // --- starter box, clue sign and rest landmarks on the packed map -------
     clearFlags();
@@ -198,10 +200,10 @@ inline void test_scripts(FxTest &test) {
     setFlagById(gameState, flag_started);
     facePlayer(81, 74, Direction::UP);
     pressInteract();
-    ok = dialogMenu.peek();
+    ok = dialogMenu.dialogCount == 3;
     releaseButtons();
     dialogMenu.clear();
-    test.expectEq(ok, true, F("clue sign opens dialog"));
+    test.expectEq(ok, true, F("town sign has three pages"));
 
     clearFlags();
     player.basic();
@@ -253,25 +255,25 @@ inline void test_scripts(FxTest &test) {
     dialogMenu.clear();
     test.expectEq(ok, true, F("completed boss reminder"));
 
-    // Last island chest exercises a consumable, a nonzero progress byte,
+    // Last island chest exercises a Scale, a nonzero progress byte,
     // full-stack refusal and retry through the ordinary A-button path.
     worldProgress() = {};
-    player.inventory.consumables[7] = item::COUNT_MAX;
+    player.inventory.lures[21] = item::COUNT_MAX;
     facePlayer(116, 51, Direction::UP);
     pressInteract();
     releaseButtons();
     test.expectEq(FieldSource::outcome(), FieldSource::BagFull, F("full chest"));
     test.expectEq(FieldSource::chestOpened(116u | (50u << 8)), false, F("retry chest"));
     FieldSource::dismiss();
-    player.inventory.consumables[7] = 0;
+    player.inventory.lures[21] = 0;
     pressInteract();
     releaseButtons();
     test.expectEq(FieldSource::chestOpened(116u | (50u << 8)), true, F("open chest"));
-    test.expectEq(player.inventory.consumables[7], 1, F("crater crystal"));
+    test.expectEq(player.inventory.lures[21], 1, F("crater Scale"));
     FieldSource::dismiss();
     pressInteract();
     releaseButtons();
-    test.expectEq(player.inventory.consumables[7], 1, F("no repeat loot"));
+    test.expectEq(player.inventory.lures[21], 1, F("no repeat loot"));
 
     // Ordinary buildings open on a fresh save and stay open after Trail.
     for (uint8_t cleared = 0; cleared < 2; ++cleared) {

@@ -10,7 +10,7 @@
 #include "../../lib/Blit.hpp"
 #include "../../lib/FxReadCounter.hpp"
 #include "../../lib/FxRead.hpp"
-#include "../../lib/ReadData.hpp"
+#include "../../lib/CreatureLabel.hpp"
 #include "../../lib/Text.hpp"
 #include "../../player/Player.hpp"
 #include "../../save/Compaction.hpp"
@@ -39,13 +39,25 @@ constexpr uint8_t kVisibleRows = 4;
 constexpr uint8_t kRootItems = 4;
 constexpr uint8_t kRootBag = 1;
 constexpr uint8_t kRootBook = 2;
-constexpr uint8_t kNameMaxWidth = 80;
 constexpr uint8_t kPartySlots = 3;
+// The separate release panel continues the cursor numbering so the
+// confirmed outgoing intent remains cursor + 1. Only Right enters it.
+constexpr uint8_t kRelease = kPartySlots;
+constexpr uint8_t kCancel = kRelease + 1;
 constexpr uint8_t kNoSlot = 255;
 constexpr uint8_t kFeedbackNone = static_cast<uint8_t>(CollectionFeedback::None);
 constexpr uint8_t kFeedbackInParty = static_cast<uint8_t>(CollectionFeedback::InParty);
 constexpr uint8_t kFeedbackSaveNeeded =
     static_cast<uint8_t>(CollectionFeedback::SaveNeeded);
+
+int8_t listDelta(uint8_t edges) {
+    if (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT))
+        return edges & INVENTORY_MENU_RIGHT ? 10 : -10;
+    return edges & INVENTORY_MENU_DOWN ? 1 : -1;
+}
+
+constexpr uint8_t directions = INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT |
+                               INVENTORY_MENU_UP | INVENTORY_MENU_DOWN;
 
 bool partyHasSlot(uint8_t slot) {
     return storePartySlot(0) == slot || storePartySlot(1) == slot ||
@@ -57,16 +69,13 @@ void cacheRow(CollectionMenu &m, uint8_t row, uint8_t slot,
     m.rowSlot[row] = slot;
     m.rowId[row] = id;
     m.rowLevel[row] = number;
-    m.rowWidth[row] = readCreatureNameWidth(id);
-    m.rowName[row] = readCreatureNameAddress(id);
 }
 
-uint8_t refreshRows(CollectionMenu &m) {
+void refreshRows(CollectionMenu &m) {
     for (uint8_t row = 0; row < kVisibleRows; ++row)
         m.rowSlot[row] = kNoSlot;
     m.rowParty = 0;
     uint8_t occupied = 0;
-    uint8_t reads = 0;
     for (uint8_t slot = 0; slot < STORE_CAPACITY; ++slot) {
         StoreRecord record;
         if (!storeRead(slot, record) || record.id >= Creature::SPECIES_COUNT)
@@ -74,19 +83,17 @@ uint8_t refreshRows(CollectionMenu &m) {
         const uint8_t row = static_cast<uint8_t>(occupied - m.view.windowStart);
         if (row < kVisibleRows) {
             cacheRow(m, row, slot, record.id, levelFromExp(record.exp));
-            ++reads;
             if (partyHasSlot(slot)) m.rowParty |= static_cast<uint8_t>(1u << row);
         }
         ++occupied;
     }
     m.view.itemCount = occupied;
-    return reads;
 }
 
 // Packed by cgfx-tools in lure_book.rs. Each detail bank has 128
 // creatures followed by 14 lure designs. A row is two display pages.
 constexpr uint8_t entries = 142;
-static_assert(lureItemLabels - lurePages == 855UL * 1024,
+static_assert(lureItemLabels - lurePages == 857UL * 1024 + 128,
               "Rebuild cgfx-tools and regenerate the illustrated journal");
 // Independent windows survive leaving a section, including a trip to storage.
 ListView guides[] = {{128,3,0,0}, {14,3,0,0}, {3,3,0,0}};
@@ -111,6 +118,8 @@ void drawSections(const CollectionMenu &m) {
         const uint8_t end = i ? entries : 128;
         uint8_t total = 0;
         do { total += discovery(i++) == 2; } while (i < end);
+        if (total == 128)
+            FX::readDataBytes(lurePages + 857UL * 1024, Arduboy2Base::sBuffer + 896, 128);
         uint8_t y = end == 128 ? 18 : 42;
         PpGlyph::number(82, y, total);
         gauge(17, y+9, 108, total, end == 128 ? 128 : 14);
@@ -126,11 +135,17 @@ void drawGuide(const CollectionMenu &m) {
     const ListView &view = guides[section];
     const uint8_t cursor = swap ? m.slotCursor : view.cursor;
     if (swap) {
-        FX::readDataBytes(rows + entries*1024UL + (cursor == 3 ? 256 : 0),
-                          Arduboy2Base::sBuffer, 256);
+        const bool release = cursor >= kRelease;
+        if (release) drawMenuFrame(lurePages, 855 + kCancel - cursor);
+        else FX::readDataBytes(rows + entries*1024UL, Arduboy2Base::sBuffer, 256);
         const uint8_t incoming = m.view.cursor - m.view.windowStart;
-        drawText(32,4,m.rowName[incoming],m.rowWidth[incoming],0);
+        drawText(32,4,CreatureLabel::address(m.rowId[incoming]),CreatureLabel::width,0);
         PpGlyph::number(114,5,m.rowLevel[incoming]);
+        if (release) {
+            PpGlyph::number(24,33,m.releaseHP);
+            PpGlyph::number(88,33,m.rowSlot[incoming] + 1);
+            return;
+        }
     } else if (!zoom) drawMenuFrame(lurePages, 6 + section);
     for (uint8_t row = 0; row < 3; ++row) {
         const uint8_t i = zoom ? cursor : view.windowStart + row;
@@ -169,8 +184,7 @@ void drawList(const CollectionMenu &m) {
         const bool selected =
             m.view.windowStart + row == m.view.cursor;
         if (selected) drawGlyph(0, y, '>', Blit::OVERWRITE);
-        if (selected) Blit::fillRectInBounds(8, y, kNameMaxWidth, 8, WHITE);
-        drawText(8, y, m.rowName[row], m.rowWidth[row], FRAME(selected));
+        drawText(8, y, CreatureLabel::address(m.rowId[row]), CreatureLabel::width, FRAME(selected));
         PpGlyph::number(92, y+1, m.rowLevel[row]);
         if (m.rowParty & (1u << row))
             drawGlyph(122, y, 'P', Blit::OVERWRITE);
@@ -186,7 +200,7 @@ CollectionMenu worldMenu;
 constexpr uint8_t questCount = questPagesCount;
 constexpr uint8_t questStride = 8;
 constexpr uint24_t questCards = questPages + questCount * questStride;
-bool openQuest(uint8_t index) {
+bool openQuest(uint8_t index, bool opening) {
     uint8_t row[questStride];
     FxRead::bytes(questPages + index * questStride, row, sizeof(row));
     FxReadCounter::transitionCurrent();
@@ -203,15 +217,17 @@ bool openQuest(uint8_t index) {
     }
     const uint8_t start = questStartBit + index;
     if (!completed && !storyBit(start)) return false;
-    worldMenu.page = uint8_t(Page::Quests);
+    // On entry, retain the first completed card as a fallback while
+    // searching for unfinished work. Manual navigation visits both.
+    if (opening && completed && worldMenu.view.cursor != 255) return false;
     worldMenu.view.cursor = index;
     worldMenu.slotCursor = card;
-    return true;
+    return !opening || !completed;
 }
 
 void seekQuest(int8_t index, int8_t direction, uint8_t remaining) {
     for (; index >= 0 && index < questCount; index += direction) {
-        if (openQuest(index) && --remaining == 0) break;
+        if (openQuest(index, !remaining) && (!remaining || --remaining == 0)) break;
     }
 }
 
@@ -232,12 +248,12 @@ void collectionMenuOpenStorage() {
     collectionMenuOpen(worldMenu);
 }
 
-__attribute__((noinline)) void collectionMenuOpen(CollectionMenu &m) {
+void collectionMenuOpen(CollectionMenu &m) {
     m.view.rows = kVisibleRows;
     m.view.windowStart = 0;
     m.view.cursor = 0;
     m.view.itemCount = 0;
-    FxReadCounter::transitionExact(refreshRows(m));
+    refreshRows(m);
 }
 
 void collectionMenuMove(CollectionMenu &m, int8_t delta) {
@@ -246,7 +262,7 @@ void collectionMenuMove(CollectionMenu &m, int8_t delta) {
     // Cursor moves inside the window keep the cached rows; only a scroll
     // changes which instances the four rows show.
     if (before != m.view.windowStart)
-        FxReadCounter::transitionExact(refreshRows(m));
+        refreshRows(m);
 }
 
 uint8_t collectionMenuSelect(const CollectionMenu &m) {
@@ -293,6 +309,8 @@ bool collectionMenuWorldOpen() {
 }
 
 CollectionPage collectionMenuWorldPage() {
+    if (worldMenu.page == uint8_t(Page::Party) && worldMenu.slotCursor >= kRelease)
+        return Page::Release;
     return static_cast<CollectionPage>(worldMenu.page);
 }
 
@@ -316,9 +334,13 @@ bool collectionMenuWorldApplyChoice(Player &player) {
         return true;
     }
     if (index == kPartySlots) {
-        // Rebuild from the start so deleting the last row cannot strand the cursor.
-        if (storeRemove(slot)) collectionMenuOpen(worldMenu);
-        else worldMenu.feedback = kFeedbackSaveNeeded;
+        if (storeRemove(slot)) {
+            // Keep the successor selected, or the previous entry at the end.
+            ListView &view = worldMenu.view;
+            if (view.cursor && view.cursor + 1 == view.itemCount)
+                listViewMove(view, -1);
+            refreshRows(worldMenu);
+        } else worldMenu.feedback = kFeedbackSaveNeeded;
         return true;
     }
     // First publish the outgoing member's current HP to its own record. Only
@@ -352,15 +374,14 @@ bool collectionMenuWorldApplyChoice(Player &player) {
     player.party[index].load(record);
     player.creatureHPs[index] = hp;
     // Confirming returned to the list page, so rebuild its cached rows to
-    // name the new assignment's party marks, not the pre-swap ones. The
-    // rebuild's name lookups join the load's in the one boundary below.
+    // display the new assignment's party marks.
     refreshRows(worldMenu);
     FxReadCounter::transitionCurrent();
     worldMenu.feedback = kFeedbackNone;
     return true;
 }
 
-__attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
+bool collectionMenuWorldInput(uint8_t edges, bool worldIdle,
                               const item::Inventory &inv) {
     switch (static_cast<CollectionPage>(worldMenu.page)) {
     case Page::Joined:
@@ -398,7 +419,7 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
         {
             worldMenu.page = uint8_t(Page::Quests);
             worldMenu.view.cursor = 255;
-            seekQuest(0, 1, 1);
+            seekQuest(0, 1, 0);
         } else if (edges & INVENTORY_MENU_A) {
             if (worldMenu.rootCursor == kRootBook)
                 worldMenu.page = uint8_t(Page::Book) + worldMenu.feedback;
@@ -434,10 +455,8 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
             } else if (access) {
                 depth = depth == (party ? 1 : 4) ? 0 : depth + 1;
             }
-        } else if (!depth && (edges & (INVENTORY_MENU_LEFT | INVENTORY_MENU_RIGHT)))
-            listViewMove(view, edges & INVENTORY_MENU_RIGHT ? 10 : -10);
-        else if (!depth && (edges & (INVENTORY_MENU_UP | INVENTORY_MENU_DOWN)))
-            listViewMove(view, edges & INVENTORY_MENU_DOWN ? 1 : -1);
+        } else if (!depth && (edges & directions))
+            listViewMove(view, listDelta(edges));
         return true;
     }
     case CollectionPage::Root:
@@ -468,10 +487,8 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
     case CollectionPage::List:
         if (edges & INVENTORY_MENU_B) {
             worldMenu.page = uint8_t(Page::Closed);
-        } else if (edges & INVENTORY_MENU_UP) {
-            collectionMenuMove(worldMenu, -1);
-        } else if (edges & INVENTORY_MENU_DOWN) {
-            collectionMenuMove(worldMenu, 1);
+        } else if (edges & directions) {
+            collectionMenuMove(worldMenu, listDelta(edges));
         } else if (edges & INVENTORY_MENU_A) {
             if (worldMenu.view.itemCount) {
                 worldMenu.slotCursor = 0;
@@ -480,23 +497,35 @@ __attribute__((noinline)) bool collectionMenuWorldInput(uint8_t edges, bool worl
             }
         }
         return true;
-    case CollectionPage::Party:
-        if (edges & INVENTORY_MENU_B) {
-            worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
-        } else if (edges & INVENTORY_MENU_UP) {
-            if (worldMenu.slotCursor > 0) --worldMenu.slotCursor;
-        } else if (edges & INVENTORY_MENU_DOWN) {
-            // The fourth choice releases an instance. A one-time companion
-            // can move into any party slot but cannot be gathered again.
+    case Page::Party: {
+        uint8_t &cursor = worldMenu.slotCursor;
+        if ((edges & INVENTORY_MENU_B) || edges == INVENTORY_MENU_A) {
+            if (edges == INVENTORY_MENU_A && cursor != kCancel) {
+                worldMenu.choiceSlot = collectionMenuSelect(worldMenu);
+                worldMenu.choiceParty = cursor + 1;
+            }
+            worldMenu.page = uint8_t(Page::List);
+        } else if (cursor >= kRelease) {
+            // Cancel is initially selected. Require distinct Up and A edges.
+            if (edges == INVENTORY_MENU_UP) cursor = kRelease;
+            if (edges & INVENTORY_MENU_DOWN) cursor = kCancel;
+        } else if (edges == INVENTORY_MENU_RIGHT) {
             const uint8_t row = worldMenu.view.cursor - worldMenu.view.windowStart;
-            const uint8_t last = kPartySlots - isQuestCompanion(worldMenu.rowId[row]);
-            if (worldMenu.slotCursor < last) ++worldMenu.slotCursor;
-        } else if (edges & INVENTORY_MENU_A) {
-            worldMenu.choiceSlot = collectionMenuSelect(worldMenu);
-            worldMenu.choiceParty = static_cast<uint8_t>(worldMenu.slotCursor + 1);
-            worldMenu.page = static_cast<uint8_t>(CollectionPage::List);
+            if (!(worldMenu.rowParty & (1u << row)) && !isQuestCompanion(worldMenu.rowId[row])) {
+                StoreRecord record;
+                if (storeRead(worldMenu.rowSlot[row], record)) {
+                    worldMenu.releaseHP = storeInstanceHP(record);
+                    FxReadCounter::transitionCurrent();
+                    cursor = kCancel;
+                }
+            }
+        } else if (edges & INVENTORY_MENU_UP) {
+            if (cursor) --cursor;
+        } else if (edges & INVENTORY_MENU_DOWN) {
+            if (cursor < kPartySlots - 1) ++cursor;
         }
         return true;
+    }
     }
     return true;
 }

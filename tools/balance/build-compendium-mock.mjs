@@ -2,7 +2,7 @@
 import {readFileSync as read,writeFileSync} from 'node:fs'
 import {lurePlan} from './lure-plan.mjs'
 import {effortData} from './collection-effort.mjs'
-const {fields,edges}=effortData()
+const {edges}=effortData()
 const {regions,routes,wild,lures:keys}=lurePlan()
 // The seven mainland contracts share one coordinate system. Exclude interior maps.
 const boxes=['beta-area','areas/shellstone-bay','areas/huskfield-village','areas/dewcap-grove',
@@ -56,16 +56,10 @@ for(const c of creatures){
   const start=at('battleSprites48')+4+c.id*1152
   c.pic=picture((x,y)=>cart[start+2*((y>>3)*48+x)]&(1<<(y%8)))
   c.note=bios[c.id]?.note??""
-  const areas=new Set()
-  wild.forEach((rows,r)=>{if(rows.some(v=>v.id===c.id))areas.add(r)})
-  for(const r of routes) if(r.ids.includes(c.id)) areas.add(r.region)
-  for(const f of fields)if(f.slots.includes(c.id))areas.add(f.site)
+  // Use the same habitat mask as the shipped book, including quest companions.
+  const mask=cart[at('lureNav')+c.id]
+  c.areas=regions.filter((_,i)=>mask & (1<<i))
   c.next=edges[c.id]
-  c.areas=[...areas].map(i=>regions[i])
-}
-for(let stage=0;stage<2;stage++)for(const c of creatures)if(!c.areas.length){
-  const parent=creatures.find(p=>p.next?.to===c.id)
-  if(parent)c.areas=parent.areas
 }
 if(creatures.some(c=>!c.areas.length))throw Error('Missing region')
 lures.forEach((l,i)=>{

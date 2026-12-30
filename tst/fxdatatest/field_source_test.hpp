@@ -1,6 +1,7 @@
 #pragma once
 
 #include "beta_area_fixture.hpp"
+#include "journey_dialog.hpp"
 #include "flag_operand.hpp"
 #include "journey_check.hpp"
 #include "stack_test.hpp"
@@ -78,12 +79,12 @@ bool keep(uint8_t source) {
 }
 
 // KEEP first dismisses the joining cue. Its profile owns the next edge
-// while the one-page chosen dialogue remains queued underneath.
+// while the three pre-Trail storage instructions remain queued underneath.
 bool dismissKeep() {
     return pressA() && !LureStation::openOverlay() &&
            collectionMenuWorldPage() == CollectionPage::Joined && dialogMenu.peek() &&
            pressA() && !collectionMenuWorldOpen() && dialogMenu.peek() &&
-           pressA() && !dialogMenu.peek();
+           dismissJourneyPages<pressA>(3);
 }
 
 void test_field_source(FxTest &test) {
@@ -103,7 +104,8 @@ void test_field_source(FxTest &test) {
         JOURNEY_CHECK(LureZone::pickerCount() == 1 && FxReadCounter::markUpdate());
         JOURNEY_CHECK(pressA() && LureStation::page() == Page::Reveal &&
                       LureStation::activeLure() == sponge &&
-                      FxReadCounter::exact(source ? 4 : 5) && FxReadCounter::markUpdate());
+                      LureZone::boxOfferCount() == (source ? 3 : 4) &&
+                      FxReadCounter::exact(1) && FxReadCounter::markUpdate());
         memset(Arduboy2Base::sBuffer, 0, 1024);
         FxReadCounter::resetFrame();
         LureStation::drawOverlay();

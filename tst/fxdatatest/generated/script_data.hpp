@@ -5,11 +5,12 @@
 
 struct ScriptSlotFixture { uint16_t chunk; uint8_t prefix[4]; };
 const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
-    { 68, { 0x01, 0x24, 0x09, 0x11 } },
-    { 279, { 0x02, 0xBF, 0x22, 0x38 } },
-    { 280, { 0x02, 0xBF, 0x22, 0x38 } },
-    { 408, { 0x02, 0xBF, 0x32, 0x34 } },
-    { 1139, { 0x02, 0x9A, 0x8D, 0x07 } },
+    { 894, { 0x02, 0xEF, 0x6E, 0x19 } },
+    { 1064, { 0x02, 0x48, 0x85, 0x23 } },
+    { 1065, { 0x02, 0x48, 0x85, 0x31 } },
+    { 1121, { 0x02, 0x0D, 0x8D, 0x15 } },
+    { 1153, { 0x01, 0x09, 0x91, 0x04 } },
+    { 1326, { 0x01, 0x71, 0xA7, 0x14 } },
     { 1377, { 0x02, 0x0A, 0xAD, 0x26 } },
     { 1379, { 0x02, 0x1A, 0xAD, 0x28 } },
     { 1505, { 0x02, 0x0A, 0xBD, 0x28 } },
@@ -17,7 +18,6 @@ const ScriptSlotFixture scriptSlotFixtures[] PROGMEM = {
     { 1509, { 0x02, 0x2A, 0xBD, 0x28 } },
     { 1511, { 0x02, 0x3A, 0xBD, 0x28 } },
     { 1514, { 0x02, 0x52, 0xBD, 0x28 } },
-    { 1546, { 0x01, 0x55, 0xC3, 0x04 } },
 };
 constexpr uint16_t scriptSlotFixtureCount = 13;
 struct ScriptAddressFixture { uint16_t chunk; uint8_t offset[3]; };
@@ -120,6 +120,7 @@ constexpr uint8_t flag_reliquary_complete = 10;
 constexpr uint8_t flag_shellstone_complete = 4;
 constexpr uint8_t flag_signal_bell = 20;
 constexpr uint8_t flag_started = 3;
+constexpr uint8_t flag_tower_champion = 19;
 constexpr uint8_t flag_wind_p2 = 25;
 constexpr uint8_t flag_wind_p5 = 26;
 constexpr uint8_t flag_wind_stamp = 27;

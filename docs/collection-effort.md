@@ -44,11 +44,11 @@ Bait | Quantity | Starting lure | DRAW visitors in order
 ---|---|---|---
 Sponge | 6 | Sponge | Use directly
 Pearl | 1 | Bell | EchoPearl at Shellstone
-Scale | 2 | Sponge | Cuircuit at Market → OrbitRelic at Grotto → ReefReaper at Shellstone
-Tooth | 4 | Sponge | Cuircuit at Market → OrbitRelic at Grotto
+Scale | 2 | Sponge | Circuit at Market → OrbitRelic at Grotto → ReefReaper at Shellstone
+Tooth | 4 | Sponge | Circuit at Market → OrbitRelic at Grotto
 Acorn | 3 | Acorn | Use directly
 Sap | 1 | Dandelion | Cloud at Trail
-Battery | 4 | Sponge | Cuircuit at Market
+Battery | 4 | Sponge | Circuit at Market
 Quartz | 3 | Bell | EchoPearl at Shellstone → GeodeGuard at Crystal
 
 ## Repeat visits and travel

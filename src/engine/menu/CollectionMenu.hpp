@@ -20,16 +20,13 @@ class Player;
 // Guide pages reuse view for scrolling and slotCursor for detail depth.
 // Swap draws the live party and keeps the incoming list row cached.
 struct CollectionMenu {
-    // AVR address bytes first so the byte fields pack without padding.
-    uint24_t rowName[4];
     ListView view;
     uint8_t rowSlot[4];
     uint8_t rowId[4];
     uint8_t rowLevel[4];
-    uint8_t rowWidth[4];
     uint8_t rowParty;  // bit N marks visible row N as a party instance
     uint8_t page;
-    uint8_t rootCursor;
+    union { uint8_t rootCursor; uint8_t releaseHP; };
     uint8_t slotCursor;
     uint8_t choiceSlot;
     uint8_t choiceParty;
@@ -39,7 +36,7 @@ struct CollectionMenu {
 // Root: PARTY, BAG, COMPENDIUM, SAVE. A on SAVE closes the menu and starts the
 // explicit WORLD checkpoint; a failure stays on the save screen for a fresh
 // A retry or B return.
-enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Sections, Book, Lures, Status, Quests, Joined, Map };
+enum class CollectionPage : uint8_t { Closed, Root, Bag, List, Party, Sections, Book, Lures, Status, Quests, Joined, Map, Release };
 
 // A confirmed A press on the party-slot page. slot is the chosen instance's
 // stable store slot (255 when nothing was confirmed); partySlot is 1..3 for a swap or 4 to release.
@@ -55,7 +52,7 @@ struct CollectionChoice {
 enum class CollectionFeedback : uint8_t { None, InParty, SaveNeeded };
 
 #ifdef __AVR__
-static_assert(sizeof(CollectionMenu) == 39, "collection menu cache must remain 39 bytes");
+static_assert(sizeof(CollectionMenu) == 23, "four cached collection rows");
 #endif
 
 void collectionMenuShowJoined(uint8_t species);

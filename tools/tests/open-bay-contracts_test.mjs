@@ -194,9 +194,18 @@ function bfsReachable(word, startX, startY, exits = new Set(), started = false) 
     // The starter unlocks only the Trail stair. No captain clear or
     // regional objective is assumed here.
     const door = worldMap.scripts.find(s => s.x === x && s.y === y &&
-      (/^on stand; (?:say \{[^}]*\}; )?warp \d+ \d+;$/.test(s.script) ||
-       started && /^on stand; if flag_started warp \d+ \d+;$/.test(s.script)));
-    if (door) edges.push(door.script.match(/warp (\d+) (\d+);$/).slice(1).map(Number));
+      s.script.startsWith('on stand;'));
+    // The lobby can send a beginner back, skip a solved trial, or enter
+    // the trial. Follow only the first available exit in authored order.
+    for (const command of door?.script.split(';').slice(1) ?? []) {
+      const match = command.trim().match(/^(?:if (!?)(flag_\w+) )?(.*)$/);
+      const [, negate, flag, op] = match;
+      if (flag && (flag === 'flag_started' && started) === Boolean(negate)) continue;
+      if (op.startsWith('say ')) continue;
+      const warp = op.match(/^warp (\d+) (\d+)$/);
+      if (warp) edges.push(warp.slice(1).map(Number));
+      break;
+    }
     for (const [nx, ny] of edges) {
       if (nx < 0 || ny < 0 || nx >= 256 || ny >= 256) continue;
       if (visited.has(key(nx, ny))) continue;
@@ -745,7 +754,8 @@ test('captain clubs have trophy doors and preserve the Dewcap mushroom', () => {
   const {tiles} = readJson('maps/world_map.json');
   for (const [x,y] of [[44,73],[36,80],[32,25],[69,29],[235,150],[117,72]]) {
     assert.deepEqual(tiles[y-1].slice(x-1,x+2), [199,200,201]);
-    assert.deepEqual(tiles[y].slice(x-1,x+2), [207,208,209]);
+    // The Trail entrance is a walk-in door with the same trophy facade.
+    assert.deepEqual(tiles[y].slice(x-1,x+2), [207,x===44 ? 907 : 208,209]);
   }
   assert.deepEqual(tiles[107].slice(219,222), [704,705,706]);
   assert.deepEqual(tiles[108].slice(219,222), [707,208,708]);

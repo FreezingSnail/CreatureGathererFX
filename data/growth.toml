@@ -239,15 +239,19 @@ species = 13
 level = 12
 move = "fire"
 
+# Huskfield rock starts with Earth alone. Moss gives it a Water counter.
+# This replaces the old wiggleworm row at its evolution threshold, where
+# the target kit has already replaced the source. Other matching rows
+# still restore missing moves on saved individuals with a custom kit.
+[[learn]]
+species = 14
+level = 10
+move = "plant"
+
 [[learn]]
 species = 15
 level = 5
 move = "earth"
-
-[[learn]]
-species = 15
-level = 14
-move = "fire"
 
 [[learn]]
 species = 16
@@ -279,10 +283,12 @@ species = 26
 level = 14
 move = "earth"
 
+# A flickerfly evolving into flitfly used to keep the same two moves.
+# A directly recruited flitfly gets the same third move on a level-up.
 [[learn]]
 species = 28
 level = 14
-move = "fire"
+move = "plant"
 
 [[learn]]
 species = 30
