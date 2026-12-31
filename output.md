@@ -621,6 +621,66 @@ before/after review and captures in build/map-pass/review.html and ardens.png.
 38 map and catalog tests passed. Isolated gate 20261227T201447Z-86601 passed
 60 device suites in 241s. Refreshed and checked 21 HTML study pages. About
 eight minutes total including review, gate and study refresh.
+
+## Neighborhood visits (igli)
+
+Open Bay (63,72) and Shellstone (27,72) each have a host who leads a
+three-step walk, a resident with a one-time random basic lure, and a
+story that changes after the Signal Bell. The guide remains required.
+The sibling script parser now accepts `give_lure random`.
+
+The first contract run inherited a compiler override that displaced the
+mock packer. It passed with normal tool selection. Gate 20261227T204836Z-31385
+found the new walkable Open Bay door. Updated both counts to 203 and
+reran 20261227T204957Z-50020 successfully with 60 suites and audio.
+Shipping uses 29,674 flash bytes and 1,946 static RAM bytes.
+
+## All seven town visits (onsw)
+
+Added the Press House, Spore Nursery, Collections Office interior, Lens
+Workshop and Cast House. Each of the seven visits includes an inspectable
+object. All 209 visit checks passed, including two rounds on one save.
+
+Gate 20261227T210055Z-30192 exposed a blocked Orrery walk and an unlisted
+door. Moved the Cast House north to (121,71), included its door in the
+Fossil script audit and routed the return along the street. The focused
+journey passed 28/28. Gate 20261227T210640Z-95536 passed 60 suites with
+audio, 29,674 bytes of flash and 1,946 bytes of static RAM.
+
+## Seven lookouts (0i45)
+
+Added east walks to the seven houses, Pip's notes and dig appearance,
+family and snail stories, and milestone responses. Early generation
+caught duplicate encounter rows and too many dialogue pages. Reused
+existing rows and tightened dialogue. Replaced a Dewcap encounter tile.
+World validation passed with 1,014 entries and 176 flags. VM checks
+included 84 lookout and 209 house assertions. Generated data passed
+189 checks. Gate 20261227T214802Z-46954 passed all 60 suites including
+audio. Flash 29,674 bytes, static RAM 1,946 bytes. About four minutes
+of solo implementation and 333 seconds of gate time. Map previews are
+under build/studies/0i45. Physical playtesting remains unverified.
+
+## Manual town exploration and NPC outlines (8pl3, u690)
+
+Removed 14 automatic walks. The VM cannot pan independently. All 209
+house checks and 84 lookout checks passed. Updated 10 masked NPC frames,
+compositing the guide and eight town frames on black for opaque map cells.
+Compared packed pixels with source artwork and checked editor parity.
+Gate 20261227T220743Z-59844 passed all 60 suites including audio, with
+29,674 flash and 1,946 static RAM. Shared gate 367s. Solo work about
+five minutes across both tasks. No hardware run.
+
+## 2026-12-27 · CreatureGathererFX-tdjf · Field stories
+
+Added four optional investigations to the existing eastern lookouts.
+Shellstone and Crystal teach Bell and Pearl. Huskfield and Dewcap teach
+Sap and Honeycomb. Reused the DRAW tutorial in Open Bay. Previous flags
+retain their IDs. The packed bank uses 1,022 pages and 184 flags.
+Verified all four packed tables against the FX image. Lookout field stories
+passed 252 checks. Gate 20261227T224549Z-42974 passed 60 Ardens suites
+including audio in 437 seconds including RAM reporting. Flash 29,674,
+static RAM 1,947, free RAM 613. No hardware run.
+
 ## 2026-12-28 · CreatureGathererFX-fsgc.1 · Open Bay control reproduced
 
 Ready-for-review (not closed; producer closes). Doc:
@@ -682,6 +742,36 @@ Limits: host chest test exercises the byte path only; AVR word path proven on de
 
 ### CreatureGathererFX-fsgc.5 — verified integrated control (ready-for-review, verification only, no code change)
 Fresh sound-on `make ram` (BUILD_DIR=build) on current dirty tree (pre-existing flag/give-lure/fxdata hunks accounted, none added): **29,444 flash / 1,929 static** (acceptance ≤29,546/≤2,160 ✓); 252 B flash free = **102 B above 150 reserve**; music catalog 178/0. Hashes: ELF `3dbb341a…9193`, HEX `756e2f78…31bd`, FX `af143ebd…c539` (unchanged since .1, no placeholder ranges). Checks: make test 6,117/0, testvm 13,745/0, world-script-profile-check valid (2060 slots/184 flags), test-open-bay PASS; device: test_save 529/0, test_save_flags 74/0, test_save_cuts 10,709/0, test_journal_boot 288/0, test_fossil_journey 28/0, test_scripts 104/0; audio-smoke 379/0 (underruns=0); painted stack min 353 B (mode), station 408, menu/growth 446, arena 599, shop 758. `../Open-Bay-Review/play.sh --check` OK ×4 before/after. Scripted walks kept (Move preserved in .2 profile). Limits: test_stack sketch profile not shipping ELF; Ardens only, no hardware. Doc: docs/planning/2026-12-28-open-bay-control.md §fsgc.5. Logs/ELF: build/studies/fsgc5/. Bead left open, uncommitted.
+
+## fsgc.6 FX half — ready-for-review (2026-12-28)
+
+Changed: `tools/check-world-script-profile.cpp` (kMaxTextPages 1024->1536, 38-byte-record comment),
+`tools/tests/world-script-profile_test.cpp` (pages 0/1023/1024/1535 accepted, 1536 + offset-overflow
+rejected, six-page Say), `src/engine/menu/DialogMenu.hpp/.cpp`, `src/engine/menu/DialogQueue.cpp`
+(v2 slot resolution at push via one shared FxRead::bytes helper; marker/moreMask retired; draw streams
+cached slot raster at `dialogPanels+align256(8+4*pageCount)+slot*384`), `src/vm/ScriptVM.cpp` (comment),
+`tst/dialog_test.hpp`, `tst/script_tests/action_test.cpp`, `tst/fxdatatest/dialogs_test.hpp`.
+Gen tool: `/Users/connorfranc/code/creaturegather/CreatureGathererTools/target/debug/cgfx-tools`
+(0.3.0+g6020d794) first on PATH for `make gen`; packed dialogPanels.bin verified: 1022 pages, 1022 slots,
+exactly one both-form page (83 -> slots 83/84). Isolation: pre-gen generated copies in
+`build/studies/fsgc6/pregen/`; `build/studies/fsgc6/generated-delta.patch` (16,738 B; only
+src/fxdata.h addresses, dialogPanels.bin, manifest.json vs pre-gen). Pre-existing dirty generated
+headers preserved, not staged by this bead.
+
+Checks: `make test` 6117 pass; `make testvm` 13747 pass; `make test-world-script-profile` pass;
+`make world-script-profile-check` pass (2060 slots); `make verify-generated`, `make test-generated-libs`,
+`make test-manifest` pass; `make fxtest-spike test_dialog.ino` PASS 47/47 + test_stack 10/10
+(menu-chain headroom 424 B, stack headroom 340 B); `make fxtest-spike test_readcounter.ino` PASS 46/46.
+Device dialogs prove both forms of shared page 83 vs independent raw-font reference (terminal bare,
+continuing with baked marker), six-page dismissal, empty-queue untouched.
+Resources (sound-on `make ram`, same tree): control (HEAD DialogMenu files) 29,444 B flash / 1,929 B static
+(reproduces stated baseline); candidate 29,542 B / 1,942 B = **+98 flash / +13 static**, 154 B flash free
+(just above the ~150 B reserve). Note: marker retirement alone did not net -96 B whole-image; v2 push
+resolution (header cache + mapping read + slot shift) costs more than the marker draw saved. An
+indexed16 variant measured 29,514 B but device test proved ArduboyFX readIndexedUInt16 returns garbage
+for the >64 KiB dialogPanels address, so it was reverted in favor of 24-bit-safe FxRead::bytes.
+Limits: no manual visual check (per rules); device coverage is test_dialog/test_readcounter/test_stack
+only, not full fxtest-headless/final-gate (producer batch gate). Wall time ~11 min active (16:31-16:42 EST).
 
 ## 2026-12-28 Open Bay takeover and packed savings
 

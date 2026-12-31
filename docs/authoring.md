@@ -74,6 +74,101 @@ needs them before staging. [Overworld exports](overworld-fresh.md) use a
 shared Tiled layout and provide a local command for all nine variants.
 
 
+## NPC roles
+
+Give each resident a primary role. These are writing categories in the map scripts.
+
+| Role | What the player gets | Example |
+| --- | --- | --- |
+| Required | A reliable next step in the campaign, with a reminder on return | The guide at (81,77) gives the starter lure and points west |
+| Hint | An optional, specific action to try | The net house host at (27,178) recommends a Sponge on the west jetty |
+| Item | A gift and a different conversation on later visits | The line winder at (10,173) and net mender at (26,173) |
+| Lore | Local stories that can change with events | The two families at (13,173) and (29,173) react to the Signal Bell |
+
+### NPC artwork
+
+Keep a one-pixel white rim around each silhouette and leave the rest
+transparent. The masked [guide and boss sheet](../images/npc_16x16.png)
+also supplies the guide tile. [Town residents](../images/town-npcs_16x16.png)
+use eight frames in GID order 54, 132, 149, 162, 225, 250, 269 and 342.
+
+After editing either sheet, run `node tools/town-npc-tiles.mjs` and
+then `make gen`. The map renderer draws a whole opaque tile, so the tool
+composites those frames onto black for the base, editor and packed sheets.
+Use `node tools/town-npc-tiles.mjs --check` to check the rim and sheet parity
+without writing files.
+
+### Town visits
+
+Each doorway leads to a hint, an optional gift, local news and an object to
+inspect. Open Bay requires a Trail win. The other visits are available when
+the player reaches that town. Coordinates use the world map grid.
+
+| Town | Visit | Door | Arrival | News changes after |
+|---|---|---|---|---|
+| Open Bay | Line Winder’s House | (63,72) | (11,177) | Signal Bell |
+| Shellstone Bay | Net Mender’s House | (27,72) | (27,177) | Signal Bell |
+| Huskfield Village | Press House | (35,25) | (11,193) | Huskfield win |
+| Dewcap Grove | Spore Nursery | (81,24) | (27,193) | Dewcap win |
+| Market City | Collections Office | (191,108) | (43,193) | Market win |
+| Crystal Cavern | Lens Workshop | (183,146) | (59,193) | Crystal win |
+| Fossil Grotto | Cast House | (121,71) | (83,193) | Fossil win |
+
+Face the door and press A. The arrival faces the host. Talk for a hint
+or walk north to the back room. The exit is southeast. The left
+resident in the back room offers a gift and the right one shares local news.
+The packed Neighborhood visits tests in `make testvm` cover all seven
+return trips and two rounds of gifts on a shared save.
+
+Use `give_lure random` for optional gifts. The compiler reserves operand 255
+for a draw from basic lure IDs 0, 3, 6 and 9. Keep required rewards fixed.
+Check the resident's saved flag before drawing. On `!ok`, explain that the
+stack is full and stop before setting the flag. A later visit rolls again.
+Rebuild the sibling cgfx-tools CLI and editor to read this script syntax.
+
+### Lookouts
+
+From any of the seven arrivals above, walk eight tiles east. Face south
+and press A for a hint. Walk three tiles north to the landing.
+Talking leaves the player in place.
+On the landing, face north for the landmark, two tiles west for Pip and
+two tiles east for a local story. Retrace the path west to the house.
+
+| Town | Landing | Landmark | Return visit |
+|---|---|---|---|
+| Open Bay | (19,174) | Light and rail | The Signal Bell changes the tracks and the father's story. Pip writes home after the Fossil win. |
+| Shellstone | (35,174) | Shell on the beach | Follow the snail boast to Market. |
+| Huskfield | (19,190) | Scarecrow hat | Bring the news about the ant back to the farmer. |
+| Dewcap | (35,190) | Bee asleep by the roots | Read the field log after the Dewcap win. |
+| Market | (51,190) | News from the rooftop | Check the paper after the Market win. |
+| Crystal | (67,190) | Matching crystals | Inspect the parcel at (14,173) back in Open Bay after the Crystal win. |
+| Fossil | (91,190) | Fossil surrounded by ribs | Find the Ancient Fang and check the gap again. |
+
+Pip's first six appearances are signed notes. Meet Pip at the dig.
+The packed tests in `make testvm` check that each conversation leaves
+movement under player control. The generated library tests check the corridor and landing
+against the packed tile properties.
+
+### Field stories
+
+Four lookout guides offer an optional investigation. Inspect the landmark
+from the landing, walk three steps south and face the guide again. Finding
+the evidence before meeting the guide also works. Each reward is independent
+of the random gift in the house. A full stack leaves the guide ready to retry.
+
+| House | Evidence | Box and lure | Visitor | DRAW reward and next region |
+|---|---|---|---|---|
+| Net Mender’s House | Ringing shell | Shellstone (32,62), Bell | EchoPearl | Pearl for Crystal |
+| Lens Workshop | Rattling stone | Crystal (179,148), Pearl | GeodeGuard | Quartz for Dewcap |
+| Press House | Ant carrying sap | Huskfield (48,29), Sap | Syrupip | Honeycomb for Dewcap |
+| Spore Nursery | Sleeping bee | Dewcap (95,29), Honeycomb | NectarBloom | Moonbloom for Huskfield |
+
+Each story uses one evidence flag and one reward flag. The guide repeats
+the box tip after handing over the lure. DRAW trades the selected visitor
+for the listed reward. KEEP and DRAW are both optional. The story does
+not gate the route or add a questbook entry. Run `make testvm` to check the
+dialogue, one-time grants and packed DRAW rows against the four stories.
+
 ## Trainers, flags and saves
 
 Trainers are map-native (no CSV opponents file). In the Tools Map editor's
