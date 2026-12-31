@@ -1,0 +1,4 @@
+# Per-project Cargo settings.
+# Disable incremental compilation to avoid unbounded target/debug/incremental growth.
+[profile.dev]
+incremental = false
