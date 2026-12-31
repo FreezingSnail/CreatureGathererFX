@@ -1,0 +1,10 @@
+{
+ "bosun-lee": [["Amethistle",23,"earth plant"],["ardu",23,"spirit fire earth"],["BuoyBud",24,"water spirit"]],
+ "scout-nori": [["Shieldshoe",23,"earth plant"],["howl",24,"fire water"],["MoonVeil",24,"spirit water earth"]],
+ "captain-finn": [["SporeKeeper",23,"water fire"],["SugarGlass",24,"spirit earth plant"],["BiggestSquid",24,"water spirit"]],
+ "warden-bri": [["GustTuft",23,"plant spirit"],["LilyStar",24,"spirit earth plant"],["FurnaceBeetle",24,"fire earth water"]],
+ "keeper-maeve": [["ShadeMoth",24,"spirit fire plant"],["CinderCocoon",24,"earth water fire"],["BoughBell",24,"spirit plant"]],
+ "scout-paz": [["GroveKeeper",24,"spirit water plant"],["NorthPin",24,"water fire earth"],["ReefReaper",24,"earth plant"]],
+ "oracle-fay": [["OrbitRelic",24,"spirit earth"],["Carillon",24,"spirit water earth"],["AncientJaw",24,"fire plant water"]],
+ "crown-sage": [["GeodeGuard",24,"fire earth"],["item2",24,"spirit plant water"],["ScrambleSnail",24,"water fire"]]
+}

@@ -35,3 +35,5 @@ Edit the HTML directly. After generating the cart, run
 `node tools/balance/build-lure-book.mjs` from the repository root to
 refresh the embedded routes, portraits and font. Add `--check` to verify
 the embedded data. The Pearl PNGs are review snapshots.
+
+See the [Orchard route and Questbook planning review](../2026-12-24-orchard-route/README.md) for the proposed third Compendium category.

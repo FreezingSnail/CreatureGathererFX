@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · When to switch</title>
+<style>
+body{background:#f6f3e8;color:#183931;max-width:1160px;margin:auto;padding:4vw;font:16px/1.5 system-ui}h1,h2,strong{font:normal clamp(42px,6vw,74px)/1.05 Georgia;letter-spacing:-.04em;margin:12px 0}h2,strong{font-size:32px}strong{display:block}p{max-width:840px}a{color:inherit}
+nav,header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}nav{background:#183931;color:white;padding:14px;justify-content:start}select{font:inherit;color:#183931;background:#fffdf6;border:0;border-radius:5px;padding:7px;max-width:100%}
+header,th,small{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.05em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:18px 0}article{padding:14px;background:#fffdf6;border-top:4px solid #38735e}
+div{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:#fffdf6}
+th,td{text-align:right;padding:10px;white-space:nowrap;border-bottom:1px solid #d5d4c5}th{background:#e5e0cd}th:first-child,td:first-child{text-align:left}.pos{color:#176753}.neg{color:#a04419}tr.focus{background:#dcebcf}summary{cursor:pointer;font-weight:bold}details,footer{margin:18px 0}li{margin:5px 0}
+</style>
+<header>Open Bay / Party study <span><a href="summary.csv">Summary CSV</a> · <a href="trials.csv">Seed results</a></span></header>
+<h1>When to switch</h1>
+<p>Does the benefit of changing creatures outweigh the free hit on entry? Each fight is replayed with the same teams, order and starting seed. A positive change means the switching player scored better than when staying in. A draw counts as half a win.</p>
+<nav><select id="context" aria-label="Opponent and level"><option value="reader16">Counter · Level 16</option><option value="reader8">Counter · Level 8</option><option value="reader31">Counter · Level 31</option><option value="tier16">Best matchup · Level 16</option><option value="uniform16">Random · Level 16</option></select>
+<select id="cost" aria-label="Entry damage"><option value="14">14 · previous</option><option value="10">10 · reduced</option><option value="6" selected>6 · current</option><option value="guard">6 only on resistance</option><option value="0">0 · no damage</option></select></nav>
+<section id="cards"></section>
+<h2>Switch timing</h2>
+<p id="caption"></p><div id="table"></div>
+<details open><summary>What the player responds to</summary>
+<p>Every strategy requires a living reserve with an attack that beats the opponent’s last revealed move and a defense that is neutral or resistant to it. Only voluntary switches count.</p>
+<ul><li><b>All moves lose</b> is the original simulator rule. The last attack beats every active move.</li>
+<li><b>No counter</b> also allows a matching move that would tie.</li>
+<li><b>Weak</b> checks only whether that attack deals bonus damage to the active creature.</li>
+<li><b>Resist</b> also requires a resistant reserve. <b>Repeated</b> adds the requirement that the opponent used the attack twice in a row.</li>
+<li><b>Cautious</b> uses No counter, requires the last round to end with both attackers still active and keeps reserves with 21 HP or less out of the switch.</li>
+<li><b>Trapped</b> requires both Weak and No counter. <b>Safe escape</b> combines Trapped and Cautious.</li></ul></details>
+<h2>Changing the cost</h2><p>Score change in percentage points against staying in. The current base hit of 6 becomes 3, 6 or 9 after the type modifier. The resistance discount uses a base of 6 only on resisted hits. Even at zero damage, switching uses the turn.</p>
+<div id="matrix"></div>
+<footer><b>Method</b><p>Round 2 roster, 78 final forms, seeds 42, 101 and 303. Random party pairs play both assignments. The switching side has a 50% chance to counter the last move when possible, otherwise it prefers the best type matchup. Opponents use the selected attack strategy and stay in. Only the duration column enables switching on both sides. Errors show approximate 95% intervals for paired score changes, grouping both assignments of each party pair. Results are exploratory and depend on the chosen policies.</p></footer>
+<script>
+const data=/*DATA*/;
+const get=id=>document.getElementById(id);
+const names={strict:'All moves lose',noCounter:'No counter',weak:'Weak',resist:'Resist',repeat:'Repeated',patient:'Cautious',escape:'Trapped',safe:'Safe escape'};
+const delta=n=>'<b class="'+(n>=0?'pos':'neg')+'">'+(n>0?'+':'')+n.toFixed(2)+'</b>';
+function table(id,head,rows){
+ get(id).innerHTML='<table><thead><tr>'+head.map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+rows.map(([id,...cells])=>'<tr class="'+(id==='safe'?'focus':'')+'"><td>'+names[id]+'</td>'+cells.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function render(){
+ const pool=data.filter(x=>x.policy+x.level===get('context').value);
+ const rows=pool.filter(x=>x.base===get('cost').value);
+ const safe=rows.find(x=>x.mode==='safe');
+ get('cards').innerHTML=[['Safe escape',delta(safe.delta)+' pp','score change across all fights'],['Switch used',(safe.used).toFixed(1)+'%','of fights with Safe escape'],['When used',delta(safe.conditional)+' pp','change in fights with a switch'],['Entry knockouts',safe.ko,'reserves lost on arrival']].map(([k,v,t])=>'<article><small>'+k+'</small><strong>'+v+'</strong>'+t+'</article>').join('');
+ get('caption').textContent=safe.n.toLocaleString()+' matched fights per row. Better and worse count outcomes that changed. Duration without voluntary switches averaged '+safe.stay.toFixed(2)+' rounds.';
+ table('table',['Trigger','Used','Change ± pp','Better','Worse','Entry KOs','Avg hit','Rounds'],rows.map(x=>[x.mode,x.used.toFixed(1)+'%',delta(x.delta)+' ± '+x.ci.toFixed(2),x.better,x.worse,x.ko,x.avgHit.toFixed(1),x.duration.toFixed(2)]));
+ table('matrix',['Trigger','14','10','6','Resist discount','0'],rows.map(x=>[x.mode,...['14','10','6','guard','0'].map(b=>delta(pool.find(y=>y.mode===x.mode&&y.base===b).delta))]));
+}
+document.querySelector('nav').onchange=render;render();
+</script></html>

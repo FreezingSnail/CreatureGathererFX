@@ -1,0 +1,4944 @@
+{
+  "wildWin": {
+    "script": "on wild_win; xp;",
+    "items": [],
+    "coins": 0
+  },
+  "rests": [
+    [
+      75,
+      76
+    ],
+    [
+      34,
+      75
+    ],
+    [
+      22,
+      26
+    ],
+    [
+      72,
+      27
+    ],
+    [
+      128,
+      30
+    ],
+    [
+      153,
+      42
+    ],
+    [
+      132,
+      74
+    ],
+    [
+      17,
+      97
+    ],
+    [
+      97,
+      97
+    ],
+    [
+      15,
+      122
+    ]
+  ],
+  "bonus": [
+    "Pearl",
+    "Honeycomb",
+    "Quartz",
+    "Elixir ×2",
+    "Crystal Resonator"
+  ],
+  "supplyRows": {
+    "1": "Remedy",
+    "6": "Herb",
+    "10": "Nectar",
+    "15": "Crystal",
+    "26": "Essence"
+  },
+  "wild": [
+    {
+      "id": 0,
+      "label": "Starter Town · Meadow trails",
+      "levels": [
+        2,
+        5
+      ],
+      "slots": [
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "bell",
+        "ember",
+        "hedge",
+        "cloud"
+      ],
+      "ids": [
+        0,
+        3,
+        6,
+        0,
+        3,
+        6,
+        9,
+        10,
+        12,
+        13
+      ],
+      "chunks": [
+        549,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        646,
+        647,
+        648,
+        649,
+        650
+      ],
+      "alias": null
+    },
+    {
+      "id": 1,
+      "label": "Starter Town · Meadow trails",
+      "levels": [
+        2,
+        5
+      ],
+      "slots": [
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "bell",
+        "ember",
+        "hedge",
+        "cloud"
+      ],
+      "ids": [
+        0,
+        3,
+        6,
+        0,
+        3,
+        6,
+        9,
+        10,
+        12,
+        13
+      ],
+      "chunks": [
+        549,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        646,
+        647,
+        648,
+        649,
+        650
+      ],
+      "alias": 0
+    },
+    {
+      "id": 2,
+      "label": "Starter Town · Meadow trails",
+      "levels": [
+        2,
+        5
+      ],
+      "slots": [
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "bell",
+        "ember",
+        "hedge",
+        "cloud"
+      ],
+      "ids": [
+        0,
+        3,
+        6,
+        0,
+        3,
+        6,
+        9,
+        10,
+        12,
+        13
+      ],
+      "chunks": [
+        549,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        646,
+        647,
+        648,
+        649,
+        650
+      ],
+      "alias": 0
+    },
+    {
+      "id": 3,
+      "label": "Starter Town · Meadow trails",
+      "levels": [
+        2,
+        5
+      ],
+      "slots": [
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "bell",
+        "ember",
+        "hedge",
+        "cloud"
+      ],
+      "ids": [
+        0,
+        3,
+        6,
+        0,
+        3,
+        6,
+        9,
+        10,
+        12,
+        13
+      ],
+      "chunks": [
+        549,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        646,
+        647,
+        648,
+        649,
+        650
+      ],
+      "alias": 0
+    },
+    {
+      "id": 4,
+      "label": "Starter Town · Meadow trails",
+      "levels": [
+        2,
+        5
+      ],
+      "slots": [
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "SquibbleSnail",
+        "SkitterCrab",
+        "squid",
+        "bell",
+        "ember",
+        "hedge",
+        "cloud"
+      ],
+      "ids": [
+        0,
+        3,
+        6,
+        0,
+        3,
+        6,
+        9,
+        10,
+        12,
+        13
+      ],
+      "chunks": [
+        549,
+        581,
+        582,
+        583,
+        584,
+        585,
+        586,
+        613,
+        614,
+        615,
+        616,
+        617,
+        618,
+        646,
+        647,
+        648,
+        649,
+        650
+      ],
+      "alias": 0
+    },
+    {
+      "id": 5,
+      "label": "Shellstone Bay · Orchard Hills",
+      "levels": [
+        4,
+        6
+      ],
+      "slots": [
+        "Conelet",
+        "Horseshoe",
+        "Conelet",
+        "Horseshoe",
+        "SkitterCrab",
+        "SiltSkorp",
+        "SpireSquid",
+        "Shieldshoe",
+        "EchoPearl",
+        "BorerBit"
+      ],
+      "ids": [
+        40,
+        42,
+        40,
+        42,
+        3,
+        44,
+        41,
+        43,
+        86,
+        89
+      ],
+      "chunks": [
+        291,
+        322,
+        323,
+        324,
+        354,
+        355,
+        356,
+        386,
+        387,
+        388,
+        418,
+        419,
+        420,
+        450,
+        451,
+        482,
+        483,
+        484,
+        515,
+        516,
+        548,
+        578,
+        579,
+        580,
+        610,
+        611,
+        612,
+        643,
+        644,
+        1089,
+        1377,
+        1378,
+        1379,
+        1380
+      ],
+      "alias": null
+    },
+    {
+      "id": 6,
+      "label": "Shellstone Bay · Orchard Hills",
+      "levels": [
+        4,
+        6
+      ],
+      "slots": [
+        "Conelet",
+        "Horseshoe",
+        "Conelet",
+        "Horseshoe",
+        "SkitterCrab",
+        "SiltSkorp",
+        "SpireSquid",
+        "Shieldshoe",
+        "EchoPearl",
+        "BorerBit"
+      ],
+      "ids": [
+        40,
+        42,
+        40,
+        42,
+        3,
+        44,
+        41,
+        43,
+        86,
+        89
+      ],
+      "chunks": [
+        291,
+        322,
+        323,
+        324,
+        354,
+        355,
+        356,
+        386,
+        387,
+        388,
+        418,
+        419,
+        420,
+        450,
+        451,
+        482,
+        483,
+        484,
+        515,
+        516,
+        548,
+        578,
+        579,
+        580,
+        610,
+        611,
+        612,
+        643,
+        644,
+        1089,
+        1377,
+        1378,
+        1379,
+        1380
+      ],
+      "alias": 5
+    },
+    {
+      "id": 7,
+      "label": "Shellstone Bay · Orchard Hills",
+      "levels": [
+        4,
+        6
+      ],
+      "slots": [
+        "Conelet",
+        "Horseshoe",
+        "Conelet",
+        "Horseshoe",
+        "SkitterCrab",
+        "SiltSkorp",
+        "SpireSquid",
+        "Shieldshoe",
+        "EchoPearl",
+        "BorerBit"
+      ],
+      "ids": [
+        40,
+        42,
+        40,
+        42,
+        3,
+        44,
+        41,
+        43,
+        86,
+        89
+      ],
+      "chunks": [
+        291,
+        322,
+        323,
+        324,
+        354,
+        355,
+        356,
+        386,
+        387,
+        388,
+        418,
+        419,
+        420,
+        450,
+        451,
+        482,
+        483,
+        484,
+        515,
+        516,
+        548,
+        578,
+        579,
+        580,
+        610,
+        611,
+        612,
+        643,
+        644,
+        1089,
+        1377,
+        1378,
+        1379,
+        1380
+      ],
+      "alias": 5
+    },
+    {
+      "id": 8,
+      "label": "Shellstone Bay · Orchard Hills",
+      "levels": [
+        4,
+        6
+      ],
+      "slots": [
+        "Conelet",
+        "Horseshoe",
+        "Conelet",
+        "Horseshoe",
+        "SkitterCrab",
+        "SiltSkorp",
+        "SpireSquid",
+        "Shieldshoe",
+        "EchoPearl",
+        "BorerBit"
+      ],
+      "ids": [
+        40,
+        42,
+        40,
+        42,
+        3,
+        44,
+        41,
+        43,
+        86,
+        89
+      ],
+      "chunks": [
+        291,
+        322,
+        323,
+        324,
+        354,
+        355,
+        356,
+        386,
+        387,
+        388,
+        418,
+        419,
+        420,
+        450,
+        451,
+        482,
+        483,
+        484,
+        515,
+        516,
+        548,
+        578,
+        579,
+        580,
+        610,
+        611,
+        612,
+        643,
+        644,
+        1089,
+        1377,
+        1378,
+        1379,
+        1380
+      ],
+      "alias": 5
+    },
+    {
+      "id": 9,
+      "label": "Shellstone Bay · Orchard Hills",
+      "levels": [
+        4,
+        6
+      ],
+      "slots": [
+        "Conelet",
+        "Horseshoe",
+        "Conelet",
+        "Horseshoe",
+        "SkitterCrab",
+        "SiltSkorp",
+        "SpireSquid",
+        "Shieldshoe",
+        "EchoPearl",
+        "BorerBit"
+      ],
+      "ids": [
+        40,
+        42,
+        40,
+        42,
+        3,
+        44,
+        41,
+        43,
+        86,
+        89
+      ],
+      "chunks": [
+        291,
+        322,
+        323,
+        324,
+        354,
+        355,
+        356,
+        386,
+        387,
+        388,
+        418,
+        419,
+        420,
+        450,
+        451,
+        482,
+        483,
+        484,
+        515,
+        516,
+        548,
+        578,
+        579,
+        580,
+        610,
+        611,
+        612,
+        643,
+        644,
+        1089,
+        1377,
+        1378,
+        1379,
+        1380
+      ],
+      "alias": 5
+    },
+    {
+      "id": 10,
+      "label": "Huskfield Village · River Forks",
+      "levels": [
+        6,
+        8
+      ],
+      "slots": [
+        "NibWeevil",
+        "MossMole",
+        "NibWeevil",
+        "MossMole",
+        "HuskWeevil",
+        "GranaryWeevil",
+        "hedge",
+        "Syrupip",
+        "rock",
+        "bell"
+      ],
+      "ids": [
+        32,
+        39,
+        32,
+        39,
+        33,
+        34,
+        12,
+        64,
+        14,
+        9
+      ],
+      "chunks": [
+        165,
+        166,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        259,
+        260,
+        261,
+        262,
+        263,
+        770,
+        772,
+        774,
+        776,
+        778,
+        780,
+        782,
+        784,
+        786,
+        788
+      ],
+      "alias": null
+    },
+    {
+      "id": 11,
+      "label": "Huskfield Village · River Forks",
+      "levels": [
+        6,
+        8
+      ],
+      "slots": [
+        "NibWeevil",
+        "MossMole",
+        "NibWeevil",
+        "MossMole",
+        "HuskWeevil",
+        "GranaryWeevil",
+        "hedge",
+        "Syrupip",
+        "rock",
+        "bell"
+      ],
+      "ids": [
+        32,
+        39,
+        32,
+        39,
+        33,
+        34,
+        12,
+        64,
+        14,
+        9
+      ],
+      "chunks": [
+        165,
+        166,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        259,
+        260,
+        261,
+        262,
+        263,
+        770,
+        772,
+        774,
+        776,
+        778,
+        780,
+        782,
+        784,
+        786,
+        788
+      ],
+      "alias": 10
+    },
+    {
+      "id": 12,
+      "label": "Huskfield Village · River Forks",
+      "levels": [
+        6,
+        8
+      ],
+      "slots": [
+        "NibWeevil",
+        "MossMole",
+        "NibWeevil",
+        "MossMole",
+        "HuskWeevil",
+        "GranaryWeevil",
+        "hedge",
+        "Syrupip",
+        "rock",
+        "bell"
+      ],
+      "ids": [
+        32,
+        39,
+        32,
+        39,
+        33,
+        34,
+        12,
+        64,
+        14,
+        9
+      ],
+      "chunks": [
+        165,
+        166,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        259,
+        260,
+        261,
+        262,
+        263,
+        770,
+        772,
+        774,
+        776,
+        778,
+        780,
+        782,
+        784,
+        786,
+        788
+      ],
+      "alias": 10
+    },
+    {
+      "id": 13,
+      "label": "Huskfield Village · River Forks",
+      "levels": [
+        6,
+        8
+      ],
+      "slots": [
+        "NibWeevil",
+        "MossMole",
+        "NibWeevil",
+        "MossMole",
+        "HuskWeevil",
+        "GranaryWeevil",
+        "hedge",
+        "Syrupip",
+        "rock",
+        "bell"
+      ],
+      "ids": [
+        32,
+        39,
+        32,
+        39,
+        33,
+        34,
+        12,
+        64,
+        14,
+        9
+      ],
+      "chunks": [
+        165,
+        166,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        259,
+        260,
+        261,
+        262,
+        263,
+        770,
+        772,
+        774,
+        776,
+        778,
+        780,
+        782,
+        784,
+        786,
+        788
+      ],
+      "alias": 10
+    },
+    {
+      "id": 14,
+      "label": "Huskfield Village · River Forks",
+      "levels": [
+        6,
+        8
+      ],
+      "slots": [
+        "NibWeevil",
+        "MossMole",
+        "NibWeevil",
+        "MossMole",
+        "HuskWeevil",
+        "GranaryWeevil",
+        "hedge",
+        "Syrupip",
+        "rock",
+        "bell"
+      ],
+      "ids": [
+        32,
+        39,
+        32,
+        39,
+        33,
+        34,
+        12,
+        64,
+        14,
+        9
+      ],
+      "chunks": [
+        165,
+        166,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        259,
+        260,
+        261,
+        262,
+        263,
+        770,
+        772,
+        774,
+        776,
+        778,
+        780,
+        782,
+        784,
+        786,
+        788
+      ],
+      "alias": 10
+    },
+    {
+      "id": 15,
+      "label": "Dewcap Grove · High Woods",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "DewBud",
+        "DewBud",
+        "Sporeling",
+        "SaplingSage",
+        "NectarBloom",
+        "SporeKeeper",
+        "GroveKeeper",
+        "Inkcap",
+        "squid",
+        "bell"
+      ],
+      "ids": [
+        35,
+        35,
+        37,
+        60,
+        36,
+        38,
+        61,
+        77,
+        6,
+        9
+      ],
+      "chunks": [
+        171,
+        172,
+        173,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        299,
+        1255,
+        1258,
+        1287,
+        1290,
+        1319,
+        1322,
+        1351,
+        1354,
+        1383,
+        1386
+      ],
+      "alias": null
+    },
+    {
+      "id": 16,
+      "label": "Dewcap Grove · High Woods",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "DewBud",
+        "DewBud",
+        "Sporeling",
+        "SaplingSage",
+        "NectarBloom",
+        "SporeKeeper",
+        "GroveKeeper",
+        "Inkcap",
+        "squid",
+        "bell"
+      ],
+      "ids": [
+        35,
+        35,
+        37,
+        60,
+        36,
+        38,
+        61,
+        77,
+        6,
+        9
+      ],
+      "chunks": [
+        171,
+        172,
+        173,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        299,
+        1255,
+        1258,
+        1287,
+        1290,
+        1319,
+        1322,
+        1351,
+        1354,
+        1383,
+        1386
+      ],
+      "alias": 15
+    },
+    {
+      "id": 17,
+      "label": "Dewcap Grove · High Woods",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "DewBud",
+        "DewBud",
+        "Sporeling",
+        "SaplingSage",
+        "NectarBloom",
+        "SporeKeeper",
+        "GroveKeeper",
+        "Inkcap",
+        "squid",
+        "bell"
+      ],
+      "ids": [
+        35,
+        35,
+        37,
+        60,
+        36,
+        38,
+        61,
+        77,
+        6,
+        9
+      ],
+      "chunks": [
+        171,
+        172,
+        173,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        299,
+        1255,
+        1258,
+        1287,
+        1290,
+        1319,
+        1322,
+        1351,
+        1354,
+        1383,
+        1386
+      ],
+      "alias": 15
+    },
+    {
+      "id": 18,
+      "label": "Dewcap Grove · High Woods",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "DewBud",
+        "DewBud",
+        "Sporeling",
+        "SaplingSage",
+        "NectarBloom",
+        "SporeKeeper",
+        "GroveKeeper",
+        "Inkcap",
+        "squid",
+        "bell"
+      ],
+      "ids": [
+        35,
+        35,
+        37,
+        60,
+        36,
+        38,
+        61,
+        77,
+        6,
+        9
+      ],
+      "chunks": [
+        171,
+        172,
+        173,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        299,
+        1255,
+        1258,
+        1287,
+        1290,
+        1319,
+        1322,
+        1351,
+        1354,
+        1383,
+        1386
+      ],
+      "alias": 15
+    },
+    {
+      "id": 19,
+      "label": "Dewcap Grove · High Woods",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "DewBud",
+        "DewBud",
+        "Sporeling",
+        "SaplingSage",
+        "NectarBloom",
+        "SporeKeeper",
+        "GroveKeeper",
+        "Inkcap",
+        "squid",
+        "bell"
+      ],
+      "ids": [
+        35,
+        35,
+        37,
+        60,
+        36,
+        38,
+        61,
+        77,
+        6,
+        9
+      ],
+      "chunks": [
+        171,
+        172,
+        173,
+        200,
+        201,
+        202,
+        203,
+        204,
+        205,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        299,
+        1255,
+        1258,
+        1287,
+        1290,
+        1319,
+        1322,
+        1351,
+        1354,
+        1383,
+        1386
+      ],
+      "alias": 15
+    },
+    {
+      "id": 20,
+      "label": "Market City · Moss Hollow",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "StaticMite",
+        "cuircuit",
+        "StaticMite",
+        "cuircuit",
+        "ChimeSeed",
+        "Tuftling",
+        "GustTuft",
+        "zap",
+        "BoughBell",
+        "Whiff"
+      ],
+      "ids": [
+        55,
+        11,
+        55,
+        11,
+        56,
+        53,
+        54,
+        24,
+        57,
+        125
+      ],
+      "chunks": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        271,
+        272,
+        273,
+        274,
+        275,
+        303,
+        305,
+        306
+      ],
+      "alias": null
+    },
+    {
+      "id": 21,
+      "label": "Market City · Moss Hollow",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "StaticMite",
+        "cuircuit",
+        "StaticMite",
+        "cuircuit",
+        "ChimeSeed",
+        "Tuftling",
+        "GustTuft",
+        "zap",
+        "BoughBell",
+        "Whiff"
+      ],
+      "ids": [
+        55,
+        11,
+        55,
+        11,
+        56,
+        53,
+        54,
+        24,
+        57,
+        125
+      ],
+      "chunks": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        271,
+        272,
+        273,
+        274,
+        275,
+        303,
+        305,
+        306
+      ],
+      "alias": 20
+    },
+    {
+      "id": 22,
+      "label": "Market City · Moss Hollow",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "StaticMite",
+        "cuircuit",
+        "StaticMite",
+        "cuircuit",
+        "ChimeSeed",
+        "Tuftling",
+        "GustTuft",
+        "zap",
+        "BoughBell",
+        "Whiff"
+      ],
+      "ids": [
+        55,
+        11,
+        55,
+        11,
+        56,
+        53,
+        54,
+        24,
+        57,
+        125
+      ],
+      "chunks": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        271,
+        272,
+        273,
+        274,
+        275,
+        303,
+        305,
+        306
+      ],
+      "alias": 20
+    },
+    {
+      "id": 23,
+      "label": "Market City · Moss Hollow",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "StaticMite",
+        "cuircuit",
+        "StaticMite",
+        "cuircuit",
+        "ChimeSeed",
+        "Tuftling",
+        "GustTuft",
+        "zap",
+        "BoughBell",
+        "Whiff"
+      ],
+      "ids": [
+        55,
+        11,
+        55,
+        11,
+        56,
+        53,
+        54,
+        24,
+        57,
+        125
+      ],
+      "chunks": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        271,
+        272,
+        273,
+        274,
+        275,
+        303,
+        305,
+        306
+      ],
+      "alias": 20
+    },
+    {
+      "id": 24,
+      "label": "Market City · Moss Hollow",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "StaticMite",
+        "cuircuit",
+        "StaticMite",
+        "cuircuit",
+        "ChimeSeed",
+        "Tuftling",
+        "GustTuft",
+        "zap",
+        "BoughBell",
+        "Whiff"
+      ],
+      "ids": [
+        55,
+        11,
+        55,
+        11,
+        56,
+        53,
+        54,
+        24,
+        57,
+        125
+      ],
+      "chunks": [
+        206,
+        207,
+        208,
+        209,
+        210,
+        211,
+        238,
+        239,
+        240,
+        241,
+        242,
+        243,
+        271,
+        272,
+        273,
+        274,
+        275,
+        303,
+        305,
+        306
+      ],
+      "alias": 20
+    },
+    {
+      "id": 25,
+      "label": "Crystal Cavern · Cliff Walk",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "CoalGrub",
+        "Flintling",
+        "CoalGrub",
+        "Flintling",
+        "CinderCocoon",
+        "GeodeGuard",
+        "FurnaceBeetle",
+        "Chiplet",
+        "Filing",
+        "flickerfly"
+      ],
+      "ids": [
+        48,
+        51,
+        48,
+        51,
+        49,
+        52,
+        50,
+        92,
+        108,
+        27
+      ],
+      "chunks": [
+        337,
+        338,
+        339,
+        369,
+        370,
+        371,
+        401,
+        402,
+        403,
+        433,
+        434,
+        435,
+        465,
+        466,
+        467,
+        497,
+        498,
+        499,
+        529,
+        530,
+        531,
+        561,
+        562,
+        593,
+        594,
+        595,
+        625,
+        626,
+        627,
+        657,
+        658
+      ],
+      "alias": null
+    },
+    {
+      "id": 26,
+      "label": "Crystal Cavern · Cliff Walk",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "CoalGrub",
+        "Flintling",
+        "CoalGrub",
+        "Flintling",
+        "CinderCocoon",
+        "GeodeGuard",
+        "FurnaceBeetle",
+        "Chiplet",
+        "Filing",
+        "flickerfly"
+      ],
+      "ids": [
+        48,
+        51,
+        48,
+        51,
+        49,
+        52,
+        50,
+        92,
+        108,
+        27
+      ],
+      "chunks": [
+        337,
+        338,
+        339,
+        369,
+        370,
+        371,
+        401,
+        402,
+        403,
+        433,
+        434,
+        435,
+        465,
+        466,
+        467,
+        497,
+        498,
+        499,
+        529,
+        530,
+        531,
+        561,
+        562,
+        593,
+        594,
+        595,
+        625,
+        626,
+        627,
+        657,
+        658
+      ],
+      "alias": 25
+    },
+    {
+      "id": 27,
+      "label": "Crystal Cavern · Cliff Walk",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "CoalGrub",
+        "Flintling",
+        "CoalGrub",
+        "Flintling",
+        "CinderCocoon",
+        "GeodeGuard",
+        "FurnaceBeetle",
+        "Chiplet",
+        "Filing",
+        "flickerfly"
+      ],
+      "ids": [
+        48,
+        51,
+        48,
+        51,
+        49,
+        52,
+        50,
+        92,
+        108,
+        27
+      ],
+      "chunks": [
+        337,
+        338,
+        339,
+        369,
+        370,
+        371,
+        401,
+        402,
+        403,
+        433,
+        434,
+        435,
+        465,
+        466,
+        467,
+        497,
+        498,
+        499,
+        529,
+        530,
+        531,
+        561,
+        562,
+        593,
+        594,
+        595,
+        625,
+        626,
+        627,
+        657,
+        658
+      ],
+      "alias": 25
+    },
+    {
+      "id": 28,
+      "label": "Crystal Cavern · Cliff Walk",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "CoalGrub",
+        "Flintling",
+        "CoalGrub",
+        "Flintling",
+        "CinderCocoon",
+        "GeodeGuard",
+        "FurnaceBeetle",
+        "Chiplet",
+        "Filing",
+        "flickerfly"
+      ],
+      "ids": [
+        48,
+        51,
+        48,
+        51,
+        49,
+        52,
+        50,
+        92,
+        108,
+        27
+      ],
+      "chunks": [
+        337,
+        338,
+        339,
+        369,
+        370,
+        371,
+        401,
+        402,
+        403,
+        433,
+        434,
+        435,
+        465,
+        466,
+        467,
+        497,
+        498,
+        499,
+        529,
+        530,
+        531,
+        561,
+        562,
+        593,
+        594,
+        595,
+        625,
+        626,
+        627,
+        657,
+        658
+      ],
+      "alias": 25
+    },
+    {
+      "id": 29,
+      "label": "Crystal Cavern · Cliff Walk",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "CoalGrub",
+        "Flintling",
+        "CoalGrub",
+        "Flintling",
+        "CinderCocoon",
+        "GeodeGuard",
+        "FurnaceBeetle",
+        "Chiplet",
+        "Filing",
+        "flickerfly"
+      ],
+      "ids": [
+        48,
+        51,
+        48,
+        51,
+        49,
+        52,
+        50,
+        92,
+        108,
+        27
+      ],
+      "chunks": [
+        337,
+        338,
+        339,
+        369,
+        370,
+        371,
+        401,
+        402,
+        403,
+        433,
+        434,
+        435,
+        465,
+        466,
+        467,
+        497,
+        498,
+        499,
+        529,
+        530,
+        531,
+        561,
+        562,
+        593,
+        594,
+        595,
+        625,
+        626,
+        627,
+        657,
+        658
+      ],
+      "alias": 25
+    },
+    {
+      "id": 30,
+      "label": "Fossil Grotto · Grotto approach",
+      "levels": [
+        14,
+        16
+      ],
+      "slots": [
+        "ShardWisp",
+        "FossilBloom",
+        "ShardWisp",
+        "FossilBloom",
+        "Platefin",
+        "ReefReaper",
+        "AncientJaw",
+        "Reliquary",
+        "OrbitRelic",
+        "SunSpeck"
+      ],
+      "ids": [
+        58,
+        62,
+        58,
+        62,
+        46,
+        45,
+        47,
+        59,
+        63,
+        105
+      ],
+      "chunks": [
+        558,
+        559,
+        560,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        622,
+        623,
+        624,
+        654,
+        655,
+        656,
+        876,
+        877,
+        878,
+        879
+      ],
+      "alias": null
+    },
+    {
+      "id": 31,
+      "label": "Fossil Grotto · Grotto approach",
+      "levels": [
+        14,
+        16
+      ],
+      "slots": [
+        "ShardWisp",
+        "FossilBloom",
+        "ShardWisp",
+        "FossilBloom",
+        "Platefin",
+        "ReefReaper",
+        "AncientJaw",
+        "Reliquary",
+        "OrbitRelic",
+        "SunSpeck"
+      ],
+      "ids": [
+        58,
+        62,
+        58,
+        62,
+        46,
+        45,
+        47,
+        59,
+        63,
+        105
+      ],
+      "chunks": [
+        558,
+        559,
+        560,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        622,
+        623,
+        624,
+        654,
+        655,
+        656,
+        876,
+        877,
+        878,
+        879
+      ],
+      "alias": 30
+    },
+    {
+      "id": 32,
+      "label": "Fossil Grotto · Grotto approach",
+      "levels": [
+        14,
+        16
+      ],
+      "slots": [
+        "ShardWisp",
+        "FossilBloom",
+        "ShardWisp",
+        "FossilBloom",
+        "Platefin",
+        "ReefReaper",
+        "AncientJaw",
+        "Reliquary",
+        "OrbitRelic",
+        "SunSpeck"
+      ],
+      "ids": [
+        58,
+        62,
+        58,
+        62,
+        46,
+        45,
+        47,
+        59,
+        63,
+        105
+      ],
+      "chunks": [
+        558,
+        559,
+        560,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        622,
+        623,
+        624,
+        654,
+        655,
+        656,
+        876,
+        877,
+        878,
+        879
+      ],
+      "alias": 30
+    },
+    {
+      "id": 33,
+      "label": "Fossil Grotto · Grotto approach",
+      "levels": [
+        14,
+        16
+      ],
+      "slots": [
+        "ShardWisp",
+        "FossilBloom",
+        "ShardWisp",
+        "FossilBloom",
+        "Platefin",
+        "ReefReaper",
+        "AncientJaw",
+        "Reliquary",
+        "OrbitRelic",
+        "SunSpeck"
+      ],
+      "ids": [
+        58,
+        62,
+        58,
+        62,
+        46,
+        45,
+        47,
+        59,
+        63,
+        105
+      ],
+      "chunks": [
+        558,
+        559,
+        560,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        622,
+        623,
+        624,
+        654,
+        655,
+        656,
+        876,
+        877,
+        878,
+        879
+      ],
+      "alias": 30
+    },
+    {
+      "id": 34,
+      "label": "Fossil Grotto · Grotto approach",
+      "levels": [
+        14,
+        16
+      ],
+      "slots": [
+        "ShardWisp",
+        "FossilBloom",
+        "ShardWisp",
+        "FossilBloom",
+        "Platefin",
+        "ReefReaper",
+        "AncientJaw",
+        "Reliquary",
+        "OrbitRelic",
+        "SunSpeck"
+      ],
+      "ids": [
+        58,
+        62,
+        58,
+        62,
+        46,
+        45,
+        47,
+        59,
+        63,
+        105
+      ],
+      "chunks": [
+        558,
+        559,
+        560,
+        587,
+        588,
+        589,
+        590,
+        591,
+        592,
+        622,
+        623,
+        624,
+        654,
+        655,
+        656,
+        876,
+        877,
+        878,
+        879
+      ],
+      "alias": 30
+    },
+    {
+      "id": 35,
+      "label": "Sunken Works · 1",
+      "levels": [
+        5,
+        6
+      ],
+      "slots": [
+        "squid",
+        "SkitterCrab",
+        "Conelet",
+        "GlassGill",
+        "Horseshoe",
+        "SaltSkip",
+        "SquibbleSnail",
+        "GlassGill",
+        "skimskate",
+        "SiltSkorp"
+      ],
+      "ids": [
+        6,
+        3,
+        40,
+        81,
+        42,
+        83,
+        0,
+        81,
+        17,
+        44
+      ],
+      "chunks": [
+        865,
+        866,
+        868,
+        869,
+        897,
+        898,
+        899,
+        900,
+        901,
+        929,
+        930,
+        931,
+        932,
+        961,
+        962,
+        963,
+        964,
+        993,
+        994,
+        995,
+        996
+      ],
+      "alias": null
+    },
+    {
+      "id": 36,
+      "label": "Sunken Works · 2",
+      "levels": [
+        6,
+        7
+      ],
+      "slots": [
+        "Horseshoe",
+        "skimskate",
+        "SiltSkorp",
+        "Knotkin",
+        "SquableSnail",
+        "squid",
+        "Conelet",
+        "BorerBit",
+        "ScatterCrab",
+        "RentClaw"
+      ],
+      "ids": [
+        42,
+        17,
+        44,
+        87,
+        1,
+        6,
+        40,
+        89,
+        4,
+        84
+      ],
+      "chunks": [
+        1249,
+        1250,
+        1251,
+        1252,
+        1253,
+        1254,
+        1281,
+        1282,
+        1283,
+        1284,
+        1285,
+        1286,
+        1313,
+        1314,
+        1315,
+        1316,
+        1317,
+        1318,
+        1345,
+        1346,
+        1347,
+        1348
+      ],
+      "alias": null
+    },
+    {
+      "id": 37,
+      "label": "Sunken Works · 3",
+      "levels": [
+        7,
+        9
+      ],
+      "slots": [
+        "bell",
+        "SpireSquid",
+        "ScatterCrab",
+        "EchoPearl",
+        "LensLimpet",
+        "SquableSnail",
+        "Stopper",
+        "skimskate",
+        "bigsquid",
+        "Horseshoe"
+      ],
+      "ids": [
+        9,
+        41,
+        4,
+        86,
+        96,
+        1,
+        94,
+        17,
+        7,
+        42
+      ],
+      "chunks": [
+        1634,
+        1635,
+        1636,
+        1665,
+        1666,
+        1667,
+        1668,
+        1697,
+        1698,
+        1699,
+        1700,
+        1729,
+        1730,
+        1731,
+        1732,
+        1761,
+        1762,
+        1763,
+        1764
+      ],
+      "alias": null
+    },
+    {
+      "id": 38,
+      "label": "Sunken Works · 4",
+      "levels": [
+        8,
+        10
+      ],
+      "slots": [
+        "skimskate",
+        "Shieldshoe",
+        "SpireSquid",
+        "skimray",
+        "SquableSnail",
+        "Rootwake",
+        "SuiteClaw",
+        "bigsquid",
+        "SiltSkorp",
+        "MoonVeil"
+      ],
+      "ids": [
+        17,
+        43,
+        41,
+        18,
+        1,
+        88,
+        85,
+        7,
+        44,
+        82
+      ],
+      "chunks": [
+        1645,
+        1646,
+        1677,
+        1678,
+        1709,
+        1710
+      ],
+      "alias": null
+    },
+    {
+      "id": 39,
+      "label": "Rootheart · 1",
+      "levels": [
+        9,
+        10
+      ],
+      "slots": [
+        "hedge",
+        "DewBud",
+        "Twiglet",
+        "NibWeevil",
+        "Staglet",
+        "wiggleworm",
+        "MossMole",
+        "Rollip",
+        "Syrupip",
+        "suculent"
+      ],
+      "ids": [
+        12,
+        35,
+        72,
+        32,
+        66,
+        15,
+        39,
+        70,
+        64,
+        25
+      ],
+      "chunks": [
+        871,
+        872,
+        873,
+        874,
+        903,
+        904,
+        905,
+        906,
+        935,
+        936,
+        937,
+        938,
+        967,
+        968,
+        969,
+        970,
+        1000,
+        1001,
+        1002
+      ],
+      "alias": null
+    },
+    {
+      "id": 40,
+      "label": "Rootheart · 2",
+      "levels": [
+        10,
+        12
+      ],
+      "slots": [
+        "Sporeling",
+        "NectarBloom",
+        "HuskWeevil",
+        "Puffpin",
+        "Inkcap",
+        "suculent",
+        "billow",
+        "DustBun",
+        "wiggleworm",
+        "Quillcap"
+      ],
+      "ids": [
+        37,
+        36,
+        33,
+        75,
+        77,
+        25,
+        19,
+        68,
+        15,
+        78
+      ],
+      "chunks": [
+        1128,
+        1129,
+        1160,
+        1161,
+        1192,
+        1193,
+        1224,
+        1225,
+        1256,
+        1257,
+        1288,
+        1289,
+        1320,
+        1321,
+        1352,
+        1353,
+        1384,
+        1385,
+        1416,
+        1417,
+        1448,
+        1449,
+        1480,
+        1481
+      ],
+      "alias": null
+    },
+    {
+      "id": 41,
+      "label": "Rootheart · 3",
+      "levels": [
+        11,
+        13
+      ],
+      "slots": [
+        "SaplingSage",
+        "SporeKeeper",
+        "Forktwig",
+        "VelvetBee",
+        "cactus",
+        "NectarBloom",
+        "ChimeSeed",
+        "Poofball",
+        "HoneyPot",
+        "waggleworm"
+      ],
+      "ids": [
+        60,
+        38,
+        73,
+        69,
+        26,
+        36,
+        56,
+        76,
+        65,
+        16
+      ],
+      "chunks": [
+        1608,
+        1609,
+        1639,
+        1640,
+        1641,
+        1642,
+        1671,
+        1672,
+        1673,
+        1674,
+        1703,
+        1704,
+        1705,
+        1706,
+        1735,
+        1736,
+        1737,
+        1738,
+        1767,
+        1768,
+        1769,
+        1770
+      ],
+      "alias": null
+    },
+    {
+      "id": 42,
+      "label": "Rootheart · 4",
+      "levels": [
+        12,
+        14
+      ],
+      "slots": [
+        "flickerfly",
+        "ChimeSeed",
+        "BoughBell",
+        "MatchTwig",
+        "flitfly",
+        "SootDot",
+        "howl",
+        "GroveKeeper",
+        "GlowDiode",
+        "Coilbug"
+      ],
+      "ids": [
+        27,
+        56,
+        57,
+        123,
+        28,
+        121,
+        20,
+        61,
+        114,
+        113
+      ],
+      "chunks": [
+        1649,
+        1650,
+        1681,
+        1682,
+        1713,
+        1714
+      ],
+      "alias": null
+    },
+    {
+      "id": 43,
+      "label": "Reliquary · 1",
+      "levels": [
+        15,
+        16
+      ],
+      "slots": [
+        "Platefin",
+        "rock",
+        "SunSpeck",
+        "FernPrint",
+        "FernPrint",
+        "skull",
+        "Flintling",
+        "TriloBit",
+        "AncientJaw",
+        "waggleworm"
+      ],
+      "ids": [
+        46,
+        14,
+        105,
+        107,
+        107,
+        30,
+        51,
+        103,
+        47,
+        16
+      ],
+      "chunks": [
+        908,
+        909,
+        910,
+        911,
+        912,
+        940,
+        941,
+        942,
+        943,
+        944,
+        972,
+        973,
+        974,
+        975,
+        976,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008
+      ],
+      "alias": null
+    },
+    {
+      "id": 44,
+      "label": "Reliquary · 2",
+      "levels": [
+        16,
+        17
+      ],
+      "slots": [
+        "Flintling",
+        "ShardWisp",
+        "Pyrite",
+        "ReefReaper",
+        "skull",
+        "CinderCocoon",
+        "Garnip",
+        "AncientJaw",
+        "Chiplet",
+        "Filing"
+      ],
+      "ids": [
+        51,
+        58,
+        112,
+        45,
+        30,
+        49,
+        98,
+        47,
+        92,
+        108
+      ],
+      "chunks": [
+        881,
+        882,
+        883,
+        884,
+        913,
+        914,
+        915,
+        916,
+        945,
+        946,
+        947,
+        948,
+        977,
+        978,
+        979,
+        980,
+        1009,
+        1010,
+        1011,
+        1012
+      ],
+      "alias": null
+    },
+    {
+      "id": 45,
+      "label": "Reliquary · 3",
+      "levels": [
+        17,
+        19
+      ],
+      "slots": [
+        "ShardWisp",
+        "DialTone",
+        "skull",
+        "zap",
+        "FossilBloom",
+        "WinkTile",
+        "ardu",
+        "StarCut",
+        "dragon",
+        "TimeFly"
+      ],
+      "ids": [
+        58,
+        115,
+        30,
+        24,
+        62,
+        97,
+        31,
+        102,
+        29,
+        106
+      ],
+      "chunks": [
+        1229,
+        1230,
+        1260,
+        1261,
+        1262,
+        1263,
+        1292,
+        1293,
+        1294,
+        1295,
+        1324,
+        1325,
+        1326,
+        1327,
+        1356,
+        1357,
+        1358,
+        1359,
+        1388,
+        1389,
+        1390,
+        1391
+      ],
+      "alias": null
+    },
+    {
+      "id": 46,
+      "label": "Reliquary · 4",
+      "levels": [
+        18,
+        20
+      ],
+      "slots": [
+        "GeodeGuard",
+        "OrbitRelic",
+        "Reliquary",
+        "ardu",
+        "FossilBloom",
+        "PrismPeep",
+        "Amethistle",
+        "OpalEye",
+        "dragon",
+        "JadeBud"
+      ],
+      "ids": [
+        52,
+        63,
+        59,
+        31,
+        62,
+        93,
+        100,
+        99,
+        29,
+        101
+      ],
+      "chunks": [
+        1266,
+        1267,
+        1298,
+        1299,
+        1330,
+        1331
+      ],
+      "alias": null
+    },
+    {
+      "id": 47,
+      "label": "Tideway",
+      "levels": [
+        20,
+        22
+      ],
+      "slots": [
+        "bigsquid",
+        "SpireSquid",
+        "ReefReaper",
+        "BiggestSquid",
+        "Shieldshoe",
+        "ScatterCrab",
+        "skimray",
+        "Vaultbug",
+        "ShatterCrab",
+        "AncientJaw"
+      ],
+      "ids": [
+        7,
+        41,
+        45,
+        8,
+        43,
+        4,
+        18,
+        90,
+        5,
+        47
+      ],
+      "chunks": [
+        1485,
+        1486,
+        1487,
+        1488,
+        1516,
+        1517,
+        1518,
+        1519,
+        1520,
+        1521,
+        1548,
+        1549,
+        1550,
+        1551,
+        1552,
+        1553,
+        1580,
+        1581,
+        1582,
+        1583,
+        1584,
+        1585
+      ],
+      "alias": null
+    },
+    {
+      "id": 48,
+      "label": "Quartz Cut",
+      "levels": [
+        21,
+        23
+      ],
+      "slots": [
+        "CinderCocoon",
+        "GeodeGuard",
+        "ShardWisp",
+        "zap",
+        "FurnaceBeetle",
+        "Flintling",
+        "IronFuzz",
+        "NorthPin",
+        "PolePair",
+        "TearDrop"
+      ],
+      "ids": [
+        49,
+        52,
+        58,
+        24,
+        50,
+        51,
+        109,
+        111,
+        110,
+        95
+      ],
+      "chunks": [
+        1458,
+        1459,
+        1460,
+        1461,
+        1490,
+        1491,
+        1492,
+        1493,
+        1522,
+        1523,
+        1524,
+        1525,
+        1554,
+        1555,
+        1556,
+        1557,
+        1586,
+        1588,
+        1589
+      ],
+      "alias": null
+    },
+    {
+      "id": 49,
+      "label": "Windward Shoals",
+      "levels": [
+        20,
+        22
+      ],
+      "slots": [
+        "billow",
+        "KiteTail",
+        "skimray",
+        "Twizzle",
+        "BiggestSquid",
+        "howl",
+        "GustTuft",
+        "skimskate",
+        "Whiff",
+        "ScrambleSnail"
+      ],
+      "ids": [
+        19,
+        127,
+        18,
+        126,
+        8,
+        20,
+        54,
+        17,
+        125,
+        2
+      ],
+      "chunks": [
+        424,
+        425,
+        456,
+        457,
+        488,
+        489,
+        520,
+        521
+      ],
+      "alias": null
+    },
+    {
+      "id": 50,
+      "label": "Briar Isle",
+      "levels": [
+        21,
+        23
+      ],
+      "slots": [
+        "cactus",
+        "GranaryWeevil",
+        "SporeKeeper",
+        "GroveKeeper",
+        "suculent",
+        "BoughBell",
+        "HoneyPot",
+        "SporeKing",
+        "Lockpill",
+        "Barkeft"
+      ],
+      "ids": [
+        26,
+        34,
+        38,
+        61,
+        25,
+        57,
+        65,
+        80,
+        71,
+        74
+      ],
+      "chunks": [
+        328,
+        329,
+        330,
+        360,
+        361,
+        362,
+        392,
+        393,
+        394
+      ],
+      "alias": null
+    },
+    {
+      "id": 51,
+      "label": "Gull Island",
+      "levels": [
+        20,
+        22
+      ],
+      "slots": [
+        "billow",
+        "howl",
+        "GustTuft",
+        "Thimble",
+        "Tuftling",
+        "KeyCurl",
+        "BoughBell",
+        "flitfly",
+        "ScrambleSnail",
+        "zip"
+      ],
+      "ids": [
+        19,
+        20,
+        54,
+        117,
+        53,
+        118,
+        57,
+        28,
+        2,
+        23
+      ],
+      "chunks": [
+        427,
+        428,
+        459,
+        460,
+        461,
+        491,
+        492,
+        493
+      ],
+      "alias": null
+    },
+    {
+      "id": 52,
+      "label": "Crown Reef",
+      "levels": [
+        22,
+        24
+      ],
+      "slots": [
+        "Shieldshoe",
+        "ShatterCrab",
+        "AncientJaw",
+        "ReefReaper",
+        "BiggestSquid",
+        "Shieldshoe",
+        "Platefin",
+        "dragon",
+        "CrownTwig",
+        "Reliquary"
+      ],
+      "ids": [
+        43,
+        5,
+        47,
+        45,
+        8,
+        43,
+        46,
+        29,
+        79,
+        59
+      ],
+      "chunks": [
+        331,
+        332,
+        363,
+        364,
+        365,
+        395,
+        396,
+        397
+      ],
+      "alias": null
+    },
+    {
+      "id": 53,
+      "label": "Wreck Cove",
+      "levels": [
+        21,
+        23
+      ],
+      "slots": [
+        "ScatterCrab",
+        "Snuffer",
+        "bigsquid",
+        "ShatterCrab",
+        "Dripwick",
+        "BiggestSquid",
+        "item2",
+        "ShadeMoth",
+        "Wicklet",
+        "zap"
+      ],
+      "ids": [
+        4,
+        124,
+        7,
+        5,
+        120,
+        8,
+        22,
+        122,
+        119,
+        24
+      ],
+      "chunks": [
+        326,
+        327,
+        357,
+        358,
+        359,
+        389,
+        390,
+        391,
+        421,
+        422,
+        423,
+        453,
+        454,
+        455,
+        486
+      ],
+      "alias": null
+    },
+    {
+      "id": 54,
+      "label": "Starfall Crater",
+      "levels": [
+        23,
+        24
+      ],
+      "slots": [
+        "skull",
+        "ShardWisp",
+        "OrbitRelic",
+        "ardu",
+        "GeodeGuard",
+        "Reliquary",
+        "dragon",
+        "OrbitRelic",
+        "FurnaceBeetle",
+        "FossilBloom"
+      ],
+      "ids": [
+        30,
+        58,
+        63,
+        31,
+        52,
+        59,
+        29,
+        63,
+        50,
+        62
+      ],
+      "chunks": [
+        334,
+        335,
+        366,
+        367,
+        368,
+        398,
+        399,
+        400,
+        430,
+        431,
+        432,
+        462,
+        463,
+        464,
+        494,
+        495,
+        496
+      ],
+      "alias": null
+    }
+  ],
+  "guide": {
+    "Starter Town": [
+      [
+        "SquibbleSnail",
+        "Dandelion",
+        75
+      ],
+      [
+        "SkitterCrab",
+        "Acorn",
+        75
+      ],
+      [
+        "squid",
+        "Sponge",
+        75
+      ],
+      [
+        "SquibbleSnail",
+        "Dandelion",
+        75
+      ],
+      [
+        "SkitterCrab",
+        "Acorn",
+        75
+      ],
+      [
+        "squid",
+        "Sponge",
+        75
+      ],
+      [
+        "bell",
+        "Bell",
+        75
+      ],
+      [
+        "ember",
+        "Bell",
+        50
+      ],
+      [
+        "hedge",
+        "Dandelion",
+        50
+      ],
+      [
+        "cloud",
+        "Dandelion",
+        50
+      ]
+    ],
+    "Shellstone Bay": [
+      [
+        "Conelet",
+        "Sponge",
+        75
+      ],
+      [
+        "Horseshoe",
+        "Sponge",
+        75
+      ],
+      [
+        "Conelet",
+        "Sponge",
+        75
+      ],
+      [
+        "Horseshoe",
+        "Sponge",
+        75
+      ],
+      [
+        "SkitterCrab",
+        "Acorn",
+        75
+      ],
+      [
+        "SiltSkorp",
+        "Sponge",
+        75
+      ],
+      [
+        "SpireSquid",
+        "Sponge",
+        50
+      ],
+      [
+        "Shieldshoe",
+        "Acorn",
+        50
+      ],
+      [
+        "EchoPearl",
+        "Bell",
+        50
+      ],
+      [
+        "BorerBit",
+        "Sponge",
+        50
+      ]
+    ],
+    "Huskfield Village": [
+      [
+        "NibWeevil",
+        "Dandelion",
+        75
+      ],
+      [
+        "MossMole",
+        "Acorn",
+        50
+      ],
+      [
+        "NibWeevil",
+        "Dandelion",
+        75
+      ],
+      [
+        "MossMole",
+        "Acorn",
+        50
+      ],
+      [
+        "HuskWeevil",
+        "Dandelion",
+        50
+      ],
+      [
+        "GranaryWeevil",
+        "Dandelion",
+        50
+      ],
+      [
+        "hedge",
+        "Dandelion",
+        50
+      ],
+      [
+        "Syrupip",
+        "Dandelion",
+        50
+      ],
+      [
+        "rock",
+        "Acorn",
+        50
+      ],
+      [
+        "bell",
+        "Bell",
+        75
+      ]
+    ],
+    "Dewcap Grove": [
+      [
+        "DewBud",
+        "Dandelion",
+        75
+      ],
+      [
+        "DewBud",
+        "Dandelion",
+        75
+      ],
+      [
+        "Sporeling",
+        "Dandelion",
+        75
+      ],
+      [
+        "SaplingSage",
+        "Dandelion",
+        75
+      ],
+      [
+        "NectarBloom",
+        "Dandelion",
+        50
+      ],
+      [
+        "SporeKeeper",
+        "Dandelion",
+        50
+      ],
+      [
+        "GroveKeeper",
+        "Acorn",
+        50
+      ],
+      [
+        "Inkcap",
+        "Dandelion",
+        50
+      ],
+      [
+        "squid",
+        "Sponge",
+        75
+      ],
+      [
+        "bell",
+        "Bell",
+        75
+      ]
+    ],
+    "Market City": [
+      [
+        "StaticMite",
+        "Sponge",
+        50
+      ],
+      [
+        "cuircuit",
+        "Sponge",
+        50
+      ],
+      [
+        "StaticMite",
+        "Sponge",
+        50
+      ],
+      [
+        "cuircuit",
+        "Sponge",
+        50
+      ],
+      [
+        "ChimeSeed",
+        "Bell",
+        75
+      ],
+      [
+        "Tuftling",
+        "Dandelion",
+        75
+      ],
+      [
+        "GustTuft",
+        "Dandelion",
+        50
+      ],
+      [
+        "zap",
+        "Sponge",
+        50
+      ],
+      [
+        "BoughBell",
+        "Bell",
+        50
+      ],
+      [
+        "Whiff",
+        "Dandelion",
+        50
+      ]
+    ],
+    "Crystal Cavern": [
+      [
+        "CoalGrub",
+        "Bell",
+        75
+      ],
+      [
+        "Flintling",
+        "Acorn",
+        75
+      ],
+      [
+        "CoalGrub",
+        "Bell",
+        75
+      ],
+      [
+        "Flintling",
+        "Acorn",
+        75
+      ],
+      [
+        "CinderCocoon",
+        "Bell",
+        50
+      ],
+      [
+        "GeodeGuard",
+        "Acorn",
+        50
+      ],
+      [
+        "FurnaceBeetle",
+        "Bell",
+        50
+      ],
+      [
+        "Chiplet",
+        "Sponge",
+        50
+      ],
+      [
+        "Filing",
+        "Acorn",
+        50
+      ],
+      [
+        "flickerfly",
+        "Bell",
+        50
+      ]
+    ],
+    "Fossil Grotto": [
+      [
+        "ShardWisp",
+        "Bell",
+        75
+      ],
+      [
+        "FossilBloom",
+        "Acorn",
+        75
+      ],
+      [
+        "ShardWisp",
+        "Bell",
+        75
+      ],
+      [
+        "FossilBloom",
+        "Acorn",
+        75
+      ],
+      [
+        "Platefin",
+        "Sponge",
+        50
+      ],
+      [
+        "ReefReaper",
+        "Sponge",
+        50
+      ],
+      [
+        "AncientJaw",
+        "Sponge",
+        50
+      ],
+      [
+        "Reliquary",
+        "Bell",
+        50
+      ],
+      [
+        "OrbitRelic",
+        "Acorn",
+        50
+      ],
+      [
+        "SunSpeck",
+        "Bell",
+        50
+      ]
+    ]
+  },
+  "stage": [
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl",
+      "Honeycomb"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl",
+      "Honeycomb",
+      "Mushroom",
+      "Moonbloom"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl",
+      "Honeycomb",
+      "Mushroom",
+      "Moonbloom",
+      "Battery"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl",
+      "Honeycomb",
+      "Mushroom",
+      "Moonbloom",
+      "Battery",
+      "Quartz",
+      "Old Seed"
+    ],
+    [
+      "Dandelion",
+      "Acorn",
+      "Sponge",
+      "Bell",
+      "Sap",
+      "Pearl",
+      "Honeycomb",
+      "Mushroom",
+      "Moonbloom",
+      "Battery",
+      "Quartz",
+      "Old Seed",
+      "Tooth",
+      "Scale"
+    ]
+  ],
+  "fields": [
+    {
+      "site": "Starter Pond",
+      "lure": "Sponge",
+      "visitors": [
+        "squid",
+        "SkitterCrab",
+        "rock",
+        "Barkeft"
+      ]
+    },
+    {
+      "site": "Shellstone Jetty",
+      "lure": "Sponge",
+      "visitors": [
+        "Conelet",
+        "skimskate",
+        "Horseshoe",
+        "SaltSkip"
+      ]
+    },
+    {
+      "site": "Shellstone Jetty",
+      "lure": "Pearl",
+      "visitors": [
+        "GlassGill",
+        "SpireSquid",
+        "OpalEye"
+      ]
+    },
+    {
+      "site": "Reed Pool",
+      "lure": "Sponge",
+      "visitors": [
+        "BorerBit",
+        "skimskate",
+        "Knotkin"
+      ]
+    },
+    {
+      "site": "Reed Pool",
+      "lure": "Sap",
+      "visitors": [
+        "Conelet",
+        "JadeBud"
+      ]
+    },
+    {
+      "site": "Market Canal",
+      "lure": "Sponge",
+      "visitors": [
+        "rock",
+        "GlassGill",
+        "Conelet"
+      ]
+    },
+    {
+      "site": "Market Canal",
+      "lure": "Battery",
+      "visitors": [
+        "zap",
+        "Platefin"
+      ]
+    },
+    {
+      "site": "Sheltered Inlet",
+      "lure": "Pearl",
+      "visitors": [
+        "skimray",
+        "SpireSquid"
+      ]
+    },
+    {
+      "site": "Sheltered Inlet",
+      "lure": "Tooth",
+      "visitors": [
+        "AncientJaw"
+      ]
+    },
+    {
+      "site": "Underground Lake",
+      "lure": "Sponge",
+      "visitors": [
+        "squid",
+        "skimskate",
+        "skimray"
+      ]
+    },
+    {
+      "site": "Underground Lake",
+      "lure": "Scale",
+      "visitors": [
+        "Amethistle",
+        "StarCut"
+      ]
+    },
+    {
+      "site": "Shellstone Bay · Tide Fossil",
+      "lure": "Sponge",
+      "visitors": [
+        "Rollip",
+        "LensLimpet",
+        "Stopper"
+      ]
+    },
+    {
+      "site": "Orchard Hills · Exposed Roots",
+      "lure": "Acorn",
+      "visitors": [
+        "Twiglet",
+        "skull",
+        "KiteTail"
+      ]
+    },
+    {
+      "site": "Market City · Buried Workshop",
+      "lure": "Battery",
+      "visitors": [
+        "Coilbug",
+        "GlowDiode",
+        "DialTone"
+      ]
+    },
+    {
+      "site": "Crystal Cavern · Ancient Strata",
+      "lure": "Quartz",
+      "visitors": [
+        "Garnip",
+        "NorthPin",
+        "KeyCurl"
+      ]
+    },
+    {
+      "site": "Fossil Grotto · Ammonite Bed",
+      "lure": "Tooth",
+      "visitors": [
+        "SootDot",
+        "MatchTwig",
+        "Snuffer"
+      ]
+    }
+  ],
+  "shop": {
+    "Tonic": 5,
+    "Salve": 10,
+    "Elixir": 20,
+    "Bell": 5,
+    "Sponge": 5,
+    "Dandelion": 5,
+    "Acorn": 5
+  },
+  "currentShop": {
+    "Tonic": 10,
+    "Salve": 20,
+    "Elixir": 35,
+    "Bell · Crude": 10,
+    "Bell · Fine": 25,
+    "Bell · Pure": 50,
+    "Dandelion · Crude": 10,
+    "Dandelion · Fine": 25
+  },
+  "cash": [
+    20,
+    30,
+    60
+  ],
+  "rooms": [
+    "Tonic ×2",
+    "Salve",
+    "Elixir",
+    "Old Seed + Brush",
+    "Scale + Hook",
+    "Moonbloom"
+  ],
+  "chestRows": {
+    "fitter-ada": 0,
+    "mate-lin": 2,
+    "deckhand-ari": 4,
+    "keeper-len": 5,
+    "picker-moss": 7,
+    "ranger-gil": 8,
+    "forager-nel": 9,
+    "ranger-eda": 11,
+    "scribe-ren": 12,
+    "surveyor-bo": 14,
+    "monk-teo": 16,
+    "curator-lux": 17
+  },
+  "ids": {
+    "wind_p2": 48,
+    "wind_p5": 49,
+    "boats_p4": 50,
+    "orchard_p6": 51,
+    "presses": 52,
+    "ford_p9": 53,
+    "ford_p11": 54,
+    "roots_p10": 55,
+    "thread_p12": 56,
+    "thread_p14": 57,
+    "bud_p15": 58,
+    "bud_p16": 59,
+    "voice_p17": 60,
+    "echo_pearl": 61,
+    "stars_p18": 62,
+    "return_p19": 63,
+    "return_p0": 64,
+    "clinic_best": 65,
+    "wheel_best": 66,
+    "herbs_best": 67,
+    "vine_best": 68,
+    "cargo_best": 69,
+    "moon_best": 70,
+    "b3": 71,
+    "b4": 72,
+    "b0": 73,
+    "b1": 74,
+    "b2": 75,
+    "p20": 76,
+    "p21": 77,
+    "p22": 78,
+    "p23": 79,
+    "p24": 80,
+    "p25": 81,
+    "orchardpost_asked": 82,
+    "orchardpost_met": 83,
+    "orchardpost_paid": 84,
+    "infirmary_asked": 85,
+    "infirmary_paid": 86,
+    "lantern_asked": 87,
+    "lantern_paid": 88,
+    "etching_asked": 89,
+    "etching_met": 90,
+    "etching_paid": 91,
+    "gulls_asked": 92,
+    "gulls_met": 93,
+    "gulls_paid": 94,
+    "moonwater_asked": 95,
+    "moonwater_paid": 96,
+    "preserves_asked": 97,
+    "preserves_paid": 98,
+    "dusk_asked": 99,
+    "dusk_paid": 100,
+    "net_sent": 101,
+    "net_paid": 102,
+    "spores_sent": 103,
+    "spores_paid": 104,
+    "bell_paid": 105,
+    "seed_paid": 106,
+    "ciderglass_lure": 107,
+    "ciderglass_claimed": 108,
+    "harborlight_lure": 109,
+    "harborlight_claimed": 110,
+    "sprouts": 111,
+    "nightbloom_lure": 112,
+    "nightbloom_claimed": 113,
+    "bellsong_lure": 114,
+    "bellsong_claimed": 115,
+    "club_clinic": 116,
+    "club_wheel": 117,
+    "club_herbs": 118,
+    "club_vine": 119,
+    "club_cargo": 120,
+    "club_moon": 121,
+    "club_pantry": 122,
+    "club_rare": 123,
+    "club_echoes": 124,
+    "club_haven": 125,
+    "club_isles": 126,
+    "stamp_trail": 127,
+    "stamp_shellstone": 128,
+    "stamp_huskfield": 129,
+    "stamp_dewcap": 130,
+    "stamp_market": 131,
+    "stamp_crystal": 132,
+    "stamp_grotto": 133,
+    "master_claim_bosun-lee": 134,
+    "master_claim_scout-nori": 135,
+    "master_claim_captain-finn": 136,
+    "master_claim_warden-bri": 137,
+    "master_claim_keeper-maeve": 138,
+    "master_claim_scout-paz": 139,
+    "master_claim_oracle-fay": 140,
+    "master_claim_crown-sage": 141,
+    "rematch_claim_trail": 142,
+    "rematch_claim_shellstone": 143,
+    "rematch_claim_huskfield": 144,
+    "rematch_claim_dewcap": 145,
+    "rematch_claim_market": 146,
+    "rematch_claim_crystal": 147,
+    "rematch_claim_grotto": 148,
+    "compass": 149,
+    "feather": 150,
+    "petrified_seed": 151,
+    "ancient_fang": 152,
+    "forgotten_idol": 153,
+    "pocketwatch": 154,
+    "rod": 155,
+    "ancient_hook": 156,
+    "starter_low": 157,
+    "starter_high": 158,
+    "kept_old_seed": 159,
+    "kept_moonbloom": 160,
+    "kept_scale": 161
+  },
+  "chests": {
+    "r0": 28,
+    "r1": 29,
+    "r2": 30,
+    "r3": 31,
+    "r4": 32,
+    "r5": 33
+  },
+  "quests": [
+    {
+      "code": "starter",
+      "name": "First companion",
+      "kind": "Story",
+      "reward": "Level 3 companion",
+      "steps": [
+        {
+          "key": "flag_gift",
+          "label": "Guide gives first lure",
+          "type": "Saved",
+          "id": 1
+        },
+        {
+          "key": "flag_started",
+          "label": "Choose starter",
+          "type": "Saved",
+          "id": 3
+        }
+      ],
+      "note": "Both events already write flags.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "wind",
+      "name": "The long way west",
+      "kind": "Story",
+      "reward": "Bay route stamp",
+      "steps": [
+        {
+          "key": "wind_p2",
+          "label": "Scout Nellie",
+          "type": "New"
+        },
+        {
+          "key": "wind_p5",
+          "label": "Pella",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "starter"
+      ],
+      "award": null
+    },
+    {
+      "code": "boats",
+      "name": "Bring them home",
+      "kind": "Story",
+      "reward": "Signal Bell",
+      "steps": [
+        {
+          "key": "boats_p4",
+          "label": "Keeper Bram",
+          "type": "New"
+        },
+        {
+          "key": "flag_signal_bell",
+          "label": "Ring Signal Bell",
+          "type": "Saved",
+          "id": 20
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "wind"
+      ],
+      "award": null
+    },
+    {
+      "code": "orchard",
+      "name": "Room for the harvest",
+      "kind": "Story",
+      "reward": "Amber Apple",
+      "steps": [
+        {
+          "key": "orchard_p6",
+          "label": "Presser Gil",
+          "type": "New"
+        },
+        {
+          "key": "presses",
+          "label": "Restore both presses",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "boats"
+      ],
+      "award": null
+    },
+    {
+      "code": "ford",
+      "name": "A dry crossing",
+      "kind": "Story",
+      "reward": "River route stamp",
+      "steps": [
+        {
+          "key": "ford_p9",
+          "label": "Ferryman Odo",
+          "type": "New"
+        },
+        {
+          "key": "ford_p11",
+          "label": "Miri",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "orchard"
+      ],
+      "award": null
+    },
+    {
+      "code": "roots",
+      "name": "Wake the grove",
+      "kind": "Story",
+      "reward": "Heartseed",
+      "steps": [
+        {
+          "key": "roots_p10",
+          "label": "Mycologist Lin",
+          "type": "New"
+        },
+        {
+          "key": "flag_heartseed",
+          "label": "Recover Heartseed",
+          "type": "Saved",
+          "id": 21
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "ford"
+      ],
+      "award": null
+    },
+    {
+      "code": "thread",
+      "name": "A bridge to market",
+      "kind": "Story",
+      "reward": "Market route stamp",
+      "steps": [
+        {
+          "key": "thread_p12",
+          "label": "Rope maker Val",
+          "type": "New"
+        },
+        {
+          "key": "thread_p14",
+          "label": "Tess the tailor",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "roots"
+      ],
+      "award": null
+    },
+    {
+      "code": "bud",
+      "name": "Old roots",
+      "kind": "Story",
+      "reward": "Old Seed at chest, stamp at club",
+      "steps": [
+        {
+          "key": "bud_p15",
+          "label": "Gardener Sen",
+          "type": "New"
+        },
+        {
+          "key": "r3",
+          "label": "Seed bank · Moss Hollow",
+          "type": "Chest"
+        },
+        {
+          "key": "bud_p16",
+          "label": "Lapidary Bo",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "thread"
+      ],
+      "award": null
+    },
+    {
+      "code": "voice",
+      "name": "Across the cliff",
+      "kind": "Story",
+      "reward": "Echo Pearl",
+      "steps": [
+        {
+          "key": "voice_p17",
+          "label": "Climber Ada",
+          "type": "New"
+        },
+        {
+          "key": "echo_pearl",
+          "label": "Recover Echo Pearl",
+          "type": "New"
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "bud"
+      ],
+      "award": null
+    },
+    {
+      "code": "stars",
+      "name": "Set the sky turning",
+      "kind": "Story",
+      "reward": "Orrery",
+      "steps": [
+        {
+          "key": "stars_p18",
+          "label": "Fossil guide Pax",
+          "type": "New"
+        },
+        {
+          "key": "flag_reliquary_complete",
+          "label": "Align Orrery",
+          "type": "Saved",
+          "id": 10
+        }
+      ],
+      "note": "Follow chapter order. Credit a cleared room on arrival.",
+      "needs": "Script",
+      "requires": [
+        "voice"
+      ],
+      "award": null
+    },
+    {
+      "code": "return",
+      "name": "The field report",
+      "kind": "Story",
+      "reward": "Orchard expedition badge",
+      "steps": [
+        {
+          "key": "return_p19",
+          "label": "Bridge tender Fay",
+          "type": "New"
+        },
+        {
+          "key": "return_p0",
+          "label": "Gran Dot with a member of the starter family",
+          "type": "New"
+        }
+      ],
+      "note": "Read the starter family at Gran Dot. Count evolved or regathered members in the party.",
+      "needs": "Event",
+      "requires": [
+        "stars"
+      ],
+      "award": null
+    },
+    {
+      "code": "clinic",
+      "name": "First aid drill",
+      "kind": "Challenges",
+      "reward": "Swift Steps",
+      "steps": [
+        {
+          "key": "clinic_best",
+          "label": "Pass in Field clinic · Meadow",
+          "type": "New"
+        }
+      ],
+      "note": "Measure moves ≤ 10 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 116
+    },
+    {
+      "code": "wheel",
+      "name": "Five good pushes",
+      "kind": "Challenges",
+      "reward": "Millwright",
+      "steps": [
+        {
+          "key": "wheel_best",
+          "label": "Pass in Mill shed · River Forks",
+          "type": "New"
+        }
+      ],
+      "note": "Measure pushes ≤ 5 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 117
+    },
+    {
+      "code": "herbs",
+      "name": "Careful picking",
+      "kind": "Challenges",
+      "reward": "Green Thumb",
+      "steps": [
+        {
+          "key": "herbs_best",
+          "label": "Pass in Herbalist’s hut · High Woods",
+          "type": "New"
+        }
+      ],
+      "note": "Measure errors ≤ 0 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 118
+    },
+    {
+      "code": "vine",
+      "name": "Thread the vines",
+      "kind": "Challenges",
+      "reward": "Root Runner",
+      "steps": [
+        {
+          "key": "vine_best",
+          "label": "Pass in Seed bank · Moss Hollow",
+          "type": "New"
+        }
+      ],
+      "note": "Measure swaps ≤ 3 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 119
+    },
+    {
+      "code": "cargo",
+      "name": "A steady hand",
+      "kind": "Challenges",
+      "reward": "Dockmaster",
+      "steps": [
+        {
+          "key": "cargo_best",
+          "label": "Pass in Salvage hold · Wreck Cove",
+          "type": "New"
+        }
+      ],
+      "note": "Measure pushes ≤ 6 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 120
+    },
+    {
+      "code": "moon",
+      "name": "Short orbit",
+      "kind": "Challenges",
+      "reward": "Moon Walker",
+      "steps": [
+        {
+          "key": "moon_best",
+          "label": "Pass in Moon garden · Starfall Crater",
+          "type": "New"
+        }
+      ],
+      "note": "Measure warps ≤ 8 per attempt. Save success only. Opening the chest alone is insufficient.",
+      "needs": "Counter",
+      "requires": [],
+      "award": 121
+    },
+    {
+      "code": "pantry",
+      "name": "Medicine run",
+      "kind": "Challenges",
+      "reward": "Field Medic",
+      "steps": [
+        {
+          "key": "r0",
+          "label": "Field clinic · Meadow",
+          "type": "Chest"
+        },
+        {
+          "key": "r1",
+          "label": "Mill shed · River Forks",
+          "type": "Chest"
+        },
+        {
+          "key": "r2",
+          "label": "Herbalist’s hut · High Woods",
+          "type": "Chest"
+        }
+      ],
+      "note": "All required, any order. Derive completion from the set.",
+      "needs": "Script",
+      "requires": [],
+      "award": 122
+    },
+    {
+      "code": "rare",
+      "name": "Lure collector",
+      "kind": "Challenges",
+      "reward": "Rare Finds",
+      "steps": [
+        {
+          "key": "r3",
+          "label": "Seed bank · Moss Hollow",
+          "type": "Chest"
+        },
+        {
+          "key": "r4",
+          "label": "Salvage hold · Wreck Cove",
+          "type": "Chest"
+        },
+        {
+          "key": "r5",
+          "label": "Moon garden · Starfall Crater",
+          "type": "Chest"
+        }
+      ],
+      "note": "All required, any order. Derive completion from the set. Assumes each room chest awards its specified lure.",
+      "needs": "Script",
+      "requires": [],
+      "award": 123
+    },
+    {
+      "code": "echoes",
+      "name": "An ear for echoes",
+      "kind": "Challenges",
+      "reward": "Cellar Key",
+      "steps": [
+        {
+          "key": "b3",
+          "label": "Cider Cellar · Bonus",
+          "type": "New"
+        },
+        {
+          "key": "b4",
+          "label": "Echo Vault · Bonus",
+          "type": "New"
+        }
+      ],
+      "note": "All required, any order. Derive completion from the set.",
+      "needs": "Script",
+      "requires": [],
+      "award": 124
+    },
+    {
+      "code": "haven",
+      "name": "Habitat survey",
+      "kind": "Challenges",
+      "reward": "Habitat Keeper",
+      "steps": [
+        {
+          "key": "b0",
+          "label": "Sunken Works · Bonus",
+          "type": "New"
+        },
+        {
+          "key": "b1",
+          "label": "Rootheart · Bonus",
+          "type": "New"
+        },
+        {
+          "key": "b2",
+          "label": "Reliquary · Bonus",
+          "type": "New"
+        }
+      ],
+      "note": "All required, any order. Derive completion from the set.",
+      "needs": "Script",
+      "requires": [],
+      "award": 125
+    },
+    {
+      "code": "isles",
+      "name": "Six island voices",
+      "kind": "Challenges",
+      "reward": "Island Correspondent",
+      "steps": [
+        {
+          "key": "p20",
+          "label": "Birdwatcher Ivo",
+          "type": "New"
+        },
+        {
+          "key": "p21",
+          "label": "Diver Una",
+          "type": "New"
+        },
+        {
+          "key": "p22",
+          "label": "Hedge keeper Eli",
+          "type": "New"
+        },
+        {
+          "key": "p23",
+          "label": "Carver Pia",
+          "type": "New"
+        },
+        {
+          "key": "p24",
+          "label": "Rigger Moss",
+          "type": "New"
+        },
+        {
+          "key": "p25",
+          "label": "Star reader Soli",
+          "type": "New"
+        }
+      ],
+      "note": "Six distinct island conversations, any order. Each visit counts once.",
+      "needs": "Script",
+      "requires": [],
+      "award": 126
+    },
+    {
+      "code": "orchardpost",
+      "name": "A sticky seal",
+      "kind": "Favors",
+      "reward": "Sap lure",
+      "steps": [
+        {
+          "key": "orchardpost_asked",
+          "label": "Tobin",
+          "type": "New"
+        },
+        {
+          "key": "orchardpost_met",
+          "label": "Presser Gil",
+          "type": "New"
+        },
+        {
+          "key": "orchardpost_paid",
+          "label": "Give Sap lure successfully at Weaver May",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "infirmary",
+      "name": "The night shift",
+      "kind": "Favors",
+      "reward": "Mushroom lure",
+      "steps": [
+        {
+          "key": "infirmary_asked",
+          "label": "Medic Rue",
+          "type": "New"
+        },
+        {
+          "key": "r2",
+          "label": "Herbalist’s hut · High Woods",
+          "type": "Chest"
+        },
+        {
+          "key": "infirmary_paid",
+          "label": "Give Mushroom lure successfully at Miri",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "lantern",
+      "name": "A light for the shoals",
+      "kind": "Favors",
+      "reward": "Battery lure",
+      "steps": [
+        {
+          "key": "lantern_asked",
+          "label": "Diver Una",
+          "type": "New"
+        },
+        {
+          "key": "r4",
+          "label": "Salvage hold · Wreck Cove",
+          "type": "Chest"
+        },
+        {
+          "key": "lantern_paid",
+          "label": "Give Battery lure successfully at Rigger Moss",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "etching",
+      "name": "The missing pattern",
+      "kind": "Favors",
+      "reward": "Quartz lure",
+      "steps": [
+        {
+          "key": "etching_asked",
+          "label": "Carver Pia",
+          "type": "New"
+        },
+        {
+          "key": "etching_met",
+          "label": "Hedge keeper Eli",
+          "type": "New"
+        },
+        {
+          "key": "etching_paid",
+          "label": "Give Quartz lure successfully at Lapidary Bo",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "gulls",
+      "name": "One gull too many",
+      "kind": "Favors",
+      "reward": "Tooth lure",
+      "steps": [
+        {
+          "key": "gulls_asked",
+          "label": "Birdwatcher Ivo",
+          "type": "New"
+        },
+        {
+          "key": "gulls_met",
+          "label": "Pella",
+          "type": "New"
+        },
+        {
+          "key": "gulls_paid",
+          "label": "Give Tooth lure successfully at Ferryman Odo",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "moonwater",
+      "name": "A jar of moonlight",
+      "kind": "Favors",
+      "reward": "Moonbloom lure",
+      "steps": [
+        {
+          "key": "moonwater_asked",
+          "label": "Star reader Soli",
+          "type": "New"
+        },
+        {
+          "key": "r5",
+          "label": "Moon garden · Starfall Crater",
+          "type": "Chest"
+        },
+        {
+          "key": "moonwater_paid",
+          "label": "Give Moonbloom lure successfully at Kit Reed",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "preserves",
+      "name": "Winter stores",
+      "kind": "Favors",
+      "reward": "Honeycomb lure",
+      "steps": [
+        {
+          "key": "preserves_asked",
+          "label": "Weaver May",
+          "type": "New"
+        },
+        {
+          "key": "b3",
+          "label": "Cider Cellar · Bonus",
+          "type": "New"
+        },
+        {
+          "key": "preserves_paid",
+          "label": "Give Honeycomb lure successfully at Porter Gus",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "dusk",
+      "name": "The final chime",
+      "kind": "Favors",
+      "reward": "Scale lure",
+      "steps": [
+        {
+          "key": "dusk_asked",
+          "label": "Fossil guide Pax",
+          "type": "New"
+        },
+        {
+          "key": "b4",
+          "label": "Echo Vault · Bonus",
+          "type": "New"
+        },
+        {
+          "key": "dusk_paid",
+          "label": "Give Scale lure successfully at Climber Ada",
+          "type": "New"
+        }
+      ],
+      "note": "Allow earlier room clears. Keep the final visit pending if the bag is full.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "net",
+      "name": "A torn net",
+      "kind": "Errands",
+      "reward": "Pearl lure",
+      "steps": [
+        {
+          "key": "net_sent",
+          "label": "Collect delivery from Pella",
+          "type": "New"
+        },
+        {
+          "key": "net_paid",
+          "label": "Give Pearl lure successfully at Tess the tailor",
+          "type": "New"
+        }
+      ],
+      "note": "Only the successful handoff finishes this errand.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "spores",
+      "name": "A paper envelope",
+      "kind": "Errands",
+      "reward": "Honeycomb lure",
+      "steps": [
+        {
+          "key": "spores_sent",
+          "label": "Collect delivery from Kit Reed",
+          "type": "New"
+        },
+        {
+          "key": "spores_paid",
+          "label": "Give Honeycomb lure successfully at Miri",
+          "type": "New"
+        }
+      ],
+      "note": "Only the successful handoff finishes this errand.",
+      "needs": "Script",
+      "requires": [],
+      "award": null
+    },
+    {
+      "code": "bell",
+      "name": "Harbor watch",
+      "kind": "Errands",
+      "reward": "Tooth lure",
+      "steps": [
+        {
+          "key": "flag_signal_bell",
+          "label": "Dungeon milestone",
+          "type": "Saved",
+          "id": 20
+        },
+        {
+          "key": "bell_paid",
+          "label": "Give Tooth lure successfully at Keeper Bram",
+          "type": "New"
+        }
+      ],
+      "note": "Only the successful handoff finishes this errand.",
+      "needs": "Script",
+      "requires": [
+        "boats"
+      ],
+      "award": null
+    },
+    {
+      "code": "seed",
+      "name": "A new shoot",
+      "kind": "Errands",
+      "reward": "Quartz lure",
+      "steps": [
+        {
+          "key": "flag_heartseed",
+          "label": "Dungeon milestone",
+          "type": "Saved",
+          "id": 21
+        },
+        {
+          "key": "seed_paid",
+          "label": "Give Quartz lure successfully at Mycologist Lin",
+          "type": "New"
+        }
+      ],
+      "note": "Only the successful handoff finishes this errand.",
+      "needs": "Script",
+      "requires": [
+        "roots"
+      ],
+      "award": null
+    },
+    {
+      "code": "ciderglass",
+      "name": "The last drop",
+      "kind": "Companions",
+      "reward": "SugarGlass",
+      "steps": [
+        {
+          "key": "presses",
+          "label": "Restore cider presses",
+          "type": "New"
+        },
+        {
+          "key": "ciderglass_lure",
+          "label": "Receive Caramel lure",
+          "type": "New"
+        },
+        {
+          "key": "ciderglass_claimed",
+          "label": "Recruit SugarGlass at the ancient orchard hollow",
+          "type": "New"
+        }
+      ],
+      "note": "Offer Caramel once with A. Keep the lure on failure. Set the claim only after recruitment succeeds.",
+      "needs": "Event",
+      "requires": [
+        "orchard"
+      ],
+      "award": null
+    },
+    {
+      "code": "harborlight",
+      "name": "The wandering buoy",
+      "kind": "Companions",
+      "reward": "BuoyBud",
+      "steps": [
+        {
+          "key": "flag_signal_bell",
+          "label": "Restore lighthouse",
+          "type": "Saved",
+          "id": 20
+        },
+        {
+          "key": "harborlight_lure",
+          "label": "Receive Beacon lure",
+          "type": "New"
+        },
+        {
+          "key": "harborlight_claimed",
+          "label": "Recruit BuoyBud at the lighthouse overlook",
+          "type": "New"
+        }
+      ],
+      "note": "Assumes ringing the bell restores the light. Offer Beacon once with A. Keep the lure on failure. Set the claim only after recruitment succeeds.",
+      "needs": "Event",
+      "requires": [
+        "boats"
+      ],
+      "award": null
+    },
+    {
+      "code": "nightbloom",
+      "name": "A bloom before dawn",
+      "kind": "Companions",
+      "reward": "LilyStar",
+      "steps": [
+        {
+          "key": "sprouts",
+          "label": "Wake sprouts in order",
+          "type": "New"
+        },
+        {
+          "key": "flag_heartseed",
+          "label": "Recover Heartseed",
+          "type": "Saved",
+          "id": 21
+        },
+        {
+          "key": "r5",
+          "label": "Moon Garden cutting",
+          "type": "Chest"
+        },
+        {
+          "key": "nightbloom_lure",
+          "label": "Receive Dawn lure",
+          "type": "New"
+        },
+        {
+          "key": "nightbloom_claimed",
+          "label": "Recruit LilyStar at the Moon Garden shrine",
+          "type": "New"
+        }
+      ],
+      "note": "Offer Dawn once with A. Keep the lure on failure. Set the claim only after recruitment succeeds.",
+      "needs": "Event",
+      "requires": [
+        "roots"
+      ],
+      "award": null
+    },
+    {
+      "code": "bellsong",
+      "name": "The eighth note",
+      "kind": "Companions",
+      "reward": "Carillon",
+      "steps": [
+        {
+          "key": "voice_p17",
+          "label": "Ask Ada about the cliff",
+          "type": "New"
+        },
+        {
+          "key": "echo_pearl",
+          "label": "Recover Echo Pearl",
+          "type": "New"
+        },
+        {
+          "key": "b2",
+          "label": "Hidden Constellation in Reliquary",
+          "type": "New"
+        },
+        {
+          "key": "bellsong_lure",
+          "label": "Receive Chime lure",
+          "type": "New"
+        },
+        {
+          "key": "bellsong_claimed",
+          "label": "Recruit Carillon at the Reliquary bell pedestal",
+          "type": "New"
+        }
+      ],
+      "note": "Last Refrain belongs to Echo Vault (b4). The Chime requires Hidden Constellation in the Reliquary (b2). Offer Chime once with A. Keep the lure on failure. Set the claim only after recruitment succeeds.",
+      "needs": "Event",
+      "requires": [
+        "voice"
+      ],
+      "award": null
+    }
+  ]
+}

@@ -1,0 +1,492 @@
+category,name,status,source,detail,more
+Creatures,SquibbleSnail,Game,"Starter choice
+Starter Town · Bell
+Starter Town · Dandelion",#001 · wind,After rain it traces the same spiral on every leaf it visits.
+Creatures,SquableSnail,Game,Evolve SquibbleSnail at Lv 8,#002 · wind,"Two will race up a stem, each on its own side."
+Creatures,ScrambleSnail,Game,Evolve SquableSnail at Lv 16,#003 · wind / plant,It lets go at the top and sails away on a leaf.
+Creatures,SkitterCrab,Game,"Starter choice
+Starter Town · Sponge
+Starter Town · Acorn
+Shellstone Bay · Fishing with crude Sponge · 1/10 slots
+Shellstone Bay · Fossils · 1/10 slots",#004 · earth,It taps its claws twice before darting sideways into the surf.
+Creatures,ScatterCrab,Game,Evolve SkitterCrab at Lv 8,#005 · earth,It kicks up sand to hide which way it went.
+Creatures,ShatterCrab,Game,Evolve ScatterCrab at Lv 16,#006 · earth / lightning,A spark jumps between its claws as it cracks a shell.
+Creatures,squid,Game,"Starter choice
+Starter Town · Bell
+Starter Town · Sponge
+Shellstone Bay · Sponge
+Shellstone Bay · Fishing with crude Sponge · 3/10 slots
+Shellstone Bay · Fishing with fine Sponge · 2/10 slots
+Fossil Grotto · Fishing with crude Sponge · 2/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots",#007 · water,A puff of ink leaves a tiny dark cloud shaped like a squid.
+Creatures,bigsquid,Game,"Shellstone Bay · Dandelion
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with pure Sponge · 1/10 slots
+Evolve squid at Lv 8",#008 · water,It draws a ring of ink and slips out under it.
+Creatures,BiggestSquid,Game,"Fossil Grotto · Fishing with pure Sponge · 1/10 slots
+Evolve bigsquid at Lv 16",#009 · water / fire,A plume-crested pygmy squid. Even the final form fits in a teacup.
+Creatures,bell,Game,"Starter Town · Bell
+Starter Town · Sponge
+Starter Town · Dandelion
+Starter Town · Acorn",#010 · spirit,It rings once for every footstep it hears in the dark.
+Creatures,ember,Game,Market City · Acorn,#011 · fire,"Buried in cold ash, it glows when you whisper."
+Creatures,cuircuit,Game,Market City · Sponge,#012 · lightning,It runs a lap of the board each time you press a button.
+Creatures,hedge,Game,Huskfield Village · Sponge,#013 · plant,Two little eyes peek out between the leaves at dusk.
+Creatures,cloud,Game,Starter Town · Dandelion,#014 · wind,It follows the shade of bigger clouds on sunny days.
+Creatures,rock,Game,"Starter Town · Acorn
+Shellstone Bay · Fishing with crude Sponge · 1/10 slots",#015 · earth,Put it down by a stream and it rolls uphill.
+Creatures,wiggleworm,Game,"Huskfield Village · Sponge
+Shellstone Bay · Fossils · 1/10 slots",#016 · earth,The loose end of a root may wiggle if you tickle it.
+Creatures,waggleworm,Game,"Huskfield Village · Dandelion
+Evolve wiggleworm at Lv 14",#017 · earth / fire,Warm soil marks the spot where it slept last night.
+Creatures,skimskate,Game,"Shellstone Bay · Sponge
+Shellstone Bay · Fishing with crude Sponge · 2/10 slots
+Shellstone Bay · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with crude Sponge · 2/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots",#018 · water,It can cross a puddle without leaving a ripple.
+Creatures,skimray,Game,"Shellstone Bay · Fishing with fine Sponge · 2/10 slots
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots
+Fossil Grotto · Fishing with crude Sponge · 1/10 slots
+Fossil Grotto · Fishing with fine Sponge · 2/10 slots
+Fossil Grotto · Fishing with pure Sponge · 1/10 slots
+Evolve skimskate at Lv 14",#019 · water / plant,Pond weeds grow in the calm water on its back.
+Creatures,billow,Game,Dewcap Grove · Dandelion,#020 · wind,It puffs up to twice its size to scare off birds.
+Creatures,howl,Game,"Dewcap Grove · Dandelion
+Evolve billow at Lv 14",#021 · wind / lightning,Just before a storm it howls through gaps in fences.
+Creatures,item1,Game,Market City · Bell,#022 · spirit,A lost capsule floats an inch above the floor.
+Creatures,item2,Game,"Market City · Sponge
+Evolve item1 at Lv 14",#023 · spirit / elder,One floats upside down. They wink as they trade places.
+Creatures,zip,Game,Crystal Cavern · Sponge,#024 · lightning,A blue streak races the comb through your hair.
+Creatures,zap,Game,"Market City · Sponge
+Shellstone Bay · Fishing with fine Sponge · 2/10 slots
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots
+Fossil Grotto · Fishing with crude Sponge · 1/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Evolve zip at Lv 14",#025 · lightning / water,It skips from drop to drop along a wet wire.
+Creatures,suculent,Game,"Huskfield Village · Bell
+Huskfield Village · Mushroom",#026 · plant,Blooms for just one morning after the rain.
+Creatures,cactus,Game,"Huskfield Village · Acorn
+Evolve suculent at Lv 14",#027 · plant / earth,Holds a single bright blossom above its spines.
+Creatures,flickerfly,Game,Crystal Cavern · Bell,#028 · fire,Its first few flashes always catch it by surprise.
+Creatures,flitfly,Game,"Crystal Cavern · Dandelion
+Evolve flickerfly at Lv 14",#029 · fire / wind,A dozen lights drift past. One fly circles back.
+Creatures,dragon,Game,Dewcap Grove · Old Seed,#030 · elder / plant,A twig-sized winged reptile drawn to warmth trapped in resin.
+Creatures,skull,Game,Fossil Grotto · Fossils · 1/10 slots,#031 · elder / fire,A wisp wearing a hollow seed husk as a mask.
+Creatures,ardu,Game,Fossil Grotto · Dandelion,#032 · elder / lightning,A chip spirit living beneath a handheld's battery cover.
+Creatures,NibWeevil,Game,"Huskfield Village · Sponge
+Huskfield Village · Dandelion
+Huskfield Village · Sap",#033 · plant,It takes one tiny bite from every seed in the sack.
+Creatures,HuskWeevil,Game,"Huskfield Village · Bell
+Huskfield Village · Acorn
+Huskfield Village · Mushroom
+Evolve NibWeevil at Lv 16",#034 · plant / earth,It wears a hollow seed as a helmet in the rain.
+Creatures,GranaryWeevil,Game,"Huskfield Village · Dandelion
+Huskfield Village · Mushroom
+Evolve HuskWeevil at Lv 20",#035 · plant / earth,It sorts the grain by size and eats the odd one out.
+Creatures,DewBud,Game,"Dewcap Grove · Sponge
+Dewcap Grove · Acorn
+Dewcap Grove · Honeycomb",#036 · plant / water,The drop on its tip holds a whole garden upside down.
+Creatures,NectarBloom,Game,"Dewcap Grove · Sponge
+Dewcap Grove · Honeycomb
+Dewcap Grove · Quartz
+Evolve DewBud at Lv 16",#037 · plant / water,Look inside at dawn to see a bee asleep in the cup.
+Creatures,Sporeling,Game,Dewcap Grove · Bell,#038 · plant / spirit,It leaves a dusting of pale stars on damp logs.
+Creatures,SporeKeeper,Game,"Dewcap Grove · Bell
+Dewcap Grove · Quartz
+Evolve Sporeling at Lv 8",#039 · plant / spirit,At dusk it counts the new caps under its brim.
+Creatures,MossMole,Game,"Huskfield Village · Acorn
+Huskfield Village · Sap",#040 · earth / plant,A tiny digger tunneling under a stamp-sized patch of moss.
+Creatures,Conelet,Game,"Shellstone Bay · Sponge
+Shellstone Bay · Fishing with crude Sponge · 2/10 slots
+Shellstone Bay · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with crude Sponge · 1/10 slots",#041 · water / earth,Its scales pop open one by one in the morning sun.
+Creatures,SpireSquid,Game,"Shellstone Bay · Bell
+Shellstone Bay · Fishing with fine Sponge · 1/10 slots
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Evolve Conelet at Lv 16",#042 · water / elder,It adds a room to its shell each time the moon is full.
+Creatures,Horseshoe,Game,"Shellstone Bay · Dandelion
+Shellstone Bay · Tooth
+Shellstone Bay · Fishing with crude Sponge · 1/10 slots
+Shellstone Bay · Fishing with fine Sponge · 1/10 slots
+Shellstone Bay · Fossils · 1/10 slots",#043 · water / earth,Its tracks look like rows of tiny smiles in the mud.
+Creatures,Shieldshoe,Game,"Shellstone Bay · Acorn
+Shellstone Bay · Tooth
+Shellstone Bay · Fossils · 1/10 slots
+Evolve Horseshoe at Lv 16",#044 · earth / elder,Small crabs hide under its rim when the tide goes out.
+Creatures,SiltSkorp,Game,"Shellstone Bay · Bell
+Shellstone Bay · Fossils · 1/10 slots",#045 · water / earth,Just the tip of its tail shows above the silt.
+Creatures,ReefReaper,Game,"Fossil Grotto · Sponge
+Shellstone Bay · Tooth
+Fossil Grotto · Fishing with crude Sponge · 1/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with pure Sponge · 1/10 slots
+Evolve SiltSkorp at Lv 16",#046 · water / elder,With a sweep of one claw it trims the reef at low tide.
+Creatures,Platefin,Game,"Fossil Grotto · Sponge
+Fossil Grotto · Fishing with crude Sponge · 2/10 slots
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with pure Sponge · 1/10 slots",#047 · water / earth,Its plates clink softly when it turns in tight circles.
+Creatures,AncientJaw,Game,"Fossil Grotto · Sponge
+Fossil Grotto · Acorn
+Fossil Grotto · Fishing with fine Sponge · 1/10 slots
+Fossil Grotto · Fishing with pure Sponge · 1/10 slots",#048 · water / elder,"A fully grown snapper no longer than a finger, hunting water fleas."
+Creatures,CoalGrub,Game,"Crystal Cavern · Bell
+Crystal Cavern · Acorn",#049 · fire / earth,It chews a tunnel through a lump of coal in one night.
+Creatures,CinderCocoon,Game,"Crystal Cavern · Sponge
+Crystal Cavern · Pearl
+Evolve CoalGrub at Lv 16",#050 · fire / earth,A warm red seam shows where the shell will split.
+Creatures,FurnaceBeetle,Game,"Crystal Cavern · Dandelion
+Evolve CinderCocoon at Lv 20",#051 · fire / earth,On cold nights other bugs sleep beside its warm shell.
+Creatures,Flintling,Game,"Crystal Cavern · Acorn
+Crystal Cavern · Pearl",#052 · earth / lightning,Shake out your boots if the stones inside start to spark.
+Creatures,GeodeGuard,Game,"Crystal Cavern · Sponge
+Crystal Cavern · Acorn
+Crystal Cavern · Pearl
+Evolve Flintling at Lv 16",#053 · earth / lightning,It shuts tight at a touch to keep its crystals safe.
+Creatures,Tuftling,Game,Market City · Dandelion,#054 · wind / plant,A sneeze can send it all the way across the garden.
+Creatures,GustTuft,Game,"Market City · Dandelion
+Evolve Tuftling at Lv 16",#055 · wind / plant,It can ride a single gust all the way back to its tree.
+Creatures,StaticMite,Game,"Market City · Bell
+Market City · Acorn",#056 · lightning / plant,Clings to the battery terminal by its charged antennae.
+Creatures,ChimeSeed,Game,Market City · Bell,#057 · spirit / plant,A faint chime tells you which seed is ready to sprout.
+Creatures,BoughBell,Game,"Market City · Acorn
+Evolve ChimeSeed at Lv 8",#058 · spirit / plant,A passing bird can set the whole branch ringing.
+Creatures,ShardWisp,Game,"Fossil Grotto · Bell
+Fossil Grotto · Acorn
+Fossil Grotto · Battery",#059 · spirit / earth,A bit of blue paint still clings to this pottery chip.
+Creatures,Reliquary,Game,"Fossil Grotto · Bell
+Fossil Grotto · Dandelion
+Fossil Grotto · Battery
+Evolve ShardWisp at Lv 16",#060 · spirit / elder,A tiny vessel pieced together from fragments of beach pottery.
+Creatures,SaplingSage,Game,Dewcap Grove · Acorn,#061 · plant / elder,It knows the name of every tree in the wood.
+Creatures,GroveKeeper,Game,"Dewcap Grove · Acorn
+Dewcap Grove · Quartz
+Evolve SaplingSage at Lv 16",#062 · elder / plant,Its roots curl into a cracked acorn.
+Creatures,FossilBloom,Game,Fossil Grotto · Acorn,#063 · elder / plant,Its petals open once for each day it spent in stone.
+Creatures,OrbitRelic,Game,"Fossil Grotto · Bell
+Fossil Grotto · Battery
+Evolve FossilBloom at Lv 16",#064 · elder / spirit,A grain of dust circles it like a tiny moon.
+Creatures,Syrupip,Game,"Huskfield Village · Bell
+Huskfield Village · Sap",#065 · plant,A round ant carries a golden droplet twice the size of its head.
+Creatures,HoneyPot,Game,Evolve Syrupip at Lv 14,#066 · plant / earth,A living honey jar with six feet. It plugs its spout with a seed.
+Creatures,Staglet,Game,Huskfield Village · Moonbloom,#067 · earth / wind,Forked antlers lift bark flakes to uncover hidden sap.
+Creatures,SugarGlass,Game,Huskfield Village · Moonbloom,#068 · plant / fire · Planned quest exclusive,Plan only · Offer Caramel at the ancient orchard hollow. Remove the existing route before launch.
+Creatures,DustBun,Game,Dewcap Grove · Dandelion,#069 · wind / plant,A ball of pollen sneezes itself from flower to flower.
+Creatures,VelvetBee,Game,Evolve DustBun at Lv 14,#070 · lightning / plant,Two fuzzy legs brush pollen into striped saddlebags.
+Creatures,Rollip,Game,Shellstone Bay · Fossils · 1/10 slots,#071 · earth,It rolls up with one eye peeking through the seam.
+Creatures,Lockpill,Game,Evolve Rollip at Lv 8,#072 · earth / spirit,Its plates click shut like a tiny combination lock.
+Creatures,Twiglet,Game,Shellstone Bay · Fossils · 1/10 slots,#073 · plant,It sways with the branches even on a still day.
+Creatures,Forktwig,Game,Evolve Twiglet at Lv 8,#074 · plant / wind,It grows a forked crown and balances a fallen leaf above its head.
+Creatures,Barkeft,Game,Shellstone Bay · Fishing with pure Sponge · 1/10 slots,#075 · water / earth,A thumb-length newt squeezes flat enough to sleep between bark layers.
+Creatures,Puffpin,Game,"Dewcap Grove · Sponge
+Dewcap Grove · Honeycomb",#076 · plant / wind,A pinhead mushroom bounces on one springy root.
+Creatures,Poofball,Game,Evolve Puffpin at Lv 14,#077 · wind / spirit,A tap sends a perfect smoke ring through the hole in its cap.
+Creatures,Inkcap,Game,Dewcap Grove · Bell,#078 · plant / water,It trails a line of ink behind its drooping black brim.
+Creatures,Quillcap,Game,Evolve Inkcap at Lv 14,#079 · water / spirit,Its split stem draws little maps of the roots under the soil.
+Creatures,CrownTwig,Game,Evolve Forktwig at Lv 16,#080 · plant / wind,It tips its crown of three leaves to passing birds.
+Creatures,SporeKing,Game,Evolve SporeKeeper at Lv 16,#081 · plant / spirit,Each of its three caps puffs at a different hour.
+Creatures,GlassGill,Game,"Shellstone Bay · Dandelion
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots",#082 · water,A transparent bell with a single bright dot that floats upside down.
+Creatures,MoonVeil,Game,Evolve GlassGill at Lv 14,#083 · water / spirit,Fine trailing threads gather moonlight into a second glowing bell.
+Creatures,SaltSkip,Game,Shellstone Bay · Fishing with pure Sponge · 1/10 slots,#084 · water / wind,A shrimp with paddle feet hops between pools inside a bubble.
+Creatures,RentClaw,Game,Shellstone Bay · Acorn,#085 · earth / water,A little hermit taps every shell twice before trying it on.
+Creatures,SuiteClaw,Game,Evolve RentClaw at Lv 14,#086 · earth / plant,It gardens a tuft of living moss on the roof of its shell.
+Creatures,EchoPearl,Game,Shellstone Bay · Bell,#087 · spirit / water,Even in a pocket it rolls toward the sound of surf.
+Creatures,Knotkin,Game,Shellstone Bay · Fishing with pure Sponge · 1/10 slots,#088 · plant / water,A knot in a twig blinks and paddles off on splinter legs.
+Creatures,Rootwake,Game,Evolve Knotkin at Lv 14,#089 · wind / earth,Its roots grip the sand as it walks against the tide.
+Creatures,BorerBit,Game,"Shellstone Bay · Acorn
+Shellstone Bay · Fishing with pure Sponge · 1/10 slots",#090 · water / earth,A shadow over the pool makes its little beak snap shut.
+Creatures,Vaultbug,Game,Evolve Lockpill at Lv 16,#091 · earth / spirit,Its plates lock around a single precious seed.
+Creatures,BuoyBud,Game,Shellstone Bay · Fishing with pure Sponge · 1/10 slots,#092 · water / plant · Planned quest exclusive,Plan only · Offer Beacon at the lighthouse overlook. Remove the existing route before launch.
+Creatures,Chiplet,Game,Crystal Cavern · Bell,#093 · water,A frosted sliver scoots on two smooth corners.
+Creatures,PrismPeep,Game,Evolve Chiplet at Lv 8,#094 · water / lightning,A triangular lens splits one bright eye into three dancing spots.
+Creatures,Stopper,Game,Shellstone Bay · Fossils · 1/10 slots,#095 · earth / water,A green bottle stopper seals itself over any tiny leak.
+Creatures,TearDrop,Game,Fossil Grotto · Scale,#096 · water / spirit,A glass bead with a captive bubble that always points toward home.
+Creatures,LensLimpet,Game,Shellstone Bay · Fossils · 1/10 slots,#097 · water / elder,Its domed back makes a single grain of sand look like a boulder.
+Creatures,WinkTile,Game,Evolve PrismPeep at Lv 16,#098 · spirit / fire,Turn the tile to see a sunburst flash in the glass.
+Creatures,Garnip,Game,Shellstone Bay · Fossils · 1/10 slots,#099 · earth / fire,A garnet with a glowing core that warms cold fingertips.
+Creatures,OpalEye,Game,Fossil Grotto · Fishing with pure Sponge · 1/10 slots,#100 · earth / spirit,Its milky shell opens like an eyelid to show a shifting pattern.
+Creatures,Amethistle,Game,Fossil Grotto · Fishing with pure Sponge · 1/10 slots,#101 · earth / wind,Its purple points whistle in the breeze.
+Creatures,JadeBud,Game,Fossil Grotto · Fishing with pure Sponge · 1/10 slots,#102 · earth / plant,Two polished jade leaves slowly turn to face the nearest moss.
+Creatures,StarCut,Game,Fossil Grotto · Fishing with pure Sponge · 1/10 slots,#103 · earth / elder,A star sapphire spins on its point while its six-rayed star stays still.
+Creatures,TriloBit,Game,Fossil Grotto · Scale,#104 · earth / elder,Three ridged lobes tuck together like a little folding ruler.
+Creatures,LilyStar,Game,Dewcap Grove · Old Seed,#105 · plant / elder · Planned quest exclusive,Plan only · Offer Dawn at the Moon Garden shrine. Remove the existing route before launch.
+Creatures,SunSpeck,Game,Fossil Grotto · Dandelion,#106 · fire / plant,A golden speck in a resin bead beats one wing every sunset.
+Creatures,TimeFly,Game,Evolve SunSpeck at Lv 14,#107 · wind / elder,Look through its amber wings to see yesterday.
+Creatures,FernPrint,Game,Dewcap Grove · Old Seed,#108 · plant / spirit,A fern peels off the stone and walks on its leaflets.
+Creatures,Filing,Game,Crystal Cavern · Dandelion,#109 · earth,A single bent shaving stands on end beside a magnet.
+Creatures,IronFuzz,Game,Evolve Filing at Lv 8,#110 · earth / lightning,Loose filings gather into a spiky coat that parts around its eyes.
+Creatures,PolePair,Game,Evolve IronFuzz at Lv 16,#111 · lightning / spirit,Two lodestones circle each other in perfect silence.
+Creatures,NorthPin,Game,Fossil Grotto · Fossils · 1/10 slots,#112 · lightning / wind,A splinter of ore swings by its tail and points north.
+Creatures,Pyrite,Game,Fossil Grotto · Scale,#113 · earth / fire,A lump of fool's gold strikes sparks on stone.
+Creatures,Coilbug,Game,Fossil Grotto · Fossils · 1/10 slots,#114 · lightning / earth,A copper winding springs from contact to contact on two wire feet.
+Creatures,GlowDiode,Game,Fossil Grotto · Fossils · 1/10 slots,#115 · lightning / fire,A tiny bulb blinks only when facing the right way.
+Creatures,DialTone,Game,Fossil Grotto · Fossils · 1/10 slots,#116 · lightning / spirit,A tiny speaker chirps back the last sound it heard.
+Creatures,Carillon,Game,Evolve BoughBell at Lv 16,#117 · spirit / plant · Planned quest exclusive,Plan only · Offer Chime at the Reliquary bell pedestal. Remove the existing route before launch.
+Creatures,Thimble,Game,Huskfield Village · Moonbloom,#118 · earth / spirit,A dimpled silver cap marches around on two pin feet.
+Creatures,KeyCurl,Game,Fossil Grotto · Fossils · 1/10 slots,#119 · spirit / wind,A little brass winding key turns itself backward to fall asleep.
+Creatures,Wicklet,Game,Evolve MatchTwig at Lv 8,#120 · fire,MatchTwig dips its burnt tip in wax. A new wick curls out of the cap.
+Creatures,Dripwick,Game,Evolve Wicklet at Lv 16,#121 · fire / spirit,A wax cloak melts into a puddle and climbs back up the wick.
+Creatures,SootDot,Game,Fossil Grotto · Fossils · 1/10 slots,#122 · spirit,A soot spot on the lid follows the shadow of your finger.
+Creatures,ShadeMoth,Game,Evolve SootDot at Lv 14,#123 · spirit / wind,At night only the two white spots on its wings show.
+Creatures,MatchTwig,Game,Fossil Grotto · Fossils · 1/10 slots,#124 · fire / plant,A walking stick with a match head rubs its knees to relight itself.
+Creatures,Snuffer,Game,Fossil Grotto · Fossils · 1/10 slots,#125 · earth / spirit,A brass cup slips over a flame and hiccups smoke.
+Creatures,Whiff,Game,Market City · Dandelion,#126 · wind,A curl of air carries a single speck of dust around and around.
+Creatures,Twizzle,Game,Evolve Whiff at Lv 14,#127 · wind / earth,A pocket whirlwind stacks grains of sand in a neat spiral.
+Creatures,KiteTail,Game,Fossil Grotto · Fossils · 1/10 slots,#128 · wind / spirit,A scrap of paper tugs at an invisible string.
+Lures,Bell · crude,Game,Market City · 10 coins,Common · all stations,"A little brass bell. The clapper still rings underwater.
+Starter Town · bell, SquibbleSnail, squid
+Shellstone Bay · EchoPearl, SpireSquid, SiltSkorp
+Huskfield Village · Syrupip, HuskWeevil, suculent
+Dewcap Grove · Inkcap, Sporeling, SporeKeeper
+Market City · item1, ChimeSeed, StaticMite
+Crystal Cavern · Chiplet, CoalGrub, flickerfly
+Fossil Grotto · ShardWisp, Reliquary, OrbitRelic"
+Lures,Bell · fine,Game,"Market City · 25 coins
+Guide’s first lure",Common · all stations,"A little brass bell. The clapper still rings underwater.
+Starter Town · bell, SquibbleSnail, squid
+Shellstone Bay · EchoPearl, SpireSquid, SiltSkorp
+Huskfield Village · Syrupip, HuskWeevil, suculent
+Dewcap Grove · Inkcap, Sporeling, SporeKeeper
+Market City · item1, ChimeSeed, StaticMite
+Crystal Cavern · Chiplet, CoalGrub, flickerfly
+Fossil Grotto · ShardWisp, Reliquary, OrbitRelic"
+Lures,Bell · pure,Game,"Market City · 50 coins
+Gather · Starter Town, Shellstone Bay, Huskfield Village, Dewcap Grove, Market City, Crystal Cavern, Fossil Grotto",Common · all stations,"A little brass bell. The clapper still rings underwater.
+Starter Town · bell 75%
+Starter Town · ember 50%
+Shellstone Bay · bell 75%
+Huskfield Village · bell 75%
+Dewcap Grove · bell 75%
+Market City · item1 75%
+Market City · ChimeSeed 75%
+Market City · item2 50%
+Market City · BoughBell 50%
+Crystal Cavern · CoalGrub 75%
+Crystal Cavern · CinderCocoon 50%
+Crystal Cavern · ember 50%
+Crystal Cavern · FurnaceBeetle 50%
+Crystal Cavern · bell 75%
+Fossil Grotto · ShardWisp 75%
+Fossil Grotto · Reliquary 50%
+Fossil Grotto · bell 75%
+Starter Town · bell, SquibbleSnail, squid
+Shellstone Bay · EchoPearl, SpireSquid, SiltSkorp
+Huskfield Village · Syrupip, HuskWeevil, suculent
+Dewcap Grove · Inkcap, Sporeling, SporeKeeper
+Market City · item1, ChimeSeed, StaticMite
+Crystal Cavern · Chiplet, CoalGrub, flickerfly
+Fossil Grotto · ShardWisp, Reliquary, OrbitRelic"
+Lures,Sponge · crude,Game,Source unverified,Common · all stations,"Even on a dry day, a squeeze brings out a drop of sea water.
+Starter Town · squid, SkitterCrab, bell
+Shellstone Bay · squid, Conelet, skimskate
+Huskfield Village · hedge, NibWeevil, wiggleworm
+Dewcap Grove · DewBud, NectarBloom, Puffpin
+Market City · item2, cuircuit, zap
+Crystal Cavern · CinderCocoon, zip, GeodeGuard
+Fossil Grotto · ReefReaper, Platefin, AncientJaw"
+Lures,Sponge · fine,Game,Gather · Shellstone Bay,Common · all stations,"Even on a dry day, a squeeze brings out a drop of sea water.
+Shellstone Bay · Conelet 75%
+Starter Town · squid, SkitterCrab, bell
+Shellstone Bay · squid, Conelet, skimskate
+Huskfield Village · hedge, NibWeevil, wiggleworm
+Dewcap Grove · DewBud, NectarBloom, Puffpin
+Market City · item2, cuircuit, zap
+Crystal Cavern · CinderCocoon, zip, GeodeGuard
+Fossil Grotto · ReefReaper, Platefin, AncientJaw"
+Lures,Sponge · pure,Game,"Gather · Starter Town, Shellstone Bay, Dewcap Grove, Market City, Fossil Grotto",Common · all stations,"Even on a dry day, a squeeze brings out a drop of sea water.
+Starter Town · squid 75%
+Shellstone Bay · squid 75%
+Shellstone Bay · Horseshoe 75%
+Shellstone Bay · SiltSkorp 75%
+Shellstone Bay · SpireSquid 50%
+Dewcap Grove · squid 75%
+Market City · cuircuit 50%
+Market City · StaticMite 50%
+Market City · zap 50%
+Fossil Grotto · Platefin 50%
+Fossil Grotto · ReefReaper 50%
+Fossil Grotto · AncientJaw 50%
+Starter Town · squid, SkitterCrab, bell
+Shellstone Bay · squid, Conelet, skimskate
+Huskfield Village · hedge, NibWeevil, wiggleworm
+Dewcap Grove · DewBud, NectarBloom, Puffpin
+Market City · item2, cuircuit, zap
+Crystal Cavern · CinderCocoon, zip, GeodeGuard
+Fossil Grotto · ReefReaper, Platefin, AncientJaw"
+Lures,Dandelion · crude,Game,Market City · 10 coins,Common · all stations,"A puff of wind and half your lure is on its way home.
+Starter Town · SquibbleSnail, cloud, bell
+Shellstone Bay · GlassGill, bigsquid, Horseshoe
+Huskfield Village · GranaryWeevil, waggleworm, NibWeevil
+Dewcap Grove · DustBun, billow, howl
+Market City · Tuftling, GustTuft, Whiff
+Crystal Cavern · FurnaceBeetle, flitfly, Filing
+Fossil Grotto · ardu, SunSpeck, Reliquary"
+Lures,Dandelion · fine,Game,Market City · 25 coins,Common · all stations,"A puff of wind and half your lure is on its way home.
+Starter Town · SquibbleSnail, cloud, bell
+Shellstone Bay · GlassGill, bigsquid, Horseshoe
+Huskfield Village · GranaryWeevil, waggleworm, NibWeevil
+Dewcap Grove · DustBun, billow, howl
+Market City · Tuftling, GustTuft, Whiff
+Crystal Cavern · FurnaceBeetle, flitfly, Filing
+Fossil Grotto · ardu, SunSpeck, Reliquary"
+Lures,Dandelion · pure,Game,"Gather · Starter Town, Huskfield Village, Dewcap Grove, Market City",Common · all stations,"A puff of wind and half your lure is on its way home.
+Starter Town · SquibbleSnail 75%
+Starter Town · hedge 50%
+Starter Town · cloud 50%
+Huskfield Village · NibWeevil 75%
+Huskfield Village · HuskWeevil 50%
+Huskfield Village · hedge 50%
+Huskfield Village · GranaryWeevil 50%
+Dewcap Grove · DewBud 75%
+Dewcap Grove · Sporeling 75%
+Dewcap Grove · hedge 50%
+Dewcap Grove · SaplingSage 75%
+Dewcap Grove · NectarBloom 50%
+Dewcap Grove · SporeKeeper 50%
+Dewcap Grove · cloud 50%
+Market City · Tuftling 75%
+Market City · GustTuft 50%
+Market City · cloud 50%
+Starter Town · SquibbleSnail, cloud, bell
+Shellstone Bay · GlassGill, bigsquid, Horseshoe
+Huskfield Village · GranaryWeevil, waggleworm, NibWeevil
+Dewcap Grove · DustBun, billow, howl
+Market City · Tuftling, GustTuft, Whiff
+Crystal Cavern · FurnaceBeetle, flitfly, Filing
+Fossil Grotto · ardu, SunSpeck, Reliquary"
+Lures,Acorn · crude,Game,Source unverified,Common · all stations,"The little hole in the shell was made from the inside.
+Starter Town · SkitterCrab, rock, bell
+Shellstone Bay · RentClaw, BorerBit, Shieldshoe
+Huskfield Village · HuskWeevil, MossMole, cactus
+Dewcap Grove · SaplingSage, GroveKeeper, DewBud
+Market City · StaticMite, BoughBell, ember
+Crystal Cavern · Flintling, GeodeGuard, CoalGrub
+Fossil Grotto · FossilBloom, ShardWisp, AncientJaw"
+Lures,Acorn · fine,Game,Source unverified,Common · all stations,"The little hole in the shell was made from the inside.
+Starter Town · SkitterCrab, rock, bell
+Shellstone Bay · RentClaw, BorerBit, Shieldshoe
+Huskfield Village · HuskWeevil, MossMole, cactus
+Dewcap Grove · SaplingSage, GroveKeeper, DewBud
+Market City · StaticMite, BoughBell, ember
+Crystal Cavern · Flintling, GeodeGuard, CoalGrub
+Fossil Grotto · FossilBloom, ShardWisp, AncientJaw"
+Lures,Acorn · pure,Game,"Gather · Starter Town, Shellstone Bay, Huskfield Village, Dewcap Grove, Crystal Cavern, Fossil Grotto",Common · all stations,"The little hole in the shell was made from the inside.
+Starter Town · SkitterCrab 75%
+Starter Town · rock 50%
+Shellstone Bay · SkitterCrab 75%
+Shellstone Bay · Shieldshoe 50%
+Huskfield Village · SkitterCrab 75%
+Huskfield Village · MossMole 50%
+Huskfield Village · rock 50%
+Dewcap Grove · GroveKeeper 50%
+Crystal Cavern · rock 50%
+Crystal Cavern · Flintling 75%
+Crystal Cavern · GeodeGuard 50%
+Crystal Cavern · wiggleworm 50%
+Fossil Grotto · rock 50%
+Fossil Grotto · FossilBloom 75%
+Fossil Grotto · SkitterCrab 75%
+Fossil Grotto · OrbitRelic 50%
+Starter Town · SkitterCrab, rock, bell
+Shellstone Bay · RentClaw, BorerBit, Shieldshoe
+Huskfield Village · HuskWeevil, MossMole, cactus
+Dewcap Grove · SaplingSage, GroveKeeper, DewBud
+Market City · StaticMite, BoughBell, ember
+Crystal Cavern · Flintling, GeodeGuard, CoalGrub
+Fossil Grotto · FossilBloom, ShardWisp, AncientJaw"
+Lures,Sap,Game,Release cloud at Starter Town with Dandelion,Special · Huskfield Village,"A drop of summer with a tiny wing still caught inside.
+Huskfield Village · Syrupip, NibWeevil, MossMole"
+Lures,Pearl,Game,Release EchoPearl at Shellstone Bay with Bell,Special · Crystal Cavern,"Hold it to your ear and hear the stones grind in their sleep.
+Crystal Cavern · GeodeGuard, CinderCocoon, Flintling"
+Lures,Honeycomb,Game,"Release Syrupip at Huskfield Village with Sap
+Release GranaryWeevil at Huskfield Village with Mushroom",Special · Dewcap Grove,"Every little cell hums a different note.
+Dewcap Grove · NectarBloom, DewBud, Puffpin"
+Lures,Mushroom,Game,Release SaplingSage at Dewcap Grove with Acorn,Special · Huskfield Village,"One soft tap sends a cloud of dust over the grain.
+Huskfield Village · GranaryWeevil, HuskWeevil, suculent"
+Lures,Battery,Game,Release cuircuit at Market City with Sponge,Special · Fossil Grotto,"It makes the old wires twitch under the stone.
+Fossil Grotto · OrbitRelic, ShardWisp, Reliquary"
+Lures,Quartz,Game,Release GeodeGuard at Crystal Cavern with Pearl,Special · Dewcap Grove,"One beam goes in. Seven leaves turn to face the light.
+Dewcap Grove · GroveKeeper, NectarBloom, SporeKeeper"
+Lures,Tooth,Game,Release OrbitRelic at Fossil Grotto with Battery,Special · Shellstone Bay,"Wet it with brine and the ridges begin to stir.
+Shellstone Bay · ReefReaper, Horseshoe, Shieldshoe"
+Lures,Old Seed,Game,Release GroveKeeper at Dewcap Grove with Quartz,Special · Dewcap Grove,"A warm breath curls the tips of the oldest ferns.
+Study · Seed bank in Moss Hollow
+Dewcap Grove · dragon, FernPrint, LilyStar"
+Lures,Moonbloom,Game,Release NectarBloom at Dewcap Grove with Honeycomb,Special · Huskfield Village,"The grain casts two shadows even on a moonless night.
+Study · Moon garden in Starfall Crater
+Huskfield Village · Staglet, SugarGlass, Thimble"
+Lures,Scale,Game,Release ReefReaper at Shellstone Bay with Tooth,Special · Fossil Grotto,"A cold blue light seeps up between the oldest stones.
+Study · Salvage hold in Wreck Cove
+Fossil Grotto · TearDrop, Pyrite, TriloBit"
+Supplies,Tonic,Game,"Market City · 10 coins
+Wild victory reward pool",Restore 16 HP,"The last sip always tastes like the first berry of summer.
+Study · Field clinic awards Tonic ×2"
+Supplies,Salve,Game,"Market City · 20 coins
+Wild victory reward pool",Restore 32 HP,"The tin has tiny claw marks around the lid.
+Study · Mill shed awards Strong tonic"
+Supplies,Elixir,Game,Market City · 35 coins,Restore 64 HP,"Shake it once. The bubbles rise for a week.
+Study · Herbalist’s hut awards Full tonic"
+Supplies,Remedy,Game,Source unverified,Cure · 1,So bitter that even the cork smells of it.
+Supplies,Herb,Game,Source unverified,Cure · 2,Fold a leaf in half and it smells like rain on hot stones.
+Supplies,Nectar,Game,Source unverified,Cure · 3,Bees follow the bottle all the way back to town.
+Supplies,Essence,Game,Source unverified,Charge · 16,A little wisp taps the glass when the sun goes down.
+Supplies,Crystal,Game,Source unverified,Charge · 32,It hums in your pocket when a storm is near.
+Museum,Tarnished Compass,Plan,Look below the broken mast.,Hidden find · Tide fossil,Its needle still points to port.
+Museum,Crystal Feather,Plan,Cross the marked prism seam. Requires Crystal captain.,Hidden find · Prism seam,Each barb splits the light.
+Museum,Petrified Seed,Plan,Try the little grain bin.,Hidden find · Orchardist Bea,An orchard turned to stone.
+Museum,Ancient Fang,Plan,Brush the bed by the old dig. Requires Fossil captain.,Hidden find · Ammonite bed,Too small for a sea monster.
+Museum,Forgotten Idol,Plan,Lift a wet stone by the spring.,Hidden find · Spring shelf,A frog sits on its crown.
+Museum,Star Fragment,Plan,"Gathering study · Clear Moon garden to unlock Meteor hollow.
+Museum plan · Inspect the lookout telescope.",Hidden find · North lookout,Cold even in the midday sun.
+Museum,Collector’s Pocketwatch,Plan,Check the champion’s mantel.,Hidden find · Saltwind Bridge,It stopped in the final round.
+Museum,Original Gathering Bell,Plan,"Gathering study · Clear Reliquary to unlock Reef sanctuary.
+Museum plan · Search the reef shrine. Requires Reliquary captain.",Hidden find · Orchard Hills ferry,A shell was the first bell.
+Museum,Lighthouse Lens,Plan,"Gathering study · Clear Sunken Works to unlock Tidal pool.
+Museum plan · Signal Bell",Story exhibit · Lighthouse,The beam brought the boats home.
+Museum,Heartseed,Plan,"Gathering study · Clear Rootheart to unlock Inner grove.
+Museum plan · Heartseed",Story exhibit · North clearing,"It beats once before your heart.
+Also the Rootheart dungeon reward."
+Museum,Shellstone Crest,Plan,Shellstone captain,Story exhibit · Bay captain,Salt still clings to the rim.
+Museum,Harvest Emblem,Plan,Huskfield captain,Story exhibit · Village captain,Three stalks bound with gold.
+Museum,Spore Medallion,Plan,Dewcap captain,Story exhibit · Grove captain,It glows beneath the glass.
+Museum,Reliquary Crown,Plan,Reliquary captain,Story exhibit · Orchard Hills ferry,Stars circle the empty setting.
+Museum,Crystal Insignia,Plan,Crystal captain,Story exhibit · Crystal captain,A flaw makes a second rainbow.
+Museum,Fossil Seal,Plan,Fossil captain,Story exhibit · Grotto captain,Pressed from a spiral shell.
+Stamps & badges,Bay route stamp,Study,Scout Nellie knows two paths around the pond. Carry her weather report to the fish market.,The long way west,Chapter 2
+Dungeon treasures,Signal Bell,Study,Bram is counting boats in the fog. Start the pumps at the lighthouse and ring the Signal Bell.,Sunken Works,Dungeon milestone
+Dungeon treasures,Amber Apple,Study,"Gathering study · Clear Cider Cellar to unlock Cider press.
+Gil needs both presses working before the apple carts arrive. Clear the two cellar rooms.",Cider Cellar,Dungeon milestone
+Stamps & badges,River route stamp,Study,Ask Odo which bank is safe. Tell Miri the river has dropped enough for the foragers to cross.,A dry crossing,Chapter 5
+Stamps & badges,Market route stamp,Study,Val needs sailcloth for the suspension bridge. Get the measurements to Tess in Market City.,A bridge to market,Chapter 7
+Stamps & badges,Crystal stamp,Study,Ask Sen about the dormant seeds. Open the Seed Bank and bring the sample to Bo in Crystal Cavern.,Old roots,Chapter 8
+Dungeon treasures,Echo Pearl,Study,Ada heard an answer from behind the rock wall. Follow the echoes and retrieve the pearl.,Echo Vault,Dungeon milestone
+Dungeon treasures,Orrery,Study,Pax found a skull arch north of the lake. Return all three seals to the central vault.,Reliquary,Dungeon milestone
+Stamps & badges,Orchard expedition badge,Study,Show the restored star chart to Fay on Saltwind Bridge. Return to Gran Dot with your first partner.,The field report,Chapter 11
+Stamps & badges,Swift Steps,Study,"Reach the clinic chest in 10 moves or fewer. Only successful steps count, including the final step.",First aid drill,Challenge distinction
+Stamps & badges,Millwright,Study,Load the mill press with at most five crate pushes. Walk as far as you like.,Five good pushes,Challenge distinction
+Stamps & badges,Green Thumb,Study,Wake the herbalist’s sprouts in order without triggering a reset.,Careful picking,Challenge distinction
+Stamps & badges,Root Runner,Study,Open the seed bank with no more than three gate swaps.,Thread the vines,Challenge distinction
+Stamps & badges,Dockmaster,Study,Cover both diamonds in the salvage hold with no more than six pushes.,A steady hand,Challenge distinction
+Stamps & badges,Moon Walker,Study,Solve the Moon Garden in at most eight ring crossings. Plan the return trip.,Short orbit,Challenge distinction
+Stamps & badges,Field Medic,Study,Collect the three roadside medicine chests in any order.,Medicine run,Challenge distinction
+Stamps & badges,Rare Finds,Study,"Find Old Seed, Scale and Moonbloom in the three remote puzzle rooms.",Lure collector,Challenge distinction
+Stamps & badges,Cellar Key,Study,Clear both the cider reserve and the last refrain bonus rooms.,An ear for echoes,Challenge distinction
+Stamps & badges,Habitat Keeper,Study,"Clear the hidden challenges in Sunken Works, Rootheart and the Reliquary.",Habitat survey,Challenge distinction
+Stamps & badges,Island Correspondent,Study,Speak to a local on each of the six islands. Ferries and tunnels are open in this study.,Six island voices,Challenge distinction
+Habitats,Tide Nursery,Study,Clear Sunken Works · Overflow cistern,Skimray sighting,Habitat access does not grant ownership.
+Habitats,Lantern Hollow,Study,Clear Rootheart · Hidden grove,ChimeSeed sighting,Habitat access does not grant ownership.
+Habitats,Geode Nest,Study,Clear Reliquary · The hidden constellation,GeodeGuard sighting,Habitat access does not grant ownership.
+Bonus supplies,Rare Water lure,Study,Sunken Works · Overflow cistern,Bonus room,Study reward wording. No confirmed game item mapping.
+Bonus supplies,Rare Spirit lure,Study,"Rootheart · Hidden grove
+Echo Vault · Last refrain",Bonus room,Study reward wording. No confirmed game item mapping.
+Bonus supplies,Rare Earth lure,Study,Reliquary · The hidden constellation,Bonus room,Study reward wording. No confirmed game item mapping.
+Bonus supplies,Premium tonics ×2,Study,Cider Cellar · Cider reserve,Bonus room,Study reward wording. No confirmed game item mapping.
+Tools,Crystal Resonator,Study,Clear Echo Vault to unlock Prism seam.,Mine · Prism seam,Gathering tool
+Tools,Ancient Fishing Hook,Study,Clear Salvage hold to unlock Sheltered inlet.,Fish · Sheltered inlet,Gathering tool
+Tools,Fossil Brush,Study,Clear Seed bank to unlock Lower dig.,Excavate · Lower dig,Gathering tool
+Quest lures,Caramel lure,Study,"The last drop · Meet Presser Gil · Route 2 · Orchard Hills (29, 55)",ancient orchard hollow · SugarGlass,One use. Press A to recruit automatically. Full storage preserves the lure.
+Quest lures,Beacon lure,Study,"The wandering buoy · Meet Keeper Bram · Shellstone Bay (23, 73)",lighthouse overlook · BuoyBud,One use. Press A to recruit automatically. Full storage preserves the lure.
+Quest lures,Dawn lure,Study,"A bloom before dawn · Meet Mycologist Lin · Dewcap Grove (75, 28)",Moon Garden shrine · LilyStar,One use. Press A to recruit automatically. Full storage preserves the lure.
+Quest lures,Chime lure,Study,"The eighth note · Meet Fossil guide Pax · Fossil Grotto (126, 74)",Reliquary bell pedestal · Carillon,One use. Press A to recruit automatically. Full storage preserves the lure.

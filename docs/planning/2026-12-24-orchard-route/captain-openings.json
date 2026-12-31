@@ -1,0 +1,9 @@
+{
+ "trail": [["ember",4,"fire"],["bell",6,"spirit"],["SquableSnail",8,"water plant"]],
+ "shellstone": [["Shieldshoe",8,"earth"],["SpireSquid",10,"water spirit"],["BiggestSquid",13,"spirit"]],
+ "huskfield": [["bell",10,"spirit"],["MossMole",12,"spirit"],["HuskWeevil",15,"plant"]],
+ "dewcap": [["DewBud",12,"plant water"],["SporeKeeper",14,"plant"],["GroveKeeper",17,"spirit water"]],
+ "market": [["StaticMite",14,"fire plant"],["GustTuft",16,"plant spirit"],["zap",19,"fire earth"]],
+ "crystal": [["CinderCocoon",18,"fire earth"],["GeodeGuard",19,"fire spirit plant"],["FurnaceBeetle",21,"fire earth plant"]],
+ "grotto": [["ShardWisp",21,"spirit earth"],["FossilBloom",22,"spirit plant"],["AncientJaw",23,"water"]]
+}

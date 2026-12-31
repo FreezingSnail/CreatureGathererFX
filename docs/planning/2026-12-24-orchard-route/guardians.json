@@ -1,0 +1,17 @@
+{
+ "fitter-ada": [1, "EchoPearl", 6, "Tonic"],
+ "mate-lin": [0, "Conelet", 8, "Sponge"],
+ "deckhand-ari": [0, "Knotkin", 8, "Salve"],
+ "keeper-len": [null, null, null, "Pearl"],
+ "scout-ivy": [1, "MossMole", 11],
+ "picker-moss": [1, "SporeKeeper", 12, "Salve"],
+ "ranger-gil": [1, "Inkcap", 11, "Mushroom"],
+ "forager-nel": [0, "NibWeevil", 12, "Honeycomb"],
+ "ranger-eda": [0, "NectarBloom", 13, "Old Seed"],
+ "warden-paz": [2, "TimeFly", 17],
+ "guard-rae": [1, "CinderCocoon", 18],
+ "scribe-ren": [1, "PrismPeep", 17, "Quartz", ["Garnip", 17]],
+ "surveyor-bo": [1, "AncientJaw", 18, "Tooth"],
+ "monk-teo": [null, null, null, "Elixir"],
+ "curator-lux": [1, "Platefin", 17, "Scale", ["GeodeGuard", 19]]
+}

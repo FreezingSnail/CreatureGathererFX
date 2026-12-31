@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay • Battle field guide</title>
+<style>
+*{box-sizing:border-box}body{max-width:1250px;margin:auto;background:#f6f3e8;color:#183931;padding:3vw;font:16px/1.45 system-ui}
+a{color:inherit}header{display:flex;justify-content:space-between}h1,h2,p{margin:8px 0}h1,h2{font:normal clamp(38px,6vw,72px)/1.1 Georgia;letter-spacing:-.035em}h2{font-size:31px}small,header{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.06em}
+p{max-width:820px}nav{display:flex;flex-wrap:wrap;gap:7px;position:sticky;top:0;background:#183931;padding:12px;align-items:center;color:white;margin:20px 0}select,input,button{padding:8px;border-radius:4px;border:0;background:#fffdf6;color:#183931;font:inherit;max-width:100%}button,select,summary{cursor:pointer}input{width:160px}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px}article{padding:16px;background:#fffdf6;border-top:4px solid #347666}article p{font-size:14px}img{image-rendering:pixelated;background:#12231f;border-radius:8px;float:right;margin-left:8px;width:96px}footer{clear:both;border-top:1px solid #ddd9c7;padding-top:9px;font-size:14px}article button{padding:0;text-decoration:underline;text-align:left}strong{color:#a44828}summary{font-weight:600}details{margin:12px 0}#count{margin-left:auto} @media(max-width:760px){nav{position:static}}
+</style>
+<header><a href="index.html">← Lure collections</a><a href="balance.csv">Download CSV ↓</a></header>
+<h1>Battle field guide</h1>
+<p>Draft 01 &nbsp; / &nbsp; 128 finds · 50 evolutions · 78 final forms including standalones</p>
+<p>Each final form has a distinct combination of incoming damage modifiers and attack choices. At equal level, no final form has a strict advantage over another across all three measures of HP seed, available attacks and protection against every type.</p>
+<details><summary>How to read the roles and damage</summary>
+<p>Specialists have one attack. Balanced pairs match both defensive types. Tricksters have two attacks with at least one unexpected type. Versatile creatures have three and generalists have four. The original defensive types stay intact. Wind counts as Water, Lightning as Fire and Elder as Spirit.</p>
+<p>HP = 30 + twice the level + seed × floor(level / 3). A winning hit deals 14, a trade 6 and a losing hit 4 before weaknesses (×1.5) and resistances (×0.5). The hit count shows how many consecutive 14-damage hits it takes to knock out a full-health creature.</p>
+<p>Evolution keeps every move in this draft. HuskWeevil → GranaryWeevil and Lockpill → Vaultbug increase only HP. Select a family name to compare its stages. Prior stats show authored defaults from the first 64, excluding trainer overrides and saved moves.</p></details>
+<details open><summary>Where repeating one move looks strong</summary>
+<p id="range"></p><p>For each opponent, can one fixed move knock it out first against every possible fixed reply? Ties do not count. The move can change between opponents. This measures predictable matchups, not a win rate. It excludes swaps, healing, AI and mixed strategies.</p></details>
+<nav><input id="search" placeholder="Name or family" aria-label="Search family"><select id="lure" aria-label="Lure"><option value="">All lures</option></select><select id="role" aria-label="Role"><option value="">All roles</option></select>
+<select id="level" aria-label="Level"><option value="8">Lv 8</option><option value="16" selected>Lv 16</option><option value="24">Lv 24</option><option value="31">Lv 31</option></select>
+<select id="mode" aria-label="View"><option>All stages</option><option>Final forms</option><option>Most fixed wins</option><option>Fewest fixed wins</option><option>Changed defaults</option><option>Shared kits</option></select><button id="reset">Reset</button><small id="count"></small></nav>
+<main></main>
+<script>
+const data=/*DATA*/;
+const el=id=>document.getElementById(id);
+for(const k of ['role','lure'])for(const v of new Set(data.map(a=>a[k])))el(k).add(new Option(v,v));
+function render(){
+ const level=el('level').value,w='wins'+level,mode=el('mode').selectedIndex;
+ const finals=data.filter(a=>a.final).sort((a,b)=>b[w]-a[w]);
+ const high=finals[0],low=finals[finals.length-1];
+ el('range').textContent='At level '+level+', '+high.name+' covers '+high[w]+' of 77 opponents, compared with '+low[w]+' for '+low.name+'. Levels are comparison points even for later evolutions.';
+ const list=(mode===3?finals.reverse():mode===1||mode===2?finals:data).filter(a=>
+ (!el('role').value||a.role===el('role').value)&&(!el('lure').value||a.lure===el('lure').value)&&a.family.toLowerCase().includes(el('search').value.toLowerCase())&&
+ (mode!==4||a.old_moves&&(a.old_moves!==a.moves||a.old_seed!==a.seed))&&(mode!==5||a.same));
+ el('count').textContent=list.length+' finds';
+ document.querySelector('main').innerHTML=list.map(a=>{
+ const hp=a['hp'+level];
+ return `<article><img src="${a.image}" alt=""><small>#${a.book} · ${a.lure}</small><h2>${a.name}</h2>
+ <b>${a.role}</b> · ${hp} HP <p>Seed ${a.seed} · ${Math.ceil(hp/14)} hits to KO at 14</p>
+ <footer><b>Attacks</b> &nbsp; ${a.moves}<br><b>Defense</b> &nbsp; ${a.defense}
+ <p>Weak to ${a.weak||'none'}<br>Resists ${a.resist||'none'}</p>
+ ${a.final?`<strong>${a[w]} / 77 fixed wins</strong>`:'Stage '+a.stage}
+ <p>${a.family.includes('→')?'<button data-family="'+a.family+'">'+a.family+'</button>':'Standalone'}</p>
+ ${a.old_moves?'<p>Prior defaults · '+a.old_moves+' · seed '+a.old_seed+'</p>':''}
+ ${a.same?'<p>Same defense and moves as '+a.same+'</p>':''}</footer></article>`
+ }).join('')||'<p>No matches. Try Reset.</p>';
+}
+function reset(){for(const k of ['lure','role','mode'])el(k).selectedIndex=0;el('search').value=''}
+document.querySelector('nav').oninput=render;
+el('reset').onclick=()=>{reset();el('level').value='16';render()};
+document.querySelector('main').onclick=e=>{if(e.target.dataset.family){reset();el('search').value=e.target.dataset.family;render();document.querySelector('nav').scrollIntoView()}};
+render();
+</script></html>

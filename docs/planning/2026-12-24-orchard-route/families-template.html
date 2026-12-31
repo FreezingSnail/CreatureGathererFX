@@ -1,0 +1,71 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Evolution families · Orchard review</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f3e7;color:#163d34;max-width:1060px;margin:auto;padding:20px;font:16px/1.45 system-ui}a{color:inherit}header,nav,.row,.line,.tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header,nav{justify-content:space-between}h1,h2{font-family:Georgia;margin:12px 0}h1{font-size:clamp(30px,5vw,46px)}p{max-width:85ch;margin:10px 0}button,select,input,textarea{font:inherit;color:inherit;background:#fffef9;border:1px solid #aabeb3;border-radius:8px;padding:8px;max-width:100%}button,select{cursor:pointer}button:hover{outline:2px solid #dc9838}.tools{background:#f5f3e7;position:sticky;top:0;padding:12px 0;border-block:1px solid #cdd8cd}article{background:#fffef9;border:1px solid #cdd8cd;padding:16px;border-radius:14px;margin:14px 0}article.changed{border-left:5px solid #c28223}small,.tag{font:bold 12px/1.5 monospace}.line{margin:12px 0}.mon{padding:8px;flex:1 0 175px;background:#e7efde;border-radius:10px}.mon img{width:54px;height:54px;image-rendering:pixelated}.mon select{width:100%;margin-top:6px;font-size:14px}.route{font-size:14px;padding:6px 0;border-top:1px solid #dcded4}summary{cursor:pointer}#stats{background:#18483e;color:white;padding:15px;border-radius:10px}#save{background:#18483e;color:white}textarea{width:100%;margin-top:8px}#notice{font-size:14px}.gold{color:#90550a}.small{font-size:14px} @media(max-width:660px){.tools{position:static}.line{display:block}.mon{margin:8px 0}}
+</style>
+<nav><a href="economy.html">← Gathering atlas</a><a href="evolution.html">Evolution notifications →</a></nav>
+<header><h1>Evolution families</h1><button id=save>Export review JSON</button></header>
+<p><b>Accepted for planning · 26 December 2026</b> · <a href="accepted-families.json">Frozen roster</a></p>
+<p>Keep all three starter lines worth raising. Let late discoveries offer a shortcut for selected families. Wild opponents stay visible even when their form can only be raised.</p>
+<div id=stats></div>
+<p id=notice>Edits are review preferences. Export a copy to keep them. The accepted route tables stay fixed.</p>
+<div class=tools><select id=view aria-label="View"><option value=focus>Start here · four changes</option><option value=all>All 38 families</option><option value=raise>Evolution only</option><option value=alt>Also gatherable</option><option value=draw>Evolved DRAW visitors</option><option value=routes>Station and field changes</option></select><input id=search type=search placeholder="Find a creature" aria-label="Find a creature"><button id=reset>Clear search</button></div>
+<main id=main></main>
+<script>
+const {nodes,art,visits,pools,metrics,families,evo,starters}=@MODEL@;
+const $=k=>document.getElementById(k),name=k=>nodes[k].name,join=a=>a.map(name).join(', ');
+const alone=(c,m='after')=>metrics[m].exclusive.includes(c);
+const changed=c=>alone(c)!==alone(c,'before');
+const reasons={
+ c6:'Make both advanced Squid forms training rewards, just like the other two starter lines. Keep squid itself available after the starter choice.',
+ c64:'HoneyPot fills SugarGlass’s former Moonbloom slot. Raise Syrupip at level 14 or follow the rare lure chain.',
+ c37:'SporeKing fills LilyStar’s former Old Seed slot. Raise SporeKeeper at level 16 or follow the rare lure chain.',
+ c44:'Keep ReefReaper at Shellstone for the Tooth → Scale exchange. Remove both competing Grotto sources. Platefin and AncientJaw stay in Grotto fishing.',
+ c23:'Offer zip in Market City before zap in Crystal Cavern. Remove zap from early Shellstone fishing.',
+ c56:'BoughBell remains available. Carillon moves to the one-use Chime offering and leaves this line only when that quest ships.'
+};
+const sources=(c,m)=>[...visits.filter(r=>r[m].includes(c)).map(r=>name(r.s)+' · '+name(r.l)),...pools.filter(p=>p[m].includes(c)).map(p=>name(p.a))].join(' / ')||'Evolution only';
+const draw=c=>visits.find(r=>r.draw===c);
+const prefix='orchard-families-v1';
+let edits={};
+try{edits=JSON.parse(localStorage.getItem(prefix)||'{}')}catch{}
+function update(){
+ const chosen=evo.filter(({b})=>(edits[b]??(alone(b)?'raise':'both'))==='raise');
+ const broken=chosen.filter(({b})=>draw(b)).map(e=>name(e.b));
+ $('stats').textContent=chosen.length+' evolution-only · '+(49-chosen.length)+' alternate routes · 4 quest companions'+(broken.length?' · Reassign DRAW for '+broken.join(', '):' · All DRAW visitors protected');
+}
+function portrait(c){return '<div class=row><img alt="" src="data:image/png;base64,'+art[nodes[c].icon]+'"><div><b>'+name(c)+'</b><br><small>'+nodes[c].info+'</small></div></div>'}
+function family(line){
+ const root=line[0];
+ return '<article class="'+(line.some(changed)?'changed':'')+'"><small>'+(starters.includes(root)?'STARTER':line.some(draw)?'DRAW VISITOR':'FAMILY')+(line.some(changed)?' · ACCEPTED CHANGE':'')+'</small><div class=line>'+line.map((c,i)=>{
+ const edge=evo.find(e=>e.b===c),r=draw(c);
+ return (i?'<small>→ '+edge.how.split(' · ')[1]+'</small>':'')+'<div class=mon>'+portrait(c)+(i?'<select aria-label="'+name(c)+' access" data-key="'+c+'"><option value=raise>Evolution only</option><option value=both>Also gatherable</option></select>':'<small>Base form</small>')+(r?'<div class="gold small">DRAW → '+name(r.reward)+'</div>':'')+'</div>'
+ }).join('')+'</div>'+(reasons[root]?'<p>'+reasons[root]+'</p>':'')+line.map(c=>{
+ const a=sources(c,'before'),b=sources(c,'after');
+ return '<div class=route><b>'+name(c)+'</b> · '+(a===b?a:'<s>'+a+'</s> → '+b)+'</div>'
+ }).join('')+'<input style="width:100%" placeholder="Family notes or alternative…" aria-label="'+name(root)+' notes" data-key="notes-'+root+'"></article>'
+}
+function render(){
+ const v=$('view').value,term=$('search').value.toLowerCase().trim();
+ const hit=k=>name(k).toLowerCase().includes(term);
+ if(v==='routes'){
+ $('main').innerHTML='<h2>21 station changes · 2 fishing pools</h2><p>Orchard baseline → accepted visitors. The baseline already removes quest companions. Each accepted station has three distinct families. Fishing lists show changes to pool membership only. Roll weights remain open.</p>'+[...visits,...pools].filter(r=>r.before.join()!=r.after.join()&&[...r.before,...r.after,r.a||r.s,r.l||r.a].some(hit)).map(r=>'<article><b>'+(r.s?name(r.s)+' · '+name(r.l):name(r.a))+'</b><p>Remove · '+(join(r.before.filter(c=>!r.after.includes(c)))||'Vacant slot')+'</p><div class=line>'+r.after.map(c=>'<div class=mon>'+portrait(c)+(r.before.includes(c)?'':'<small class=gold>NEW</small>')+'</div>').join('')+'</div></article>').join('');
+ return
+ }
+ const show=families.filter(l=>term?l.some(hit):v==='focus'?l.some(changed):v==='draw'?l.slice(1).some(draw):v==='all'||l.slice(1).some(c=>alone(c)===(v==='raise')));
+ $('main').innerHTML=(v==='focus'&&!term?'<h2>Four forms across three families</h2><p>Two starter evolutions become exclusive. Two other forms gain rare lure alternatives. The accepted total stays at 25. Struck text shows the previous Orchard plan.</p>':'<h2>'+show.length+' families</h2>')+show.map(family).join('');
+ document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;el.value=edits[k]??(k.startsWith('notes-')?'':alone(k)?'raise':'both')})
+}
+$('main').oninput=e=>{
+ const k=e.target.dataset.key;if(!k)return;
+ edits[k]=e.target.value;update();
+ try{localStorage.setItem(prefix,JSON.stringify(edits));$('notice').textContent='Saved in this browser. Export to share your preferences. Routes are unchanged.'}catch{$('notice').textContent='Session only. Export before closing.'}
+};
+$('view').onchange=()=>{$('search').value='';render()};
+$('search').oninput=render;$('reset').onclick=()=>{$('search').value='';render()};
+$('save').onclick=()=>{
+ const review={version:1,forms:evo.map(({a,b})=>({from:name(a),to:name(b),speciesId:+b.slice(1),proposed:alone(b)?'raise':'both',preference:edits[b]??(alone(b)?'raise':'both')})),notes:families.map(([c])=>[name(c),edits['notes-'+c]]).filter(x=>x[1])};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(review,null,2)],{type:'application/json'}));a.download='family-review.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+update();render()
+</script></html>

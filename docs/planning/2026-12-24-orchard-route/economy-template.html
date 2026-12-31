@@ -1,0 +1,110 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Gathering atlas · Orchard route</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1260px;padding:22px;background:#f6f4e9;color:#193f36;font:15px/1.45 system-ui}a{color:inherit}nav,.bar,.row,.flow,.cards{display:flex;align-items:center;flex-wrap:wrap;gap:9px}nav,.bar{justify-content:space-between}h1,h2{font: bold 40px Georgia;margin:20px 0 10px}h2{font-size:25px}h3{font-size:16px;margin:18px 0 8px}small,.tag{font: bold 12px/1.4 monospace;color:#547064}button,select,input{cursor:pointer;border:1px solid #b9cabb;background:#fffef8;color:inherit;font:inherit;padding:8px 12px;border-radius:9px;max-width:100%}input{cursor:text}button:hover,button:focus-visible{outline:2px solid #db912f}button.active,button.chosen{background:#194e41;color:white}button.chosen small{color:#e8f2dc}#tabs{margin:16px 0}.panel{background:#e3ecda;border-radius:16px;padding:16px;margin:12px 0}.flow{padding:10px 0;border-bottom:1px solid #c9d4c4}.flow:last-child{border:none}.tile{display:flex;align-items:center;gap:8px;text-align:left;font-weight:600;padding:6px 9px;font-size:14px;min-height:50px}.tile small{display:block;font-weight:400}.tile img,.hero img{background:#fdfbf0;image-rendering:pixelated;border-radius:6px;width:42px;height:42px}.hero img{width:84px;height:84px}.hero h2{margin:2px 0}.tag{color:#99601b}.cards{align-items:stretch}.cards .tile{flex:1 0 165px;max-width:275px}.arrow{color:#95641f;font-weight:bold}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.warn{background:#ffebcb;padding:12px;border-radius:10px}p{max-width:86ch;margin:9px 0}summary{cursor:pointer}#detail:empty{display:none}.group{padding:10px 0}#detail{scroll-margin-top:10px}button:disabled{opacity:.5}select{font-weight:600}@media(max-width:700px){body{padding:12px}.cols{grid-template-columns:1fr}.cards .tile{flex-basis:135px}h1{font-size:32px}.flow{gap:6px}.hero img{width:58px;height:58px}}
+</style>
+<nav><a href="README.md">← Orchard route</a><a href="questbook.html">Questbook ↗</a></nav>
+<div class=bar><h1>Gathering atlas</h1><div class=row><select id=mode aria-label="Rules"><option value=plan>Orchard proposal</option><option value=game>Current game</option></select><select id=fish aria-label="Fishing model"><option value="">All fish pools</option><option>Crude</option><option>Fine</option><option>Pure</option></select></div></div>
+<div id=stats></div>
+<div class=row id=tabs></div>
+<div class=row><input type=search id=find placeholder="Find a creature, lure or place" aria-label=Search size=32><button id=clear>Clear</button><small>Pick any sprite to trace its connections.</small></div>
+<div class=panel id=detail></div><main id=content></main>
+<script>
+const {nodes:N,edges:E,routes:R,art,special}=@MODEL@;
+const $=id=>document.getElementById(id),ids=Object.keys(N),group=g=>ids.filter(id=>N[id].group===g),creatures=group('Creatures'),lures=group('Lures');
+const tabs=['Lure trails','Creatures','Stations','Tools & sites','Fishing & fossils','Quest offerings','Route audit'];
+let tab=location.hash==='#fishing'?tabs[4]:tabs[0],selected='',plan,edges,routes,available,missing,filter='All';
+const uniq=a=>[...new Set(a)],name=k=>N[k].name;
+function build(){
+ plan=$('mode').value==='plan';
+ const tier=$('fish').value;
+ edges=E.filter(e=>(plan||e.mode==='both')&&!(plan&&special[e.b]!==undefined&&special[e.b]!==e.a)&&(!tier||e.how!=='Fish'||e.via.startsWith(tier)));
+ routes=R.map(r=>({...r,visitors:r.visitors.filter(c=>!plan||!special[c])}));
+ available=new Set(edges.flatMap(e=>[e.a,e.b]).concat(group('Stations'),creatures,lures));
+ const reach=new Set(edges.filter(e=>['Choose one','Fish','Excavate','Auto-recruit once'].includes(e.how)).map(e=>e.b));
+ const obtainable=new Set(edges.filter(e=>e.how.startsWith('GATHER')).map(e=>e.b));
+ for(let i=0;i<14;i++)for(const r of routes)if(obtainable.has(r.l)){
+ r.visitors.forEach(c=>reach.add(c));if(r.reward&&r.visitors.includes(r.draw))obtainable.add(r.reward)
+ }
+ for(let i=0;i<128;i++)for(const e of edges)if(e.how.startsWith('Evolve')&&reach.has(e.a))reach.add(e.b);
+ missing=creatures.filter(c=>!reach.has(c));
+ $('stats').innerHTML='<b>'+reach.size+'/128</b> species with a route · '+obtainable.size+' renewable lure families · 7 stations · '+(plan?'4 one-use offerings':'22 lure stacks')+(tier?' · Fishing test using only '+tier:'');
+}
+function tile(id,note=''){
+ const o=N[id];return '<button data-id="'+id+'" class="tile '+(id===selected?'chosen':'')+'">'+(o.icon?'<img alt="" src="data:image/png;base64,'+art[o.icon]+'">':'')+'<span>'+o.name+(note?'<small>'+note+'</small>':'')+'</span></button>'
+}
+const cards=a=>'<div class=cards>'+a.join('')+'</div>',flow=a=>'<div class=flow>'+a.join('<span class=arrow>→</span>')+'</div>';
+function route(r){
+ return '<div class=flow>'+tile(r.l)+tile(r.s)+'<span class=arrow>→ KEEP</span>'+r.visitors.map(c=>tile(c)).join('')+(r.reward?'<span class=arrow>or DRAW '+name(r.draw)+' →</span>'+tile(r.reward):'')+'</div>'
+}
+function describe(id){
+ if(!available.has(id))return id?'<p>This entry belongs to the Orchard proposal. Switch rules to see its sources.</p>':'';
+ const o=N[id],rs=routes.filter(r=>[r.l,r.s,r.reward,...r.visitors].includes(id));
+ function links(incoming){
+ const html=edges.filter(e=>(incoming?e.b:e.a)===id).map(e=>{
+ let note=e.how;
+ if(plan&&e.a==='shop')note='Price undecided';
+ if((!plan||$('fish').value&&e.how==='Fish')&&e.via)note+=' · '+e.via;
+ return tile(incoming?e.a:e.b,note)
+ });
+ return html.length?'<h3>'+(incoming?'Sources & requirements':'Uses & outcomes')+'</h3>'+cards(uniq(html)):''
+ }
+ const other=plan&&special[id]?'<p class=warn>Replaces '+[...R.filter(r=>r.visitors.includes(id)).map(r=>name(r.l)+' at '+name(r.s)),...E.filter(e=>e.b===id&&e.mode==='both').map(e=>name(e.a)+' · '+e.how+' '+e.via)].join(', ')+'.</p>':'';
+ return '<div class="bar hero"><div class=row>'+(o.icon?'<img alt="" src="data:image/png;base64,'+art[o.icon]+'">':'')+'<div><small>'+o.group+'</small><h2>'+o.name+'</h2>'+o.info+'</div></div><button data-close>Close ×</button></div>'+other+(id.startsWith('q')?'<a href="questbook.html#'+id.slice(1)+'">Read quest objectives ↗</a>':'')+
+ (rs.length?'<h3>Station choices</h3>'+rs.map(route).join(''):'')+links(true)+links(false)
+}
+function trails(){
+ let out='<h2>From a common lure to a rare visitor</h2><p>GATHER from wild creatures for the first lure. At each station, release the named visitor with DRAW to advance. KEEP ends that attempt.</p>';
+ function walk(id,path){
+ const next=routes.filter(r=>r.l===id&&r.reward);
+ if(!next.length)return flow(path);
+ return next.map(r=>walk(r.reward,[...path,tile(r.draw,'DRAW · '+name(r.s)),tile(r.reward)])).join('')
+ }
+ return out+lures.slice(0,4).map(l=>walk(l,[tile(l)])).join('')+'<h2>Wild sources</h2><p>These creatures supply lures in battle. Select a creature to see its recruitment routes separately.</p>'+lures.slice(0,4).map(l=>'<h3>'+name(l)+'</h3>'+cards(uniq(edges.filter(e=>e.b===l&&e.how.startsWith('GATHER')).map(e=>e.a)).map(c=>tile(c)))).join('')
+}
+function fishAudit(){
+ const fish=uniq(E.filter(e=>e.how==='Fish'&&(!plan||!special[e.b])).map(e=>e.b));
+ const lost=fish.filter(c=>!edges.some(e=>e.how==='Fish'&&e.b===c));
+ return '<p><b>'+(fish.length-lost.length)+' of '+fish.length+'</b> fishing species retained across both regions. '+missing.length+' species lack any listed acquisition route.</p>'+
+ (lost.length?'<h3>Removed from fishing in this test</h3>'+cards(lost.map(c=>tile(c,missing.includes(c)?'No route left':'Other route available'))):'')
+}
+function render(){
+ build();const term=$('find').value.trim().toLowerCase();
+ $('tabs').innerHTML=tabs.map(t=>'<button data-tab="'+t+'" class="'+(!term&&t===tab?'active':'')+'">'+t+'</button>').join('');
+ $('detail').innerHTML=describe(selected);
+ let s='';
+ if(term){
+ const hits=ids.filter(k=>available.has(k)&&(name(k)+' '+N[k].info).toLowerCase().includes(term));
+ s='<h2>'+hits.length+' matches</h2>'+cards(hits.map(k=>tile(k,N[k].group)))
+ }else if(tab===tabs[0])s=trails();
+ else if(tab===tabs[1]){
+ const methods={All:creatures,Station:uniq(routes.flatMap(r=>r.visitors)),Missing:missing};
+ for(const [label,m] of [['Starter','Choose'],['Fishing','Fish'],['Fossil','Excavate'],['Evolution','Evolve'],['Quest','Auto-recruit']])methods[label]=uniq(edges.filter(e=>e.how.startsWith(m)&&creatures.includes(e.b)).map(e=>e.b));
+ s='<h2>Creature distribution</h2><p>Methods overlap. Select a portrait to trace every source and evolution.</p><div class=row>'+Object.keys(methods).map(k=>'<button data-filter="'+k+'" class="'+(k===filter?'active':'')+'">'+k+' · '+methods[k].length+'</button>').join('')+'</div><br>'+cards(creatures.filter(c=>methods[filter].includes(c)).map(c=>tile(c,N[c].info)))
+ }else if(tab===tabs[2])s='<h2>Seven stations</h2><p>Each row shows one lure and its possible visitors. Choose KEEP or release the named visitor for the next lure.</p>'+group('Stations').map(k=>'<h3>'+name(k)+'</h3>'+routes.filter(r=>r.s===k).map(route).join('')).join('');
+ else if(tab===tabs[3]){
+ s='<h2>Field sources</h2>'+(plan?'<p>Four open sites and eight unlocks. Repeat harvests after 12 steps are a study option. Field pool links show shared visitor lists.</p>'+group('Sites').filter(p=>p.startsWith('p')&&!p.startsWith('point')).map(p=>{
+ const tool=edges.find(e=>e.b===p)?.a,room=edges.find(e=>e.b===tool)?.a;
+ return flow([...(tool?[tile(room),tile(tool)]:[]),tile(p,N[p].info),...edges.filter(e=>e.a===p).map(e=>tile(e.b))])
+ }).join(''):'<p>Tool unlocks are proposed. Switch to Orchard to explore them.</p>')+'<h3>Shop & one-time caches</h3>'+cards(['shop',...group('Caches')].map(k=>tile(k,N[k].info)))+(plan?'<h3>One-time quest rewards</h3>'+edges.filter(e=>e.how==='Reward · once').map(e=>flow([tile(e.a),tile(e.b)])).join(''):'')
+ }else if(tab===tabs[4])s='<h2>Fishing & fossils</h2>'+fishAudit()+'<p>Use the fish selector to test keeping only one quality table. All pools shows the union of visitors. Proposed odds and shop prices remain open.</p>'+['f0','f1','f2','f3'].map(f=>'<h3>'+name(f)+'</h3>'+cards(uniq(edges.filter(e=>e.a===f&&creatures.includes(e.b)).map(e=>e.b)).map(c=>tile(c)))).join('');
+ else if(tab===tabs[5])s='<h2>Four exclusive companions</h2>'+(plan?'<p>Offer the lure with A. Recruitment is automatic. A full collection leaves the lure intact.</p>':'<p>Current sources before exclusivity.</p>')+Object.entries(special).map(([c,p])=>plan?flow([tile('q'+p.slice(5)),tile('offer'+p.slice(5),'Once'),tile(p),tile(c)]):describe(c)).join('');
+ else s='<h2>Route audit</h2>'+fishAudit()+(missing.length?'<p class=warn>Missing acquisition routes</p>'+cards(missing.map(c=>tile(c))):'<p class=panel>Every species has at least one candidate route.</p>')+
+ '<p>Counts assume access to every region and eligible quest, any starter choice and all listed wild encounters. The check follows DRAW exchanges and evolution chains. It does not simulate a single save, confirm encounter availability or prove progression order.</p>'+
+ (plan?'<h3>Open balance decisions</h3><p>Two station pools lose a visitor. Decide whether to refill them. Replace BuoyBud’s Pure Sponge slot in Shellstone and remove BoughBell’s level 16 evolution into Carillon. Keep the four claims one-time.</p>'+routes.filter(r=>r.visitors.length<3).map(route).join('')+'<p>Tier removal leaves multiple shop prices for Bell and Dandelion. Choose one price per family. Fishing currently picks the highest Sponge tier. Test each pool before setting new location tables.</p>':'')+
+ '<h3>Data scope</h3><p>Generated station, evolution, reward, shop and field tables, wild lure guide, treasure rows and Orchard proposals. Creature counts include source-table entries even if a tier is difficult to obtain. Quest rewards, tools and exclusive encounters appear only in Orchard mode.</p>';
+ $('content').innerHTML=s
+}
+document.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.id){selected=d.id;render();$('detail').scrollIntoView();return}
+ if(d.tab){tab=d.tab;$('find').value=''}
+ if(d.filter)filter=d.filter;
+ if(b.id==='clear'){$('find').value='';filter='All'}
+ selected='';render()
+};
+$('find').oninput=()=>{selected='';render()};
+$('mode').onchange=$('fish').onchange=()=>{filter='All';render()};
+render()
+</script></html>

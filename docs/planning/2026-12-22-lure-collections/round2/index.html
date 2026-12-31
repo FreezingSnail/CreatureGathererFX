@@ -1,0 +1,186 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Bay · Duel balance</title>
+<style>
+*{box-sizing:border-box}body{max-width:1250px;margin:auto;background:#f6f3e8;color:#183931;padding:3vw;font:16px/1.45 system-ui}
+h1,h2,p{margin:8px 0}h1,h2{font:normal clamp(38px,6vw,68px)/1.1 Georgia;letter-spacing:-.04em}h2{font-size:29px}
+small,label,th{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.05em}p{max-width:900px}
+nav,.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0}nav{background:#183931;padding:16px;color:white}
+select,input,button{padding:8px;border-radius:4px;border:1px solid #bbb;background:#fffdf6;color:#183931;font:15px system-ui;max-width:100%}
+label>select,label>input{display:block;margin-top:5px}input[type=number]{width:95px}#seed{width:122px}button,summary,select{cursor:pointer}
+button{background:#235c4c;color:white;border:0}nav button{background:#f1ce82;color:#183931}button:hover{filter:brightness(1.2)}
+section,main{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article{min-width:0;background:#fffdf6;border-top:4px solid #347666;padding:16px}
+article.active{border-color:#ba5619}main{margin-top:18px;grid-template-columns:1.2fr 1fr}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px;border-bottom:1px solid #ddd9c7;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:#f6f3e8}td button{color:inherit;background:none;text-decoration:underline;padding:0}
+tr.selected{background:#f6dfab}.scroll{max-height:490px;overflow:auto}.down{color:#a04419}.up{color:#176753}summary{font-weight:bold}
+#moves label{display:inline-flex;align-items:center;gap:4px;margin-right:8px}#moves input{margin:0}details{margin:14px 0}
+@media(max-width:900px){section,main{grid-template-columns:1fr}}
+</style>
+<small id="source"></small><h1>Duel balance</h1>
+<p>Compare the original roster on the current chart with two alternatives. Both alternatives give every type two wins and two losses. Changes you make below apply to the candidate roster only.</p>
+<form id="run"><nav>
+<label>Level<input type="number" id="level" min="1" max="31" required></label>
+<label>Trials per pair<input type="number" id="trials" min="1" max="512" required></label>
+<label>Random seed<input type="number" id="seed" min="0" max="4294967295" required></label>
+<label>Both sides<select id="policy"><option value="reader">Counter last · 50%</option><option value="uniform">Uniform random</option><option value="tier">Best type matchup</option></select></label>
+<label>Pool<select id="scope"><option value="final">Final forms</option><option value="all">All stages</option></select></label>
+<button>Run comparison</button></nav></form>
+<div id="status" role="status"></div><section></section>
+<details><summary>Reading the results</summary>
+<p>Each pair fights at full HP with simultaneous attacks until one or both faint. Both sides use the same policy. Best matchup picks randomly among attacks with the highest modifier against the defender. Counter last takes a 50% chance to counter the previous opposing move when possible, otherwise uses best matchup. Uniform samples all attacks equally.</p>
+<p>Score is the percentage of wins plus half the draw percentage. Spread is the standard deviation of creature scores in percentage points. A smaller spread means scores cluster nearer 50%. Check individual counters and fight length too. Δ is the change in score from the unedited current chart. W/D/L counts wins, draws and losses.</p>
+<p>Each pair has a reproducible random stream. Vary the seed and increase trials to check close results. These are symmetric 1v1 experiments without switching, items, trainer overrides or progression. All stages includes unevolved creatures at the same level. Alternatives change both move clashes and defensive modifiers.</p></details>
+<div class="controls"><label>Candidate chart<select id="choice"><option>Current</option><option>Alternative A</option><option>Alternative B</option></select></label>
+<label>Sort by<select id="sort"><option>Highest score</option><option>Lowest score</option><option>Biggest change</option></select></label>
+<button id="save">Save comparison JSON</button><button id="csv">Save candidate CSV</button></div>
+<main><article><h2>Roster</h2><div class="scroll" id="ranking"></div></article>
+<article><h2 id="name"></h2><p id="description"></p>
+<form id="edit"><div id="moves"></div><div class="controls"><label>HP seed<input type="number" id="hpseed" min="0" max="16" required></label><button>Apply &amp; run</button><button type="button" id="reset">Reset all edits</button></div></form>
+<p id="summary"></p><div class="scroll" id="pairs"></div></article></main>
+<script>
+// Shared by Node and the offline report. Each unordered pair has an independent
+// random stream so filtering or changing a different pair cannot perturb it.
+function hp(seed, level) {
+  return 30 + 2 * level + seed * Math.floor(level / 3);
+}
+
+function strategy(a, b, rules) {
+  const best = Math.max(...a.moves.map(x => rules.hits[b.mask][x][x]));
+  const tier = a.moves.filter(x => rules.hits[b.mask][x][x] === best);
+  const counters = rules.chart.map((_, y) => a.moves.filter(x => rules.chart[x][y] === 2));
+  return {all: a.moves, tier, counters};
+}
+
+function pick(plan, policy, last, random) {
+  const counter = last >= 0 && plan.counters[last];
+  const choices = policy === 'uniform' ? plan.all :
+    policy === 'reader' && counter.length && random() < 0.5 ? counter : plan.tier;
+  return choices[Math.floor(random() * choices.length)];
+}
+
+function matchup(a, b, rules, {level, trials, seed, policy}) {
+  let state = (seed ^ Math.imul(a.book, 0x9e3779b1) ^ Math.imul(b.book, 0x85ebca6b)) >>> 0 || 1;
+  function random() {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  }
+  const left = strategy(a, b, rules), right = strategy(b, a, rules);
+  const hitA = rules.hits[a.mask], hitB = rules.hits[b.mask];
+  let wins = 0, losses = 0, rounds = 0;
+  for (let trial = 0; trial < trials; trial++) {
+    let ha = hp(a.seed, level), hb = hp(b.seed, level), x = -1, y = -1;
+    while (ha > 0 && hb > 0) {
+      const nextX = pick(left, policy, y, random);
+      y = pick(right, policy, x, random);
+      x = nextX;
+      ha -= hitA[y][x];
+      hb -= hitB[x][y];
+      rounds++;
+    }
+    if (ha > 0) wins++;
+    if (hb > 0) losses++;
+  }
+  return {wins, losses, draws: trials - wins - losses, rounds};
+}
+
+function sweep(roster, rules, settings) {
+  const rows = [...roster].sort((a,b) => a.book - b.book).map(a =>
+    ({...a, wins: 0, losses: 0, draws: 0, rounds: 0, pairs: {}}));
+  const games = (rows.length - 1) * settings.trials;
+  const add = (a, b, result) => {
+    a.pairs[b.book] = result;
+    for (const k of ['wins','losses','draws','rounds']) a[k] += result[k];
+  };
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i+1; j < rows.length; j++) {
+      const a = rows[i], b = rows[j];
+      const game = matchup(a, b, rules, settings);
+      add(a, b, game);
+      add(b, a, {...game, wins:game.losses, losses:game.wins});
+    }
+  }
+  for (const a of rows) a.score = 100 * (a.wins + a.draws / 2) / games;
+  const sum = fn => rows.reduce((n,a) => n + fn(a), 0);
+  return {rows, games:games * rows.length / 2,
+    spread: Math.sqrt(sum(a => (a.score - 50) ** 2) / rows.length),
+    draws: 100 * sum(a => a.draws) / (games * rows.length),
+    rounds: sum(a => a.rounds) / (games * rows.length)};
+}
+
+const data={"source":"round2/roster.csv","order":["spirit","water","earth","fire","plant"],"rules":[{"chart":[[1,0.5,0.5,2,0.5],[2,1,2,2,0.5],[2,0.5,1,2,2],[0.5,0.5,0.5,1,2],[2,2,0.5,0.5,1]],"hits":{"1":[[6,4,4,14,4],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[21,21,6,6,9]],"2":[[3,2,2,7,2],[14,6,14,14,4],[7,2,3,7,7],[2,2,2,3,7],[21,21,6,6,9]],"3":[[3,2,2,7,2],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[21,21,6,6,9]],"4":[[3,2,2,7,2],[21,9,21,21,6],[14,4,6,14,14],[2,2,2,3,7],[7,7,2,2,3]],"5":[[3,2,2,7,2],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[21,21,6,6,9]],"6":[[3,2,2,7,2],[21,9,21,21,6],[7,2,3,7,7],[2,2,2,3,7],[21,21,6,6,9]],"8":[[9,6,6,21,6],[21,9,21,21,6],[21,6,9,21,21],[4,4,4,6,14],[7,7,2,2,3]],"9":[[9,6,6,21,6],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[21,21,6,6,9]],"10":[[9,6,6,21,6],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[21,21,6,6,9]],"12":[[9,6,6,21,6],[21,9,21,21,6],[21,6,9,21,21],[2,2,2,3,7],[7,7,2,2,3]],"16":[[3,2,2,7,2],[7,3,7,7,2],[21,6,9,21,21],[6,6,6,9,21],[14,14,4,4,6]],"17":[[3,2,2,7,2],[21,9,21,21,6],[21,6,9,21,21],[6,6,6,9,21],[21,21,6,6,9]],"18":[[3,2,2,7,2],[7,3,7,7,2],[21,6,9,21,21],[6,6,6,9,21],[21,21,6,6,9]],"20":[[3,2,2,7,2],[21,9,21,21,6],[21,6,9,21,21],[6,6,6,9,21],[7,7,2,2,3]],"24":[[9,6,6,21,6],[21,9,21,21,6],[21,6,9,21,21],[6,6,6,9,21],[7,7,2,2,3]]},"changes":"Current chart"},{"chart":[[1,2,0.5,2,0.5],[0.5,1,2,2,0.5],[2,0.5,1,0.5,2],[0.5,0.5,2,1,2],[2,2,0.5,0.5,1]],"hits":{"1":[[6,14,4,14,4],[2,3,7,7,2],[21,6,9,6,21],[2,2,7,3,7],[21,21,6,6,9]],"2":[[9,21,6,21,6],[4,6,14,14,4],[7,2,3,2,7],[2,2,7,3,7],[21,21,6,6,9]],"3":[[9,21,6,21,6],[2,3,7,7,2],[21,6,9,6,21],[2,2,7,3,7],[21,21,6,6,9]],"4":[[3,7,2,7,2],[6,9,21,21,6],[14,4,6,4,14],[6,6,21,9,21],[7,7,2,2,3]],"5":[[3,7,2,7,2],[6,9,21,21,6],[21,6,9,6,21],[6,6,21,9,21],[21,21,6,6,9]],"6":[[9,21,6,21,6],[6,9,21,21,6],[7,2,3,2,7],[6,6,21,9,21],[21,21,6,6,9]],"8":[[9,21,6,21,6],[6,9,21,21,6],[7,2,3,2,7],[4,4,14,6,14],[7,7,2,2,3]],"9":[[9,21,6,21,6],[6,9,21,21,6],[21,6,9,6,21],[2,2,7,3,7],[21,21,6,6,9]],"10":[[9,21,6,21,6],[6,9,21,21,6],[7,2,3,2,7],[2,2,7,3,7],[21,21,6,6,9]],"12":[[9,21,6,21,6],[6,9,21,21,6],[7,2,3,2,7],[6,6,21,9,21],[7,7,2,2,3]],"16":[[3,7,2,7,2],[2,3,7,7,2],[21,6,9,6,21],[6,6,21,9,21],[14,14,4,4,6]],"17":[[3,7,2,7,2],[2,3,7,7,2],[21,6,9,6,21],[6,6,21,9,21],[21,21,6,6,9]],"18":[[9,21,6,21,6],[2,3,7,7,2],[21,6,9,6,21],[6,6,21,9,21],[21,21,6,6,9]],"20":[[3,7,2,7,2],[6,9,21,21,6],[21,6,9,6,21],[6,6,21,9,21],[7,7,2,2,3]],"24":[[9,21,6,21,6],[6,9,21,21,6],[21,6,9,6,21],[6,6,21,9,21],[7,7,2,2,3]]},"changes":"spirit beats water, fire beats earth"},{"chart":[[1,0.5,2,2,0.5],[2,1,2,0.5,0.5],[0.5,0.5,1,2,2],[0.5,2,0.5,1,2],[2,2,0.5,0.5,1]],"hits":{"1":[[6,4,14,14,4],[21,9,21,6,6],[2,2,3,7,7],[2,7,2,3,7],[21,21,6,6,9]],"2":[[3,2,7,7,2],[14,6,14,4,4],[2,2,3,7,7],[6,21,6,9,21],[21,21,6,6,9]],"3":[[3,2,7,7,2],[21,9,21,6,6],[2,2,3,7,7],[6,21,6,9,21],[21,21,6,6,9]],"4":[[9,6,21,21,6],[21,9,21,6,6],[4,4,6,14,14],[2,7,2,3,7],[7,7,2,2,3]],"5":[[9,6,21,21,6],[21,9,21,6,6],[2,2,3,7,7],[2,7,2,3,7],[21,21,6,6,9]],"6":[[9,6,21,21,6],[21,9,21,6,6],[2,2,3,7,7],[6,21,6,9,21],[21,21,6,6,9]],"8":[[9,6,21,21,6],[7,3,7,2,2],[6,6,9,21,21],[4,14,4,6,14],[7,7,2,2,3]],"9":[[9,6,21,21,6],[21,9,21,6,6],[6,6,9,21,21],[2,7,2,3,7],[21,21,6,6,9]],"10":[[9,6,21,21,6],[7,3,7,2,2],[6,6,9,21,21],[6,21,6,9,21],[21,21,6,6,9]],"12":[[9,6,21,21,6],[21,9,21,6,6],[6,6,9,21,21],[2,7,2,3,7],[7,7,2,2,3]],"16":[[3,2,7,7,2],[7,3,7,2,2],[6,6,9,21,21],[6,21,6,9,21],[14,14,4,4,6]],"17":[[3,2,7,7,2],[21,9,21,6,6],[6,6,9,21,21],[6,21,6,9,21],[21,21,6,6,9]],"18":[[3,2,7,7,2],[7,3,7,2,2],[6,6,9,21,21],[6,21,6,9,21],[21,21,6,6,9]],"20":[[9,6,21,21,6],[21,9,21,6,6],[6,6,9,21,21],[6,21,6,9,21],[7,7,2,2,3]],"24":[[9,6,21,21,6],[7,3,7,2,2],[6,6,9,21,21],[6,21,6,9,21],[7,7,2,2,3]]},"changes":"fire beats water, spirit beats earth"}],"roster":[{"book":33,"name":"NibWeevil","seed":6,"moves":[4],"mask":16,"final":false},{"book":34,"name":"HuskWeevil","seed":8,"moves":[2,4],"mask":20,"final":false},{"book":35,"name":"GranaryWeevil","seed":12,"moves":[2,4],"mask":20,"final":true},{"book":13,"name":"hedge","seed":10,"moves":[2,4],"mask":16,"final":true},{"book":65,"name":"Syrupip","seed":5,"moves":[4],"mask":16,"final":false},{"book":66,"name":"HoneyPot","seed":10,"moves":[2,3,4],"mask":20,"final":true},{"book":67,"name":"Staglet","seed":11,"moves":[2,3],"mask":6,"final":true},{"book":68,"name":"SugarGlass","seed":11,"moves":[0,2,3],"mask":24,"final":true},{"book":36,"name":"DewBud","seed":6,"moves":[1,4],"mask":18,"final":false},{"book":37,"name":"NectarBloom","seed":7,"moves":[0,1,4],"mask":18,"final":true},{"book":28,"name":"flickerfly","seed":5,"moves":[1,3],"mask":8,"final":false},{"book":29,"name":"flitfly","seed":11,"moves":[1,3],"mask":10,"final":true},{"book":26,"name":"suculent","seed":7,"moves":[0,4],"mask":16,"final":false},{"book":27,"name":"cactus","seed":8,"moves":[0,2,4],"mask":20,"final":true},{"book":69,"name":"DustBun","seed":6,"moves":[3,4],"mask":18,"final":false},{"book":70,"name":"VelvetBee","seed":8,"moves":[0,2,3,4],"mask":24,"final":true},{"book":16,"name":"wiggleworm","seed":5,"moves":[2,3],"mask":4,"final":false},{"book":17,"name":"waggleworm","seed":6,"moves":[1,2,3],"mask":12,"final":true},{"book":71,"name":"Rollip","seed":6,"moves":[2],"mask":4,"final":false},{"book":72,"name":"Lockpill","seed":9,"moves":[2,4],"mask":5,"final":false},{"book":91,"name":"Vaultbug","seed":11,"moves":[2,4],"mask":5,"final":true},{"book":73,"name":"Twiglet","seed":4,"moves":[4],"mask":16,"final":false},{"book":74,"name":"Forktwig","seed":6,"moves":[2,4],"mask":18,"final":false},{"book":80,"name":"CrownTwig","seed":8,"moves":[0,2,4],"mask":18,"final":true},{"book":40,"name":"MossMole","seed":13,"moves":[0,2],"mask":20,"final":true},{"book":38,"name":"Sporeling","seed":6,"moves":[4],"mask":17,"final":false},{"book":39,"name":"SporeKeeper","seed":8,"moves":[0,4],"mask":17,"final":false},{"book":81,"name":"SporeKing","seed":10,"moves":[0,2,4],"mask":17,"final":true},{"book":76,"name":"Puffpin","seed":5,"moves":[1],"mask":18,"final":false},{"book":77,"name":"Poofball","seed":8,"moves":[1,4],"mask":3,"final":true},{"book":78,"name":"Inkcap","seed":6,"moves":[1,4],"mask":18,"final":false},{"book":79,"name":"Quillcap","seed":7,"moves":[1,3,4],"mask":3,"final":true},{"book":7,"name":"squid","seed":3,"moves":[1],"mask":2,"final":false},{"book":8,"name":"bigsquid","seed":5,"moves":[0,1],"mask":2,"final":false},{"book":9,"name":"BiggestSquid","seed":8,"moves":[0,1,4],"mask":10,"final":true},{"book":18,"name":"skimskate","seed":6,"moves":[1,4],"mask":2,"final":false},{"book":19,"name":"skimray","seed":8,"moves":[1,3,4],"mask":18,"final":true},{"book":82,"name":"GlassGill","seed":5,"moves":[0,1],"mask":2,"final":false},{"book":83,"name":"MoonVeil","seed":7,"moves":[0,1,4],"mask":3,"final":true},{"book":84,"name":"SaltSkip","seed":13,"moves":[1],"mask":2,"final":true},{"book":1,"name":"SquibbleSnail","seed":4,"moves":[1],"mask":2,"final":false},{"book":2,"name":"SquableSnail","seed":7,"moves":[1,4],"mask":2,"final":false},{"book":3,"name":"ScrambleSnail","seed":12,"moves":[1,4],"mask":18,"final":true},{"book":41,"name":"Conelet","seed":6,"moves":[1,2],"mask":6,"final":false},{"book":42,"name":"SpireSquid","seed":8,"moves":[0,1,2],"mask":3,"final":true},{"book":85,"name":"RentClaw","seed":5,"moves":[1,2],"mask":6,"final":false},{"book":86,"name":"SuiteClaw","seed":6,"moves":[0,1,2,3],"mask":20,"final":true},{"book":87,"name":"EchoPearl","seed":9,"moves":[0,2,4],"mask":3,"final":true},{"book":75,"name":"Barkeft","seed":9,"moves":[0,2,3],"mask":6,"final":true},{"book":4,"name":"SkitterCrab","seed":5,"moves":[2],"mask":4,"final":false},{"book":5,"name":"ScatterCrab","seed":9,"moves":[2,3],"mask":4,"final":false},{"book":6,"name":"ShatterCrab","seed":13,"moves":[2,3],"mask":12,"final":true},{"book":88,"name":"Knotkin","seed":5,"moves":[1,4],"mask":18,"final":false},{"book":89,"name":"Rootwake","seed":6,"moves":[1,3,4],"mask":6,"final":true},{"book":90,"name":"BorerBit","seed":14,"moves":[2],"mask":6,"final":true},{"book":92,"name":"BuoyBud","seed":10,"moves":[0,1],"mask":18,"final":true},{"book":59,"name":"ShardWisp","seed":7,"moves":[0,2],"mask":5,"final":false},{"book":60,"name":"Reliquary","seed":14,"moves":[0,2],"mask":1,"final":true},{"book":93,"name":"Chiplet","seed":5,"moves":[1],"mask":2,"final":false},{"book":94,"name":"PrismPeep","seed":6,"moves":[1,3],"mask":10,"final":false},{"book":98,"name":"WinkTile","seed":8,"moves":[1,3,4],"mask":9,"final":true},{"book":95,"name":"Stopper","seed":10,"moves":[0,2],"mask":6,"final":true},{"book":96,"name":"TearDrop","seed":12,"moves":[0,4],"mask":3,"final":true},{"book":97,"name":"LensLimpet","seed":11,"moves":[3,4],"mask":3,"final":true},{"book":15,"name":"rock","seed":12,"moves":[0,2],"mask":4,"final":true},{"book":52,"name":"Flintling","seed":6,"moves":[3],"mask":12,"final":false},{"book":53,"name":"GeodeGuard","seed":10,"moves":[0,2,3],"mask":12,"final":true},{"book":99,"name":"Garnip","seed":11,"moves":[4],"mask":12,"final":true},{"book":100,"name":"OpalEye","seed":5,"moves":[0,1,3,4],"mask":5,"final":true},{"book":101,"name":"Amethistle","seed":11,"moves":[0,4],"mask":6,"final":true},{"book":102,"name":"JadeBud","seed":14,"moves":[4],"mask":20,"final":true},{"book":103,"name":"StarCut","seed":5,"moves":[0,1,2,4],"mask":5,"final":true},{"book":43,"name":"Horseshoe","seed":9,"moves":[2],"mask":6,"final":false},{"book":44,"name":"Shieldshoe","seed":13,"moves":[0,2],"mask":5,"final":true},{"book":45,"name":"SiltSkorp","seed":5,"moves":[1,2],"mask":6,"final":false},{"book":46,"name":"ReefReaper","seed":7,"moves":[1,2,4],"mask":3,"final":true},{"book":47,"name":"Platefin","seed":6,"moves":[0,1,4],"mask":6,"final":true},{"book":48,"name":"AncientJaw","seed":14,"moves":[1],"mask":3,"final":true},{"book":104,"name":"TriloBit","seed":15,"moves":[2,3],"mask":5,"final":true},{"book":105,"name":"LilyStar","seed":12,"moves":[3,4],"mask":17,"final":true},{"book":61,"name":"SaplingSage","seed":5,"moves":[0,4],"mask":17,"final":false},{"book":62,"name":"GroveKeeper","seed":8,"moves":[0,1,4],"mask":17,"final":true},{"book":63,"name":"FossilBloom","seed":7,"moves":[0,4],"mask":17,"final":false},{"book":64,"name":"OrbitRelic","seed":11,"moves":[0,2,4],"mask":1,"final":true},{"book":30,"name":"dragon","seed":11,"moves":[0,1],"mask":17,"final":true},{"book":106,"name":"SunSpeck","seed":4,"moves":[3],"mask":24,"final":false},{"book":107,"name":"TimeFly","seed":5,"moves":[1,2,3],"mask":3,"final":true},{"book":108,"name":"FernPrint","seed":13,"moves":[0,2,3],"mask":17,"final":true},{"book":49,"name":"CoalGrub","seed":6,"moves":[3],"mask":12,"final":false},{"book":50,"name":"CinderCocoon","seed":7,"moves":[2,3],"mask":12,"final":false},{"book":51,"name":"FurnaceBeetle","seed":8,"moves":[2,3,4],"mask":12,"final":true},{"book":109,"name":"Filing","seed":4,"moves":[2],"mask":4,"final":false},{"book":110,"name":"IronFuzz","seed":6,"moves":[2,3],"mask":12,"final":false},{"book":111,"name":"PolePair","seed":7,"moves":[1,2,3],"mask":9,"final":true},{"book":112,"name":"NorthPin","seed":13,"moves":[0,1],"mask":10,"final":true},{"book":113,"name":"Pyrite","seed":9,"moves":[3,4],"mask":12,"final":true},{"book":12,"name":"cuircuit","seed":14,"moves":[2,3],"mask":8,"final":true},{"book":24,"name":"zip","seed":5,"moves":[0,3],"mask":8,"final":false},{"book":25,"name":"zap","seed":6,"moves":[0,1,3,4],"mask":10,"final":true},{"book":32,"name":"ardu","seed":7,"moves":[0,2,3,4],"mask":9,"final":true},{"book":56,"name":"StaticMite","seed":11,"moves":[3,4],"mask":24,"final":true},{"book":114,"name":"Coilbug","seed":10,"moves":[0,4],"mask":12,"final":true},{"book":115,"name":"GlowDiode","seed":9,"moves":[2,3,4],"mask":8,"final":true},{"book":116,"name":"DialTone","seed":9,"moves":[0,1,2],"mask":9,"final":true},{"book":10,"name":"bell","seed":13,"moves":[0,4],"mask":1,"final":true},{"book":22,"name":"item1","seed":8,"moves":[0],"mask":1,"final":false},{"book":23,"name":"item2","seed":12,"moves":[0,1],"mask":1,"final":true},{"book":57,"name":"ChimeSeed","seed":6,"moves":[0],"mask":17,"final":false},{"book":58,"name":"BoughBell","seed":7,"moves":[0,3],"mask":17,"final":false},{"book":117,"name":"Carillon","seed":7,"moves":[0,1,3,4],"mask":17,"final":true},{"book":118,"name":"Thimble","seed":13,"moves":[4],"mask":5,"final":true},{"book":119,"name":"KeyCurl","seed":9,"moves":[1,2],"mask":3,"final":true},{"book":11,"name":"ember","seed":10,"moves":[3,4],"mask":8,"final":true},{"book":31,"name":"skull","seed":6,"moves":[0,1,2,3],"mask":9,"final":true},{"book":122,"name":"SootDot","seed":6,"moves":[0,3],"mask":1,"final":false},{"book":123,"name":"ShadeMoth","seed":10,"moves":[0,3,4],"mask":3,"final":true},{"book":124,"name":"MatchTwig","seed":5,"moves":[3],"mask":24,"final":false},{"book":120,"name":"Wicklet","seed":7,"moves":[0,3],"mask":8,"final":false},{"book":121,"name":"Dripwick","seed":11,"moves":[0,2,3],"mask":9,"final":true},{"book":125,"name":"Snuffer","seed":7,"moves":[2,3,4],"mask":5,"final":true},{"book":14,"name":"cloud","seed":8,"moves":[1,3],"mask":2,"final":true},{"book":20,"name":"billow","seed":6,"moves":[1,3],"mask":2,"final":false},{"book":21,"name":"howl","seed":6,"moves":[1,2,3,4],"mask":10,"final":true},{"book":54,"name":"Tuftling","seed":5,"moves":[1,4],"mask":18,"final":false},{"book":55,"name":"GustTuft","seed":5,"moves":[0,1,2,4],"mask":18,"final":true},{"book":126,"name":"Whiff","seed":5,"moves":[1],"mask":2,"final":false},{"book":127,"name":"Twizzle","seed":7,"moves":[0,1,2],"mask":6,"final":true},{"book":128,"name":"KiteTail","seed":10,"moves":[1,3],"mask":3,"final":true}],"settings":{"level":16,"trials":64,"seed":42,"policy":"reader"},"scope":"final"};
+const by=id=>document.getElementById(id);
+const safe=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const one=n=>n.toFixed(1);
+const delta=n=>'<span class="'+(n<0?'down':'up')+'">'+(n>0?'+':'')+one(n)+'</span>';
+const titles=['Current','Alternative A','Alternative B'];
+let edits={},selected,results,baseline,settings,scope;
+by('source').textContent='Open Bay / '+data.source;
+for(const [k,v] of Object.entries(data.settings))by(k).value=v;
+by('scope').value=data.scope;
+by('choice').selectedIndex=0;
+const candidate=()=>data.roster.map(a=>edits[a.book]||a);
+const pool=a=>scope==='all'||a.final;
+function run(){
+  if(!by('run').reportValidity())return;
+  const nextScope=by('scope').value;
+  if(nextScope==='final'&&data.roster.filter(a=>a.final).length<2)return alert('Select all stages for this roster.');
+  scope=nextScope;
+  settings={policy:by('policy').value};
+  for(const k of ['level','trials','seed'])settings[k]=Number(by(k).value);
+  results=data.rules.map(rule=>sweep(candidate().filter(pool),rule,settings));
+  baseline=Object.keys(edits).length?sweep(data.roster.filter(pool),data.rules[0],settings):results[0];
+  if(!baseline.rows.some(a=>a.book===selected))selected=baseline.rows[0].book;
+  by('status').textContent=baseline.rows.length+' creatures · '+baseline.games.toLocaleString()+' duels per chart · '+Object.keys(edits).length+' edited · Original spread '+one(baseline.spread)+' pp';
+  render();
+}
+function table(head,body){
+  return '<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body.join('')+'</tbody></table>';
+}
+function render(){
+  const i=by('choice').selectedIndex,rows=results[i].rows;
+  document.querySelector('section').innerHTML=results.map((r,j)=>
+    '<article class="'+(j===i?'active':'')+'"><small>'+titles[j]+' · Candidate</small><h2>'+one(r.spread)+' pp spread</h2>'+data.rules[j].changes+'<p>'+one(r.rounds)+' rounds on average · '+one(r.draws)+'% draws</p></article>').join('');
+  const change=a=>a.score-baseline.rows.find(b=>b.book===a.book).score;
+  const sorted=[...rows].sort([(a,b)=>b.score-a.score,(a,b)=>a.score-b.score,(a,b)=>Math.abs(change(b))-Math.abs(change(a))][by('sort').selectedIndex]);
+  const link=a=>'<button data-book="'+a.book+'">'+safe(a.name)+(edits[a.book]?' *':'')+'</button>';
+  const wdl=a=>[a.wins,a.draws,a.losses].join('/');
+  by('ranking').innerHTML=table(['Creature','Score','Δ pp','W/D/L'],sorted.map(a=>
+    '<tr class="'+(a.book===selected?'selected':'')+'"><td>'+link(a)+'</td><td>'+one(a.score)+'%</td><td>'+delta(change(a))+'</td><td>'+wdl(a)+'</td></tr>'));
+  const a=rows.find(x=>x.book===selected);
+  by('name').textContent=a.name+' · '+hp(a.seed,settings.level)+' HP';
+  by('description').textContent='Defense · '+data.order.filter((_,k)=>a.mask&(1<<k)).join(' / ')+' · '+one(a.score)+'% score';
+  by('hpseed').value=a.seed;
+  by('moves').innerHTML=data.order.map((t,k)=>'<label><input type="checkbox" value="'+k+'" '+(a.moves.includes(k)?'checked':'')+'>'+t+'</label>').join('');
+  by('summary').textContent='Opponents from hardest to easiest';
+  const score=b=>a.pairs[b.book].wins-a.pairs[b.book].losses;
+  by('pairs').innerHTML=table(['Opponent','W/D/L','Avg rounds'],rows.filter(b=>b!==a).sort((b,c)=>score(b)-score(c)).map(b=>{
+    const p=a.pairs[b.book];
+    return '<tr><td>'+link(b)+'</td><td>'+wdl(p)+'</td><td>'+one(p.rounds/settings.trials)+'</td></tr>';
+  }));
+  by('pairs').scrollTop=0;
+}
+by('run').onsubmit=e=>{e.preventDefault();run()};
+by('run').oninput=()=>by('status').textContent='Settings changed. Run comparison to refresh the results.';
+by('choice').onchange=by('sort').onchange=render;
+document.querySelector('main').onclick=e=>{if(e.target.dataset.book){selected=Number(e.target.dataset.book);render()}};
+by('edit').onsubmit=e=>{
+  e.preventDefault();
+  const moves=Array.from(document.querySelectorAll('#moves input:checked'),x=>Number(x.value));
+  if(!moves.length)return alert('Choose at least one attack.');
+  if(!by('run').reportValidity())return;
+  edits[selected]={...data.roster.find(a=>a.book===selected),seed:Number(by('hpseed').value),moves};
+  run();
+};
+by('reset').onclick=()=>{edits={};run()};
+function save(name,text){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+by('save').onclick=()=>save('comparison.json',JSON.stringify({...data,settings,scope,edits,baseline,results}));
+by('csv').onclick=()=>save('candidate.csv','book,name,final,seed,defense,moves\n'+candidate().map(a=>
+  [a.book,'"'+a.name.replaceAll('"','""')+'"',a.final,a.seed,data.order.filter((_,k)=>a.mask&(1<<k)).join('/'),a.moves.map(k=>data.order[k]).join('/')].join(',')).join('\n'));
+run();
+</script></html>

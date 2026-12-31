@@ -1,0 +1,52 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Orchard · World review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px clamp(12px,4vw,54px) 80px;max-width:1240px;background:#faf7ed;color:#183a37;font:16px/1.5 system-ui}h1,h2{line-height:1.12;letter-spacing:-.035em}h1{font-size:clamp(32px,5vw,58px);margin:22px 0 8px}h3{margin:30px 0 8px}a{color:#156457}nav,.bar,.team{display:flex;gap:8px;align-items:center;flex-wrap:wrap}nav{margin:22px 0}nav a,button,select,input{padding:9px 12px;border:1px solid #b5c9bd;border-radius:9px;background:#fffdf5;font:inherit;color:inherit}nav a{text-decoration:none;font-weight:600}nav a.on,button:hover{background:#194e47;color:white}button{cursor:pointer}article,details,.scroll{background:#fffdf7;border:1px solid #dcded0;border-radius:12px;padding:14px;margin:10px 0}details summary{cursor:pointer;font-weight:650}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:10px 8px;border-bottom:1px solid #e2e6dd}th,small{color:#426458;font-size:13px}img{image-rendering:pixelated;display:block;margin:auto}figure{margin:0;text-align:center;min-width:80px;font-size:13px}figure b{display:block}p{max-width:85ch}.strip{background:#e2efdf;padding:14px;border-left:5px solid #507e64}.warn{background:#ffedc8;padding:14px;border-left:5px solid #d78c22}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}.team{justify-content:space-evenly}progress{accent-color:#196854;vertical-align:middle;width:90px}small{display:block}output{font-weight:650}input{max-width:100%}section[hidden]{display:none}
+</style>
+<header><a href="README.md">← Orchard study</a> &nbsp; / &nbsp; Planning only<h1>World review</h1>Open Bay · 21 guards · 27 habitats · 38 quests · 128 creatures</header>
+<nav></nav><main></main>
+<script>
+const d=@DATA@;
+const $=id=>document.getElementById(id),tabs={guards:'1 Guardians',wild:'2 Encounters',shop:'3 Economy',quests:'4 Progression',budget:'5 Feasibility'};
+const art=(n,caption)=>'<figure><img width=48 height=48 alt="" src="data:image/png;base64,'+d.icons[n]+'"><b>'+n+'</b>'+caption+'</figure>';
+const table=(head,rows)=>'<div class=scroll><table><thead><tr>'+head.map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const picker=(id,items)=>'<select aria-label="'+id+'" id="'+id+'">'+items.map(n=>'<option>'+n+'</option>').join('')+'</select>';
+document.querySelector('nav').innerHTML=Object.entries(tabs).map(([k,v])=>'<a id="nav'+k+'" href="#'+k+'">'+v+'</a>').join('');
+document.querySelector('main').innerHTML=Object.keys(tabs).map(k=>'<section id="'+k+'"></section>').join('');
+function switchTab(){const active=Object.hasOwn(tabs,location.hash.slice(1))?location.hash.slice(1):'guards';for(const k in tabs){$(k).hidden=k!==active;$('nav'+k).className=k===active?'on':''}}
+onhashchange=switchTab;
+$('guards').innerHTML='<h2>Dungeon battles</h2><p>Player wins before and after tuning. Each fight starts rested with no items. Four trios, two automated strategies and 200 seeds give 1,600 trials per opponent at the level shown. Click a name to inspect its attacks.</p>'+picker('dungeon',['All dungeons','Sunken Works','Rootheart','Reliquary'])+' '+picker('role',['All guards','Route','Treasure'])+'<div id=teams class=cards></div><p class=warn>Chest numbers reuse existing save rows. Verify paths, exits and chest access on the map before wiring them. Keeper Len is the easiest optional guard at 82% player wins.</p>';
+function teams(){
+ $('teams').innerHTML=d.guards.filter(r=>(!$('dungeon').selectedIndex||r.area===$('dungeon').value)&&(!$('role').selectedIndex||r.role===$('role').value)).sort((a,b)=>a.area.localeCompare(b.area)||a.role.localeCompare(b.role)).map(r=>{
+ const [before,now]=d.scores[r.key],row=d.chestRows[r.key];
+ return '<article><small>'+r.area+' · '+r.role+' · Party Lv '+({'Sunken Works':9,Rootheart:13,Reliquary:19})[r.area]+'</small><b><a href="collectors.html#'+r.key+'">'+r.name+'</a></b><div class=team>'+r.team.map(([n,l])=>art(n,'Lv '+l)).join('')+'</div><p>'+before+'% → <b>'+now+'%</b> <progress max=100 value="'+now+'"></progress></p>'+r.reward+(row===undefined?'':'<small>Proposed chest #'+row+' · tile '+d.chestData[row].slice(0,2).join(', ')+'</small>')+'</article>'}).join('')
+}
+$('dungeon').onchange=$('role').onchange=teams;teams();
+$('wild').innerHTML='<h2>Wild encounters</h2><p>Each slot is 10% once an encounter starts. The seven mainland tables include connecting trails. The four old walking-lure offsets mirror each regional base. Wild GATHER provides lures. Recruiting happens at stations, through evolution or at quest sites.</p><input id=find placeholder="Region, species or lure" aria-label="Search encounters"> <output id=matches></output><div id=habitats></div>';
+function habitats(){
+ const q=$('find').value.trim().toLowerCase();
+ const list=d.wild.filter(r=>[r.label,...r.slots,...(d.guide[d.regions[r.id/5]]||[]).map(k=>k[1])].join(' ').toLowerCase().includes(q));
+ $('matches').textContent=list.length+' / 27 habitats';
+ $('habitats').innerHTML=list.map(r=>{
+ const sources=d.guide[d.regions[r.id/5]]||[];
+ return '<article><b>'+r.label+'</b> · Lv '+r.levels.join('–')+'<small>Table '+r.id+' · '+r.chunks.length+' chunks</small><div class=team>'+[...new Set(r.slots)].map(n=>{const src=sources.find(t=>t[0]===n);return art(n,r.slots.filter(t=>t===n).length*10+'%'+(src?'<small>'+src[1]+' '+src[2]+'%</small>':''))}).join('')+'</div></article>'}).join('')
+}
+$('find').oninput=habitats;habitats();
+$('shop').innerHTML='<h2>Market City shop</h2><p>Try a shopping list. The three arena first wins pay 20, 30 and 60 coins. Repeat bouts pay zero. Every purchase is optional. The wallet starts empty in the game.</p>'+table(['Item','Current price','Trial price','110 coins now','110 coins in trial'],[...new Set([...Object.keys(d.currentShop),...Object.keys(d.shop)])].map(k=>[k,d.currentShop[k]||'—',d.shop[k]||'—',d.currentShop[k]?Math.floor(110/d.currentShop[k]):'—',d.shop[k]?Math.floor(110/d.shop[k]):'—']))+'<p>Quantities assume spending the entire wallet on one item. Switching price lists or payout resets the basket.</p><div class=bar>'+picker('prices',['Trial prices','Current game'])+picker('payout',['After one win · 20','After two · 50','All three · 110'])+'<button id=clear>Clear purchases</button><output id=balance></output></div><div id=goods class=bar></div><p id=bag></p>'+d.labels.split('<!--budget-->')[0]+table(['By region','New renewable lures, including return visits'],d.stage.map((l,i)=>[d.regions[i],l.filter(n=>!i||!d.stage[i-1].includes(n)).join(', ')]))+table(['Station','Lure','Recruitable'],d.fields.map(f=>[f.site,f.lure,f.visitors.join(', ')]));
+let spent=0,bag={};
+const stock=()=>$('prices').selectedIndex?d.currentShop:d.shop;
+function shop(){
+ const left=d.cash.slice(0,$('payout').selectedIndex+1).reduce((a,b)=>a+b,0)-spent;
+ $('balance').textContent=left+' coins left';
+ $('goods').innerHTML=Object.entries(stock()).map(([k,p])=>'<button '+(p>left?'disabled':'')+' data-buy="'+k+'">'+k+' · '+p+'</button>').join('');
+ $('bag').textContent=Object.entries(bag).map(([n,c])=>n+' × '+c).join(' · ')||'No purchases yet.'
+}
+$('goods').onclick=e=>{const n=e.target.dataset.buy;if(!n||e.target.disabled)return;spent+=stock()[n];bag[n]=(bag[n]||0)+1;shop()};
+$('clear').onclick=$('prices').onchange=$('payout').onchange=()=>{spent=0;bag={};shop()};shop();
+$('quests').innerHTML='<h2>Progression audit</h2><p class=strip>99 direct recruits + 25 evolution-only forms + 4 quest claims = 128. All 38 quest entries resolve in the proposed dependency graph. The route model below checks physical access separately.</p>'+d.labels.split('<!--budget-->')[1]+picker('kind',['All quests',...new Set(d.quests.map(q=>q.kind))])+'<div id=journal></div>';
+function journal(){
+ $('journal').innerHTML=d.quests.filter(q=>!$('kind').selectedIndex||q.kind===$('kind').value).map(q=>'<details><summary>'+q.name+' · '+q.reward+'</summary><small>'+q.kind+' · '+q.needs+'</small>'+(q.requires.length?'Earlier chapter · '+q.requires.map(k=>d.quests.find(t=>t.code===k).name).join(', '):'Use local evidence')+'<ol>'+q.steps.map(s=>'<li>'+s.label+' <small>'+s.key+' · '+(s.type==='Chest'?'Chest '+d.chests[s.key]:'Bit '+(s.id??d.ids[s.key]))+'</small></li>').join('')+'</ol>'+(q.award===null?'':'Club claim · bit '+q.award+'<br>')+q.note+' <a href="questbook.html#'+q.code+'">Questbook ↗</a></details>').join('')
+}
+$('kind').onchange=journal;journal();
+$('budget').innerHTML=d.labels.split('<!--budget-->')[2];switchTab();
+</script></html>

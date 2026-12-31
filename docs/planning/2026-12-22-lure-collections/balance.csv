@@ -1,0 +1,129 @@
+book,name,lure,family,stage,final,defense,role,moves,seed,old_moves,old_seed,same,dominated,wins8,wins16,wins24,wins31,hp8,hp16,hp24,hp31,weak,resist
+33,NibWeevil,Sweet Sap,NibWeevil → HuskWeevil → GranaryWeevil,1,False,Plant,Specialist,Plant,6,Plant,8,"Syrupip, Twiglet",,,,,,58,92,126,152,Earth / Fire,Spirit / Water
+34,HuskWeevil,Sweet Sap,NibWeevil → HuskWeevil → GranaryWeevil,2,False,Earth / Plant,Balanced,Earth / Plant,8,Earth / Plant,9,GranaryWeevil,,,,,,62,102,142,172,Water / Earth / Fire,Spirit / Plant
+35,GranaryWeevil,Sweet Sap,NibWeevil → HuskWeevil → GranaryWeevil,3,True,Earth / Plant,Balanced,Earth / Plant,12,Earth / Plant,10,HuskWeevil,,31,38,38,38,70,122,174,212,Water / Earth / Fire,Spirit / Plant
+13,hedge,Sweet Sap,hedge,1,True,Plant,Trickster,Earth / Plant,10,Plant,6,,,30,34,40,44,66,112,158,192,Earth / Fire,Spirit / Water
+65,Syrupip,Sweet Sap,Syrupip → HoneyPot,1,False,Plant,Specialist,Plant,5,,,"NibWeevil, Twiglet",,,,,,56,87,118,142,Earth / Fire,Spirit / Water
+66,HoneyPot,Sweet Sap,Syrupip → HoneyPot,2,True,Earth / Plant,Trickster,Water / Plant,10,,,,,36,41,45,50,66,112,158,192,Water / Earth / Fire,Spirit / Plant
+67,Staglet,Sweet Sap,Staglet,1,True,Water / Earth,Trickster,Earth / Fire,11,,,,,33,33,33,33,68,117,166,202,Water / Plant,Spirit / Earth / Fire
+68,SugarGlass,Sweet Sap,SugarGlass,1,True,Fire / Plant,Versatile,Spirit / Fire / Plant,7,,,,,19,19,19,19,60,97,134,162,Spirit / Water / Earth / Fire,Plant
+36,DewBud,Wildflower,DewBud → NectarBloom,1,False,Water / Plant,Balanced,Water / Plant,6,Water / Plant,11,"Inkcap, ScrambleSnail, Knotkin, Tuftling",,,,,,58,92,126,152,Earth / Fire / Plant,Spirit / Water
+37,NectarBloom,Wildflower,DewBud → NectarBloom,2,True,Water / Plant,Versatile,Spirit / Water / Plant,7,Water / Plant,8,,,34,34,34,34,60,97,134,162,Earth / Fire / Plant,Spirit / Water
+28,flickerfly,Wildflower,flickerfly → flitfly,1,False,Fire,Trickster,Water / Fire,5,Water / Fire,8,GlowDiode,,,,,,56,87,118,142,Spirit / Water / Earth,Plant
+29,flitfly,Wildflower,flickerfly → flitfly,2,True,Water / Fire,Balanced,Water / Fire,11,Water / Fire,8,PrismPeep,,24,28,32,32,68,117,166,202,Spirit / Water / Earth / Plant,Fire
+26,suculent,Wildflower,suculent → cactus,1,False,Plant,Trickster,Spirit / Plant,7,Spirit / Plant,8,,,,,,,60,97,134,162,Earth / Fire,Spirit / Water
+27,cactus,Wildflower,suculent → cactus,2,True,Earth / Plant,Versatile,Spirit / Earth / Plant,8,Spirit / Earth / Plant,12,,,26,27,27,27,62,102,142,172,Water / Earth / Fire,Spirit / Plant
+69,DustBun,Wildflower,DustBun → VelvetBee,1,False,Water / Plant,Trickster,Fire / Plant,6,,,,,,,,,58,92,126,152,Earth / Fire / Plant,Spirit / Water
+70,VelvetBee,Wildflower,DustBun → VelvetBee,2,True,Fire / Plant,Versatile,Water / Fire / Plant,8,,,,,31,36,38,38,62,102,142,172,Spirit / Water / Earth / Fire,Plant
+16,wiggleworm,Rotten Log,wiggleworm → waggleworm,1,False,Earth,Trickster,Earth / Fire,5,Earth / Fire,4,ScatterCrab,,,,,,56,87,118,142,Water,Spirit / Fire / Plant
+17,waggleworm,Rotten Log,wiggleworm → waggleworm,2,True,Earth / Fire,Versatile,Water / Earth / Fire,6,Water / Earth / Fire,6,,,23,24,23,24,58,92,126,152,Spirit / Water / Earth,Fire / Plant
+71,Rollip,Rotten Log,Rollip → Lockpill → Vaultbug,1,False,Earth,Specialist,Earth,6,,,"SkitterCrab, Filing",,,,,,58,92,126,152,Water,Spirit / Fire / Plant
+72,Lockpill,Rotten Log,Rollip → Lockpill → Vaultbug,2,False,Spirit / Earth,Trickster,Earth / Plant,9,,,Vaultbug,,,,,,64,107,150,182,Water / Earth / Plant,Spirit / Fire
+91,Vaultbug,Rotten Log,Rollip → Lockpill → Vaultbug,3,True,Spirit / Earth,Trickster,Earth / Plant,11,,,Lockpill,,27,31,37,37,68,117,166,202,Water / Earth / Plant,Spirit / Fire
+73,Twiglet,Rotten Log,Twiglet → Forktwig → CrownTwig,1,False,Plant,Specialist,Plant,4,,,"NibWeevil, Syrupip",,,,,,54,82,110,132,Earth / Fire,Spirit / Water
+74,Forktwig,Rotten Log,Twiglet → Forktwig → CrownTwig,2,False,Water / Plant,Trickster,Earth / Plant,6,,,,,,,,,58,92,126,152,Earth / Fire / Plant,Spirit / Water
+80,CrownTwig,Rotten Log,Twiglet → Forktwig → CrownTwig,3,True,Water / Plant,Versatile,Spirit / Earth / Plant,8,,,,,19,21,24,24,62,102,142,172,Earth / Fire / Plant,Spirit / Water
+40,MossMole,Mushroom Cap,MossMole,1,True,Earth / Plant,Specialist,Earth,13,Earth / Plant,11,,,16,24,24,24,72,127,182,222,Water / Earth / Fire,Spirit / Plant
+38,Sporeling,Mushroom Cap,Sporeling → SporeKeeper → SporeKing,1,False,Spirit / Plant,Specialist,Plant,6,Spirit / Plant,9,,,,,,,58,92,126,152,Water / Earth / Fire / Plant,Spirit
+39,SporeKeeper,Mushroom Cap,Sporeling → SporeKeeper → SporeKing,2,False,Spirit / Plant,Balanced,Spirit / Plant,8,Spirit / Plant,10,"SaplingSage, FossilBloom",,,,,,62,102,142,172,Water / Earth / Fire / Plant,Spirit
+81,SporeKing,Mushroom Cap,Sporeling → SporeKeeper → SporeKing,3,True,Spirit / Plant,Versatile,Spirit / Earth / Plant,10,,,,,27,29,29,29,66,112,158,192,Water / Earth / Fire / Plant,Spirit
+76,Puffpin,Mushroom Cap,Puffpin → Poofball,1,False,Water / Plant,Specialist,Water,5,,,,,,,,,56,87,118,142,Earth / Fire / Plant,Spirit / Water
+77,Poofball,Mushroom Cap,Puffpin → Poofball,2,True,Spirit / Water,Balanced,Spirit / Water,10,,,,,18,22,22,22,66,112,158,192,Water / Earth / Plant,Spirit / Fire
+78,Inkcap,Mushroom Cap,Inkcap → Quillcap,1,False,Water / Plant,Balanced,Water / Plant,6,,,"DewBud, ScrambleSnail, Knotkin, Tuftling",,,,,,58,92,126,152,Earth / Fire / Plant,Spirit / Water
+79,Quillcap,Mushroom Cap,Inkcap → Quillcap,2,True,Spirit / Water,Versatile,Water / Fire / Plant,7,,,,,23,24,26,26,60,97,134,162,Water / Earth / Plant,Spirit / Fire
+7,squid,Tidepool Water,squid → bigsquid → BiggestSquid,1,False,Water,Specialist,Water,3,Water,3,"SaltSkip, SquibbleSnail, Chiplet, Whiff",,,,,,52,77,102,122,Plant,Spirit / Earth / Fire
+8,bigsquid,Tidepool Water,squid → bigsquid → BiggestSquid,2,False,Water,Trickster,Spirit / Water,5,Water,8,GlassGill,,,,,,56,87,118,142,Plant,Spirit / Earth / Fire
+9,BiggestSquid,Tidepool Water,squid → bigsquid → BiggestSquid,3,True,Water / Fire,Versatile,Spirit / Water / Plant,8,Water / Fire,12,,,19,26,27,27,62,102,142,172,Spirit / Water / Earth / Plant,Fire
+18,skimskate,Tidepool Water,skimskate → skimray,1,False,Water,Trickster,Water / Plant,6,Water / Plant,6,SquableSnail,,,,,,58,92,126,152,Plant,Spirit / Earth / Fire
+19,skimray,Tidepool Water,skimskate → skimray,2,True,Water / Plant,Versatile,Water / Fire / Plant,8,Water / Plant,8,,,35,37,37,37,62,102,142,172,Earth / Fire / Plant,Spirit / Water
+82,GlassGill,Tidepool Water,GlassGill → MoonVeil,1,False,Water,Trickster,Spirit / Water,5,,,bigsquid,,,,,,56,87,118,142,Plant,Spirit / Earth / Fire
+83,MoonVeil,Tidepool Water,GlassGill → MoonVeil,2,True,Spirit / Water,Versatile,Spirit / Water / Plant,7,,,,,19,20,22,22,60,97,134,162,Water / Earth / Plant,Spirit / Fire
+84,SaltSkip,Tidepool Water,SaltSkip,1,True,Water,Specialist,Water,13,,,"squid, SquibbleSnail, Chiplet, Whiff",,32,32,32,32,72,127,182,222,Plant,Spirit / Earth / Fire
+1,SquibbleSnail,Empty Shell,SquibbleSnail → SquableSnail → ScrambleSnail,1,False,Water,Specialist,Water,4,Water,3,"squid, SaltSkip, Chiplet, Whiff",,,,,,54,82,110,132,Plant,Spirit / Earth / Fire
+2,SquableSnail,Empty Shell,SquibbleSnail → SquableSnail → ScrambleSnail,2,False,Water,Trickster,Water / Plant,7,Water,8,skimskate,,,,,,60,97,134,162,Plant,Spirit / Earth / Fire
+3,ScrambleSnail,Empty Shell,SquibbleSnail → SquableSnail → ScrambleSnail,3,True,Water / Plant,Balanced,Water / Plant,12,Water / Plant,12,"DewBud, Inkcap, Knotkin, Tuftling",,38,41,41,41,70,122,174,212,Earth / Fire / Plant,Spirit / Water
+41,Conelet,Empty Shell,Conelet → SpireSquid,1,False,Water / Earth,Balanced,Water / Earth,6,Water / Earth,8,"RentClaw, SiltSkorp",,,,,,58,92,126,152,Water / Plant,Spirit / Earth / Fire
+42,SpireSquid,Empty Shell,Conelet → SpireSquid,2,True,Spirit / Water,Versatile,Spirit / Water / Earth,8,Spirit / Water,9,,,24,29,29,29,62,102,142,172,Water / Earth / Plant,Spirit / Fire
+85,RentClaw,Empty Shell,RentClaw → SuiteClaw,1,False,Water / Earth,Balanced,Water / Earth,5,,,"Conelet, SiltSkorp",,,,,,56,87,118,142,Water / Plant,Spirit / Earth / Fire
+86,SuiteClaw,Empty Shell,RentClaw → SuiteClaw,2,True,Earth / Plant,Versatile,Water / Earth / Plant,6,,,,,38,39,38,39,58,92,126,152,Water / Earth / Fire,Spirit / Plant
+87,EchoPearl,Empty Shell,EchoPearl,1,True,Spirit / Water,Versatile,Spirit / Earth / Plant,9,,,,,27,23,29,28,64,107,150,182,Water / Earth / Plant,Spirit / Fire
+75,Barkeft,Driftwood,Barkeft,1,True,Water / Earth,Trickster,Water / Plant,9,,,,,29,28,35,31,64,107,150,182,Water / Plant,Spirit / Earth / Fire
+4,SkitterCrab,Driftwood,SkitterCrab → ScatterCrab → ShatterCrab,1,False,Earth,Specialist,Earth,5,Earth,4,"Rollip, Filing",,,,,,56,87,118,142,Water,Spirit / Fire / Plant
+5,ScatterCrab,Driftwood,SkitterCrab → ScatterCrab → ShatterCrab,2,False,Earth,Trickster,Earth / Fire,9,Earth / Fire,9,wiggleworm,,,,,,64,107,150,182,Water,Spirit / Fire / Plant
+6,ShatterCrab,Driftwood,SkitterCrab → ScatterCrab → ShatterCrab,3,True,Earth / Fire,Balanced,Earth / Fire,13,Earth / Fire,13,"CinderCocoon, IronFuzz",,16,24,24,24,72,127,182,222,Spirit / Water / Earth,Fire / Plant
+88,Knotkin,Driftwood,Knotkin → Rootwake,1,False,Water / Plant,Balanced,Water / Plant,5,,,"DewBud, Inkcap, ScrambleSnail, Tuftling",,,,,,56,87,118,142,Earth / Fire / Plant,Spirit / Water
+89,Rootwake,Driftwood,Knotkin → Rootwake,2,True,Water / Earth,Versatile,Water / Earth / Plant,6,,,,,41,42,41,42,58,92,126,152,Water / Plant,Spirit / Earth / Fire
+90,BorerBit,Driftwood,BorerBit,1,True,Water / Earth,Specialist,Earth,14,,,Horseshoe,,34,34,34,34,74,132,190,232,Water / Plant,Spirit / Earth / Fire
+92,BuoyBud,Driftwood,BuoyBud,1,True,Water / Plant,Trickster,Spirit / Water,10,,,,,33,33,33,33,66,112,158,192,Earth / Fire / Plant,Spirit / Water
+59,ShardWisp,Sea Glass,ShardWisp → Reliquary,1,False,Spirit / Earth,Balanced,Spirit / Earth,7,Spirit / Earth,10,Shieldshoe,,,,,,60,97,134,162,Water / Earth / Plant,Spirit / Fire
+60,Reliquary,Sea Glass,ShardWisp → Reliquary,2,True,Spirit,Trickster,Spirit / Earth,14,Spirit,11,,,28,24,28,28,74,132,190,232,Water / Earth / Plant,Fire
+93,Chiplet,Sea Glass,Chiplet → PrismPeep → WinkTile,1,False,Water,Specialist,Water,5,,,"squid, SaltSkip, SquibbleSnail, Whiff",,,,,,56,87,118,142,Plant,Spirit / Earth / Fire
+94,PrismPeep,Sea Glass,Chiplet → PrismPeep → WinkTile,2,False,Water / Fire,Balanced,Water / Fire,6,,,flitfly,,,,,,58,92,126,152,Spirit / Water / Earth / Plant,Fire
+98,WinkTile,Sea Glass,Chiplet → PrismPeep → WinkTile,3,True,Spirit / Fire,Versatile,Water / Fire / Plant,8,,,,,23,30,31,31,62,102,142,172,Spirit / Water / Earth / Plant,Fire
+95,Stopper,Sea Glass,Stopper,1,True,Water / Earth,Trickster,Spirit / Earth,10,,,,,32,32,32,32,66,112,158,192,Water / Plant,Spirit / Earth / Fire
+96,TearDrop,Sea Glass,TearDrop,1,True,Spirit / Water,Trickster,Spirit / Plant,12,,,,,11,21,21,21,70,122,174,212,Water / Earth / Plant,Spirit / Fire
+97,LensLimpet,Sea Glass,LensLimpet,1,True,Spirit / Water,Trickster,Water / Plant,11,,,,,29,35,40,40,68,117,166,202,Water / Earth / Plant,Spirit / Fire
+15,rock,Shiny Stone,rock,1,True,Earth,Trickster,Spirit / Earth,12,Spirit / Earth,11,,,31,31,31,31,70,122,174,212,Water,Spirit / Fire / Plant
+52,Flintling,Shiny Stone,Flintling → GeodeGuard,1,False,Earth / Fire,Specialist,Fire,6,Earth / Fire,11,CoalGrub,,,,,,58,92,126,152,Spirit / Water / Earth,Fire / Plant
+53,GeodeGuard,Shiny Stone,Flintling → GeodeGuard,2,True,Earth / Fire,Versatile,Spirit / Earth / Fire,10,Earth / Fire,8,,,16,17,17,17,66,112,158,192,Spirit / Water / Earth,Fire / Plant
+99,Garnip,Shiny Stone,Garnip,1,True,Earth / Fire,Trickster,Earth / Plant,10,,,,,30,32,33,35,66,112,158,192,Spirit / Water / Earth,Fire / Plant
+100,OpalEye,Shiny Stone,OpalEye,1,True,Spirit / Earth,Generalist,Spirit / Water / Fire / Plant,5,,,,,23,23,23,23,56,87,118,142,Water / Earth / Plant,Spirit / Fire
+101,Amethistle,Shiny Stone,Amethistle,1,True,Water / Earth,Trickster,Spirit / Plant,11,,,,,11,20,26,26,68,117,166,202,Water / Plant,Spirit / Earth / Fire
+102,JadeBud,Shiny Stone,JadeBud,1,True,Earth / Plant,Specialist,Plant,14,,,,,19,19,19,19,74,132,190,232,Water / Earth / Fire,Spirit / Plant
+103,StarCut,Shiny Stone,StarCut,1,True,Spirit / Earth,Generalist,Spirit / Water / Earth / Plant,5,,,,,30,30,30,30,56,87,118,142,Water / Earth / Plant,Spirit / Fire
+43,Horseshoe,Ancient Bone,Horseshoe → Shieldshoe,1,False,Water / Earth,Specialist,Earth,9,Water / Earth,10,BorerBit,,,,,,64,107,150,182,Water / Plant,Spirit / Earth / Fire
+44,Shieldshoe,Ancient Bone,Horseshoe → Shieldshoe,2,True,Spirit / Earth,Balanced,Spirit / Earth,13,Spirit / Earth,11,ShardWisp,,16,24,24,24,72,127,182,222,Water / Earth / Plant,Spirit / Fire
+45,SiltSkorp,Ancient Bone,SiltSkorp → ReefReaper,1,False,Water / Earth,Balanced,Water / Earth,5,Water / Earth,8,"Conelet, RentClaw",,,,,,56,87,118,142,Water / Plant,Spirit / Earth / Fire
+46,ReefReaper,Ancient Bone,SiltSkorp → ReefReaper,2,True,Spirit / Water,Versatile,Water / Earth / Plant,7,Spirit / Water,9,,,30,31,33,33,60,97,134,162,Water / Earth / Plant,Spirit / Fire
+47,Platefin,Ancient Bone,Platefin,1,True,Water / Earth,Trickster,Spirit / Water,9,Water / Earth,10,,,18,17,18,18,64,107,150,182,Water / Plant,Spirit / Earth / Fire
+48,AncientJaw,Ancient Bone,AncientJaw,1,True,Spirit / Water,Specialist,Water,14,Spirit / Water,11,,,30,30,30,30,74,132,190,232,Water / Earth / Plant,Spirit / Fire
+104,TriloBit,Ancient Bone,TriloBit,1,True,Spirit / Earth,Specialist,Earth,15,,,,,28,30,28,30,76,137,198,242,Water / Earth / Plant,Spirit / Fire
+105,LilyStar,Ancient Bone,LilyStar,1,True,Spirit / Plant,Trickster,Fire / Plant,12,,,,,13,18,18,18,70,122,174,212,Water / Earth / Fire / Plant,Spirit
+61,SaplingSage,Amber,SaplingSage → GroveKeeper,1,False,Spirit / Plant,Balanced,Spirit / Plant,5,Spirit / Plant,8,"SporeKeeper, FossilBloom",,,,,,56,87,118,142,Water / Earth / Fire / Plant,Spirit
+62,GroveKeeper,Amber,SaplingSage → GroveKeeper,2,True,Spirit / Plant,Versatile,Spirit / Water / Plant,8,Spirit / Plant,9,,,19,26,26,26,62,102,142,172,Water / Earth / Fire / Plant,Spirit
+63,FossilBloom,Amber,FossilBloom → OrbitRelic,1,False,Spirit / Plant,Balanced,Spirit / Plant,7,Spirit / Plant,10,"SporeKeeper, SaplingSage",,,,,,60,97,134,162,Water / Earth / Fire / Plant,Spirit
+64,OrbitRelic,Amber,FossilBloom → OrbitRelic,2,True,Spirit,Versatile,Spirit / Fire / Plant,11,Spirit,11,,,17,20,22,22,68,117,166,202,Water / Earth / Plant,Fire
+30,dragon,Amber,dragon,1,True,Spirit / Plant,Trickster,Spirit / Water,11,Spirit / Water,13,,,18,22,26,26,68,117,166,202,Water / Earth / Fire / Plant,Spirit
+106,SunSpeck,Amber,SunSpeck → TimeFly,1,False,Fire / Plant,Specialist,Fire,4,,,MatchTwig,,,,,,54,82,110,132,Spirit / Water / Earth / Fire,Plant
+107,TimeFly,Amber,SunSpeck → TimeFly,2,True,Spirit / Water,Generalist,Spirit / Water / Earth / Fire,5,,,,,23,23,23,23,56,87,118,142,Water / Earth / Plant,Spirit / Fire
+108,FernPrint,Amber,FernPrint,1,True,Spirit / Plant,Trickster,Earth / Plant,13,,,,,27,38,38,38,72,127,182,222,Water / Earth / Fire / Plant,Spirit
+49,CoalGrub,Magnetic Ore,CoalGrub → CinderCocoon → FurnaceBeetle,1,False,Earth / Fire,Specialist,Fire,6,Earth / Fire,8,Flintling,,,,,,58,92,126,152,Spirit / Water / Earth,Fire / Plant
+50,CinderCocoon,Magnetic Ore,CoalGrub → CinderCocoon → FurnaceBeetle,2,False,Earth / Fire,Balanced,Earth / Fire,7,Earth / Fire,9,"ShatterCrab, IronFuzz",,,,,,60,97,134,162,Spirit / Water / Earth,Fire / Plant
+51,FurnaceBeetle,Magnetic Ore,CoalGrub → CinderCocoon → FurnaceBeetle,3,True,Earth / Fire,Versatile,Earth / Fire / Plant,8,Earth / Fire,10,,,26,27,28,28,62,102,142,172,Spirit / Water / Earth,Fire / Plant
+109,Filing,Magnetic Ore,Filing → IronFuzz → PolePair,1,False,Earth,Specialist,Earth,4,,,"Rollip, SkitterCrab",,,,,,54,82,110,132,Water,Spirit / Fire / Plant
+110,IronFuzz,Magnetic Ore,Filing → IronFuzz → PolePair,2,False,Earth / Fire,Balanced,Earth / Fire,6,,,"ShatterCrab, CinderCocoon",,,,,,58,92,126,152,Spirit / Water / Earth,Fire / Plant
+111,PolePair,Magnetic Ore,Filing → IronFuzz → PolePair,3,True,Spirit / Fire,Versatile,Water / Earth / Fire,7,,,,,23,24,26,26,60,97,134,162,Spirit / Water / Earth / Plant,Fire
+112,NorthPin,Magnetic Ore,NorthPin,1,True,Water / Fire,Trickster,Water / Earth,11,,,,,34,39,46,46,68,117,166,202,Spirit / Water / Earth / Plant,Fire
+113,Pyrite,Magnetic Ore,Pyrite,1,True,Earth / Fire,Trickster,Fire / Plant,9,,,,,22,23,24,23,64,107,150,182,Spirit / Water / Earth,Fire / Plant
+12,cuircuit,Old Battery,cuircuit,1,True,Fire,Trickster,Earth / Fire,14,Fire,4,,,28,24,28,28,74,132,190,232,Spirit / Water / Earth,Plant
+24,zip,Old Battery,zip → zap,1,False,Fire,Trickster,Spirit / Fire,5,Spirit / Fire,8,Wicklet,,,,,,56,87,118,142,Spirit / Water / Earth,Plant
+25,zap,Old Battery,zip → zap,2,True,Water / Fire,Generalist,Spirit / Water / Fire / Plant,6,Spirit / Water / Fire,10,,,23,24,23,24,58,92,126,152,Spirit / Water / Earth / Plant,Fire
+32,ardu,Old Battery,ardu,1,True,Spirit / Fire,Generalist,Spirit / Earth / Fire / Plant,7,Spirit / Earth / Fire / Plant,14,,,18,18,18,18,60,97,134,162,Spirit / Water / Earth / Plant,Fire
+56,StaticMite,Old Battery,StaticMite,1,True,Fire / Plant,Balanced,Fire / Plant,11,Fire / Plant,11,,,20,20,20,20,68,117,166,202,Spirit / Water / Earth / Fire,Plant
+114,Coilbug,Old Battery,Coilbug,1,True,Earth / Fire,Trickster,Water / Earth,10,,,,,34,41,45,49,66,112,158,192,Spirit / Water / Earth,Fire / Plant
+115,GlowDiode,Old Battery,GlowDiode,1,True,Fire,Trickster,Water / Fire,10,,,flickerfly,,22,28,32,38,66,112,158,192,Spirit / Water / Earth,Plant
+116,DialTone,Old Battery,DialTone,1,True,Spirit / Fire,Versatile,Spirit / Water / Earth,9,,,,,34,30,34,34,64,107,150,182,Spirit / Water / Earth / Plant,Fire
+10,bell,Lost Trinket,bell,1,True,Spirit,Trickster,Spirit / Plant,13,Spirit,9,,,15,24,24,24,72,127,182,222,Water / Earth / Plant,Fire
+22,item1,Lost Trinket,item1 → item2,1,False,Spirit,Specialist,Spirit,8,Spirit,8,,,,,,,62,102,142,172,Water / Earth / Plant,Fire
+23,item2,Lost Trinket,item1 → item2,2,True,Spirit,Trickster,Spirit / Water,12,Spirit / Water,12,,,18,29,29,29,70,122,174,212,Water / Earth / Plant,Fire
+57,ChimeSeed,Lost Trinket,ChimeSeed → BoughBell → Carillon,1,False,Spirit / Plant,Specialist,Spirit,6,Spirit / Plant,8,,,,,,,58,92,126,152,Water / Earth / Fire / Plant,Spirit
+58,BoughBell,Lost Trinket,ChimeSeed → BoughBell → Carillon,2,False,Spirit / Plant,Trickster,Spirit / Fire,7,Spirit / Plant,9,,,,,,,60,97,134,162,Water / Earth / Fire / Plant,Spirit
+117,Carillon,Lost Trinket,ChimeSeed → BoughBell → Carillon,3,True,Spirit / Plant,Generalist,Spirit / Water / Fire / Plant,7,,,,,20,21,23,23,60,97,134,162,Water / Earth / Fire / Plant,Spirit
+118,Thimble,Lost Trinket,Thimble,1,True,Spirit / Earth,Specialist,Plant,13,,,,,15,24,24,24,72,127,182,222,Water / Earth / Plant,Spirit / Fire
+119,KeyCurl,Lost Trinket,KeyCurl,1,True,Spirit / Water,Trickster,Water / Earth,9,,,,,34,30,34,34,64,107,150,182,Water / Earth / Plant,Spirit / Fire
+11,ember,Strange Candle,ember,1,True,Fire,Trickster,Fire / Plant,10,Fire,4,,,21,21,21,21,66,112,158,192,Spirit / Water / Earth,Plant
+31,skull,Strange Candle,skull,1,True,Spirit / Fire,Generalist,Spirit / Water / Earth / Fire,6,Spirit / Earth / Fire,14,,,23,24,23,24,58,92,126,152,Spirit / Water / Earth / Plant,Fire
+122,SootDot,Strange Candle,SootDot → ShadeMoth,1,False,Spirit,Trickster,Spirit / Fire,6,,,,,,,,,58,92,126,152,Water / Earth / Plant,Fire
+123,ShadeMoth,Strange Candle,SootDot → ShadeMoth,2,True,Spirit / Water,Versatile,Spirit / Fire / Plant,10,,,,,15,18,20,22,66,112,158,192,Water / Earth / Plant,Spirit / Fire
+124,MatchTwig,Strange Candle,MatchTwig → Wicklet → Dripwick,1,False,Fire / Plant,Specialist,Fire,5,,,SunSpeck,,,,,,56,87,118,142,Spirit / Water / Earth / Fire,Plant
+120,Wicklet,Strange Candle,MatchTwig → Wicklet → Dripwick,2,False,Fire,Trickster,Spirit / Fire,7,,,zip,,,,,,60,97,134,162,Spirit / Water / Earth,Plant
+121,Dripwick,Strange Candle,MatchTwig → Wicklet → Dripwick,3,True,Spirit / Fire,Versatile,Spirit / Earth / Fire,11,,,,,16,17,21,21,68,117,166,202,Spirit / Water / Earth / Plant,Fire
+125,Snuffer,Strange Candle,Snuffer,1,True,Spirit / Earth,Versatile,Spirit / Water / Fire,9,,,,,22,21,22,22,64,107,150,182,Water / Earth / Plant,Spirit / Fire
+14,cloud,Bottled Breeze,cloud,1,True,Water,Trickster,Water / Fire,8,Water / Fire,8,billow,,35,35,35,35,62,102,142,172,Plant,Spirit / Earth / Fire
+20,billow,Bottled Breeze,billow → howl,1,False,Water,Trickster,Water / Fire,6,Water / Fire,8,cloud,,,,,,58,92,126,152,Plant,Spirit / Earth / Fire
+21,howl,Bottled Breeze,billow → howl,2,True,Water / Fire,Generalist,Water / Earth / Fire / Plant,6,Water / Fire,10,,,30,31,30,31,58,92,126,152,Spirit / Water / Earth / Plant,Fire
+54,Tuftling,Bottled Breeze,Tuftling → GustTuft,1,False,Water / Plant,Balanced,Water / Plant,5,Water / Plant,9,"DewBud, Inkcap, ScrambleSnail, Knotkin",,,,,,56,87,118,142,Earth / Fire / Plant,Spirit / Water
+55,GustTuft,Bottled Breeze,Tuftling → GustTuft,2,True,Water / Plant,Versatile,Water / Earth / Plant,6,Water / Plant,10,,,45,45,45,45,58,92,126,152,Earth / Fire / Plant,Spirit / Water
+126,Whiff,Bottled Breeze,Whiff → Twizzle,1,False,Water,Specialist,Water,5,,,"squid, SaltSkip, SquibbleSnail, Chiplet",,,,,,56,87,118,142,Plant,Spirit / Earth / Fire
+127,Twizzle,Bottled Breeze,Whiff → Twizzle,2,True,Water / Earth,Versatile,Spirit / Water / Earth,7,,,,,34,35,37,37,60,97,134,162,Water / Plant,Spirit / Earth / Fire
+128,KiteTail,Bottled Breeze,KiteTail,1,True,Spirit / Water,Trickster,Water / Fire,10,,,,,22,27,28,28,66,112,158,192,Water / Earth / Plant,Spirit / Fire

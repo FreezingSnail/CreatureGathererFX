@@ -1,0 +1,51 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Evolution review · Orchard</title>
+<style>
+body{max-width:980px;margin:auto;background:#f6f3e7;color:#183f37;padding:20px;font:16px/1.5 system-ui}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}a{color:inherit}h1,h2{font-family:Georgia;margin:.5em 0}h1{font-size:40px}select,button{background:white;font:inherit;padding:9px;border:1px solid #a6bcae;border-radius:9px;color:inherit;max-width:100%;cursor:pointer}button:disabled{opacity:.55}article{margin:18px 0;padding:18px;background:#19473d;color:white;border-radius:18px}canvas{background:black;width:100%;image-rendering:pixelated;display:block;margin:12px auto}#popup{max-width:640px}#status{color:#ffe69c}small{font: bold 13px monospace}.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}section{padding:14px;background:white;border-radius:12px}p{max-width:80ch}#why{border-left:4px solid #ca863a;padding-left:14px} @media(max-width:610px){.pair{grid-template-columns:1fr}body{padding:10px}article{padding:10px}}
+</style>
+<nav><a href="economy.html">← Gathering atlas</a><small>ORCHARD / GROWTH</small></nav>
+<h1>After the wild victory</h1>
+<p>Choose a transition to preview the proposed notification. Try a three-member win to see how the dialogue queue would advance.</p>
+<div class=row><select id=filter aria-label="Recruitment group"></select><select id=pick aria-label="Evolution"></select></div>
+<article><div class=row><small>PROPOSED POPUP · 128 × 24</small><span id=status></span></div>
+<canvas id=popup width=128 height=24></canvas>
+<div class=row><button id=single>Replay one</button><button id=party>Three starters evolve</button><button id=next>A · Continue</button></div></article>
+<h2 id=title></h2><div id=stats></div><p id=why></p>
+<div class=pair><section>Before · Growth page<canvas id=growth width=128 height=64></canvas></section><section>After · Compendium portrait<canvas id=portrait width=128 height=64></canvas></section></div>
+<p>Both Compendium screens come from the current packed game. Open them separately in the book. The popup uses the study miniatures. HP compares both forms at the threshold level. Attacks assume ordinary growth through the preceding level.</p>
+<script>
+const data=@DATA@;
+const $=id=>document.getElementById(id);
+function paint(id,raw){
+ const canvas=$(id),ctx=canvas.getContext('2d'),bytes=atob(raw);
+ ctx.fillStyle='black';ctx.fillRect(0,0,128,canvas.height);ctx.fillStyle='white';
+ for(let k=0;k<bytes.length;k++)for(let bit=0;bit<8;bit++)if(bytes.charCodeAt(k)&1<<bit)ctx.fillRect(k%128,(k>>7)*8+bit,1,1)
+}
+let queue=[],pos=0;
+function show(){
+ const r=data[queue[pos]],a=r.before,b=r.after;
+ $('pick').value=queue[pos];
+ $('status').textContent='Evolution '+(pos+1)+' of '+queue.length;
+ $('next').disabled=false;
+ for(const id of ['growth','portrait','popup'])paint(id,id==='popup'?r.panel:r[id]);
+ $('title').textContent=a[0]+' → '+b[0]+' · Level '+r.level;
+ const delta=(x,y)=>x.filter(t=>!y.includes(t)).join(', ')||'None';
+ $('stats').innerHTML='<b>Max HP</b> '+a[1]+' → '+b[1]+' &nbsp; <b>Type</b> '+a[2]+' → '+b[2]+'<br><b>Attacks gained</b> '+delta(b[3],a[3])+' &nbsp; <b>Lost</b> '+delta(a[3],b[3]);
+ $('why').textContent=({'Protect DRAW':'Keep the station visitor to preserve DRAW for '+r.draw.join(', ')+'.','Quest change':'Orchard would move Carillon to the Chime offering. This evolution would retire.','Raise only':'Keep evolution as the discovery route.','Overlap':'Keep a direct option unless it duplicates the same regional reward.'})[r.kind]+(r.direct.length?' Current alternatives · '+r.direct.join(' • '):'')
+}
+function play(ids){queue=ids;pos=0;show()}
+function list(){
+ $('pick').replaceChildren();
+ data.forEach((r,i)=>{if(!$('filter').value||r.kind===$('filter').value)$('pick').add(new Option(r.before[0]+' → '+r.after[0],i))});
+ play([+$('pick').value])
+}
+for(const k of ['',...new Set(data.map(r=>r.kind))])$('filter').add(new Option((k||'All transitions')+' · '+data.filter(r=>!k||r.kind===k).length,k));
+$('filter').onchange=list;
+$('pick').onchange=$('single').onclick=()=>play([+$('pick').value]);
+$('party').onclick=()=>{$('filter').value='';list();play([0,2,4])};
+$('next').onclick=()=>{
+ if(pos+1<queue.length){pos++;show();return}
+ $('next').disabled=true;$('status').textContent='Back to exploration';paint('popup','')
+};
+document.onkeydown=e=>{if(!e.repeat&&e.key.toLowerCase()==='a'&&e.target.tagName!=='SELECT')$('next').click()};
+list()
+</script></html>

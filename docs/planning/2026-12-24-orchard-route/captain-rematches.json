@@ -1,0 +1,9 @@
+{
+ "trail": [["ember", 24, "fire earth"], ["Carillon", 24, "spirit water earth"], ["ScrambleSnail", 24, "water fire plant"]],
+ "shellstone": [["ShatterCrab", 23, "spirit water fire"], ["ReefReaper", 24, "water earth plant"], ["BiggestSquid", 24, "water spirit"]],
+ "huskfield": [["MossMole", 24, "spirit earth fire"], ["HoneyPot", 24, "spirit water fire"], ["GranaryWeevil", 24, "earth plant water"]],
+ "dewcap": [["NectarBloom", 23, "earth plant"], ["SporeKing", 24, "spirit plant fire"], ["GroveKeeper", 24, "spirit earth water"]],
+ "market": [["SugarGlass", 24, "earth fire plant"], ["cuircuit", 24, "spirit plant"], ["zap", 24, "spirit water fire"]],
+ "crystal": [["GeodeGuard", 24, "earth fire plant"], ["PolePair", 24, "water earth fire"], ["FurnaceBeetle", 24, "spirit water fire"]],
+ "grotto": [["Reliquary", 23, "spirit water plant"], ["OrbitRelic", 24, "spirit plant water"], ["AncientJaw", 24, "water earth fire"]]
+}

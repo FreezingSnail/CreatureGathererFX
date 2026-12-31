@@ -1,0 +1,113 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Collectors of Open Bay</title>
+<style>
+*{box-sizing:border-box}body{max-width:1130px;margin:auto;padding:20px;color:#173d36;background:#f6f3e7;font:16px/1.45 system-ui}a{color:inherit}nav,.row,.team,.filters{display:flex;align-items:center;flex-wrap:wrap;gap:9px}nav,.between{justify-content:space-between}h1,h2{font:bold 39px Georgia;margin:16px 0 8px}h2{font-size:28px}h3,p{margin:9px 0}small{display:block;font:bold 12px/1.5 monospace;letter-spacing:.3px}button,input,select{max-width:100%;padding:9px;border-radius:8px;border:1px solid #adc1af;font:inherit;color:inherit;background:#fffef9;cursor:pointer}button:hover,button:focus-visible{outline:2px solid #d49c35}button.active,.win,#summary{background:#17493f;color:white}button:disabled{cursor:default;opacity:.65}#summary{padding:14px;border-radius:12px;margin:15px 0}.filters{margin:14px 0}.grid{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,2.25fr);gap:18px}#list{max-height:78vh;overflow:auto}#list button{display:block;width:100%;margin-bottom:5px;text-align:left}article{background:#fffefa;border:1px solid #ccd6c8;border-radius:13px;padding:16px}.team{display:grid;grid-template-columns:repeat(3,1fr)}.card{border-radius:8px;background:#e8eddb;min-width:0;padding:9px;text-align:center;overflow-wrap:anywhere}.card img{width:min(88px,100%);image-rendering:pixelated}.map{float:right;width:42%;margin:0 0 12px 12px;text-align:center}canvas{width:100%;image-rendering:pixelated;display:block;background:#15372d}.intro{min-height:135px}.gold{background:#fff0c7;padding:10px;border-radius:8px}.msg{border-left:4px solid #3e866f;padding:8px 14px;margin:12px 0}details{margin:12px 0}summary{cursor:pointer;font-weight:600}.muted{color:#536e65;font-size:14px}hr{border:0;border-top:1px solid #ccd6c8} @media(max-width:730px){body{padding:10px}.grid{display:block}#list{max-height:170px;margin-bottom:12px}h1{font-size:32px}.card{font-size:14px;padding:5px}.team{gap:5px}.map{width:46%}}
+</style>
+<nav><a href="README.md">← Orchard study</a><a href="world-review.html">World review ↗</a><a href="families.html">Evolution families ↗</a></nav>
+<h1>Collectors of Open Bay</h1>
+<p>97 map placements · 7 captain rematches · 8 proposed masters promoted from existing encounters</p>
+<div id=summary></div>
+<div class="row between"><div class=row><button id=fresh>Reset</button><button id=open>Preview postgame</button><button id=finish>All masters defeated</button></div><small>SIMULATED WINS · SESSION ONLY</small></div>
+<p class=muted>Defeat all seven regional captains to finish the main game and unlock Expert rematches and masters. Victories record eligibility here. Badge redemption, battles and map changes are outside this preview.</p>
+<div class=filters><select id=group aria-label="Collector group"></select><select id=region aria-label=Region></select><input id=q type=search placeholder="Name, species, tier or AI" aria-label=Search><span id=count></span></div>
+<div class=grid><div id=list></div><article id=card></article></div>
+<script>
+const {roster,icons,tiles,circuit,captains}=@DATA@;
+const $=id=>document.getElementById(id),byKey=k=>roster.find(r=>r.key===k);
+const wins=new Set(),flags=new Set(),trials=['Sunken Works','Rootheart','Reliquary'];
+const groups={'Masters':r=>r.role==='Master','Mainland guides':r=>r.role==='Guide','Captains':r=>r.role==='Captain','Dungeon collectors':r=>trials.includes(r.area),'Changed teams':r=>changed(r),'All collectors':()=>true};
+function firstChanged(r){return JSON.stringify(r.team)!==JSON.stringify(r.original)||JSON.stringify(r.kits)!==JSON.stringify(r.originalKits)}
+function changed(r){return firstChanged(r)||JSON.stringify(r.rematch)!==JSON.stringify(r.originalRematch)}
+let selected=byKey(location.hash.slice(1))||byKey('bosun-lee');
+for(const g of Object.keys(groups))$('group').add(new Option(g,g));
+$('region').add(new Option('Every area',''));
+for(const a of [...new Set(roster.map(r=>r.area))].sort())$('region').add(new Option(a,a));
+$('group').value=selected.role==='Master'?'Masters':selected.rematch?'Captains':'All collectors';
+const sheet=new Image();
+function drawMap(){
+ if(!sheet.naturalWidth)return;
+ const c=$('map').getContext('2d');
+ c.fillStyle='#0b211d';c.fillRect(0,0,208,144);
+ selected.tiles.forEach((n,i)=>{
+ const x=i%13*16,y=Math.floor(i/13)*16;
+ if(n)c.drawImage(sheet,((n-1)%16)*16,Math.floor((n-1)/16)*16,16,16,x,y,16,16);
+ });
+ c.strokeStyle='#ffb536';c.lineWidth=3;c.strokeRect(95,63,18,18)
+}
+const refusal='No battle yet. Beat all seven captains, then come back.';
+const cleared=()=>captains.every(k=>wins.has(k));
+const count=keys=>keys.filter(k=>wins.has(k)).length;
+function lock(r){
+ if(r.role==='Master'&&!cleared())return 'Story incomplete · '+count(captains)+'/7 regional captains defeated.';
+ if(r.previous&&!wins.has(r.previous))return 'First defeat '+byKey(r.previous).name+'.';
+ if(r.gate&&!flags.has(r.gate))return 'Requires '+r.gate+'.';
+ return ''
+}
+function team(members,kits){
+ return '<div class=team>'+members.map(([n,l],i)=>'<div class=card><img alt="" src="data:image/png;base64,'+icons[n]+'"><br><b>'+n+'</b><small>LEVEL '+l+'</small>'+(kits?'<div style="text-transform:capitalize">'+kits[i].join(' · ')+'</div>':'')+'</div>').join('')+'</div>'
+}
+function rating(profile,status){
+ const ai={random:'Random AI',reader:'Reader AI',frequency:'Advanced AI · Frequency'};
+ const tip={random:'No prediction of your moves.',reader:'25% chance each turn to try to counter your last revealed attack type.',frequency:'50% chance each turn to try to counter your most-used recent attack type, switching creatures if needed.'};
+ return '<small>'+profile.difficulty+' · '+ai[profile.persona]+' · '+status+'</small><p>'+tip[profile.persona]+'</p>';
+}
+function panel(){
+ const r=selected;if(!r){$('card').textContent='No matches. Change the search or region.';return}
+ const won=wins.has(r.key),why=lock(r),again=wins.has(r.key+'-rematch');
+ const captain=r.gate?r:roster.find(c=>c.guards&&byKey(c.guards[0]).area===r.area);
+ const gates=captain?captain.guards.map(byKey):[];
+ let s='<div class=intro><div class=map><canvas id=map width=208 height=144></canvas><small>MAP TILE '+r.x+', '+r.y+'</small></div><small>'+r.area+' · '+r.role+'</small><h2>'+r.name+'</h2><p>'+(r.theme||r.reward)+'</p>'+rating(r,won?'WON':why?'LOCKED':'AVAILABLE')+'</div>';
+ s+='<h3 style="clear:both">'+(firstChanged(r)?'Proposed team':'Existing team')+'</h3>'+team(r.team,r.kits);
+ if(r.rematch){
+  s+='<p>Expected party · Lv '+r.playerLevel+'–'+(r.playerLevel+1)+' · Natural attacks</p>';
+  for(const note of r.early)s+='<p class=gold>Early evolution · '+note+'</p>';
+ }
+ if(firstChanged(r))s+='<details><summary>Compare existing lineup</summary>'+team(r.original,r.originalKits)+'</details>';
+ const refused=r.role==='Master'&&why;
+ if(refused)s+='<div class=msg><small>CHALLENGE DECLINED</small>“'+refusal+'”</div>';
+ else s+='<div class=msg><small>'+(won?'REVISIT':'BEFORE THE DUEL')+'</small>“'+(won?r.after:r.before)+'”</div>';
+ if(why)s+='<p class=gold>'+why+'</p>';
+
+ if(!won&&!refused)s+='<button class=win data-act=win '+(why?'disabled':'')+'>Simulate victory</button>';
+ s+='<p><b>'+(won?'Earned':'On victory')+'</b> · '+r.reward+'</p>';
+ if(r.role==='Master')s+='<small>SURPRISE MOVES · ALL FIVE ATTACK TYPES · CLUB REWARD · CHECK AT EXAMINER</small>';
+ if(r.rematch)s+='<hr><h3>Captain rematch · Postgame</h3>'+rating(r.rematchProfile,again?'WON':cleared()?'AVAILABLE':'LOCKED')+'<p>Expert opponents can use moves outside their natural pool.</p>'+team(r.rematch,r.rematchKits)+'<details><summary>Compare existing rematch</summary>'+team(r.originalRematch)+'</details>'+(again?'<p>'+r.rematchLine+' · Premium supply eligible</p>':cleared()?'<button data-act=again>Simulate rematch victory</button>':'<p>Finish the main game to unlock rematches. Regional captains defeated · '+count(captains)+'/7.</p>');
+ if(gates.length)s+='<hr><h3>'+gates[0].area+' · route checks</h3>'+gates.map(t=>'<button data-go="'+t.key+'">'+(wins.has(t.key)?'✓ ':'○ ')+t.name+' · '+t.reward+'</button>').join(' ')+
+ '<p class=muted>Win in order and solve the puzzle. Treasure and hint battles are optional.</p>'+
+ (flags.has('puzzle-'+captain.key)?'✓ Puzzle solved ':'<button data-act=puzzle>Simulate puzzle clear</button> ')+
+ (flags.has(captain.gate)?'✓ '+captain.gate:'<button data-act=gate '+(ready(captain)?'':'disabled')+'>Claim '+captain.gate+' at final tile</button>')+
+ (r===captain?'':' <button data-go="'+captain.key+'">Return to '+captain.name+'</button>');
+ $('card').innerHTML=s;drawMap()
+}
+function render(){
+ const q=$('q').value.trim().toLowerCase(),g=$('group').value;
+ const items=(g==='Masters'?circuit.map(byKey):roster).filter(r=>groups[g](r)&&(!$('region').value||r.area===$('region').value)&&[r.name,r.area,r.role,r.difficulty,r.persona,r.rematchProfile?.difficulty,r.rematchProfile?.persona,r.reward,r.theme,...r.team.flat(),...(r.rematch||[]).flat()].join(' ').toLowerCase().includes(q));
+ if(!items.includes(selected))selected=items[0];
+ $('summary').textContent=count(captains)+'/7 stamps eligible · '+count(circuit)+'/8 masters · '+count(captains.map(k=>k+'-rematch'))+'/7 rematches · '+(wins.has('angler-kit')?'Rod acquired':'Rod with Angler Kit')+(count(circuit)===8?' · Final gathering privilege eligible':'');
+ $('count').textContent=items.length+' shown';
+ $('list').innerHTML=items.map(r=>'<button data-go="'+r.key+'" class="'+(selected===r?'active':'')+'">'+(wins.has(r.key)?'✓ ':'')+r.name+'<small>'+r.area+' · '+r.role+'</small></button>').join('');
+ panel()
+}
+function ready(c){return flags.has('puzzle-'+c.key)&&c.guards.every(k=>wins.has(k))}
+function preset(n){
+ wins.clear();flags.clear();
+ if(n)for(const k of captains){wins.add(k);if(byKey(k).gate){flags.add(byKey(k).gate);flags.add('puzzle-'+k);byKey(k).guards.forEach(t=>wins.add(t))}}
+ if(n===2)circuit.forEach(k=>wins.add(k));
+ render()
+}
+$('open').onclick=()=>preset(1);$('finish').onclick=()=>preset(2);$('fresh').onclick=()=>preset(0);
+$('group').onchange=()=>{$('q').value=$('region').value='';$('list').scrollTop=0;render()};
+$('region').onchange=$('q').oninput=render;
+$('list').onclick=$('card').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {go,act}=b.dataset;
+ if(go){selected=byKey(go);if(e.currentTarget===$('card')){$('q').value='';$('group').value=selected.rematch?'Captains':'Dungeon collectors';$('region').value=selected.area}}
+ const c=selected.gate?selected:roster.find(t=>t.guards&&byKey(t.guards[0]).area===selected.area);
+ if(act==='puzzle'&&c)flags.add('puzzle-'+c.key);
+ if(act==='gate'&&c&&ready(c))flags.add(c.gate);
+ if(act==='win'&&!lock(selected))wins.add(selected.key);
+ if(act==='again'&&selected.rematch&&cleared())wins.add(selected.key+'-rematch');
+ render()
+};
+sheet.onload=drawMap;render();sheet.src='data:image/png;base64,'+tiles;
+</script></html>

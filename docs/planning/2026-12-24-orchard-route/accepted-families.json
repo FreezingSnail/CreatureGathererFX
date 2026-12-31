@@ -1,0 +1,775 @@
+{
+  "date": "2026-12-26",
+  "status": "Accepted for Orchard planning",
+  "evolutions": [
+    {
+      "source": "SquibbleSnail",
+      "target": "SquableSnail",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "SquableSnail",
+      "target": "ScrambleSnail",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "SkitterCrab",
+      "target": "ScatterCrab",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "ScatterCrab",
+      "target": "ShatterCrab",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "squid",
+      "target": "bigsquid",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "bigsquid",
+      "target": "BiggestSquid",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "wiggleworm",
+      "target": "waggleworm",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "skimskate",
+      "target": "skimray",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "billow",
+      "target": "howl",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "zip",
+      "target": "zap",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "suculent",
+      "target": "cactus",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "flickerfly",
+      "target": "flitfly",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "item1",
+      "target": "item2",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "NibWeevil",
+      "target": "HuskWeevil",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "HuskWeevil",
+      "target": "GranaryWeevil",
+      "level": 20,
+      "evolutionOnly": false
+    },
+    {
+      "source": "DewBud",
+      "target": "NectarBloom",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Sporeling",
+      "target": "SporeKeeper",
+      "level": 8,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Conelet",
+      "target": "SpireSquid",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Horseshoe",
+      "target": "Shieldshoe",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "SiltSkorp",
+      "target": "ReefReaper",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "CoalGrub",
+      "target": "CinderCocoon",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "CinderCocoon",
+      "target": "FurnaceBeetle",
+      "level": 20,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Flintling",
+      "target": "GeodeGuard",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Tuftling",
+      "target": "GustTuft",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "ChimeSeed",
+      "target": "BoughBell",
+      "level": 8,
+      "evolutionOnly": false
+    },
+    {
+      "source": "ShardWisp",
+      "target": "Reliquary",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "SaplingSage",
+      "target": "GroveKeeper",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "FossilBloom",
+      "target": "OrbitRelic",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "SporeKeeper",
+      "target": "SporeKing",
+      "level": 16,
+      "evolutionOnly": false
+    },
+    {
+      "source": "Syrupip",
+      "target": "HoneyPot",
+      "level": 14,
+      "evolutionOnly": false
+    },
+    {
+      "source": "DustBun",
+      "target": "VelvetBee",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Rollip",
+      "target": "Lockpill",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Lockpill",
+      "target": "Vaultbug",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Twiglet",
+      "target": "Forktwig",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Forktwig",
+      "target": "CrownTwig",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Puffpin",
+      "target": "Poofball",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Inkcap",
+      "target": "Quillcap",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "GlassGill",
+      "target": "MoonVeil",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "RentClaw",
+      "target": "SuiteClaw",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Knotkin",
+      "target": "Rootwake",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Chiplet",
+      "target": "PrismPeep",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "PrismPeep",
+      "target": "WinkTile",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "SunSpeck",
+      "target": "TimeFly",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Filing",
+      "target": "IronFuzz",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "IronFuzz",
+      "target": "PolePair",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Wicklet",
+      "target": "Dripwick",
+      "level": 16,
+      "evolutionOnly": true
+    },
+    {
+      "source": "SootDot",
+      "target": "ShadeMoth",
+      "level": 14,
+      "evolutionOnly": true
+    },
+    {
+      "source": "MatchTwig",
+      "target": "Wicklet",
+      "level": 8,
+      "evolutionOnly": true
+    },
+    {
+      "source": "Whiff",
+      "target": "Twizzle",
+      "level": 14,
+      "evolutionOnly": true
+    }
+  ],
+  "stations": [
+    {
+      "region": "Starter Town",
+      "lure": "Bell",
+      "visitors": [
+        "bell",
+        "SquibbleSnail",
+        "squid"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Starter Town",
+      "lure": "Sponge",
+      "visitors": [
+        "squid",
+        "SkitterCrab",
+        "bell"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Starter Town",
+      "lure": "Dandelion",
+      "visitors": [
+        "SquibbleSnail",
+        "cloud",
+        "bell"
+      ],
+      "draw": "cloud",
+      "reward": "Sap"
+    },
+    {
+      "region": "Starter Town",
+      "lure": "Acorn",
+      "visitors": [
+        "SkitterCrab",
+        "rock",
+        "bell"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Shellstone Bay",
+      "lure": "Bell",
+      "visitors": [
+        "EchoPearl",
+        "SpireSquid",
+        "SiltSkorp"
+      ],
+      "draw": "EchoPearl",
+      "reward": "Pearl"
+    },
+    {
+      "region": "Shellstone Bay",
+      "lure": "Sponge",
+      "visitors": [
+        "squid",
+        "Conelet",
+        "skimskate"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Shellstone Bay",
+      "lure": "Dandelion",
+      "visitors": [
+        "GlassGill",
+        "RentClaw",
+        "Horseshoe"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Shellstone Bay",
+      "lure": "Acorn",
+      "visitors": [
+        "RentClaw",
+        "BorerBit",
+        "Shieldshoe"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Bell",
+      "visitors": [
+        "Syrupip",
+        "HuskWeevil",
+        "suculent"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Sponge",
+      "visitors": [
+        "hedge",
+        "NibWeevil",
+        "wiggleworm"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Dandelion",
+      "visitors": [
+        "Syrupip",
+        "waggleworm",
+        "NibWeevil"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Acorn",
+      "visitors": [
+        "HuskWeevil",
+        "MossMole",
+        "cactus"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Bell",
+      "visitors": [
+        "Inkcap",
+        "Sporeling",
+        "Puffpin"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Sponge",
+      "visitors": [
+        "DewBud",
+        "Inkcap",
+        "Puffpin"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Dandelion",
+      "visitors": [
+        "DustBun",
+        "billow",
+        "Sporeling"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Acorn",
+      "visitors": [
+        "SaplingSage",
+        "howl",
+        "DewBud"
+      ],
+      "draw": "SaplingSage",
+      "reward": "Mushroom"
+    },
+    {
+      "region": "Market City",
+      "lure": "Bell",
+      "visitors": [
+        "item1",
+        "ChimeSeed",
+        "StaticMite"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Market City",
+      "lure": "Sponge",
+      "visitors": [
+        "item2",
+        "cuircuit",
+        "zip"
+      ],
+      "draw": "cuircuit",
+      "reward": "Battery"
+    },
+    {
+      "region": "Market City",
+      "lure": "Dandelion",
+      "visitors": [
+        "Tuftling",
+        "ChimeSeed",
+        "Whiff"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Market City",
+      "lure": "Acorn",
+      "visitors": [
+        "GustTuft",
+        "BoughBell",
+        "ember"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Crystal Cavern",
+      "lure": "Bell",
+      "visitors": [
+        "Chiplet",
+        "CoalGrub",
+        "flickerfly"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Crystal Cavern",
+      "lure": "Sponge",
+      "visitors": [
+        "CinderCocoon",
+        "Chiplet",
+        "zap"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Crystal Cavern",
+      "lure": "Dandelion",
+      "visitors": [
+        "FurnaceBeetle",
+        "flitfly",
+        "Filing"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Crystal Cavern",
+      "lure": "Acorn",
+      "visitors": [
+        "Flintling",
+        "Chiplet",
+        "CoalGrub"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Bell",
+      "visitors": [
+        "ShardWisp",
+        "SunSpeck",
+        "OrbitRelic"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Sponge",
+      "visitors": [
+        "SiltSkorp",
+        "RentClaw",
+        "Horseshoe"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Dandelion",
+      "visitors": [
+        "ardu",
+        "SunSpeck",
+        "Reliquary"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Acorn",
+      "visitors": [
+        "FossilBloom",
+        "ShardWisp",
+        "ardu"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Sap",
+      "visitors": [
+        "Syrupip",
+        "NibWeevil",
+        "MossMole"
+      ],
+      "draw": "Syrupip",
+      "reward": "Honeycomb"
+    },
+    {
+      "region": "Crystal Cavern",
+      "lure": "Pearl",
+      "visitors": [
+        "GeodeGuard",
+        "CinderCocoon",
+        "Filing"
+      ],
+      "draw": "GeodeGuard",
+      "reward": "Quartz"
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Honeycomb",
+      "visitors": [
+        "NectarBloom",
+        "DustBun",
+        "Puffpin"
+      ],
+      "draw": "NectarBloom",
+      "reward": "Moonbloom"
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Mushroom",
+      "visitors": [
+        "GranaryWeevil",
+        "MossMole",
+        "suculent"
+      ],
+      "draw": "GranaryWeevil",
+      "reward": "Honeycomb"
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Battery",
+      "visitors": [
+        "OrbitRelic",
+        "SunSpeck",
+        "Reliquary"
+      ],
+      "draw": "OrbitRelic",
+      "reward": "Tooth"
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Quartz",
+      "visitors": [
+        "GroveKeeper",
+        "NectarBloom",
+        "SporeKeeper"
+      ],
+      "draw": "GroveKeeper",
+      "reward": "Old Seed"
+    },
+    {
+      "region": "Shellstone Bay",
+      "lure": "Tooth",
+      "visitors": [
+        "ReefReaper",
+        "BorerBit",
+        "Shieldshoe"
+      ],
+      "draw": "ReefReaper",
+      "reward": "Scale"
+    },
+    {
+      "region": "Dewcap Grove",
+      "lure": "Old Seed",
+      "visitors": [
+        "dragon",
+        "FernPrint",
+        "SporeKing"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Huskfield Village",
+      "lure": "Moonbloom",
+      "visitors": [
+        "Staglet",
+        "HoneyPot",
+        "Thimble"
+      ],
+      "draw": null,
+      "reward": null
+    },
+    {
+      "region": "Fossil Grotto",
+      "lure": "Scale",
+      "visitors": [
+        "TearDrop",
+        "Pyrite",
+        "TriloBit"
+      ],
+      "draw": null,
+      "reward": null
+    }
+  ],
+  "fieldMembership": {
+    "Shellstone Bay · Fishing": [
+      "squid",
+      "Conelet",
+      "SkitterCrab",
+      "skimskate",
+      "Horseshoe",
+      "rock",
+      "SpireSquid",
+      "skimray",
+      "Barkeft",
+      "SaltSkip",
+      "Knotkin",
+      "BorerBit",
+      "GlassGill"
+    ],
+    "Shellstone Bay · Fossils": [
+      "SkitterCrab",
+      "Horseshoe",
+      "Rollip",
+      "SiltSkorp",
+      "Twiglet",
+      "wiggleworm",
+      "LensLimpet",
+      "Shieldshoe",
+      "Stopper",
+      "Garnip"
+    ],
+    "Fossil Grotto · Fishing": [
+      "squid",
+      "Platefin",
+      "skimskate",
+      "Conelet",
+      "skimray",
+      "zap",
+      "SpireSquid",
+      "AncientJaw",
+      "OpalEye",
+      "Amethistle",
+      "JadeBud",
+      "StarCut"
+    ],
+    "Fossil Grotto · Fossils": [
+      "Coilbug",
+      "skull",
+      "GlowDiode",
+      "DialTone",
+      "KeyCurl",
+      "SootDot",
+      "MatchTwig",
+      "Snuffer",
+      "KiteTail",
+      "NorthPin"
+    ]
+  }
+}
