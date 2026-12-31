@@ -68,6 +68,8 @@ and Windward Shoals to Briar Isle and Wreck Cove. See the
 For an observed run, use the [campaign playtest sheet](docs/campaign-playtest.md). For the 19
 generated section checkpoints, run `./playtest.sh` in Terminal. See the [playtest save picker](docs/playtest-saves.md).
 
+Run `make run-save-editor` to inspect, compare and edit playtest copies on macOS. See the [save editor guide](docs/save-editor.md).
+
 ### Collecting all 128 creatures
 
 Press **B** in the overworld for **Party**, **Bag**, **Compendium** and

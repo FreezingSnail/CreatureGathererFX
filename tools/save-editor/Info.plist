@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>SaveEditor</string>
+<key>CFBundleName</key><string>Open Bay Save Editor</string>
+<key>CFBundleIdentifier</key><string>local.creaturegatherer.save-editor</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>NSHighResolutionCapable</key><true/>
+</dict></plist>

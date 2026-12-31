@@ -38,12 +38,13 @@ using __uint24 = uint32_t;
 #include "src/save/SaveFile.hpp"
 #include "src/save/StoreRecord.hpp"
 
+#include "save-core/Host.hpp"
+
 namespace {
 
-constexpr size_t SAVE_BYTES = 32768;
+constexpr size_t SAVE_BYTES = FX_SAVE_BYTES;
 constexpr uint16_t MAP_WIDTH = 256;
 constexpr uint16_t MAP_HEIGHT = 256;
-constexpr uint8_t CREATURE_ROW_BYTES = 6;
 
 const char *const kCreatureNames[128] = {
     "SquibbleSnail", "SquableSnail", "ScrambleSnail", "SkitterCrab",
@@ -79,8 +80,6 @@ const char *const kCreatureNames[128] = {
     "Dripwick", "SootDot", "ShadeMoth", "MatchTwig",
     "Snuffer", "Whiff", "Twizzle", "KiteTail",
 };
-
-const std::vector<uint8_t> *gPackedData = nullptr;
 
 struct PartyMember {
     uint8_t species;
@@ -781,12 +780,7 @@ bool buildCheckpoint(const CheckpointSpec &spec, std::array<uint8_t, SAVE_BYTES>
         }
     }
     std::memcpy(state.progress.species, worldProgress().species, sizeof(state.progress.species));
-    saveBegin();
-    SaveStep step = SaveStep::Idle;
-    for (int guard = 0; guard < 64 && saveInProgress(); ++guard) {
-        step = saveStepAdvance(state);
-    }
-    if (saveInProgress() || step != SaveStep::Done) {
+    if (!commitImage(state)) {
         err = spec.id + ": save sequence did not reach Done";
         return false;
     }
@@ -926,10 +920,8 @@ bool verifySave(const CheckpointSpec &spec, const std::array<uint8_t, SAVE_BYTES
     }
 
     // Real boot path from the raw 32 KiB image, never trusting in-memory state.
-    flashFakeReset();
-    flashFakeSetBytes(0, raw.data(), static_cast<uint16_t>(raw.size()));
     SaveFile loaded = {};
-    if (!checkField(err, storeBoot(loaded), spec.id + ": storeBoot failed")) return false;
+    if (!checkField(err, bootImage(raw, loaded), spec.id + ": storeBoot failed")) return false;
     if (!checkField(err, saveFileValid(loaded), spec.id + ": saveFileValid failed")) return false;
     if (!checkField(err, journalLength() == 0 && journalCount() == 0,
                     spec.id + ": journal not erased after boot")) return false;
@@ -1314,31 +1306,6 @@ void printUsage()
 }
 
 } // namespace
-
-CreatureData_t getCreatureFromStore(uint8_t id)
-{
-    CreatureData_t result{};
-    if (gPackedData == nullptr || id >= Creature::SPECIES_COUNT) return result;
-    const size_t offset = static_cast<size_t>(CreatureData::creatureData) +
-                          static_cast<size_t>(id) * CREATURE_ROW_BYTES;
-    if (offset + CREATURE_ROW_BYTES > gPackedData->size()) return result;
-    const uint8_t *row = gPackedData->data() + offset;
-    result.id = row[0];
-    result.types = row[1];
-    result.duelTypes = row[2];
-    result.evoLevel = row[3];
-    result.hpSeed = row[4];
-    result.attackMask = row[5];
-    return result;
-}
-
-uint8_t readCreatureMask(uint8_t id)
-{
-    if (gPackedData == nullptr || id >= Creature::SPECIES_COUNT) return 0;
-    const size_t offset = static_cast<size_t>(AttackMasks::attackMask) + id;
-    if (offset >= gPackedData->size()) return 0;
-    return (*gPackedData)[offset];
-}
 
 int main(int argc, char **argv)
 {

@@ -159,12 +159,13 @@ ENCOUNTER_PROFILE_BIN ?= $(BUILD_DIR)/tools/check-encounter-profile
 ENCOUNTER_PROFILE_TEST_BIN ?= $(BUILD_DIR)/tests/encounter-profile
 PLAYTEST_SAVES_DIR ?= build/playtest-saves
 PLAYTEST_SAVES_BIN ?= $(BUILD_DIR)/tools/playtest-saves
-PLAYTEST_SAVES_SOURCES = tools/playtest-saves.cpp \
+HOST_SAVE_SOURCES = tools/save-core/Host.cpp \
 	tst/src/FlashBackendFake.cpp \
 	src/save/Compaction.cpp \
 	src/save/Journal.cpp \
 	src/save/SaveFile.cpp \
 	src/item/Inventory.cpp
+PLAYTEST_SAVES_SOURCES = tools/playtest-saves.cpp $(HOST_SAVE_SOURCES)
 ENCOUNTER_PROFILE_INPUT ?= fxdata/data/encounters.txt
 RAM_ELF ?= $(BUILD_DIR)/CreatureGathererFX.ino.elf
 AVR_NM ?= $(shell command -v avr-nm 2>/dev/null || find "$(HOME)/Library/Arduino15/packages" "$(HOME)/.arduino15/packages" -type f -path '*/tools/avr-gcc/*/bin/avr-nm' -print -quit 2>/dev/null)
@@ -863,7 +864,7 @@ test-debug:
 	$(call run_test,$(DEBUG_FLAGS),$(TEST_FLAGS),$(TEST_SOURCES),$(HOST_TEST_BIN))
 	$(call run_test,-DWORLD_TEST,$(TEST_FLAGS),$(WORLD_TEST_SOURCES),$(WORLD_TEST_BIN))
 
-$(PLAYTEST_SAVES_BIN): $(PLAYTEST_SAVES_SOURCES) src/fxdata.h src/save/SaveFile.hpp src/save/Compaction.hpp src/save/Journal.hpp src/save/StoreRecord.hpp src/flags/flags.hpp
+$(PLAYTEST_SAVES_BIN): $(PLAYTEST_SAVES_SOURCES) tools/save-core/Host.hpp src/fxdata.h src/save/SaveFile.hpp src/save/Compaction.hpp src/save/Journal.hpp src/save/StoreRecord.hpp src/flags/flags.hpp
 	@mkdir -p "$(dir $@)"
 	$(CXX) -DTEST $(CPPFLAGS) $(TEST_CPPFLAGS) $(CXXFLAGS) $(PLAYTEST_SAVES_SOURCES) -o "$@"
 
@@ -1116,3 +1117,5 @@ new-fxtest:
 	sed "s/@NAME@/$$name/g" tst/fxdatatest/harness/fxtest-suite.hpp.in > "$$header"; \
 	sed "s/@NAME@/$$name/g" tst/fxdatatest/harness/test_fxtest.ino.in > "$$sketch"; \
 	echo "new-fxtest: created $$header and $$sketch"
+
+include tools/save-editor/editor.mk
